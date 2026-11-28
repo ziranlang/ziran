@@ -499,7 +499,11 @@ zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path)
         return 1;
     }
     uint8_t stem[1024] = {0};
-    zir_foreign_zi2c__copy_text(&(stem[0]), (size_t)(1024), (uint8_t*)(&(module->source_path)));
+    uint8_t* source = (uint8_t*)(&(module->source_path));
+    while (source[0] == 47) {
+        source = (uint8_t*)(((size_t)(source) + 1));
+    }
+    zir_foreign_zi2c__copy_text(&(stem[0]), (size_t)(1024), source);
     size_t length = zir_foreign_zi2c__strlen(&(stem[0]));
     bool value_0 = length > 4;
     bool value_1 = value_0;

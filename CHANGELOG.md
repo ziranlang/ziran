@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep C output and header includes relative to the output directory when a
+  directly loaded source retains an absolute file identity.
+
 - Set up the compiler from the repository URL and exact revision in the
   project's lockfile, including Gitea-hosted revisions absent from GitHub.
   Keep Gitea publication in its owning workflow instead of referencing absent

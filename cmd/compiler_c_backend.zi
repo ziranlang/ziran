@@ -313,6 +313,10 @@ MkdirParent :: (path: *u8) {
 }
 
 StemFromSource :: (src: *u8, dst: *u8, dst_size: usize) {
+    // A directly loaded dependency may retain its absolute source identity.
+    // Generated files live below out_dir, so their includes must name that
+    // same relative tree rather than the original source directory.
+    while src[0] == #char "/" { src = PtrAdd(src, 1) }
     n := strlen(src)
     if n > 4 && (strcmp(PtrAdd(src, n - 4), CStr(".tsx")) == 0 || strcmp(PtrAdd(src, n - 4), CStr(".zir")) == 0) { n -= 4 }
     else if n > 3 && (strcmp(PtrAdd(src, n - 3), CStr(".zi")) == 0 || strcmp(PtrAdd(src, n - 3), CStr(".ts")) == 0) { n -= 3 }

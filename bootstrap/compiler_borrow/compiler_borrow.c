@@ -205,6 +205,7 @@ static bool compiler_borrow_readonly_builtin(uint8_t* name) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t index, int32_t statement) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_loan_whole_global(BorrowCheck* check, BorrowLoanFrame frame, int32_t index, int32_t statement) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_retain_global_loans(BorrowCheck* check, BorrowBinding* view, BorrowPlace destination, Origin origin) ZIRAN_MAYBE_UNUSED;
+static void compiler_borrow_retain_global_backing_loan(BorrowCheck* check, BorrowBinding* view, int32_t backing, BorrowPath* path) ZIRAN_MAYBE_UNUSED;
 static bool compiler_borrow_loan_stable_parameter(ZirFunction* fn, uint8_t* name) ZIRAN_MAYBE_UNUSED;
 static BorrowPlace compiler_borrow_loan_global_place(BorrowCheck* check, BorrowLoanFrame frame, int32_t index, int32_t statement) ZIRAN_MAYBE_UNUSED;
 static bool compiler_borrow_loan_clears_owner(BorrowCheck* check, BorrowLoanFrame frame, int32_t index, int32_t statement) ZIRAN_MAYBE_UNUSED;
@@ -1621,61 +1622,63 @@ compiler_borrow_retain_global_loans(BorrowCheck* check, BorrowBinding* view, Bor
                 backing = (int32_t)((uint32_t)backing + 1u);
                 continue;
             }
-            BorrowRetainedLoan* loan = check->retained_loans;
-            while (loan != ((void *)0)) {
-                bool value_7 = loan->view == view->global_index && loan->backing == backing;
-                if (value_7 && compiler_borrow_same_path(loan->path, path) != 0) {
-                    break;
-                }
-                loan = loan->next;
-            }
-            if (loan == ((void *)0)) {
-                void* value_8 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowRetainedLoan));
-                loan = (BorrowRetainedLoan*)(value_8);
-                BorrowRetainedLoan* value_9 = &(loan[0]);
-                (*value_9) = (BorrowRetainedLoan){.view = view->global_index, .backing = backing, .path = path, .retainers = (IndexList){0}, .next = check->retained_loans};
-                BorrowRetainedLoan** value_10 = &(check->retained_loans);
-                (*value_10) = loan;
-            }
-            int32_t function = compiler_borrow_pointer_index_get(&(check->function_index), (void*)(check->current->fn), (void *)0);
-            bool found = false;
-            {
-                int32_t range_first_22 = 0;
-                int32_t range_last_22 = (int32_t)((uint32_t)(loan->retainers.count) - 1u);
-                int32_t index = range_first_22;
-                if (index <= range_last_22) for (;;) {
-                    if (loan->retainers.items[index] == function) {
-                        found = true;
-                        break;
-                    }
-                    if (index == range_last_22) {
-                        break;
-                    }
-                    index = (int32_t)((uint32_t)index + 1u);
-                }
-            }
-            if (found) {
-                if (backing == range_last_4) {
-                    break;
-                }
-                backing = (int32_t)((uint32_t)backing + 1u);
-                continue;
-            }
-            compiler_borrow_list_index(check, &(loan->retainers), function);
-            int32_t* value_11 = &(check->changed);
-            (*value_11) = 1;
-            uint64_t* value_12 = &(check->clock);
-            (*value_12) = (uint64_t)((uint64_t)((*value_12)) + UINT64_C(1));
-            uint64_t* value_13 = &(view->changed_at);
-            (*value_13) = check->clock;
-            uint64_t* value_14 = &(check->views_changed_at);
-            (*value_14) = check->clock;
+            compiler_borrow_retain_global_backing_loan(check, view, backing, path);
             if (backing == range_last_4) {
                 break;
             }
             backing = (int32_t)((uint32_t)backing + 1u);
         }
     }
+}
+
+static void
+compiler_borrow_retain_global_backing_loan(BorrowCheck* check, BorrowBinding* view, int32_t backing, BorrowPath* path)
+{
+    BorrowRetainedLoan* loan = check->retained_loans;
+    while (loan != ((void *)0)) {
+        bool value_0 = loan->view == view->global_index && loan->backing == backing;
+        if (value_0 && compiler_borrow_same_path(loan->path, path) != 0) {
+            break;
+        }
+        loan = loan->next;
+    }
+    if (loan == ((void *)0)) {
+        void* value_1 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowRetainedLoan));
+        loan = (BorrowRetainedLoan*)(value_1);
+        BorrowRetainedLoan* value_2 = &(loan[0]);
+        (*value_2) = (BorrowRetainedLoan){.view = view->global_index, .backing = backing, .path = path, .retainers = (IndexList){0}, .next = check->retained_loans};
+        BorrowRetainedLoan** value_3 = &(check->retained_loans);
+        (*value_3) = loan;
+    }
+    int32_t function = compiler_borrow_pointer_index_get(&(check->function_index), (void*)(check->current->fn), (void *)0);
+    bool found = false;
+    {
+        int32_t range_first_14 = 0;
+        int32_t range_last_14 = (int32_t)((uint32_t)(loan->retainers.count) - 1u);
+        int32_t index = range_first_14;
+        if (index <= range_last_14) for (;;) {
+            if (loan->retainers.items[index] == function) {
+                found = true;
+                break;
+            }
+            if (index == range_last_14) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    if (found) {
+        return;
+    }
+    compiler_borrow_list_index(check, &(loan->retainers), function);
+    int32_t* value_4 = &(check->changed);
+    (*value_4) = 1;
+    uint64_t* value_5 = &(check->clock);
+    (*value_5) = (uint64_t)((uint64_t)((*value_5)) + UINT64_C(1));
+    uint64_t* value_6 = &(view->changed_at);
+    (*value_6) = check->clock;
+    uint64_t* value_7 = &(check->views_changed_at);
+    (*value_7) = check->clock;
 }
 
 static bool
@@ -7164,54 +7167,84 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                                         loan = (int32_t)((uint32_t)loan + 1u);
                                     }
                                 }
+                                if (target->global_index >= 0) {
+                                    BorrowPlace view_destination = compiler_borrow_storage_place(check, statement->lhs_root, 0);
+                                    BorrowPath* value_318 = (void *)0;
+                                    if (view_destination.root == target) {
+                                        value_318 = view_destination.path;
+                                    } else {
+                                        value_318 = (void *)0;
+                                    }
+                                    BorrowPath* loan_path = value_318;
+                                    {
+                                        int32_t range_first_289 = first_loan;
+                                        int32_t range_last_289 = (int32_t)((uint32_t)(check->active_count) - 1u);
+                                        int32_t entry = range_first_289;
+                                        if (entry <= range_last_289) for (;;) {
+                                            BorrowPlace backing = (check->active[entry]).backing;
+                                            if (backing.root == ((void *)0) || backing.root->global_index < 0) {
+                                                if (entry == range_last_289) {
+                                                    break;
+                                                }
+                                                entry = (int32_t)((uint32_t)entry + 1u);
+                                                continue;
+                                            }
+                                            compiler_borrow_retain_global_backing_loan(check, target, backing.root->global_index, loan_path);
+                                            if (entry == range_last_289) {
+                                                break;
+                                            }
+                                            entry = (int32_t)((uint32_t)entry + 1u);
+                                        }
+                                    }
+                                }
                             }
                             zir_foreign_compiler_borrow__CompilerFree((void*)(source_storage_4));
                         }
                     } else {
-                        bool value_318 = (int32_t)(((ZirStmtKind)(statement->kind))) == 10;
-                        bool value_319 = value_318;
-                        if (value_319) {
-                            BorrowCheck* value_320 = check;
-                            uint8_t* value_321 = (uint8_t*)(&(fn->return_type));
-                            int32_t value_322 = 0;
+                        bool value_319 = (int32_t)(((ZirStmtKind)(statement->kind))) == 10;
+                        bool value_320 = value_319;
+                        if (value_320) {
+                            BorrowCheck* value_321 = check;
+                            uint8_t* value_322 = (uint8_t*)(&(fn->return_type));
+                            int32_t value_323 = 0;
                             {
-                                BorrowCheck* check = value_320;
-                                uint8_t* type = value_321;
-                                ZirModule* value_324 = check->current->module;
-                                uint8_t* value_325 = type;
-                                int32_t value_326 = 0;
+                                BorrowCheck* check = value_321;
+                                uint8_t* type = value_322;
+                                ZirModule* value_325 = check->current->module;
+                                uint8_t* value_326 = type;
+                                int32_t value_327 = 0;
                                 {
-                                    ZirModule* module = value_324;
-                                    uint8_t* type = value_325;
-                                    bool value_328 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                                    int32_t value_329 = 0;
-                                    if (value_328) {
-                                        value_329 = 1;
+                                    ZirModule* module = value_325;
+                                    uint8_t* type = value_326;
+                                    bool value_329 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                                    int32_t value_330 = 0;
+                                    if (value_329) {
+                                        value_330 = 1;
                                     } else {
-                                        value_329 = 0;
+                                        value_330 = 0;
                                     }
-                                    value_326 = value_329;
+                                    value_327 = value_330;
                                 }
-                                value_322 = value_326;
+                                value_323 = value_327;
                             }
-                            value_319 = (value_322 != 0);
+                            value_320 = (value_323 != 0);
                         }
-                        if (value_319) {
-                            void* value_330 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
-                            Origin* source_storage_8 = (Origin*)(value_330);
+                        if (value_320) {
+                            void* value_331 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
+                            Origin* source_storage_8 = (Origin*)(value_331);
                             zir_foreign_compiler_borrow__memset((void*)(source_storage_8), 0, sizeof(Origin));
-                            Origin* value_331 = &(source_storage_8[0]);
-                            Origin value_332 = compiler_borrow_expression_origin(check, statement->expr_root);
-                            (*value_331) = value_332;
-                            uint64_t value_333 = (source_storage_8[0]).lent;
-                            bool value_334 = value_333 == 0ULL;
-                            if (value_334) {
-                                uint64_t value_335 = (source_storage_8[0]).lent_vec;
-                                value_334 = (value_335 != 0ULL);
+                            Origin* value_332 = &(source_storage_8[0]);
+                            Origin value_333 = compiler_borrow_expression_origin(check, statement->expr_root);
+                            (*value_332) = value_333;
+                            uint64_t value_334 = (source_storage_8[0]).lent;
+                            bool value_335 = value_334 == 0ULL;
+                            if (value_335) {
+                                uint64_t value_336 = (source_storage_8[0]).lent_vec;
+                                value_335 = (value_336 != 0ULL);
                             }
-                            if (value_334 && !((source_storage_8[0]).invalid != 0) && !((source_storage_8[0]).unknown != 0) && (source_storage_8[0]).depth <= 1) {
-                                int32_t* value_336 = &((source_storage_8[0]).depth);
-                                (*value_336) = 0;
+                            if (value_335 && !((source_storage_8[0]).invalid != 0) && !((source_storage_8[0]).unknown != 0) && (source_storage_8[0]).depth <= 1) {
+                                int32_t* value_337 = &((source_storage_8[0]).depth);
+                                (*value_337) = 0;
                             }
                             if ((source_storage_8[0]).invalid != 0 || (source_storage_8[0]).unknown != 0 || (source_storage_8[0]).depth > 0) {
                                 compiler_borrow_reject_return(check, statement->span, source_storage_8[0]);
@@ -7224,8 +7257,8 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                         }
                     }
                 }
-                bool value_337 = (int32_t)(((ZirStmtKind)(statement->kind))) == 6 || (int32_t)(((ZirStmtKind)(statement->kind))) == 7;
-                if (value_337 || (int32_t)(((ZirStmtKind)(statement->kind))) == 1) {
+                bool value_338 = (int32_t)(((ZirStmtKind)(statement->kind))) == 6 || (int32_t)(((ZirStmtKind)(statement->kind))) == 7;
+                if (value_338 || (int32_t)(((ZirStmtKind)(statement->kind))) == 1) {
                     compiler_check_s12_types_S12Post2(&(check->depth));
                 }
                 compiler_check_s12_types_S12Post2(&(i));
@@ -7237,19 +7270,19 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
     if (function->retained_bindings == ((void *)0)) {
         zir_foreign_compiler_borrow__CompilerFree((void*)(check->bindings));
     }
-    BorrowBinding** value_338 = &(check->bindings);
-    (*value_338) = (void *)0;
-    zir_foreign_compiler_borrow__CompilerFree((void*)(check->active));
-    ActiveTextBorrow** value_339 = &(check->active);
+    BorrowBinding** value_339 = &(check->bindings);
     (*value_339) = (void *)0;
-    int32_t* value_340 = &(check->active_capacity);
-    (*value_340) = 0;
+    zir_foreign_compiler_borrow__CompilerFree((void*)(check->active));
+    ActiveTextBorrow** value_340 = &(check->active);
+    (*value_340) = (void *)0;
+    int32_t* value_341 = &(check->active_capacity);
+    (*value_341) = 0;
     zir_foreign_compiler_borrow__CompilerFree((void*)(check->branches));
     {
         while (check->loan_proofs != ((void *)0)) {
             BorrowLoanProof* proof = check->loan_proofs;
-            BorrowLoanProof** value_341 = &(check->loan_proofs);
-            (*value_341) = proof->next;
+            BorrowLoanProof** value_342 = &(check->loan_proofs);
+            (*value_342) = proof->next;
             zir_foreign_compiler_borrow__CompilerFree((void*)(proof));
         }
     }

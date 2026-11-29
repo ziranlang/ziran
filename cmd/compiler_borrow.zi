@@ -653,28 +653,38 @@ retain_global_loans :: (check: *BorrowCheck, view: *BorrowBinding, destination: 
     path := ifx destination.root == view then destination.path else null
     for backing: cast(s32)0..check.global_count - 1 {
         if has_global(origin, backing) == 0 { continue }
-        loan := check.retained_loans
-        while loan != null {
-            if loan.view == view.global_index && loan.backing == backing && same_path(loan.path, path) != 0 { break }
-            loan = loan.next
-        }
-        if loan == null {
-            loan = cast(*BorrowRetainedLoan)AllocateOrExit(size_of(BorrowRetainedLoan))
-            loan[0] = BorrowRetainedLoan.{view.global_index, backing, path, .{}, check.retained_loans}
-            check.retained_loans = loan
-        }
-        function := pointer_index_get(*check.function_index, cast(*void)check.current.fn, null)
-        found := false
-        for index: cast(s32)0..loan.retainers.count - 1 {
-            if loan.retainers.items[index] == function { found = true; break }
-        }
-        if found { continue }
-        list_index(check, *loan.retainers, function)
-        check.changed = 1
-        check.clock += 1
-        view.changed_at = check.clock
-        check.views_changed_at = check.clock
+        retain_global_backing_loan(check, view, backing, path)
     }
+}
+
+// A global view cell that received a non-static value (a call result or a
+// parameter-backed view) carries the same retained loan as a static-source
+// assignment: the value's global backings keep their loans until the whole
+// cell is provably cleared. Without this loan, a later write to the backing
+// cannot run its must-clear proof and is always rejected as still borrowed.
+#scope_file
+retain_global_backing_loan :: (check: *BorrowCheck, view: *BorrowBinding, backing: s32, path: *BorrowPath) {
+    loan := check.retained_loans
+    while loan != null {
+        if loan.view == view.global_index && loan.backing == backing && same_path(loan.path, path) != 0 { break }
+        loan = loan.next
+    }
+    if loan == null {
+        loan = cast(*BorrowRetainedLoan)AllocateOrExit(size_of(BorrowRetainedLoan))
+        loan[0] = BorrowRetainedLoan.{view.global_index, backing, path, .{}, check.retained_loans}
+        check.retained_loans = loan
+    }
+    function := pointer_index_get(*check.function_index, cast(*void)check.current.fn, null)
+    found := false
+    for index: cast(s32)0..loan.retainers.count - 1 {
+        if loan.retainers.items[index] == function { found = true; break }
+    }
+    if found { return }
+    list_index(check, *loan.retainers, function)
+    check.changed = 1
+    check.clock += 1
+    view.changed_at = check.clock
+    check.views_changed_at = check.clock
 }
 
 // A parameter can stand for the whole owner only while it keeps the exact
@@ -3042,6 +3052,19 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                             first_loan := check.active_count
                             add_active_text_borrows(check, text_view_backings(check, (statement).expr_root), (target).depth)
                             for loan: first_loan..check.active_count - 1 { check.active[loan].owner_global = target.global_index }
+                            // A global cell keeps its assigned value's global
+                            // backings as retained loans, so a later write to
+                            // that storage can run its must-clear proof
+                            // (global_loan_ended) instead of always failing.
+                            if target.global_index >= 0 {
+                                view_destination := storage_place(check, (statement).lhs_root, 0)
+                                loan_path := ifx view_destination.root == target then view_destination.path else null
+                                for entry: first_loan..check.active_count - 1 {
+                                    backing := (check.active[entry]).backing
+                                    if backing.root == null || backing.root.global_index < 0 { continue }
+                                    retain_global_backing_loan(check, target, backing.root.global_index, loan_path)
+                                }
+                            }
                         }
                     }
                 } else {

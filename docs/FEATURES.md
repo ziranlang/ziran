@@ -22,6 +22,12 @@ difference is inherent to the target: CPU `#parallel` regions (threads on C,
 serial with a downgrade marker on Go), mutable `TextView` backing bytes
 (borrowed on C, snapshotted on Go), and native assembly forms.
 
+The Go source converter's roundtrip coverage is tracked separately. For
+example, an exporter-marked CPU region can be reconstructed as `#parallel`,
+while the same loop without that marker has no recoverable parallel intent.
+See [Go source conversion](IMPLEMENTATION_STATUS.md#go-source-conversion) for
+coverage of entry and import adapters and the remaining native ABI gaps.
+
 The registry is intentionally incremental. Its 16 contracts cover compile-time
 assertions, laws and execution, CPU parallelism and the explicit GPU device Gap,
 checked printing, heap allocation, named imports, integer width conformance

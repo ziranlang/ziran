@@ -1,0 +1,744 @@
+package main
+
+import (
+	"bytes"
+	"go/ast"
+	"go/format"
+	"go/token"
+	"go/types"
+	"io"
+	"strconv"
+	"strings"
+)
+
+func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
+	line := func(s string) { writeLine(out, depth, s) }
+	switch d := decl.(type) {
+	case *ast.GenDecl:
+		if d.Tok == token.IMPORT {
+			return
+		}
+		for _, spec := range d.Specs {
+			switch s := spec.(type) {
+			case *ast.TypeSpec:
+				if depth != 0 || s.TypeParams != nil {
+					c.fail(s, "local or generic Go type declaration needs a checked specialization")
+					return
+				}
+				obj := c.object(s.Name)
+				name := c.ref(obj)
+				if c.aliasDeclaration(s, out, depth) {
+					line("")
+					continue
+				}
+				if sig, ok := c.info.TypeOf(s.Type).(*types.Signature); ok {
+					line(name + " :: " + c.signatureType(sig, s) + ";")
+				} else if members := c.enums[obj]; len(members) > 0 {
+					base := c.typename(c.info.TypeOf(s.Type), s.Type)
+					line(name + " :: enum " + base + " {")
+					for _, member := range members {
+						writeLine(out, depth+1, member.name+" :: "+member.value+";")
+					}
+					line("}")
+				} else if record, ok := s.Type.(*ast.StructType); ok {
+					line(name + " :: struct {")
+					if s.Assign.IsValid() {
+						writeLine(out, depth+1, "#go_anonymous")
+					}
+					for _, field := range record.Fields.List {
+						if len(field.Names) == 0 {
+							c.fail(field, "embedded record fields require exact Go promotion semantics")
+							return
+						}
+						typ := c.typeExpr(field.Type)
+						for _, id := range field.Names {
+							fieldName := c.field(c.object(id).(*types.Var))
+							if fieldName == "_" {
+								c.fail(id, "blank struct fields require native layout provenance")
+								return
+							}
+							text := fieldName + ": " + typ
+							if field.Tag != nil {
+								tag, err := strconv.Unquote(field.Tag.Value)
+								if err != nil {
+									c.fail(field.Tag, "invalid Go struct tag")
+									return
+								}
+								text += " #go_tag " + quote(tag)
+							}
+							writeLine(out, depth+1, text+";")
+						}
+					}
+					line("}")
+				} else {
+					line(name + " :: " + c.typeExpr(s.Type) + ";")
+				}
+			case *ast.ValueSpec:
+				c.values(d.Tok, s, out, depth)
+			}
+			if depth == 0 {
+				line("")
+			}
+		}
+	case *ast.FuncDecl:
+		if c.helpers[c.object(d.Name)] {
+			return
+		}
+		c.function(d, out)
+	default:
+		c.fail(decl, "unrecognized Go declaration")
+	}
+}
+
+func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, depth int) {
+	if kind != token.CONST && len(s.Values) != 0 && len(s.Values) != len(s.Names) {
+		c.fail(s, "tuple declaration requires a checked multiple-result binding")
+		return
+	}
+	for i, id := range s.Names {
+		obj := c.object(id)
+		if c.tables[obj] != nil {
+			continue
+		}
+		name := c.ref(obj)
+		if kind == token.CONST {
+			constObj := obj.(*types.Const)
+			value := constText(constObj.Val())
+			if value == "" {
+				c.fail(id, "Go constant %s has no supported checked value", id.Name)
+				return
+			}
+			if b, ok := constObj.Type().(*types.Basic); !ok || b.Info()&types.IsUntyped == 0 {
+				value = "cast(" + c.typename(constObj.Type(), id) + ")(" + value + ")"
+			}
+			writeLine(out, depth, name+" :: "+value+";")
+			continue
+		}
+		if id.Name == "_" {
+			c.fail(id, "blank variable declarations require preserving their initializer side effects")
+			return
+		}
+		var typ string
+		if s.Type != nil {
+			typ = c.typeExpr(s.Type)
+		} else {
+			typ = c.typename(obj.Type(), id)
+		}
+		text := name + ": " + typ
+		if len(s.Values) > 0 && (!c.active.generated || !c.zeroValue(s.Values[i], obj.Type())) {
+			text += " = " + c.expr(s.Values[i])
+		}
+		writeLine(out, depth, text+";")
+	}
+}
+
+func (c *converter) zeroValue(e ast.Expr, t types.Type) bool {
+	switch x := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		_, slice := t.Underlying().(*types.Slice)
+		return slice && c.object(x) == types.Universe.Lookup("nil")
+	case *ast.CompositeLit:
+		_, record := t.Underlying().(*types.Struct)
+		return record && len(x.Elts) == 0 && types.Identical(c.info.TypeOf(x), t)
+	case *ast.StarExpr:
+		call, ok := ast.Unparen(x.X).(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 {
+			return false
+		}
+		id := ident(call.Fun)
+		return id != nil && c.object(id) == types.Universe.Lookup("new") && types.Identical(c.info.TypeOf(call.Args[0]), t)
+	}
+	return false
+}
+
+func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
+	obj := c.object(d.Name)
+	sig := obj.Type().(*types.Signature)
+	if sig.Variadic() || sig.TypeParams().Len() != 0 || sig.Results().Len() > 1 || d.Body == nil || d.Name.Name == "init" {
+		c.fail(d, "procedure %s needs unsupported Go variadics, type parameters, results, initializer, or native linkage", d.Name.Name)
+		return
+	}
+	if d.Recv != nil {
+		c.fail(d, "native method %s needs a checked receiver binding", d.Name.Name)
+		return
+	}
+	if sig.Results().Len() == 1 && sig.Results().At(0).Name() != "" {
+		c.fail(d, "named Go results require a checked return lowering")
+		return
+	}
+	var params []string
+	for _, param := range d.Type.Params.List {
+		typ := c.typeExpr(param.Type)
+		if len(param.Names) == 0 {
+			params = append(params, c.fresh("go_arg_")+": "+typ)
+		}
+		for _, id := range param.Names {
+			name := c.localName(c.object(id))
+			if name == "_" {
+				name = c.fresh("go_arg_")
+			}
+			params = append(params, name+": "+typ)
+		}
+	}
+	adapter := c.adapters[obj]
+	if !c.active.generated && d.Name.IsExported() && obj != c.entry {
+		adapter.export = d.Name.Name
+	}
+	if adapter.export != "" {
+		writeLine(out, 0, "#program_export "+quote(adapter.export))
+	}
+	start := c.ref(obj) + " :: (" + strings.Join(params, ", ") + ")"
+	if sig.Results().Len() == 1 {
+		start += " -> " + c.typeExpr(d.Type.Results.List[0].Type)
+	}
+	if adapter.method != "" {
+		start += " #go_method " + quote(adapter.method)
+	}
+	if adapter.results {
+		start += " #go_results"
+	}
+	if c.active.generated {
+		if wrapper := c.detectNativeWrapper(d); wrapper.packagePath != "" {
+			writeLine(out, 0, start+wrapper.attributes+" #foreign "+c.library(wrapper.packagePath)+" "+quote(wrapper.symbol)+";\n")
+			return
+		}
+	}
+	writeLine(out, 0, start+" {")
+	c.block(d.Body.List, out, 1, nil)
+	writeLine(out, 0, "}\n")
+}
+
+func (c *converter) floatHelper(d *ast.FuncDecl) bool {
+	if d.Name.Name != "formatFloat" || d.Recv != nil {
+		return false
+	}
+	var out bytes.Buffer
+	if err := format.Node(&out, c.fset, d); err != nil {
+		return false
+	}
+	return out.String() == `func formatFloat(value float64, bits int) string {
+	switch {
+	case math.IsNaN(value):
+		return "nan"
+	case math.IsInf(value, 1):
+		return "inf"
+	case math.IsInf(value, -1):
+		return "-inf"
+	}
+	return strconv.FormatFloat(value, 'f', -1, bits)
+}`
+}
+
+func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
+	for i := 0; i < len(stmts) && c.err == nil; i++ {
+		if c.active.generated && i+1 < len(stmts) {
+			if text, ok := c.mutation(stmts[i], stmts[i+1]); ok {
+				writeLine(out, depth, text+";")
+				i++
+				continue
+			}
+			if text, count := c.arrayTemporary(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
+				i += count - 1
+				continue
+			}
+			if c.inlineReturnTemporary(stmts[i], stmts[i+1]) {
+				continue
+			}
+		}
+		c.statement(stmts[i], out, depth, post)
+	}
+}
+
+func (c *converter) inlineReturnTemporary(first, second ast.Stmt) bool {
+	decl, ok := first.(*ast.DeclStmt)
+	if !ok {
+		return false
+	}
+	gen, ok := decl.Decl.(*ast.GenDecl)
+	if !ok || gen.Tok != token.VAR || len(gen.Specs) != 1 {
+		return false
+	}
+	spec := gen.Specs[0].(*ast.ValueSpec)
+	if len(spec.Names) != 1 || len(spec.Values) != 1 || !strings.HasPrefix(spec.Names[0].Name, "value_") {
+		return false
+	}
+	obj := c.object(spec.Names[0])
+	if c.uses[obj] != 1 {
+		return false
+	}
+	ret, ok := second.(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return false
+	}
+	// The callee read must precede all other evaluations in the return.
+	expr := ast.Unparen(ret.Results[0])
+	for binary, ok := expr.(*ast.BinaryExpr); ok; binary, ok = expr.(*ast.BinaryExpr) {
+		expr = ast.Unparen(binary.X)
+	}
+	call, ok := expr.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	_, procedure := obj.Type().Underlying().(*types.Signature)
+	callback := procedure && ident(spec.Values[0]) != nil && sameExpr(c, call.Fun, spec.Names[0])
+	captured, hasCall := ast.Unparen(spec.Values[0]).(*ast.CallExpr)
+	cast := hasCall && c.info.Types[call.Fun].IsType() && len(call.Args) == 1 && sameExpr(c, call.Args[0], spec.Names[0])
+	if cast {
+		pkg, _ := c.foreignSymbol(captured.Fun)
+		cast = pkg != ""
+	}
+	if !callback && !cast {
+		return false
+	}
+	c.bindings[obj] = binding{name: c.expr(spec.Values[0])}
+	return true
+}
+
+func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
+	line := func(text string) { writeLine(out, depth, text) }
+	switch s := stmt.(type) {
+	case *ast.BlockStmt:
+		if c.active.generated && c.capturedRange(s, out, depth) {
+			return
+		}
+		line("{")
+		c.block(s.List, out, depth+1, post)
+		line("}")
+	case *ast.AssignStmt:
+		c.assignment(s, out, depth)
+	case *ast.IncDecStmt:
+		operator := "+="
+		if s.Tok == token.DEC {
+			operator = "-="
+		}
+		line(c.expr(s.X) + " " + operator + " 1;")
+	case *ast.DeclStmt:
+		c.declaration(s.Decl, out, depth)
+	case *ast.ExprStmt:
+		if call := oneCall(s); call != nil {
+			if text, ok := c.printCall(call); ok {
+				line(text + ";")
+				return
+			}
+			if pkg, symbol := c.foreignSymbol(call.Fun); pkg != "" {
+				line(c.foreignStatement(call, pkg, symbol, "") + ";")
+				return
+			}
+		}
+		text := c.expr(s.X)
+		if t := c.info.TypeOf(s.X); t != nil {
+			if tuple, ok := t.(*types.Tuple); !ok || tuple.Len() != 0 {
+				text = "unused " + text
+			}
+		}
+		line(text + ";")
+	case *ast.ReturnStmt:
+		if len(s.Results) > 1 {
+			c.fail(s, "multiple result return needs a checked result record")
+			return
+		}
+		if len(s.Results) == 0 {
+			line("return;")
+		} else {
+			line("return " + c.expr(s.Results[0]) + ";")
+		}
+	case *ast.BranchStmt:
+		if s.Label != nil || s.Tok != token.BREAK && s.Tok != token.CONTINUE {
+			c.fail(s, "labeled branch, goto or fallthrough needs an equivalent checked control flow")
+			return
+		}
+		if s.Tok == token.CONTINUE && post != nil {
+			c.fail(s, "continue in a Go-only loop requires the post statement in the original scope")
+			return
+		}
+		line(s.Tok.String() + ";")
+	case *ast.IfStmt:
+		c.ifStatement(s, out, depth, post)
+	case *ast.ForStmt:
+		c.forStatement(s, out, depth)
+	case *ast.RangeStmt:
+		c.rangeStatement(s, out, depth)
+	case *ast.SwitchStmt:
+		c.switchStatement(s, out, depth, post)
+	case *ast.DeferStmt:
+		if pkg, symbol := c.foreignSymbol(s.Call.Fun); pkg != "" {
+			line(c.foreignStatement(s.Call, pkg, symbol, " #go_defer") + ";")
+			return
+		}
+		c.fail(s, "deferred local procedure needs a typed Go callback")
+	case *ast.EmptyStmt:
+	default:
+		c.fail(s, "Go statement %T has no supported checked lowering", stmt)
+	}
+}
+
+// The exporter captures inclusive bounds and checks the final iteration
+// before incrementing the cursor. Recover the range as a single checked loop.
+func (c *converter) capturedRange(block *ast.BlockStmt, out io.Writer, depth int) bool {
+	if len(block.List) != 4 {
+		return false
+	}
+	bound := func(stmt ast.Stmt, prefix string) (*ast.Ident, ast.Expr) {
+		decl, ok := stmt.(*ast.DeclStmt)
+		if !ok {
+			return nil, nil
+		}
+		gen, ok := decl.Decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.VAR || len(gen.Specs) != 1 {
+			return nil, nil
+		}
+		spec := gen.Specs[0].(*ast.ValueSpec)
+		if len(spec.Names) != 1 || len(spec.Values) != 1 || !strings.HasPrefix(spec.Names[0].Name, prefix) || c.uses[c.object(spec.Names[0])] != 2 {
+			return nil, nil
+		}
+		return spec.Names[0], spec.Values[0]
+	}
+	first, low := bound(block.List[0], "range_first_")
+	last, high := bound(block.List[1], "range_last_")
+	if first == nil || last == nil {
+		return false
+	}
+	define := func(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
+		s, ok := stmt.(*ast.AssignStmt)
+		if !ok || s.Tok != token.DEFINE || len(s.Lhs) != 1 || len(s.Rhs) != 1 {
+			return nil, nil
+		}
+		return ident(s.Lhs[0]), ast.Unparen(s.Rhs[0])
+	}
+	cursor, initial := define(block.List[2])
+	if cursor == nil || !strings.HasPrefix(cursor.Name, "range_cursor_") || !sameExpr(c, initial, first) || c.uses[c.object(cursor)] != 5 {
+		return false
+	}
+	loop, ok := block.List[3].(*ast.ForStmt)
+	if !ok || loop.Init != nil || loop.Post != nil || len(loop.Body.List) < 4 {
+		return false
+	}
+	compare := func(expr ast.Expr, op token.Token, x, y *ast.Ident) bool {
+		b, ok := ast.Unparen(expr).(*ast.BinaryExpr)
+		return ok && b.Op == op && sameExpr(c, b.X, x) && sameExpr(c, b.Y, y)
+	}
+	if !compare(loop.Cond, token.LEQ, cursor, last) {
+		return false
+	}
+	body := loop.Body.List
+	item, itemValue := define(body[0])
+	index, indexValue := define(body[1])
+	if item == nil || !sameExpr(c, itemValue, cursor) || index == nil || index.Name != "it_index" || !compare(indexValue, token.SUB, cursor, first) {
+		return false
+	}
+	exit, ok := body[len(body)-2].(*ast.IfStmt)
+	if !ok || exit.Init != nil || exit.Else != nil || len(exit.Body.List) != 1 || !compare(exit.Cond, token.EQL, cursor, last) {
+		return false
+	}
+	stop, ok := exit.Body.List[0].(*ast.BranchStmt)
+	step, stepped := body[len(body)-1].(*ast.IncDecStmt)
+	if !ok || stop.Tok != token.BREAK || stop.Label != nil || !stepped || step.Tok != token.INC || !sameExpr(c, step.X, cursor) {
+		return false
+	}
+	writeLine(out, depth, c.loopPrefix(loop.For)+"for "+c.expr(item)+": "+c.expr(low)+".."+c.expr(high)+" {")
+	c.block(body[2:len(body)-2], out, depth+1, nil)
+	writeLine(out, depth, "}")
+	return true
+}
+
+func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
+	if len(s.Lhs) != 1 || len(s.Rhs) != 1 {
+		c.fail(s, "multiple assignment requires preserving Go's simultaneous evaluation")
+		return
+	}
+	lhs, rhs := s.Lhs[0], s.Rhs[0]
+	if id := ident(lhs); id != nil && id.Name == "_" {
+		writeLine(out, depth, "unused "+c.expr(rhs)+";")
+		return
+	}
+	if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
+		if _, ok := c.info.TypeOf(index.X).Underlying().(*types.Map); ok {
+			c.fail(s, "native map write needs a checked nil-map panic contract")
+			return
+		}
+	}
+	if s.Tok == token.DEFINE && !c.active.generated {
+		typ := c.typename(c.info.TypeOf(lhs), lhs)
+		writeLine(out, depth, c.expr(lhs)+": "+typ+" = "+c.expr(rhs)+";")
+		return
+	}
+	if s.Tok == token.AND_NOT_ASSIGN {
+		c.fail(s, "Go &^= needs a checked bit-clear assignment")
+		return
+	}
+	writeLine(out, depth, c.expr(lhs)+" "+s.Tok.String()+" "+c.expr(rhs)+";")
+}
+
+func (c *converter) ifStatement(s *ast.IfStmt, out io.Writer, depth int, post ast.Stmt) {
+	if s.Init != nil {
+		writeLine(out, depth, "{")
+		c.statement(s.Init, out, depth+1, post)
+		clone := *s
+		clone.Init = nil
+		c.ifStatement(&clone, out, depth+1, post)
+		writeLine(out, depth, "}")
+		return
+	}
+	writeLine(out, depth, "if "+c.expr(s.Cond)+" {")
+	c.block(s.Body.List, out, depth+1, post)
+	switch other := s.Else.(type) {
+	case nil:
+		writeLine(out, depth, "}")
+	case *ast.BlockStmt:
+		writeLine(out, depth, "} else {")
+		c.block(other.List, out, depth+1, post)
+		writeLine(out, depth, "}")
+	case *ast.IfStmt:
+		var nested bytes.Buffer
+		c.ifStatement(other, &nested, depth, post)
+		writeLine(out, depth, "} else "+strings.TrimLeft(nested.String(), " "))
+	}
+}
+
+func (c *converter) forStatement(s *ast.ForStmt, out io.Writer, depth int) {
+	prefix := c.loopPrefix(s.For)
+	if c.active.generated && c.numericLoop(s, out, depth, prefix) {
+		return
+	}
+	if prefix != "" {
+		c.fail(s, "exported parallel loop needs a recognized checked range")
+		return
+	}
+	if s.Init != nil {
+		writeLine(out, depth, "{")
+		c.statement(s.Init, out, depth+1, nil)
+		clone := *s
+		clone.Init = nil
+		c.forStatement(&clone, out, depth+1)
+		writeLine(out, depth, "}")
+		return
+	}
+	cond := "true"
+	if s.Cond != nil {
+		cond = c.expr(s.Cond)
+	}
+	writeLine(out, depth, "while "+cond+" {")
+	if s.Post == nil {
+		c.block(s.Body.List, out, depth+1, nil)
+	} else {
+		writeLine(out, depth+1, "{")
+		c.block(s.Body.List, out, depth+2, s.Post)
+		writeLine(out, depth+1, "}")
+		c.statement(s.Post, out, depth+1, nil)
+	}
+	writeLine(out, depth, "}")
+}
+
+func (c *converter) loopPrefix(pos token.Pos) string {
+	if c.active.generated {
+		line := c.fset.Position(pos).Line
+		for _, group := range c.active.file.Comments {
+			if c.fset.Position(group.End()).Line == line-1 && len(group.List) == 1 &&
+				group.List[0].Text == "// ziran: #parallel region downgraded to serial" {
+				return "#parallel "
+			}
+		}
+	}
+	return ""
+}
+
+func (c *converter) numericLoop(s *ast.ForStmt, out io.Writer, depth int, prefix string) bool {
+	init, ok := s.Init.(*ast.AssignStmt)
+	if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || len(init.Rhs) != 1 {
+		return false
+	}
+	start, ok := ast.Unparen(init.Rhs[0]).(*ast.CallExpr)
+	if !ok || len(start.Args) != 1 || c.info.TypeOf(start.Fun) != types.Typ[types.Int64] {
+		return false
+	}
+	counter := ident(init.Lhs[0])
+	if counter == nil {
+		return false
+	}
+	step, ok := s.Post.(*ast.IncDecStmt)
+	if !ok || step.Tok != token.INC || !sameExpr(c, step.X, counter) {
+		return false
+	}
+	cond, ok := ast.Unparen(s.Cond).(*ast.BinaryExpr)
+	if !ok || !sameExpr(c, cond.X, counter) {
+		return false
+	}
+	if cond.Op == token.LSS && len(s.Body.List) > 0 {
+		zero, ok := intValue(c, start.Args[0])
+		if !ok || zero != 0 {
+			return false
+		}
+		def, ok := s.Body.List[0].(*ast.AssignStmt)
+		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 {
+			return false
+		}
+		index, ok := ast.Unparen(def.Rhs[0]).(*ast.IndexExpr)
+		if !ok || !sameExpr(c, index.Index, counter) {
+			return false
+		}
+		if ident(index.X) == nil || !c.collectionBound(index.X, cond.Y) {
+			return false
+		}
+		item := c.expr(def.Lhs[0])
+		if c.uses[c.object(counter)] > 3 {
+			item += ", " + c.expr(counter)
+		}
+		writeLine(out, depth, prefix+"for "+item+": "+c.expr(index.X)+" {")
+		c.block(s.Body.List[1:], out, depth+1, nil)
+		writeLine(out, depth, "}")
+		return true
+	}
+	if cond.Op != token.LEQ {
+		return false
+	}
+	if _, ok := intValue(c, cond.Y); !ok {
+		return false
+	}
+	writeLine(out, depth, prefix+"for "+c.expr(counter)+": "+c.expr(start.Args[0])+".."+c.expr(cond.Y)+" {")
+	c.block(s.Body.List, out, depth+1, nil)
+	writeLine(out, depth, "}")
+	return true
+}
+
+func (c *converter) collectionBound(storage, bound ast.Expr) bool {
+	if array, ok := c.info.TypeOf(storage).Underlying().(*types.Array); ok {
+		n, ok := intValue(c, bound)
+		return ok && n == array.Len()
+	}
+	cast, ok := ast.Unparen(bound).(*ast.CallExpr)
+	if !ok || len(cast.Args) != 1 || c.info.TypeOf(cast.Fun) != types.Typ[types.Int64] {
+		return false
+	}
+	length, ok := ast.Unparen(cast.Args[0]).(*ast.CallExpr)
+	if !ok || len(length.Args) != 1 {
+		return false
+	}
+	id := ident(length.Fun)
+	return id != nil && c.object(id) == types.Universe.Lookup("len") && sameExpr(c, length.Args[0], storage)
+}
+
+func (c *converter) rangeStatement(s *ast.RangeStmt, out io.Writer, depth int) {
+	_, isArray := c.info.TypeOf(s.X).Underlying().(*types.Array)
+	_, isSlice := c.info.TypeOf(s.X).Underlying().(*types.Slice)
+	if !isSlice && !isArray || s.Tok != token.DEFINE || s.Value == nil || ident(s.Value) == nil || ident(s.Value).Name == "_" {
+		c.fail(s, "range needs supported array or slice value bindings")
+		return
+	}
+	if isArray && !c.active.generated {
+		c.fail(s, "Go array range needs its value snapshot preserved")
+		return
+	}
+	name := c.expr(s.Value)
+	if key := ident(s.Key); key != nil && key.Name != "_" {
+		name += ", " + c.expr(key)
+	}
+	writeLine(out, depth, c.loopPrefix(s.For)+"for "+name+": "+c.expr(s.X)+" {")
+	c.block(s.Body.List, out, depth+1, nil)
+	writeLine(out, depth, "}")
+}
+
+func (c *converter) switchStatement(s *ast.SwitchStmt, out io.Writer, depth int, post ast.Stmt) {
+	if s.Init != nil || s.Tag == nil {
+		c.fail(s, "switch initializer or tagless switch requires checked control flow")
+		return
+	}
+	writeLine(out, depth, "if "+c.expr(s.Tag)+" == {")
+	for _, stmt := range s.Body.List {
+		clause := stmt.(*ast.CaseClause)
+		if len(clause.List) > 1 {
+			c.fail(clause, "Go multi-label case requires checked alternatives")
+			return
+		}
+		text := "case"
+		if len(clause.List) == 1 {
+			text += " " + c.expr(clause.List[0])
+		}
+		writeLine(out, depth+1, text+";")
+		body := clause.Body
+		if len(body) > 0 {
+			if branch, ok := body[len(body)-1].(*ast.BranchStmt); ok && branch.Tok == token.BREAK && branch.Label == nil {
+				body = body[:len(body)-1]
+			}
+		}
+		c.block(body, out, depth+2, post)
+	}
+	writeLine(out, depth, "}")
+}
+
+func (c *converter) mutation(first, second ast.Stmt) (string, bool) {
+	def, ok := first.(*ast.AssignStmt)
+	if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 {
+		return "", false
+	}
+	id := ident(def.Lhs[0])
+	if id == nil || !strings.HasPrefix(id.Name, "value_") || c.uses[c.object(id)] != 1 {
+		return "", false
+	}
+	address, ok := ast.Unparen(def.Rhs[0]).(*ast.UnaryExpr)
+	if !ok || address.Op != token.AND {
+		return "", false
+	}
+	assign, ok := second.(*ast.AssignStmt)
+	if !ok {
+		if update, ok := second.(*ast.IncDecStmt); ok {
+			if lhs, ok := ast.Unparen(update.X).(*ast.StarExpr); ok && sameExpr(c, lhs.X, id) {
+				op := "+="
+				if update.Tok == token.DEC {
+					op = "-="
+				}
+				return c.expr(address.X) + " " + op + " 1", true
+			}
+		}
+		return "", false
+	}
+	if len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+		return "", false
+	}
+	lhs, ok := ast.Unparen(assign.Lhs[0]).(*ast.StarExpr)
+	if !ok || !sameExpr(c, lhs.X, id) {
+		return "", false
+	}
+	return c.expr(address.X) + " " + assign.Tok.String() + " " + c.expr(assign.Rhs[0]), true
+}
+
+func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
+	decl, ok := stmts[0].(*ast.DeclStmt)
+	if !ok {
+		return "", 0
+	}
+	gen, ok := decl.Decl.(*ast.GenDecl)
+	if !ok || gen.Tok != token.VAR || len(gen.Specs) != 1 {
+		return "", 0
+	}
+	spec := gen.Specs[0].(*ast.ValueSpec)
+	if len(spec.Names) != 1 || len(spec.Values) != 0 || !strings.HasPrefix(spec.Names[0].Name, "value_") {
+		return "", 0
+	}
+	obj := c.object(spec.Names[0])
+	a, ok := obj.Type().(*types.Array)
+	if !ok || a.Len() == 0 || a.Len() > int64(len(stmts)-2) || int64(c.uses[obj]) != a.Len()+1 {
+		return "", 0
+	}
+	values := make([]ast.Expr, a.Len())
+	for i := range values {
+		assign, ok := stmts[i+1].(*ast.AssignStmt)
+		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+			return "", 0
+		}
+		index, ok := ast.Unparen(assign.Lhs[0]).(*ast.IndexExpr)
+		if !ok || !sameExpr(c, index.X, spec.Names[0]) {
+			return "", 0
+		}
+		pos, ok := intValue(c, index.Index)
+		if !ok || pos != int64(i) {
+			return "", 0
+		}
+		values[i] = assign.Rhs[0]
+	}
+	def, ok := stmts[len(values)+1].(*ast.AssignStmt)
+	if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || !sameExpr(c, def.Rhs[0], spec.Names[0]) {
+		return "", 0
+	}
+	return c.expr(def.Lhs[0]) + " := " + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]", len(values) + 2
+}

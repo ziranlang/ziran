@@ -59,15 +59,9 @@ jobs:
         uses: ./.github/actions/compile-cache
         with:
           key: check
-      - name: Verify Emscripten and cache the pinned Go toolchain and module
+      - name: Verify the installed native toolchain and Go modules
         if: env.BUILD_NATIVE == 'true' && steps.native.outputs.current == 'true'
-        run: |
-          gitea-native-build run bash -ec '
-            emcc --version
-            export GOTOOLCHAIN=go1.25.0 GOPROXY=https://proxy.golang.org
-            go version
-            go mod download github.com/klauspost/compress@v1.20.3
-          '
+        run: gitea-native-build run bash -ec 'emcc --version && go version && go mod download github.com/klauspost/compress@v1.20.3'
       - name: Build the toolchain
         if: env.BUILD_NATIVE == 'false' || steps.native.outputs.current == 'true'
         run: |

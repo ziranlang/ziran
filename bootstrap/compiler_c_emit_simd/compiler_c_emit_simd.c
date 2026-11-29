@@ -1056,24 +1056,33 @@ compiler_c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uin
 static void
 compiler_c_emit_simd_GoCount(ZirExpr* operand, uint8_t* text, uint8_t* out, size_t size)
 {
-    if (((ZirExprKind)(operand->kind)) == ((ZirExprKind)(2)) && text[0] == 45) {
-        int64_t value_0 = zir_foreign_compiler_c_emit_simd__strtoll(text, (void *)0, 0);
-        uint64_t v = (uint64_t)(value_0);
-        String value_1 = StringLiteral("uint64(%llu)");
-        uint8_t* value_2 = (void *)0;
+    uint64_t bits = 0ULL;
+    if (zir_emit_integer_literal_bits(text, &(bits)) != 0) {
+        String value_0 = StringLiteral("%llu");
+        uint8_t* value_1 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_c_emit_simd_StaticText*)(&(s)))->data;
+            String s = value_0;
+            value_1 = ((compiler_c_emit_simd_StaticText*)(&(s)))->data;
         }
-        compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_2, v), size);
-    } else {
-        String value_4 = StringLiteral("uint64(%s)");
+        compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_1, bits), size);
+    } else if (((ZirExprKind)(operand->kind)) == ((ZirExprKind)(2)) && text[0] == 45) {
+        int64_t value_3 = zir_foreign_compiler_c_emit_simd__strtoll(text, (void *)0, 0);
+        uint64_t v = (uint64_t)(value_3);
+        String value_4 = StringLiteral("uint64(%llu)");
         uint8_t* value_5 = (void *)0;
         {
             String s = value_4;
             value_5 = ((compiler_c_emit_simd_StaticText*)(&(s)))->data;
         }
-        compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_5, text), size);
+        compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_5, v), size);
+    } else {
+        String value_7 = StringLiteral("uint64(%s)");
+        uint8_t* value_8 = (void *)0;
+        {
+            String s = value_7;
+            value_8 = ((compiler_c_emit_simd_StaticText*)(&(s)))->data;
+        }
+        compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_8, text), size);
     }
 }
 

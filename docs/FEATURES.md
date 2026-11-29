@@ -16,6 +16,12 @@ the command output, and [tests/compiler_inventory_cases.zi](../tests/compiler_in
 After changing the registry, regenerate `docs/FEATURES.json` with
 `build/bin/ziran features --json > docs/FEATURES.json` from a rebuilt checkout.
 
+Per-target `limit` entries are contracts, not parity gaps. C and Go compile
+the same retained programs with the same observable behavior except where a
+difference is inherent to the target: CPU `#parallel` regions (threads on C,
+serial with a downgrade marker on Go), mutable `TextView` backing bytes
+(borrowed on C, snapshotted on Go), and native assembly forms.
+
 The registry is intentionally incremental. Its 16 contracts cover compile-time
 assertions, laws and execution, CPU parallelism and the explicit GPU device Gap,
 checked printing, heap allocation, named imports, integer width conformance

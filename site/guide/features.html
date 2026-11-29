@@ -19,6 +19,11 @@ the command output, and <a href="https://github.com/ziranlang/ziran/blob/master/
 </ul>
 <p>After changing the registry, regenerate <code>docs/FEATURES.json</code> with
 <code>build/bin/ziran features --json &gt; docs/FEATURES.json</code> from a rebuilt checkout.</p>
+<p>Per-target <code>limit</code> entries are contracts, not parity gaps. C and Go compile
+the same retained programs with the same observable behavior except where a
+difference is inherent to the target: CPU <code>#parallel</code> regions (threads on C,
+serial with a downgrade marker on Go), mutable <code>TextView</code> backing bytes
+(borrowed on C, snapshotted on Go), and native assembly forms.</p>
 <p>The registry is intentionally incremental. Its 16 contracts cover compile-time
 assertions, laws and execution, CPU parallelism and the explicit GPU device Gap,
 checked printing, heap allocation, named imports, integer width conformance

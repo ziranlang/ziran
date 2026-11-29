@@ -370,7 +370,12 @@ GoMemoryCall :: (e: *Emitter, op: *SimdOp, children: *s32, result: *u8,
 }
 
 GoCount :: (operand: *IR.ZirExpr, text: *u8, out: *u8, size: usize) {
-    if operand.kind == .INT && text[0] == #char "-" {
+    bits: u64 = 0
+    if IntegerLiteralBits(text, *bits) != 0 {
+        // Wrap a negative literal through its two's-complement bits so the
+        // Go constant matches the C emitter's (uint64_t) conversion.
+        CheckFormat(snprintf(out, size, CStr("%llu"), bits), size)
+    } else if operand.kind == .INT && text[0] == #char "-" {
         v := cast(u64)strtoll(text, null, 0)
         CheckFormat(snprintf(out, size, CStr("uint64(%llu)"), v), size)
     } else {

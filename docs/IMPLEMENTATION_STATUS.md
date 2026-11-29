@@ -8,6 +8,17 @@ installed tool with `ziran version`, `ziran features --json` and
 
 Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through `zx2wasm`. C and Go export from ZIR through `zi2c` and `zi2go`.
 
+The C and Go export backends are kept at parity over the common language
+subset: every retained check program that compiles for C compiles for Go and
+runs with the same observable behavior, and vice versa. Differences that are
+inherent to a target stay declared contracts instead of parity gaps; they are
+recorded per target in `ziran capabilities --json` and the feature registry's
+`target_support` limits. Today those are CPU `#parallel` regions (threads on
+C, serial with a downgrade marker on Go), mutable `TextView` backing bytes
+(borrowed on C, snapshotted on Go), and native assembly forms (GNU extended
+assembly on C; the checked Go body by default with the cgo and direct ABI
+bridges on Go).
+
 `ziran build FILE.zi` defaults to direct native output. Explicit targets are
 `--target=c`, `--target=go`, `--target=wasm` and `--target=zx`.
 `ziran run FILE.zi` checks and runs the entry. In-process native execution is

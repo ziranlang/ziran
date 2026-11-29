@@ -168,15 +168,24 @@ func (c *converter) capturedCollection(block *ast.BlockStmt, out io.Writer, dept
 		return false
 	}
 	arrayView, ok := ast.Unparen(outer.X).(*ast.SliceExpr)
-	if !ok || !arrayView.Slice3 {
+	if !ok {
 		return false
 	}
-	array, ok := c.info.TypeOf(arrayView.X).Underlying().(*types.Array)
-	low, lowOK := intValue(c, arrayView.Low)
-	high, highOK := intValue(c, arrayView.High)
-	max, maxOK := intValue(c, arrayView.Max)
-	if !ok || !lowOK || !highOK || !maxOK || low != 0 || high != array.Len() || max != high {
-		return false
+	if arrayView.Slice3 {
+		array, ok := c.info.TypeOf(arrayView.X).Underlying().(*types.Array)
+		low, lowOK := intValue(c, arrayView.Low)
+		high, highOK := intValue(c, arrayView.High)
+		max, maxOK := intValue(c, arrayView.Max)
+		if !ok || !lowOK || !highOK || !maxOK || low != 0 || high != array.Len() || max != high {
+			return false
+		}
+	} else {
+		owner := c.vectorData(arrayView.X)
+		high, ok := arrayView.High.(*ast.SelectorExpr)
+		low, lowOK := intValue(c, arrayView.Low)
+		if owner == nil || !ok || high.Sel.Name != "Count" || !sameExpr(c, high.X, owner) || !lowOK || low != 0 {
+			return false
+		}
 	}
 	bounded, ok := ast.Unparen(bounds).(*ast.SliceExpr)
 	if !ok || !bounded.Slice3 || !sameExpr(c, bounded.X, storage) ||

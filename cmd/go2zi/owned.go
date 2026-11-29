@@ -1,0 +1,329 @@
+package main
+
+import (
+	"go/ast"
+	"go/token"
+	"go/types"
+	"strings"
+)
+
+// Ownership is recovered from checked Vec identities and recursively owned
+// fields. Raw pointers, borrowed slices and maps do not acquire ownership.
+func (c *converter) containsOwned(t types.Type) bool {
+	return c.containsOwnedType(t, make(map[types.Type]bool))
+}
+func (c *converter) containsOwnedType(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil || seen[t] {
+		return false
+	}
+	if c.vectorType(t) {
+		return true
+	}
+	seen[t] = true
+	switch t := t.Underlying().(type) {
+	case *types.Array:
+		return t.Len() != 0 && c.containsOwnedType(t.Elem(), seen)
+	case *types.Struct:
+		for i := 0; i < t.NumFields(); i++ {
+			if c.containsOwnedType(t.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (c *converter) ownedPlace(stmts []ast.Stmt) ast.Expr {
+	if len(stmts) == 0 {
+		return nil
+	}
+	if owner := c.vectorDrop(stmts); owner != nil {
+		return owner
+	}
+	if loop, ok := stmts[0].(*ast.ForStmt); ok {
+		if condition, ok := loop.Cond.(*ast.BinaryExpr); ok && condition.Op == token.LSS {
+			if count, ok := ast.Unparen(condition.Y).(*ast.SelectorExpr); ok && count.Sel.Name == "Count" && c.vectorType(c.info.TypeOf(count.X)) {
+				return count.X
+			}
+			if call, ok := ast.Unparen(condition.Y).(*ast.CallExpr); ok && len(call.Args) == 1 && ident(call.Fun) != nil && c.object(ident(call.Fun)) == types.Universe.Lookup("len") {
+				if _, ok := c.info.TypeOf(call.Args[0]).Underlying().(*types.Array); ok {
+					return call.Args[0]
+				}
+			}
+		}
+	}
+	if assign, ok := stmts[0].(*ast.AssignStmt); ok && len(assign.Lhs) == 1 {
+		return c.vectorData(assign.Lhs[0])
+	}
+	return nil
+}
+
+func placeParent(e ast.Expr) ast.Expr {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.SelectorExpr:
+		return e.X
+	case *ast.IndexExpr:
+		return e.X
+	}
+	return nil
+}
+func storageRoot(e ast.Expr) ast.Expr {
+	for e != nil {
+		if parent := placeParent(e); parent != nil {
+			e = parent
+		} else {
+			return ast.Unparen(e)
+		}
+	}
+	return nil
+}
+func (c *converter) ownedMember(stmts []ast.Stmt, owner ast.Expr, field *types.Var) ast.Expr {
+	for place := c.ownedPlace(stmts); place != nil; place = placeParent(place) {
+		if selection, ok := ast.Unparen(place).(*ast.SelectorExpr); ok && c.object(selection.Sel) == field && sameExpr(c, selection.X, owner) {
+			return place
+		}
+	}
+	return nil
+}
+func (c *converter) objectReads(obj types.Object, nodes []ast.Stmt) int {
+	count := 0
+	for _, node := range nodes {
+		ast.Inspect(node, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok && c.info.Uses[id] == obj {
+				count++
+			}
+			return true
+		})
+	}
+	return count
+}
+
+// Validate the entire recursive drop/clear, including loop bounds, cursor
+// identities, field order and every reset. A move clears without dropping the
+// transferred children; a drop visits children before resetting their owner.
+func (c *converter) ownedSequence(t types.Type, owner ast.Expr, stmts []ast.Stmt, moving bool) int {
+	if !c.containsOwned(t) || len(stmts) == 0 {
+		return 0
+	}
+	if c.vectorType(t) {
+		start := 0
+		if !moving {
+			start = c.ownedElements(t, owner, stmts)
+			if start < 0 {
+				return 0
+			}
+		}
+		if drop := c.vectorDrop(stmts[start:]); drop != nil && sameExpr(c, drop, owner) {
+			return start + 3
+		}
+		return 0
+	}
+	switch t := t.Underlying().(type) {
+	case *types.Array:
+		return c.ownedLoop(t.Elem(), owner, stmts, moving, false)
+	case *types.Struct:
+		consumed := 0
+		for i := 0; i < t.NumFields(); i++ {
+			field := t.Field(i)
+			if !c.containsOwned(field.Type()) {
+				continue
+			}
+			place := c.ownedMember(stmts[consumed:], owner, field)
+			if place == nil {
+				return 0
+			}
+			n := c.ownedSequence(field.Type(), place, stmts[consumed:], moving)
+			if n == 0 {
+				return 0
+			}
+			consumed += n
+		}
+		return consumed
+	}
+	return 0
+}
+func (c *converter) ownedElements(t types.Type, owner ast.Expr, stmts []ast.Stmt) int {
+	named, ok := types.Unalias(t).(*types.Named)
+	if !ok {
+		return -1
+	}
+	vector, ok := c.vectors[named.Obj()]
+	if !ok {
+		return -1
+	}
+	if !c.containsOwned(vector.elem) {
+		return 0
+	}
+	if n := c.ownedLoop(vector.elem, owner, stmts, false, true); n != 0 {
+		return n
+	}
+	return -1
+}
+func (c *converter) ownedLoop(elem types.Type, owner ast.Expr, stmts []ast.Stmt, moving, vector bool) int {
+	if len(stmts) == 0 {
+		return 0
+	}
+	loop, ok := stmts[0].(*ast.ForStmt)
+	if !ok {
+		return 0
+	}
+	init, ok := loop.Init.(*ast.AssignStmt)
+	if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || len(init.Rhs) != 1 {
+		return 0
+	}
+	cursor := ident(init.Lhs[0])
+	if cursor == nil || !strings.HasPrefix(cursor.Name, "value_") {
+		return 0
+	}
+	if vector {
+		call, ok := init.Rhs[0].(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 || ident(call.Fun) == nil || c.object(ident(call.Fun)) != types.Universe.Lookup("int64") {
+			return 0
+		}
+		if n, ok := intValue(c, call.Args[0]); !ok || n != 0 {
+			return 0
+		}
+	} else if n, ok := intValue(c, init.Rhs[0]); !ok || n != 0 {
+		return 0
+	}
+	condition, ok := loop.Cond.(*ast.BinaryExpr)
+	if !ok || condition.Op != token.LSS || !sameExpr(c, condition.X, cursor) || !c.rangeStep(loop.Post, cursor) {
+		return 0
+	}
+	if vector {
+		count, ok := ast.Unparen(condition.Y).(*ast.SelectorExpr)
+		if !ok || count.Sel.Name != "Count" || !sameExpr(c, count.X, owner) {
+			return 0
+		}
+	} else {
+		call, ok := ast.Unparen(condition.Y).(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 || ident(call.Fun) == nil || c.object(ident(call.Fun)) != types.Universe.Lookup("len") || !sameExpr(c, call.Args[0], owner) {
+			return 0
+		}
+	}
+	var item ast.Expr
+	for place := c.ownedPlace(loop.Body.List); place != nil; place = placeParent(place) {
+		access, ok := ast.Unparen(place).(*ast.IndexExpr)
+		if !ok || !sameExpr(c, access.Index, cursor) {
+			continue
+		}
+		base := access.X
+		if vector {
+			base = c.vectorData(base)
+		}
+		if base != nil && sameExpr(c, base, owner) {
+			item = place
+			break
+		}
+	}
+	if item == nil || !types.Identical(c.info.TypeOf(item), elem) || c.ownedSequence(elem, item, loop.Body.List, moving) != len(loop.Body.List) {
+		return 0
+	}
+	obj := c.object(cursor)
+	if c.uses[obj] != c.objectReads(obj, stmts[:1]) {
+		return 0
+	}
+	return 1
+}
+
+func (c *converter) ownedMoveTemporary(stmts []ast.Stmt) int {
+	if len(stmts) < 5 {
+		return 0
+	}
+	capture, source := generatedValue(stmts[0])
+	if capture == nil || !c.containsOwned(c.object(capture).Type()) || c.uses[c.object(capture)] != 1 || !c.addressableVectorOwner(source) {
+		return 0
+	}
+	if !types.Identical(c.object(capture).Type(), c.info.TypeOf(source)) {
+		return 0
+	}
+	n := c.ownedSequence(c.object(capture).Type(), source, stmts[1:], true)
+	if n == 0 || len(stmts) <= n+1 {
+		return 0
+	}
+	next := stmts[n+1]
+	if !c.firstStatementRead(c.object(capture), next) && !c.constantArgumentRead(c.object(capture), next) {
+		return 0
+	}
+	c.bindings[c.object(capture)] = binding{name: c.exprAs(source, c.object(capture).Type())}
+	return n + 1
+}
+
+func (c *converter) ownedDiscard(stmts []ast.Stmt) (string, int) {
+	if len(stmts) < 5 {
+		return "", 0
+	}
+	first, initial := generatedValue(stmts[0])
+	second, source := generatedValue(stmts[1])
+	if first == nil || second == nil || !sameExpr(c, source, first) || !c.containsOwned(c.object(first).Type()) || !types.Identical(c.object(first).Type(), c.object(second).Type()) || c.uses[c.object(first)] != 1 {
+		return "", 0
+	}
+	if _, call := ast.Unparen(initial).(*ast.CallExpr); !call {
+		return "", 0
+	}
+	n := c.ownedSequence(c.object(second).Type(), second, stmts[2:], false)
+	if n == 0 || c.uses[c.object(second)] != c.objectReads(c.object(second), stmts[2:2+n]) {
+		return "", 0
+	}
+	return c.expr(initial), n + 2
+}
+
+func (c *converter) vectorOperation(stmts []ast.Stmt) (string, int) {
+	owner := c.ownedPlace(stmts)
+	if owner == nil || !c.vectorType(c.info.TypeOf(owner)) || !c.addressableVectorOwner(owner) {
+		return "", 0
+	}
+	n := c.ownedElements(c.info.TypeOf(owner), owner, stmts)
+	if n < 0 {
+		return "", 0
+	}
+	if drop := c.vectorDrop(stmts[n:]); drop != nil && sameExpr(c, drop, owner) {
+		return "VecFree(" + c.expr(owner) + ")", n + 3
+	}
+	if len(stmts) < n+2 {
+		return "", 0
+	}
+	first, ok := stmts[n].(*ast.AssignStmt)
+	if !ok || first.Tok != token.ASSIGN || len(first.Lhs) != 1 || len(first.Rhs) != 1 || !sameExpr(c, c.vectorData(first.Lhs[0]), owner) {
+		return "", 0
+	}
+	view, ok := ast.Unparen(first.Rhs[0]).(*ast.SliceExpr)
+	if !ok || view.Slice3 || view.Low != nil || !sameExpr(c, c.vectorData(view.X), owner) {
+		return "", 0
+	}
+	if zero, ok := intValue(c, view.High); !ok || zero != 0 {
+		return "", 0
+	}
+	second, ok := stmts[n+1].(*ast.AssignStmt)
+	if !ok || second.Tok != token.ASSIGN || len(second.Lhs) != 1 || len(second.Rhs) != 1 {
+		return "", 0
+	}
+	count, ok := ast.Unparen(second.Lhs[0]).(*ast.SelectorExpr)
+	if !ok || count.Sel.Name != "Count" || !sameExpr(c, count.X, owner) {
+		return "", 0
+	}
+	if zero, ok := intValue(c, second.Rhs[0]); !ok || zero != 0 {
+		return "", 0
+	}
+	return "VecClear(" + c.expr(owner) + ")", n + 2
+}
+
+func (c *converter) vectorSwap(stmts []ast.Stmt) (string, int) {
+	if len(stmts) < 3 {
+		return "", 0
+	}
+	capture, left := generatedValue(stmts[0])
+	if capture == nil || !c.vectorType(c.object(capture).Type()) || c.uses[c.object(capture)] != 1 || !c.addressableVectorOwner(left) {
+		return "", 0
+	}
+	a, ok := stmts[1].(*ast.AssignStmt)
+	if !ok || a.Tok != token.ASSIGN || len(a.Lhs) != 1 || len(a.Rhs) != 1 || !sameExpr(c, a.Lhs[0], left) {
+		return "", 0
+	}
+	right := a.Rhs[0]
+	b, ok := stmts[2].(*ast.AssignStmt)
+	if !ok || b.Tok != token.ASSIGN || len(b.Lhs) != 1 || len(b.Rhs) != 1 || !sameExpr(c, b.Lhs[0], right) || !sameExpr(c, b.Rhs[0], capture) || !c.addressableVectorOwner(right) || !types.Identical(c.info.TypeOf(right), c.object(capture).Type()) {
+		return "", 0
+	}
+	return "VecSwap(" + c.expr(left) + ", " + c.expr(right) + ")", 3
+}

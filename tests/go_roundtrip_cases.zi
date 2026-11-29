@@ -268,6 +268,21 @@ GO
         RoundtripCase(*test, spec, sources[:], CheckConcat("owned_vector_", name), "main", CheckConcat(name, ":main"), "", "", true)
         if test.failed { return 1 }
     }
+    owned_mains := string.["zx_lowered_owned", "zx_lowered_swap", "zx_lowered_take"]
+    for name: owned_mains {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        RoundtripCase(*test, spec, sources[:], CheckConcat("nested_owned_", name), "main", CheckConcat(name, ":main"))
+        if test.failed { return 1 }
+    }
+    owned_libraries := string.["assembly_hoist", "native_bundle", "zx_wasm_test"]
+    for name: owned_libraries {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        probe := "package ziran\nimport \"testing\"\nfunc TestRoundtrip(t *testing.T) { if AssemblyHoist_Answer()!=42 { t.Fatal(\"hoist\") } }\n"
+        if name == "native_bundle" { probe = "package ziran\nimport \"testing\"\nfunc TestRoundtrip(t *testing.T) { if NativeBundle_Fields()!=42 || NativeBundle_Answer()!=42 || NativeBundle_Grow()!=42 || NativeBundle_Bump()!=1 || NativeBundle_Bump()!=2 { t.Fatal(\"bundle\") } }\n" }
+        if name == "zx_wasm_test" { probe = "package ziran\nimport \"testing\"\nfunc TestRoundtrip(t *testing.T) { if !ZxWasmTest_ConstructorViews() || !ZxWasmTest_MemberPlaces() || !ZxWasmTest_FieldViews() || !ZxWasmTest_VectorMemberStores() || !ZxWasmTest_ZeroRecords() || !ZxWasmTest_FrameReads() { t.Fatal(\"aggregates\") }; text := Vec_TextCopy(\"a\\x00β\"); if text.Bytes.Count!=4 || Vec_TextDetach(text)!=\"a\\x00β\" { t.Fatal(\"owned text\") }; built := Vec_TextFromBuilder(text.Bytes); if Vec_TextDetach(built)!=\"a\\x00β\" { t.Fatal(\"builder move\") } }\n" }
+        RoundtripCase(*test, spec, sources[:], CheckConcat("owned_library_", name), "ziran", "", probe)
+        if test.failed { return 1 }
+    }
     case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
     RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
     if test.failed { return 1 }

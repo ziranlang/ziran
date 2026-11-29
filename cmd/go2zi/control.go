@@ -226,9 +226,9 @@ func (c *converter) argumentRead(obj types.Object, stmt ast.Stmt) bool {
 	return false
 }
 
-// A staged call can move into an argument when every preceding evaluation is
-// a constant. Reading a variable earlier could observe a value that the call
-// changes; evaluating a receiver or a checked expression could panic earlier.
+// A staged call may cross constants and unaliased scalar local reads. Those
+// reads cannot change during the call; receivers and checked operations must
+// keep their original evaluation order.
 func (c *converter) constantArgumentRead(obj types.Object, stmt ast.Stmt) bool {
 	call := statementCall(stmt)
 	if call == nil {
@@ -241,7 +241,7 @@ func (c *converter) constantArgumentRead(obj types.Object, stmt ast.Stmt) bool {
 		if c.firstRead(obj, arg) {
 			return true
 		}
-		if c.info.Types[arg].Value == nil {
+		if !c.stableScalarRead(arg) {
 			return false
 		}
 	}
@@ -508,7 +508,8 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	}
 	obj := c.object(value)
 	zero := c.info.Types[initial].Value
-	if c.uses[obj] != 3 || zero == nil || (zero.Kind() != constant.Int && zero.Kind() != constant.Float) || constant.Sign(zero) != 0 || !c.firstStatementRead(obj, next) {
+	isZero := zero != nil && (zero.Kind() == constant.Int || zero.Kind() == constant.Float) && constant.Sign(zero) == 0
+	if c.uses[obj] != 3 || !(isZero || c.zeroValue(initial, obj.Type())) || !c.firstStatementRead(obj, next) {
 		return false
 	}
 	branch, ok := second.(*ast.IfStmt)

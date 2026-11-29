@@ -115,14 +115,19 @@ are rejected. Retained source and saved-IR checks execute string and process
 bridges, wide numeric and opaque-pointer payloads, and recursive array views
 with host writes and cycles. Erased `*void` pointers retain their generated
 `*byte` spelling; reserved record-field names keep their exported Go spelling.
-Checked `Vec(T)` specializations recover their template owner, scalar growth
-operations, indexed reads and bounded views. The inverse validates the full
-growth policy and resolved builtin identities before reconstructing `VecPush`;
-short-circuit branches keep that mutation conditional. Complete generated
-cleanup groups recover implicit ownership only when their local guard pointer
-has no other uses. Altered growth, incomplete cleanup and escaped guards are
-rejected. Nested owned elements, move/clone/pop operations and owned text still
-need their complete checked inverses.
+Checked `Vec(T)` specializations recover their template owner, indexed reads,
+bounded views, push/clone/pop/get operations and owned text builders. The inverse
+validates complete allocation-recovery branches, overflow guards, growth policy,
+copy bounds and resolved builtin identities before reconstructing mutations;
+short-circuit branches keep those mutations conditional. Complete recursive
+move and cleanup sequences restore ownership through nested vectors, records
+and fixed arrays. Cleanup guards must have no other uses; drop loops must cover
+every owned child in order. Retained source and saved-IR cases execute moves,
+swaps, clear/free, empty and nonempty options, clones, returned/discarded values,
+and text builders. Altered growth, partial drops, escaped guards and incomplete
+builder finishes are rejected without publishing output. Dynamic receiver
+staging, other allocation primitives and native pointer/ABI profiles still need
+their complete checked inverses.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

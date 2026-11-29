@@ -82,6 +82,7 @@ EXPRESSION_OBJECT := $(BUILD_DIR)/obj/compiler-expression.o
 PARSE_OBJECT := $(BUILD_DIR)/obj/compiler-parse.o
 STATEMENT_OBJECT := $(BUILD_DIR)/obj/compiler-statement.o
 PROOF_KERNEL_OBJECT := $(BUILD_DIR)/obj/compiler-proof-kernel.o
+PROOF_KERNEL_NAMES := $(BUILD_DIR)/proof-kernel-names.h
 PROOF_OBJECT := $(BUILD_DIR)/obj/compiler-proof.o
 IR_OBJECT := $(BUILD_DIR)/obj/compiler-ir.o
 LAW_OBJECT := $(BUILD_DIR)/obj/compiler-law.o
@@ -408,7 +409,7 @@ all: $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(B
 
 proof-model: $(PROOF_KERNEL_OBJECT)
 	mkdir -p $(BUILD_DIR)/proofs
-	$(CC) $(CFLAGS) -o $(BUILD_DIR)/proofs/kernel tests/compiler_proof_kernel_test.c $(PROOF_KERNEL_OBJECT)
+	$(CC) $(CFLAGS) -include $(PROOF_KERNEL_NAMES) -o $(BUILD_DIR)/proofs/kernel tests/compiler_proof_kernel_test.c $(PROOF_KERNEL_OBJECT)
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BUILD_DIR)/proofs/kernel $(BUILD_DIR)/proofs/corpus.txt
 	$(LEAN) -DwarningAsError=true -o $(BUILD_DIR)/proofs/Scalar.olean proofs/Scalar.lean
 	LEAN_PATH=$(abspath $(BUILD_DIR)/proofs) $(LEAN) -DwarningAsError=true --run proofs/Oracle.lean $(BUILD_DIR)/proofs/corpus.txt
@@ -510,9 +511,9 @@ $(STATEMENT_OBJECT): $(STATEMENT_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(STATEMENT_C)/compiler_statement.c
 
-$(PROOF_OBJECT): $(PROOF_READY) $(PROOF_KERNEL_READY) $(SERVICES_READY) $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
+$(PROOF_OBJECT): $(PROOF_READY) $(PROOF_KERNEL_READY) $(PROOF_KERNEL_NAMES) $(SERVICES_READY) $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(PROOF_C)/compiler_proof.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -include $(PROOF_KERNEL_NAMES) -c -o $@ $(PROOF_C)/compiler_proof.c
 $(IR_OBJECT): $(IR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(IR_C)/compiler_ir.c
@@ -560,9 +561,13 @@ $(SERVICES_OBJECT): $(SERVICES_READY) $(IR_READY) $(BUILD_DIR)/.compiler-flags
 $(LINK_OBJECT): $(LINK_READY) $(SERVICES_READY) $(SCANNER_READY) $(TEXT_READY) $(IR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(LINK_C)/compiler_link.c
-$(PROOF_KERNEL_OBJECT): $(PROOF_KERNEL_READY) $(BUILD_DIR)/.compiler-flags
+$(PROOF_KERNEL_NAMES): $(PROOF_KERNEL_READY) scripts/engine-names.sh
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(PROOF_KERNEL_C)/compiler_proof_kernel.c
+	ZIRAN_ENGINE_PREFIX=ziran_frontend_ sh scripts/engine-names.sh $(PROOF_KERNEL_C) compiler_proof_kernel > $@
+
+$(PROOF_KERNEL_OBJECT): $(PROOF_KERNEL_READY) $(PROOF_KERNEL_NAMES) $(BUILD_DIR)/.compiler-flags
+	@mkdir -p $(dir $@)
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -include $(PROOF_KERNEL_NAMES) -DZIRAN_ENGINE_SOURCE_compiler_proof_kernel -c -o $@ $(PROOF_KERNEL_C)/compiler_proof_kernel.c
 
 $(call obj,tests/bundle_link_test.c): $(BUNDLE_READY)
 $(BUNDLE_MODULE_OBJECT): $(BUNDLE_READY) $(BUILD_DIR)/.compiler-flags

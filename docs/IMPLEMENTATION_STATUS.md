@@ -108,6 +108,13 @@ cyclic root components retain one owner and the runtime cycle guard.
 More complex initializer bodies or erased declaration
 identities still require checked recovery data; changed guards are rejected
 without publishing partial output.
+Generated `host_api` interfaces recover ordinary foreign declarations only
+when the complete interface, storage, setter and every storage use match the
+exporter-owned bridge. Host method values, escaped interfaces and extra writes
+are rejected. Retained source and saved-IR checks execute string and process
+bridges, wide numeric and opaque-pointer payloads, and recursive array views
+with host writes and cycles. Erased `*void` pointers retain their generated
+`*byte` spelling; reserved record-field names keep their exported Go spelling.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

@@ -34,6 +34,7 @@ type module struct {
 	stdlib         map[string]bool
 	moduleImports  []string
 	startupImports []*module
+	host           *hostBridge
 	body           bytes.Buffer
 }
 
@@ -53,6 +54,7 @@ type converter struct {
 	tables     map[types.Object]*ast.CompositeLit
 	emptyViews map[types.Object]string
 	autoUnused map[*ast.AssignStmt]bool
+	hostCalls  map[types.Object]*hostBridge
 	startups   map[types.Object]ast.Expr
 	skipped    map[ast.Node]bool
 	enums      map[types.Object][]enumMember
@@ -150,9 +152,16 @@ func (c *converter) fresh(prefix string) string {
 	}
 }
 
-func (c *converter) safeName(name string) string {
+func reservedName(name string) bool {
 	switch name {
 	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "string", "integer", "real", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64":
+		return true
+	}
+	return false
+}
+
+func (c *converter) safeName(name string) string {
+	if reservedName(name) {
 		return c.fresh("go_" + name + "_")
 	}
 	for _, r := range name {
@@ -403,7 +412,7 @@ func (c *converter) index(entryName string) error {
 			c.indexAdapters(m)
 		}
 	}
-	return nil
+	return c.indexHostBridges()
 }
 
 func (c *converter) entryTarget(wrapper *ast.FuncDecl) types.Object {
@@ -655,6 +664,9 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			continue
 		}
 		c.active = m
+		if m.host != nil {
+			c.hostDeclarations(m.host, &m.body)
+		}
 		for _, spec := range file.Imports {
 			if spec.Name != nil && spec.Name.Name == "_" {
 				found := false
@@ -729,6 +741,9 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		for name, alias := range m.libraries {
 			imports = append(imports, alias+" :: #system_library "+quote("go:"+name)+";")
 		}
+		if m.host != nil {
+			imports = append(imports, m.host.library+" :: #system_library \"host_api\";")
+		}
 		slices.Sort(imports)
 		if len(imports) > 0 {
 			out.WriteString(strings.Join(imports, "\n") + "\n")
@@ -756,6 +771,11 @@ func (c *converter) typeExpr(e ast.Expr) string {
 			return c.ref(obj)
 		}
 	case *ast.StarExpr:
+		// The exporter spells erased *void as *byte and concrete *u8 as
+		// *uint8. Preserve that distinction before go/types erases aliases.
+		if id := ident(t.X); c.active.generated && id != nil && c.object(id) == types.Universe.Lookup("byte") {
+			return "*void"
+		}
 		return "*" + c.typeExpr(t.X)
 	case *ast.MapType:
 		c.native = true

@@ -219,6 +219,11 @@ func (c *converter) field(obj *types.Var) string {
 	name := obj.Name()
 	if c.active.generated && obj.Exported() {
 		name = strings.ToLower(name[:1]) + name[1:]
+		if reservedName(name) {
+			// Keep an exported spelling when its lowercase form is a Zi
+			// keyword; re-exporting it still produces the exact Go field.
+			name = obj.Name()
+		}
 	}
 	name = c.safeName(name)
 	c.fields[obj] = name
@@ -291,6 +296,13 @@ func (c *converter) args(values []ast.Expr) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok {
+		if bridge := c.hostCalls[c.object(selector.Sel)]; bridge != nil {
+			if receiver := ident(selector.X); receiver != nil && c.object(receiver) == bridge.variable && !e.Ellipsis.IsValid() {
+				return c.ref(c.object(selector.Sel)) + "(" + strings.Join(c.hostArgs(e, c.object(selector.Sel).Type().(*types.Signature)), ", ") + ")"
+			}
+		}
+	}
 	if text, ok := c.intrinsicCall(e); ok {
 		return text
 	}

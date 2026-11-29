@@ -1,0 +1,111 @@
+// Native Go work with the same completion and notification contract as
+// thread_linux. Only the owner starts, polls or waits on a Thread.
+Sync :: #import "sync_go"
+#import "go_types"
+
+ThreadProcedure :: #type (argument: *void) -> void;
+ThreadNotification :: struct { procedure: ThreadProcedure; argument: *void }
+Thread :: struct { running: bool; finished: bool }
+
+#scope_file
+builtin :: #system_library "go:builtin";
+sync :: #system_library "go:sync";
+WaitGroup :: #type #foreign sync "WaitGroup";
+State :: struct {
+    thread: *Thread
+    procedure: ThreadProcedure
+    argument: *void
+    notification: ThreadNotification
+    mutex: Sync.Mutex
+    done: WaitGroup
+    returned: bool
+}
+StateAssertion :: struct { value: *State; valid: bool }
+AllocateState :: () -> *State #foreign builtin "new";
+AssertState :: (value: Any) -> StateAssertion #go_results #foreign builtin "assert";
+Worker :: #type (state: *State) -> void;
+Spawn :: (worker: Worker, state: *State) #foreign builtin "spawn";
+Add :: (group: *WaitGroup, count: isize) #foreign sync "(*WaitGroup).Add";
+Done :: (group: *WaitGroup) #foreign sync "(*WaitGroup).Done";
+Wait :: (group: *WaitGroup) #foreign sync "(*WaitGroup).Wait";
+TryLock :: (mutex: *Sync.Mutex) -> bool #foreign sync "(*Mutex).TryLock";
+Load :: (states: *Sync.ConcurrentMap, key: Any) -> Sync.LoadResult #go_results #foreign sync "(*Map).Load";
+Store :: (states: *Sync.ConcurrentMap, key: Any, value: Any) #foreign sync "(*Map).Store";
+Delete :: (states: *Sync.ConcurrentMap, key: Any) #foreign sync "(*Map).Delete";
+
+// The host may embed Thread in native memory. Keep procedures, arguments and
+// synchronization in Go-owned storage until the owner consumes completion.
+states: Sync.ConcurrentMap;
+
+Find :: (thread: *Thread) -> *State {
+    loaded := Load(*states, thread)
+    if !loaded.loaded { return null }
+    asserted := AssertState(loaded.value)
+    return ifx asserted.valid then asserted.value else null
+}
+
+Run :: (state: *State) {
+    state.procedure(state.argument)
+    state.thread.finished = true
+    if state.notification.procedure != null {
+        state.notification.procedure(state.notification.argument)
+    }
+    Sync.Lock(*state.mutex)
+    state.returned = true
+    Sync.Unlock(*state.mutex)
+    // No access to Thread follows publication: a successful poll may already
+    // have freed or reused the host record. State remains alive in this worker.
+    Done(*state.done)
+}
+
+Retire :: (thread: *Thread) {
+    Delete(*states, thread)
+    thread.running = false
+}
+
+#scope_export
+// Starts one goroutine. Its notification returns before completion can be
+// consumed, and a rejected start sends no notification.
+#program_export
+ThreadStart :: (thread: *Thread, procedure: ThreadProcedure,
+    argument: *void, notification: ThreadNotification = .{}) -> bool {
+    if thread == null || thread.running || procedure == null { return false }
+    state := AllocateState()
+    state.thread = thread
+    state.procedure = procedure
+    state.argument = argument
+    state.notification = notification
+    Add(*state.done, 1)
+    Store(*states, thread, state)
+    thread.finished = false
+    thread.running = true
+    Spawn(Run, state)
+    return true
+}
+
+#program_export
+ThreadRunning :: (thread: *Thread) -> bool {
+    return thread != null && thread.running
+}
+
+// Never waits for the procedure, notification or a contended state lock.
+#program_export
+ThreadFinished :: (thread: *Thread) -> bool {
+    if thread == null || !thread.running { return false }
+    state := Find(thread)
+    if state == null || !TryLock(*state.mutex) { return false }
+    returned := state.returned
+    Sync.Unlock(*state.mutex)
+    if !returned { return false }
+    Retire(thread)
+    return true
+}
+
+#program_export
+ThreadWait :: (thread: *Thread) {
+    if thread == null || !thread.running { return }
+    state := Find(thread)
+    if state == null { return }
+    Wait(*state.done)
+    Retire(thread)
+}

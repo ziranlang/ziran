@@ -592,6 +592,7 @@ static void compiler_go_backend_go_callback_c_parameters(GoLowerState* ctx, void
 static void compiler_go_backend_go_callback_go_parameters(GoLowerState* ctx, void* out, ZirType* slot, compiler_go_backend_ZirParameters* parameters, bool cgo, bool leading) ZIRAN_MAYBE_UNUSED;
 static void compiler_go_backend_go_callback_convert_argument(GoLowerState* ctx, void* out, uint8_t* source, int32_t index, bool cgo, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static void compiler_go_backend_go_callback_return(GoLowerState* ctx, void* out, ZirType* slot, bool cgo) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_go_backend_emit_go_callback_registry(ZirProgram** programs, int32_t count, uint8_t* out_dir, uint8_t* package) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_go_backend_emit_go_callbacks(GoLowerState* ctx, ZirModule* module, uint8_t* path, uint8_t* package) ZIRAN_MAYBE_UNUSED;
 static ZirType* compiler_go_backend_go_c_record(GoLowerState* ctx, uint8_t* source) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_go_backend_go_c_record_binding(ZirGoExtern* binding, int32_t parameter) ZIRAN_MAYBE_UNUSED;
@@ -602,6 +603,9 @@ static int32_t compiler_go_backend_go_module_has_headers(GoLowerState* ctx, ZirM
 static void compiler_go_backend_go_add_header(GoLowerState* ctx, GoCHeaders* headers, uint8_t* path, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static void compiler_go_backend_go_add_type_header(GoLowerState* ctx, GoCHeaders* headers, ZirModule* module, uint8_t* source) ZIRAN_MAYBE_UNUSED;
 static void compiler_go_backend_emit_go_c_preamble(GoLowerState* ctx, void* out, ZirModule* module) ZIRAN_MAYBE_UNUSED;
+static bool compiler_go_backend_go_c_borrowed_pointer(GoLowerState* ctx, uint8_t* source) ZIRAN_MAYBE_UNUSED;
+static void compiler_go_backend_go_c_borrow(GoLowerState* ctx, void* out, uint8_t* source, uint8_t* value, uint8_t* name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static void compiler_go_backend_go_c_argument(GoLowerState* ctx, void* out, uint8_t* source, uint8_t* value, uint8_t* borrow, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static void compiler_go_backend_emit_go_c_adapters(GoLowerState* ctx, void* out, ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_go_backend_emit_go_c_header_stub(GoLowerState* ctx, ZirProgram** programs, int32_t program_index, int32_t module_index, ZirModule* module, uint8_t* path, uint8_t* package) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_go_backend_emit_go_c_header_implementation(GoLowerState* ctx, ZirProgram** programs, int32_t program_index, int32_t module_index, ZirModule* module, uint8_t* path, uint8_t* package) ZIRAN_MAYBE_UNUSED;
@@ -6207,176 +6211,178 @@ compiler_go_backend_go_callback_trampoline(GoLowerState* ctx, void* out, ZirModu
         }
         return;
     }
-    void* value_28 = out;
-    String value_29 = StringLiteral("func %s_address() unsafe.Pointer {\n");
-    uint8_t* value_30 = (void *)0;
+    uint8_t call[1024] = {0};
+    uint8_t resolved[1024] = {0};
+    String value_28 = StringLiteral("%s()");
+    uint8_t* value_29 = (void *)0;
     {
-        String s = value_29;
-        value_30 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_28;
+        value_29 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_go_backend__fprintf(value_28, value_30, wrapper);
-    if (enabled == 0) {
-        String value_32 = StringLiteral("\tpanic(\"C callbacks require cgo\")\n}\n\n");
-        uint8_t* value_33 = (void *)0;
+    zir_foreign_compiler_go_backend__snprintf(&(call[0]), 1024, value_29, name);
+    ZirModule** value_31 = &(ctx->type_scope);
+    (*value_31) = module;
+    compiler_go_backend_tx_expr(ctx, module, &(call[0]), &(resolved[0]), 1024);
+    size_t resolved_length = zir_foreign_compiler_go_backend__strlen(&(resolved[0]));
+    bool value_32 = resolved_length < 2;
+    bool value_33 = value_32;
+    if (!value_33) {
+        uint8_t* value_34 = (uint8_t*)((((size_t)(&(resolved[0])) + resolved_length) - 2));
+        String value_35 = StringLiteral("()");
+        uint8_t* value_36 = (void *)0;
         {
-            String s = value_32;
-            value_33 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+            String s = value_35;
+            value_36 = ((compiler_go_backend_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_go_backend__fputs(value_33, out);
+        bool value_38 = zir_foreign_compiler_go_backend__strcmp(value_34, value_36) != 0;
+        value_33 = value_38;
+    }
+    if (value_33) {
+        ZirSourceSpan value_39 = slot->span;
+        String value_40 = StringLiteral("zir_go.callback");
+        uint8_t* value_41 = (void *)0;
         {
-            ZirModule** value_35 = &(ctx->type_scope);
-            (*value_35) = saved_scope;
+            String s = value_40;
+            value_41 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        }
+        String value_43 = StringLiteral("cannot resolve C callback target");
+        uint8_t* value_44 = (void *)0;
+        {
+            String s = value_43;
+            value_44 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_go_backend__Diagnostic(value_39, value_41, value_44);
+        zir_foreign_compiler_go_backend__exit(1);
+    }
+    uint8_t* value_46 = &(resolved[(resolved_length - 2)]);
+    (*value_46) = 0;
+    ZirModule** value_47 = &(ctx->type_scope);
+    (*value_47) = owner;
+    void* value_48 = out;
+    String value_49 = StringLiteral("func %s_address() unsafe.Pointer {\n");
+    uint8_t* value_50 = (void *)0;
+    {
+        String s = value_49;
+        value_50 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+    }
+    zir_foreign_compiler_go_backend__fprintf(value_48, value_50, wrapper);
+    if (enabled == 0) {
+        String value_52 = StringLiteral("\tpanic(\"C callbacks require cgo\")\n}\n\n");
+        uint8_t* value_53 = (void *)0;
+        {
+            String s = value_52;
+            value_53 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_go_backend__fputs(value_53, out);
+        {
+            ZirModule** value_55 = &(ctx->type_scope);
+            (*value_55) = saved_scope;
         }
         return;
     }
-    void* value_36 = out;
-    String value_37 = StringLiteral("\treturn C.%s_get()\n}\n\n//export %s_export\nfunc %s_export(");
-    uint8_t* value_38 = (void *)0;
+    void* value_56 = out;
+    String value_57 = StringLiteral("\treturn zirCRegisterCallback(C.%s_get(), %s)\n}\n\n//export %s_export\nfunc %s_export(");
+    uint8_t* value_58 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_57;
+        value_58 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_go_backend__fprintf(value_36, value_38, wrapper, wrapper, wrapper);
+    zir_foreign_compiler_go_backend__fprintf(value_56, value_58, wrapper, &(resolved[0]), wrapper, wrapper);
     compiler_go_backend_ZirParameters* parameters = zir_foreign_compiler_go_backend__ParametersOf(&(slot->body[0]));
     compiler_go_backend_go_callback_go_parameters(ctx, out, slot, parameters, true, false);
     uint8_t result[256] = {0};
     compiler_go_backend_go_c_type(ctx, &(slot->procedure_return_type[0]), 1, &(result[0]), 256, slot->span);
-    void* value_40 = out;
-    String value_41 = StringLiteral(") %s {\n\t");
-    uint8_t* value_42 = (void *)0;
+    void* value_60 = out;
+    String value_61 = StringLiteral(") %s {\n\t");
+    uint8_t* value_62 = (void *)0;
     {
-        String s = value_41;
-        value_42 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_61;
+        value_62 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    String value_44 = StringLiteral("void");
-    uint8_t* value_45 = (void *)0;
+    String value_64 = StringLiteral("void");
+    uint8_t* value_65 = (void *)0;
     {
-        String s = value_44;
-        value_45 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_64;
+        value_65 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    bool value_47 = zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_45) != 0;
-    uint8_t* value_48 = (void *)0;
-    if (value_47) {
-        value_48 = &(result[0]);
+    bool value_67 = zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_65) != 0;
+    uint8_t* value_68 = (void *)0;
+    if (value_67) {
+        value_68 = &(result[0]);
     } else {
-        String value_49 = StringLiteral("");
-        uint8_t* value_50 = (void *)0;
+        String value_69 = StringLiteral("");
+        uint8_t* value_70 = (void *)0;
         {
-            String s = value_49;
-            value_50 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+            String s = value_69;
+            value_70 = ((compiler_go_backend_StaticText*)(&(s)))->data;
         }
-        value_48 = value_50;
+        value_68 = value_70;
     }
-    zir_foreign_compiler_go_backend__fprintf(value_40, value_42, value_48);
-    String value_52 = StringLiteral("void");
-    uint8_t* value_53 = (void *)0;
+    zir_foreign_compiler_go_backend__fprintf(value_60, value_62, value_68);
+    String value_72 = StringLiteral("void");
+    uint8_t* value_73 = (void *)0;
     {
-        String s = value_52;
-        value_53 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_72;
+        value_73 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    if (zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_53) != 0) {
-        String value_55 = StringLiteral("result := ");
-        uint8_t* value_56 = (void *)0;
+    if (zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_73) != 0) {
+        String value_75 = StringLiteral("result := ");
+        uint8_t* value_76 = (void *)0;
         {
-            String s = value_55;
-            value_56 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+            String s = value_75;
+            value_76 = ((compiler_go_backend_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_go_backend__fputs(value_56, out);
+        zir_foreign_compiler_go_backend__fputs(value_76, out);
     }
-    uint8_t call[1024] = {0};
-    uint8_t resolved[1024] = {0};
-    String value_58 = StringLiteral("%s()");
-    uint8_t* value_59 = (void *)0;
+    void* value_78 = out;
+    String value_79 = StringLiteral("%s(");
+    uint8_t* value_80 = (void *)0;
     {
-        String s = value_58;
-        value_59 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_79;
+        value_80 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_go_backend__snprintf(&(call[0]), 1024, value_59, name);
-    ZirModule** value_61 = &(ctx->type_scope);
-    (*value_61) = module;
-    compiler_go_backend_tx_expr(ctx, module, &(call[0]), &(resolved[0]), 1024);
-    size_t resolved_length = zir_foreign_compiler_go_backend__strlen(&(resolved[0]));
-    bool value_62 = resolved_length < 2;
-    bool value_63 = value_62;
-    if (!value_63) {
-        uint8_t* value_64 = (uint8_t*)((((size_t)(&(resolved[0])) + resolved_length) - 2));
-        String value_65 = StringLiteral("()");
-        uint8_t* value_66 = (void *)0;
-        {
-            String s = value_65;
-            value_66 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-        }
-        bool value_68 = zir_foreign_compiler_go_backend__strcmp(value_64, value_66) != 0;
-        value_63 = value_68;
-    }
-    if (value_63) {
-        ZirSourceSpan value_69 = slot->span;
-        String value_70 = StringLiteral("zir_go.callback");
-        uint8_t* value_71 = (void *)0;
-        {
-            String s = value_70;
-            value_71 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-        }
-        String value_73 = StringLiteral("cannot resolve C callback target");
-        uint8_t* value_74 = (void *)0;
-        {
-            String s = value_73;
-            value_74 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-        }
-        zir_foreign_compiler_go_backend__Diagnostic(value_69, value_71, value_74);
-        zir_foreign_compiler_go_backend__exit(1);
-    }
-    uint8_t* value_76 = &(resolved[(resolved_length - 2)]);
-    (*value_76) = 0;
-    void* value_77 = out;
-    String value_78 = StringLiteral("%s(");
-    uint8_t* value_79 = (void *)0;
+    zir_foreign_compiler_go_backend__fprintf(value_78, value_80, &(resolved[0]));
+    ZirModule** value_82 = &(ctx->type_scope);
+    (*value_82) = owner;
     {
-        String s = value_78;
-        value_79 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-    }
-    zir_foreign_compiler_go_backend__fprintf(value_77, value_79, &(resolved[0]));
-    ZirModule** value_81 = &(ctx->type_scope);
-    (*value_81) = owner;
-    {
-        int32_t range_first_57 = 0;
-        int32_t range_last_57 = (int32_t)((uint32_t)(parameters->count) - 1u);
-        int32_t argument = range_first_57;
-        if (argument <= range_last_57) for (;;) {
+        int32_t range_first_58 = 0;
+        int32_t range_last_58 = (int32_t)((uint32_t)(parameters->count) - 1u);
+        int32_t argument = range_first_58;
+        if (argument <= range_last_58) for (;;) {
             if (argument > 0) {
-                String value_82 = StringLiteral(", ");
-                uint8_t* value_83 = (void *)0;
+                String value_83 = StringLiteral(", ");
+                uint8_t* value_84 = (void *)0;
                 {
-                    String s = value_82;
-                    value_83 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    String s = value_83;
+                    value_84 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_go_backend__fputs(value_83, out);
+                zir_foreign_compiler_go_backend__fputs(value_84, out);
             }
             compiler_go_backend_go_callback_convert_argument(ctx, out, (parameters->items[argument]).type, argument, false, slot->span);
-            if (argument == range_last_57) {
+            if (argument == range_last_58) {
                 break;
             }
             argument = (int32_t)((uint32_t)argument + 1u);
         }
     }
-    String value_85 = StringLiteral(")\n");
-    uint8_t* value_86 = (void *)0;
+    String value_86 = StringLiteral(")\n");
+    uint8_t* value_87 = (void *)0;
     {
-        String s = value_85;
-        value_86 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_86;
+        value_87 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_go_backend__fputs(value_86, out);
+    zir_foreign_compiler_go_backend__fputs(value_87, out);
     compiler_go_backend_go_callback_return(ctx, out, slot, true);
-    String value_88 = StringLiteral("}\n\n");
-    uint8_t* value_89 = (void *)0;
+    String value_89 = StringLiteral("}\n\n");
+    uint8_t* value_90 = (void *)0;
     {
-        String s = value_88;
-        value_89 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        String s = value_89;
+        value_90 = ((compiler_go_backend_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_go_backend__fputs(value_89, out);
+    zir_foreign_compiler_go_backend__fputs(value_90, out);
     {
-        ZirModule** value_91 = &(ctx->type_scope);
-        (*value_91) = saved_scope;
+        ZirModule** value_92 = &(ctx->type_scope);
+        (*value_92) = saved_scope;
     }
 }
 
@@ -6649,6 +6655,80 @@ compiler_go_backend_go_callback_return(GoLowerState* ctx, void* out, ZirType* sl
         value_19 = value_24;
     }
     zir_foreign_compiler_go_backend__fprintf(value_7, value_9, &(result[0]), value_18, value_19);
+}
+
+static int32_t
+compiler_go_backend_emit_go_callback_registry(ZirProgram** programs, int32_t count, uint8_t* out_dir, uint8_t* package)
+{
+    bool needed = false;
+    {
+        int32_t range_first_1 = 0;
+        int32_t range_last_1 = (int32_t)((uint32_t)count - 1u);
+        int32_t program = range_first_1;
+        if (program <= range_last_1) for (;;) {
+            {
+                int32_t range_first_2 = 0;
+                int32_t range_last_2 = (int32_t)((uint32_t)((programs[program])->module_count) - 1u);
+                int32_t module = range_first_2;
+                if (module <= range_last_2) for (;;) {
+                    if (compiler_go_backend_go_module_has_callbacks(&(((programs[program])->modules)[module]))) {
+                        needed = true;
+                    }
+                    if (module == range_last_2) {
+                        break;
+                    }
+                    module = (int32_t)((uint32_t)module + 1u);
+                }
+            }
+            if (program == range_last_1) {
+                break;
+            }
+            program = (int32_t)((uint32_t)program + 1u);
+        }
+    }
+    if (!needed) {
+        return 0;
+    }
+    uint8_t path[1024] = {0};
+    String value_0 = StringLiteral("%s/zir_callbacks.go");
+    uint8_t* value_1 = (void *)0;
+    {
+        String s = value_0;
+        value_1 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+    }
+    zir_foreign_compiler_go_backend__snprintf(&(path[0]), 1024, value_1, out_dir);
+    zir_foreign_compiler_go_backend__GeneratedOutputRecord(&(path[0]));
+    String value_3 = StringLiteral("wb");
+    uint8_t* value_4 = (void *)0;
+    {
+        String s = value_3;
+        value_4 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+    }
+    void* out = zir_foreign_compiler_go_backend__fopen(&(path[0]), value_4);
+    if (out == ((void *)0)) {
+        return 1;
+    }
+    void* value_6 = out;
+    String value_7 = StringLiteral("// Code generated by zi2go. DO NOT EDIT.\npackage %s\n\nimport \"sync\"\nimport \"unsafe\"\n\n");
+    uint8_t* value_8 = (void *)0;
+    {
+        String s = value_7;
+        value_8 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+    }
+    zir_foreign_compiler_go_backend__fprintf(value_6, value_8, package);
+    String value_10 = StringLiteral("var zirCNativeCallbacks sync.Map\n\nfunc zirCRegisterCallback(address unsafe.Pointer, target any) unsafe.Pointer {\n\tzirCNativeCallbacks.LoadOrStore(address, target)\n\treturn address\n}\n\n");
+    uint8_t* value_11 = (void *)0;
+    {
+        String s = value_10;
+        value_11 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+    }
+    zir_foreign_compiler_go_backend__fputs(value_11, out);
+    bool failed = zir_foreign_compiler_go_backend__ferror(out) != 0;
+    bool value_13 = zir_foreign_compiler_go_backend__fclose(out) != 0;
+    if (value_13 || failed) {
+        return 1;
+    }
+    return 0;
 }
 
 static int32_t
@@ -6978,70 +7058,230 @@ compiler_go_backend_emit_go_callbacks(GoLowerState* ctx, ZirModule* module, uint
                         index = (int32_t)((uint32_t)index + 1u);
                         continue;
                     }
-                    String value_85 = StringLiteral("\tif callback == nil { panic(\"C callback is nil\") }\n\t");
+                    String value_85 = StringLiteral("\tif callback == nil { panic(\"C callback is nil\") }\n");
                     uint8_t* value_86 = (void *)0;
                     {
                         String s = value_85;
                         value_86 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
                     zir_foreign_compiler_go_backend__fputs(value_86, out);
-                    String value_88 = StringLiteral("void");
+                    String value_88 = StringLiteral("\tif target, found := zirCNativeCallbacks.Load(unsafe.Pointer(callback)); found {\n\t\tif native, matches := target.(func(");
                     uint8_t* value_89 = (void *)0;
                     {
                         String s = value_88;
                         value_89 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    if (zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_89) != 0) {
-                        String value_91 = StringLiteral("result := ");
-                        uint8_t* value_92 = (void *)0;
-                        {
-                            String s = value_91;
-                            value_92 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                        }
-                        zir_foreign_compiler_go_backend__fputs(value_92, out);
+                    zir_foreign_compiler_go_backend__fputs(value_89, out);
+                    compiler_go_backend_go_callback_go_parameters(ctx, out, slot, parameters, false, false);
+                    void* value_91 = out;
+                    String value_92 = StringLiteral(") %s); matches {\n\t\t\t");
+                    uint8_t* value_93 = (void *)0;
+                    {
+                        String s = value_92;
+                        value_93 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    void* value_94 = out;
-                    String value_95 = StringLiteral("C.zirC_%s_call(unsafe.Pointer(callback)");
+                    zir_foreign_compiler_go_backend__fprintf(value_91, value_93, &(result[0]));
+                    String value_95 = StringLiteral("void");
                     uint8_t* value_96 = (void *)0;
                     {
                         String s = value_95;
                         value_96 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_compiler_go_backend__fprintf(value_94, value_96, &(native[0]));
-                    {
-                        int32_t range_first_94 = 0;
-                        int32_t range_last_94 = (int32_t)((uint32_t)(parameters->count) - 1u);
-                        int32_t argument = range_first_94;
-                        if (argument <= range_last_94) for (;;) {
-                            String value_98 = StringLiteral(", ");
-                            uint8_t* value_99 = (void *)0;
-                            {
-                                String s = value_98;
-                                value_99 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                            }
-                            zir_foreign_compiler_go_backend__fputs(value_99, out);
-                            compiler_go_backend_go_callback_convert_argument(ctx, out, (parameters->items[argument]).type, argument, true, slot->span);
-                            if (argument == range_last_94) {
-                                break;
-                            }
-                            argument = (int32_t)((uint32_t)argument + 1u);
+                    if (zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_96) != 0) {
+                        String value_98 = StringLiteral("return ");
+                        uint8_t* value_99 = (void *)0;
+                        {
+                            String s = value_98;
+                            value_99 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                         }
+                        zir_foreign_compiler_go_backend__fputs(value_99, out);
                     }
-                    String value_101 = StringLiteral(")\n");
+                    String value_101 = StringLiteral("native(");
                     uint8_t* value_102 = (void *)0;
                     {
                         String s = value_101;
                         value_102 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
                     zir_foreign_compiler_go_backend__fputs(value_102, out);
-                    compiler_go_backend_go_callback_return(ctx, out, slot, false);
-                    String value_104 = StringLiteral("}\n\n");
-                    uint8_t* value_105 = (void *)0;
                     {
-                        String s = value_104;
-                        value_105 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        int32_t range_first_97 = 0;
+                        int32_t range_last_97 = (int32_t)((uint32_t)(parameters->count) - 1u);
+                        int32_t argument = range_first_97;
+                        if (argument <= range_last_97) for (;;) {
+                            void* value_104 = out;
+                            String value_105 = StringLiteral("%sa%d");
+                            uint8_t* value_106 = (void *)0;
+                            {
+                                String s = value_105;
+                                value_106 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            uint8_t* value_108 = (void *)0;
+                            if (argument > 0) {
+                                String value_109 = StringLiteral(", ");
+                                uint8_t* value_110 = (void *)0;
+                                {
+                                    String s = value_109;
+                                    value_110 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                                }
+                                value_108 = value_110;
+                            } else {
+                                String value_112 = StringLiteral("");
+                                uint8_t* value_113 = (void *)0;
+                                {
+                                    String s = value_112;
+                                    value_113 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                                }
+                                value_108 = value_113;
+                            }
+                            zir_foreign_compiler_go_backend__fprintf(value_104, value_106, value_108, argument);
+                            if (argument == range_last_97) {
+                                break;
+                            }
+                            argument = (int32_t)((uint32_t)argument + 1u);
+                        }
                     }
-                    zir_foreign_compiler_go_backend__fputs(value_105, out);
+                    String value_115 = StringLiteral(")\n");
+                    uint8_t* value_116 = (void *)0;
+                    {
+                        String s = value_115;
+                        value_116 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__fputs(value_116, out);
+                    String value_118 = StringLiteral("void");
+                    uint8_t* value_119 = (void *)0;
+                    {
+                        String s = value_118;
+                        value_119 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    if (zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_119) == 0) {
+                        String value_121 = StringLiteral("\t\t\treturn\n");
+                        uint8_t* value_122 = (void *)0;
+                        {
+                            String s = value_121;
+                            value_122 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        }
+                        zir_foreign_compiler_go_backend__fputs(value_122, out);
+                    }
+                    String value_124 = StringLiteral("\t\t}\n\t}\n");
+                    uint8_t* value_125 = (void *)0;
+                    {
+                        String s = value_124;
+                        value_125 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__fputs(value_125, out);
+                    {
+                        int32_t range_first_105 = 0;
+                        int32_t range_last_105 = (int32_t)((uint32_t)(parameters->count) - 1u);
+                        int32_t argument = range_first_105;
+                        if (argument <= range_last_105) for (;;) {
+                            uint8_t value[256] = {0};
+                            uint8_t borrow[256] = {0};
+                            String value_127 = StringLiteral("a%d");
+                            uint8_t* value_128 = (void *)0;
+                            {
+                                String s = value_127;
+                                value_128 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            zir_foreign_compiler_go_backend__snprintf(&(value[0]), 256, value_128, argument);
+                            String value_130 = StringLiteral("borrow%d");
+                            uint8_t* value_131 = (void *)0;
+                            {
+                                String s = value_130;
+                                value_131 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            zir_foreign_compiler_go_backend__snprintf(&(borrow[0]), 256, value_131, argument);
+                            compiler_go_backend_go_c_borrow(ctx, out, (parameters->items[argument]).type, &(value[0]), &(borrow[0]), slot->span);
+                            if (argument == range_last_105) {
+                                break;
+                            }
+                            argument = (int32_t)((uint32_t)argument + 1u);
+                        }
+                    }
+                    String value_133 = StringLiteral("\t");
+                    uint8_t* value_134 = (void *)0;
+                    {
+                        String s = value_133;
+                        value_134 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__fputs(value_134, out);
+                    String value_136 = StringLiteral("void");
+                    uint8_t* value_137 = (void *)0;
+                    {
+                        String s = value_136;
+                        value_137 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    if (zir_foreign_compiler_go_backend__strcmp(&(slot->procedure_return_type[0]), value_137) != 0) {
+                        String value_139 = StringLiteral("result := ");
+                        uint8_t* value_140 = (void *)0;
+                        {
+                            String s = value_139;
+                            value_140 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        }
+                        zir_foreign_compiler_go_backend__fputs(value_140, out);
+                    }
+                    void* value_142 = out;
+                    String value_143 = StringLiteral("C.zirC_%s_call(unsafe.Pointer(callback)");
+                    uint8_t* value_144 = (void *)0;
+                    {
+                        String s = value_143;
+                        value_144 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__fprintf(value_142, value_144, &(native[0]));
+                    {
+                        int32_t range_first_117 = 0;
+                        int32_t range_last_117 = (int32_t)((uint32_t)(parameters->count) - 1u);
+                        int32_t argument = range_first_117;
+                        if (argument <= range_last_117) for (;;) {
+                            String value_146 = StringLiteral(", ");
+                            uint8_t* value_147 = (void *)0;
+                            {
+                                String s = value_146;
+                                value_147 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            zir_foreign_compiler_go_backend__fputs(value_147, out);
+                            uint8_t* source = (parameters->items[argument]).type;
+                            if (compiler_go_backend_go_c_borrowed_pointer(ctx, source)) {
+                                uint8_t value[256] = {0};
+                                uint8_t borrow[256] = {0};
+                                String value_149 = StringLiteral("a%d");
+                                uint8_t* value_150 = (void *)0;
+                                {
+                                    String s = value_149;
+                                    value_150 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                                }
+                                zir_foreign_compiler_go_backend__snprintf(&(value[0]), 256, value_150, argument);
+                                String value_152 = StringLiteral("borrow%d");
+                                uint8_t* value_153 = (void *)0;
+                                {
+                                    String s = value_152;
+                                    value_153 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                                }
+                                zir_foreign_compiler_go_backend__snprintf(&(borrow[0]), 256, value_153, argument);
+                                compiler_go_backend_go_c_argument(ctx, out, source, &(value[0]), &(borrow[0]), slot->span);
+                            } else {
+                                compiler_go_backend_go_callback_convert_argument(ctx, out, source, argument, true, slot->span);
+                            }
+                            if (argument == range_last_117) {
+                                break;
+                            }
+                            argument = (int32_t)((uint32_t)argument + 1u);
+                        }
+                    }
+                    String value_155 = StringLiteral(")\n");
+                    uint8_t* value_156 = (void *)0;
+                    {
+                        String s = value_155;
+                        value_156 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__fputs(value_156, out);
+                    compiler_go_backend_go_callback_return(ctx, out, slot, false);
+                    String value_158 = StringLiteral("}\n\n");
+                    uint8_t* value_159 = (void *)0;
+                    {
+                        String s = value_158;
+                        value_159 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__fputs(value_159, out);
                     if (index == range_last_71) {
                         break;
                     }
@@ -7049,19 +7289,19 @@ compiler_go_backend_emit_go_callbacks(GoLowerState* ctx, ZirModule* module, uint
                 }
             }
             {
-                int32_t range_first_102 = 0;
-                int32_t range_last_102 = (int32_t)((uint32_t)(module->function_count) - 1u);
-                int32_t index = range_first_102;
-                if (index <= range_last_102) for (;;) {
+                int32_t range_first_135 = 0;
+                int32_t range_last_135 = (int32_t)((uint32_t)(module->function_count) - 1u);
+                int32_t index = range_first_135;
+                if (index <= range_last_135) for (;;) {
                     ZirFunction* function = &(module->functions[index]);
                     {
-                        int32_t range_first_104 = 0;
-                        int32_t range_last_104 = (int32_t)((uint32_t)(function->expr_count) - 1u);
-                        int32_t expression = range_first_104;
-                        if (expression <= range_last_104) for (;;) {
+                        int32_t range_first_137 = 0;
+                        int32_t range_last_137 = (int32_t)((uint32_t)(function->expr_count) - 1u);
+                        int32_t expression = range_first_137;
+                        if (expression <= range_last_137) for (;;) {
                             ZirExpr* value = &(function->exprs[expression]);
                             if (value->is_function_value == 0) {
-                                if (expression == range_last_104) {
+                                if (expression == range_last_137) {
                                     break;
                                 }
                                 expression = (int32_t)((uint32_t)expression + 1u);
@@ -7070,24 +7310,24 @@ compiler_go_backend_emit_go_callbacks(GoLowerState* ctx, ZirModule* module, uint
                             ZirModule* owner = (void *)0;
                             ZirType* slot = compiler_go_backend_go_callback_slot(module, (uint8_t*)value->type, &(owner));
                             if (slot == ((void *)0)) {
-                                if (expression == range_last_104) {
+                                if (expression == range_last_137) {
                                     break;
                                 }
                                 expression = (int32_t)((uint32_t)expression + 1u);
                                 continue;
                             }
-                            ZirModule** value_107 = &(ctx->type_scope);
-                            (*value_107) = owner;
+                            ZirModule** value_161 = &(ctx->type_scope);
+                            (*value_161) = owner;
                             uint8_t wrapper[512] = {0};
                             zir_foreign_compiler_go_backend__GoCallbackName(module, (uint8_t*)value->name, &(wrapper[0]), 512);
                             compiler_go_backend_go_callback_trampoline(ctx, out, module, owner, slot, (uint8_t*)value->name, &(wrapper[0]), enabled, false);
-                            if (expression == range_last_104) {
+                            if (expression == range_last_137) {
                                 break;
                             }
                             expression = (int32_t)((uint32_t)expression + 1u);
                         }
                     }
-                    if (index == range_last_102) {
+                    if (index == range_last_135) {
                         break;
                     }
                     index = (int32_t)((uint32_t)index + 1u);
@@ -7095,12 +7335,12 @@ compiler_go_backend_emit_go_callbacks(GoLowerState* ctx, ZirModule* module, uint
             }
             compiler_go_backend_go_global_callbacks(ctx, out, module, enabled, 1);
             bool failed = zir_foreign_compiler_go_backend__ferror(out) != 0;
-            bool value_108 = zir_foreign_compiler_go_backend__fclose(out) != 0;
-            if (value_108 || failed) {
+            bool value_162 = zir_foreign_compiler_go_backend__fclose(out) != 0;
+            if (value_162 || failed) {
                 int32_t cleanup_return_2 = 1;
                 {
-                    ZirModule** value_109 = &(ctx->type_scope);
-                    (*value_109) = saved_scope;
+                    ZirModule** value_163 = &(ctx->type_scope);
+                    (*value_163) = saved_scope;
                 }
                 return cleanup_return_2;
             }
@@ -7112,8 +7352,8 @@ compiler_go_backend_emit_go_callbacks(GoLowerState* ctx, ZirModule* module, uint
     }
     int32_t cleanup_return_3 = 0;
     {
-        ZirModule** value_110 = &(ctx->type_scope);
-        (*value_110) = saved_scope;
+        ZirModule** value_164 = &(ctx->type_scope);
+        (*value_164) = saved_scope;
     }
     return cleanup_return_3;
 }
@@ -8371,6 +8611,71 @@ compiler_go_backend_emit_go_c_preamble(GoLowerState* ctx, void* out, ZirModule* 
     zir_foreign_compiler_go_backend__fputs(value_201, out);
 }
 
+static bool
+compiler_go_backend_go_c_borrowed_pointer(GoLowerState* ctx, uint8_t* source)
+{
+    bool value_0 = source[0] != 42;
+    if (value_0 || StringEqual(compiler_ir_CText(source), StringLiteral("*void"))) {
+        return false;
+    }
+    uint8_t* pointee = (uint8_t*)(((size_t)(source) + 1));
+    ZirType* slot = zir_foreign_compiler_go_backend__CFindType(ctx->type_scope, pointee, (void *)0);
+    if (slot != ((void *)0) && (slot->foreign_target)[0] != 0) {
+        return false;
+    }
+    return true;
+}
+
+static void
+compiler_go_backend_go_c_borrow(GoLowerState* ctx, void* out, uint8_t* source, uint8_t* value, uint8_t* name, ZirSourceSpan span)
+{
+    bool value_0 = compiler_go_backend_go_c_borrowed_pointer(ctx, source);
+    if (!value_0) {
+        return;
+    }
+    uint8_t pointee[256] = {0};
+    compiler_go_backend_require_go_type(ctx, (uint8_t*)(((size_t)(source) + 1)), &(pointee[0]), 256, span);
+    String value_1 = StringLiteral("\tvar %s []%s\n\tif %s != nil { %s = unsafe.Slice(%s, 1) }\n");
+    uint8_t* value_2 = (void *)0;
+    {
+        String s = value_1;
+        value_2 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+    }
+    zir_foreign_compiler_go_backend__fprintf(out, value_2, name, &(pointee[0]), value, name, value);
+}
+
+static void
+compiler_go_backend_go_c_argument(GoLowerState* ctx, void* out, uint8_t* source, uint8_t* value, uint8_t* borrow, ZirSourceSpan span)
+{
+    uint8_t native[256] = {0};
+    compiler_go_backend_go_c_type(ctx, source, 1, &(native[0]), 256, span);
+    if (compiler_go_backend_go_c_borrowed_pointer(ctx, source)) {
+        String value_0 = StringLiteral("(%s)(unsafe.Pointer(unsafe.SliceData(%s[:])))");
+        uint8_t* value_1 = (void *)0;
+        {
+            String s = value_0;
+            value_1 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_go_backend__fprintf(out, value_1, &(native[0]), borrow);
+    } else if (source[0] == 42) {
+        String value_3 = StringLiteral("(%s)(unsafe.Pointer(%s))");
+        uint8_t* value_4 = (void *)0;
+        {
+            String s = value_3;
+            value_4 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_go_backend__fprintf(out, value_4, &(native[0]), value);
+    } else {
+        String value_6 = StringLiteral("(%s)(%s)");
+        uint8_t* value_7 = (void *)0;
+        {
+            String s = value_6;
+            value_7 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_go_backend__fprintf(out, value_7, &(native[0]), value);
+    }
+}
+
 static void
 compiler_go_backend_emit_go_c_adapters(GoLowerState* ctx, void* out, ZirModule* module)
 {
@@ -8598,39 +8903,108 @@ compiler_go_backend_emit_go_c_adapters(GoLowerState* ctx, void* out, ZirModule* 
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            String value_82 = StringLiteral("void");
+            String value_82 = StringLiteral("\n");
             uint8_t* value_83 = (void *)0;
             {
                 String s = value_82;
                 value_83 = ((compiler_go_backend_StaticText*)(&(s)))->data;
             }
-            if (zir_foreign_compiler_go_backend__strcmp(&(binding->ret[0]), value_83) != 0) {
-                String value_85 = StringLiteral("result := ");
-                uint8_t* value_86 = (void *)0;
-                {
-                    String s = value_85;
-                    value_86 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+            zir_foreign_compiler_go_backend__fputs(value_83, out);
+            {
+                int32_t range_first_43 = 0;
+                int32_t range_last_43 = (int32_t)((uint32_t)(binding->pcount) - 1u);
+                int32_t p = range_first_43;
+                if (p <= range_last_43) for (;;) {
+                    ZirType* record = compiler_go_backend_go_c_record(ctx, (binding->parameters->items[p]).type);
+                    uint8_t value[512] = {0};
+                    uint8_t borrow[256] = {0};
+                    if (record != ((void *)0) && (binding->c_header)[0] == 0) {
+                        size_t offset = 0;
+                        ZirTypeField field = {0};
+                        int32_t index = 0;
+                        while (zir_foreign_compiler_go_backend__TypeNextField(record, &(offset), &(field)) == 1) {
+                            uint8_t field_name[256] = {0};
+                            zir_foreign_compiler_go_backend__go_field_ident(&(field.name[0]), &(field_name[0]), 256);
+                            String value_85 = StringLiteral("a%d.%s");
+                            uint8_t* value_86 = (void *)0;
+                            {
+                                String s = value_85;
+                                value_86 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            zir_foreign_compiler_go_backend__snprintf(&(value[0]), 512, value_86, p, &(field_name[0]));
+                            String value_88 = StringLiteral("borrow%d_%d");
+                            uint8_t* value_89 = (void *)0;
+                            {
+                                String s = value_88;
+                                value_89 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            zir_foreign_compiler_go_backend__snprintf(&(borrow[0]), 256, value_89, p, index);
+                            compiler_go_backend_go_c_borrow(ctx, out, &(field.type[0]), &(value[0]), &(borrow[0]), record->span);
+                            index = (int32_t)((uint32_t)index + 1u);
+                        }
+                    } else {
+                        String value_91 = StringLiteral("a%d");
+                        uint8_t* value_92 = (void *)0;
+                        {
+                            String s = value_91;
+                            value_92 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        }
+                        zir_foreign_compiler_go_backend__snprintf(&(value[0]), 512, value_92, p);
+                        String value_94 = StringLiteral("borrow%d");
+                        uint8_t* value_95 = (void *)0;
+                        {
+                            String s = value_94;
+                            value_95 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        }
+                        zir_foreign_compiler_go_backend__snprintf(&(borrow[0]), 256, value_95, p);
+                        compiler_go_backend_go_c_borrow(ctx, out, (binding->parameters->items[p]).type, &(value[0]), &(borrow[0]), module->span);
+                    }
+                    if (p == range_last_43) {
+                        break;
+                    }
+                    p = (int32_t)((uint32_t)p + 1u);
                 }
-                zir_foreign_compiler_go_backend__fputs(value_86, out);
+            }
+            String value_97 = StringLiteral("\t");
+            uint8_t* value_98 = (void *)0;
+            {
+                String s = value_97;
+                value_98 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_go_backend__fputs(value_98, out);
+            String value_100 = StringLiteral("void");
+            uint8_t* value_101 = (void *)0;
+            {
+                String s = value_100;
+                value_101 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+            }
+            if (zir_foreign_compiler_go_backend__strcmp(&(binding->ret[0]), value_101) != 0) {
+                String value_103 = StringLiteral("result := ");
+                uint8_t* value_104 = (void *)0;
+                {
+                    String s = value_103;
+                    value_104 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_go_backend__fputs(value_104, out);
             }
             if ((binding->c_header)[0] == 0) {
-                void* value_88 = out;
-                String value_89 = StringLiteral("C.zirCall_%s_%s(");
-                uint8_t* value_90 = (void *)0;
+                void* value_106 = out;
+                String value_107 = StringLiteral("C.zirCall_%s_%s(");
+                uint8_t* value_108 = (void *)0;
                 {
-                    String s = value_89;
-                    value_90 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    String s = value_107;
+                    value_108 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_go_backend__fprintf(value_88, value_90, &(ctx->g_guard[0]), &(binding->source[0]));
+                zir_foreign_compiler_go_backend__fprintf(value_106, value_108, &(ctx->g_guard[0]), &(binding->source[0]));
             } else {
-                void* value_92 = out;
-                String value_93 = StringLiteral("C.%s(");
-                uint8_t* value_94 = (void *)0;
+                void* value_110 = out;
+                String value_111 = StringLiteral("C.%s(");
+                uint8_t* value_112 = (void *)0;
                 {
-                    String s = value_93;
-                    value_94 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    String s = value_111;
+                    value_112 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_go_backend__fprintf(value_92, value_94, &(binding->c_symbol[0]));
+                zir_foreign_compiler_go_backend__fprintf(value_110, value_112, &(binding->c_symbol[0]));
             }
             {
                 int32_t count = 0;
@@ -8643,90 +9017,58 @@ compiler_go_backend_emit_go_c_adapters(GoLowerState* ctx, void* out, ZirModule* 
                     if (record != ((void *)0) && (binding->c_header)[0] == 0) {
                         size_t offset = 0;
                         ZirTypeField field = {0};
+                        int32_t index = 0;
                         while (zir_foreign_compiler_go_backend__TypeNextField(record, &(offset), &(field)) == 1) {
-                            compiler_go_backend_go_c_type(ctx, &(field.type[0]), 1, &(type[0]), (size_t)(256), record->span);
                             uint8_t field_name[256] = {0};
                             zir_foreign_compiler_go_backend__go_field_ident(&(field.name[0]), &(field_name[0]), (size_t)(256));
-                            bool pointer = (field.type)[0] == 42;
-                            void* value_96 = out;
-                            String value_97 = StringLiteral("%s(%s)(%sa%d.%s%s)");
-                            uint8_t* value_98 = (void *)0;
+                            uint8_t value[512] = {0};
+                            uint8_t borrow[256] = {0};
+                            String value_114 = StringLiteral("a%d.%s");
+                            uint8_t* value_115 = (void *)0;
                             {
-                                String s = value_97;
-                                value_98 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                                String s = value_114;
+                                value_115 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                             }
-                            uint8_t* value_100 = (void *)0;
+                            zir_foreign_compiler_go_backend__snprintf(&(value[0]), 512, value_115, p, &(field_name[0]));
+                            String value_117 = StringLiteral("borrow%d_%d");
+                            uint8_t* value_118 = (void *)0;
+                            {
+                                String s = value_117;
+                                value_118 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                            }
+                            zir_foreign_compiler_go_backend__snprintf(&(borrow[0]), 256, value_118, p, index);
                             if (count != 0) {
-                                String value_101 = StringLiteral(", ");
-                                uint8_t* value_102 = (void *)0;
+                                String value_120 = StringLiteral(", ");
+                                uint8_t* value_121 = (void *)0;
                                 {
-                                    String s = value_101;
-                                    value_102 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                                    String s = value_120;
+                                    value_121 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                                 }
-                                value_100 = value_102;
-                            } else {
-                                String value_104 = StringLiteral("");
-                                uint8_t* value_105 = (void *)0;
-                                {
-                                    String s = value_104;
-                                    value_105 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                                }
-                                value_100 = value_105;
+                                zir_foreign_compiler_go_backend__fputs(value_121, out);
                             }
-                            uint8_t* value_107 = value_100;
-                            uint8_t* value_108 = (void *)0;
-                            if (pointer) {
-                                String value_109 = StringLiteral("unsafe.Pointer(");
-                                uint8_t* value_110 = (void *)0;
-                                {
-                                    String s = value_109;
-                                    value_110 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                                }
-                                value_108 = value_110;
-                            } else {
-                                String value_112 = StringLiteral("");
-                                uint8_t* value_113 = (void *)0;
-                                {
-                                    String s = value_112;
-                                    value_113 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                                }
-                                value_108 = value_113;
-                            }
-                            uint8_t* value_115 = value_108;
-                            int32_t value_116 = p;
-                            uint8_t* value_117 = (void *)0;
-                            if (pointer) {
-                                String value_118 = StringLiteral(")");
-                                uint8_t* value_119 = (void *)0;
-                                {
-                                    String s = value_118;
-                                    value_119 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                                }
-                                value_117 = value_119;
-                            } else {
-                                String value_121 = StringLiteral("");
-                                uint8_t* value_122 = (void *)0;
-                                {
-                                    String s = value_121;
-                                    value_122 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                                }
-                                value_117 = value_122;
-                            }
-                            zir_foreign_compiler_go_backend__fprintf(value_96, value_98, value_107, &(type[0]), value_115, value_116, &(field_name[0]), value_117);
+                            compiler_go_backend_go_c_argument(ctx, out, &(field.type[0]), &(value[0]), &(borrow[0]), record->span);
                             count = (int32_t)((uint32_t)count + 1u);
+                            index = (int32_t)((uint32_t)index + 1u);
                         }
                         p = (int32_t)((uint32_t)p + 1u);
                         continue;
                     }
-                    compiler_go_backend_go_c_type(ctx, (binding->parameters->items[p]).type, 1, &(type[0]), (256) * (sizeof(uint8_t)), module->span);
-                    void* value_124 = out;
-                    String value_125 = StringLiteral("%s(%s)(%sa%d%s)");
-                    uint8_t* value_126 = (void *)0;
+                    uint8_t value[512] = {0};
+                    uint8_t borrow[256] = {0};
+                    String value_123 = StringLiteral("a%d");
+                    uint8_t* value_124 = (void *)0;
                     {
-                        String s = value_125;
-                        value_126 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        String s = value_123;
+                        value_124 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    uint8_t* value_128 = (void *)0;
+                    zir_foreign_compiler_go_backend__snprintf(&(value[0]), 512, value_124, p);
+                    String value_126 = StringLiteral("borrow%d");
+                    uint8_t* value_127 = (void *)0;
+                    {
+                        String s = value_126;
+                        value_127 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_go_backend__snprintf(&(borrow[0]), 256, value_127, p);
                     if (count != 0) {
                         String value_129 = StringLiteral(", ");
                         uint8_t* value_130 = (void *)0;
@@ -8734,128 +9076,81 @@ compiler_go_backend_emit_go_c_adapters(GoLowerState* ctx, void* out, ZirModule* 
                             String s = value_129;
                             value_130 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                         }
-                        value_128 = value_130;
-                    } else {
-                        String value_132 = StringLiteral("");
-                        uint8_t* value_133 = (void *)0;
-                        {
-                            String s = value_132;
-                            value_133 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                        }
-                        value_128 = value_133;
+                        zir_foreign_compiler_go_backend__fputs(value_130, out);
                     }
-                    uint8_t* value_135 = value_128;
-                    uint8_t* value_136 = (void *)0;
-                    if (((binding->parameters->items[p]).type)[0] == 42) {
-                        String value_137 = StringLiteral("unsafe.Pointer(");
-                        uint8_t* value_138 = (void *)0;
-                        {
-                            String s = value_137;
-                            value_138 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                        }
-                        value_136 = value_138;
-                    } else {
-                        String value_140 = StringLiteral("");
-                        uint8_t* value_141 = (void *)0;
-                        {
-                            String s = value_140;
-                            value_141 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                        }
-                        value_136 = value_141;
-                    }
-                    uint8_t* value_143 = value_136;
-                    int32_t value_144 = p;
-                    uint8_t* value_145 = (void *)0;
-                    if (((binding->parameters->items[p]).type)[0] == 42) {
-                        String value_146 = StringLiteral(")");
-                        uint8_t* value_147 = (void *)0;
-                        {
-                            String s = value_146;
-                            value_147 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                        }
-                        value_145 = value_147;
-                    } else {
-                        String value_149 = StringLiteral("");
-                        uint8_t* value_150 = (void *)0;
-                        {
-                            String s = value_149;
-                            value_150 = ((compiler_go_backend_StaticText*)(&(s)))->data;
-                        }
-                        value_145 = value_150;
-                    }
-                    zir_foreign_compiler_go_backend__fprintf(value_124, value_126, value_135, &(type[0]), value_143, value_144, value_145);
+                    compiler_go_backend_go_c_argument(ctx, out, (binding->parameters->items[p]).type, &(value[0]), &(borrow[0]), module->span);
                     count = (int32_t)((uint32_t)count + 1u);
                     p = (int32_t)((uint32_t)p + 1u);
                 }
             }
-            String value_152 = StringLiteral(")\n");
-            uint8_t* value_153 = (void *)0;
+            String value_132 = StringLiteral(")\n");
+            uint8_t* value_133 = (void *)0;
             {
-                String s = value_152;
-                value_153 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                String s = value_132;
+                value_133 = ((compiler_go_backend_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_go_backend__fputs(value_153, out);
-            String value_155 = StringLiteral("void");
-            uint8_t* value_156 = (void *)0;
+            zir_foreign_compiler_go_backend__fputs(value_133, out);
+            String value_135 = StringLiteral("void");
+            uint8_t* value_136 = (void *)0;
             {
-                String s = value_155;
-                value_156 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                String s = value_135;
+                value_136 = ((compiler_go_backend_StaticText*)(&(s)))->data;
             }
-            if (zir_foreign_compiler_go_backend__strcmp(&(binding->ret[0]), value_156) != 0) {
+            if (zir_foreign_compiler_go_backend__strcmp(&(binding->ret[0]), value_136) != 0) {
                 compiler_go_backend_require_go_type(ctx, &(binding->ret[0]), &(type[0]), (256) * (sizeof(uint8_t)), module->span);
-                void* value_158 = out;
-                String value_159 = StringLiteral("\treturn (%s)(%sresult%s)\n");
-                uint8_t* value_160 = (void *)0;
+                void* value_138 = out;
+                String value_139 = StringLiteral("\treturn (%s)(%sresult%s)\n");
+                uint8_t* value_140 = (void *)0;
                 {
-                    String s = value_159;
-                    value_160 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                    String s = value_139;
+                    value_140 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                 }
-                uint8_t* value_162 = (void *)0;
+                uint8_t* value_142 = (void *)0;
                 if ((binding->ret)[0] == 42) {
-                    String value_163 = StringLiteral("unsafe.Pointer(");
-                    uint8_t* value_164 = (void *)0;
+                    String value_143 = StringLiteral("unsafe.Pointer(");
+                    uint8_t* value_144 = (void *)0;
                     {
-                        String s = value_163;
-                        value_164 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        String s = value_143;
+                        value_144 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    value_162 = value_164;
+                    value_142 = value_144;
                 } else {
-                    String value_166 = StringLiteral("");
-                    uint8_t* value_167 = (void *)0;
+                    String value_146 = StringLiteral("");
+                    uint8_t* value_147 = (void *)0;
                     {
-                        String s = value_166;
-                        value_167 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        String s = value_146;
+                        value_147 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    value_162 = value_167;
+                    value_142 = value_147;
                 }
-                uint8_t* value_169 = value_162;
-                uint8_t* value_170 = (void *)0;
+                uint8_t* value_149 = value_142;
+                uint8_t* value_150 = (void *)0;
                 if ((binding->ret)[0] == 42) {
-                    String value_171 = StringLiteral(")");
-                    uint8_t* value_172 = (void *)0;
+                    String value_151 = StringLiteral(")");
+                    uint8_t* value_152 = (void *)0;
                     {
-                        String s = value_171;
-                        value_172 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        String s = value_151;
+                        value_152 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    value_170 = value_172;
+                    value_150 = value_152;
                 } else {
-                    String value_174 = StringLiteral("");
-                    uint8_t* value_175 = (void *)0;
+                    String value_154 = StringLiteral("");
+                    uint8_t* value_155 = (void *)0;
                     {
-                        String s = value_174;
-                        value_175 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                        String s = value_154;
+                        value_155 = ((compiler_go_backend_StaticText*)(&(s)))->data;
                     }
-                    value_170 = value_175;
+                    value_150 = value_155;
                 }
-                zir_foreign_compiler_go_backend__fprintf(value_158, value_160, &(type[0]), value_169, value_170);
+                zir_foreign_compiler_go_backend__fprintf(value_138, value_140, &(type[0]), value_149, value_150);
             }
-            String value_177 = StringLiteral("}\n\n");
-            uint8_t* value_178 = (void *)0;
+            String value_157 = StringLiteral("}\n\n");
+            uint8_t* value_158 = (void *)0;
             {
-                String s = value_177;
-                value_178 = ((compiler_go_backend_StaticText*)(&(s)))->data;
+                String s = value_157;
+                value_158 = ((compiler_go_backend_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_go_backend__fputs(value_178, out);
+            zir_foreign_compiler_go_backend__fputs(value_158, out);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
@@ -12416,6 +12711,9 @@ compiler_go_backend_go_lower_with_buffers(GoLowerState* ctx, ZirProgram** progs,
             }
             pi = (int32_t)((uint32_t)pi + 1u);
         }
+    }
+    if (compiler_go_backend_emit_go_callback_registry(progs, prog_count, out_dir, pkg) != 0) {
+        return 1;
     }
     if (zir_foreign_compiler_go_backend__GoSimdWrite(out_dir, pkg) != 0) {
         return 1;

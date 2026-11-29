@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+- Allow source-relative imports across Ziran, native TypeScript and TSX files.
+
 - Convert negative integer constants to unsigned Go types through their
   two's-complement bits, covering SIMD shift counts and explicit casts, so Go
   exports accept the same programs as C.
+
+- Preserve typed field borrows and nil pointer arguments at the Go C boundary,
+  including native output handles, while retaining cgo pointer checks. Invoke
+  Go-defined callbacks directly in Go while preserving their C ABI identity.
+  Run the portable thread API with native goroutines and Go synchronization,
+  including mutex-backed condition waits and wakeups.
+  Construct audio output views with native slices on both C and Go.
 
 - Keep authored C-symbol and host imports inside Go when their checked program exports
   match. Support process arguments and native pointer/callback unions, remove

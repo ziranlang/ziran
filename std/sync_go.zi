@@ -2,6 +2,7 @@
 #import "go_types"
 go_sync :: #system_library "go:sync";
 Mutex :: #type #foreign go_sync "Mutex";
+Condition :: #type #foreign go_sync "Cond";
 ConcurrentMap :: #type #foreign go_sync "Map";
 LoadResult :: struct {
     value: Any
@@ -11,6 +12,9 @@ LoadResult :: struct {
 #scope_file
 LockRaw :: (mutex: *Mutex) #foreign go_sync "(*Mutex).Lock";
 UnlockRaw :: (mutex: *Mutex) #foreign go_sync "(*Mutex).Unlock";
+NewConditionRaw :: (mutex: *Mutex) -> *Condition #foreign go_sync "NewCond";
+WaitRaw :: (condition: *Condition) #foreign go_sync "(*Cond).Wait";
+SignalRaw :: (condition: *Condition) #foreign go_sync "(*Cond).Signal";
 LoadOrStoreRaw :: (mapping: *ConcurrentMap, key: Any, value: Any) -> LoadResult #go_results #foreign go_sync "(*Map).LoadOrStore";
 
 #scope_export
@@ -22,4 +26,15 @@ Lock :: (mutex: *Mutex) {
 }
 Unlock :: (mutex: *Mutex) {
     UnlockRaw(mutex)
+}
+// The mutex must remain at one address while the condition is used.
+NewCondition :: (mutex: *Mutex) -> *Condition {
+    return NewConditionRaw(mutex)
+}
+// Called with the mutex locked. Reacquires it before returning.
+Wait :: (condition: *Condition) {
+    WaitRaw(condition)
+}
+Signal :: (condition: *Condition) {
+    SignalRaw(condition)
 }

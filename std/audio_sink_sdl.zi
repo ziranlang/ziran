@@ -5,7 +5,6 @@
 // so a test hears exactly what was mixed without a device.
 Mixer :: #import "std/audio";
 Device :: #import "std/audio_device";
-#import "std/byte_text_linux"
 
 #scope_file
 sdl :: #system_library "SDL2";
@@ -43,10 +42,9 @@ gate: Device.Device;
 
 Mix :: (argument: *void, stream: *u8, length: s32) {
     unused argument
-    samples: []float32
-    view := cast(*ByteDescriptor)(*samples)
-    view.data = stream
-    view.length = cast(s64)length / 4
+    if stream == null || length <= 0 { return }
+    output := cast(*float32)stream
+    samples := output[0:cast(s64)length / 4]
     Enter()
     Mixer.AudioRender(samples, cast(s64)length / 8)
     Leave()

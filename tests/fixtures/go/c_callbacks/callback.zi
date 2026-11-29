@@ -24,6 +24,14 @@ Identity :: (value: *s32) -> *s32 { return value }
 Scale :: (value: float64, yes: bool) -> float64 { return ifx yes then value * 2 else 0 }
 Observe :: () { observed += 1 }
 observed: s32;
+NativeState :: struct { handle: *void; label: [8]u8 }
+native_state: NativeState;
+OpenState :: (label: *u8, handle: **void) -> s32 #foreign libc "callback_open_state";
+ContextCall :: #type (context: *void) -> s32 #c_call;
+ReadContext :: (context: *void) -> s32 {
+    state := cast(*NativeState)context
+    return cast(s32)state.label[0]
+}
 #program_export
 Run :: () -> s32 {
     callback: Visit = Answer
@@ -69,5 +77,11 @@ Run :: () -> s32 {
     if (cast(*s32)native_copy)[0] != 42 { return 20 }
     if PointerEcho(*value) != *value ||
         PointerEchoVoid(cast(*void)*value) != cast(*void)*value { return 21 }
+    native_state.label[0] = 42
+    if OpenState(*native_state.label[0], *native_state.handle) != 42 ||
+        native_state.handle == null { return 22 }
+    if OpenState(null, null) != 0 { return 23 }
+    read_context: ContextCall = ReadContext
+    if read_context(cast(*void)*native_state) != 42 { return 24 }
     return 0
 }

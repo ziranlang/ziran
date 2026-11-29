@@ -12,7 +12,7 @@
 <div id="HostBinding"><code>HostBinding :: struct { module: *u8; function: *u8; call: HostCall; context: *void; }</code></div>
 <div id="BundleBackendPolicy"><code>BundleBackendPolicy :: enum { Auto = 0; Engine = 1; Native = 2; }</code></div>
 <div id="BundleExecutionBackend"><code>BundleExecutionBackend :: enum { None = 0; Engine = 1; Wasm = 2; NativeX86_64 = 3; NativeAArch64 = 4; NativeArmV7 = 5; }</code></div>
-<div id="BundleInstanceOptions"><code>BundleInstanceOptions :: struct { backend: BundleBackendPolicy; max_steps: s32; }</code></div>
+<div id="BundleInstanceOptions"><code>BundleInstanceOptions :: struct { backend: BundleBackendPolicy; max_steps: s32; unbounded: s32; }</code></div>
 <div id="BundleStateValue"><code>BundleStateValue :: struct { module: *u8; name: *u8; type: *u8; value: HostValue; }</code></div>
 <div id="BundleStateMigrate"><code>BundleStateMigrate :: #type (context: *void, old_state: *void, new_state: *void) -&gt; s32</code></div>
 <div id="BundleComponentVerify"><code>BundleComponentVerify :: #type (context: *void, instance: *void) -&gt; s32</code></div>

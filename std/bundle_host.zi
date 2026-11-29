@@ -61,6 +61,8 @@ BundleExecutionBackend :: enum s32 {
 BundleInstanceOptions :: struct {
     backend: BundleBackendPolicy
     max_steps: s32
+    // Native code omits step-budget checks when nonzero; max_steps must be zero.
+    unbounded: s32
 }
 
 BundleStateValue :: struct {

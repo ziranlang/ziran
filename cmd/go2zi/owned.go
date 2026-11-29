@@ -327,3 +327,92 @@ func (c *converter) vectorSwap(stmts []ast.Stmt) (string, int) {
 	}
 	return "VecSwap(" + c.expr(left) + ", " + c.expr(right) + ")", 3
 }
+
+// Recover a complete captured destination, owned RHS, move-clear, drop and store.
+func (c *converter) ownedAssignment(stmts []ast.Stmt) (string, int) {
+	if len(stmts) < 3 {
+		return "", 0
+	}
+	start := 0
+	var pointer *ast.Ident
+	var target ast.Expr
+	if def, ok := stmts[0].(*ast.AssignStmt); ok && def.Tok == token.DEFINE && len(def.Lhs) == 1 && len(def.Rhs) == 1 {
+		address, ok := ast.Unparen(def.Rhs[0]).(*ast.UnaryExpr)
+		pointer = ident(def.Lhs[0])
+		if pointer == nil || !strings.HasPrefix(pointer.Name, "value_") || !ok || address.Op != token.AND {
+			return "", 0
+		}
+		target, start = address.X, 1
+	}
+	value, initial := generatedValue(stmts[start])
+	if value == nil || c.uses[c.object(value)] != 1 {
+		return "", 0
+	}
+	typ := c.object(value).Type()
+	if !c.containsOwned(typ) || !types.Identical(typ, c.info.TypeOf(initial)) {
+		return "", 0
+	}
+	if target != nil && !types.Identical(c.info.TypeOf(target), typ) {
+		return "", 0
+	}
+	start++
+	moved := c.ownedSequence(typ, initial, stmts[start:], true)
+	if moved != 0 {
+		if !c.addressableVectorOwner(initial) {
+			return "", 0
+		}
+		start += moved
+	} else {
+		// A source place must have its exact move-clear. Calls and zero values
+		// construct fresh owners and have no move-clear to recover.
+		call, fresh := ast.Unparen(initial).(*ast.CallExpr)
+		if fresh {
+			fresh = !c.info.Types[call.Fun].IsType()
+		}
+		if !fresh && !c.zeroValue(initial, typ) {
+			return "", 0
+		}
+	}
+	for start < len(stmts) {
+		next, source := generatedValue(stmts[start])
+		if next == nil {
+			break
+		}
+		if !sameExpr(c, source, value) || !types.Identical(c.object(next).Type(), typ) || c.uses[c.object(next)] != 1 {
+			return "", 0
+		}
+		value = next
+		start++
+	}
+	for end := start; end < len(stmts); end++ {
+		store, ok := stmts[end].(*ast.AssignStmt)
+		if !ok || store.Tok != token.ASSIGN || len(store.Lhs) != 1 || len(store.Rhs) != 1 || !sameExpr(c, store.Rhs[0], value) {
+			continue
+		}
+		if !types.Identical(c.info.TypeOf(store.Lhs[0]), typ) {
+			return "", 0
+		}
+		if pointer == nil {
+			// EmitDestination skips the address capture only for an identifier.
+			if ident(store.Lhs[0]) == nil {
+				return "", 0
+			}
+			target = store.Lhs[0]
+		} else {
+			place, ok := ast.Unparen(store.Lhs[0]).(*ast.StarExpr)
+			if !ok || !sameExpr(c, place.X, pointer) {
+				return "", 0
+			}
+			// The captured address must be private to this drop and store. In
+			// particular, reject an RHS read or any escaped/additional use.
+			if c.uses[c.object(pointer)] != c.objectReads(c.object(pointer), stmts[start:end+1]) {
+				return "", 0
+			}
+		}
+		if end == start || c.ownedSequence(typ, store.Lhs[0], stmts[start:end], false) != end-start {
+			return "", 0
+		}
+		return c.expr(target) + " = " + c.exprAs(initial, typ), end + 1
+	}
+	return "", 0
+}

@@ -1,0 +1,387 @@
+#import "c_ast"
+#import "c_types"
+#import "c_expr"
+#import "c_slices"
+#import "c_statements"
+#import "std/text_tools"
+
+CIdentifier :: (name: string) -> bool {
+    if name.count == 0 { return false }
+    for i: 0..name.count - 1 {
+        byte := name[i]
+        if byte == #char "_" || (byte >= #char "A" && byte <= #char "Z") || (byte >= #char "a" && byte <= #char "z") { continue }
+        if i == 0 || byte < #char "0" || byte > #char "9" { return false }
+    }
+    return true
+}
+
+CBody :: (c: *CTranslation, node: s32) -> s32 {
+    child := CChild(c, node)
+    while child >= 0 {
+        if CNodeKind(c, child) == "CompoundStmt" { return child }
+        child = CNext(c, child)
+    }
+    return -1
+}
+
+CHasReturn :: (c: *CTranslation, node: s32) -> bool {
+    if CNodeKind(c, node) == "ReturnStmt" { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CHasReturn(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CFunctionName :: (original: string, module_name: string, generated: bool) -> string {
+    if generated && TextHasPrefix(original, module_name) && original.count > module_name.count + 1 && original[module_name.count] == #char "_" {
+        return CSourceName(original[module_name.count + 1:])
+    }
+    return CSourceName(original)
+}
+
+CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        kind := CNodeKind(c, declaration)
+        storage := CField(c, declaration, "storageClass")
+        function := kind == "FunctionDecl" && CBody(c, declaration) >= 0
+        variable := kind == "VarDecl" && (storage != "extern" || CChild(c, declaration) >= 0)
+        if (function || variable) && COwnDeclaration(c, declaration) && storage != "static" {
+            symbol := CField(c, declaration, "name")
+            for index: 0..symbols.count - 1 {
+                prior := (<<symbols)[index]
+                if prior.symbol == symbol {
+                    code := ifx function && prior.kind == kind then "c2zi.link.duplicate-function" else "c2zi.link.duplicate-symbol"
+                    CFail(c, declaration, code, symbol)
+                    return
+                }
+            }
+            name := ifx function then CFunctionName(symbol, c.module_name, c.generated) else CSourceName(symbol)
+            alias: Vec(u8)
+            BuilderPrint(*alias, "c2zi_unit_%", c.module_name)
+            alias_name := BuilderFinish(alias)
+            qualified: Vec(u8)
+            BuilderPrint(*qualified, "%.%", alias_name, name)
+            unused VecPush(<<symbols, .{symbol = symbol, kind = kind, module_name = c.module_name, signature = CTypeName(c, declaration),
+                qualified = BuilderFinish(qualified), alias = alias_name})
+        }
+        declaration = CNext(c, declaration)
+    }
+}
+
+CRegisterFunction :: (c: *CTranslation, node: s32) {
+    original := CField(c, node, "name")
+    if !CIdentifier(original) { CFail(c, node, "c2zi.identifier", original); return }
+    name := CFunctionName(original, c.module_name, c.generated)
+    for index: 0..c.bindings.count - 1 {
+        if c.bindings[index].kind != "TypedefDecl" && c.bindings[index].name == name {
+            CFail(c, node, "c2zi.identifier.collision", name)
+            return
+        }
+    }
+    unused VecPush(c.bindings, .{c_name = original, name = name, kind = "FunctionDecl", node = node})
+}
+
+CRegisterRecord :: (c: *CTranslation, node: s32) {
+    name := CField(c, node, "name")
+    if CField(c, node, "tagUsed") != "struct" || !CIdentifier(name) {
+        CUnsupported(c, node, "c2zi.record.kind")
+        return
+    }
+    translated := CSourceName(name)
+    if c.generated && TextHasPrefix(name, "c2zi_record_") { translated = name }
+    if !c.generated {
+        buffer: Vec(u8)
+        BuilderPrint(*buffer, "c2zi_record_%", name)
+        translated = BuilderFinish(buffer)
+    }
+    unused VecPush(c.bindings, .{c_name = name, name = translated, kind = "RecordDecl", node = node})
+}
+
+CRegisterAlias :: (c: *CTranslation, node: s32) {
+    spelling := CTypeName(c, node)
+    name := CField(c, node, "name")
+    result := CType(c, spelling)
+    if result == "" || !CIdentifier(name) { CFail(c, node, "c2zi.typedef", spelling); return }
+    unused VecPush(c.bindings, .{c_name = name, name = result, kind = "TypedefDecl", node = node})
+}
+
+CRegisterVariable :: (c: *CTranslation, node: s32) {
+    original := CField(c, node, "name")
+    name := CSourceName(original)
+    storage := CField(c, node, "storageClass")
+    if !CIdentifier(original) || (storage != "static" && name != original) {
+        CFail(c, node, "c2zi.variable.link-name", original)
+        return
+    }
+    for index: 0..c.bindings.count - 1 {
+        if c.bindings[index].kind != "TypedefDecl" && c.bindings[index].name == name {
+            CFail(c, node, "c2zi.variable.redeclaration", original)
+            return
+        }
+    }
+    unused VecPush(c.bindings, .{c_name = original, name = name, kind = "VarDecl", node = node})
+}
+
+CRecord :: (c: *CTranslation, node: s32) {
+    name := CField(c, node, "name")
+    translated := ""
+    for index: 0..c.bindings.count - 1 {
+        if c.bindings[index].node == node { translated = c.bindings[index].name; break }
+    }
+    if translated == "" { CFail(c, node, "c2zi.record.definition", name); return }
+    CPut(c, translated)
+    CPut(c, " :: struct {\n")
+    c.depth += 1
+    child := CChild(c, node)
+    while child >= 0 {
+        field := CField(c, child, "name")
+        if CNodeKind(c, child) != "FieldDecl" || CFlag(c, child, "isBitfield") || CChild(c, child) >= 0 || !CIdentifier(field) {
+            CUnsupported(c, child, "c2zi.record.field")
+            return
+        }
+        CIndent(c)
+        CPut(c, CSourceName(field))
+        CPut(c, ": ")
+        CPut(c, CNodeType(c, child))
+        CPut(c, "\n")
+        child = CNext(c, child)
+    }
+    c.depth -= 1
+    CPut(c, "}\n\n")
+}
+
+CEnumConstants :: (c: *CTranslation, node: s32) {
+    member := CChild(c, node)
+    number: s64 = 0
+    while member >= 0 {
+        name := CField(c, member, "name")
+        if CNodeKind(c, member) != "EnumConstantDecl" || !CIdentifier(name) || CNodeType(c, member) != "s32" {
+            CFail(c, member, "c2zi.enum.constant", name)
+            return
+        }
+        value := CChild(c, member)
+        if value >= 0 {
+            exact, valid := TextInteger(CField(c, value, "value"))
+            if CNodeKind(c, value) != "ConstantExpr" || !valid {
+                CFail(c, member, "c2zi.enum.constant-value", name)
+                return
+            }
+            number = exact
+        }
+        if number < -2147483648 || number > 2147483647 { CFail(c, member, "c2zi.enum.constant-width", name); return }
+        formatted: Vec(u8)
+        BuilderPrint(*formatted, "% :: cast(s32)(%)\n", CSourceName(name), number)
+        CPut(c, TextView(formatted[:]))
+        number += 1
+        member = CNext(c, member)
+    }
+    CPut(c, "\n")
+}
+
+CArrayParameterLocal :: (c: *CTranslation, parameter: s32, type_name: string, statement: s32) -> s32 {
+    if CNodeKind(c, statement) != "DeclStmt" { return -1 }
+    local := CChild(c, statement)
+    initializer := CChild(c, local)
+    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || CType(c, CTypeName(c, local)) != type_name ||
+        CField(c, local, "storageClass") != "" || CNodeKind(c, initializer) != "InitListExpr" || CEffect(c, initializer) { return -1 }
+    copy := CNext(c, statement)
+    destination := CArrayCopyDestination(c, copy)
+    source := CTransparent(c, CChild(c, copy, 2))
+    if destination < 0 || CField(c, CRef(c, destination), "id") != CField(c, local, "id") ||
+        CField(c, source, "castKind") != "BitCast" || CTypeName(c, source) != "const void *" { return -1 }
+    reference := CTransparent(c, CChild(c, source))
+    if CNodeKind(c, reference) != "DeclRefExpr" || CField(c, CRef(c, reference), "id") != CField(c, parameter, "id") { return -1 }
+    return local
+}
+
+CEntryVectorLocal :: (c: *CTranslation, parameter: s32, statement: s32) -> s32 {
+    if !c.generated || CTypeName(c, parameter) != "char **" || CNodeKind(c, statement) != "DeclStmt" { return -1 }
+    local := CChild(c, statement)
+    cast_expr := CChild(c, local)
+    input := CTransparent(c, CChild(c, cast_expr))
+    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || CType(c, CTypeName(c, local)) != "**u8" ||
+        CField(c, local, "storageClass") != "" || CNodeKind(c, cast_expr) != "CStyleCastExpr" || CField(c, cast_expr, "castKind") != "BitCast" ||
+        CNodeKind(c, input) != "DeclRefExpr" || CField(c, CRef(c, input), "id") != CField(c, parameter, "id") { return -1 }
+    return local
+}
+
+CFunction :: (c: *CTranslation, node: s32, body: s32) {
+    VecClear(c.locals)
+    VecClear(c.address_taken)
+    CFindAddresses(c, body)
+    original := CField(c, node, "name")
+    main := original == "main"
+    name := CGlobalName(c, original)
+    result := CFunctionResult(c, node)
+    c.array_return_copy = -1
+    parameter := CChild(c, node)
+    if c.generated && TextHasPrefix(CField(c, parameter, "name"), "array_result_") {
+        type_name := CArrayParameterType(c, parameter, "array_result_")
+        if CField(c, parameter, "name") != "array_result_0_0" || type_name == "" || result != "void" {
+            CUnsupported(c, parameter, "c2zi.array.result-parameter")
+            return
+        }
+        copy := CChild(c, body)
+        while CNext(c, CNext(c, copy)) >= 0 { copy = CNext(c, copy) }
+        tail := CNext(c, copy)
+        value := CArrayReturnValue(c, copy, parameter, type_name)
+        if value < 0 || CNodeKind(c, tail) != "ReturnStmt" || CChild(c, tail) >= 0 {
+            CUnsupported(c, parameter, "c2zi.array.result-epilogue")
+            return
+        }
+        c.array_return_copy = copy
+        c.array_return_value = value
+        result = type_name
+        parameter = CNext(c, parameter)
+    }
+    storage := CField(c, node, "storageClass")
+    if CFlag(c, node, "inline") && storage != "static" && !c.generated { CFail(c, node, "c2zi.function.inline-linkage", original); return }
+    if storage == "static" { CLine(c, "#scope_file") }
+    else if !main && (!c.generated || original == name) {
+        CPut(c, "#program_export \"")
+        CPut(c, original)
+        CPut(c, "\"\n")
+    }
+    CPut(c, name)
+    CPut(c, " :: (")
+    prologue := CChild(c, body)
+    skip: s32 = 0
+    count: s32 = 0
+    while parameter >= 0 && parameter != body {
+        if CNodeKind(c, parameter) != "ParmVarDecl" { CUnsupported(c, parameter, "c2zi.function.attribute"); return }
+        if c.generated && TextHasPrefix(CField(c, parameter, "name"), "array_result_") {
+            CUnsupported(c, parameter, "c2zi.array.result-parameter")
+            return
+        }
+        local := parameter
+        type_name := CArrayParameterType(c, parameter)
+        if type_name != "" {
+            local = CArrayParameterLocal(c, parameter, type_name, prologue)
+            if local < 0 { CUnsupported(c, parameter, "c2zi.array.parameter-copy"); return }
+            prologue = CNext(c, CNext(c, prologue))
+            skip += 2
+        } else { type_name = CNodeType(c, parameter) }
+        if main && count == 1 {
+            vector := CEntryVectorLocal(c, parameter, prologue)
+            if vector >= 0 {
+                local = vector
+                type_name = "**u8"
+                prologue = CNext(c, prologue)
+                skip += 1
+            }
+            if type_name != "**u8" { CFail(c, parameter, "c2zi.entry.argv-type", CTypeName(c, parameter)); return }
+        }
+        if main && count == 0 && type_name != "s32" { CFail(c, parameter, "c2zi.entry.argc-type", CTypeName(c, parameter)); return }
+        pname := CField(c, local, "name")
+        if !CIdentifier(pname) { CFail(c, parameter, "c2zi.function.parameter", pname); return }
+        if count > 0 { CPut(c, ", ") }
+        CPut(c, CRegisterLocal(c, local))
+        CPut(c, ": ")
+        CPut(c, type_name)
+        count += 1
+        parameter = CNext(c, parameter)
+    }
+    if main {
+        if result != "s32" || (count != 0 && count != 2) { CUnsupported(c, node, "c2zi.entry.signature"); return }
+        c.has_main = true
+    }
+    if CNext(c, body) >= 0 { CUnsupported(c, CNext(c, body), "c2zi.function.attribute"); return }
+    CPut(c, ")")
+    implicit_success := main && !CHasReturn(c, body)
+    if result != "void" && !implicit_success {
+        CPut(c, " -> ")
+        CPut(c, result)
+    }
+    CPut(c, " {\n")
+    CStatementBody(c, body, null, skip)
+    if main && !implicit_success {
+        tail := CChild(c, body)
+        while tail >= 0 && CNext(c, tail) >= 0 { tail = CNext(c, tail) }
+        if CNodeKind(c, tail) != "ReturnStmt" {
+            CLine(c, "    return 0")
+        }
+    }
+    CPut(c, "}\n")
+    if CField(c, node, "storageClass") == "static" { CLine(c, "#scope_export") }
+    CPut(c, "\n")
+}
+
+CConvert :: (c: *CTranslation) {
+    root := c.tree.root
+    if CNodeKind(c, root) != "TranslationUnitDecl" { CUnsupported(c, root, "c2zi.frontend.root"); return }
+    declaration := CChild(c, root)
+    while declaration >= 0 {
+        c.declaration = declaration
+        if COwnTypeDeclaration(c, declaration) && CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
+            CRegisterRecord(c, declaration)
+        }
+        declaration = CNext(c, declaration)
+    }
+    declaration = CChild(c, root)
+    while declaration >= 0 {
+        c.declaration = declaration
+        if COwnTypeDeclaration(c, declaration) {
+            kind := CNodeKind(c, declaration)
+            if kind == "TypedefDecl" { CRegisterAlias(c, declaration) }
+            else if kind == "FunctionDecl" && CBody(c, declaration) >= 0 {
+                if !CGeneratedNumericHelper(c, declaration) { CRegisterFunction(c, declaration) }
+            }
+            else if kind == "VarDecl" && (CField(c, declaration, "storageClass") != "extern" || CChild(c, declaration) >= 0) {
+                CRegisterVariable(c, declaration)
+            }
+        }
+        declaration = CNext(c, declaration)
+    }
+    CInferSlices(c, root)
+    declaration = CChild(c, root)
+    emitted := false
+    while declaration >= 0 && c.diagnostic.code == "" {
+        c.declaration = declaration
+        if COwnTypeDeclaration(c, declaration) {
+            kind := CNodeKind(c, declaration)
+            if kind == "FunctionDecl" {
+                body := CBody(c, declaration)
+                id := CField(c, declaration, "id")
+                if id == c.float_to_int_helper || id == c.signed_bits_helper { unused body }
+                else if body >= 0 { CFunction(c, declaration, body); emitted = true }
+                else if CGlobalName(c, CField(c, declaration, "name")) == "" {
+                    name := CField(c, declaration, "name")
+                    external := CExternalBindingIndex(c, name, "FunctionDecl")
+                    if external < 0 { CFail(c, declaration, "c2zi.function.external", name) }
+                    else if c.external_bindings[external].signature != CTypeName(c, declaration) {
+                        CFail(c, declaration, "c2zi.function.external-type", name)
+                    }
+                }
+            } else if kind == "VarDecl" {
+                storage := CField(c, declaration, "storageClass")
+                if storage == "extern" && CChild(c, declaration) < 0 {
+                    name := CField(c, declaration, "name")
+                    if CGlobalVariable(c, name) < 0 {
+                        external := CExternalBindingIndex(c, name, "VarDecl")
+                        if external < 0 { CFail(c, declaration, "c2zi.variable.external", name) }
+                        else if c.external_bindings[external].signature != CTypeName(c, declaration) {
+                            CFail(c, declaration, "c2zi.variable.external-type", name)
+                        }
+                    }
+                } else {
+                    if storage == "static" { CLine(c, "#scope_file") }
+                    CVariable(c, declaration, true)
+                    if storage == "static" { CLine(c, "#scope_export") }
+                    emitted = true
+                }
+            } else if kind == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
+                CRecord(c, declaration)
+                emitted = true
+            } else if kind == "EnumDecl" && CChild(c, declaration) >= 0 {
+                CEnumConstants(c, declaration)
+                emitted = true
+            } else if kind == "EmptyDecl" || kind == "TypedefDecl" || kind == "RecordDecl" { unused kind }
+            else { CUnsupported(c, declaration, "c2zi.declaration") }
+        }
+        declaration = CNext(c, declaration)
+    }
+    if !emitted { CFail(c, root, "c2zi.input.empty", "no source declarations to convert") }
+}

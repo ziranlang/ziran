@@ -1,0 +1,145 @@
+#import "c_ast"
+#import "std/text_tools"
+
+CType :: (c: *CTranslation, spelling: string) -> string {
+    name := TextTrim(spelling)
+    if name == "void" { return "void" }
+    if name == "_Bool" || name == "bool" { return "bool" }
+    if name == "char" { return ifx c.unsigned_char then "u8" else "s8" }
+    if name == "signed char" { return "s8" }
+    if name == "unsigned char" { return "u8" }
+    if name == "short" || name == "short int" { return "s16" }
+    if name == "unsigned short" || name == "unsigned short int" { return "u16" }
+    if name == "int" { return "s32" }
+    if name == "unsigned int" { return "u32" }
+    if name == "long" || name == "long int" { return ifx c.long_size == 8 then "s64" else "s32" }
+    if name == "unsigned long" || name == "unsigned long int" { return ifx c.long_size == 8 then "u64" else "u32" }
+    if name == "long long" || name == "long long int" { return "s64" }
+    if name == "unsigned long long" || name == "unsigned long long int" { return "u64" }
+    if name == "float" { return "float32" }
+    if name == "double" { return "float64" }
+    if name == "int8_t" { return "s8" }
+    if name == "uint8_t" { return "u8" }
+    if name == "int16_t" { return "s16" }
+    if name == "uint16_t" { return "u16" }
+    if name == "int32_t" { return "s32" }
+    if name == "uint32_t" { return "u32" }
+    if name == "int64_t" { return "s64" }
+    if name == "uint64_t" { return "u64" }
+    if name == "ptrdiff_t" || name == "intptr_t" { return ifx c.pointer_size == 8 then "s64" else "s32" }
+    if name == "size_t" || name == "uintptr_t" { return ifx c.pointer_size == 8 then "u64" else "u32" }
+    if c.generated && (name == "String" || name == "struct String") { return "string" }
+    for index: 0..c.bindings.count - 1 {
+        binding := c.bindings[index]
+        if binding.kind == "RecordDecl" && TextHasPrefix(name, "struct ") && name[7:] == binding.c_name { return binding.name }
+        if binding.kind == "TypedefDecl" && name == binding.c_name { return binding.name }
+    }
+    if TextHasPrefix(name, "const ") { return CType(c, name[6:]) }
+    if TextHasSuffix(name, " const") { return CType(c, name[:name.count - 6]) }
+    if TextHasSuffix(name, "*") {
+        base := CType(c, name[:name.count - 1])
+        if base != "" {
+            out: Vec(u8)
+            BuilderPrint(*out, "*%", base)
+            return BuilderFinish(out)
+        }
+    }
+    pointer_array := TextFind(name, "(*)[")
+    if pointer_array > 0 && TextHasSuffix(name, "]") {
+        spelling: Vec(u8)
+        unused BuilderAppend(spelling, name[:pointer_array])
+        unused BuilderAppend(spelling, name[pointer_array + 3:])
+        array := CType(c, TextView(spelling[:]))
+        if TextHasPrefix(array, "[") {
+            out: Vec(u8)
+            BuilderPrint(*out, "*%", array)
+            return BuilderFinish(out)
+        }
+    }
+    open := TextFind(name, "[")
+    if open > 0 && TextHasSuffix(name, "]") {
+        base := CType(c, name[:open])
+        bounds := name[open:]
+        while base != "" && bounds.count > 0 {
+            close := bounds.count - 2
+            while close >= 0 && bounds[close] != #char "[" { close -= 1 }
+            if close < 0 || bounds[bounds.count - 1] != #char "]" { return "" }
+            count, ok := TextInteger(bounds[close + 1:bounds.count - 1])
+            if !ok || count <= 0 { return "" }
+            out: Vec(u8)
+            BuilderPrint(*out, "[%]%", count, base)
+            base = BuilderFinish(out)
+            bounds = bounds[:close]
+        }
+        return base
+    }
+    return ""
+}
+
+CNodeType :: (c: *CTranslation, node: s32) -> string {
+    spelling := CTypeName(c, node)
+    if CSliceSpelling(c, spelling) { return CInferredSlice(c, node) }
+    translated := CType(c, spelling)
+    if translated == "" { CFail(c, node, "c2zi.type", spelling) }
+    return translated
+}
+
+CInferredSlice :: (c: *CTranslation, node: s32) -> string {
+    element := CSliceElement(c, node)
+    if element == "" { CUnsupported(c, node, "c2zi.slice.element-type"); return "" }
+    result: Vec(u8)
+    BuilderPrint(*result, "[]%", element)
+    return BuilderFinish(result)
+}
+
+CArrayParameterType :: (c: *CTranslation, node: s32, prefix: string = "array_input_") -> string {
+    if !c.generated || CNodeKind(c, node) != "ParmVarDecl" { return "" }
+    name := CField(c, node, "name")
+    if !TextHasPrefix(name, prefix) { return "" }
+    range := CMember(c, node, "range")
+    start := COffset(c, CMember(c, range, "begin"))
+    name_at := COffset(c, CMember(c, node, "loc"))
+    end := COffset(c, CMember(c, range, "end"))
+    after := name_at + name.count
+    if start < 0 || name_at <= start || end <= after || end >= c.source.count ||
+        c.source[after] != #char "[" || c.source[end] != #char "]" || c.source[name_at:after] != name { return "" }
+    spelling: Vec(u8)
+    unused BuilderAppend(spelling, c.source[start:name_at])
+    unused BuilderAppend(spelling, c.source[after:end + 1])
+    type_name := CType(c, TextView(spelling[:]))
+    return ifx TextHasPrefix(type_name, "[") then type_name else ""
+}
+
+CFunctionResult :: (c: *CTranslation, node: s32) -> string {
+    spelling := CTypeName(c, node)
+    open := TextFind(spelling, "(")
+    if open < 0 || TextFind(spelling, "...") >= 0 {
+        CFail(c, node, "c2zi.function.signature", spelling)
+        return ""
+    }
+    result := TextTrim(spelling[:open])
+    if CSliceSpelling(c, result) { return CInferredSlice(c, node) }
+    translated := CType(c, result)
+    if translated == "" { CFail(c, node, "c2zi.function.result", spelling[:open]) }
+    return translated
+}
+
+CIsInteger :: (type_name: string) -> bool {
+    return type_name == "s8" || type_name == "s16" || type_name == "s32" || type_name == "s64" ||
+        type_name == "u8" || type_name == "u16" || type_name == "u32" || type_name == "u64"
+}
+
+CSize :: (c: *CTranslation, type_name: string) -> s64 {
+    if TextHasPrefix(type_name, "*") { return cast(s64)c.pointer_size }
+    if type_name == "bool" || type_name == "s8" || type_name == "u8" { return 1 }
+    if type_name == "s16" || type_name == "u16" { return 2 }
+    if type_name == "s32" || type_name == "u32" || type_name == "float32" { return 4 }
+    if type_name == "s64" || type_name == "u64" || type_name == "float64" { return 8 }
+    if TextHasPrefix(type_name, "[") {
+        close := TextFind(type_name, "]")
+        count, ok := TextInteger(type_name[1:close])
+        width := CSize(c, type_name[close + 1:])
+        if ok && width > 0 && count <= 9223372036854775807 / width { return count * width }
+    }
+    return 0
+}

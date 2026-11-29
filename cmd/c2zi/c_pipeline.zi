@@ -1,0 +1,169 @@
+#import "std/byte_text_linux"
+#import "std/file"
+#import "std/file_tree_linux"
+#import "std/process_run_linux"
+#import "std/stdio_linux"
+#import "std/text_tools"
+Json :: #import "std/json_document"
+NativeFile :: #import "std/file_linux"
+
+CPipeline :: struct {
+    name: string
+    source_tool: string
+    target_tool: string
+    go_target: bool
+}
+
+CPipelineOptions :: struct {
+    source_tool: string
+    target_tool: string
+    output: string
+    std: string
+    json: bool
+    source_options: Vec(string)
+    inputs: Vec(string)
+}
+
+CPipelineUsage :: (pipeline: CPipeline, help: bool) -> s32 {
+    usage: Vec(u8)
+    BuilderPrint(*usage, "usage: % -o DIR [--% PATH] [--% PATH] [--ziran PATH] [--std DIR] [--diagnostics=text|json] ",
+        pipeline.name, pipeline.source_tool, pipeline.target_tool)
+    if pipeline.go_target { unused BuilderAppend(usage, "[--clang PATH] [--c-standard c99|c11] C-DIR | FILE.c ...\n") }
+    else { unused BuilderAppend(usage, "[--entry FUNCTION] [--goos OS] [--goarch ARCH] [--tags TAGS] GO-DIR | FILE.go ...\n") }
+    if help { unused WriteOutput(TextView(usage[:])); return 0 }
+    unused PrintError(TextView(usage[:]))
+    return 2
+}
+
+CPipelineError :: (pipeline: CPipeline, options: *CPipelineOptions, kind: string, message: string) -> s32 {
+    name: Vec(u8)
+    BuilderPrint(*name, "%.%", pipeline.name, kind)
+    code := TextView(name[:])
+    if options.json {
+        report: Json.JsonDocument
+        root := Json.JsonNewObject(*report)
+        unused Json.JsonSet(*report, root, "code", Json.JsonNewString(*report, code))
+        unused Json.JsonSet(*report, root, "message", Json.JsonNewString(*report, message))
+        encoded: Text = Json.JsonWrite(*report, root, Json.JsonCompactStyle())
+        unused PrintError(TextView(encoded))
+        unused PrintError("\n")
+    } else {
+        detail: Vec(u8)
+        BuilderPrint(*detail, "%: %\n", code, message)
+        unused PrintError(TextView(detail[:]))
+    }
+    return 1
+}
+
+CPipelineChild :: (pipeline: CPipeline, options: *CPipelineOptions, args: []string) -> s32 {
+    run: ProcessRun
+    if !RunProcess(.{arguments = args}, *run) { return CPipelineError(pipeline, options, "tool.start", args[0]) }
+    return run.code
+}
+
+CPipelineSources :: (root: string, manifest: *Json.JsonDocument, sources: *Vec(string)) -> bool {
+    files := Json.JsonMember(manifest, manifest.root, "sources")
+    if Json.JsonKindOf(manifest, files) != .Array { return false }
+    file := Json.JsonFirst(manifest, files)
+    if file < 0 { return false }
+    while file >= 0 {
+        name: Text = Json.JsonString(manifest, file)
+        relative := TextView(name)
+        if !TextHasSuffix(relative, ".zi") || TextHasPrefix(relative, "/") || TextHasPrefix(relative, "./") ||
+            TextHasPrefix(relative, "../") || TextContains(relative, "/../") || TextContains(relative, "/./") || TextContains(relative, "\x00") { return false }
+        path: Text = JoinPath(root, relative)
+        if PathStatus(TextView(path), false).kind != .File { return false }
+        unused VecPush(<<sources, TextDetach(path))
+        file = Json.JsonNext(manifest, file)
+    }
+    return true
+}
+
+CPipelineRun :: (pipeline: CPipeline, options: *CPipelineOptions) -> s32 {
+    if PathStatus(options.output, false).kind != .Missing { return CPipelineError(pipeline, options, "output.exists", options.output) }
+    work: Text = CreateTemporaryDirectory(PathParent(options.output), ".conversion-")
+    stage := TextView(work)
+    if stage == "" { return CPipelineError(pipeline, options, "output.stage", options.output) }
+    defer { unused RemoveTree(stage) }
+    source: Text = JoinPath(stage, "ziran")
+    root := TextView(source)
+    target: Text = JoinPath(stage, "target")
+    target_path := TextView(target)
+    diagnostics := ifx options.json then "--diagnostics=json" else "--diagnostics=text"
+    first: Vec(string)
+    base := string.[options.source_tool, "-o", root, diagnostics]
+    for argument: base { unused VecPush(first, argument) }
+    for argument: options.source_options { unused VecPush(first, argument) }
+    if options.std != "" { unused VecPush(first, "--std"); unused VecPush(first, options.std) }
+    unused VecPush(first, "--")
+    for argument: options.inputs { unused VecPush(first, argument) }
+    converted := CPipelineChild(pipeline, options, first[:])
+    if converted != 0 { return converted }
+
+    receipt := ifx pipeline.go_target then "c2zi.json" else "go2zi.json"
+    receipt_path: Text = JoinPath(root, receipt)
+    contents, ok := ReadEntireFile(TextView(receipt_path))
+    manifest: Json.JsonDocument
+    if !ok || !Json.JsonRead(*manifest, contents) || Json.JsonKindOf(*manifest, manifest.root) != .Object {
+        return CPipelineError(pipeline, options, "source.manifest", receipt)
+    }
+    entry_name: Text = Json.JsonString(*manifest, Json.JsonMember(*manifest, manifest.root, "entry"))
+    package_name: Text = Json.JsonString(*manifest, Json.JsonMember(*manifest, manifest.root, "package"))
+    entry := TextView(entry_name)
+    package := TextView(package_name)
+    if package == "" { return CPipelineError(pipeline, options, "source.manifest.package", receipt) }
+    second: Vec(string)
+    target_base := string.[options.target_tool, "--root", root, "-o", target_path, diagnostics]
+    for argument: target_base { unused VecPush(second, argument) }
+    if options.std != "" { unused VecPush(second, "--module-path"); unused VecPush(second, options.std) }
+    if pipeline.go_target {
+        unused VecPush(second, "--pkg")
+        unused VecPush(second, package)
+    }
+    if entry == "" { unused VecPush(second, "--no-main") }
+    else {
+        unused VecPush(second, ifx pipeline.go_target then "--exe" else "--emit-main")
+        unused VecPush(second, "--entry")
+        unused VecPush(second, entry)
+    }
+    if !CPipelineSources(root, *manifest, *second) { return CPipelineError(pipeline, options, "source.manifest.sources", receipt) }
+    exported := CPipelineChild(pipeline, options, second[:])
+    if exported != 0 { return exported }
+    if !NativeFile.RenameNoReplace(target_path, options.output) { return CPipelineError(pipeline, options, "output.publish", options.output) }
+    return 0
+}
+
+CPipelineMain :: (pipeline: CPipeline, argc: s32, argv: **u8) -> s32 {
+    options: CPipelineOptions = .{source_tool = pipeline.source_tool, target_tool = pipeline.target_tool}
+    source_flag: Vec(u8)
+    target_flag: Vec(u8)
+    BuilderPrint(*source_flag, "--%", pipeline.source_tool)
+    BuilderPrint(*target_flag, "--%", pipeline.target_tool)
+    index: s32 = 1
+    positional := false
+    while index < argc {
+        word := TextFromCString(argv[index])
+        if positional || !TextHasPrefix(word, "-") { unused VecPush(options.inputs, word) }
+        else if word == "--" { positional = true }
+        else if word == "--help" || word == "-h" { return CPipelineUsage(pipeline, true) }
+        else if word == "--diagnostics=json" { options.json = true }
+        else if word == "--diagnostics=text" { options.json = false }
+        else {
+            if index + 1 >= argc { return CPipelineUsage(pipeline, false) }
+            index += 1
+            value := TextFromCString(argv[index])
+            if word == "-o" { options.output = value }
+            else if word == "--std" { options.std = value }
+            else if word == TextView(source_flag[:]) { options.source_tool = value }
+            else if word == TextView(target_flag[:]) { options.target_tool = value }
+            else if word == "--ziran" || (pipeline.go_target && (word == "--clang" || word == "--c-standard")) ||
+                (!pipeline.go_target && (word == "--entry" || word == "--goos" || word == "--goarch" || word == "--tags")) {
+                unused VecPush(options.source_options, word)
+                unused VecPush(options.source_options, value)
+            } else { return CPipelineUsage(pipeline, false) }
+        }
+        index += 1
+    }
+    if options.output == "" || options.inputs.count == 0 { return CPipelineUsage(pipeline, false) }
+    return CPipelineRun(pipeline, *options)
+}

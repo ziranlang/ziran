@@ -34,6 +34,7 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
+- C converters (`cmd/c2zi/`): wire build and install targets, usage and CI, then register `tests/c_roundtrip_cases.zi` and extend the matrix for NUL printing, C static linkage and native argv.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,

@@ -56,7 +56,7 @@ CheckZxRunner :: (test: *NativeTest, share: string, data: string) -> bool {
     wrong := string.[runner, junk]
     rejected := NativeRun(test, wrong[:], "", 1)
     if !NativeAssert(test, !test.failed && TextContains(rejected.error, "junk.zx is not a ZX program"), "zx did not explain a file that is not a ZX program") { return false }
-    // A capability the runner lacks is an error; nothing else runs the app.
+    // Without an admitted provider, missing capabilities remain an error.
     window := CheckPath(test.work, "window_gap.zx")
     importer := CheckPath(test.work, "window_gap.zi")
     if !NativeWrite(test, importer, "host_api :: #system_library \"host_api\";\nOpenWindowHost :: (width: s32, height: s32) -> s32 #foreign host_api;\nmain :: () -> s32 { return OpenWindowHost(640, 480) }\n") { return false }
@@ -65,6 +65,31 @@ CheckZxRunner :: (test: *NativeTest, share: string, data: string) -> bool {
     gap := string.[runner, window]
     missing := NativeRun(test, gap[:], "", 1)
     if !NativeAssert(test, !test.failed && TextContains(missing.error, "window_gap.zx needs capabilities this ZX Runner does not provide: window_gap:OpenWindowHost"), "zx did not name a capability it lacks") { return false }
+    // File-manager launches can use the registered platform provider too.
+    // Probe without executing the bundle; pass literal arguments once and
+    // preserve a failing application's exit status instead of retrying it.
+    provider_source := CheckPath(test.work, "provider.zi")
+    provider_c := CheckPath(test.work, "provider-c")
+    provider := CheckPath(provider_c, "provider")
+    if !NativeWrite(test, provider_source, "#import \"std/byte_text_linux\"\n#program_export\nmain :: (argc: s32, argv: **u8) -> s32 {\n    if argc == 3 && TextFromCString(argv[1]) == \"--check\" { return 0 }\n    if argc != 4 { return 24 }\n    print(\"provider % %\\n\", TextFromCString(argv[2]), TextFromCString(argv[3]))\n    return 23\n}\n") { return false }
+    provider_build := string.[test.ziran, "build", "--target=c", "--exe", "--root", test.work, "--entry", "provider:main", "-o", provider_c, provider_source]
+    unused NativeRun(test, provider_build[:])
+    registry := CheckPath(test.work, "providers")
+    if !CreateDirectory(registry) { return false }
+    registration := CheckPath(registry, "first.host")
+    if !NativeWrite(test, registration, CheckConcat(provider, "\nziran zx-different\n")) { return false }
+    NativeSet(test, "ZIRAN_HOST_PATH", registry)
+    defer NativeUnset(test, "ZIRAN_HOST_PATH")
+    incompatible := NativeRun(test, gap[:], "", 1)
+    if !NativeAssert(test, !test.failed && TextContains(incompatible.error, "needs capabilities"), "zx accepted a provider built with a different runtime") { return false }
+    identify := string.[test.ziran, "version", "--identity"]
+    version := NativeRun(test, identify[:])
+    record := CheckConcat(CheckConcat(provider, "\nziran "), TextTrim(version.output))
+    if !NativeWrite(test, registration, CheckConcat(record, "\n")) || !NativeWrite(test, CheckPath(registry, "second.host"), CheckConcat(record, "\n")) { return false }
+    provided := string.[runner, window, "one two", "$(literal)"]
+    selected := NativeRun(test, provided[:], "", 23)
+    if !NativeAssert(test, !test.failed && selected.output == "provider one two $(literal)\n", "zx lost provider arguments, exit status, or ran the application twice") { return false }
+    // Standard capabilities must still bypass installed graphical providers.
     // The base capabilities: arguments, files and the bundle's own assets.
     assets := CheckPath(test.work, "zx-assets")
     if !CreateDirectory(assets) || !NativeWrite(test, CheckPath(assets, "greeting.txt"), "from the bundle\n") { return false }

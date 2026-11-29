@@ -5,6 +5,10 @@
 - Keep borrowed parameter identities stable while checking retained global
   views, preventing compiler use-after-free during large C and Go exports.
 
+- Retain loans for global view cells that receive call or parameter
+  results, so clearing the cell releases its backing storage for reuse
+  while views left live on any path still reject writes to the backing.
+
 - Run graphical ZX bundles inside ZX Runner using installed platform callback
   libraries after checking their runtime identity and bundle capabilities.
   Preserve literal arguments and application exit status, and close platform

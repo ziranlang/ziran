@@ -123,7 +123,22 @@ Fill :: (rounds: s64) -> s64 {
 }
 
 #program_export
-Run :: () -> s64 { return Fill(10) }
+PushOwned :: (refused: bool) -> bool {
+    entries: Vec(Bag)
+    if !VecResize(entries, 8) { return false }
+    entries[0].items = TextCopy("kept")
+    item := Make("moved")
+    if !VecPush(item.counts, 42) { return false }
+    pushed := VecPush(entries, item)
+    if entries[0].items.bytes.count != 4 { return false }
+    if refused { return !pushed && entries.count == 8 && entries.capacity == 8 }
+    return pushed && entries.count == 9 && entries[8].items.bytes.count == 5 && entries[8].counts[0] == 42
+}
+
+#program_export
+Run :: () -> s64 { return ifx PushOwned(false) then Fill(10) else -1 }
+
+Main :: () -> s32 { return ifx Run() == 170 then 0 else 1 }
 ZI
 "$ziran" check --root "$work" --module-path "$repo" "$work/fields.zi"
 "$ziran" ir --root "$work" --module-path "$repo" -o "$work/ir" "$work/fields.zi"
@@ -141,13 +156,22 @@ void *__real_malloc(size_t);
 void *__real_calloc(size_t, size_t);
 void __real_free(void *);
 static long outstanding;
+static int fail_grow;
 void *__wrap_malloc(size_t size) { void *r = __real_malloc(size); if (r) outstanding++; return r; }
 void *__wrap_calloc(size_t n, size_t size) { void *r = __real_calloc(n, size); if (r) outstanding++; return r; }
-void *__wrap_realloc(void *p, size_t size) { void *r = __real_realloc(p, size); if (!p && r) outstanding++; return r; }
+void *__wrap_realloc(void *p, size_t size) {
+    if (p && fail_grow) { fail_grow = 0; return NULL; }
+    void *r = __real_realloc(p, size);
+    if (!p && r) outstanding++;
+    return r;
+}
 void __wrap_free(void *p) { if (p) outstanding--; __real_free(p); }
 int main(void) {
     /* (2 + 3 + 4 + 0) + (2 + 1) + (3 + 2) for each round */
     if (Fill(1000) != 17000) return 1;
+    fail_grow = 1;
+    if (!PushOwned(true) || fail_grow || outstanding != 0) return 2;
+    if (!PushOwned(false) || outstanding != 0) return 3;
     printf("1000 rounds of local field stores: %ld allocations left\n", outstanding);
     return outstanding == 0 ? 0 : 2;
 }
@@ -161,6 +185,9 @@ C
         -fno-omit-frame-pointer -I"$repo/include" -I"$output" "$output"/*.c \
         "$work/plain.c" -o "$work/asan-$kind"
     ASAN_OPTIONS=detect_leaks=0 "$work/asan-$kind"
+    "$ziran" build --target=go --pkg main --entry fields:Main --exe --root "$root" \
+        --module-path "$repo" -o "$work/$kind-go" "$module"
+    GO111MODULE=off go run "$work/$kind-go"/*.go
     "$ziran" bundle --entry fields:Run --root "$root" --module-path "$repo" -o "$work/$kind.zx" "$module"
     test "$("$zi2zx" run "$work/$kind.zx")" = 170
 done

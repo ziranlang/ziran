@@ -505,9 +505,14 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
             else { e.resolve(e.context, *element[0], *mapped[0], IR.ZIR_NAME_MAX * 2) }
             // Push with the shared runtime growth policy: start at 8 and
             // double one need ahead, so the capacity matches the C target.
-            EmitIndent(e); fprintf(e.out, CStr("if %s.Count >= %s.Capacity {\n"),
-                                   *buffers.vector[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s = %s.Count < %s.Capacity\n"),
+                                   *result_name[0], *buffers.vector[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("if !%s {\n"), *result_name[0])
             e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("%s = func() (ok bool) {\n"), *result_name[0])
+            e.indent += 1
+            EmitIndent(e); fputs(CStr("defer func() { if recover() != nil { ok = false } }()\n"), e.out)
+            EmitIndent(e); fprintf(e.out, CStr("if %s.Count == 9223372036854775807 { return false }\n"), *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("%s := %s.Capacity\n"), *capacity[0], *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("if %s < 1 { %s = 8 }\n"), *capacity[0], *capacity[0])
             EmitIndent(e); fprintf(e.out, CStr("for %s < %s.Count + 1 {\n"), *capacity[0], *buffers.vector[0])
@@ -523,12 +528,18 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
                                    *go_grown[0], *buffers.vector[0], *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Data = %s\n"), *buffers.vector[0], *go_grown[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = %s\n"), *buffers.vector[0], *capacity[0])
+            EmitIndent(e); fputs(CStr("return true\n"), e.out)
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}()\n"), e.out)
             e.indent -= 1
             EmitIndent(e); fputs(CStr("}\n"), e.out)
+            EmitIndent(e); fprintf(e.out, CStr("if %s {\n"), *result_name[0])
+            e.indent += 1
             EmitIndent(e); fprintf(e.out, CStr("%s.Data = append(%s.Data[:%s.Count], %s)\n"),
                                    *buffers.vector[0], *buffers.vector[0], *buffers.vector[0], *item_name[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Count = int64(len(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
         } else {
             grown: [IR.ZIR_NAME_MAX]u8
             Fresh(e, *grown[0])
@@ -540,6 +551,14 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
             EmitIndent(e); fprintf(e.out, CStr("(%s).data[(%s).count++] = %s;\n"),
                                    *buffers.vector[0], *buffers.vector[0], *item_name[0])
             EmitIndent(e); fprintf(e.out, CStr("%s = true;\n"), *result_name[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
+        }
+        if CEmitterTypeContainsVec(e.module, *element[0], 0) != 0 {
+            parentheses := ifx e.target == .ZIR_GO then CStr("if !%s {\n") else CStr("if (!%s) {\n")
+            EmitIndent(e); fprintf(e.out, parentheses, *result_name[0])
+            e.indent += 1
+            DropOwnedValue(e, *item_name[0], *element[0], e.module, 0)
             e.indent -= 1
             EmitIndent(e); fputs(CStr("}\n"), e.out)
         }
@@ -616,10 +635,15 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
             scalar := CTargetType(*element[0], .ZIR_GO)
             if scalar != null { copy_text(*mapped[0], IR.ZIR_NAME_MAX * 2, scalar) }
             else { e.resolve(e.context, *element[0], *mapped[0], IR.ZIR_NAME_MAX * 2) }
+            EmitIndent(e); fprintf(e.out, CStr("%s = func() (ok bool) {\n"), *result_name[0])
+            e.indent += 1
+            EmitIndent(e); fputs(CStr("defer func() { if recover() != nil { ok = false } }()\n"), e.out)
             // Mirror the C target: reserve with the shared doubling policy,
             // then replace the contents with a copy of the source.
             EmitIndent(e); fprintf(e.out, CStr("if %s.Count > 0 {\n"), *buffers.source[0])
             e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("if %s.Count > 9223372036854775807 - %s.Count { return false }\n"),
+                                   *buffers.source[0], *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("if %s.Count + %s.Count > %s.Capacity || %s.Count > int64(len(%s.Data)) {\n"),
                                    *buffers.vector[0], *buffers.source[0], *buffers.vector[0],
                                    *buffers.source[0], *buffers.vector[0])
@@ -648,14 +672,11 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
             EmitIndent(e); fprintf(e.out, CStr("copy(%s.Data[:%s.Count], %s.Data[:%s.Count])\n"),
                                    *buffers.vector[0], *buffers.source[0], *buffers.source[0], *buffers.source[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Count = %s.Count\n"), *buffers.vector[0], *buffers.source[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
             e.indent -= 1
             EmitIndent(e); fputs(CStr("}\n"), e.out)
-            EmitIndent(e); fprintf(e.out, CStr("if %s.Count == 0 {\n"), *buffers.source[0])
-            e.indent += 1
-            EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
+            EmitIndent(e); fputs(CStr("return true\n"), e.out)
             e.indent -= 1
-            EmitIndent(e); fputs(CStr("}\n"), e.out)
+            EmitIndent(e); fputs(CStr("}()\n"), e.out)
         } else {
             Fresh(e, *grown[0])
             EmitIndent(e); fprintf(e.out, CStr("if ((%s).count > 0) {\n"), *buffers.source[0])
@@ -712,10 +733,15 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
         Fresh(e, *result_name[0])
         Declare(e, *result_name[0], CStr("bool"), CStr("false"))
         if e.target == .ZIR_GO {
+            EmitIndent(e); fprintf(e.out, CStr("%s = func() (ok bool) {\n"), *result_name[0])
+            e.indent += 1
+            EmitIndent(e); fputs(CStr("defer func() { if recover() != nil { ok = false } }()\n"), e.out)
             EmitIndent(e); fprintf(e.out, CStr("%s.Data = append(%s.Data, %s...)\n"), *buffers.vector[0], *buffers.vector[0], *buffers.text[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Count = int64(len(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = int64(cap(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
+            EmitIndent(e); fputs(CStr("return true\n"), e.out)
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}()\n"), e.out)
         } else {
             grown: [IR.ZIR_NAME_MAX]u8
             Fresh(e, *grown[0])

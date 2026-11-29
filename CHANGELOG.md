@@ -34,6 +34,8 @@
   the result context of conditional returns.
   Recover typed `Result(T, E)` specializations and their erased owner module,
   preserving exact Go output for binary decoding and square-root programs.
+  Recover named loop exits, continues and while conditions, including captured
+  inclusive bounds and collection loops, without changing range steps.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

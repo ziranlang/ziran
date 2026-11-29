@@ -57,6 +57,9 @@ type converter struct {
 	helpers    map[types.Object]bool
 	mapOptions map[types.Object]types.Type
 	results    map[types.Object]resultRecord
+	labels     map[types.Object]string
+	ranges     map[types.Object]checkedRange
+	loopRange  *checkedRange
 	adapters   map[types.Object]adapters
 	active     *module
 	entry      types.Object

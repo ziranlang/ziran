@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Convert negative integer constants to unsigned Go types through their
+  two's-complement bits, covering SIMD shift counts and explicit casts, so Go
+  exports accept the same programs as C.
+
 - Keep authored C-symbol and host imports inside Go when their checked program exports
   match. Support process arguments and native pointer/callback unions, remove
   the Go function-table limit, and retain constants used by linked laws.

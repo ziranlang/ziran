@@ -1562,6 +1562,32 @@ EmitTextView :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize, buffers:
     e.pure = 1
 }
 
+// Go rejects a negative constant inside an unsigned conversion. Recognize a
+// negative decimal literal so the cast lowers through subtraction, matching
+// the C emitter's two's-complement conversion. Returns the digit run start.
+GoNegativeLiteralDigits :: (text: *u8, digits: **u8) -> s32 {
+    cursor := skip_ws(text)
+    opened := 0
+    if cursor[0] == #char "(" {
+        opened = 1
+        cursor = skip_ws(PtrAdd(cursor, 1))
+    }
+    if cursor[0] != #char "-" { return 0 }
+    cursor = skip_ws(PtrAdd(cursor, 1))
+    if !(cursor[0] >= #char "0" && cursor[0] <= #char "9") { return 0 }
+    digits.* = cursor
+    probe := cursor
+    while probe[0] >= #char "0" && probe[0] <= #char "9" { probe = PtrAdd(probe, 1) }
+    while probe[0] == #char "u" || probe[0] == #char "U" || probe[0] == #char "l" || probe[0] == #char "L" { probe = PtrAdd(probe, 1) }
+    probe = skip_ws(probe)
+    if opened != 0 {
+        if probe[0] != #char ")" { return 0 }
+        probe = PtrAdd(probe, 1)
+    }
+    if probe[0] != 0 { return 0 }
+    return 1
+}
+
 EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize, buffers: *EmitExprBuffers) {
     expr := *e.fn.exprs[index]
     type := CCanonical(expr.type)
@@ -2539,7 +2565,15 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                                          *cast_native[0], scalar, *buffers.a[0]), IR.ZIR_TEXT_MAX)
                 }
             } else if e.target == .ZIR_GO {
-                CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s(%s)"), *cast_native[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
+                neg_digits: *u8 = null
+                if (strcmp(*cast_native[0], CStr("u8")) == 0 || strcmp(*cast_native[0], CStr("u16")) == 0 ||
+                    strcmp(*cast_native[0], CStr("u32")) == 0 || strcmp(*cast_native[0], CStr("u64")) == 0) &&
+                   GoNegativeLiteralDigits(*buffers.a[0], *neg_digits) != 0 {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s(0) - %s(%s)"),
+                                         *cast_native[0], *cast_native[0], neg_digits), IR.ZIR_TEXT_MAX)
+                } else {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s(%s)"), *cast_native[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
+                }
             } else {
                 CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("(%s)(%s)"), *cast_native[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
             }

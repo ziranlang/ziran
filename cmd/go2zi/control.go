@@ -146,7 +146,7 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 }
 
 func (c *converter) argumentRead(obj types.Object, stmt ast.Stmt) bool {
-	call := oneCall(stmt)
+	call := statementCall(stmt)
 	if call == nil {
 		return false
 	}
@@ -170,21 +170,11 @@ func (c *converter) argumentRead(obj types.Object, stmt ast.Stmt) bool {
 // a constant. Reading a variable earlier could observe a value that the call
 // changes; evaluating a receiver or a checked expression could panic earlier.
 func (c *converter) constantArgumentRead(obj types.Object, stmt ast.Stmt) bool {
-	call := oneCall(stmt)
+	call := statementCall(stmt)
 	if call == nil {
 		return false
 	}
-	var target types.Object
-	switch fun := ast.Unparen(call.Fun).(type) {
-	case *ast.Ident:
-		target = c.object(fun)
-	case *ast.SelectorExpr:
-		if c.info.Selections[fun] != nil {
-			return false
-		}
-		target = c.object(fun.Sel)
-	}
-	if _, ok := target.(*types.Func); !ok {
+	if !c.staticCall(call) {
 		return false
 	}
 	for _, arg := range call.Args {
@@ -196,6 +186,95 @@ func (c *converter) constantArgumentRead(obj types.Object, stmt ast.Stmt) bool {
 		}
 	}
 	return false
+}
+
+func statementCall(stmt ast.Stmt) *ast.CallExpr {
+	var expression ast.Expr
+	switch s := stmt.(type) {
+	case *ast.ExprStmt:
+		expression = s.X
+	case *ast.ReturnStmt:
+		if len(s.Results) == 1 {
+			expression = s.Results[0]
+		}
+	case *ast.AssignStmt:
+		if len(s.Lhs) == 1 && len(s.Rhs) == 1 && ident(s.Lhs[0]) != nil && (s.Tok == token.ASSIGN || s.Tok == token.DEFINE) {
+			expression = s.Rhs[0]
+		}
+	case *ast.DeclStmt:
+		_, expression = generatedValue(s)
+	}
+	call, _ := ast.Unparen(expression).(*ast.CallExpr)
+	return call
+}
+
+func (c *converter) staticCall(call *ast.CallExpr) bool {
+	var target types.Object
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		target = c.object(fun)
+	case *ast.SelectorExpr:
+		if c.info.Selections[fun] != nil {
+			return false
+		}
+		target = c.object(fun.Sel)
+	}
+	_, ok := target.(*types.Func)
+	return ok
+}
+
+// Restore consecutive captures only when they occupy the leading argument
+// evaluations in exactly the captured order. Numeric Go conversions cannot
+// panic; other argument operations must remain after all staged calls.
+func (c *converter) inlineArgumentTemporaries(stmts []ast.Stmt) int {
+	var values []*ast.Ident
+	var initial []ast.Expr
+	for _, stmt := range stmts {
+		value, expression := generatedValue(stmt)
+		if value == nil || c.uses[c.object(value)] != 1 {
+			break
+		}
+		if _, array := c.object(value).Type().Underlying().(*types.Array); array {
+			break
+		}
+		values = append(values, value)
+		initial = append(initial, expression)
+	}
+	if len(values) < 2 || len(values) == len(stmts) {
+		return 0
+	}
+	call := statementCall(stmts[len(values)])
+	if call == nil || !c.staticCall(call) {
+		return 0
+	}
+	next := 0
+	for _, arg := range call.Args {
+		if c.info.Types[arg].Value != nil {
+			continue
+		}
+		for {
+			cast, ok := ast.Unparen(arg).(*ast.CallExpr)
+			if !ok || len(cast.Args) != 1 || !c.info.Types[cast.Fun].IsType() {
+				break
+			}
+			scalar, basic := c.info.TypeOf(cast).Underlying().(*types.Basic)
+			if !basic || scalar.Info()&types.IsNumeric == 0 {
+				break
+			}
+			arg = cast.Args[0]
+		}
+		if !sameExpr(c, arg, values[next]) {
+			return 0
+		}
+		next++
+		if next == len(values) {
+			for i, value := range values {
+				c.bindings[c.object(value)] = binding{name: c.exprAs(initial[i], c.object(value).Type())}
+			}
+			return len(values)
+		}
+	}
+	return 0
 }
 
 // This permits checks which panic, but no writes, callbacks, channel receives,

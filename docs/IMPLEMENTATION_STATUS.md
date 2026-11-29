@@ -66,6 +66,15 @@ computed inclusive range bounds. Constant bounds retain their checked integer ty
 The range inverse preserves the final-value overflow guard and the step before
 each continue, including a terminating continue with no emitted footer.
 Retained source and saved-IR checks exercise nested loops and signed-limit bounds.
+Staged arithmetic compound assignments recover their old-value and RHS captures,
+including destinations captured by address, while retaining alias mutation order.
+Scalar defaults and integer tokens in floating-point contexts retain their Go
+forms. Retained source and saved-IR checks exercise recursive address updates
+and shared-module scalar operations.
+Consecutive call captures recover leading arguments in their original order;
+earlier variable reads, evaluated receivers and potentially panicking argument
+operations prevent that substitution. Recursive negated returns and negative
+literal range bounds also retain their exported forms.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

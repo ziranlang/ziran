@@ -670,6 +670,15 @@ rejected. The asset section is part of the bundle's content identity.</p>
 <p><code>BundleAssetCount</code>, <code>BundleAssetName</code>, <code>BundleAssetData</code> and <code>BundleAssetSize</code>
 expose the immutable files until <code>BundleClose</code>; <code>std/bundle_host</code> wraps them
 for Ziran hosts. Opening a bundle needs no temporary files.</p>
+<p>Assets under <code>ziran/files/</code> are the application's own files. Package a folder
+with <code>--asset-dir ziran/files=DIR</code> so a program that reads files beside its
+executable runs unchanged from one <code>.zx</code>. Before a native Linux or Android run,
+the runner writes them once to
+<code>$XDG_CACHE_HOME/ziran/files/NAME-SHA256/</code> (<code>~/.cache</code> without
+<code>XDG_CACHE_HOME</code>), named by the bundle's verified asset identity, beside a link
+named like the bundle. The guest's executable path is that link, so files
+resolve beside it. A later run reuses the folder. An invalid name, a file named
+like the bundle, or an unwritable cache stops the run with an error.</p>
 <p>Kryon's reusable desktop player supplies rendering and input to a ZX instance;
 the application's widgets and state run inside it. A downloaded graphical
 program launches with <code>ziran run app.zx</code> after the desktop provider is

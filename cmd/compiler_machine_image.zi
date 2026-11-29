@@ -28,7 +28,7 @@ MachineRelocationKind :: enum s32 {
     // target has no instruction for. The call passes its operands and gets
     // its result in 16 bytes at the stack pointer; every register but the
     // link register is kept.
-    RuntimeHelper
+    RuntimeHelper; ForeignIndirect
 }
 
 // The runtime helpers: 64-bit divide and remainder (a divisor of -1 wraps,
@@ -170,7 +170,7 @@ AddendFits :: (addend: s64, width: s32) -> bool {
 }
 
 KindValid :: (kind: MachineRelocationKind) -> bool {
-    return kind == .FunctionAddress || kind == .FunctionCall || kind == .GlobalAddress ||
+    return kind == .ForeignIndirect || kind == .FunctionAddress || kind == .FunctionCall || kind == .GlobalAddress ||
         kind == .FuelCounter || kind == .ConstantAddress || kind == .RuntimeTrap ||
         kind == .PlatformService || kind == .HostCapability || kind == .EntryPoint || kind == .RuntimeResize ||
         kind == .StackLimit || kind == .PointerRuntime || kind == .RuntimeHelper
@@ -195,6 +195,7 @@ RelocationSection :: (image: MachineImage, kind: MachineSectionKind) -> MachineS
 
 SymbolValid :: (image: MachineImage, relocation: MachineRelocation) -> bool {
     symbol := relocation.symbol
+    if relocation.kind == .ForeignIndirect { return symbol >= 0 }
     if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
         relocation.kind == .EntryPoint {
         return symbol >= 0 && symbol < image.function_offsets.count &&

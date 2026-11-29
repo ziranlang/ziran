@@ -1135,6 +1135,11 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if MachineHosts(view, native_target, *(hosts)) != 0 { return status }
     diagnostic := Pipeline.MachineNativeBuild(view[0], native_target,
         Machine.MachineDefaultLimits(), *(machine_owner), elf_fuel, hosts.links)
+    if diagnostic.problem == .CheckedIndirectCAbi {
+        Diagnostic(NoSpan(), CStr("assembly.gap.checked-indirect-c-abi"),
+            CStr("checked indirect C calls are not implemented for this CPU"))
+        return status
+    }
     if diagnostic.problem == .HostAbi {
         HostAbiGap(view, diagnostic.function, native_target)
         return status

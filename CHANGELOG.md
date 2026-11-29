@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Run multi-file applications from one `.zx`: assets packaged under
+  `ziran/files/` are written once to a cache folder named by the bundle's asset
+  identity, and native Linux runs see their executable beside those files.
+- Convert pointer arguments and results of checked native x86-64 calls through
+  C procedure values at the same foreign boundary as direct calls. AArch64 and
+  ARMv7 reject such calls with `assembly.gap.checked-indirect-c-abi`.
 - Run ordinary `main(argc, argv)` entries directly in ZX with writable,
   null-terminated arguments. Native Linux executable-path queries identify the
   application bundle, including when it is compiled and run from source.

@@ -33,6 +33,7 @@ const char *ExecBundleSourcePath(const ExecBundle *bundle);
 const void *ExecBundleProgram(const ExecBundle *bundle);
 /* Verified SHA-256 identity of the stripped instruction payload. */
 const unsigned char *ExecBundleProgramIdentity(const ExecBundle *bundle);
+const unsigned char *ExecBundleAssetIdentity(const ExecBundle *bundle);
 /* The program with the file's optional debug attachment, its source texts
  * and origins, restored into DEBUG, a `ZxDebugOwner *` that borrows the
  * bundle's program. False when the file has none or it does not belong to

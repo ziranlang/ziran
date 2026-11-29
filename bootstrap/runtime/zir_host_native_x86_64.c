@@ -12,7 +12,7 @@
 enum {
     /* rsp is 8 below a 16-byte boundary at entry; this frame realigns it
      * for the call and holds the NativeAbiFrame. */
-    HOST_FRAME = 200,
+    HOST_FRAME = 232,
     /* The caller's first stack argument, above the return address. */
     HOST_STACK_ARGUMENTS = HOST_FRAME + 8,
     RESIZE_FRAME = 264
@@ -62,10 +62,18 @@ move_wide(NativeStub *out, unsigned rex, unsigned opcode, uint64_t value)
 
 /* One veneer per relocation keeps target code ignorant of C callback
  * addresses. All typed conversion and copy-back remains in the host call. */
-int
-ZirNativeHostVeneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t function)
+static int
+host_veneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t function, int indirect)
 {
     adjust_stack(out, 0xec, HOST_FRAME);
+    if(indirect) {
+        store_general(out, 11, offsetof(NativeAbiFrame, target));
+        native_stub_byte(out, 0x4c); native_stub_byte(out, 0x8b); native_stub_byte(out, 0x9c);
+        native_stub_byte(out, 0x24); native_stub_u32(out, HOST_FRAME);
+        native_stub_byte(out, 0x49); native_stub_byte(out, 0x83); native_stub_byte(out, 0xc3);
+        native_stub_byte(out, 5);
+        store_general(out, 11, offsetof(NativeAbiFrame, invoke));
+    }
     store_general(out, 0, offsetof(NativeAbiFrame, result_address));
     static const int general[NATIVE_ABI_GENERAL] = {7, 6, 2, 1, 8, 9};
     for(int at = 0; at < NATIVE_ABI_GENERAL; at++)
@@ -90,6 +98,18 @@ ZirNativeHostVeneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t fun
     adjust_stack(out, 0xc4, HOST_FRAME);
     native_stub_byte(out, 0xc3);
     return !out->failed;
+}
+
+int
+ZirNativeHostVeneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t function)
+{
+    return host_veneer(out, calls, function, 0);
+}
+
+int
+ZirNativeIndirectVeneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t signature)
+{
+    return host_veneer(out, calls, signature, 1);
 }
 
 /* trap(instance, code, return address): the generated trap put the code in

@@ -129,8 +129,10 @@ void NativeInstanceClose(NativeInstance *instance) { (void)instance; }
 #include <elf.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ftw.h>
 #include <link.h>
 #include <pthread.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
 #include <sys/syscall.h>
@@ -138,7 +140,7 @@ void NativeInstanceClose(NativeInstance *instance) { (void)instance; }
 #include <unistd.h>
 
 enum {
-    NATIVE_HOST_STUB_SIZE = 256,
+    NATIVE_HOST_STUB_SIZE = 320,
     NATIVE_TRAP_STUB_SIZE = 64,
     NATIVE_RESIZE_STUB_SIZE = 384,
     /* Small blocks: 16-byte classes up to MachineX64HeapSmall bytes, carved
@@ -558,6 +560,158 @@ native_guest_readlinkat(int directory, const char *path, char *buffer, size_t ca
     return readlinkat(directory, path, buffer, capacity);
 }
 
+static const char native_app_files_prefix[] = "ziran/files/";
+
+static int
+native_app_file_name(const char *name)
+{
+    if(name[0] == 0 || name[0] == '/') return 0;
+    const char *at = name;
+    for(;;) {
+        const char *end = strchr(at, '/');
+        size_t length = end != NULL ? (size_t)(end - at) : strlen(at);
+        if(length == 0 || (length == 1 && at[0] == '.') ||
+           (length == 2 && at[0] == '.' && at[1] == '.')) return 0;
+        if(end == NULL) return 1;
+        at = end + 1;
+    }
+}
+
+static int
+native_app_file_parents(char *path)
+{
+    for(char *at = path + 1; *at != 0; at++) {
+        if(*at != '/') continue;
+        *at = 0;
+        int made = mkdir(path, 0755) == 0 || errno == EEXIST;
+        *at = '/';
+        if(!made) return 0;
+    }
+    return 1;
+}
+
+static int
+native_app_file_write(const char *path, const unsigned char *data, size_t size)
+{
+    int file = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+    if(file < 0) return 0;
+    size_t done = 0;
+    while(done < size) {
+        ssize_t wrote = write(file, data + done, size - done);
+        if(wrote < 0 && errno == EINTR) continue;
+        if(wrote <= 0) { close(file); return 0; }
+        done += (size_t)wrote;
+    }
+    return close(file) == 0;
+}
+
+static int
+native_app_file_remove(const char *path, const struct stat *info, int kind, struct FTW *walk)
+{
+    (void)info; (void)kind; (void)walk;
+    return remove(path);
+}
+
+typedef struct NativeAppPaths {
+    char root[PATH_MAX];
+    char final[PATH_MAX];
+    char link[PATH_MAX];
+    char lock[PATH_MAX];
+    char temporary[PATH_MAX];
+    char file[PATH_MAX];
+} NativeAppPaths;
+
+static int
+native_app_files_unpack(const ExecBundle *bundle, const char *executable, const char *name,
+                        NativeAppPaths *paths, const char **problem)
+{
+    size_t prefix = sizeof(native_app_files_prefix) - 1;
+    for(size_t at = 0; at < ExecBundleAssetCount(bundle); at++) {
+        const char *asset = ExecBundleAssetName(bundle, at);
+        if(strncmp(asset, native_app_files_prefix, prefix) != 0) continue;
+        if(!native_app_file_name(asset + prefix)) { *problem = "an embedded app file has an invalid name"; return 0; }
+        int length = snprintf(paths->file, sizeof(paths->file), "%s/%s", paths->temporary, asset + prefix);
+        if(length <= 0 || (size_t)length >= sizeof(paths->file)) { *problem = "an embedded app file path is too long"; return 0; }
+        if(!native_app_file_parents(paths->file) ||
+           !native_app_file_write(paths->file, ExecBundleAssetData(bundle, at), ExecBundleAssetSize(bundle, at))) {
+            *problem = "cannot write an embedded app file";
+            return 0;
+        }
+    }
+    int length = snprintf(paths->file, sizeof(paths->file), "%s/%s", paths->temporary, name);
+    if(length <= 0 || (size_t)length >= sizeof(paths->file) || symlink(executable, paths->file) != 0) {
+        *problem = "cannot link the bundle beside its app files";
+        return 0;
+    }
+    return 1;
+}
+
+static int
+native_app_files_place(const ExecBundle *bundle, const char *executable, NativeAppPaths *paths,
+                       const char **problem)
+{
+    const char *cache = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
+    int length;
+    if(cache != NULL && cache[0] == '/') length = snprintf(paths->root, sizeof(paths->root), "%s/ziran/files/", cache);
+    else if(home != NULL && home[0] == '/') length = snprintf(paths->root, sizeof(paths->root), "%s/.cache/ziran/files/", home);
+    else { *problem = "embedded app files need an absolute XDG_CACHE_HOME or HOME"; return 0; }
+    if(length <= 0 || (size_t)length >= sizeof(paths->root)) { *problem = "the app file cache path is too long"; return 0; }
+    const char *name = strrchr(executable, '/');
+    name = name != NULL ? name + 1 : executable;
+    int stem = (int)strlen(name);
+    if(stem > 3 && strcmp(name + stem - 3, ".zx") == 0) stem -= 3;
+    const unsigned char *identity = ExecBundleAssetIdentity(bundle);
+    char hex[65];
+    for(int byte = 0; byte < 32; byte++) snprintf(hex + byte * 2, 3, "%02x", identity[byte]);
+    int final_length = snprintf(paths->final, sizeof(paths->final), "%s%.*s-%s", paths->root, stem, name, hex);
+    int link_length = snprintf(paths->link, sizeof(paths->link), "%s/%s", paths->final, name);
+    int lock_length = snprintf(paths->lock, sizeof(paths->lock), "%s.%.*s-%s.lock", paths->root, stem, name, hex);
+    int temporary_length = snprintf(paths->temporary, sizeof(paths->temporary), "%s.%.*s-%s.XXXXXX",
+                                    paths->root, stem, name, hex);
+    if(final_length <= 0 || (size_t)final_length >= sizeof(paths->final) || link_length <= 0 ||
+       (size_t)link_length >= sizeof(paths->link) || lock_length <= 0 || (size_t)lock_length >= sizeof(paths->lock) ||
+       temporary_length <= 0 || (size_t)temporary_length >= sizeof(paths->temporary)) {
+        *problem = "the app file cache path is too long";
+        return 0;
+    }
+    if(access(paths->link, F_OK) == 0) return 1;
+    if(!native_app_file_parents(paths->root)) { *problem = "cannot create the app file cache"; return 0; }
+    int guard = open(paths->lock, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    if(guard < 0 || flock(guard, LOCK_EX) != 0) {
+        if(guard >= 0) close(guard);
+        *problem = "cannot lock the app file cache";
+        return 0;
+    }
+    int ready = access(paths->link, F_OK) == 0;
+    if(!ready && mkdtemp(paths->temporary) == NULL) *problem = "cannot create a temporary app file folder";
+    else if(!ready && (!native_app_files_unpack(bundle, executable, name, paths, problem) ||
+                       rename(paths->temporary, paths->final) != 0)) {
+        if(*problem == NULL) *problem = "cannot publish the app file folder";
+        nftw(paths->temporary, native_app_file_remove, 16, FTW_DEPTH | FTW_PHYS);
+    } else ready = 1;
+    close(guard);
+    return ready;
+}
+
+static int
+native_app_files(const ExecBundle *bundle, const char *executable, char **placed, const char **problem)
+{
+    *placed = NULL;
+    *problem = NULL;
+    size_t prefix = sizeof(native_app_files_prefix) - 1, count = ExecBundleAssetCount(bundle), at = 0;
+    while(at < count && strncmp(ExecBundleAssetName(bundle, at), native_app_files_prefix, prefix) != 0) at++;
+    if(at == count) return 1;
+    if(executable == NULL) { *problem = "embedded app files need the bundle's file path"; return 0; }
+    NativeAppPaths *paths = calloc(1, sizeof(*paths));
+    if(paths == NULL) { *problem = "out of memory"; return 0; }
+    if(native_app_files_place(bundle, executable, paths, problem)) {
+        *placed = strdup(paths->link);
+        if(*placed == NULL) *problem = "out of memory";
+    }
+    free(paths);
+    return *placed != NULL;
+}
+
 static const char *
 native_package_target(void)
 {
@@ -873,6 +1027,7 @@ machine_problem_name(MachineProblem problem)
     case MachineProblem_Spill: return "spill";
     case MachineProblem_Assembly: return "assembly-template";
     case MachineProblem_TargetOnly: return "target-only";
+    case MachineProblem_CheckedIndirectCAbi: return "checked-indirect-c-abi";
     default: return "rejected";
     }
 }
@@ -2660,16 +2815,15 @@ native_foreign_value(NativeInstance *instance, int32_t type_id, unsigned char *b
 }
 
 static int
-native_foreign_arguments(NativeInstance *instance, int32_t function,
+native_foreign_parameters(NativeInstance *instance, Slice parameter_types,
                          NativeAbiFrame *frame, int to_raw)
 {
     const LirProgram *program = ExecBundleProgram(instance->bundle);
-    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
     const LirType *types = program->types.data;
-    const int32_t *parameters = declared->parameters.data;
+    const int32_t *parameters = parameter_types.data;
     int general = 0, floating = 0;
     size_t stack = 0;
-    for(int64_t at = 0; at < declared->parameters.length; at++) {
+    for(int64_t at = 0; at < parameter_types.length; at++) {
         const LirType *type = &types[parameters[at]];
         int64_t width = native_type_size(program, parameters[at], 0);
         if(width < 0) return 0;
@@ -2690,18 +2844,35 @@ native_foreign_arguments(NativeInstance *instance, int32_t function,
 }
 
 static int
-native_foreign_result(NativeInstance *instance, int32_t function,
+native_foreign_return(NativeInstance *instance, int32_t result_type,
                       NativeAbiFrame *frame, uint64_t *result, int to_raw)
 {
     const LirProgram *program = ExecBundleProgram(instance->bundle);
-    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
-    const LirType *type = &((const LirType *)program->types.data)[declared->result];
+    const LirType *type = &((const LirType *)program->types.data)[result_type];
     unsigned char *bytes = (unsigned char *)result;
     if(type->kind == LirTypeKind_Record || type->kind == LirTypeKind_Array) {
         bytes = frame->result_address;
         if(bytes == NULL) return 0;
     }
-    return native_foreign_value(instance, declared->result, bytes, to_raw, 0);
+    return native_foreign_value(instance, result_type, bytes, to_raw, 0);
+}
+
+static int
+native_foreign_arguments(NativeInstance *instance, int32_t function,
+                         NativeAbiFrame *frame, int to_raw)
+{
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
+    return native_foreign_parameters(instance, declared->parameters, frame, to_raw);
+}
+
+static int
+native_foreign_result(NativeInstance *instance, int32_t function,
+                      NativeAbiFrame *frame, uint64_t *result, int to_raw)
+{
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
+    return native_foreign_return(instance, declared->result, frame, result, to_raw);
 }
 
 static uint64_t
@@ -2900,7 +3071,8 @@ __attribute__((naked, noinline)) static uint64_t
 native_invoke_frame(NativeAbiFrame *frame __attribute__((unused)),
                     void *address __attribute__((unused)),
                     size_t bytes __attribute__((unused)),
-                    unsigned char *runtime __attribute__((unused)))
+                    unsigned char *runtime __attribute__((unused)),
+                    uintptr_t target __attribute__((unused)))
 {
     __asm__ volatile (
         "push %rbp\n"
@@ -2909,6 +3081,7 @@ native_invoke_frame(NativeAbiFrame *frame __attribute__((unused)),
         "push %r13\n"
         "push %r14\n"
         "sub $8, %rsp\n"
+        "mov %r8, %r11\n"
         "mov %rdi, %r12\n"
         "mov %rsi, %r14\n"
         "mov %rcx, %r13\n"
@@ -3037,7 +3210,7 @@ NativeForeignInvoke(NativeInstance *instance, int32_t function, NativeAbiFrame *
     if(!native_foreign_arguments(instance, function, &converted, 1) || !native_foreign_sync(instance, 1))
         return native_foreign_failed(instance);
     void *address = (unsigned char *)instance->root->arena.address + binding->invoke;
-    uint64_t result = native_invoke_frame(&converted, address, binding->stack_bytes, instance->runtime);
+    uint64_t result = native_invoke_frame(&converted, address, binding->stack_bytes, instance->runtime, 0);
     frame->floating_result = converted.floating_result;
     if(binding->string_length != 0) native_foreign_string_extent(instance, string_token, result);
     if(!native_foreign_allocation_result(instance, binding->allocation, &converted, allocation_token, result) ||
@@ -3047,6 +3220,51 @@ NativeForeignInvoke(NativeInstance *instance, int32_t function, NativeAbiFrame *
     return result;
 #else
     (void)instance; (void)function; (void)frame;
+    return 0;
+#endif
+}
+
+static uint64_t
+NativeForeignIndirectInvoke(NativeInstance *instance, int32_t signature, NativeAbiFrame *frame)
+{
+#if defined(__x86_64__)
+    instance = native_context(instance);
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    if(signature < 0 || signature >= program->types.length) return native_foreign_failed(instance);
+    const LirType *type = &((const LirType *)program->types.data)[signature];
+    if(type->kind != LirTypeKind_Function || type->calling != LirCalling_C || frame->target == 0)
+        return native_foreign_failed(instance);
+    size_t bytes = 0;
+    int general = 0, floating = 0;
+    const int32_t *parameters = type->parameters.data;
+    for(int64_t at = 0; at < type->parameters.length; at++) {
+        const LirType *parameter = &((const LirType *)program->types.data)[parameters[at]];
+        if(parameter->kind == LirTypeKind_Float && floating++ < NATIVE_ABI_FLOAT) continue;
+        if(parameter->kind != LirTypeKind_Float && parameter->kind != LirTypeKind_Record &&
+           parameter->kind != LirTypeKind_Array && general++ < NATIVE_ABI_GENERAL) continue;
+        int64_t width = native_type_size(program, parameters[at], 0);
+        if(width < 0 || (uint64_t)width > 4096 - bytes) return native_foreign_failed(instance);
+        bytes += round_eight((size_t)width);
+        if(bytes > 4096) return native_foreign_failed(instance);
+    }
+    NativeAbiFrame converted = *frame;
+    unsigned char stack[4096];
+    if(bytes != 0) memcpy(stack, frame->stack, bytes);
+    converted.stack = stack;
+    NativeForeignFrame boundary = {.previous = instance->foreign_frame};
+    instance->foreign_frame = &boundary;
+    if(!native_foreign_parameters(instance, type->parameters, &converted, 1) ||
+       !native_foreign_sync(instance, 1)) return native_foreign_failed(instance);
+    uint64_t result = native_invoke_frame(&converted, (void *)frame->invoke, bytes,
+        instance->runtime, frame->target);
+    frame->floating_result = converted.floating_result;
+    if(!native_foreign_sync(instance, 0) ||
+       !native_foreign_return(instance, type->result, frame, &result, 0))
+        return native_foreign_failed(instance);
+    native_foreign_pop(instance);
+    return result;
+#else
+    (void)instance; (void)signature; (void)frame;
     return 0;
 #endif
 }
@@ -3128,7 +3346,7 @@ native_call_entry(NativeInstance *instance, void *address, long long *result,
 #if defined(__x86_64__)
         NativeAbiFrame empty = {0};
         value = (long long)native_invoke_frame(frame != NULL ? frame : &empty,
-            address, stack_bytes, instance->runtime);
+            address, stack_bytes, instance->runtime, 0);
 #else
         (void)frame; (void)stack_bytes;
         {
@@ -3281,6 +3499,17 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
     if(source_path != NULL) {
         instance->executable_path = realpath(source_path, NULL);
         if(instance->executable_path == NULL && errno == ENOMEM) goto failed;
+    }
+    char *app_path = NULL;
+    const char *app_problem = NULL;
+    if(!native_app_files(bundle, instance->executable_path, &app_path, &app_problem)) {
+        Diagnostic((ZirSourceSpan){0}, "zx.native.files", "%s for %s", app_problem,
+                   source_path != NULL ? source_path : ExecBundleEntryFunction(bundle));
+        goto failed;
+    }
+    if(app_path != NULL) {
+        free(instance->executable_path);
+        instance->executable_path = app_path;
     }
     load_stage = "host bindings";
     instance->hosts = ExecHostsOpen(bundle, (ExecFindBinding)find, context);
@@ -3508,6 +3737,23 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
                 stub_at += NATIVE_HOST_STUB_SIZE;
             }
             target = (uintptr_t)(base + helper_at[helper]);
+#endif
+        } else if(relocation.kind == MachineRelocationKind_ForeignIndirect) {
+#if defined(__x86_64__)
+            if(!instance->checked || relocation.symbol < 0 || relocation.symbol >= lir->types.length ||
+               relocation.offset > image.code.bytes.length - 9) goto failed;
+            const LirType *signature = &((const LirType *)lir->types.data)[relocation.symbol];
+            if(signature->kind != LirTypeKind_Function || signature->calling != LirCalling_C) goto failed;
+            NativeVeneerCalls indirect_calls = calls;
+            indirect_calls.host = (uintptr_t)(void *)&NativeForeignIndirectInvoke;
+            NativeStub indirect_stub = {base + stub_at, 0, NATIVE_HOST_STUB_SIZE, 0};
+            if(!ZirNativeIndirectVeneer(&indirect_stub, &indirect_calls, relocation.symbol)) goto failed;
+            target = (uintptr_t)(base + stub_at);
+            stub_at += NATIVE_HOST_STUB_SIZE;
+#else
+            Diagnostic((ZirSourceSpan){0}, "zx.native.checked-indirect-c-abi",
+                "checked indirect C calls are not implemented for this CPU");
+            goto failed;
 #endif
         } else if(relocation.kind == MachineRelocationKind_HostCapability ||
                   relocation.kind == MachineRelocationKind_PlatformService) {

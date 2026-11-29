@@ -59,7 +59,7 @@ MachineX64StackSlack :: 4096
 
 MachineX64RelocationKind :: enum s32 {
     Invalid; GlobalAddress; ConstantAddress; FuelCounter; TrapHandler; PlatformService; HostCapability; RuntimeResize
-    StackLimit; PointerRuntime; FunctionAddress
+    StackLimit; PointerRuntime; FunctionAddress; ForeignIndirect
 }
 
 MachineX64Relocation :: struct {
@@ -2239,6 +2239,9 @@ Call :: (state: *State) -> bool {
             X86Move(*state.writer, X86R11, state.program.operands[target].id)
             bridge := state.writer.at + 10
             X86Call32(*state.writer, bridge)
+            if state.program.checks {
+                Relocate(state, .ForeignIndirect, state.program.operands[target].type, -4, state.writer.at - 4)
+            }
             X86Jump32(*state.writer, bridge + measure.at)
             if !HostABI.MachineX64HostVeneer(*state.writer, state.program, host, 0, 0, .{}) ||
                 state.writer.at != bridge + measure.at { return Fail(state, .Unsupported, target) }
@@ -3265,6 +3268,7 @@ WriteGlobalImage :: (program: MachineProgram, global_id: s32, bytes: []u8, at: s
 }
 
 ImageRelocationKind :: (kind: MachineX64RelocationKind) -> Image.MachineRelocationKind {
+    if kind == .ForeignIndirect { return .ForeignIndirect }
     if kind == .FunctionAddress { return .FunctionAddress }
     if kind == .GlobalAddress { return .GlobalAddress }
     if kind == .ConstantAddress { return .ConstantAddress }

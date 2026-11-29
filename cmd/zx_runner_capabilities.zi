@@ -14,7 +14,7 @@ Native :: #import "std/guest_host";
 RunnerProvides :: (module: string, function: string) -> bool {
     if Native.Provides(module, function) { return true }
     #if #defined(ZX_WINDOW) || #defined(ZX_ANDROID) {
-        if module == "guest_window" {
+        if module == "guest_window" || module == "std_guest_window" {
             return function == "WindowOpenHost" || function == "WindowPresentHost" ||
                 function == "WindowNextEventHost" || function == "WindowWaitHost" ||
                 function == "WindowWidthHost" || function == "WindowHeightHost" ||
@@ -80,7 +80,7 @@ RunnerCall :: (context: *void, module_name: *u8, function_name: *u8,
     result.kind = cast(s32)HostVoid
     if Native.Provides(module, function) { return Native.Call(state, module, function, arguments, count, result) }
     #if #defined(ZX_WINDOW) || #defined(ZX_ANDROID) {
-        if module == "guest_window" { return WindowCall(state, function, arguments, count, result) }
+        if module == "guest_window" || module == "std_guest_window" { return WindowCall(state, function, arguments, count, result) }
     }
     return 0
 }

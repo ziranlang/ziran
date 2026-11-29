@@ -245,6 +245,87 @@ ZI
     numeric_input := string.[numeric_source]
     RoundtripCase(*test, numeric_root, numeric_input[:], "checked_numeric_control", "main", "numeric:main")
     if test.failed { return 1 }
+    loops_root := CheckPath(test.work, "labeled_loops_source")
+    loops_source := CheckPath(loops_root, "loops.zi")
+    unused NativeWrite(*test, loops_source, #string ZI
+Low :: () -> s64 { return 1; }
+High :: () -> s64 { return 3; }
+Next :: (count: *s32) -> s32 { <<count += 1; return <<count; }
+TailContinue :: () -> s32 {
+    count: s32 = 0
+    for item: Low()..High() {
+        count += 1
+        continue
+    }
+    return count
+}
+TailNamedContinue :: () -> s32 {
+    count: s32 = 0
+    for item: Low()..High() {
+        count += 1
+        continue item
+    }
+    return count
+}
+NamedCondition :: () -> s32 {
+    count: s32 = 0
+    while again := count < 3 && Next(*count) < 4 {
+        for inner: 0..2 {
+            if inner == 1 { continue again }
+        }
+    }
+    return count
+}
+main :: () -> s32 {
+    if TailContinue() != 3 { return 1 }
+    if TailNamedContinue() != 3 { return 1 }
+    if NamedCondition() != 3 { return 1 }
+    total: s32 = 0
+    for outer: 0..3 {
+        for inner: 0..3 {
+            if inner == 2 { continue outer }
+            total += 1
+            if outer == 3 { break outer }
+        }
+    }
+    round: s32 = 0
+    while again := round < 3 {
+        round += 1
+        for inner: 0..3 {
+            if inner == 1 { continue again }
+            total += 1
+        }
+    }
+    for captured: Low()..High() {
+        for inner: 0..2 {
+            if inner == 1 { continue captured }
+            total += 1
+        }
+    }
+    for plain: Low()..High() {
+        if plain == 2 { continue }
+        total += 1
+    }
+    for edge: 9223372036854775806..9223372036854775807 {
+        if edge == 9223372036854775807 { continue }
+        total += 1
+    }
+    items: [3]s32 = .{4, 5, 6}
+    for item: items {
+        for inner: 0..2 {
+            if item == 5 { break item }
+            if inner == 1 { continue item }
+            total += 1
+        }
+    }
+    print("% %\n", total, round)
+    return ifx total == 17 && round == 3 then 0 else 1
+}
+ZI
+    )
+    loops_input := string.[loops_source]
+    RoundtripCase(*test, loops_root, loops_input[:], "labeled_loops", "main", "loops:main")
+    if test.failed { return 1 }
     identity_root := CheckPath(test.work, "record_identity_source")
     identity_peer := CheckPath(identity_root, "record_peer.zi")
     unused NativeWrite(*test, identity_peer, #string ZI

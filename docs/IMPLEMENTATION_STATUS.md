@@ -60,6 +60,12 @@ calls preserve captured arguments, reverse cleanup order and panic cleanup.
 Open imports are qualified when recovered declarations would shadow one another.
 Generated `Result(T, E)` records recover their typed generic uses and erased
 owner module; binary decoding and the square-root corpus retain exact Go output.
+Named loop exits and continues recover their source loop bindings, including
+named while conditions with staged short-circuit calls, collection loops and
+computed inclusive range bounds. Constant bounds retain their checked integer type.
+The range inverse preserves the final-value overflow guard and the step before
+each continue, including a terminating continue with no emitted footer.
+Retained source and saved-IR checks exercise nested loops and signed-limit bounds.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

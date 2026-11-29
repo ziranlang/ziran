@@ -270,6 +270,10 @@ func (c *converter) floatHelper(d *ast.FuncDecl) bool {
 func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if count := c.rangeContinue(stmts[i:], out, depth); count > 0 {
+				i += count - 1
+				continue
+			}
 			if count := c.mapTemporary(stmts[i:], out, depth); count > 0 {
 				i += count - 1
 				continue
@@ -411,6 +415,9 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 	line := func(text string) { writeLine(out, depth, text) }
 	switch s := stmt.(type) {
 	case *ast.BlockStmt:
+		if c.active.generated && c.capturedNamedRange(s, out, depth) {
+			return
+		}
 		if c.active.generated && c.capturedRange(s, out, depth) {
 			return
 		}
@@ -456,8 +463,17 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 			line("return " + c.exprAs(s.Results[0], c.resultType) + ";")
 		}
 	case *ast.BranchStmt:
-		if s.Label != nil || s.Tok != token.BREAK && s.Tok != token.CONTINUE {
+		if s.Tok != token.BREAK && s.Tok != token.CONTINUE {
 			c.fail(s, "labeled branch, goto or fallthrough needs an equivalent checked control flow")
+			return
+		}
+		if s.Label != nil {
+			name := c.labels[c.object(s.Label)]
+			if name == "" {
+				c.fail(s, "branch label has no checked enclosing loop")
+				return
+			}
+			line(s.Tok.String() + " " + name + ";")
 			return
 		}
 		if s.Tok == token.CONTINUE && post != nil {
@@ -469,6 +485,10 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		c.ifStatement(s, out, depth, post)
 	case *ast.ForStmt:
 		c.forStatement(s, out, depth)
+	case *ast.LabeledStmt:
+		if !c.active.generated || !c.labeledLoop(s, out, depth) {
+			c.fail(s, "labeled Go loop needs a recognized checked range or named condition")
+		}
 	case *ast.RangeStmt:
 		c.rangeStatement(s, out, depth)
 	case *ast.SwitchStmt:
@@ -548,6 +568,7 @@ func (c *converter) capturedRange(block *ast.BlockStmt, out io.Writer, depth int
 	if !ok || stop.Tok != token.BREAK || stop.Label != nil || !stepped || step.Tok != token.INC || !sameExpr(c, step.X, cursor) {
 		return false
 	}
+	defer c.enterLoop(nil)()
 	writeLine(out, depth, c.loopPrefix(loop.For)+"for "+c.expr(item)+": "+c.expr(low)+".."+c.expr(high)+" {")
 	c.block(body[2:len(body)-2], out, depth+1, nil)
 	writeLine(out, depth, "}")
@@ -614,7 +635,11 @@ func (c *converter) ifStatement(s *ast.IfStmt, out io.Writer, depth int, post as
 }
 
 func (c *converter) forStatement(s *ast.ForStmt, out io.Writer, depth int) {
+	defer c.enterLoop(nil)()
 	prefix := c.loopPrefix(s.For)
+	if c.active.generated && c.namedWhile(s, nil, out, depth) {
+		return
+	}
 	if c.active.generated && c.numericLoop(s, out, depth, prefix) {
 		return
 	}
@@ -744,6 +769,7 @@ func (c *converter) collectionBound(storage, bound ast.Expr) bool {
 }
 
 func (c *converter) rangeStatement(s *ast.RangeStmt, out io.Writer, depth int) {
+	defer c.enterLoop(nil)()
 	_, isArray := c.info.TypeOf(s.X).Underlying().(*types.Array)
 	_, isSlice := c.info.TypeOf(s.X).Underlying().(*types.Slice)
 	if !isSlice && !isArray || s.Tok != token.DEFINE || s.Value == nil || ident(s.Value) == nil || ident(s.Value).Name == "_" {

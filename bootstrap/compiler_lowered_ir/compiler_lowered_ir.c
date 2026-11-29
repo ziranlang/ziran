@@ -3,6 +3,30 @@
 #include <stdbool.h>
 #include "zir_string.h"
 #include "compiler_lowered_ir.h"
+#ifndef ZIRAN_HELPER_ZiDivS64
+#define ZIRAN_HELPER_ZiDivS64
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__OPTIMIZE__)
+#define ZiDivS64(a, b, min) __extension__ ({ int64_t __zi_a = (a), __zi_b = (b); if(!__zi_b) abort(); __zi_b == -1 ? (__zi_a == (min) ? __zi_a : -__zi_a) : __zi_a / __zi_b; })
+#else
+static inline int64_t ZiDivS64(int64_t a, int64_t b, int64_t min) {
+    if(!b) abort();
+    if(b == -1) return a == min ? a : -a;
+    return a / b;
+}
+#endif
+#endif
+
+#ifndef ZIRAN_HELPER_ZiRemS64
+#define ZIRAN_HELPER_ZiRemS64
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__OPTIMIZE__)
+#define ZiRemS64(a, b) __extension__ ({ int64_t __zi_a = (a), __zi_b = (b); if(!__zi_b) abort(); __zi_b == -1 ? 0 : __zi_a % __zi_b; })
+#else
+static inline int64_t ZiRemS64(int64_t a, int64_t b) {
+    if(!b) abort();
+    return b == -1 ? 0 : a % b;
+}
+#endif
+#endif
 #include "ziran_compiler.h"
 static String compiler_lowered_ir_AssemblyConstraintTrim(String text) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_lowered_ir_AssemblyConstraintEnd(String text, int64_t start) ZIRAN_MAYBE_UNUSED;
@@ -287,4 +311,404 @@ compiler_lowered_ir_LirOpName(LirOp op)
         return StringLiteral("square.root");
     }
     return StringLiteral("invalid");
+}
+
+int64_t
+compiler_lowered_ir_LirTypeAlign(LirProgram program, int32_t type_id, int64_t depth)
+{
+    if (depth > 256LL || type_id < 0 || (int64_t)(type_id) >= (int64_t)(program.types).length) {
+        return -1LL;
+    }
+    LirType type = ((LirType *)(program.types).data)[type_id];
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Void) {
+        return 1LL;
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
+        return 1LL;
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer || ((LirTypeKind)(type.kind)) == LirTypeKind_Float) {
+        if (type.bits <= 0 || type.bits > 64) {
+            return -1LL;
+        }
+        return (int64_t)((((int32_t)((uint32_t)(type.bits) + 7u)) / 8));
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Pointer || ((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
+        return 8LL;
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
+        return compiler_lowered_ir_LirTypeAlign(program, type.element, (int64_t)((uint64_t)depth + UINT64_C(1)));
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
+        int64_t align = 1LL;
+        {
+            Slice value_0 = type.fields;
+            Slice loop_view_24 = value_0;
+            int64_t loop_count_24 = (int64_t)(loop_view_24).length;
+            int64_t loop_cursor_24 = 0LL;
+            while (loop_cursor_24 < loop_count_24) {
+                int64_t loop_index_24 = loop_cursor_24;
+                int32_t field = ((int32_t *)(loop_view_24).data)[loop_index_24];
+                int64_t part = compiler_lowered_ir_LirTypeAlign(program, field, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                if (part < 0LL) {
+                    return -1LL;
+                }
+                if (part > align) {
+                    align = part;
+                }
+                loop_cursor_24 = (int64_t)((uint64_t)loop_cursor_24 + UINT64_C(1));
+            }
+        }
+        return align;
+    }
+    return -1LL;
+}
+
+int64_t
+compiler_lowered_ir_LirTypeSize(LirProgram program, int32_t type_id, int64_t depth)
+{
+    if (depth > 256LL || type_id < 0 || (int64_t)(type_id) >= (int64_t)(program.types).length) {
+        return -1LL;
+    }
+    LirType type = ((LirType *)(program.types).data)[type_id];
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Void) {
+        return 0LL;
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
+        return 1LL;
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer || ((LirTypeKind)(type.kind)) == LirTypeKind_Float) {
+        if (type.bits <= 0 || type.bits > 64) {
+            return -1LL;
+        }
+        return (int64_t)((((int32_t)((uint32_t)(type.bits) + 7u)) / 8));
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Pointer || ((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
+        return 8LL;
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
+        int64_t element = compiler_lowered_ir_LirTypeSize(program, type.element, (int64_t)((uint64_t)depth + UINT64_C(1)));
+        if (element < 0LL || type.count < 0LL) {
+            return -1LL;
+        }
+        bool value_0 = element > 0LL;
+        if (value_0) {
+            int64_t value_1 = type.count;
+            int64_t value_2 = ZiDivS64(9223372036854775807LL, element, INT64_MIN);
+            value_0 = (value_1 > value_2);
+        }
+        if (value_0) {
+            return -1LL;
+        }
+        return (int64_t)((uint64_t)element * (uint64_t)(type.count));
+    }
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
+        int64_t offset = 0;
+        int64_t align = 1LL;
+        {
+            Slice value_3 = type.fields;
+            Slice loop_view_32 = value_3;
+            int64_t loop_count_32 = (int64_t)(loop_view_32).length;
+            int64_t loop_cursor_32 = 0LL;
+            while (loop_cursor_32 < loop_count_32) {
+                int64_t loop_index_32 = loop_cursor_32;
+                int32_t field = ((int32_t *)(loop_view_32).data)[loop_index_32];
+                int64_t part = compiler_lowered_ir_LirTypeSize(program, field, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                int64_t field_align = compiler_lowered_ir_LirTypeAlign(program, field, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                if (part < 0LL || field_align < 0LL) {
+                    return -1LL;
+                }
+                if (field_align > align) {
+                    align = field_align;
+                }
+                if (field_align > 1LL && offset > (int64_t)(UINT64_C(9223372036854775807) - ((uint64_t)field_align - UINT64_C(1)))) {
+                    return -1LL;
+                }
+                if (field_align > 1LL) {
+                    int64_t value_4 = ZiRemS64(((int64_t)((uint64_t)field_align - (uint64_t)((ZiRemS64(offset, field_align))))), field_align);
+                    offset = (int64_t)((uint64_t)offset + (uint64_t)value_4);
+                }
+                if (part > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)offset)) {
+                    return -1LL;
+                }
+                offset = (int64_t)((uint64_t)offset + (uint64_t)part);
+                loop_cursor_32 = (int64_t)((uint64_t)loop_cursor_32 + UINT64_C(1));
+            }
+        }
+        if (align > 1LL && offset > (int64_t)(UINT64_C(9223372036854775807) - ((uint64_t)align - UINT64_C(1)))) {
+            return -1LL;
+        }
+        if (align > 1LL) {
+            offset = (int64_t)((uint64_t)offset + (uint64_t)((ZiRemS64(((int64_t)((uint64_t)align - (uint64_t)((ZiRemS64(offset, align))))), align))));
+        }
+        return offset;
+    }
+    return -1LL;
+}
+
+int64_t
+compiler_lowered_ir_LirMemberOffset(LirProgram program, int32_t type_id, int64_t member)
+{
+    if (type_id < 0 || (int64_t)(type_id) >= (int64_t)(program.types).length) {
+        return -1LL;
+    }
+    LirType type = ((LirType *)(program.types).data)[type_id];
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
+        if (member < 0LL || member >= type.count) {
+            return -1LL;
+        }
+        int64_t element = compiler_lowered_ir_LirTypeSize(program, type.element, 0LL);
+        if (element < 0LL) {
+            return -1LL;
+        }
+        bool value_0 = element > 0LL;
+        if (value_0) {
+            int64_t value_1 = ZiDivS64(9223372036854775807LL, element, INT64_MIN);
+            value_0 = (member > value_1);
+        }
+        if (value_0) {
+            return -1LL;
+        }
+        return (int64_t)((uint64_t)member * (uint64_t)element);
+    }
+    if (((LirTypeKind)(type.kind)) != LirTypeKind_Record || member < 0LL || member >= (int64_t)(type.fields).length) {
+        return -1LL;
+    }
+    int64_t offset = 0;
+    {
+        Slice value_2 = type.fields;
+        Slice loop_view_21 = value_2;
+        int64_t loop_count_21 = (int64_t)(loop_view_21).length;
+        int64_t loop_cursor_21 = 0LL;
+        while (loop_cursor_21 < loop_count_21) {
+            int64_t loop_index_21 = loop_cursor_21;
+            int32_t field = ((int32_t *)(loop_view_21).data)[loop_index_21];
+            int64_t index = loop_index_21;
+            int64_t field_align = compiler_lowered_ir_LirTypeAlign(program, field, 0LL);
+            int64_t part = compiler_lowered_ir_LirTypeSize(program, field, 0LL);
+            if (field_align < 0LL || part < 0LL) {
+                return -1LL;
+            }
+            if (field_align > 1LL && offset > (int64_t)(UINT64_C(9223372036854775807) - ((uint64_t)field_align - UINT64_C(1)))) {
+                return -1LL;
+            }
+            if (field_align > 1LL) {
+                int64_t value_3 = ZiRemS64(((int64_t)((uint64_t)field_align - (uint64_t)((ZiRemS64(offset, field_align))))), field_align);
+                offset = (int64_t)((uint64_t)offset + (uint64_t)value_3);
+            }
+            if (index == member) {
+                return offset;
+            }
+            if (part > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)offset)) {
+                return -1LL;
+            }
+            offset = (int64_t)((uint64_t)offset + (uint64_t)part);
+            loop_cursor_21 = (int64_t)((uint64_t)loop_cursor_21 + UINT64_C(1));
+        }
+    }
+    return -1LL;
+}
+
+int64_t
+compiler_lowered_ir_LirTypeAlignCached(LirProgram program, int32_t type_id, Slice sizes, Slice aligns, int64_t depth)
+{
+    if (depth > 256LL || type_id < 0 || (int64_t)(type_id) >= (int64_t)(program.types).length) {
+        return -1LL;
+    }
+    if ((int64_t)(type_id) >= (int64_t)(aligns).length) {
+        return -1LL;
+    }
+    int64_t value_0 = ((int64_t *)(aligns).data)[type_id];
+    if (value_0 >= 0LL) {
+        return ((int64_t *)(aligns).data)[type_id];
+    }
+    LirType type = ((LirType *)(program.types).data)[type_id];
+    int64_t result = -1LL;
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Void) {
+        result = 1LL;
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
+        result = 1LL;
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer || ((LirTypeKind)(type.kind)) == LirTypeKind_Float) {
+        if (type.bits <= 0 || type.bits > 64) {
+            return -1LL;
+        }
+        result = (int64_t)((((int32_t)((uint32_t)(type.bits) + 7u)) / 8));
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Pointer || ((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
+        result = 8LL;
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
+        result = compiler_lowered_ir_LirTypeAlignCached(program, type.element, sizes, aligns, (int64_t)((uint64_t)depth + UINT64_C(1)));
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
+        int64_t align = 1LL;
+        {
+            Slice value_1 = type.fields;
+            Slice loop_view_31 = value_1;
+            int64_t loop_count_31 = (int64_t)(loop_view_31).length;
+            int64_t loop_cursor_31 = 0LL;
+            while (loop_cursor_31 < loop_count_31) {
+                int64_t loop_index_31 = loop_cursor_31;
+                int32_t field = ((int32_t *)(loop_view_31).data)[loop_index_31];
+                int64_t part = compiler_lowered_ir_LirTypeAlignCached(program, field, sizes, aligns, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                if (part < 0LL) {
+                    return -1LL;
+                }
+                if (part > align) {
+                    align = part;
+                }
+                loop_cursor_31 = (int64_t)((uint64_t)loop_cursor_31 + UINT64_C(1));
+            }
+        }
+        result = align;
+    }
+    int64_t* value_2 = &(((int64_t *)(aligns).data)[type_id]);
+    (*value_2) = result;
+    return result;
+}
+
+int64_t
+compiler_lowered_ir_LirTypeSizeCached(LirProgram program, int32_t type_id, Slice sizes, Slice aligns, int64_t depth)
+{
+    if (depth > 256LL || type_id < 0 || (int64_t)(type_id) >= (int64_t)(program.types).length) {
+        return -1LL;
+    }
+    if ((int64_t)(type_id) >= (int64_t)(sizes).length) {
+        return -1LL;
+    }
+    int64_t value_0 = ((int64_t *)(sizes).data)[type_id];
+    if (value_0 >= 0LL) {
+        return ((int64_t *)(sizes).data)[type_id];
+    }
+    LirType type = ((LirType *)(program.types).data)[type_id];
+    int64_t result = -1LL;
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Void) {
+        result = 0LL;
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
+        result = 1LL;
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer || ((LirTypeKind)(type.kind)) == LirTypeKind_Float) {
+        if (type.bits <= 0 || type.bits > 64) {
+            return -1LL;
+        }
+        result = (int64_t)((((int32_t)((uint32_t)(type.bits) + 7u)) / 8));
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Pointer || ((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
+        result = 8LL;
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
+        int64_t element = compiler_lowered_ir_LirTypeSizeCached(program, type.element, sizes, aligns, (int64_t)((uint64_t)depth + UINT64_C(1)));
+        if (element < 0LL || type.count < 0LL) {
+            return -1LL;
+        }
+        bool value_1 = element > 0LL;
+        if (value_1) {
+            int64_t value_2 = type.count;
+            int64_t value_3 = ZiDivS64(9223372036854775807LL, element, INT64_MIN);
+            value_1 = (value_2 > value_3);
+        }
+        if (value_1) {
+            return -1LL;
+        }
+        result = (int64_t)((uint64_t)element * (uint64_t)(type.count));
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
+        int64_t offset = 0LL;
+        int64_t align = 1LL;
+        {
+            Slice value_4 = type.fields;
+            Slice loop_view_39 = value_4;
+            int64_t loop_count_39 = (int64_t)(loop_view_39).length;
+            int64_t loop_cursor_39 = 0LL;
+            while (loop_cursor_39 < loop_count_39) {
+                int64_t loop_index_39 = loop_cursor_39;
+                int32_t field = ((int32_t *)(loop_view_39).data)[loop_index_39];
+                int64_t part = compiler_lowered_ir_LirTypeSizeCached(program, field, sizes, aligns, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                int64_t field_align = compiler_lowered_ir_LirTypeAlignCached(program, field, sizes, aligns, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                if (part < 0LL || field_align < 0LL) {
+                    return -1LL;
+                }
+                if (field_align > align) {
+                    align = field_align;
+                }
+                if (field_align > 1LL && offset > (int64_t)(UINT64_C(9223372036854775807) - ((uint64_t)field_align - UINT64_C(1)))) {
+                    return -1LL;
+                }
+                if (field_align > 1LL) {
+                    int64_t value_5 = ZiRemS64(((int64_t)((uint64_t)field_align - (uint64_t)((ZiRemS64(offset, field_align))))), field_align);
+                    offset = (int64_t)((uint64_t)offset + (uint64_t)value_5);
+                }
+                if (part > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)offset)) {
+                    return -1LL;
+                }
+                offset = (int64_t)((uint64_t)offset + (uint64_t)part);
+                loop_cursor_39 = (int64_t)((uint64_t)loop_cursor_39 + UINT64_C(1));
+            }
+        }
+        if (align > 1LL && offset > (int64_t)(UINT64_C(9223372036854775807) - ((uint64_t)align - UINT64_C(1)))) {
+            return -1LL;
+        }
+        if (align > 1LL) {
+            offset = (int64_t)((uint64_t)offset + (uint64_t)((ZiRemS64(((int64_t)((uint64_t)align - (uint64_t)((ZiRemS64(offset, align))))), align))));
+        }
+        result = offset;
+    }
+    int64_t* value_6 = &(((int64_t *)(sizes).data)[type_id]);
+    (*value_6) = result;
+    return result;
+}
+
+int64_t
+compiler_lowered_ir_LirMemberOffsetCached(LirProgram program, int32_t type_id, int64_t member, Slice sizes, Slice aligns)
+{
+    if (type_id < 0 || (int64_t)(type_id) >= (int64_t)(program.types).length) {
+        return -1LL;
+    }
+    LirType type = ((LirType *)(program.types).data)[type_id];
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
+        if (member < 0LL || member >= type.count) {
+            return -1LL;
+        }
+        int64_t element = compiler_lowered_ir_LirTypeSizeCached(program, type.element, sizes, aligns, 0LL);
+        if (element < 0LL) {
+            return -1LL;
+        }
+        bool value_0 = element > 0LL;
+        if (value_0) {
+            int64_t value_1 = ZiDivS64(9223372036854775807LL, element, INT64_MIN);
+            value_0 = (member > value_1);
+        }
+        if (value_0) {
+            return -1LL;
+        }
+        return (int64_t)((uint64_t)member * (uint64_t)element);
+    }
+    if (((LirTypeKind)(type.kind)) != LirTypeKind_Record || member < 0LL || member >= (int64_t)(type.fields).length) {
+        return -1LL;
+    }
+    int64_t offset = 0;
+    {
+        Slice value_2 = type.fields;
+        Slice loop_view_21 = value_2;
+        int64_t loop_count_21 = (int64_t)(loop_view_21).length;
+        int64_t loop_cursor_21 = 0LL;
+        while (loop_cursor_21 < loop_count_21) {
+            int64_t loop_index_21 = loop_cursor_21;
+            int32_t field = ((int32_t *)(loop_view_21).data)[loop_index_21];
+            int64_t index = loop_index_21;
+            int64_t field_align = compiler_lowered_ir_LirTypeAlignCached(program, field, sizes, aligns, 0LL);
+            int64_t part = compiler_lowered_ir_LirTypeSizeCached(program, field, sizes, aligns, 0LL);
+            if (field_align < 0LL || part < 0LL) {
+                return -1LL;
+            }
+            if (field_align > 1LL && offset > (int64_t)(UINT64_C(9223372036854775807) - ((uint64_t)field_align - UINT64_C(1)))) {
+                return -1LL;
+            }
+            if (field_align > 1LL) {
+                int64_t value_3 = ZiRemS64(((int64_t)((uint64_t)field_align - (uint64_t)((ZiRemS64(offset, field_align))))), field_align);
+                offset = (int64_t)((uint64_t)offset + (uint64_t)value_3);
+            }
+            if (index == member) {
+                return offset;
+            }
+            if (part > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)offset)) {
+                return -1LL;
+            }
+            offset = (int64_t)((uint64_t)offset + (uint64_t)part);
+            loop_cursor_21 = (int64_t)((uint64_t)loop_cursor_21 + UINT64_C(1));
+        }
+    }
+    return -1LL;
 }

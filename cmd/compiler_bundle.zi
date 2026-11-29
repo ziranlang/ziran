@@ -1,4 +1,4 @@
-// The portable .zx container: revision-29 executable ZX
+// The portable .zx container: revision-30 executable ZX
 // (ASSEMBLY/zx-executable-format.md). Words are little-endian; callers own
 // all storage, and decoded views borrow the bundle bytes.
 
@@ -85,7 +85,7 @@ ProgramLimit :: 268435456;  // bytes of the instruction payload
 CapabilityLimit :: 4096;
 SizeLimit :: 4294967296;    // asset names and data
 
-ExecutableVersion :: 29
+ExecutableVersion :: 30
 ExecutableHeaderSize :: 64
 ExecutableDirectoryEntrySize :: 32
 ExecutableManifestSize :: 128

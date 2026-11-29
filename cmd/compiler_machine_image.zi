@@ -4,7 +4,7 @@ using Vectors :: #import "std/vec"
 // Target-neutral encoded machine image. Encoders publish borrowed section and
 // offset views from MachineImageOwner; AOT writers and in-memory loaders consume
 // the same descriptor. The loader, not the encoder, owns page protection.
-MachineImageVersion :: 1
+MachineImageVersion :: 4
 
 MachineSectionKind :: enum s32 { Invalid; Code; Constants; Data }
 
@@ -58,6 +58,7 @@ MachinePointerEntryNext :: 20
 MachinePointerLive :: 1
 MachinePointerWritable :: 2
 MachinePointerHeap :: 4
+MachinePointerExternal :: 8
 // Header words: free list head, next unused slot, capacity, frame arena top
 // and limit, and the address of entry 0.
 MachinePointerHeaderFree :: 0
@@ -88,9 +89,10 @@ MachineRelocation :: struct {
     kind: MachineRelocationKind
     symbol: s32
     addend: s64
+    native_abi: bool
 }
 
-MachineRuntimeABI :: enum s32 { Invalid; Revision1 }
+MachineRuntimeABI :: enum s32 { Invalid; Revision3 :: 3 }
 
 MachineImage :: struct {
     version: s32
@@ -195,7 +197,8 @@ SymbolValid :: (image: MachineImage, relocation: MachineRelocation) -> bool {
     symbol := relocation.symbol
     if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
         relocation.kind == .EntryPoint {
-        return symbol >= 0 && symbol < image.function_offsets.count && image.function_offsets[symbol] >= 0
+        return symbol >= 0 && symbol < image.function_offsets.count &&
+            (image.function_offsets[symbol] >= 0 || relocation.kind == .FunctionAddress && relocation.native_abi)
     }
     if relocation.kind == .GlobalAddress {
         return symbol >= 0 && symbol < image.global_offsets.count && image.global_offsets[symbol] >= 0
@@ -219,7 +222,7 @@ SymbolValid :: (image: MachineImage, relocation: MachineRelocation) -> bool {
 MachineImageValidate :: (image: MachineImage) -> MachineImageDiagnostic {
     if image.version != MachineImageVersion { return Fail(.Version) }
     if !TargetValid(image.target) { return Fail(.Target) }
-    if image.runtime_abi != .Revision1 { return Fail(.RuntimeABI) }
+    if image.runtime_abi != .Revision3 { return Fail(.RuntimeABI) }
     if !Aligned(image.code.alignment) || !Aligned(image.constants.alignment) ||
         !Aligned(image.data.alignment) { return Fail(.Alignment) }
     if image.code.bytes.count == 0 { return Fail(.Section) }
@@ -254,6 +257,7 @@ MachineImageValidate :: (image: MachineImage) -> MachineImageDiagnostic {
     }
     for index: cast(s64)0..image.relocations.count - 1 {
         relocation := image.relocations[index]
+        if relocation.native_abi && relocation.kind != .FunctionAddress { return Fail(.RelocationKind, cast(s32)index) }
         if !KindValid(relocation.kind) { return Fail(.RelocationKind, cast(s32)index) }
         section := RelocationSection(image, relocation.section)
         if relocation.section == .Invalid || !FieldRange(section, relocation.offset, relocation.width) {

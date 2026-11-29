@@ -1,4 +1,4 @@
-// The embedding API (include/ziran_host.h) over revision-29 executable ZX:
+// The embedding API (include/ziran_host.h) over revision-30 executable ZX:
 // bundles, instances, module state and hot-swapped components, and the
 // hosted module runtime of include/ziran_zx_module.h. A bundle runs on the
 // portable instruction engine (bootstrap/runtime/zir_host_exec.c), on native code

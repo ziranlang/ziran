@@ -2294,7 +2294,7 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
             bool value_39 = value_34;
             bool value_40 = value_39;
             if (value_40) {
-                bool value_41 = zir_foreign_compiler_check_function__CheckAssemblyBlock(fn, i, (S12Callback0)(((void *)0)), (void *)0) != 0;
+                bool value_41 = zir_foreign_compiler_check_function__CheckAssemblyBlock(fn, i, 0, (void *)0) != 0;
                 value_40 = !value_41;
             }
             if (value_40) {

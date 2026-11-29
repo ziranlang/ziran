@@ -31,6 +31,8 @@ ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *
 ParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
 ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
 ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
 SameMapType :: (a_owner: *IR.ZirModule, a: *IR.ZirType, b_owner: *IR.ZirModule, b: *IR.ZirType) -> s32 #foreign compiler "SameMapType";
 ScalarByteWidth :: (type: *u8) -> usize #foreign compiler "ScalarByteWidth";
@@ -1888,17 +1890,33 @@ contextual_slot :: (c: *Checker, index: s32, expected: *u8) {
     owner: *IR.ZirModule = null
     declaration: *IR.ZirFunction = null
     resolved: s32 = ResolveFunction((c).module, (value).name, *(owner), *(declaration))
-    matches: s32 = cast(s32)((resolved == 1) && !((declaration).is_extern != 0))
+    matches: s32 = cast(s32)(resolved == 1 &&
+        (declaration.is_extern == 0 ||
+         (slot.is_c_call != 0 && declaration.extern_kind == .C)))
+    actual_arguments: *u8 = CheckCString("")
+    actual_return: *u8 = CheckCString("")
+    if matches != 0 {
+        actual_arguments = FunctionArgs(declaration)
+        actual_return = *declaration.return_type[0]
+    } else if resolved == 0 && slot.is_c_call != 0 {
+        imported: *IR.ZirImport = null
+        found := ResolveForeignImportAt(c.module, value.name, SpanPath(value.span), *owner, *imported)
+        if found == 1 && imported.extern_kind == .C && imported.is_varargs == 0 {
+            actual_arguments = *imported.args[0]
+            actual_return = *imported.return_type[0]
+            matches = 1
+        }
+    }
     if (matches != 0) {
-        actual_scalar: *u8 = ScalarType(cast(*u8)(*((declaration).return_type)))
+        actual_scalar: *u8 = ScalarType(actual_return)
         wanted_scalar: *u8 = ScalarType(cast(*u8)(*((slot).procedure_return_type)))
         if (((actual_scalar)[0] != 0) || ((wanted_scalar)[0] != 0)) {
             matches = cast(s32)(!(strcmp(actual_scalar, wanted_scalar) != 0))
         } else {
-            matches = callback_type_equal(owner, cast(*u8)(*((declaration).return_type)), slot_owner, cast(*u8)(*((slot).procedure_return_type)), 0)
+            matches = callback_type_equal(owner, actual_return, slot_owner, cast(*u8)(*((slot).procedure_return_type)), 0)
         }
     }
-    actual: *ZirParameters = ParametersOf((ifx (matches != 0) then FunctionArgs(declaration) else CheckCString("")))
+    actual: *ZirParameters = ParametersOf((ifx (matches != 0) then actual_arguments else CheckCString("")))
     wanted: *ZirParameters = ParametersOf(cast(*u8)(*((slot).body)))
     matches &= cast(s32)((actual).count == (wanted).count)
     {
@@ -2050,7 +2068,7 @@ rewrite_checked_text :: (c: *Checker, expr: *IR.ZirExpr, replacement: *u8) -> s3
         i: s32 = 0
         while check_loop_102 := (i < ((c).fn).expr_count) {
             candidate: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(i) * size_of(IR.ZirExpr))
-            if ((((((((((candidate != expr) && (((candidate).span).line == ((expr).span).line)) && (cast(s32)((candidate).kind) != 4)) && (cast(s32)((candidate).kind) != 13)) && (cast(s32)((candidate).kind) != 1)) && (cast(s32)((candidate).kind) != 2)) && (cast(s32)((candidate).kind) != 3)) && (cast(s32)((candidate).kind) != 8)) && (cast(s32)((candidate).kind) != 9)) && (find_unquoted_expression((candidate).text, cast(*u8)(*((needle_storage_0[0]).items))) != cast(*u8)((null)))) {
+            if (((((((((((candidate != expr) && (candidate.kind != .TYPE_INFO)) && (((candidate).span).line == ((expr).span).line)) && (cast(s32)((candidate).kind) != 4)) && (cast(s32)((candidate).kind) != 13)) && (cast(s32)((candidate).kind) != 1)) && (cast(s32)((candidate).kind) != 2)) && (cast(s32)((candidate).kind) != 3)) && (cast(s32)((candidate).kind) != 8)) && (cast(s32)((candidate).kind) != 9)) && (find_unquoted_expression((candidate).text, cast(*u8)(*((needle_storage_0[0]).items))) != cast(*u8)((null)))) {
                 copy_text(cast(*u8)(*((text_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (candidate).text)
                 if !(replace_checked_text(cast(*u8)(*((text_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), cast(*u8)(*((needle_storage_0[0]).items)), replacement) != 0) {
                     return 0

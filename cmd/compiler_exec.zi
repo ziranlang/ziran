@@ -210,6 +210,7 @@ LirExecPlan :: struct {
         packed_instructions: []LirExecPackedInstruction
     }
     type_sizes: Vec(s64)
+    type_aligns: Vec(s64)
     // Integer masks, zero for bool canonicalization, all ones otherwise.
     type_masks: Vec(u64)
     // A scalar's word index is nonnegative. An aggregate stores the bitwise
@@ -254,6 +255,7 @@ LirExecPlan :: struct {
 LirExecAddress :: struct {
     token: u64
     global: s32
+    root: s32
     frame: s64
     generation: u64
     offset: s64
@@ -269,7 +271,10 @@ LirExecAddress :: struct {
     version: u64
     // One more than the next entry made for the same frame or heap block.
     next: s64
+    virtual_base: u32
 }
+
+LirExecVirtualRange :: struct { base: u32; root_token: u64 }
 
 // A heap block is a range of the owned bytes. Resizing or freeing it ends
 // its generation, so addresses derived from it stop being valid.
@@ -333,6 +338,9 @@ LirExecInstance :: struct {
     address_used: s64
     // Table slots given back by frames that returned and heap blocks that died.
     address_free: Vec(s64)
+    virtual_ranges: Vec(LirExecVirtualRange)
+    virtual_live: s64
+    virtual_end: u64
     // One per derivation code with a `memo` slot (ExecFastDerive).
     derived_tokens: Vec(LirExecDerivedToken)
     // The table entries transient derivations take in turn (ExecTransient):
@@ -546,6 +554,7 @@ ExecPlanLayouts :: (program: LirProgram, plan: *LirExecPlan, maximum: s64) -> Li
     next: Vec(s64)
     count := program.types.count
     if !VecResizeBounded(plan.type_sizes, count, count) ||
+        !VecResizeBounded(plan.type_aligns, count, count) ||
         !VecResizeBounded(plan.type_masks, count, count) ||
         !VecResizeBounded(colors, count, count) || !VecResizeBounded(stack, count, count) ||
         !VecResizeBounded(next, count, count) { return .Allocation }
@@ -553,6 +562,7 @@ ExecPlanLayouts :: (program: LirProgram, plan: *LirExecPlan, maximum: s64) -> Li
     for index: cast(s64)0..count - 1 {
         type := program.types[index]
         plan.type_sizes[index] = -1
+        plan.type_aligns[index] = -1
         if type.kind == .Integer { plan.type_masks[index] = ExecMask(type.bits) }
         else if type.kind != .Bool { plan.type_masks[index] = ~cast(u64)0 }
     }
@@ -581,13 +591,23 @@ ExecPlanLayouts :: (program: LirProgram, plan: *LirExecPlan, maximum: s64) -> Li
                 if type.count != 0 && child > maximum / type.count { return .ValueBytes }
                 size = child * type.count
             } else if type.kind == .Record {
+                offset: s64 = 0
+                align: s64 = 1
                 for field: type.fields {
+                    field_align := LirTypeAlignCached(program, field, plan.type_sizes[:], plan.type_aligns[:], 0)
+                    if field_align <= 0 { return .InvalidProgram }
+                    if field_align > align { align = field_align }
+                    if field_align > 1 { offset += (field_align - offset % field_align) % field_align }
                     field_size := plan.type_sizes[field]
-                    if field_size > maximum - size { return .ValueBytes }
-                    size += field_size
+                    if field_size > maximum - offset { return .ValueBytes }
+                    offset += field_size
                 }
+                if align > 1 { offset += (align - offset % align) % align }
+                size = offset
             }
             if size < 0 || size > maximum { return .ValueBytes }
+            type_align := LirTypeAlignCached(program, id, plan.type_sizes[:], plan.type_aligns[:], 0)
+            plan.type_aligns[id] = type_align
             plan.type_sizes[id] = size
             colors[id] = 2
             depth -= 1
@@ -1140,6 +1160,12 @@ ExecPlanMask :: (plan: *LirExecPlan, type: s32) -> u64 #inline {
     return ifx mask == 0 then ~cast(u64)0 else mask
 }
 
+ExecAggregateOffset :: (plan: *LirExecPlan, record: bool, type: s32, offset: s64) -> s64 #inline {
+    if !record { return offset }
+    align := plan.type_aligns[type]
+    return offset + (align - offset % align) % align
+}
+
 ExecCanonicalWord :: (mask: u64, bits: u64) -> u64 #inline {
     return ifx mask == 0 then cast(u64)(bits != 0) else (bits & mask)
 }
@@ -1171,9 +1197,9 @@ ExecPlanMember :: (program: LirProgram, plan: *LirExecPlan, type_id: s32, member
         return true
     }
     if type.kind != .Record || member >= cast(u64)type.fields.count { return false }
-    result: s64
-    for index: cast(s64)0..cast(s64)member - 1 { result += plan.type_sizes[type.fields[index]] }
-    <<offset = result
+    at := LirMemberOffsetCached(program, type_id, cast(s64)member, plan.type_sizes[:], plan.type_aligns[:])
+    if at < 0 { return false }
+    <<offset = at
     <<cost = cast(s64)member
     return true
 }
@@ -1287,7 +1313,7 @@ ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, type
         if out.result < 0 { return .Slow }
         value: u64
         if op == .Constant { value = program.constants[instruction.symbol].bits }
-        if op == .FunctionAddress { value = cast(u64)(instruction.symbol + 1) }
+        if op == .FunctionAddress { value = ExecFunctionToken(instruction.symbol) }
         <<bits = ExecCanonicalWord(plan.type_masks[types[instruction.result]], value)
         return .Constant
     }
@@ -1337,6 +1363,7 @@ ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, type
         if count != 2 || out.result < 0 || out.a < 0 || out.b < 0 { return .Slow }
         type := program.types[types[instruction.operands[0]]]
         out.handler = ExecPlanCompare(op, type)
+        out.flag = cast(s32)ExecAddressKind(type.kind)
         out.size = type.bits
         out.extra = cast(u64)code
         return .Fast
@@ -1349,7 +1376,8 @@ ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, type
         out.y = destination.bits
         out.immediate = ExecPlanMask(plan, types[instruction.result])
         if op == .Bitcast {
-            if destination.kind == .Bool { return .Slow }
+            if destination.kind == .Bool || ExecAddressKind(source.kind) ||
+                ExecAddressKind(destination.kind) { return .Slow }
             out.handler = .Bitcast
             return .Fast
         }
@@ -1428,13 +1456,16 @@ ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, type
     }
     if op == .Aggregate {
         if out.result >= 0 { return .Slow }
+        record := program.types[types[instruction.result]].kind == .Record
         destination := ExecLocationOffset(ExecValueLocation(plan, base + instruction.result))
         out.x = plan.moves.count
         out.y = count
         at: s64
         cost: s64 = 1
         for operand: instruction.operands {
-            size := plan.type_sizes[types[operand]]
+            type := types[operand]
+            size := plan.type_sizes[type]
+            at = ExecAggregateOffset(plan, record, type, at)
             location := ExecValueLocation(plan, base + operand)
             from := ifx location >= 0 then location else ~location
             if !VecPush(plan.moves, LirExecMove.{.word = location >= 0, .from = from,
@@ -1785,6 +1816,7 @@ ExecPlanCode :: (program: LirProgram, plan: *LirExecPlan) -> LirExecProblem {
                     codes[count - 1].a = codes[count - 2].a
                     codes[count - 1].b = codes[count - 2].b
                     codes[count - 1].size = codes[count - 2].size
+                    codes[count - 1].flag = codes[count - 2].flag
                     kinds[count - 2] = .Folded
                 }
             }
@@ -2063,13 +2095,14 @@ ExecMember :: (instance: *LirExecInstance, type_id: s32, member: u64, offset: *s
         return true
     }
     if type.kind != .Record || member >= cast(u64)type.fields.count { return ExecFail(instance, .Type) }
-    result: s64
     for index: cast(s64)0..cast(s64)member - 1 {
         if !ExecSpend(instance, 1) { return false }
-        result += instance.plan.type_sizes[type.fields[index]]
     }
+    at := LirMemberOffsetCached(instance.plan.program, type_id, cast(s64)member,
+        instance.plan.type_sizes[:], instance.plan.type_aligns[:])
+    if at < 0 { return ExecFail(instance, .Type) }
     <<member_type = type.fields[cast(s64)member]
-    <<offset = result
+    <<offset = at
     return true
 }
 
@@ -2111,12 +2144,30 @@ ExecFindAddress :: (instance: *LirExecInstance, token: u64) -> s32 {
     return cast(s32)index
 }
 
+ExecAddressKind :: (kind: LirTypeKind) -> bool #inline {
+    return kind == .Pointer || kind == .Function
+}
+
+ExecFunctionTag :: 2097152
+
+ExecFunctionToken :: (function: s32) -> u64 {
+    return ((cast(u64)function + 1) << cast(u64)22) | cast(u64)ExecFunctionTag
+}
+
+ExecFunctionIndex :: (instance: *LirExecInstance, token: u64) -> s32 {
+    if (token & cast(u64)4194303) != cast(u64)ExecFunctionTag { return -1 }
+    ordinal := token >> cast(u64)22
+    if ordinal == 0 || ordinal > cast(u64)instance.plan.program.functions.count { return -1 }
+    return cast(s32)(ordinal - 1)
+}
+
 ExecAddressHash :: (address: LirExecAddress) -> u64 {
     hash := cast(u64)address.offset * cast(u64)0x9E3779B97F4A7C15
     hash = (hash ^ cast(u64)address.extent) * cast(u64)0xC2B2AE3D27D4EB4F
     hash = (hash ^ cast(u64)(address.frame + 1)) * cast(u64)0x9E3779B97F4A7C15
     hash = (hash ^ address.generation) * cast(u64)0xC2B2AE3D27D4EB4F
     hash = (hash ^ cast(u64)(address.global + 1)) * cast(u64)0x9E3779B97F4A7C15
+    hash = (hash ^ cast(u64)address.root) * cast(u64)0x9E3779B97F4A7C15
     hash = (hash ^ cast(u64)address.type) * cast(u64)0xC2B2AE3D27D4EB4F
     if address.owned { hash = ~hash }
     return hash ^ (hash >> cast(u64)29)
@@ -2126,7 +2177,7 @@ ExecAddressHash :: (address: LirExecAddress) -> u64 {
 ExecAddressSame :: (left: LirExecAddress, right: LirExecAddress) -> bool {
     return left.frame == right.frame && left.generation == right.generation &&
         left.global == right.global && left.offset == right.offset && left.extent == right.extent &&
-        left.type == right.type && left.owned == right.owned
+        left.type == right.type && left.owned == right.owned && left.root == right.root
 }
 
 // The table entry equal to `address`, or -1.
@@ -2220,6 +2271,7 @@ ExecNewAddress :: (instance: *LirExecInstance, address: LirExecAddress, scope: s
         if !ExecResizeAddresses(instance, index + 1, maximum) { unused ExecFail(instance, .Allocation); return -1 }
     }
     added := address
+    if added.root == 0 { added.root = cast(s32)(index + 1) }
     added.version = version
     added.token = ExecAddressToken(instance.identity, index, version)
     added.next = 0
@@ -2249,6 +2301,7 @@ ExecReleaseAddresses :: (instance: *LirExecInstance, head: s64) {
         index := at - 1
         at = instance.addresses[index].next
         if !instance.addresses[index].scoped { ExecAddressIndexRemove(instance, index) }
+        if instance.addresses[index].virtual_base != 0 { instance.virtual_live -= 1 }
         instance.addresses[index].token = 0
         instance.addresses[index].next = 0
         if instance.addresses[index].version < ExecAddressVersions { unused VecPush(instance.address_free, index) }
@@ -2264,6 +2317,71 @@ ExecInternAddress :: (instance: *LirExecInstance, address: LirExecAddress) -> u6
     if index < 0 { index = ExecNewAddress(instance, address) }
     if index < 0 { return 0 }
     return instance.addresses[index].token
+}
+
+ExecVirtualCode :: 0xff000000
+
+ExecVirtualBits :: (instance: *LirExecInstance, offset: u32) -> u64 #inline {
+    return (cast(u64)instance.identity << cast(u64)32) | cast(u64)offset
+}
+
+ExecVirtualCompact :: (instance: *LirExecInstance) -> bool {
+    count := instance.virtual_ranges.count
+    if count <= instance.virtual_live * 2 + 64 { return true }
+    if !ExecSpend(instance, count) { return false }
+    kept: s64
+    for range: instance.virtual_ranges {
+        if ExecFindAddress(instance, range.root_token) < 0 { continue }
+        instance.virtual_ranges[kept] = range
+        kept += 1
+    }
+    unused VecResize(instance.virtual_ranges, kept)
+    return true
+}
+
+ExecVirtualExpose :: (instance: *LirExecInstance, root: s32) -> bool {
+    address := *instance.addresses[root]
+    if address.virtual_base != 0 { return true }
+    base := (instance.virtual_end + 31) & ~cast(u64)15
+    if base >= cast(u64)ExecVirtualCode ||
+        cast(u64)address.extent >= cast(u64)ExecVirtualCode - base { return ExecFail(instance, .AddressLimit) }
+    if !ExecVirtualCompact(instance) { return false }
+    if !VecPush(instance.virtual_ranges, LirExecVirtualRange.{.base = cast(u32)base, .root_token = address.token}) {
+        return ExecFail(instance, .Allocation)
+    }
+    address.virtual_base = cast(u32)base
+    instance.virtual_end = base + cast(u64)address.extent
+    instance.virtual_live += 1
+    return true
+}
+
+ExecVirtualRoot :: (instance: *LirExecInstance, bits: u64) -> s32 {
+    if bits >> cast(u64)32 != cast(u64)instance.identity { return -1 }
+    offset := cast(u32)bits
+    if offset >= cast(u32)ExecVirtualCode { return -1 }
+    low: s64
+    high := instance.virtual_ranges.count
+    while low < high {
+        middle := low + (high - low) / 2
+        if instance.virtual_ranges[middle].base <= offset { low = middle + 1 }
+        else { high = middle }
+    }
+    if low == 0 { return -1 }
+    range := instance.virtual_ranges[low - 1]
+    root := ExecFindAddress(instance, range.root_token)
+    if root < 0 || !ExecAddressValid(instance, root) ||
+        cast(s64)(offset - range.base) > instance.addresses[root].extent { return -1 }
+    return root
+}
+
+ExecAddressEqual :: (instance: *LirExecInstance, left: u64, right: u64) -> bool #inline {
+    if left == right { return true }
+    if left == 0 || right == 0 { return false }
+    a := ExecFindAddress(instance, left)
+    b := ExecFindAddress(instance, right)
+    return a >= 0 && b >= 0 && ExecAddressValid(instance, a) && ExecAddressValid(instance, b) &&
+        instance.addresses[a].root == instance.addresses[b].root &&
+        instance.addresses[a].offset == instance.addresses[b].offset
 }
 
 // Transient addresses. A derivation whose result is only the address of a
@@ -2363,7 +2481,9 @@ ExecPlanTransients :: (plan: *LirExecPlan, function: LirFunction, block_base: s6
         block := function.blocks[block_index]
         for index: cast(s64)0..block.instructions.count - 1 {
             instruction := block.instructions[index]
-            if (instruction.op == .FieldAddress || instruction.op == .ElementAddress) && instruction.result != LirNoId {
+            if instruction.result != LirNoId && (instruction.op == .FieldAddress ||
+                instruction.op == .ElementAddress || instruction.op == .Bitcast &&
+                plan.program.types[function.values[instruction.result]].kind == .Pointer) {
                 defined_in[instruction.result] = block_index
                 defined_at[instruction.result] = index
                 last_use[instruction.result] = index
@@ -2413,6 +2533,7 @@ ExecPlanTransients :: (plan: *LirExecPlan, function: LirFunction, block_base: s6
         }
         // A slice may return its base token instead of using its own slot.
         if lifetime == ExecTransientFrame && block.instructions[from].operands.count == 4 { continue }
+        if lifetime == ExecTransientFrame && block.instructions[from].op == .Bitcast { continue }
         plan.transient[cast(s64)plan.block_instruction_bases[block_base + block_index] + from] = lifetime
     }
     return true
@@ -2445,7 +2566,7 @@ ExecFieldAddress :: (instance: *LirExecInstance, parent: s32, member: u64, targe
     }
     return ExecDeriveToken(instance, .{.global = child_global, .frame = child_frame,
         .generation = child_generation, .offset = offset, .extent = extent, .type = target_type,
-        .owned = base.owned, .writable = base.writable, .heap = base.heap}, usage)
+        .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}, usage)
 }
 
 ExecElementAddress :: (instance: *LirExecInstance, parent: s32, index: u64,
@@ -2463,7 +2584,7 @@ ExecElementAddress :: (instance: *LirExecInstance, parent: s32, index: u64,
     extent := base.extent - member_offset
     return ExecDeriveToken(instance, .{.global = base.global, .frame = base.frame,
         .generation = base.generation, .offset = offset, .extent = extent, .type = target_type,
-        .owned = base.owned, .writable = base.writable, .heap = base.heap}, usage)
+        .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}, usage)
 }
 
 ExecSliceAddress :: (instance: *LirExecInstance, parent: s32, low: u64,
@@ -2785,6 +2906,8 @@ ExecCompare :: (instance: *LirExecInstance, instruction: *$I, type: *LirType) ->
         if instruction.op == .LessEqual { answer = a <= b }
         if instruction.op == .Greater { answer = a > b }
         if instruction.op == .GreaterEqual { answer = a >= b }
+    } else if ExecAddressKind(type.kind) {
+        answer = ExecAddressEqual(instance, left, right) == (instruction.op == .Equal)
     } else {
         if type.kind == .Integer { left &= ExecMask(type.bits); right &= ExecMask(type.bits) }
         if instruction.op == .Equal { answer = left == right }
@@ -2798,11 +2921,70 @@ ExecCompare :: (instance: *LirExecInstance, instruction: *$I, type: *LirType) ->
     return true
 }
 
+ExecBitcastAddress :: (instance: *LirExecInstance, bits: u64,
+    source: *LirType, destination: *LirType, lifetime: u8, result: *u64) -> bool {
+    if bits == 0 { <<result = 0; return true }
+    address: s32
+    displacement: s64
+    if source.kind == .Integer {
+        if bits >> cast(u64)32 != cast(u64)instance.identity { return ExecFail(instance, .Pointer) }
+        offset := cast(u32)bits
+        if offset >= cast(u32)ExecVirtualCode {
+            function := offset - cast(u32)ExecVirtualCode
+            if cast(u64)function >= cast(u64)instance.plan.program.functions.count {
+                return ExecFail(instance, .Pointer)
+            }
+            <<result = ExecFunctionToken(cast(s32)function)
+            return true
+        }
+        address = ExecVirtualRoot(instance, bits)
+        if address < 0 { return ExecFail(instance, .Pointer) }
+        displacement = cast(s64)(offset - instance.addresses[address].virtual_base)
+    } else {
+        function := ExecFunctionIndex(instance, bits)
+        if function >= 0 {
+            if destination.kind == .Integer {
+                if function > 16777215 { return ExecFail(instance, .AddressLimit) }
+                <<result = ExecVirtualBits(instance, cast(u32)ExecVirtualCode + cast(u32)function)
+            } else { <<result = bits }
+            return true
+        }
+        address = ExecFindAddress(instance, bits)
+        if address < 0 || !ExecAddressValid(instance, address) { return ExecFail(instance, .Pointer) }
+        if destination.kind == .Integer {
+            entry := *instance.addresses[address]
+            root := entry.root - 1
+            if !ExecVirtualExpose(instance, root) { return false }
+            start := instance.addresses[root]
+            <<result = ExecVirtualBits(instance, start.virtual_base + cast(u32)(entry.offset - start.offset))
+            return true
+        }
+    }
+    entry := instance.addresses[address]
+    element := entry.type
+    if destination.kind == .Pointer && instance.plan.program.types[destination.element].kind != .Void {
+        element = destination.element
+    }
+    if element == entry.type && displacement == 0 { <<result = entry.token; return true }
+    entry.type = element
+    entry.offset += displacement
+    entry.extent -= displacement
+    entry.virtual_base = 0
+    entry.scoped = false
+    <<result = ExecDeriveToken(instance, entry, .{.lifetime = lifetime})
+    return <<result != 0
+}
+
 ExecConvert :: (instance: *LirExecInstance, instruction: *$I,
     source: *LirType, destination: *LirType) -> bool {
     bits := ExecSlotBits(instance, ExecOperand(instruction, 0))
     if instance.failure.problem != .None { return false }
     if instruction.op == .Bitcast {
+        if ExecAddressKind(source.kind) || ExecAddressKind(destination.kind) {
+            frame := *instance.frames[instance.frames.count - 1]
+            lifetime := instance.plan.transient[frame.instruction_base + frame.instruction]
+            if !ExecBitcastAddress(instance, bits, source, destination, lifetime, *bits) { return false }
+        }
         ExecWriteSlotBits(instance, instruction.result, bits)
         return true
     }
@@ -2843,12 +3025,16 @@ ExecConvert :: (instance: *LirExecInstance, instruction: *$I,
 }
 
 ExecAggregate :: (instance: *LirExecInstance, frame_index: s64, instruction: *$I) -> bool {
+    plan := instance.plan
+    types := instance.current_value_types
+    record := plan.program.types[types[instruction.result]].kind == .Record
     destination := ExecFrameValueOffset(instance, frame_index, instruction.result)
     at: s64
     for operand: ExecOperands(instruction) {
-        size := ExecValueSize(instance, frame_index, operand)
+        type := types[operand]
+        at = ExecAggregateOffset(plan, record, type, at)
         if !ExecCopyValueToStorage(instance, frame_index, operand, destination + at) { return false }
-        at += size
+        at += plan.type_sizes[type]
     }
     return true
 }
@@ -2930,9 +3116,8 @@ ExecCallInstruction :: (instance: *LirExecInstance, frame_index: s64,
     skip: s64
     if instruction.op == .CallIndirect {
         bits := ExecSlotBits(instance, ExecOperand(instruction, 0))
-        if instance.failure.problem != .None || bits == 0 ||
-            bits > cast(u64)instance.plan.program.functions.count { return ExecFail(instance, .Calling) }
-        target = cast(s32)(bits - 1)
+        target = ExecFunctionIndex(instance, bits)
+        if instance.failure.problem != .None || target < 0 { return ExecFail(instance, .Calling) }
         skip = 1
         signature := ExecValueType(instance, ExecOperand(instruction, 0))
         actual := instance.plan.program.functions[target]
@@ -3245,9 +3430,7 @@ ExecHostRollback :: (instance: *LirExecInstance, epoch: u64) {
     }
 }
 
-// Marks the live host block that TOKEN names, if any, to be scanned.
-ExecHostMarkToken :: (instance: *LirExecInstance, token: u64, marks: *Vec(u8), pending: *Vec(s64)) -> bool {
-    found := ExecFindAddress(instance, token)
+ExecHostMarkAddress :: (instance: *LirExecInstance, found: s32, marks: *Vec(u8), pending: *Vec(s64)) -> bool {
     if found < 0 || instance.addresses[found].heap == 0 { return true }
     block := instance.addresses[found].heap - 1
     if !instance.heap_blocks[block].live || !instance.heap_blocks[block].host || (<<marks)[block] != 0 { return true }
@@ -3255,13 +3438,23 @@ ExecHostMarkToken :: (instance: *LirExecInstance, token: u64, marks: *Vec(u8), p
     return VecPush(<<pending, block) || ExecFail(instance, .Allocation)
 }
 
-// Every eight bytes that could be a token, at any offset since values are packed.
+// A word can name different host blocks as a token and as an integer address.
+ExecHostMarkToken :: (instance: *LirExecInstance, token: u64, marks: *Vec(u8), pending: *Vec(s64)) -> bool {
+    if !ExecHostMarkAddress(instance, ExecFindAddress(instance, token), marks, pending) { return false }
+    return instance.virtual_live == 0 ||
+        ExecHostMarkAddress(instance, ExecVirtualRoot(instance, token), marks, pending)
+}
+
+// Scan at any offset, since values need not start on word boundaries.
 ExecHostMarkRange :: (instance: *LirExecInstance, bytes: []u8, from: s64, count: s64,
     marks: *Vec(u8), pending: *Vec(s64)) -> bool {
     low := cast(u8)(instance.identity & cast(u32)255)
     high := cast(u8)((instance.identity >> cast(u32)8) & cast(u32)255)
+    virtual_low := cast(u8)(instance.identity >> cast(u32)16)
+    virtual_high := cast(u8)(instance.identity >> cast(u32)24)
     for at: from..from + count - 8 {
-        if bytes[at + 7] != high || bytes[at + 6] != low { continue }
+        if (bytes[at + 7] != high || bytes[at + 6] != low) &&
+            (instance.virtual_live == 0 || bytes[at + 7] != virtual_high || bytes[at + 6] != virtual_low) { continue }
         if !ExecHostMarkToken(instance, ExecReadBits(bytes, at, 8), marks, pending) { return false }
     }
     return true
@@ -3307,9 +3500,9 @@ ExecHostMarkGlobals :: (instance: *LirExecInstance, marks: *Vec(u8), pending: *V
 // Gives back the host blocks the program can no longer reach. It reaches
 // the globals, the frames' storage and words, the result bytes and its own
 // heap blocks, and every host block those name. A name is any eight bytes
-// equal to a valid token of a block's address, so a reachable block is
-// never freed; bytes that only look like a token keep a block a little
-// longer. The allocator reclaims dead host blocks just like program blocks.
+// forming a valid address token or integer address. Bytes that only look
+// like an address can keep a block longer. The allocator reclaims dead host
+// blocks just like program blocks.
 ExecHostCollect :: (instance: *LirExecInstance) -> bool {
     count := instance.heap_blocks.count
     marks: Vec(u8)
@@ -3679,7 +3872,7 @@ ExecValueInstruction :: (instance: *LirExecInstance, frame_index: s64, frame: *L
     else if op == .GlobalAddress {
         ExecWriteSlotBits(instance, instruction.result, instance.addresses[instruction.symbol].token)
     } else if op == .FunctionAddress {
-        ExecWriteSlotBits(instance, instruction.result, cast(u64)(instruction.symbol + 1))
+        ExecWriteSlotBits(instance, instruction.result, ExecFunctionToken(instruction.symbol))
     } else if op == .Aggregate {
         if !ExecAggregate(instance, frame_index, instruction) { return false }
     } else if op == .Extract || op == .Insert {
@@ -3837,6 +4030,9 @@ ExecHostEncode :: (instance: *LirExecInstance, type: s32, source: []u8, from: s6
     }
     offset: s64
     for field: value.fields {
+        field_align := LirTypeAlignCached(program, field, plan.type_sizes[:], plan.type_aligns[:], 0)
+        if field_align <= 0 { return ExecFail(instance, .Type) }
+        if field_align > 1 { offset += (field_align - offset % field_align) % field_align }
         if !ExecHostEncode(instance, field, source, from + offset, base, to + offset, limit, depth + 1) { return false }
         offset += plan.type_sizes[field]
     }
@@ -3948,6 +4144,9 @@ ExecHostDecode :: (instance: *LirExecInstance, type: s32, image: []u8, from: s64
     if value.kind == .Record && !LirHostView(program, type) {
         offset: s64
         for field: value.fields {
+            field_align := LirTypeAlignCached(program, field, plan.type_sizes[:], plan.type_aligns[:], 0)
+            if field_align <= 0 { return ExecFail(instance, .Type) }
+            if field_align > 1 { offset += (field_align - offset % field_align) % field_align }
             if !ExecHostDecode(instance, field, image, from + offset, store, to + offset, depth + 1, global) { return false }
             offset += plan.type_sizes[field]
         }
@@ -4614,7 +4813,7 @@ ExecFastAddress :: (instance: *LirExecInstance, words: []u64, code: *LirExecCode
         } else if base.heap != 0 { generation = base.generation }
         field = .{.global = global, .frame = frame, .generation = generation,
             .offset = base.offset + code.prefix_offset, .extent = code.prefix_size, .type = code.type,
-            .owned = base.owned, .writable = base.writable, .heap = base.heap}
+            .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}
         base = *field
     }
     if base.type != code.type { return false }
@@ -4627,7 +4826,7 @@ ExecFastAddress :: (instance: *LirExecInstance, words: []u64, code: *LirExecCode
         offset := cast(s64)element * code.size
         <<derived = .{.global = base.global, .frame = base.frame, .generation = base.generation,
             .offset = base.offset + offset, .extent = base.extent - offset, .type = code.target,
-            .owned = base.owned, .writable = base.writable, .heap = base.heap}
+            .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}
         return true
     }
     offset := code.x
@@ -4651,7 +4850,7 @@ ExecFastAddress :: (instance: *LirExecInstance, words: []u64, code: *LirExecCode
     } else if base.heap != 0 { generation = base.generation }
     <<derived = .{.global = global, .frame = frame, .generation = generation,
         .offset = base.offset + offset, .extent = extent, .type = code.target,
-        .owned = base.owned, .writable = base.writable, .heap = base.heap}
+        .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}
     return true
 }
 
@@ -4843,10 +5042,11 @@ ExecRunCode :: (instance: *LirExecInstance, frame_index: s64, start: s64) -> s64
             words[wb + c.result] = words[wb + c.a] | words[wb + c.b]
         } else if h == .BitXor {
             words[wb + c.result] = words[wb + c.a] ^ words[wb + c.b]
-        } else if h == .Equal {
-            words[wb + c.result] = cast(u64)(words[wb + c.a] == words[wb + c.b])
-        } else if h == .NotEqual {
-            words[wb + c.result] = cast(u64)(words[wb + c.a] != words[wb + c.b])
+        } else if h == .Equal || h == .NotEqual {
+            a := words[wb + c.a]
+            b := words[wb + c.b]
+            equal := ifx c.flag == 0 then a == b else ExecAddressEqual(instance, a, b)
+            words[wb + c.result] = cast(u64)(equal == (h == .Equal))
         } else if h == .Less {
             words[wb + c.result] = cast(u64)(words[wb + c.a] < words[wb + c.b])
         } else if h == .LessEqual {
@@ -4872,12 +5072,11 @@ ExecRunCode :: (instance: *LirExecInstance, frame_index: s64, start: s64) -> s64
         } else if h == .Branch {
             next = ExecFastEdge(instance, words, storage, frame_index,
                 c.edge + cast(s64)(words[wb + c.a] == 0), wb, sb)
-        } else if h == .BranchEqual {
-            condition := words[wb + c.a] == words[wb + c.b]
-            words[wb + c.result] = cast(u64)condition
-            next = ExecFastEdge(instance, words, storage, frame_index, c.edge + cast(s64)!condition, wb, sb)
-        } else if h == .BranchNotEqual {
-            condition := words[wb + c.a] != words[wb + c.b]
+        } else if h == .BranchEqual || h == .BranchNotEqual {
+            a := words[wb + c.a]
+            b := words[wb + c.b]
+            equal := ifx c.flag == 0 then a == b else ExecAddressEqual(instance, a, b)
+            condition := equal == (h == .BranchEqual)
             words[wb + c.result] = cast(u64)condition
             next = ExecFastEdge(instance, words, storage, frame_index, c.edge + cast(s64)!condition, wb, sb)
         } else if h == .BranchLess {
@@ -5471,6 +5670,9 @@ LirExecInstanceClose :: (instance: *LirExecInstance) {
     VecFree(instance.addresses)
     VecFree(instance.address_slots)
     VecFree(instance.address_free)
+    VecFree(instance.virtual_ranges)
+    instance.virtual_live = 0
+    instance.virtual_end = 0
     VecFree(instance.derived_tokens)
     instance.address_used = 0
     VecFree(instance.storage)
@@ -5600,7 +5802,7 @@ LirExecInstanceOpen :: (plan: *LirExecPlan, limits: LirExecLimits, identity: u32
         offset := plan.global_offsets[global_index]
         size := plan.type_sizes[global.type]
         output.addresses[global_index] = .{.token = ExecAddressToken(identity, global_index),
-            .global = cast(s32)global_index, .frame = -1, .offset = offset,
+            .global = cast(s32)global_index, .root = cast(s32)(global_index + 1), .frame = -1, .offset = offset,
             .extent = size, .type = global.type,
             .writable = global.writable}
         data := *output.globals[global_index]

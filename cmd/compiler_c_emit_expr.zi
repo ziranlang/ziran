@@ -1614,6 +1614,33 @@ GoNegativeLiteralDigits :: (text: *u8, digits: **u8) -> s32 {
     return 1
 }
 
+EmitCPointerCast :: (e: *Emitter, type: *u8, operand_type: *u8, operand: *u8,
+                     out: *u8, size: usize) -> bool {
+    if e.target != .ZIR_C { return false }
+    target := CFindType(e.module, type, null)
+    source := CFindType(e.module, CCanonical(operand_type), null)
+    target_function := target != null && target.is_procedure_type != 0
+    source_function := source != null && source.is_procedure_type != 0
+    if target_function && strcmp(CCanonical(operand_type), CStr("null")) == 0 {
+        copy_text(out, size, CStr("0"))
+        return true
+    }
+    if !(target_function && CCanonical(operand_type)[0] == #char "*") &&
+       !(source_function && type[0] == #char "*") { return false }
+    from: [IR.ZIR_NAME_MAX]u8
+    to: [IR.ZIR_NAME_MAX]u8
+    Fresh(e, *from[0])
+    Declare(e, *from[0], operand_type, operand)
+    Fresh(e, *to[0])
+    Declare(e, *to[0], type, CStr("0"))
+    EmitIndent(e)
+    fprintf(e.out, CStr("(void)sizeof(char[sizeof(%s) == sizeof(%s) ? 1 : -1]);\n"), *to[0], *from[0])
+    EmitIndent(e)
+    fprintf(e.out, CStr("memcpy(&%s, &%s, sizeof(%s));\n"), *to[0], *from[0], *to[0])
+    copy_text(out, size, *to[0])
+    return true
+}
+
 EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize, buffers: *EmitExprBuffers) {
     expr := *e.fn.exprs[index]
     type := CCanonical(expr.type)
@@ -2530,6 +2557,9 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
             e.indent -= 1
             EmitIndent(e); fputs(CStr("}\n"), e.out)
             copy_text(*buffers.result[0], IR.ZIR_TEXT_MAX, *temp[0])
+        } else if EmitCPointerCast(e, type, operand_type, *buffers.a[0], out, size) {
+            e.pure = 1
+            return
         } else if e.target == .ZIR_GO && CCanonical(operand_type)[0] == #char "*" &&
                   (CWidth(type) != 0 || strcmp(type, CStr("usize")) == 0 || strcmp(type, CStr("isize")) == 0) {
             native: [IR.ZIR_NAME_MAX]u8

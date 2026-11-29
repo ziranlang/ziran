@@ -25,7 +25,7 @@ bridges on Go).
 the default on Linux x86-64 and on AArch64 and ARMv7 under Linux or Android.
 A native lowering failure reports a named gap before initialization.
 
-ZX is revision 29 executable output. `zi2zx --emit lir` exposes the linked
+ZX is revision 30 executable output. `zi2zx --emit lir` exposes the linked
 inspection view; `--opt --emit lir` exposes optimized LIR and
 `--opt --emit opt-report` reports optimizations. Optimization precedes ZX
 emission. `zx2native` consumes decoded and verified ZX; `zx2wasm` emits wasm32.
@@ -128,11 +128,16 @@ and text builders. Altered growth, partial drops, escaped guards and incomplete
 builder finishes are rejected without publishing output. Dynamic receiver
 staging, other allocation primitives and native pointer/ABI profiles still need
 their complete checked inverses.
+Canonical generated `TextView` patterns recover borrowed byte views and owned
+`Text` views. Recovery validates unsafe symbol identities, matching byte lengths
+and complete descriptor captures, retaining their order across calls and
+conditional branches. Source and saved-IR roundtrips cover UTF-8 replacement and
+validation, binary field decoding, path cleaning and owned text formatting.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and
-arbitrary Go generics still need checked inverses. Native assembly files and
-imports of `C` or `unsafe` are rejected. Coverage varies with the selected
+arbitrary Go generics still need checked inverses. Native assembly files, cgo and
+other unsafe operations still require checked inverses. Coverage varies with the selected
 build profile. Source formatting, ordinary comments, inactive variants and
 information erased by the exporter are outside source-fidelity coverage.
 

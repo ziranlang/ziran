@@ -186,7 +186,7 @@ C
 done
 
 cat > "$work/ffi_direct.zi" <<'EOF'
-go_bits :: #system_library "math/bits";
+go_bits :: #system_library "go:math/bits";
 #program_export
 Reverse :: (value: u32) -> u32 #foreign go_bits "Reverse32";
 #program_export

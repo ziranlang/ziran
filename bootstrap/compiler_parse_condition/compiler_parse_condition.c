@@ -577,7 +577,7 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
                     if (value_12 && zir_foreign_compiler_parse_condition__eval_typed_condition((uint8_t*)(&((expanded_storage_0[0]).items)), module, consts, span, &(value)) != 0) {
                         goto zir_loop_break_2;
                     }
-                    bool value_13 = using_scope.using_count > 0 && context != (CompileParseContext*)(((void *)0)) && context->resolver != (ZirCompileImportResolver)(((void *)0));
+                    bool value_13 = using_scope.using_count > 0 && context != (CompileParseContext*)(((void *)0)) && context->resolver != 0;
                     bool value_14 = value_13;
                     bool value_15 = value_14;
                     if (value_15) {
@@ -605,7 +605,7 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
                         abort();
                     }
                     uint8_t* value_21 = zir_foreign_compiler_parse_condition__strstr((uint8_t*)(&((expanded_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("size_of")));
-                    bool value_22 = value_21 != (uint8_t*)(((void *)0)) && context != (CompileParseContext*)(((void *)0)) && context->resolver != (ZirCompileImportResolver)(((void *)0));
+                    bool value_22 = value_21 != (uint8_t*)(((void *)0)) && context != (CompileParseContext*)(((void *)0)) && context->resolver != 0;
                     bool value_23 = value_22;
                     bool value_24 = value_23;
                     if (value_24) {
@@ -685,7 +685,7 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
                             }
                             zir_loop_break_3: ;
                         }
-                        bool value_37 = context->resolver != (ZirCompileImportResolver)(((void *)0));
+                        bool value_37 = context->resolver != 0;
                         bool value_38 = value_37;
                         if (value_38) {
                             ZirCompileImportResolver value_39 = context->resolver;

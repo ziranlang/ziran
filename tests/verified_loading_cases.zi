@@ -1,8 +1,8 @@
 // Native code trusts a pointer's static element type because the loader
 // verifies every program it reads. A well-framed ZX whose load reads a
 // pointer as the wrong type is refused by the reader, by `zi2zx run` and by
-// zx2native before any native code exists, and a source pointer cast never
-// reaches ZX.
+// zx2native before any native code exists. An explicit source pointer cast
+// can address an individual byte of a wider value.
 #import "native_test"
 #import "check_support"
 #import "std/file_tree_linux"
@@ -91,14 +91,28 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if !NativeAssert(*test, rejected.code != 0 && TextContains(rejected.error, "verif") && !PathExists(elf),
         CheckConcat("zx2native did not refuse the unverifiable load: ", rejected.error)) { return 1 }
 
-    // A pointer cast has no lowered form, so no ZX can carry one.
     source := CheckPath(test.work, "cast.zi")
     if !NativeWrite(*test, source, "#program_export\nmain :: () -> s32 {\n    value: s32 = 258\n    bytes := cast(*u8)*value\n    return cast(s32)<<bytes\n}\n") { return 1 }
-    cast_bundle := string.[CheckPath(tools, "zi2zx"), "--root", test.work, "--entry", "cast:main",
-        "-o", CheckPath(test.work, "cast.zx"), source]
-    casted := NativeInvoke(*test, cast_bundle[:])
-    if !NativeAssert(*test, casted.code != 0 && !PathExists(CheckPath(test.work, "cast.zx")),
-        "a pointer cast reached ZX") { return 1 }
-    print("verified loading: a wrong-type load is refused by the reader, zi2zx run and zx2native before native code, and pointer casts never reach ZX\n")
+    zi2zx := CheckPath(tools, "zi2zx")
+    modes := string.["plain", "checked"]
+    backends := string.["native", "engine"]
+    for mode: modes {
+        bundle := CheckPath(test.work, CheckConcat(mode, ".zx"))
+        build: Vec(string)
+        defer VecFree(build)
+        VecPush(build, zi2zx)
+        if mode == "checked" { VecPush(build, "--checks") }
+        options := string.["--root", test.work, "--entry", "cast:main", "-o", bundle, source]
+        for option: options { VecPush(build, option) }
+        unused NativeRun(*test, build[:])
+        if test.failed { return 1 }
+        for backend: backends {
+            run_cast := string.[zi2zx, "run", "--backend", backend, bundle]
+            casted := NativeInvoke(*test, run_cast[:])
+            if !NativeAssert(*test, casted.code == 0 && TextTrim(casted.output) == "2",
+                CheckConcat("the pointer cast did not return byte 2 on ", CheckConcat(mode, CheckConcat(" ", backend)))) { return 1 }
+        }
+    }
+    print("verified loading: invalid loads are refused before native code and explicit byte-pointer casts run on both backends\n")
     return 0
 }

@@ -2,7 +2,7 @@
 
 Status: implemented. This engine is the portable instruction engine:
 `libziran` embeds it, and `ziran run` and the embedding API execute
-revision-29 `.zx` containers on it.
+revision-30 `.zx` containers on it.
 
 ## Public API
 

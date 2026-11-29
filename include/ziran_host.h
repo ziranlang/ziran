@@ -144,7 +144,7 @@ typedef struct BundleCapabilityAbi {
     int reads_arguments;
 } BundleCapabilityAbi;
 
-/* Open, verify and plan a revision-29 executable ZX file. Close releases all
+/* Open, verify and plan a revision-30 executable ZX file. Close releases all
  * names. */
 Bundle *BundleOpen(const char *path);
 /* Validate an embedded/downloaded bundle without an application pathname.
@@ -161,7 +161,7 @@ Bundle *BundleOpenOwnedBytes(const unsigned char *data, size_t size,
 /* Fill exactly size bytes at the absolute image offset and return size.
  * A different count fails verification. Return zero for a read error. */
 typedef size_t (*BundleReadAt)(void *context, uint64_t offset, void *output, size_t size);
-/* Opens a revision-29 app image of at most 256 MiB using bounded positional
+/* Opens a revision-30 app image of at most 256 MiB using bounded positional
  * reads. Keep the source stable during this call. The callback and context
  * are borrowed synchronously, and the verified bundle owns its decoded data.
  * On failure returns NULL. If given, unsupported is set to 1 only for a

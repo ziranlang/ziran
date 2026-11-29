@@ -1359,7 +1359,7 @@ compiler_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int6
         (*value_4) = ExecutableProblem_Legacy;
         return layout;
     }
-    if (version != 29) {
+    if (version != 30) {
         ExecutableProblem* value_5 = &(layout.problem);
         (*value_5) = ExecutableProblem_Version;
         return layout;
@@ -1941,7 +1941,7 @@ compiler_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
     }
     ExecutableWriter writer = {.output = output};
     compiler_bundle_ExecutableU32(&(writer), 22618);
-    compiler_bundle_ExecutableU32(&(writer), 29);
+    compiler_bundle_ExecutableU32(&(writer), 30);
     compiler_bundle_ExecutableU32(&(writer), 64);
     compiler_bundle_ExecutableU32(&(writer), 32);
     bool value_3 = (int64_t)(header.module_linkage).length != 0LL;
@@ -2041,7 +2041,7 @@ compiler_bundle_ExecutableDecode(String bytes, Slice assets)
 uint32_t
 compiler_bundle_ExecutableVersionNumber(void)
 {
-    return 29;
+    return 30;
 }
 
 String

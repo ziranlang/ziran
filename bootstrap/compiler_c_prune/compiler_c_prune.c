@@ -78,6 +78,12 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
                 (all).data[(all).count++] = value_5;
                 value_6 = true;
             }
+            if (!value_6) {
+                free((value_5).items.data);
+                (value_5).items.data = NULL;
+                (value_5).items.capacity = 0;
+                (value_5).items.count = 0;
+            }
             bool value_8 = !value_6;
             if (!value_8) {
                 String value_9 = header;

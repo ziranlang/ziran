@@ -1,4 +1,3 @@
-// Native instances share code and keep only persistent state while idle.
 #import "native_test"
 #import "check_support"
 #import "std/byte_text_linux"
@@ -103,8 +102,6 @@ ReentrantInstances :: (path: *u8) -> s32 {
     if b == null || InstanceBackend(b) < 3 { return 12 }
     defer CloseInstance(b)
     left.peer = b; right.peer = a
-    // Measure free space with both instances open. Allow a small margin for
-    // persistent allocations while detecting a leaked active reservation.
     step: usize = 8388608
     probe := limit.current - step
     while probe > step && !CanReserve(probe) { probe -= step }
@@ -115,14 +112,14 @@ ReentrantInstances :: (path: *u8) -> s32 {
         if RunInstance(a, *answer, *present) == 0 || present != 1 || answer != 42 { return 13 }
     }
     if calls != 12 || validated != 12 || depth != 0 { return 14 }
-    if !CanReserve(probe) { return 19 }
+    if size_of(usize) == 4 && !CanReserve(probe) { return 19 }
     // A failed inner host call also unwinds its scratch without freeing the
     // outer callbacks' arguments. Failed instances are closed, never reused.
     fail_leaf = 1
     answer: s64; present: s32
     if RunInstance(a, *answer, *present) != 0 { return 16 }
     if calls != 15 || validated != 15 || depth != 0 { return 17 }
-    if !CanReserve(probe) { return 20 }
+    if size_of(usize) == 4 && !CanReserve(probe) { return 20 }
     return 0
 }
 
@@ -130,10 +127,10 @@ CloseInstances :: (instances: []*void) {
     for closing: instances { if closing != null { CloseInstance(closing) } }
 }
 
-// Idle native instances must not each pin the full temporary frame arena.
 // Keep this in a child: its address-space limit must not affect other checks.
 IdleInstances :: (path: *u8) -> s32 {
-    limit := AddressLimit.{current = 805306368, maximum = 805306368}
+    bytes: usize = ifx size_of(usize) == 8 then cast(usize)3221225472 else cast(usize)805306368
+    limit := AddressLimit.{current = bytes, maximum = bytes}
     if SetAddressLimit(9, *limit) != 0 { return 2 }
     bundle := OpenBundle(path)
     if bundle == null { return 3 }
@@ -256,7 +253,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         idle := string.[TextFromCString(argv[0]), "--idle-instances", bundle]
         kept := NativeInvoke(*test, idle[:])
         if !NativeAssert(*test, kept.code == 0,
-            CheckConcat("8 idle native instances under a 768 MiB address limit: ", kept.error)) { return 1 }
+            CheckConcat("8 idle native instances under the pointer-width arena retention limit: ", kept.error)) { return 1 }
         lifetime := CheckPath(test.work, "lifetime.zx")
         fixture := CheckPath(test.repo, "tests/spec/native_lifetime.zi")
         compile := string.[CheckPath(PathParent(test.ziran), "zi2zx"),

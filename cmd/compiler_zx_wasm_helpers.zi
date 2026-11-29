@@ -266,15 +266,14 @@ EmitMeasure :: (lower: *Lower, type: s32, output: *Buf) {
         width := TypeSize(lower, value.element)
         EachElement(*fn, 0, NONE, NONE, width * value.count, width, lower.measure_function[value.element], total)
     } else {
-        offset: s64 = 0
-        for field: value.fields {
+        for field, index: value.fields {
+            offset := LIR.LirMemberOffsetCached(<<lower.program, type, cast(s64)index, lower.sizes[:], lower.aligns[:])
             if Needs(lower, field, NEED_ENCODE) {
                 LocalGet(*fn, total)
                 LocalGet(*fn, 0); I32Const(*fn, offset); Op(*fn, 0x6a)
                 Call(*fn, lower.measure_function[field])
                 Op(*fn, 0x7c); LocalSet(*fn, total)
             }
-            offset += TypeSize(lower, field)
         }
     }
     LocalGet(*fn, total)
@@ -317,14 +316,13 @@ EmitEncode :: (lower: *Lower, type: s32, output: *Buf) {
         width := TypeSize(lower, value.element)
         EachElement(*fn, 0, 1, NONE, width * value.count, width, lower.encode_function[value.element], NONE)
     } else {
-        offset: s64 = 0
-        for field: value.fields {
+        for field, index: value.fields {
+            offset := LIR.LirMemberOffsetCached(<<lower.program, type, cast(s64)index, lower.sizes[:], lower.aligns[:])
             if Needs(lower, field, NEED_ENCODE) {
                 LocalGet(*fn, 0); I32Const(*fn, offset); Op(*fn, 0x6a)
                 LocalGet(*fn, 1); I32Const(*fn, offset); Op(*fn, 0x6a)
                 Call(*fn, lower.encode_function[field])
             }
-            offset += TypeSize(lower, field)
         }
     }
     HelperFinish(*fn, output)
@@ -374,13 +372,12 @@ EmitDecode :: (lower: *Lower, type: s32, output: *Buf) {
         width := TypeSize(lower, value.element)
         EachElement(*fn, 0, NONE, NONE, width * value.count, width, lower.decode_function[value.element], NONE)
     } else {
-        offset: s64 = 0
-        for field: value.fields {
+        for field, index: value.fields {
+            offset := LIR.LirMemberOffsetCached(<<lower.program, type, cast(s64)index, lower.sizes[:], lower.aligns[:])
             if Needs(lower, field, NEED_DECODE) {
                 LocalGet(*fn, 0); I32Const(*fn, offset); Op(*fn, 0x6a)
                 Call(*fn, lower.decode_function[field])
             }
-            offset += TypeSize(lower, field)
         }
     }
     HelperFinish(*fn, output)

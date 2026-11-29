@@ -73,7 +73,7 @@ StdModules :: (launcher: string, arguments: []string) -> s32 {
         else { return PkgFail("usage: ziran std --list [--json]") }
     }
     if !listed { return PkgFail("usage: ziran std --list [--json]") }
-    directory := StdDirectory(launcher)
+    directory := PkgStdDirectory(launcher)
     if directory.count == 0 { return PkgFail("cannot find the standard library; set ZIRAN_STD") }
     names: Vec(string)
     if !ListDirectory(directory, *names) { return PkgFail(PkgJoin("cannot list ", directory)) }
@@ -104,20 +104,6 @@ StdModules :: (launcher: string, arguments: []string) -> s32 {
 }
 
 #scope_file
-// ZIRAN_STD, or std beside the build directory holding this launcher, as
-// `make` and `make install-user` lay it out.
-StdDirectory :: (launcher: string) -> string {
-    configured := PkgGetenv("ZIRAN_STD")
-    if configured.count > 0 { return configured }
-    binaries := PkgLauncherDirectory(launcher)
-    candidates := string.["/../../std", "/../../../std", "/../std"]
-    for candidate: candidates {
-        directory := PkgJoin(binaries, candidate)
-        if DirectoryExists(directory) { return directory }
-    }
-    return ""
-}
-
 // A module's summary: the first sentence of its leading comment, past any
 // imports; for a module that only forwards to a platform module, that
 // module's summary; else the names it declares.

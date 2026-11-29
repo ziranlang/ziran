@@ -642,18 +642,19 @@ RemoveTree :: (path: string) -> bool {
 CopyFile :: (source: string, target: string) -> bool {
     info := PathStatus(source)
     if info.kind != .File { return false }
+    chunk: Vec(u8)
+    if !VecResize(chunk, 65536) { return false }
     input := OpenRead(source)
     if !input.valid { return false }
     output := OpenReplace(target)
     if !output.valid { CloseFile(input); return false }
-    chunk: [65536]u8
     offset: s64 = 0
     ok := true
     while true {
-        count := ReadAt(input, chunk[:], offset)
+        count := ReadAt(input, VecSlice(chunk, 0, chunk.count), offset)
         if count < 0 { ok = false; break }
         if count == 0 { break }
-        if WriteAt(output, chunk[0:count], offset) != count { ok = false; break }
+        if WriteAt(output, VecSlice(chunk, 0, count), offset) != count { ok = false; break }
         offset += count
     }
     CloseFile(input)
@@ -698,18 +699,19 @@ CopyFileNew :: (source: string, target: string) -> bool {
     info := PathStatus(source, false)
     if info.kind == .Link { return CopySymbolicLink(source, target) }
     if info.kind != .File { return false }
+    chunk: Vec(u8)
+    if !VecResize(chunk, 65536) { return false }
     input := OpenRead(source)
     if !input.valid { return false }
     output := OpenExclusivePrivate(target)
     if !output.valid { unused CloseFile(input); return false }
-    chunk: [65536]u8
     offset: s64 = 0
     ok := true
     while true {
-        count := ReadAt(input, chunk[:], offset)
+        count := ReadAt(input, VecSlice(chunk, 0, chunk.count), offset)
         if count < 0 { ok = false; break }
         if count == 0 { break }
-        if WriteAt(output, chunk[0:count], offset) != count { ok = false; break }
+        if WriteAt(output, VecSlice(chunk, 0, count), offset) != count { ok = false; break }
         offset += count
     }
     if !CloseFile(input) { ok = false }
@@ -798,9 +800,10 @@ ReplaceFile :: (path: string, text: string) -> bool {
     final: [4096]u8
     if !CopyCString(temporary, name[:]) || !CopyCString(path, final[:]) { return false }
     mode: s32 = ifx previous.kind == .File then previous.mode else 420
+    chunk: Vec(u8)
+    if !VecResize(chunk, 65536) { return false }
     fd := OpenRaw(*name[0], WRITE_TRUNCATE | CLOSE_ON_EXEC, mode)
     if fd < 0 { return false }
-    chunk: [65536]u8
     written: s64 = 0
     ok := true
     while ok && written < text.count {

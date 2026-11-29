@@ -3070,7 +3070,7 @@ private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts
                         ZirModule** value_19 = &(value->type_owner);
                         (*value_19) = (void *)0;
                     }
-                    bool value_20 = attempt == 1 && context->resolver != (ZirCompileImportResolver)(((void *)0));
+                    bool value_20 = attempt == 1 && context->resolver != 0;
                     bool value_21 = value_20;
                     if (value_21) {
                         ZirCompileImportResolver value_22 = context->resolver;

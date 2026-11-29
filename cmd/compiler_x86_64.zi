@@ -3,6 +3,7 @@ using ABI :: #import "compiler_abi"
 using Allocated :: #import "compiler_machine_verify_allocated"
 using Bytes :: #import "compiler_x86_bytes"
 using Image :: #import "compiler_machine_image"
+using HostABI :: #import "compiler_x86_host"
 using Inline :: #import "compiler_x86_inline"
 using Lir :: #import "compiler_lowered_ir"
 using Machine :: #import "compiler_machine_ir"
@@ -52,12 +53,13 @@ MachineX64TrapStorage :: 0xffff0007
 // Pointer, freed-block and bounds failures share the code of an invalid
 // address, as on the portable engine.
 MachineX64TrapPointer :: 0xfffeffff
+MachineX64TrapForeignExtent :: 0xfffefffe
 MachineX64TrapSize :: 12
 MachineX64StackSlack :: 4096
 
 MachineX64RelocationKind :: enum s32 {
     Invalid; GlobalAddress; ConstantAddress; FuelCounter; TrapHandler; PlatformService; HostCapability; RuntimeResize
-    StackLimit; PointerRuntime
+    StackLimit; PointerRuntime; FunctionAddress
 }
 
 MachineX64Relocation :: struct {
@@ -139,6 +141,7 @@ State :: struct {
     assembly: *LirProgram
     features: u64
     inline_fuel: bool
+    shared_fuel: bool
     writer: X86Writer
     diagnostic: MachineDiagnostic
     remaining: s64
@@ -383,9 +386,14 @@ Member :: (state: *State, type_id: s32, index: u64, member: *s32, offset: *s64) 
     for at: cast(s32)0..cast(s32)index {
         field := state.program.type_ids[type.fields_begin + at]
         field_type := state.program.types[field]
-        // LIR records are packed in declaration order. The aggregate itself
-        // is aligned as a stack object, but members have no implicit padding.
-        if field_type.size < 0 || member_offset > type.size - field_type.size { return false }
+        // Records place every member at its natural alignment; the type
+        // table carries the alignment LirTypeAlign defines.
+        if field_type.size < 0 || field_type.alignment <= 0 { return false }
+        align := cast(s64)field_type.alignment
+        padding := (align - member_offset % align) % align
+        available := type.size - member_offset
+        if padding > available || field_type.size > available - padding { return false }
+        member_offset += padding
         if at == cast(s32)index {
             <<member = field
             <<offset = member_offset
@@ -513,8 +521,21 @@ ConditionCode :: (condition: MachineCondition, signed: bool) -> s32 {
 // The step budget of a function keeping it in the fuel register goes to, or
 // comes back from, the instance counter: stored before calls and returns and
 // on every trap, reloaded after calls.
+RuntimeAddress :: (state: *State, kind: MachineX64RelocationKind) {
+    X86Load(*state.writer, X86R11, X86RipRelocated(), 8, false)
+    Relocate(state, kind, 0, -4, state.writer.at - 4)
+    X86Lea(*state.writer, X86R11,
+        X86Indexed(MachineAbiRuntimeRegister(state.program.target), X86R11, 0))
+}
+
 FuelCounter :: (state: *State, store: bool) {
     register := MachineAbiFuelRegister(state.program.target)
+    if !state.program.executable {
+        RuntimeAddress(state, .FuelCounter)
+        if store { X86Store(*state.writer, X86At(X86R11, 0), register, 8) }
+        else { X86Load(*state.writer, register, X86At(X86R11, 0), 8, false) }
+        return
+    }
     if store { X86Store(*state.writer, X86RipRelocated(), register, 8) }
     else { X86Load(*state.writer, register, X86RipRelocated(), 8, false) }
     Relocate(state, .FuelCounter, 0, -4, state.writer.at - 4)
@@ -541,7 +562,11 @@ TrapSequence :: (state: *State, code: u64) {
 
 // A trap that first writes back a register step budget, mov [rip + fuel],
 // r15, is that many bytes longer.
-FuelStoreBytes :: 7
+FuelStoreSize :: (state: *State) -> s64 {
+    saved := Probe(state)
+    FuelCounter(state, true)
+    return Unprobe(state, saved)
+}
 
 // Continues when CONDITION holds; otherwise branches to a trap emitted after
 // the function (Cold), so the passing path, a loop's included, takes no branch.
@@ -582,7 +607,7 @@ Cold :: (state: *State) -> bool {
 // Where jumps enter BLOCK: its first byte, or past the fuel trap placed at
 // the block's start.
 BlockTarget :: (state: *State, block: s32) -> s64 {
-    if FuelStub(state, block) { return state.block_begin[block] + MachineX64TrapSize + FuelStoreBytes }
+    if FuelStub(state, block) { return state.block_begin[block] + MachineX64TrapSize + FuelStoreSize(state) }
     return state.block_begin[block]
 }
 
@@ -1995,8 +2020,12 @@ FunctionAddress :: (state: *State) -> bool {
     if destination == MachineNoId { return false }
     symbol := OperandAt(state, 1)
     if symbol.kind != .Function || symbol.role != .Use { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    if Relocation(state, .FunctionAddress, OperandId(state, 1), true) == MachineNoId { return false }
-    X86Lea(*state.writer, destination, X86RipTarget(FunctionTarget(state, symbol.id)))
+    id := Relocation(state, .FunctionAddress, OperandId(state, 1), true)
+    if id == MachineNoId { return false }
+    if state.program.relocations[id].native_abi {
+        X86Lea(*state.writer, destination, X86RipRelocated())
+        Relocate(state, .FunctionAddress, symbol.id, -4, state.writer.at - 4)
+    } else { X86Lea(*state.writer, destination, X86RipTarget(FunctionTarget(state, symbol.id))) }
     return true
 }
 
@@ -2023,6 +2052,23 @@ GlobalAddress :: (state: *State) -> bool {
 }
 
 // sub qword [rip + counter], amount; continue unless it borrowed.
+SharedFuel :: (state: *State, amount: u64) {
+    writer := *state.writer
+    X86Push(writer, PointerScratch)
+    RuntimeAddress(state, .FuelCounter)
+    X86Load(writer, X86R11, X86At(X86R11, 24 + MachinePointerHeaderBytes), 8, false)
+    X86MoveImmediate(writer, PointerScratch, cast(u64)-cast(s64)amount)
+    X86Byte(writer, 0xf0)
+    X86Encode(writer, 0, true, 0x0fc1, 2, PointerScratch, X86At(X86R11, MachinePointerHeaderBytes + 16))
+    if amount <= 2147483647 { X86CompareImmediate(writer, PointerScratch, cast(s64)amount) }
+    else {
+        X86MoveImmediate(writer, X86R11, amount)
+        X86Arithmetic(writer, X86Compare, PointerScratch, X86R11)
+    }
+    X86Encode(writer, 0, false, 0x8f, 1, 0, X86Direct(PointerScratch))
+    TrapUnless(state, X86GreaterEqual, MachineX64TrapFuel)
+}
+
 Fuel :: (state: *State) -> bool {
     if !Count(state, 2) { return false }
     amount := OperandAt(state, 0)
@@ -2033,6 +2079,7 @@ Fuel :: (state: *State) -> bool {
     if id == MachineNoId { return false }
     symbol := state.program.relocations[id].symbol
     value := cast(s64)amount.immediate
+    if state.shared_fuel { SharedFuel(state, amount.immediate) }
     if state.fuel_register {
         // The budget is in the fuel register: subtract there, trap on borrow.
         register := MachineAbiFuelRegister(state.program.target)
@@ -2046,6 +2093,18 @@ Fuel :: (state: *State) -> bool {
         if FuelStub(state, state.block) && state.instruction == block.instruction_begin {
             X86JumpCondition32(*state.writer, X86Below, state.instruction_begin[state.instruction])
         } else { TrapUnless(state, X86AboveEqual, MachineX64TrapFuel) }
+        return true
+    }
+    if !state.program.executable {
+        RuntimeAddress(state, .FuelCounter)
+        if value <= 2147483647 { X86SubtractImmediate(*state.writer, X86At(X86R11, 0), value) }
+        else {
+            X86Push(*state.writer, PointerScratch)
+            X86MoveImmediate(*state.writer, PointerScratch, amount.immediate)
+            X86SubtractRegister(*state.writer, X86At(X86R11, 0), PointerScratch)
+            X86Encode(*state.writer, 0, false, 0x8f, 1, 0, X86Direct(PointerScratch))
+        }
+        TrapUnless(state, X86AboveEqual, MachineX64TrapFuel)
         return true
     }
     trailing: s64 = 0
@@ -2167,7 +2226,23 @@ Call :: (state: *State) -> bool {
     synced := call.calling != .Platform
     if synced && !tail { FuelStore(state) }
     if indirect {
-        X86CallRegister(*state.writer, state.program.operands[target].id)
+        if call.native_abi {
+            signature := TypeOf(state, state.program.operands[target])
+            if signature.kind != .Function { return Fail(state, .Call, target) }
+            host := HostABI.MachineX64HostImport.{
+                parameters = state.program.type_ids[signature.parameters_begin:signature.parameters_begin + signature.parameters_count],
+                result = signature.result, library = -1, indirect = true}
+            measure := X86Writer.{limit = 1048576}
+            if !HostABI.MachineX64HostVeneer(*measure, state.program, host, 0, 0, .{}) {
+                return Fail(state, .Unsupported, target)
+            }
+            X86Move(*state.writer, X86R11, state.program.operands[target].id)
+            bridge := state.writer.at + 10
+            X86Call32(*state.writer, bridge)
+            X86Jump32(*state.writer, bridge + measure.at)
+            if !HostABI.MachineX64HostVeneer(*state.writer, state.program, host, 0, 0, .{}) ||
+                state.writer.at != bridge + measure.at { return Fail(state, .Unsupported, target) }
+        } else { X86CallRegister(*state.writer, state.program.operands[target].id) }
         FuelReload(state)
         return true
     }
@@ -2493,6 +2568,10 @@ BranchPad :: (state: *State, length: s64) {
 
 // lea r11, [rip + pointer runtime header]
 PointerHeader :: (state: *State) {
+    if !state.program.executable {
+        RuntimeAddress(state, .PointerRuntime)
+        return
+    }
     X86Encode(*state.writer, 0, true, 141, 1, X86R11, X86RipRelocated())
     Relocate(state, .PointerRuntime, 0, -4, state.writer.at - 4)
 }
@@ -2552,7 +2631,19 @@ PointerResolve :: (state: *State) -> bool {
         X86Arithmetic(writer, X86Add, X86R11, width.id)
     }
     X86Encode(writer, 0, true, 59, 1, X86R11, X86At(PointerScratch, MachinePointerEntrySize))
-    TrapUnless(state, X86BelowEqual, MachineX64TrapPointer)
+    state.fixed += 1
+    saved := Probe(state)
+    X86Encode(*state.writer, 0x66, false, 0xf7, 1, 0, X86At(PointerScratch, MachinePointerEntryFlags))
+    X86Little(*state.writer, MachinePointerExternal, 2)
+    TrapUnless(state, X86Equal, MachineX64TrapForeignExtent)
+    TrapUnless(state, X86NotEqual, MachineX64TrapPointer)
+    length := Unprobe(state, saved)
+    SkipIf(writer, X86BelowEqual, length)
+    X86Encode(writer, 0x66, false, 0xf7, 1, 0, X86At(PointerScratch, MachinePointerEntryFlags))
+    X86Little(writer, MachinePointerExternal, 2)
+    TrapUnless(state, X86Equal, MachineX64TrapForeignExtent)
+    TrapUnless(state, X86NotEqual, MachineX64TrapPointer)
+    state.fixed -= 1
     X86Load(writer, X86R11, X86Direct(token), 4, false)
     X86Load(writer, destination, X86At(PointerScratch, MachinePointerEntryBase), 8, false)
     X86Arithmetic(writer, X86Add, destination, X86R11)
@@ -2616,12 +2707,33 @@ FreePop :: (state: *State, entry: s32) {
 // token in DESTINATION. A frame slot joins CHAIN; heap slots have none.
 // SIZE is an immediate or, when SIZE_REGISTER is not MachineNoId, a register
 // already saved on the stack below the address.
+PointerLock :: (state: *State, scratch: s32) {
+    if state.program.executable { return }
+    writer := *state.writer
+    X86Push(writer, X86R11)
+    X86Load(writer, X86R11, X86At(X86R11, MachinePointerHeaderBytes), 8, false)
+    loop := writer.at
+    X86MoveImmediate(writer, scratch, 1)
+    X86Encode(writer, 0, false, 0x86, 1, scratch, X86At(X86R11, MachinePointerHeaderBytes + 8))
+    X86Arithmetic(writer, X86Test, scratch, scratch)
+    X86JumpCondition32(writer, X86NotEqual, loop)
+}
+
+PointerUnlock :: (state: *State) {
+    if state.program.executable { return }
+    writer := *state.writer
+    X86Encode(writer, 0, false, 0xc6, 1, 0, X86At(X86R11, MachinePointerHeaderBytes + 8))
+    X86Byte(writer, 0)
+    X86Encode(writer, 0, false, 0x8f, 1, 0, X86Direct(X86R11))
+}
+
 CreateSlot :: (state: *State, destination: s32, size: s64, size_on_stack: bool, flags: u64, chain: X86Operand,
     chained: bool) {
     state.fixed += 1
     defer { state.fixed -= 1 }
     writer := *state.writer
     PointerHeader(state)
+    PointerLock(state, PointerScratch)
     X86Load(writer, PointerScratch, X86At(X86R11, MachinePointerHeaderFree), 8, false)
     X86Arithmetic(writer, X86Test, PointerScratch, PointerScratch)
     // Free list empty: take the next unused slot.
@@ -2639,6 +2751,7 @@ CreateSlot :: (state: *State, destination: s32, size: s64, size_on_stack: bool, 
     X86Byte(writer, 1)
     SkipAlways(writer, pop_length)
     FreePop(state, destination)
+    PointerUnlock(state)
     X86Encode(writer, 0, true, 59, 1, PointerScratch, X86At(X86R11, MachinePointerHeaderCapacity))
     TrapUnless(state, X86Below, MachineX64TrapStorage)
     // destination = &entry; base, size and flags.
@@ -2699,6 +2812,7 @@ RetireSlot :: (state: *State) {
     state.fixed += 1
     defer { state.fixed -= 1 }
     writer := *state.writer
+    PointerLock(state, X86Rdx)
     X86Load(writer, X86Rdx, X86At(X86Rcx, MachinePointerEntryVersion), 2, false)
     X86Encode(writer, 0, false, 0xff, 1, 0, X86Direct(X86Rdx))
     X86Store(writer, X86At(X86Rcx, MachinePointerEntryVersion), X86Rdx, 2)
@@ -2715,6 +2829,7 @@ RetireSlot :: (state: *State) {
     X86Load(writer, X86Rdx, X86At(X86R11, MachinePointerHeaderFree), 8, false)
     X86Store(writer, X86At(X86Rcx, MachinePointerEntryNext), X86Rdx, 4)
     X86Store(writer, X86At(X86R11, MachinePointerHeaderFree), PointerScratch, 8)
+    PointerUnlock(state)
 }
 
 // A function with frame storage: save the arena top and, with --checks,
@@ -2966,8 +3081,13 @@ Prologue :: (state: *State) -> bool {
     if frame.size > 0 { X86SubtractStack(*state.writer, frame.size) }
     if MachineX64StackChecked(state.program, state.function) {
         // cmp rsp, [rip + limit]; continue at or above it.
-        X86Encode(*state.writer, 0, true, 59, 1, X86Rsp, X86RipRelocated())
-        Relocate(state, .StackLimit, 0, -4, state.writer.at - 4)
+        if state.program.executable {
+            X86Encode(*state.writer, 0, true, 59, 1, X86Rsp, X86RipRelocated())
+            Relocate(state, .StackLimit, 0, -4, state.writer.at - 4)
+        } else {
+            RuntimeAddress(state, .StackLimit)
+            X86Encode(*state.writer, 0, true, 59, 1, X86Rsp, X86At(X86R11, 0))
+        }
         TrapUnless(state, X86AboveEqual, MachineX64TrapStack)
     }
     if !CalleeSaves(state, false) { return false }
@@ -3016,7 +3136,7 @@ InlineFunction :: (state: *State, function: MachineFunction, index: s64) -> bool
     unwind: Inline.X86InlineFrame
     defer VecFree(sites)
     if !X86InlineBody(*state.writer, <<state.assembly, source, variant, state.program.target, *bad,
-        ifx state.inline_fuel then *sites else null, *unwind) {
+        ifx state.inline_fuel then *sites else null, *unwind, !state.program.executable, state.shared_fuel) {
         unused Fail(state, .Assembly)
         state.diagnostic.operand = cast(s32)bad
         return false
@@ -3026,7 +3146,7 @@ InlineFunction :: (state: *State, function: MachineFunction, index: s64) -> bool
         state.encoded_functions[state.function].inline_frame = unwind
     } else { state.function_body[state.function] = unwind.body }
     for site: sites[:] {
-        Relocate(state, .FuelCounter, 0, -5, site.counter)
+        Relocate(state, .FuelCounter, 0, ifx state.program.executable then cast(s64)-5 else -4, site.counter)
         Relocate(state, .TrapHandler, 0, -4, site.trap)
     }
     for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
@@ -3145,6 +3265,7 @@ WriteGlobalImage :: (program: MachineProgram, global_id: s32, bytes: []u8, at: s
 }
 
 ImageRelocationKind :: (kind: MachineX64RelocationKind) -> Image.MachineRelocationKind {
+    if kind == .FunctionAddress { return .FunctionAddress }
     if kind == .GlobalAddress { return .GlobalAddress }
     if kind == .ConstantAddress { return .ConstantAddress }
     if kind == .FuelCounter { return .FuelCounter }
@@ -3239,16 +3360,18 @@ BuildMachineImage :: (program: MachineProgram, output: *MachineX64Owner,
         relocation := output.relocations[index]
         kind := ImageRelocationKind(relocation.kind)
         if kind == .Invalid { return false }
+        operand := ImageOperand(program, *sources, relocation, kind)
         owner.relocations[index] = .{section = .Code, offset = relocation.offset, width = 4,
             instruction = relocation.instruction,
-            operand = ImageOperand(program, *sources, relocation, kind), kind = kind,
-            symbol = relocation.symbol, addend = relocation.addend}
+            operand = operand, kind = kind,
+            symbol = relocation.symbol, addend = relocation.addend,
+            native_abi = MachineRelocationNativeABI(program, *sources, relocation.instruction, operand)}
     }
     stack_bytes: s64 = 16
     for frame: program.frames { if frame.size > stack_bytes { stack_bytes = frame.size } }
     stack_bytes = AlignValue(stack_bytes, 16)
     owner.image = .{version = MachineImageVersion, target = program.target,
-        runtime_abi = .Revision1,
+        runtime_abi = .Revision3,
         code = .{bytes = owner.code[:], alignment = 16},
         constants = .{bytes = owner.constants[:], alignment = 16},
         data = .{bytes = owner.data[:], alignment = 8},
@@ -3325,6 +3448,12 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         cold = *layout.cold, cold_offsets = *layout.cold_offsets,
         function = MachineNoId, block = MachineNoId, instruction = MachineNoId,
         flags_value = MachineNoId}
+    if !program.executable {
+        for relocation: program.relocations {
+            if relocation.kind == .FunctionAddress && relocation.native_abi &&
+                program.functions[relocation.symbol].calling == .Internal { state.shared_fuel = true }
+        }
+    }
     if !Pass(*state) {
         // A declined form must never look like a successful empty image.
         if state.diagnostic.problem == .None { unused Fail(*state, .Instruction) }

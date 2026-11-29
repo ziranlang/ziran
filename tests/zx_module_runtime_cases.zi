@@ -843,10 +843,10 @@ HostedScalarRead :: (opaque: *void, module: *u8, function: *u8, args: *Host.Host
         !SliceWord(args[1], state.borrowed, full, 0x21436587) ||
         args[2].kind != cast(s32)Host.HostValueKind.HostSlice || args[2].length != 0 { return 0 }
     if state.borrowed {
-        // A packed record places the two u32 values five bytes apart. The
-        // callback must read an unaligned one correctly and keep it through
+        // Natural record alignment places the two u32 values eight bytes apart.
+        // The callback must preserve both values through
         // a rejected reentrant run.
-        if full && (cast(usize)args[1].data - cast(usize)args[0].data) != 5 { return 0 }
+        if full && (cast(usize)args[1].data - cast(usize)args[0].data) != 8 { return 0 }
         if BorrowProgramSlice(state.program, module, function, 0) != 0 ||
             RunProgram(state.program, null, null) != 0 ||
             !SliceWord(args[0], true, full, 0x78563412) { return 0 }

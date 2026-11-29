@@ -38,6 +38,8 @@ ExecHost :: struct {
     signature: *u8
     arguments: *u8
     return_type: *u8
+    library: *u8
+    symbol: *u8
 }
 
 ExecGlobal :: struct {
@@ -54,6 +56,7 @@ ExecAsset :: struct {
 }
 
 ExecBundle :: struct {
+    source_path: *u8
     owner: Link.ZxExecOwner
     program: LIR.LirProgram
     plan: Exec.LirExecPlan
@@ -65,6 +68,8 @@ ExecBundle :: struct {
     node_count: s32
     hosts: *ExecHost
     host_count: usize
+    natives: *ExecHost
+    native_count: usize
     globals: *ExecGlobal
     global_count: usize
     entry_module: *u8
@@ -78,6 +83,7 @@ ExecBundle :: struct {
 
 NodeAt :: (bundle: *ExecBundle, index: s32) -> *ExecNode { return *bundle.nodes[index] }
 HostAt :: (bundle: *ExecBundle, index: usize) -> *ExecHost { return *bundle.hosts[index] }
+NativeAt :: (bundle: *ExecBundle, index: usize) -> *ExecHost { return *bundle.natives[index] }
 GlobalAt :: (bundle: *ExecBundle, index: usize) -> *ExecGlobal { return *bundle.globals[index] }
 LineAt :: (lines: *ExecHost, index: s32) -> *ExecHost { return *lines[index] }
 
@@ -114,7 +120,11 @@ Number :: (text: *u8, value: *s32) -> bool {
     return true
 }
 
-Is :: (text: *u8, expected: string) -> bool { return strcmp(text, CStr(expected)) == 0 }
+Is :: (text: *u8, expected: string) -> bool {
+    length := strlen(text)
+    return length == cast(usize)expected.count &&
+        (length == 0 || memcmp(text, TextData(*expected), length) == 0)
+}
 
 // One node line: its id, class, spelling and class fields.
 ParseNode :: (bundle: *ExecBundle, fields: **u8, count: s32) -> bool {
@@ -187,6 +197,17 @@ ParseAbi :: (hosts: *ExecHost, host_lines: s32, fields: **u8, count: s32) -> boo
     return true
 }
 
+ParseNative :: (natives: *ExecHost, native_lines: *s32, fields: **u8, count: s32) -> bool {
+    function: s32 = 0
+    if count != 3 || !Number(fields[0], *function) || function < 0 { return false }
+    row := LineAt(natives, <<native_lines)
+    row.function = function
+    row.library = fields[1]
+    row.symbol = fields[2]
+    <<native_lines += 1
+    return row.library[0] != 0 && row.symbol[0] != 0
+}
+
 ParseGlobal :: (bundle: *ExecBundle, fields: **u8, count: s32) -> bool {
     index: s32 = 0
     node: s32 = 0
@@ -204,7 +225,8 @@ ParseGlobal :: (bundle: *ExecBundle, fields: **u8, count: s32) -> bool {
 
 // The host interface section: node lines, which may name any node, itself
 // included, then host, abi, global and entry lines.
-ParseInterface :: (bundle: *ExecBundle, hosts: **ExecHost, host_lines: *s32) -> bool {
+ParseInterface :: (bundle: *ExecBundle, hosts: **ExecHost, host_lines: *s32,
+                   natives: **ExecHost, native_lines: *s32) -> bool {
     lines: usize = 0
     at: usize = 0
     while bundle.text[at] != 0 {
@@ -214,7 +236,8 @@ ParseInterface :: (bundle: *ExecBundle, hosts: **ExecHost, host_lines: *s32) -> 
     bundle.nodes = cast(*ExecNode)calloc(lines + 1, size_of(ExecNode))
     bundle.globals = cast(*ExecGlobal)calloc(lines + 1, size_of(ExecGlobal))
     <<hosts = cast(*ExecHost)calloc(lines + 1, size_of(ExecHost))
-    if bundle.nodes == null || bundle.globals == null || <<hosts == null { return false }
+    <<natives = cast(*ExecHost)calloc(lines + 1, size_of(ExecHost))
+    if bundle.nodes == null || bundle.globals == null || <<hosts == null || <<natives == null { return false }
     cursor := bundle.text
     fields: [516]*u8
     while cursor[0] != 0 {
@@ -230,6 +253,7 @@ ParseInterface :: (bundle: *ExecBundle, hosts: **ExecHost, host_lines: *s32) -> 
         if Is(kind, "node") { ok = ParseNode(bundle, *fields[0], count) }
         else if Is(kind, "host") { ok = ParseHost(bundle, <<hosts, host_lines, *fields[0], count) }
         else if Is(kind, "abi") { ok = ParseAbi(<<hosts, <<host_lines, *fields[0], count) }
+        else if Is(kind, "native") { ok = ParseNative(<<natives, native_lines, *fields[0], count) }
         else if Is(kind, "global") { ok = ParseGlobal(bundle, *fields[0], count) }
         else if Is(kind, "entry") {
             ok = count == 2
@@ -246,6 +270,103 @@ ParseInterface :: (bundle: *ExecBundle, hosts: **ExecHost, host_lines: *s32) -> 
         for field: 0..node.field_count - 1 {
             if node.field_nodes[field] >= bundle.node_count { return false }
         }
+    }
+    return true
+}
+
+IndexNatives :: (bundle: *ExecBundle, lines: *ExecHost, line_count: s32,
+                 descriptors: *ExecHost, descriptor_count: s32, name: *u8) -> bool {
+    for line: 0..line_count - 1 {
+        row := LineAt(lines, line)
+        if row.function < 0 || row.function >= cast(s32)bundle.program.functions.count {
+            Diagnostic(Span(name, 1, 1), CStr("zx.input"),
+                CStr("executable ZX names a native import for a function that is not in this program; rebuild it with zi2zx"))
+            return false
+        }
+        function := *bundle.program.functions[row.function]
+        if !function.external || function.calling != .C ||
+           ZxPlatformService(*bundle.program, cast(s64)row.function) != SERVICE_NONE {
+            named := CopyText(function.name)
+            if named != null {
+                Diagnostic(Span(name, 1, 1), CStr("zx.input"),
+                    CStr("executable ZX names a native import for %s, which is not a foreign call; rebuild it with zi2zx"), named)
+            }
+            free(cast(*u8)named)
+            return false
+        }
+        for other: 0..line_count - 1 {
+            if other != line && LineAt(lines, other).function == row.function {
+                named := CopyText(function.name)
+                if named != null {
+                    Diagnostic(Span(name, 1, 1), CStr("zx.input"),
+                        CStr("executable ZX names the native import %s more than once; rebuild it with zi2zx"), named)
+                }
+                free(cast(*u8)named)
+                return false
+            }
+        }
+    }
+    bundle.natives = cast(*ExecHost)calloc(cast(usize)bundle.program.functions.count + 1, size_of(ExecHost))
+    if bundle.natives == null { return false }
+    for index: cast(s64)0..bundle.program.functions.count - 1 {
+        function := *bundle.program.functions[index]
+        if !function.external || function.calling != .C { continue }
+        if ZxPlatformService(*bundle.program, index) != SERVICE_NONE { continue }
+        found: *ExecHost = null
+        for line: 0..line_count - 1 {
+            row := LineAt(lines, line)
+            if row.function == index { found = row; break }
+        }
+        if found == null {
+            named := CopyText(function.name)
+            if named != null {
+            Diagnostic(Span(name, 1, 1), CStr("zx.input"),
+                    CStr("executable ZX names no native import for foreign call %s; rebuild it with zi2zx"), named)
+            }
+            free(cast(*u8)named)
+            return false
+        }
+        if !Is(found.library, function.foreign_library) || !Is(found.symbol, function.foreign_symbol) {
+            Diagnostic(Span(name, 1, 1), CStr("zx.input"),
+                CStr("executable ZX native import does not match its lowered library and symbol; rebuild it"))
+            return false
+        }
+        native := found
+        found = null
+        for line: 0..descriptor_count - 1 {
+            row := LineAt(descriptors, line)
+            if row.function == index {
+                if found != null { return false }
+                found = row
+            }
+        }
+        host := NativeAt(bundle, bundle.native_count)
+        bundle.native_count += 1
+        unused memset(cast(*u8)host, 0, size_of(ExecHost))
+        host.function = cast(s32)index
+        host.module = CopyText(bundle.program.modules[function.module])
+        host.name = CopyText(function.name)
+        if host.module == null || host.name == null { return false }
+        void_result := bundle.program.types[function.result].kind == .Void
+        if found == null || cast(s64)found.parameter_count != function.parameters.count ||
+           (found.result < 0) != void_result || found.abi_lines != 1 ||
+           (found.variadic != 0) != function.variadic {
+            Diagnostic(Span(name, 1, 1), CStr("zx.input"),
+                CStr("executable ZX names a native interface for %s that does not match its declaration; rebuild it with zi2zx"), host.name)
+            return false
+        }
+        host.result = found.result
+        host.parameter_count = found.parameter_count
+        host.parameters = found.parameters
+        host.variadic = found.variadic
+        host.reads = found.reads
+        host.abi_lines = found.abi_lines
+        host.signature = found.signature
+        host.arguments = found.arguments
+        host.return_type = found.return_type
+        found.parameters = null
+        host.library = native.library
+        host.symbol = native.symbol
     }
     return true
 }
@@ -333,6 +454,15 @@ ExecBundleClose :: (bundle: *ExecBundle) {
     }
     free(cast(*u8)bundle.hosts)
     index = 0
+    while index < bundle.native_count {
+        native := NativeAt(bundle, index)
+        free(native.module)
+        free(native.name)
+        free(cast(*u8)native.parameters)
+        index += 1
+    }
+    free(cast(*u8)bundle.natives)
+    index = 0
     while index < bundle.global_count {
         global := GlobalAt(bundle, index)
         free(global.module)
@@ -345,6 +475,7 @@ ExecBundleClose :: (bundle: *ExecBundle) {
     free(bundle.text)
     free(bundle.entry_module)
     free(bundle.entry_function)
+    free(bundle.source_path)
     free(cast(*u8)bundle)
 }
 
@@ -692,21 +823,37 @@ FreeLines :: (lines: *ExecHost, line_count: s32) {
 OpenBundle :: (bytes: *u8, size: usize, name: *u8, consumed: BundleImageRelease, context: *void, source: *ExecSourceInput) -> *ExecBundle {
     bundle := cast(*ExecBundle)calloc(1, size_of(ExecBundle))
     if bundle == null { return null }
+    if name != null && name[0] != 0 && name[0] != #char "<" {
+        length := strlen(name)
+        bundle.source_path = malloc(length + 1)
+        if bundle.source_path == null {
+            Diagnostic(Span(name, 1, 1), CStr("zx.input"), CStr("cannot retain the executable ZX pathname"))
+            ExecBundleClose(bundle)
+            return null
+        }
+        unused memcpy(bundle.source_path, name, length + 1)
+    }
     lines: *ExecHost = null
     line_count: s32 = 0
+    native_lines: *ExecHost = null
+    native_line_count: s32 = 0
     compact_decode := false
-    if !BuildBundle(bundle, bytes, size, name, consumed, context, source, *lines, *line_count, *compact_decode) {
+    if !BuildBundle(bundle, bytes, size, name, consumed, context, source, *lines, *line_count,
+                    *native_lines, *native_line_count, *compact_decode) {
         FreeLines(lines, line_count)
+        FreeLines(native_lines, native_line_count)
         ExecBundleClose(bundle)
         return null
     }
     FreeLines(lines, line_count)
+    FreeLines(native_lines, native_line_count)
     if bundle.engine_only != 0 && !compact_decode { PackInstructions(bundle, source.shrink) }
     return bundle
 }
 
 BuildBundle :: (bundle: *ExecBundle, bytes: *u8, size: usize, name: *u8, consumed: BundleImageRelease, context: *void,
-                source: *ExecSourceInput, lines: **ExecHost, line_count: *s32, compacted: *bool) -> bool {
+                source: *ExecSourceInput, lines: **ExecHost, line_count: *s32,
+                native_lines: **ExecHost, native_line_count: *s32, compacted: *bool) -> bool {
     bundle.entry_arguments = CStr("")
     bundle.entry_return = CStr("")
     limits := LIR.LirDefaultLimits()
@@ -760,11 +907,12 @@ BuildBundle :: (bundle: *ExecBundle, bytes: *u8, size: usize, name: *u8, consume
     if interface_length != 0 { unused memcpy(bundle.text, RawOf(cast(*void)*bundle.owner.interface).data, interface_length) }
     bundle.text[interface_length] = 0
     bundle.interface_complete = ifx memchr(bundle.text, 0, interface_length) == null then 1 else 0
-    if !ParseInterface(bundle, lines, line_count) {
+    if !ParseInterface(bundle, lines, line_count, native_lines, native_line_count) {
         Diagnostic(Span(name, 1, 1), CStr("zx.input"), CStr("executable ZX has an invalid host interface section; rebuild it"))
         return false
     }
-    return IndexHosts(bundle, <<lines, <<line_count, name)
+    if !IndexHosts(bundle, <<lines, <<line_count, name) { return false }
+    return IndexNatives(bundle, <<native_lines, <<native_line_count, <<lines, <<line_count, name)
 }
 
 #program_export
@@ -785,6 +933,11 @@ ExecBundleOpenReadAt :: (size: u64, read_at: BundleReadAt, context: *void, diges
                                unsupported = unsupported, engine_only = engine_only, shrink = shrink}
     none := cast(BundleImageRelease)null
     return OpenBundle(null, 0, CStr("<embedded ZX source>"), none, null, *source)
+}
+
+#program_export
+ExecBundleSourcePath :: (bundle: *ExecBundle) -> *u8 {
+    return ifx bundle != null then bundle.source_path else null
 }
 
 #program_export

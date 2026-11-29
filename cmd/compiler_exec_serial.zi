@@ -215,6 +215,7 @@ WriteCore :: (writer: *Writer, program: LirProgram) {
         S32(writer, type.element)
         S64(writer, type.count)
         S32(writer, type.result)
+        U32(writer, cast(u32)type.calling)
         S32s(writer, type.fields)
         S32s(writer, type.parameters)
     }
@@ -251,7 +252,12 @@ WriteCore :: (writer: *Writer, program: LirProgram) {
         if function.variants.count != 0 { flags |= 8 }
         if function.assembly_required { flags |= 16 }
         if function.assembly_gate { flags |= 32 }
+        if function.foreign_library.count != 0 || function.foreign_symbol.count != 0 { flags |= 64 }
         U32(writer, flags)
+        if (flags & cast(u32)64) != 0 {
+            Text(writer, function.foreign_library)
+            Text(writer, function.foreign_symbol)
+        }
         if function.variants.count != 0 { WriteVariants(writer, function.variants) }
         S32s(writer, function.values)
         Count(writer, function.blocks.count)
@@ -772,10 +778,12 @@ DecodeCore :: (decoder: *Decoder) {
         element := DecodeS32(decoder)
         count := DecodeS64(decoder)
         result := DecodeS32(decoder)
+        raw_calling := DecodeU32(decoder)
         fields_span := DecodeS32s(decoder, .TypeFields)
         parameters_span := DecodeS32s(decoder, .TypeParameters)
         if decoder.cursor.problem != .None { return }
         if raw_kind > cast(u32)LirTypeKind.Capability { DecodeFail(decoder, .Field) }
+        if raw_calling > cast(u32)LirCalling.Host { DecodeFail(decoder, .Field) }
         if flags > cast(u32)3 { DecodeFail(decoder, .Flags) }
         if decoder.mode == ModeFill {
             fields := VecSlice(decoder.owner.type_fields, fields_span.at, fields_span.at + fields_span.count)
@@ -784,7 +792,8 @@ DecodeCore :: (decoder: *Decoder) {
             decoder.owner.types[index] = .{kind = cast(LirTypeKind)raw_kind, bits = bits,
                 is_signed = (flags & cast(u32)1) != cast(u32)0,
                 native_width = (flags & cast(u32)2) != cast(u32)0,
-                element = element, count = count, fields = fields, parameters = parameters, result = result}
+                element = element, count = count, fields = fields, parameters = parameters, result = result,
+                calling = cast(LirCalling)raw_calling}
         }
     }
     constant_count := DecodeCount(decoder)
@@ -819,7 +828,7 @@ DecodeCore :: (decoder: *Decoder) {
     }
     function_count := DecodeCount(decoder)
     if decoder.mode == ModeShape { decoder.shape.functions = function_count }
-    if !TopCount(decoder, function_count, decoder.shape.functions, 160, decoder.limits.functions) { return }
+    if !TopCount(decoder, function_count, decoder.shape.functions, 192, decoder.limits.functions) { return }
     for function_index: 0..function_count - 1 {
         module := DecodeS32(decoder)
         name_span := DecodeText(decoder)
@@ -828,7 +837,13 @@ DecodeCore :: (decoder: *Decoder) {
         raw_calling := DecodeU32(decoder)
         flags := DecodeU32(decoder)
         if raw_calling > cast(u32)LirCalling.Host { DecodeFail(decoder, .Field) }
-        if flags > cast(u32)63 || ((flags & cast(u32)48) != 0 && (flags & cast(u32)8) == 0) { DecodeFail(decoder, .Flags) }
+        if flags > cast(u32)127 || ((flags & cast(u32)48) != 0 && (flags & cast(u32)8) == 0) { DecodeFail(decoder, .Flags) }
+        library_span: Span
+        symbol_span: Span
+        if (flags & cast(u32)64) != 0 {
+            library_span = DecodeText(decoder)
+            symbol_span = DecodeText(decoder)
+        }
         variants_span: Span
         if (flags & cast(u32)8) != 0 { variants_span = DecodeVariants(decoder) }
         values_span := DecodeS32s(decoder, .FunctionValues)
@@ -960,6 +975,8 @@ DecodeCore :: (decoder: *Decoder) {
                 parameters_span.at, parameters_span.at + parameters_span.count)
             values := VecSlice(decoder.owner.function_values, values_span.at, values_span.at + values_span.count)
             decoder.owner.functions[function_index] = .{module = module, name = name,
+                foreign_library = TextView(VecSlice(decoder.owner.text_bytes, library_span.at, library_span.at + library_span.count)),
+                foreign_symbol = TextView(VecSlice(decoder.owner.text_bytes, symbol_span.at, symbol_span.at + symbol_span.count)),
                 parameters = parameters, result = result, calling = cast(LirCalling)raw_calling,
                 external = (flags & cast(u32)1) != cast(u32)0,
                 variadic = (flags & cast(u32)2) != cast(u32)0, values = values,

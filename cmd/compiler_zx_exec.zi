@@ -1,4 +1,4 @@
-// Revision-28 executable ZX behind the embedding API (zir_host_exec.h and
+// Revision-30 executable ZX behind the embedding API (zir_host_exec.h and
 // zir_exec_console.h): a bundle is read, verified and planned once, and each
 // instance runs it on the portable instruction engine with its host
 // capabilities and platform console services bound. It is generated with

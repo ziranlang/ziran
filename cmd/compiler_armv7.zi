@@ -653,8 +653,8 @@ ZeroMemory :: (state: *State, destination: V7Memory, size: s64) -> bool {
     return true
 }
 
-// One record or array member: its type id and byte offset (records are
-// packed in declaration order).
+// One record or array member: its type id and byte offset (records place
+// members at their natural alignment).
 Member :: (state: *State, type_id: s32, index: u64, member: *s32, offset: *s64) -> bool {
     if type_id < 0 || type_id >= state.program.types.count { return false }
     type := state.program.types[type_id]
@@ -670,7 +670,12 @@ Member :: (state: *State, type_id: s32, index: u64, member: *s32, offset: *s64) 
     for at: cast(s32)0..cast(s32)index {
         field := state.program.type_ids[type.fields_begin + at]
         field_type := state.program.types[field]
-        if field_type.size < 0 || member_offset > type.size - field_type.size { return false }
+        if field_type.size < 0 || field_type.alignment <= 0 { return false }
+        align := cast(s64)field_type.alignment
+        padding := (align - member_offset % align) % align
+        available := type.size - member_offset
+        if padding > available || field_type.size > available - padding { return false }
+        member_offset += padding
         if at == cast(s32)index {
             <<member = field
             <<offset = member_offset

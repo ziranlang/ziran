@@ -16,6 +16,22 @@ PkgArtifactRecipe :: struct {
     require_count: s32
 }
 
+// Native platform and ABI are independent of the compiler's c/go backend.
+PkgArtifactTarget :: (target: string) -> bool {
+    if !PkgPackageName(target) || target[0] == cast(u8)45 ||
+        target[target.count - 1] == cast(u8)45 { return false }
+    parts: s32 = 0
+    previous: u8 = 0
+    for ch: target {
+        if ch == cast(u8)45 {
+            if previous == ch { return false }
+            parts += 1
+        }
+        previous = ch
+    }
+    return parts >= 2
+}
+
 PkgArtifactPath :: (path: string) -> bool {
     if !PkgRelativePath(path) { return false }
     for ch: path {

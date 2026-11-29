@@ -1,8 +1,8 @@
-# ZX executable instruction container — revision 29
+# ZX executable instruction container — revision 30
 
 This document specifies the `.zx` executable format. The format owner is `cmd/compiler_bundle.zi`;
 `cmd/compiler_exec_link.zi` binds it to the deterministic LIR codec and
-verifier (current payload schema 5). `zi2zx` writes it. `ziran run`, `zi2zx run`,
+verifier (current payload LIR schema 7). `zi2zx` writes it. `ziran run`, `zi2zx run`,
 the embedding API (`include/ziran_host.h`), `zx2wasm`, and `zx2native` read it.
 Checked packages use the [ZX library format](zx-library-format.md).
 
@@ -25,7 +25,7 @@ truncation, and trailing bytes. There is no recovery scan or legacy fallback.
 | Offset | Width | Value |
 | ---: | ---: | --- |
 | 0 | 4 | `5a 58 00 00` (`ZX\0\0`) |
-| 4 | 4 | format revision `29` |
+| 4 | 4 | format revision `30` |
 | 8 | 4 | header size `64` |
 | 12 | 4 | directory record size `32` |
 | 16 | 8 | required feature mask, `1` for apps or `3` with module linkage |
@@ -38,7 +38,7 @@ truncation, and trailing bytes. There is no recovery scan or legacy fallback.
 | 60 | 4 | reserved; zero |
 
 Required feature bit 0 retains the manifest contract name `portable-lir-schema-3`.
-The internal payload independently carries and verifies current LIR schema 5.
+The internal payload independently carries and verifies current LIR schema 7.
 Required feature bit 1 advertises module linkage. A reader requires bit 0 and
 rejects unknown required bits. Optional bits are non-executable hints and may be ignored.
 Any other revision is unsupported, and the reader never sends a payload to the
@@ -94,6 +94,21 @@ parameters and its return type):
 
     host FUNCTION RESULT PARAMETER ...
     abi FUNCTION VARIADIC READS SIGNATURE ARGUMENTS RETURN
+    native FUNCTION LIBRARY SYMBOL
+
+Native C foreign imports get the same typed `host` and `abi` rows as host
+capabilities, followed by one `native` row naming the authored
+`#system_library` target recorded with the checked declaration (ZIR format 72
+`extern_library`) and the declared C symbol. Fields escape tabs and line ends
+as spaces, like declaration text. Native imports are not capabilities: the
+manifest counts only bodiless `Host` functions, and the embedder binds each
+`native` row by library and symbol at load, with Unix `-l` name semantics. A
+variadic native import declares its fixed parameter prefix and sets the `abi`
+VARIADIC flag; the trailing `..any` argument is not a fixed parameter. The
+source lowerer emits each used native call signature as a fixed import with
+all actual parameter types after C default promotions. Its `abi` row and
+native call veneer therefore describe the complete call, including stack
+arguments. Distinct signatures may name the same library and C symbol.
 
 then one line per module global, by LIR global index, with its type node,
 and the entry's parameters and return type as written:
@@ -113,7 +128,7 @@ may omit this section.
 | Offset | Width | Meaning |
 | ---: | ---: | --- |
 | 0 | 4 | manifest schema `1` |
-| 4 | 4 | LIR schema `3` |
+| 4 | 4 | LIR schema `7` |
 | 8 | 4 | signed entry function ID; nonnegative |
 | 12 | 4 | reachable host capability count, at most 4,096 |
 | 16 | 4 | number of target-only functions, recomputed from the verified program |
@@ -124,15 +139,15 @@ may omit this section.
 | 64 | 32 | asset identity |
 | 96 | 32 | combined executable-content identity |
 
-The program identity is SHA-256 of `ZX29-PROGRAM\0` followed by the exact kind-2
-bytes, including assembly. The asset identity is SHA-256 of `ZX29-ASSETS\0`, the u32 asset count,
+The program identity is SHA-256 of `ZX30-PROGRAM\0` followed by the exact kind-2
+bytes, including assembly. The asset identity is SHA-256 of `ZX30-ASSETS\0`, the u32 asset count,
 then each sorted asset's u32 name length/name bytes and u32 data length/data
 bytes. For a bundle with required-feature mask `1`, the combined identity is
-SHA-256 of `ZX29-CONTENT\0`, the entry ID as a little-endian u32, the mask as
+SHA-256 of `ZX30-CONTENT\0`, the entry ID as a little-endian u32, the mask as
 a little-endian u64, the program identity and the asset identity.
 
 For a bundle with required-feature mask `3`, the combined identity is SHA-256
-of `ZX29-MODULE-CONTENT\0`, the entry ID as a little-endian u32, the mask as
+of `ZX30-MODULE-CONTENT\0`, the entry ID as a little-endian u32, the mask as
 a little-endian u64, the program identity, the asset identity, the linkage byte
 length as a little-endian u64, the exact kind-5 bytes, the host-interface byte
 length as a little-endian u64 and the exact kind-`0x80000003` bytes.
@@ -169,7 +184,10 @@ duplicate module/name globals reject. Each reachable bodiless `Host` function is
 one capability; its module, name and scalar signature are already in the
 verified program. The writer stores the recomputed count and the reader rejects
 a different manifest count (`capability-count`) instead of trusting producer
-metadata. Other external functions and non-portable calling conventions reject.
+metadata. Reachable native C foreign functions stop as leaves: they add no
+capability and bind at load through the host interface's `native` rows by
+library and symbol. Any other external function or non-portable calling
+convention rejects.
 The reader also checks the target-only procedure count against the verified
 program. The portable engine and Wasm reject a nonzero count before loading
 initializers. The native compiler checks architecture, OS, ABI and usable CPU
@@ -206,6 +224,17 @@ API validates and hashes them during the read; the embedding API copies them
 when it opens the file and exposes them through `BundleAsset*`. `zi2zx
 --asset-dir` stores them.
 
+Native loaders recognize `ziran/native/libraries.tsv` as a reserved ordinary
+asset. The bytes begin `ziran-native-libraries\t1\n`; each following LF-terminated
+row contains exactly four nonempty tab-separated fields: target, authored native
+library, symbol and library asset name. NUL bytes and duplicate
+(target, library, symbol) rows reject. Every library asset name must exist in the
+same verified asset table and must not name the index itself. A matching native
+import loads the indexed asset for the executing target, with errors reported
+before guest initialization. An indexed symbol with no matching target rejects.
+These bytes participate in the existing asset and executable identities; no
+additional section or container revision is introduced.
+
 ## Module linkage (kind 5)
 
 The section is present exactly when required feature bit 1 is set. Its flags
@@ -230,7 +259,7 @@ an app bundle or an invalid owner.
 
 The format-specific tools keep generated-output replacement semantics: they write a sibling
 temporary and replaces the requested path only after a complete successful
-write. `-o -` streams revision 29 to a pipe. A malformed input cannot replace a
+write. `-o -` streams revision 30 to a pipe. A malformed input cannot replace a
 previous output. Diagnostics distinguish legacy/unknown versions, required
 features or sections, flags, ordering, alignment, overlap, truncation, trailing
 bytes, manifest fields, assets, content identity, LIR codec/verifier rejection,

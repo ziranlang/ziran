@@ -1561,11 +1561,11 @@ MalformedTypedHost :: (context: *void, function: s32, arguments: []LirExecArgume
     return true
 }
 
-// Row {text: string, n: s32} as a host image: the text view (offset 20,
-// count 3), n = 39, then the three bytes.
-shape_row: [23]u8 = .[20, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 97, 98, 99];
+// Row {text: string, n: s32} as a host image: the text view (offset 24,
+// count 3), n = 39, four padding bytes, then the three bytes.
+shape_row: [27]u8 = .[24, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 97, 98, 99];
 // The same row with a view that runs past the end of the image.
-shape_row_outside: [23]u8 = .[21, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 97, 98, 99];
+shape_row_outside: [27]u8 = .[25, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 97, 98, 99];
 shape_seen: s32;
 
 ShapeWord :: (bytes: []u8, at: s64) -> s64 {

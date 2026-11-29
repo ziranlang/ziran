@@ -90,15 +90,15 @@ Current honest selectors are:
 | Engine | Selector | Status |
 | --- | --- | --- |
 | `old-portable-vm` | `zx-vm` | Only a preserved pre-cutover `ziran` with `run --vm`; the current tree has no VM, and the M0 receipts hold its measurements. |
-| `new-portable` | `lowered-portable` | Supported with explicit `zi2zx run`, the engine that runs every `.zx`. |
+| `new-portable` | `lowered-portable` | Requires `zi2zx run --backend engine FILE.zx`. |
 | `direct-aot` | `direct-aot` | Supported only by executing the exact hashed ELF artifact. It is never relabeled as native ZX. |
 | `control-c`, `control-go`, `control-wasm` | matching selector | Supported with an exact absolute command and complete hashed closure. |
 | `old-c-tinycc-native` | — | Missing: the TinyCC route is removed, and its pre-cutover CLI default never gave native-only selection proof. |
-| `new-native` | — | Missing: the collector keeps this required cell closed ([`assembly_collect.zi`](../bench/assembly_collect.zi) rejects the selector and keeps the required cell missing). Native ZX executes in process since [M3](milestones.md), but no measurement receipt attests it. |
+| `new-native` | `new-native` | Requires `zi2zx run --backend native FILE.zx`. The collector sets `ZIRAN_NATIVE_CACHE` to the declared private cache directory or to `off` for the immutable-artifact policy. |
 
-Requests for either missing execution mode fail plan validation. They may and should remain
-in `required_cells`, where the processor reports them as missing rather than manufacturing
-fallback receipts.
+The old TinyCC mode remains in `required_cells` and the processor reports any absent
+measurements as missing. An unqualified `zi2zx run FILE.zx` fails plan validation for both ZX
+selectors because its backend depends on the host.
 
 ## Exact input schema, version 1
 

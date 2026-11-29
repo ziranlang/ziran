@@ -112,21 +112,28 @@ void NativeInstanceClose(NativeInstance *instance) { (void)instance; }
 #include "compiler_lowered_ir.h"
 #include "compiler_machine_image.h"
 #include "compiler_machine_pipeline.h"
+#include "compiler_machine_lower.h"
 #include "compiler_native_cache.h"
 #include "compiler_target.h"
 #include "compiler_aarch64.h"
 #include "compiler_x86_64.h"
 #include "compiler_x86_runtime.h"
+#if defined(__x86_64__)
+#include "compiler_x86_host.h"
+#endif
 #include "zir_exec_console.h"
 #include "zir_host_native_arch.h"
 
 #include <dirent.h>
+#include <dlfcn.h>
 #include <elf.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <link.h>
 #include <pthread.h>
 #include <sys/stat.h>
+#include <sys/mman.h>
+#include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -161,10 +168,47 @@ enum {
 #define NATIVE_STACK_FALLBACK ((uintptr_t)1024 * 1024)
 #define NATIVE_STACK_MAXIMUM ((uintptr_t)64 * 1024 * 1024)
 
+typedef struct NativeForeignObject {
+    struct NativeForeignObject *next;
+    unsigned char *address;
+    int32_t type;
+    int raw;
+} NativeForeignObject;
+
+typedef struct NativeForeignFrame {
+    struct NativeForeignFrame *previous;
+    NativeForeignObject *objects;
+} NativeForeignFrame;
+
 typedef struct NativeActiveCall {
     struct NativeActiveCall *previous;
+    NativeForeignFrame *foreign;
     jmp_buf trap;
 } NativeActiveCall;
+
+typedef struct NativePackagedImport {
+    char *target, *library, *symbol;
+    size_t asset;
+} NativePackagedImport;
+
+typedef struct NativePackagedLibrary {
+    struct NativePackagedLibrary *next;
+    size_t asset;
+    int descriptor;
+    void *library;
+} NativePackagedLibrary;
+
+typedef struct NativeForeign {
+    void *library;
+    int packaged;
+    uintptr_t address;
+    size_t bytes;
+    size_t stub;
+    size_t invoke;
+    size_t stack_bytes;
+    int allocation;
+    int string_length;
+} NativeForeign;
 
 /* Compiled code, shared by every bundle with the same content digest on the
  * same CPU. The backend is this build's, so it is part of every key. */
@@ -234,6 +278,7 @@ _Static_assert(offsetof(NativeHeap, cookie) == MachineX64HeapCookie &&
 struct NativeInstance {
     const NativeBundleCode *code;
     const ExecBundle *bundle;
+    char *executable_path;
     ExecHosts *hosts;
     ZirNativeMapping arena;
     unsigned char *data;
@@ -243,12 +288,17 @@ struct NativeInstance {
     int64_t stack_limit_offset;
     void *entry;
     int has_result;
-    int terminal;
+    _Atomic int terminal;
     /* Code without fuel checks: no step limit can apply. */
     int unbounded;
     /* For each function: its host capability's index, or -1; and the
      * platform service it names, resolved once instead of per call. */
     int32_t *capabilities;
+    NativeForeign *foreign;
+    char *packaged_text;
+    NativePackagedImport *packaged_imports;
+    size_t packaged_count;
+    NativePackagedLibrary *packaged_libraries;
     unsigned char *services;
     size_t function_count;
     /* Built with --checks: pointers are tokens of the slot table. */
@@ -268,6 +318,18 @@ struct NativeInstance {
     int32_t trap_host;
     const char *trap_host_step;
     NativeActiveCall *active;
+    NativeForeignFrame *foreign_frame;
+    NativeInstance *root;
+    NativeInstance *threads;
+    NativeInstance *thread_next;
+    pthread_t thread;
+    pthread_mutex_t contexts_lock;
+    pthread_mutex_t heap_lock;
+    NativeFindBinding find;
+    void *binding_context;
+    int callbacks;
+    int heap_locked;
+    unsigned char runtime[24 + 72];
     NativeBlock *blocks;
     NativeChunk *chunks;
     NativeHeap heap;
@@ -282,6 +344,25 @@ struct NativeInstance {
      * Last, so its buffer keeps the fields every call reads together. */
     ZxConsole console;
 };
+
+static _Thread_local NativeInstance *native_current;
+
+static NativeInstance *
+native_context(NativeInstance *instance)
+{
+    return native_current != NULL && native_current->root == instance->root ?
+        native_current : instance;
+}
+
+static unsigned char *
+native_runtime_data(NativeInstance *instance)
+{
+#if defined(__x86_64__)
+    return instance->runtime;
+#else
+    return instance->data;
+#endif
+}
 
 static pthread_mutex_t native_lock = PTHREAD_MUTEX_INITIALIZER;
 static NativeBundleCode *native_cache;
@@ -300,7 +381,14 @@ static uint64_t NativeHostInvoke(NativeInstance *instance, int32_t function,
                                  NativeAbiFrame *frame);
 static uint64_t NativeResize(uint64_t data, uint64_t old_count, uint64_t new_count,
                              uint64_t element, NativeInstance *instance);
-static int native_call_entry(NativeInstance *instance, void *address, long long *result);
+
+static uint64_t NativeCallbackInvoke(NativeInstance *instance, int32_t function,
+                                     NativeAbiFrame *frame);
+static void native_guest_free(void *address);
+static void *native_guest_realloc(void *address, size_t bytes);
+
+static uint64_t NativeForeignInvoke(NativeInstance *instance, int32_t function,
+                                    NativeAbiFrame *frame);
 
 /* The target this process compiles for and keys the disk cache by. */
 static TargetDescription
@@ -331,6 +419,417 @@ capability_index(const ExecBundle *bundle, int32_t function, size_t *index)
             return 1;
         }
     return 0;
+}
+
+static int
+native_foreign_function(const LirProgram *program, int32_t function)
+{
+    if(program == NULL || function < 0 || function >= program->functions.length) return 0;
+    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
+    return declared->external && declared->calling == LirCalling_C;
+}
+
+typedef struct NativeLibraryName {
+    const char *name;
+    char *path;
+    int ambiguous;
+} NativeLibraryName;
+
+static int
+native_loaded_library(struct dl_phdr_info *info, size_t size, void *context)
+{
+    (void)size;
+    NativeLibraryName *query = context;
+    const char *base = strrchr(info->dlpi_name, '/');
+    base = base != NULL ? base + 1 : info->dlpi_name;
+    size_t length = strlen(query->name);
+    if(strncmp(base, query->name, length) != 0 ||
+       (base[length] != 0 && base[length] != '.')) return 0;
+    if(query->path != NULL && strcmp(query->path, info->dlpi_name) != 0) {
+        query->ambiguous = 1;
+        return 1;
+    }
+    if(query->path == NULL) query->path = strdup(info->dlpi_name);
+    return 0;
+}
+
+static void *
+native_library_open(const char *library)
+{
+    if(strcmp(library, "ziran") == 0) return dlopen(NULL, RTLD_NOW | RTLD_LOCAL);
+    if(strchr(library, '/') != NULL || strstr(library, ".so") != NULL)
+        return dlopen(library, RTLD_NOW | RTLD_LOCAL);
+    const char *prefix = strncmp(library, "lib", 3) == 0 ? "" : "lib";
+    size_t length = strlen(library);
+    if(length > SIZE_MAX - 8) return NULL;
+    char *name = malloc(length + 8);
+    if(name == NULL) return NULL;
+    snprintf(name, length + 8, "%s%s.so", prefix, library);
+    void *handle = dlopen(name, RTLD_NOW | RTLD_LOCAL);
+    if(handle == NULL) {
+        NativeLibraryName query = {.name = name};
+        dl_iterate_phdr(native_loaded_library, &query);
+        if(query.path != NULL && !query.ambiguous)
+            handle = dlopen(query.path, RTLD_NOW | RTLD_LOCAL);
+        free(query.path);
+    }
+    free(name);
+    return handle;
+}
+
+#if defined(__x86_64__)
+static int
+native_foreign_stack(MachineProgram layout, const LirFunction *function, size_t *bytes)
+{
+    int general = 0, floating = 0;
+    *bytes = 0;
+    const int32_t *parameters = function->parameters.data;
+    const MachineType *types = layout.types.data;
+    for(int64_t parameter = 0; parameter < function->parameters.length; parameter++) {
+        const MachineType *type = &types[parameters[parameter]];
+        if(type->kind == MachineTypeKind_Float && floating++ < NATIVE_ABI_FLOAT) continue;
+        if(type->kind != MachineTypeKind_Float && type->kind != MachineTypeKind_Record &&
+           type->kind != MachineTypeKind_Array && general++ < NATIVE_ABI_GENERAL) continue;
+        if(type->size < 0) return 0;
+        size_t width = align_size((size_t)type->size, 8);
+        if(width > 4096 - *bytes) return 0;
+        *bytes += width;
+    }
+    return 1;
+}
+
+static int
+native_foreign_veneer(MachineProgram layout, const LirFunction *function,
+                      unsigned char *output, size_t capacity, size_t *bytes, int callback)
+{
+    MachineX64HostImport imported = {.parameters = function->parameters,
+        .result = function->result};
+    X86Writer writer = {.output = {output, output != NULL ? (int64_t)capacity : 0},
+        .limit = (int64_t)capacity};
+    int64_t slot = output != NULL ? (int64_t)capacity - 8 : 0;
+    int ok = callback ? compiler_x86_host_MachineX64CallbackVeneer(&writer, layout, imported, slot) :
+        compiler_x86_host_MachineX64HostVeneer(&writer, layout, imported,
+            slot, 0, (MachineWin64Slots){0});
+    if(!ok || writer.failed) return 0;
+    size_t count = align_size((size_t)writer.at, 8);
+    if(count == 0 || count > capacity - 8) return 0;
+    *bytes = count + 8;
+    return 1;
+}
+#endif
+
+static int
+native_guest_executable_link(const char *path)
+{
+    if(path == NULL) return 0;
+    if(strcmp(path, "/proc/self/exe") == 0 ||
+       strcmp(path, "/proc/thread-self/exe") == 0) return 1;
+    char process[64];
+    int length = snprintf(process, sizeof(process), "/proc/%ld/exe", (long)getpid());
+    return length > 0 && (size_t)length < sizeof(process) && strcmp(path, process) == 0;
+}
+
+static ssize_t
+native_guest_executable_read(char *buffer, size_t capacity)
+{
+    NativeInstance *root = native_current->root;
+    if(capacity == 0) { errno = EINVAL; return -1; }
+    if(buffer == NULL) { errno = EFAULT; return -1; }
+    if(root->executable_path == NULL) { errno = ENOENT; return -1; }
+    size_t length = strlen(root->executable_path);
+    if(length > capacity) length = capacity;
+    memcpy(buffer, root->executable_path, length);
+    return (ssize_t)length;
+}
+
+static ssize_t
+native_guest_readlink(const char *path, char *buffer, size_t capacity)
+{
+    if(native_current != NULL && native_guest_executable_link(path))
+        return native_guest_executable_read(buffer, capacity);
+    return readlink(path, buffer, capacity);
+}
+
+static ssize_t
+native_guest_readlinkat(int directory, const char *path, char *buffer, size_t capacity)
+{
+    if(native_current != NULL && native_guest_executable_link(path))
+        return native_guest_executable_read(buffer, capacity);
+    return readlinkat(directory, path, buffer, capacity);
+}
+
+static const char *
+native_package_target(void)
+{
+#if defined(__ANDROID__) && defined(__aarch64__)
+    return "android-aarch64-android";
+#elif defined(__ANDROID__) && defined(__arm__)
+    return "android-armv7-android";
+#elif defined(__aarch64__)
+    return "linux-aarch64-gnu";
+#elif defined(__arm__)
+    return "linux-armv7-gnueabihf";
+#else
+    return "linux-x86_64-gnu";
+#endif
+}
+
+static int
+native_package_error(const char *message)
+{
+    Diagnostic((ZirSourceSpan){0}, "zx.native.package", "%s", message);
+    return 0;
+}
+
+static int
+native_package_compare(const void *left, const void *right)
+{
+    const NativePackagedImport *a = left, *b = right;
+    int order = strcmp(a->library, b->library);
+    if(order == 0) order = strcmp(a->symbol, b->symbol);
+    if(order == 0) order = strcmp(a->target, b->target);
+    return order;
+}
+
+static size_t
+native_package_asset(NativeInstance *instance, const char *name)
+{
+    size_t low = 0, high = ExecBundleAssetCount(instance->bundle);
+    while(low < high) {
+        size_t middle = low + (high - low) / 2;
+        int order = strcmp(ExecBundleAssetName(instance->bundle, middle), name);
+        if(order < 0) low = middle + 1;
+        else high = middle;
+    }
+    return low < ExecBundleAssetCount(instance->bundle) &&
+        strcmp(ExecBundleAssetName(instance->bundle, low), name) == 0
+        ? low : ExecBundleAssetCount(instance->bundle);
+}
+
+static int
+native_package_index(NativeInstance *instance)
+{
+    const char *index_name = "ziran/native/libraries.tsv";
+    static const char header[] = "ziran-native-libraries\t1\n";
+    size_t assets = ExecBundleAssetCount(instance->bundle);
+    size_t selected = native_package_asset(instance, index_name);
+    if(selected == assets) return 1;
+    size_t size = ExecBundleAssetSize(instance->bundle, selected);
+    const unsigned char *data = ExecBundleAssetData(instance->bundle, selected);
+    if(size < sizeof(header) - 1 || size == SIZE_MAX ||
+       memcmp(data, header, sizeof(header) - 1) != 0 || memchr(data, 0, size) != NULL)
+        return native_package_error("invalid packaged native library index");
+    size_t count = 0;
+    for(size_t at = sizeof(header) - 1; at < size; at++) if(data[at] == '\n') count++;
+    if((size > sizeof(header) - 1 && data[size - 1] != '\n') ||
+       count > SIZE_MAX / sizeof(NativePackagedImport))
+        return native_package_error("invalid packaged native library index extent");
+    instance->packaged_text = malloc(size + 1);
+    instance->packaged_imports = count != 0 ? calloc(count, sizeof(NativePackagedImport)) : NULL;
+    if(instance->packaged_text == NULL || (count != 0 && instance->packaged_imports == NULL)) return 0;
+    memcpy(instance->packaged_text, data, size);
+    instance->packaged_text[size] = 0;
+    char *line = instance->packaged_text + sizeof(header) - 1;
+    for(size_t at = 0; at < count; at++) {
+        char *end = strchr(line, '\n');
+        if(end == NULL) return native_package_error("unterminated packaged native library entry");
+        *end = 0;
+        char *fields[4] = {line, NULL, NULL, NULL};
+        for(size_t field = 1; field < 4; field++) {
+            char *tab = strchr(fields[field - 1], '\t');
+            if(tab == NULL) return native_package_error("invalid packaged native library entry");
+            *tab = 0;
+            fields[field] = tab + 1;
+        }
+        if(strchr(fields[3], '\t') != NULL || *fields[0] == 0 || *fields[1] == 0 ||
+           *fields[2] == 0 || *fields[3] == 0)
+            return native_package_error("invalid packaged native library entry fields");
+        size_t asset = native_package_asset(instance, fields[3]);
+        if(asset == assets || asset == selected)
+            return native_package_error("packaged native library asset is missing");
+        instance->packaged_imports[at] = (NativePackagedImport){
+            .target = fields[0], .library = fields[1], .symbol = fields[2], .asset = asset};
+        instance->packaged_count++;
+        line = end + 1;
+    }
+    if(instance->packaged_count > 1) {
+        qsort(instance->packaged_imports, instance->packaged_count,
+            sizeof(*instance->packaged_imports), native_package_compare);
+        for(size_t at = 1; at < instance->packaged_count; at++)
+            if(native_package_compare(&instance->packaged_imports[at - 1],
+                                      &instance->packaged_imports[at]) == 0)
+                return native_package_error("duplicate packaged native library symbol");
+    }
+    return 1;
+}
+
+static void *
+native_package_library(NativeInstance *instance, size_t asset)
+{
+    for(NativePackagedLibrary *at = instance->packaged_libraries; at != NULL; at = at->next)
+        if(at->asset == asset) return at->library;
+    int descriptor = -1;
+#if defined(SYS_memfd_create)
+    descriptor = (int)syscall(SYS_memfd_create, "ziran-native-library", MFD_CLOEXEC);
+#else
+    errno = ENOSYS;
+#endif
+    if(descriptor < 0) {
+        Diagnostic((ZirSourceSpan){0}, "zx.native.package", "cannot open packaged native library storage: %s", strerror(errno));
+        return NULL;
+    }
+    const unsigned char *data = ExecBundleAssetData(instance->bundle, asset);
+    size_t size = ExecBundleAssetSize(instance->bundle, asset), written = 0;
+    while(written < size) {
+        size_t count = size - written;
+        if(count > (size_t)SSIZE_MAX) count = (size_t)SSIZE_MAX;
+        ssize_t result = write(descriptor, data + written, count);
+        if(result < 0 && errno == EINTR) continue;
+        if(result <= 0) {
+            Diagnostic((ZirSourceSpan){0}, "zx.native.package", "cannot write packaged native library: %s", strerror(errno));
+            close(descriptor);
+            return NULL;
+        }
+        written += (size_t)result;
+    }
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/%ld/fd/%d", (long)getpid(), descriptor);
+    void *library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    if(library == NULL) {
+        Diagnostic((ZirSourceSpan){0}, "zx.native.package", "cannot load packaged native library %s: %s",
+            ExecBundleAssetName(instance->bundle, asset), dlerror());
+        close(descriptor);
+        return NULL;
+    }
+    NativePackagedLibrary *loaded = malloc(sizeof(*loaded));
+    if(loaded == NULL) { dlclose(library); close(descriptor); return NULL; }
+    *loaded = (NativePackagedLibrary){.next = instance->packaged_libraries, .asset = asset,
+        .descriptor = descriptor, .library = library};
+    instance->packaged_libraries = loaded;
+    return library;
+}
+
+static int
+native_package_import(NativeInstance *instance, const char *library, const char *symbol,
+                      void **handle)
+{
+    size_t low = 0, high = instance->packaged_count;
+    while(low < high) {
+        size_t middle = low + (high - low) / 2;
+        NativePackagedImport *entry = &instance->packaged_imports[middle];
+        int order = strcmp(entry->library, library);
+        if(order == 0) order = strcmp(entry->symbol, symbol);
+        if(order < 0) low = middle + 1;
+        else high = middle;
+    }
+    size_t first = low;
+    for(; low < instance->packaged_count; low++) {
+        NativePackagedImport *entry = &instance->packaged_imports[low];
+        if(strcmp(entry->library, library) != 0 || strcmp(entry->symbol, symbol) != 0) break;
+        if(strcmp(entry->target, native_package_target()) == 0) {
+            *handle = native_package_library(instance, entry->asset);
+            return *handle != NULL ? 1 : -1;
+        }
+    }
+    if(low != first) {
+        Diagnostic((ZirSourceSpan){0}, "zx.native.package", "packaged native symbol %s has no library for %s",
+            symbol, native_package_target());
+        return -1;
+    }
+    return 0;
+}
+
+static int
+native_foreign_open(NativeInstance *instance, const LirProgram *program,
+                     MachineImage image, MachineOwner *layouts, size_t *bytes)
+{
+    *bytes = 0;
+    int needed = 0;
+    for(int64_t at = 0; at < program->functions.length; at++)
+        if(native_foreign_function(program, (int32_t)at)) { needed = 1; break; }
+    for(int64_t at = 0; !needed && at < image.relocations.length; at++)
+        if(((const MachineRelocation *)image.relocations.data)[at].native_abi) needed = 1;
+    if(!native_package_index(instance)) return 0;
+    if(!needed) return 1;
+    instance->foreign = calloc(instance->function_count, sizeof(*instance->foreign));
+    if(instance->foreign == NULL) return 0;
+    MachineResult result = compiler_machine_lower_MachineForeignTypes(layouts,
+        *program, native_target(), compiler_machine_ir_MachineDefaultLimits());
+    if(result.problem != MachineProblem_None) return 0;
+    const LirFunction *functions = program->functions.data;
+    for(int64_t at = 0; at < program->functions.length; at++) {
+        if(!native_foreign_function(program, (int32_t)at)) continue;
+        const LirFunction *function = &functions[at];
+        NativeForeign *binding = &instance->foreign[at];
+        char *library = strndup(function->foreign_library.data, (size_t)function->foreign_library.length);
+        char *symbol = strndup(function->foreign_symbol.data, (size_t)function->foreign_symbol.length);
+        if(library == NULL || symbol == NULL) { free(library); free(symbol); return 0; }
+        int packaged = native_package_import(instance, library, symbol, &binding->library);
+        if(packaged < 0) { free(library); free(symbol); return 0; }
+        binding->packaged = packaged;
+        if(!packaged) binding->library = native_library_open(library);
+        dlerror();
+        void *address = binding->library != NULL ? dlsym(binding->library, symbol) : NULL;
+        if(address == NULL) {
+            const char *problem = dlerror();
+            Diagnostic((ZirSourceSpan){0}, "zx.native.import",
+                "cannot resolve %s from native library %s: %s", symbol, library,
+                problem != NULL ? problem : "library could not be opened");
+            free(library); free(symbol);
+            return 0;
+        }
+        if(strcmp(symbol, "readlink") == 0 && address == (void *)(uintptr_t)&readlink)
+            address = (void *)(uintptr_t)&native_guest_readlink;
+        else if(strcmp(symbol, "readlinkat") == 0 && address == (void *)(uintptr_t)&readlinkat)
+            address = (void *)(uintptr_t)&native_guest_readlinkat;
+        if(strcmp(symbol, "malloc") == 0 && address == (void *)(uintptr_t)&malloc) binding->allocation = 1;
+        else if(strcmp(symbol, "calloc") == 0 && address == (void *)(uintptr_t)&calloc) binding->allocation = 2;
+        else if(strcmp(symbol, "realloc") == 0 && address == (void *)(uintptr_t)&realloc) binding->allocation = 3;
+        else if(strcmp(symbol, "free") == 0 && address == (void *)(uintptr_t)&free) binding->allocation = 4;
+        else if(strcmp(symbol, "strdup") == 0 && address == (void *)(uintptr_t)&strdup) binding->allocation = 5;
+        else if(strcmp(symbol, "strndup") == 0 && address == (void *)(uintptr_t)&strndup) binding->allocation = 6;
+        if(strcmp(symbol, "strlen") == 0 && address == (void *)(uintptr_t)&strlen)
+            binding->string_length = 1;
+        if(binding->allocation == 3) address = (void *)(uintptr_t)&native_guest_realloc;
+        else if(binding->allocation == 4) address = (void *)(uintptr_t)&native_guest_free;
+        free(library); free(symbol);
+        binding->address = (uintptr_t)address;
+#if defined(__x86_64__)
+        if(!native_foreign_veneer(layouts->program, function, NULL, 1048576, &binding->bytes, 0)) return 0;
+        if(!native_foreign_stack(layouts->program, function, &binding->stack_bytes)) return 0;
+#else
+        Diagnostic((ZirSourceSpan){0}, "zx.native.import-abi",
+            "native library ABI veneers are not implemented for this CPU");
+        return 0;
+#endif
+        size_t extra = program->checks ? NATIVE_HOST_STUB_SIZE : 0;
+        if(binding->bytes > SIZE_MAX - *bytes - extra) return 0;
+        *bytes += binding->bytes + extra;
+    }
+    for(int64_t at = 0; at < image.relocations.length; at++) {
+        const MachineRelocation *relocation = &((const MachineRelocation *)image.relocations.data)[at];
+        if(!relocation->native_abi || native_foreign_function(program, relocation->symbol)) continue;
+        if(relocation->kind != MachineRelocationKind_FunctionAddress || relocation->symbol < 0 ||
+           relocation->symbol >= program->functions.length || functions[relocation->symbol].external) return 0;
+        NativeForeign *binding = &instance->foreign[relocation->symbol];
+        if(binding->bytes != 0) continue;
+#if defined(__x86_64__)
+        if(!native_foreign_veneer(layouts->program, &functions[relocation->symbol],
+                NULL, 1048576, &binding->bytes, 1)) return 0;
+#else
+        Diagnostic((ZirSourceSpan){0}, "zx.native.callback-abi",
+            "native callback ABI veneers are not implemented for this CPU");
+        return 0;
+#endif
+        if(binding->bytes > SIZE_MAX - *bytes - NATIVE_HOST_STUB_SIZE) return 0;
+        *bytes += binding->bytes + NATIVE_HOST_STUB_SIZE;
+        instance->callbacks = 1;
+#if defined(__x86_64__)
+        if(!native_foreign_stack(layouts->program, &functions[relocation->symbol],
+                &binding->stack_bytes)) return 0;
+#endif
+    }
+    return 1;
 }
 
 /* ---- Compiling and the code cache --------------------------------------- */
@@ -396,7 +895,15 @@ native_check_image(const ExecBundle *bundle, const LirProgram *lir, MachineImage
     for(int64_t at = 0; at < image.relocations.length; at++) {
         MachineRelocation relocation = relocations[at];
         size_t index;
+        if(relocation.native_abi && (relocation.kind != MachineRelocationKind_FunctionAddress ||
+                relocation.symbol < 0 || relocation.symbol >= lir->functions.length ||
+                (((const LirFunction *)lir->functions.data)[relocation.symbol].external &&
+                 !native_foreign_function(lir, relocation.symbol)))) {
+            snprintf(problem, capacity, "assembly.native.callback: invalid native procedure address");
+            return 0;
+        }
         if(relocation.kind == MachineRelocationKind_HostCapability &&
+           !native_foreign_function(lir, relocation.symbol) &&
            !capability_index(bundle, relocation.symbol, &index)) {
             snprintf(problem, capacity,
                 "assembly.native.host-symbol: host call %d is not a capability", relocation.symbol);
@@ -1165,6 +1672,7 @@ native_jit_publish(const NativeInstance *instance)
 static const char *
 native_trap_text(uint32_t code)
 {
+    if(code == MachineX64TrapForeignExtent) return "the foreign pointer has no known extent for this access";
     if(code == NATIVE_TRAP_BOUNDS) return "an index or address is out of bounds or no longer valid";
     if(code == NATIVE_TRAP_HOST) return "a host call failed";
     if(code == MachineX64TrapUnreachable) return "unreachable code executed";
@@ -1181,6 +1689,7 @@ native_trap_text(uint32_t code)
 static const char *
 native_trap_problem(uint32_t code)
 {
+    if(code == MachineX64TrapForeignExtent) return "foreign-extent";
     if(code == NATIVE_TRAP_BOUNDS) return "pointer";
     if(code == NATIVE_TRAP_HOST) return "host";
     if(code == MachineX64TrapUnreachable) return "unreachable";
@@ -1330,11 +1839,27 @@ native_report(const NativeInstance *instance, int initializing)
 static _Noreturn void
 NativeTrap(NativeInstance *instance, uint32_t code, uintptr_t at)
 {
+    if(instance != NULL) instance = native_context(instance);
     if(instance == NULL || instance->active == NULL)
         abort();
+    if(instance->heap_locked) {
+        instance->heap_locked = 0;
+        pthread_mutex_unlock(&instance->root->heap_lock);
+    }
+    while(instance->foreign_frame != instance->active->foreign) {
+        NativeForeignFrame *frame = instance->foreign_frame;
+        NativeForeignObject *object = frame->objects;
+        while(object != NULL) {
+            NativeForeignObject *next = object->next;
+            free(object);
+            object = next;
+        }
+        instance->foreign_frame = frame->previous;
+    }
+    instance->root->terminal = 1;
     if(instance->trap_offset >= 0 && instance->data_size >= sizeof(code) &&
        (uint64_t)instance->trap_offset <= instance->data_size - sizeof(code))
-        memcpy(instance->data + instance->trap_offset, &code, sizeof(code));
+        memcpy(native_runtime_data(instance) + instance->trap_offset, &code, sizeof(code));
     instance->trap_code = code;
     instance->trap_pc = at;
     instance->terminal = 1;
@@ -1357,33 +1882,7 @@ NativeHostRefuse(NativeInstance *instance, int32_t function, const char *step)
 static int64_t
 native_type_size(const LirProgram *program, int32_t type, int depth)
 {
-    if(depth > 256 || type < 0 || type >= program->types.length)
-        return -1;
-    const LirType *shape = &((const LirType *)program->types.data)[type];
-    if(shape->kind == LirTypeKind_Void) return 0;
-    if(shape->kind == LirTypeKind_Bool) return 1;
-    if(shape->kind == LirTypeKind_Integer || shape->kind == LirTypeKind_Float)
-        return shape->bits > 0 && shape->bits <= 64 ? (shape->bits + 7) / 8 : -1;
-    if(shape->kind == LirTypeKind_Pointer || shape->kind == LirTypeKind_Function)
-        return 8;
-    if(shape->kind == LirTypeKind_Array) {
-        int64_t element = native_type_size(program, shape->element, depth + 1);
-        if(element < 0 || shape->count < 0 ||
-           shape->count > INT64_MAX / (element > 0 ? element : 1))
-            return -1;
-        return element * shape->count;
-    }
-    if(shape->kind == LirTypeKind_Record) {
-        int64_t size = 0;
-        const int32_t *fields = shape->fields.data;
-        for(int64_t at = 0; at < shape->fields.length; at++) {
-            int64_t field = native_type_size(program, fields[at], depth + 1);
-            if(field < 0 || size > INT64_MAX - field) return -1;
-            size += field;
-        }
-        return size;
-    }
-    return -1;
+    return compiler_lowered_ir_LirTypeSize(*program, type, depth);
 }
 
 /* Native registers hold signed integers sign-extended and the rest
@@ -1598,6 +2097,7 @@ static uint64_t
 NativeHostInvoke(NativeInstance *instance, int32_t function,
                  NativeAbiFrame *frame)
 {
+    if(instance != NULL) instance = native_context(instance);
     if(instance == NULL || frame == NULL || instance->active == NULL)
         abort();
     if(function >= 0 && (size_t)function < instance->function_count &&
@@ -1743,10 +2243,9 @@ native_release(NativeInstance *instance, uint64_t data, size_t bytes)
  * anything else traps. New elements are zero. On x86-64 the code's fast path
  * handles small allocations and frees and comes here for the rest. */
 static uint64_t
-NativeResize(uint64_t data, uint64_t old_count, uint64_t new_count, uint64_t element,
-             NativeInstance *instance)
+native_resize(uint64_t data, uint64_t old_count, uint64_t new_count, uint64_t element,
+              NativeInstance *instance)
 {
-    if(instance == NULL || instance->active == NULL) abort();
     NativeHeap *heap = &instance->heap;
     NativeHeader *old = NULL;
     if(data == 0) {
@@ -1809,6 +2308,97 @@ NativeResize(uint64_t data, uint64_t old_count, uint64_t new_count, uint64_t ele
     return (uint64_t)(uintptr_t)block;
 }
 
+static uint64_t
+NativeResize(uint64_t data, uint64_t old_count, uint64_t new_count, uint64_t element,
+             NativeInstance *instance)
+{
+    if(instance != NULL) instance = native_context(instance);
+    if(instance == NULL || instance->active == NULL) abort();
+    NativeInstance *root = instance->root;
+    if(root->callbacks) {
+        pthread_mutex_lock(&root->heap_lock);
+        instance->heap_locked = 1;
+    }
+    uint64_t result = native_resize(data, old_count, new_count, element, root);
+    if(root->callbacks) {
+        instance->heap_locked = 0;
+        pthread_mutex_unlock(&root->heap_lock);
+    }
+    return result;
+}
+
+static NativeHeader *
+native_guest_allocation(NativeInstance *root, const void *address)
+{
+    uintptr_t value = (uintptr_t)address;
+    for(NativeBlock *block = root->blocks; block != NULL; block = block->next) {
+        uintptr_t begin = (uintptr_t)(block + 1);
+        size_t bytes = (size_t)(block->header.count * (block->header.tag ^ root->heap.cookie));
+        if(value == begin) return &block->header;
+        if(value > begin && value - begin < bytes)
+            NativeTrap(root, NATIVE_TRAP_BOUNDS, 0);
+    }
+    for(NativeChunk *chunk = root->chunks; chunk != NULL; chunk = chunk->next) {
+        uintptr_t begin = (uintptr_t)(chunk + 1);
+        if(value < begin || value - (uintptr_t)chunk >= NATIVE_HEAP_CHUNK) continue;
+        if(value < begin + sizeof(NativeHeader) || value % 16 != 0)
+            NativeTrap(root, NATIVE_TRAP_BOUNDS, 0);
+        NativeHeader *header = native_header_of(value);
+        uint64_t element = header->tag ^ root->heap.cookie;
+        if(header->tag == 0 || element == 0 || header->count == 0 ||
+           element > MachineX64HeapSmall || header->count > MachineX64HeapSmall / element)
+            NativeTrap(root, NATIVE_TRAP_BOUNDS, 0);
+        return header;
+    }
+    return NULL;
+}
+
+static void
+native_guest_free(void *address)
+{
+    if(address == NULL) return;
+    NativeInstance *instance = native_current;
+    if(instance == NULL) { free(address); return; }
+    NativeInstance *root = instance->root;
+    if(root->callbacks) { pthread_mutex_lock(&root->heap_lock); instance->heap_locked = 1; }
+    NativeHeader *header = native_guest_allocation(root, address);
+    if(header != NULL)
+        native_resize((uint64_t)(uintptr_t)address, header->count, 0,
+                      header->tag ^ root->heap.cookie, root);
+    else free(address);
+    if(root->callbacks) { instance->heap_locked = 0; pthread_mutex_unlock(&root->heap_lock); }
+}
+
+static void *
+native_guest_realloc(void *address, size_t bytes)
+{
+    if(address == NULL) return realloc(NULL, bytes);
+    NativeInstance *instance = native_current;
+    if(instance == NULL) return realloc(address, bytes);
+    NativeInstance *root = instance->root;
+    if(root->callbacks) { pthread_mutex_lock(&root->heap_lock); instance->heap_locked = 1; }
+    NativeHeader *header = native_guest_allocation(root, address);
+    void *result;
+    if(header == NULL) result = realloc(address, bytes);
+    else {
+        uint64_t element = header->tag ^ root->heap.cookie;
+        uint64_t count = header->count;
+        if(bytes % element == 0)
+            result = (void *)(uintptr_t)native_resize((uint64_t)(uintptr_t)address,
+                                                     count, bytes / element, element, root);
+        else {
+            result = (void *)(uintptr_t)native_resize(0, 0, bytes, 1, root);
+            if(result != NULL) {
+                size_t old_bytes = (size_t)(count * element);
+                memcpy(result, address, old_bytes < bytes ? old_bytes : bytes);
+                native_resize((uint64_t)(uintptr_t)address, count, 0, element, root);
+            }
+        }
+    }
+    if(root->callbacks) { instance->heap_locked = 0; pthread_mutex_unlock(&root->heap_lock); }
+    return result;
+}
+
 /* ---- Checked pointers ---------------------------------------------------- */
 
 typedef struct NativeSlot {
@@ -1858,9 +2448,12 @@ native_resolve(void *context, uint64_t token, size_t bytes, int writable)
     if(slot >= MachinePointerCapacity) return NULL;
     NativeSlot *entry = &native_slots(instance)[slot];
     if(entry->version != version || !(entry->flags & MachinePointerLive) ||
-       (writable && !(entry->flags & MachinePointerWritable)) ||
-       bytes > entry->size || offset > entry->size - bytes)
+       (writable && !(entry->flags & MachinePointerWritable))) return NULL;
+    if(bytes > entry->size || offset > entry->size - bytes) {
+        if((entry->flags & MachinePointerExternal) && instance->active != NULL)
+            NativeTrap(instance, MachineX64TrapForeignExtent, 0);
         return NULL;
+    }
     return (void *)(uintptr_t)(entry->base + offset);
 }
 
@@ -1868,20 +2461,259 @@ native_resolve(void *context, uint64_t token, size_t bytes, int writable)
 static uint64_t
 native_create(void *context, const void *address, size_t bytes)
 {
-    NativeInstance *instance = context;
+    NativeInstance *instance = ((NativeInstance *)context)->root;
+    unsigned char *lock = instance->pointer_header + MachinePointerHeaderBytes + 8;
+#if defined(__x86_64__)
+    while(__atomic_exchange_n(lock, 1, __ATOMIC_ACQUIRE) != 0) { }
+#else
+    (void)lock;
+#endif
     NativeSlot *slots = native_slots(instance);
     uint64_t slot = native_header(instance, MachinePointerHeaderFree);
     if(slot != 0) native_set_header(instance, MachinePointerHeaderFree, slots[slot].next);
     else {
         slot = native_header(instance, MachinePointerHeaderUnused);
-        if(slot >= MachinePointerCapacity) return 0;
+        if(slot >= MachinePointerCapacity) {
+#if defined(__x86_64__)
+            __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+#endif
+            return 0;
+        }
         native_set_header(instance, MachinePointerHeaderUnused, slot + 1);
     }
     slots[slot].base = (uint64_t)(uintptr_t)address;
     slots[slot].size = bytes;
     slots[slot].flags = MachinePointerLive;
     slots[slot].next = 0;
+#if defined(__x86_64__)
+    __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+#endif
     return (slot << MachinePointerSlotShift) | ((uint64_t)slots[slot].version << MachinePointerVersionShift);
+}
+
+static int
+native_foreign_pointer(NativeInstance *instance, int32_t type_id, uint64_t value,
+                       int to_raw, uint64_t *result)
+{
+    if(value == 0) { *result = 0; return 1; }
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    const LirType *types = program->types.data;
+    int64_t width = native_type_size(program, types[type_id].element, 0);
+    if(width < 0) return 0;
+    if(to_raw) {
+        void *address = native_resolve(instance, value, 0, 0);
+        if(address == NULL) return 0;
+        *result = (uint64_t)(uintptr_t)address;
+        return 1;
+    }
+    NativeInstance *root = instance->root;
+    unsigned char *lock = root->pointer_header + MachinePointerHeaderBytes + 8;
+    while(__atomic_exchange_n(lock, 1, __ATOMIC_ACQUIRE) != 0) { }
+    NativeSlot *slots = native_slots(root);
+    uint64_t count = native_header(root, MachinePointerHeaderUnused);
+    int known = 0;
+    uint64_t candidate = 0;
+    for(uint64_t at = 1; at < count; at++) {
+        NativeSlot *slot = &slots[at];
+        if(value < slot->base || value - slot->base > slot->size) continue;
+        known = 1;
+        uint64_t offset = value - slot->base;
+        if(!(slot->flags & MachinePointerLive) || offset > UINT32_MAX) continue;
+        uint64_t token = (at << MachinePointerSlotShift) |
+            ((uint64_t)slot->version << MachinePointerVersionShift) | offset;
+        if((uint64_t)width <= slot->size - offset) {
+            *result = token;
+            __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+            return 1;
+        }
+        candidate = token;
+    }
+    if(candidate != 0) {
+        *result = candidate;
+        __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+        return 1;
+    }
+    if(known) {
+        __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+        return 0;
+    }
+    uint64_t at = native_header(root, MachinePointerHeaderFree);
+    if(at != 0) native_set_header(root, MachinePointerHeaderFree, slots[at].next);
+    else {
+        at = count;
+        if(at >= MachinePointerCapacity) {
+            __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+            return 0;
+        }
+        native_set_header(root, MachinePointerHeaderUnused, at + 1);
+    }
+    NativeSlot *slot = &slots[at];
+    slot->base = value;
+    slot->size = (uint64_t)width;
+    slot->flags = MachinePointerLive | MachinePointerWritable | MachinePointerExternal;
+    slot->next = 0;
+    *result = (at << MachinePointerSlotShift) |
+        ((uint64_t)slot->version << MachinePointerVersionShift);
+    __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+    return 1;
+}
+
+static int native_foreign_value(NativeInstance *, int32_t, unsigned char *, int, int);
+
+static int
+native_foreign_contains_pointer(const LirProgram *program, int32_t type_id, int depth)
+{
+    if(depth > 256 || type_id < 0 || type_id >= program->types.length) return 0;
+    const LirType *type = &((const LirType *)program->types.data)[type_id];
+    if(type->kind == LirTypeKind_Pointer) return 1;
+    if(type->kind == LirTypeKind_Array)
+        return type->count > 0 && native_foreign_contains_pointer(program, type->element, depth + 1);
+    if(type->kind == LirTypeKind_Record) {
+        const int32_t *fields = type->fields.data;
+        for(int64_t at = 0; at < type->fields.length; at++)
+            if(native_foreign_contains_pointer(program, fields[at], depth + 1)) return 1;
+    }
+    return 0;
+}
+
+static int
+native_foreign_object(NativeInstance *instance, int32_t type_id, uint64_t token,
+                      unsigned char *address, int to_raw, int depth)
+{
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    if(!native_foreign_contains_pointer(program, type_id, 0)) return 1;
+    int64_t width = native_type_size(program, type_id, 0);
+    if(width < 0 || native_resolve(instance, token, (size_t)width, 1) == NULL) return 0;
+    for(NativeForeignFrame *frame = instance->foreign_frame; frame != NULL; frame = frame->previous) {
+        for(NativeForeignObject *object = frame->objects; object != NULL; object = object->next) {
+            if(object->address != address || object->type != type_id) continue;
+            if(object->raw == to_raw) return 1;
+            object->raw = to_raw;
+            return native_foreign_value(instance, type_id, address, to_raw, depth + 1);
+        }
+    }
+    NativeForeignObject *object = malloc(sizeof(*object));
+    if(object == NULL || instance->foreign_frame == NULL) { free(object); return 0; }
+    *object = (NativeForeignObject){.next = instance->foreign_frame->objects,
+        .address = address, .type = type_id, .raw = to_raw};
+    instance->foreign_frame->objects = object;
+    return native_foreign_value(instance, type_id, address, to_raw, depth + 1);
+}
+
+static int
+native_foreign_sync(NativeInstance *instance, int to_raw)
+{
+    for(NativeForeignFrame *frame = instance->foreign_frame; frame != NULL; frame = frame->previous) {
+        for(NativeForeignObject *object = frame->objects; object != NULL; object = object->next) {
+            if(object->raw == to_raw) continue;
+            object->raw = to_raw;
+            if(!native_foreign_value(instance, object->type, object->address, to_raw, 0)) return 0;
+        }
+    }
+    return 1;
+}
+
+static void
+native_foreign_pop(NativeInstance *instance)
+{
+    NativeForeignFrame *frame = instance->foreign_frame;
+    NativeForeignObject *object = frame->objects;
+    while(object != NULL) {
+        NativeForeignObject *next = object->next;
+        free(object);
+        object = next;
+    }
+    instance->foreign_frame = frame->previous;
+}
+
+static int
+native_foreign_value(NativeInstance *instance, int32_t type_id, unsigned char *bytes,
+                     int to_raw, int depth)
+{
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    if(depth > 256 || type_id < 0 || type_id >= program->types.length) return 0;
+    const LirType *type = &((const LirType *)program->types.data)[type_id];
+    if(type->kind == LirTypeKind_Pointer) {
+        uint64_t value, converted;
+        memcpy(&value, bytes, 8);
+        if(!native_foreign_pointer(instance, type_id, value, to_raw, &converted)) return 0;
+        if(value != 0 && !native_foreign_object(instance, type->element,
+                to_raw ? value : converted,
+                (unsigned char *)(uintptr_t)(to_raw ? converted : value), to_raw, depth)) return 0;
+        memcpy(bytes, &converted, 8);
+    } else if(type->kind == LirTypeKind_Record) {
+        const int32_t *fields = type->fields.data;
+        for(int64_t at = 0; at < type->fields.length; at++) {
+            int64_t offset = compiler_lowered_ir_LirMemberOffset(*program, type_id, at);
+            if(offset < 0 || !native_foreign_value(instance, fields[at], bytes + offset,
+                    to_raw, depth + 1)) return 0;
+        }
+    } else if(type->kind == LirTypeKind_Array) {
+        int64_t stride = native_type_size(program, type->element, 0);
+        if(stride < 0) return 0;
+        if(stride == 0) return 1;
+        for(int64_t at = 0; at < type->count; at++)
+            if(!native_foreign_value(instance, type->element, bytes + at * stride,
+                    to_raw, depth + 1)) return 0;
+    }
+    return 1;
+}
+
+static int
+native_foreign_arguments(NativeInstance *instance, int32_t function,
+                         NativeAbiFrame *frame, int to_raw)
+{
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
+    const LirType *types = program->types.data;
+    const int32_t *parameters = declared->parameters.data;
+    int general = 0, floating = 0;
+    size_t stack = 0;
+    for(int64_t at = 0; at < declared->parameters.length; at++) {
+        const LirType *type = &types[parameters[at]];
+        int64_t width = native_type_size(program, parameters[at], 0);
+        if(width < 0) return 0;
+        if(type->kind == LirTypeKind_Float && floating++ < NATIVE_ABI_FLOAT) continue;
+        unsigned char *bytes;
+        if(type->kind != LirTypeKind_Record && type->kind != LirTypeKind_Array &&
+           type->kind != LirTypeKind_Float && general < NATIVE_ABI_GENERAL)
+            bytes = (unsigned char *)&frame->general[general++];
+        else {
+            size_t aligned = round_eight((size_t)width);
+            if(aligned > 4096 - stack) return 0;
+            bytes = (unsigned char *)frame->stack + stack;
+            stack += aligned;
+        }
+        if(!native_foreign_value(instance, parameters[at], bytes, to_raw, 0)) return 0;
+    }
+    return 1;
+}
+
+static int
+native_foreign_result(NativeInstance *instance, int32_t function,
+                      NativeAbiFrame *frame, uint64_t *result, int to_raw)
+{
+    const LirProgram *program = ExecBundleProgram(instance->bundle);
+    const LirFunction *declared = &((const LirFunction *)program->functions.data)[function];
+    const LirType *type = &((const LirType *)program->types.data)[declared->result];
+    unsigned char *bytes = (unsigned char *)result;
+    if(type->kind == LirTypeKind_Record || type->kind == LirTypeKind_Array) {
+        bytes = frame->result_address;
+        if(bytes == NULL) return 0;
+    }
+    return native_foreign_value(instance, declared->result, bytes, to_raw, 0);
+}
+
+static uint64_t
+native_foreign_failed(NativeInstance *instance)
+{
+    if(instance->active != NULL) NativeTrap(instance, MachineX64TrapPointer, 0);
+    while(instance->foreign_frame != NULL) native_foreign_pop(instance);
+    instance->root->terminal = 1;
+    instance->trap_code = MachineX64TrapPointer;
+    instance->trap_pc = 0;
+    native_report(instance, 0);
+    return 0;
 }
 
 /* Global AT's bytes: a writable global in the instance's data, a read-only
@@ -1916,7 +2748,15 @@ native_pointers_open(NativeInstance *instance, MachineImage image, unsigned char
             (unsigned long long)table, error);
         return 0;
     }
+#if defined(__x86_64__)
+    instance->pointer_header = instance->runtime + 24;
+    uint64_t shared = (uint64_t)(uintptr_t)instance->pointer_header;
+    memcpy(instance->pointer_header + MachinePointerHeaderBytes, &shared, sizeof(shared));
+    int64_t remaining = instance->limit > 0 ? instance->limit : INT64_MAX;
+    memcpy(instance->pointer_header + MachinePointerHeaderBytes + 16, &remaining, sizeof(remaining));
+#else
     instance->pointer_header = instance->data + image.pointer_offset;
+#endif
     unsigned char *base = instance->pointers.address;
     native_set_header(instance, MachinePointerHeaderArenaTop, 0);
     native_set_header(instance, MachinePointerHeaderArenaLimit, 0);
@@ -2020,7 +2860,7 @@ static int64_t
 native_fuel(const NativeInstance *instance)
 {
     int64_t fuel;
-    memcpy(&fuel, instance->data + instance->fuel_offset, sizeof(fuel));
+    memcpy(&fuel, native_runtime_data((NativeInstance *)instance) + instance->fuel_offset, sizeof(fuel));
     return fuel;
 }
 
@@ -2051,78 +2891,363 @@ native_reserve_frames(ZirNativeMapping *frames)
     }
 }
 
-/* 1 after a return, 0 for an instance a trap already ended or whose steps
- * ran out before it started, -1 for a trap now, which the caller reports. */
-static int
-native_call(NativeInstance *instance, void *address, long long *result)
+#if defined(__x86_64__)
+_Static_assert(offsetof(NativeAbiFrame, stack) == 176 &&
+    offsetof(NativeAbiFrame, floating_result) == 184 &&
+    offsetof(NativeAbiFrame, result_address) == 192, "callback frame layout");
+
+__attribute__((naked, noinline)) static uint64_t
+native_invoke_frame(NativeAbiFrame *frame __attribute__((unused)),
+                    void *address __attribute__((unused)),
+                    size_t bytes __attribute__((unused)),
+                    unsigned char *runtime __attribute__((unused)))
 {
-    if(instance == NULL || address == NULL || instance->terminal)
-        return 0;
+    __asm__ volatile (
+        "push %rbp\n"
+        "mov %rsp, %rbp\n"
+        "push %r12\n"
+        "push %r13\n"
+        "push %r14\n"
+        "sub $8, %rsp\n"
+        "mov %rdi, %r12\n"
+        "mov %rsi, %r14\n"
+        "mov %rcx, %r13\n"
+        "mov %rdx, %rcx\n"
+        "add $15, %rdx\n"
+        "and $-16, %rdx\n"
+        "sub %rdx, %rsp\n"
+        "mov 176(%r12), %rsi\n"
+        "mov %rsp, %rdi\n"
+        "rep movsb\n"
+        "movdqu 48(%r12), %xmm0\n"
+        "movdqu 64(%r12), %xmm1\n"
+        "movdqu 80(%r12), %xmm2\n"
+        "movdqu 96(%r12), %xmm3\n"
+        "movdqu 112(%r12), %xmm4\n"
+        "movdqu 128(%r12), %xmm5\n"
+        "movdqu 144(%r12), %xmm6\n"
+        "movdqu 160(%r12), %xmm7\n"
+        "mov 192(%r12), %rax\n"
+        "mov 0(%r12), %rdi\n"
+        "mov 8(%r12), %rsi\n"
+        "mov 16(%r12), %rdx\n"
+        "mov 24(%r12), %rcx\n"
+        "mov 32(%r12), %r8\n"
+        "mov 40(%r12), %r9\n"
+        "call *%r14\n"
+        "movq %xmm0, 184(%r12)\n"
+        "lea -24(%rbp), %rsp\n"
+        "pop %r14\n"
+        "pop %r13\n"
+        "pop %r12\n"
+        "leave\n"
+        "ret\n");
+}
+#endif
+
+enum { NATIVE_FOREIGN_ALLOCATION = 16 };
+
+static int
+native_foreign_allocation_valid(NativeInstance *instance, uint64_t token)
+{
+    if(token == 0) return 1;
+    if((token & UINT32_MAX) != 0 || native_resolve(instance, token, 0, 0) == NULL) return 0;
+    return (native_slots(instance)[token >> MachinePointerSlotShift].flags &
+        (MachinePointerHeap | MachinePointerExternal | NATIVE_FOREIGN_ALLOCATION)) != 0;
+}
+
+static void
+native_foreign_retire(NativeInstance *instance, uint64_t token)
+{
+    if(token == 0) return;
+    NativeInstance *root = instance->root;
+    unsigned char *lock = root->pointer_header + MachinePointerHeaderBytes + 8;
+    while(__atomic_exchange_n(lock, 1, __ATOMIC_ACQUIRE) != 0) { }
+    uint64_t at = token >> MachinePointerSlotShift;
+    NativeSlot *slot = &native_slots(root)[at];
+    slot->flags = 0;
+    if(slot->version + 1 < MachinePointerVersions) {
+        slot->version++;
+        slot->next = (uint32_t)native_header(root, MachinePointerHeaderFree);
+        native_set_header(root, MachinePointerHeaderFree, at);
+    }
+    __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+}
+
+static int
+native_foreign_allocation_result(NativeInstance *instance, int operation,
+                                 NativeAbiFrame *arguments, uint64_t token, uint64_t result)
+{
+    if(operation == 4 || (operation == 3 && (result != 0 || arguments->general[1] == 0)))
+        native_foreign_retire(instance, token);
+    if(operation == 0 || operation == 4 || result == 0) return 1;
+    size_t bytes;
+    if(operation == 1) bytes = (size_t)arguments->general[0];
+    else if(operation == 2) {
+        if(arguments->general[0] != 0 && arguments->general[1] > SIZE_MAX / arguments->general[0]) return 0;
+        bytes = (size_t)(arguments->general[0] * arguments->general[1]);
+    } else if(operation == 3) bytes = (size_t)arguments->general[1];
+    else bytes = strlen((const char *)(uintptr_t)result) + 1;
+    uint64_t created = native_create(instance, (const void *)(uintptr_t)result, bytes);
+    if(created == 0) return 0;
+    native_slots(instance)[created >> MachinePointerSlotShift].flags =
+        MachinePointerLive | MachinePointerWritable | NATIVE_FOREIGN_ALLOCATION |
+        (native_guest_allocation(instance->root, (const void *)(uintptr_t)result) != NULL
+            ? MachinePointerHeap : 0);
+    return 1;
+}
+
+static void
+native_foreign_string_extent(NativeInstance *instance, uint64_t token, uint64_t length)
+{
+    if(token == 0) return;
+    uint64_t slot = token >> MachinePointerSlotShift;
+    uint64_t offset = token & 0xffffffffu;
+    if(slot >= MachinePointerCapacity) return;
+    NativeInstance *root = instance->root;
+    unsigned char *lock = root->pointer_header + MachinePointerHeaderBytes + 8;
+    while(__atomic_exchange_n(lock, 1, __ATOMIC_ACQUIRE) != 0) { }
+    NativeSlot *entry = &native_slots(root)[slot];
+    if(entry->version == ((token >> MachinePointerVersionShift) & MachinePointerVersionMask) &&
+       (entry->flags & MachinePointerLive) != 0 &&
+       (entry->flags & MachinePointerExternal) != 0 && offset <= entry->size) {
+        uint64_t extent = offset + length + 1;
+        if(extent > entry->size) entry->size = extent;
+    }
+    __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
+}
+
+static uint64_t
+NativeForeignInvoke(NativeInstance *instance, int32_t function, NativeAbiFrame *frame)
+{
+#if defined(__x86_64__)
+    instance = native_context(instance);
+    NativeAbiFrame converted = *frame;
+    unsigned char stack[4096];
+    NativeForeign *binding = &instance->root->foreign[function];
+    if(binding->stack_bytes != 0) memcpy(stack, frame->stack, binding->stack_bytes);
+    converted.stack = stack;
+    NativeForeignFrame boundary = {.previous = instance->foreign_frame};
+    instance->foreign_frame = &boundary;
+    uint64_t string_token = binding->string_length != 0 ? frame->general[0] : 0;
+    uint64_t allocation_token = frame->general[0];
+    if((binding->allocation == 3 || binding->allocation == 4) &&
+       !native_foreign_allocation_valid(instance, allocation_token))
+        return native_foreign_failed(instance);
+    if(!native_foreign_arguments(instance, function, &converted, 1) || !native_foreign_sync(instance, 1))
+        return native_foreign_failed(instance);
+    void *address = (unsigned char *)instance->root->arena.address + binding->invoke;
+    uint64_t result = native_invoke_frame(&converted, address, binding->stack_bytes, instance->runtime);
+    frame->floating_result = converted.floating_result;
+    if(binding->string_length != 0) native_foreign_string_extent(instance, string_token, result);
+    if(!native_foreign_allocation_result(instance, binding->allocation, &converted, allocation_token, result) ||
+       !native_foreign_sync(instance, 0) || !native_foreign_result(instance, function, frame, &result, 0))
+        return native_foreign_failed(instance);
+    native_foreign_pop(instance);
+    return result;
+#else
+    (void)instance; (void)function; (void)frame;
+    return 0;
+#endif
+}
+
+static NativeInstance *
+native_thread_context(NativeInstance *instance)
+{
+    NativeInstance *root = instance->root;
+    if(native_current != NULL && native_current->root == root) return native_current;
+    if(pthread_equal(root->thread, pthread_self())) return root;
+    pthread_mutex_lock(&root->contexts_lock);
+    for(NativeInstance *at = root->threads; at != NULL; at = at->thread_next) {
+        if(pthread_equal(at->thread, pthread_self())) {
+            pthread_mutex_unlock(&root->contexts_lock);
+            return at;
+        }
+    }
+    NativeInstance *thread = calloc(1, sizeof(*thread));
+    if(thread != NULL) {
+        thread->root = root;
+        thread->thread = pthread_self();
+        thread->code = root->code;
+        thread->bundle = root->bundle;
+        thread->arena = root->arena;
+        thread->data = root->data;
+        thread->data_size = root->data_size;
+        thread->fuel_offset = root->fuel_offset;
+        thread->trap_offset = root->trap_offset;
+        thread->stack_limit_offset = root->stack_limit_offset;
+        thread->entry = root->entry;
+        thread->has_result = root->has_result;
+        thread->unbounded = root->unbounded;
+        thread->capabilities = root->capabilities;
+        thread->foreign = root->foreign;
+        thread->services = root->services;
+        thread->function_count = root->function_count;
+        thread->checked = root->checked;
+        thread->constants = root->constants;
+        thread->pointers = root->pointers;
+        thread->pointer_header = thread->runtime + 24;
+        native_set_header(thread, MachinePointerHeaderCapacity, MachinePointerCapacity);
+        native_set_header(thread, MachinePointerHeaderTable, (uint64_t)(uintptr_t)root->pointers.address);
+        uint64_t shared = (uint64_t)(uintptr_t)root->pointer_header;
+        memcpy(thread->pointer_header + MachinePointerHeaderBytes, &shared, sizeof(shared));
+        native_set_header(thread, MachinePointerHeaderArenaTop, 0);
+        native_set_header(thread, MachinePointerHeaderArenaLimit, 0);
+        ZxConsoleOpen(&thread->console);
+        thread->hosts = ExecHostsOpen(root->bundle, (ExecFindBinding)root->find, root->binding_context);
+        if(thread->hosts == NULL) {
+            free(thread);
+            thread = NULL;
+        } else {
+            if(thread->checked)
+                ExecHostsNativePointers(thread->hosts, native_resolve, native_create, thread);
+            thread->thread_next = root->threads;
+            root->threads = thread;
+        }
+    }
+    pthread_mutex_unlock(&root->contexts_lock);
+    return thread;
+}
+
+static int
+native_call_entry(NativeInstance *instance, void *address, long long *result,
+                   NativeAbiFrame *frame, size_t stack_bytes)
+{
+    if(instance->active == NULL) {
+        uint64_t limit = native_stack_limit();
+        memcpy(native_runtime_data(instance) + instance->stack_limit_offset, &limit, sizeof(limit));
+    }
+    NativeActiveCall call = {.previous = instance->active, .foreign = instance->foreign_frame};
+    NativeInstance *previous = native_current;
+    native_current = instance;
+    instance->active = &call;
+    int called;
+    if(setjmp(call.trap) != 0) called = -1;
+    else {
+        long long value;
+#if defined(__x86_64__)
+        NativeAbiFrame empty = {0};
+        value = (long long)native_invoke_frame(frame != NULL ? frame : &empty,
+            address, stack_bytes, instance->runtime);
+#else
+        (void)frame; (void)stack_bytes;
+        {
+            long long (*entry)(void);
+            memcpy(&entry, &address, sizeof(entry));
+            value = entry();
+        }
+#endif
+        if(result != NULL) *result = value;
+        called = 1;
+    }
+    instance->active = call.previous;
+    native_current = previous;
+    return called;
+}
+
+static int
+native_call_frame(NativeInstance *instance, void *address, long long *result,
+                   NativeAbiFrame *frame, size_t stack_bytes)
+{
+    if(instance == NULL || address == NULL || instance->root->terminal) return 0;
+    NativeInstance *root = instance->root;
     int64_t budget = INT64_MAX;
-    if(instance->limit > 0)
-        budget = instance->cumulative ? instance->limit - instance->used : instance->limit;
+    if(root->limit > 0)
+        budget = root->cumulative ? root->limit - __atomic_load_n(&root->used, __ATOMIC_RELAXED) : root->limit;
     if(budget <= 0) {
         Diagnostic((ZirSourceSpan){0}, "zx.runtime", "native execution failed: stopped after %lld steps",
-            instance->limit);
-        instance->terminal = 1;
+            root->limit);
+        root->terminal = 1;
         return 0;
     }
     int outermost = instance->active == NULL;
     if(outermost) {
-        /* Frame addresses are valid only while their call is active. Keeping
-         * this reservation in idle instances exhausts a 32-bit host's address
-         * space after a few bundles, even though almost none is resident. */
-        if(!native_reserve_frames(&instance->frames)) {
+        if(instance->frames.address == NULL && !native_reserve_frames(&instance->frames)) {
             int error = errno;
             Diagnostic((ZirSourceSpan){0}, "zx.native.pointers",
                 "cannot reserve active frame arena for %s (bytes=%llu errno=%d)",
                 ExecBundleEntryFunction(instance->bundle),
                 (unsigned long long)MachinePointerArenaBytes, error);
-            instance->terminal = 1;
+            root->terminal = 1;
             return 0;
         }
         uintptr_t base = (uintptr_t)instance->frames.address;
         native_set_header(instance, MachinePointerHeaderArenaTop, (uint64_t)base);
-        native_set_header(instance, MachinePointerHeaderArenaLimit,
-            (uint64_t)(base + instance->frames.size));
-        memcpy(instance->data + instance->fuel_offset, &budget, sizeof(budget));
+        native_set_header(instance, MachinePointerHeaderArenaLimit, (uint64_t)(base + instance->frames.size));
+        memcpy(native_runtime_data(instance) + instance->fuel_offset, &budget, sizeof(budget));
     }
-    int called = native_call_entry(instance, address, result);
+    int called = native_call_entry(instance, address, result, frame, stack_bytes);
     if(outermost) {
         native_set_header(instance, MachinePointerHeaderArenaTop, 0);
         native_set_header(instance, MachinePointerHeaderArenaLimit, 0);
+#if UINTPTR_MAX <= UINT32_MAX
         ZirNativeRelease(&instance->frames);
+#endif
     }
-    /* A run hands its output to stdio's buffering, before any report. */
     if(instance->console.used != 0) ZxConsoleFlush(&instance->console);
-    if(instance->cumulative && instance->active == NULL) {
+    if(root->cumulative && outermost) {
         int64_t left = native_fuel(instance);
-        instance->used += budget - (left > 0 ? left : 0);
+        __atomic_add_fetch(&root->used, budget - (left > 0 ? left : 0), __ATOMIC_RELAXED);
     }
     return called;
 }
 
 static int
-native_call_entry(NativeInstance *instance, void *address, long long *result)
+native_call(NativeInstance *instance, void *address, long long *result)
 {
-    /* The outermost call on this thread sets the limit; a host callback
-     * that re-enters keeps it. */
-    if(instance->active == NULL) {
-        uint64_t limit = native_stack_limit();
-        memcpy(instance->data + instance->stack_limit_offset, &limit, sizeof(limit));
+    if(instance == NULL) return 0;
+    NativeInstance *root = instance->root;
+    instance = native_thread_context(instance);
+#if defined(__x86_64__)
+    if(instance != NULL && instance->active == NULL && !root->cumulative) {
+        int64_t remaining = root->limit > 0 ? root->limit : INT64_MAX;
+        __atomic_store_n((int64_t *)(void *)(root->pointer_header + MachinePointerHeaderBytes + 16),
+            remaining, __ATOMIC_RELAXED);
     }
-    NativeActiveCall call = {.previous = instance->active};
-    instance->active = &call;
-    if(setjmp(call.trap) != 0) {
-        instance->active = call.previous;
-        return -1;
+#else
+    (void)root;
+#endif
+    return native_call_frame(instance, address, result, NULL, 0);
+}
+
+static uint64_t
+NativeCallbackInvoke(NativeInstance *instance, int32_t function, NativeAbiFrame *frame)
+{
+    NativeInstance *root = instance->root;
+    instance = native_thread_context(root);
+    if(instance == NULL) {
+        root->terminal = 1;
+        Diagnostic((ZirSourceSpan){0}, "zx.native.callback", "cannot allocate callback thread context");
+        return 0;
     }
-    long long (*entry)(void);
-    memcpy(&entry, &address, sizeof(entry));
-    long long value = entry();
-    instance->active = call.previous;
-    if(result != NULL) *result = value;
-    return 1;
+    NativeAbiFrame converted = *frame;
+    unsigned char stack[4096];
+    size_t stack_bytes = root->foreign[function].stack_bytes;
+    NativeForeignFrame boundary = {.previous = instance->foreign_frame};
+    if(instance->checked) {
+        instance->foreign_frame = &boundary;
+        if(stack_bytes != 0) memcpy(stack, frame->stack, stack_bytes);
+        converted.stack = stack;
+        if(!native_foreign_sync(instance, 0) ||
+           !native_foreign_arguments(instance, function, &converted, 0))
+            return native_foreign_failed(instance);
+    }
+    long long result = 0;
+    const int64_t *offsets = root->code->image.function_offsets.data;
+    void *address = (unsigned char *)root->arena.address + offsets[function];
+    int called = native_call_frame(instance, address, &result,
+        instance->checked ? &converted : frame, stack_bytes);
+    if(instance->checked) {
+        frame->floating_result = converted.floating_result;
+        uint64_t value = (uint64_t)result;
+        if(called == 1 && (!native_foreign_result(instance, function, frame, &value, 1) ||
+                           !native_foreign_sync(instance, 1)))
+            return native_foreign_failed(instance);
+        native_foreign_pop(instance);
+        result = (long long)value;
+    }
+    if(called < 0) native_report(instance, 0);
+    return called == 1 ? (uint64_t)result : 0;
 }
 
 NativeInstance *
@@ -2138,13 +3263,26 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
         return NULL;
     NativeInstance *instance = calloc(1, sizeof(*instance));
     if(instance == NULL) return NULL;
+    MachineOwner foreign_layouts = {0};
+    instance->root = instance;
+    instance->thread = pthread_self();
+    pthread_mutex_init(&instance->contexts_lock, NULL);
+    pthread_mutex_init(&instance->heap_lock, NULL);
+    instance->find = find;
+    instance->binding_context = context;
     instance->code = code;
     instance->heap.cookie = native_cookie(instance);
     instance->heap.limit = NATIVE_HEAP_LIMIT;
     instance->bundle = bundle;
     ZxConsoleOpen(&instance->console);
-    const char *load_stage = "host bindings";
+    const char *load_stage = "guest image identity";
     int64_t relocation_at = -1;
+    const char *source_path = ExecBundleSourcePath(bundle);
+    if(source_path != NULL) {
+        instance->executable_path = realpath(source_path, NULL);
+        if(instance->executable_path == NULL && errno == ENOMEM) goto failed;
+    }
+    load_stage = "host bindings";
     instance->hosts = ExecHostsOpen(bundle, (ExecFindBinding)find, context);
     if(instance->hosts == NULL) goto failed;
     load_stage = "host metadata";
@@ -2163,6 +3301,9 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
             instance->services[at] |= NATIVE_SERVICE_DIRECT;
     }
     instance->function_count = function_count;
+    load_stage = "native libraries";
+    size_t foreign_bytes = 0;
+    if(!native_foreign_open(instance, lir, image, &foreign_layouts, &foreign_bytes)) goto failed;
     load_stage = "image layout";
     size_t page = ZirNativePageSize();
     size_t code_size = (size_t)image.code.bytes.length;
@@ -2170,7 +3311,9 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
     if(page == 0 || stubs > (SIZE_MAX - code_size) / NATIVE_HOST_STUB_SIZE)
         goto failed;
     code_size += stubs * NATIVE_HOST_STUB_SIZE;
-    if(code_size > SIZE_MAX - NATIVE_TRAP_STUB_SIZE - NATIVE_RESIZE_STUB_SIZE - MachineX64HeapStubBytes)
+    if(foreign_bytes > SIZE_MAX - code_size) goto failed;
+    code_size += foreign_bytes;
+    if(code_size > SIZE_MAX - NATIVE_TRAP_STUB_SIZE - NATIVE_RESIZE_STUB_SIZE - MachineX64HeapStubBytes - 3 * sizeof(int64_t))
         goto failed;
     size_t trap_at = code_size;
     code_size += NATIVE_TRAP_STUB_SIZE;
@@ -2181,6 +3324,10 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
     size_t heap_at = code_size;
 #if defined(__x86_64__)
     code_size += MachineX64HeapStubBytes;
+#endif
+    size_t runtime_offsets_at = code_size;
+#if defined(__x86_64__)
+    code_size += 3 * sizeof(int64_t);
 #endif
     size_t constants_at = align_size(code_size,
         image.constants.alignment > 0 ? (size_t)image.constants.alignment : 1);
@@ -2197,11 +3344,22 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
                          &instance->arena))
         goto failed;
     unsigned char *base = instance->arena.address;
+#if defined(__x86_64__)
+    const int64_t runtime_offsets[3] = {0, 16, 24};
+    memcpy(base + runtime_offsets_at, runtime_offsets, sizeof(runtime_offsets));
+#else
+    (void)runtime_offsets_at;
+#endif
     instance->data = base + code_pages;
     instance->data_size = instance->arena.size - code_pages;
     instance->fuel_offset = image.fuel_offset;
     instance->trap_offset = image.fuel_offset + 8;
     instance->stack_limit_offset = image.stack_limit_offset;
+#if defined(__x86_64__)
+    instance->fuel_offset = 0;
+    instance->trap_offset = 8;
+    instance->stack_limit_offset = 16;
+#endif
     instance->has_result = code->has_result;
     instance->unbounded = code->unbounded;
     instance->limit = max_steps > 0 ? max_steps : 0;
@@ -2274,19 +3432,31 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
             if(image.fuel_offset < 0 ||
                image.fuel_offset > (int64_t)instance->data_size - 8)
                 goto failed;
+#if defined(__x86_64__)
+            target = (uintptr_t)(base + runtime_offsets_at + 0);
+#else
             target = (uintptr_t)(instance->data + image.fuel_offset);
+#endif
         } else if(relocation.kind == MachineRelocationKind_StackLimit &&
                   relocation.symbol == 0) {
+#if defined(__x86_64__)
+            target = (uintptr_t)(base + runtime_offsets_at + 8);
+#else
             target = (uintptr_t)(instance->data + image.stack_limit_offset);
+#endif
         } else if(relocation.kind == MachineRelocationKind_PointerRuntime &&
                   relocation.symbol == 0) {
+#if defined(__x86_64__)
+            target = (uintptr_t)(base + runtime_offsets_at + 16);
+#else
             target = (uintptr_t)(instance->data + image.pointer_offset);
+#endif
         } else if(relocation.kind == MachineRelocationKind_RuntimeTrap) {
             target = (uintptr_t)(base + trap_at);
         } else if(relocation.kind == MachineRelocationKind_RuntimeResize &&
                   relocation.symbol == 0) {
 #if defined(__x86_64__)
-            target = (uintptr_t)(base + heap_at);
+            target = (uintptr_t)(base + (instance->callbacks ? resize_at : heap_at));
 #else
             target = (uintptr_t)(base + resize_at);
             (void)heap_at;
@@ -2294,10 +3464,38 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
         } else if(relocation.kind == MachineRelocationKind_FunctionAddress) {
             int32_t symbol = relocation.symbol;
             int64_t *offsets = image.function_offsets.data;
-            if(symbol < 0 || symbol >= image.function_offsets.length ||
+            if(relocation.native_abi && native_foreign_function(lir, symbol)) {
+                target = instance->foreign[symbol].address;
+            } else {
+                if(symbol < 0 || symbol >= image.function_offsets.length ||
                offsets[symbol] < 0 || offsets[symbol] >= image.code.bytes.length)
-                goto failed;
-            target = (uintptr_t)(base + offsets[symbol]);
+                    goto failed;
+                target = (uintptr_t)(base + offsets[symbol]);
+                if(relocation.native_abi) {
+#if defined(__x86_64__)
+                    NativeForeign *binding = &instance->foreign[symbol];
+                    if(binding->stub == 0) {
+                        const LirFunction *function = &((const LirFunction *)lir->functions.data)[symbol];
+                        size_t written = 0;
+                        if(!native_foreign_veneer(foreign_layouts.program, function,
+                                base + stub_at, binding->bytes, &written, 1) || written != binding->bytes)
+                            goto failed;
+                        binding->invoke = stub_at + binding->bytes;
+                        uintptr_t callback = (uintptr_t)(base + binding->invoke);
+                        memcpy(base + stub_at + binding->bytes - 8, &callback, 8);
+                        NativeVeneerCalls callback_calls = calls;
+                        callback_calls.host = (uintptr_t)(void *)&NativeCallbackInvoke;
+                        NativeStub callback_stub = {base + binding->invoke, 0, NATIVE_HOST_STUB_SIZE, 0};
+                        if(!ZirNativeHostVeneer(&callback_stub, &callback_calls, symbol)) goto failed;
+                        binding->stub = stub_at;
+                        stub_at += binding->bytes + NATIVE_HOST_STUB_SIZE;
+                    }
+                    target = (uintptr_t)(base + binding->stub);
+#else
+                    goto failed;
+#endif
+                }
+            }
 #if defined(__arm__)
         } else if(relocation.kind == MachineRelocationKind_RuntimeHelper) {
             /* One veneer per helper, in the first stub slot it needs. */
@@ -2313,11 +3511,39 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
 #endif
         } else if(relocation.kind == MachineRelocationKind_HostCapability ||
                   relocation.kind == MachineRelocationKind_PlatformService) {
-            NativeStub host_stub = {base + stub_at, 0, NATIVE_HOST_STUB_SIZE, 0};
-            if(!ZirNativeHostVeneer(&host_stub, &calls, relocation.symbol))
+            if(native_foreign_function(lir, relocation.symbol)) {
+#if defined(__x86_64__)
+                NativeForeign *binding = &instance->foreign[relocation.symbol];
+                if(binding->stub == 0) {
+                    const LirFunction *function = &((const LirFunction *)lir->functions.data)[relocation.symbol];
+                    size_t written = 0;
+                    if(!native_foreign_veneer(foreign_layouts.program, function,
+                            base + stub_at, binding->bytes, &written, 0) || written != binding->bytes)
+                        goto failed;
+                    memcpy(base + stub_at + binding->bytes - 8, &binding->address, 8);
+                    binding->invoke = stub_at;
+                    stub_at += binding->bytes;
+                    binding->stub = binding->invoke;
+                    if(instance->checked) {
+                        NativeVeneerCalls foreign_calls = calls;
+                        foreign_calls.host = (uintptr_t)(void *)&NativeForeignInvoke;
+                        NativeStub foreign_stub = {base + stub_at, 0, NATIVE_HOST_STUB_SIZE, 0};
+                        if(!ZirNativeHostVeneer(&foreign_stub, &foreign_calls, relocation.symbol)) goto failed;
+                        binding->stub = stub_at;
+                        stub_at += NATIVE_HOST_STUB_SIZE;
+                    }
+                }
+                target = (uintptr_t)(base + binding->stub);
+#else
                 goto failed;
-            target = (uintptr_t)(base + stub_at);
-            stub_at += NATIVE_HOST_STUB_SIZE;
+#endif
+            } else {
+                NativeStub host_stub = {base + stub_at, 0, NATIVE_HOST_STUB_SIZE, 0};
+                if(!ZirNativeHostVeneer(&host_stub, &calls, relocation.symbol))
+                    goto failed;
+                target = (uintptr_t)(base + stub_at);
+                stub_at += NATIVE_HOST_STUB_SIZE;
+            }
         } else {
             goto failed;
         }
@@ -2346,6 +3572,7 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
         goto failed;
     /* The code map is published once the code is final, before it runs. */
     native_jit_publish(instance);
+    compiler_machine_lower_MachineFree(&foreign_layouts);
     ProfileEnd("zx.native.load", load_started);
     uint64_t init_started = ProfileStart();
     load_stage = "initializers";
@@ -2366,6 +3593,7 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
     ProfileEnd("zx.native.init", init_started);
     return instance;
 failed:
+    compiler_machine_lower_MachineFree(&foreign_layouts);
     Diagnostic((ZirSourceSpan){0}, "zx.native",
         "cannot load the native image of %s (stage=%s relocation=%lld); "
         "no alternate engine was selected",
@@ -2381,8 +3609,8 @@ NativeInstanceRun(NativeInstance *instance, long long *result, int *has_result)
         return 0;
     long long value = 0;
     int called = native_call(instance, instance->entry, &value);
-    if(called != 1) {
-        if(called < 0) native_report(instance, 0);
+    if(called != 1 || instance->root->terminal) {
+        if(called < 0) native_report(native_thread_context(instance), 0);
         return 0;
     }
     /* A run that ends normally leaves its output to the stream's own
@@ -2468,6 +3696,16 @@ void
 NativeInstanceClose(NativeInstance *instance)
 {
     if(instance == NULL) return;
+    for(NativeInstance *thread = instance->threads; thread != NULL;) {
+        NativeInstance *next = thread->thread_next;
+        ZxConsoleFlush(&thread->console);
+        ExecHostsClose(thread->hosts);
+        ZirNativeRelease(&thread->frames);
+        free(thread);
+        thread = next;
+    }
+    pthread_mutex_destroy(&instance->contexts_lock);
+    pthread_mutex_destroy(&instance->heap_lock);
     /* What the instance wrote is out by the time it closes. */
     ZxConsoleFlush(&instance->console);
     fflush(stdout);
@@ -2482,8 +3720,24 @@ NativeInstanceClose(NativeInstance *instance)
         chunk = next;
     }
     ExecHostsClose(instance->hosts);
+    if(instance->foreign != NULL) {
+        for(size_t at = 0; at < instance->function_count; at++)
+            if(instance->foreign[at].library != NULL && !instance->foreign[at].packaged)
+                dlclose(instance->foreign[at].library);
+        free(instance->foreign);
+    }
+    while(instance->packaged_libraries != NULL) {
+        NativePackagedLibrary *loaded = instance->packaged_libraries;
+        instance->packaged_libraries = loaded->next;
+        dlclose(loaded->library);
+        close(loaded->descriptor);
+        free(loaded);
+    }
+    free(instance->packaged_imports);
+    free(instance->packaged_text);
     free(instance->capabilities);
     free(instance->services);
+    free(instance->executable_path);
     ZirNativeRelease(&instance->pointers);
     ZirNativeRelease(&instance->frames);
     ZirNativeRelease(&instance->arena);

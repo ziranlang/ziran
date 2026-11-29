@@ -184,11 +184,13 @@ RelocationKindValid :: (kind: MachineRelocationKind) -> bool {
 }
 
 RelocationSymbolValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
+    if relocation.native_abi && relocation.kind != .FunctionAddress { return false }
     symbol := relocation.symbol
     if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
         relocation.kind == .EntryPoint {
         return symbol >= 0 && symbol < program.functions.count &&
-            program.functions[symbol].calling == .Internal
+            (program.functions[symbol].calling == .Internal ||
+             relocation.kind == .FunctionAddress && relocation.native_abi && program.functions[symbol].calling == .Host)
     }
     if relocation.kind == .GlobalAddress {
         return symbol >= 0 && symbol < program.globals.count && program.globals[symbol].writable
@@ -657,6 +659,7 @@ CallsAndRelocations :: (state: *State, program: MachineProgram, limits: MachineL
             (call.calling != .Internal && call.calling != .Host && call.calling != .Platform) ||
             call.indirect != (instruction.opcode == .CallIndirect) ||
             (call.indirect && call.calling != .Internal) ||
+            (call.native_abi && !call.indirect) ||
             !Range(call.argument_begin, call.argument_count, program.operands.count) ||
             call.argument_begin < instruction.operand_begin ||
             call.argument_begin + call.argument_count > instruction.operand_begin + instruction.operand_count ||

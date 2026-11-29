@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "zir_string_types.h"
 #include <stdlib.h>
+#include <string.h>
 #include "compiler_host_api.h"
 #ifndef ZIRAN_HELPER_ZiShl32
 #define ZIRAN_HELPER_ZiShl32
@@ -1221,7 +1222,7 @@ BundleComponentOpen(Bundle* bundle, HostBinding* bindings, size_t binding_count,
         HostBinding* bindings = value_12;
         size_t binding_count = value_13;
         int32_t max_steps = value_14;
-        BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+        BundleConsoleWrite none = 0;
         value_15 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
     }
     (*value_10) = value_15;
@@ -1308,27 +1309,35 @@ compiler_host_api_MigrateComponent(BundleComponent* component, BundleInstance* c
     if (BundleInstanceExportState(candidate, new_state) == 0) {
         return false;
     }
-    bool value_0 = (void*)(migrate) != ((void *)0);
-    bool value_1 = value_0;
-    if (value_1) {
-        BundleStateMigrate value_2 = migrate;
-        bool value_3 = value_2(context, *(old_state), *(new_state)) == 0;
-        value_1 = value_3;
+    BundleStateMigrate value_0 = migrate;
+    void* value_1 = 0;
+    (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+    memcpy(&value_1, &value_0, sizeof(value_1));
+    bool value_2 = value_1 != ((void *)0);
+    bool value_3 = value_2;
+    if (value_3) {
+        BundleStateMigrate value_4 = migrate;
+        bool value_5 = value_4(context, *(old_state), *(new_state)) == 0;
+        value_3 = value_5;
     }
-    if (value_1) {
+    if (value_3) {
         return false;
     }
     if (BundleInstanceImportState(candidate, *(new_state)) == 0) {
         return false;
     }
-    bool value_4 = (void*)(verify) == ((void *)0);
-    bool value_5 = value_4;
-    if (!value_5) {
-        BundleComponentVerify value_6 = verify;
-        bool value_7 = value_6(context, candidate) != 0;
-        value_5 = value_7;
+    BundleComponentVerify value_6 = verify;
+    void* value_7 = 0;
+    (void)sizeof(char[sizeof(value_7) == sizeof(value_6) ? 1 : -1]);
+    memcpy(&value_7, &value_6, sizeof(value_7));
+    bool value_8 = value_7 == ((void *)0);
+    bool value_9 = value_8;
+    if (!value_9) {
+        BundleComponentVerify value_10 = verify;
+        bool value_11 = value_10(context, candidate) != 0;
+        value_9 = value_11;
     }
-    return value_5;
+    return value_9;
 }
 
 int32_t
@@ -1373,7 +1382,7 @@ BundleComponentReplace(BundleComponent* component, Bundle* replacement, BundleSt
         HostBinding* bindings = value_7;
         size_t binding_count = value_8;
         int32_t max_steps = value_9;
-        BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+        BundleConsoleWrite none = 0;
         value_10 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
     }
     BundleInstance* candidate = value_10;
@@ -3030,7 +3039,11 @@ compiler_host_api_VerifyImports(ZxModuleLoader* loader, ModuleImage* image)
 bool
 compiler_host_api_HasResolver(ZxModuleLoader* loader)
 {
-    return (void*)(loader->resolve) != ((void *)0);
+    ZxModuleResolve value_0 = loader->resolve;
+    void* value_1 = 0;
+    (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+    memcpy(&value_1, &value_0, sizeof(value_1));
+    return value_1 != ((void *)0);
 }
 
 uint8_t*
@@ -3059,53 +3072,57 @@ compiler_host_api_CandidatePath(ZxModuleLoader* loader, size_t index, uint8_t* n
         bool value_6 = false;
         {
             ZxModuleLoader* loader = value_5;
-            value_6 = (void*)(loader->resolve) != ((void *)0);
+            ZxModuleResolve value_8 = loader->resolve;
+            void* value_9 = 0;
+            (void)sizeof(char[sizeof(value_9) == sizeof(value_8) ? 1 : -1]);
+            memcpy(&value_9, &value_8, sizeof(value_9));
+            value_6 = value_9 != ((void *)0);
         }
-        uint8_t* value_8 = (void *)0;
+        uint8_t* value_10 = (void *)0;
         if (value_6 && root[(root_length - 1)] == 47) {
-            String value_9 = StringLiteral("");
-            uint8_t* value_10 = (void *)0;
+            String value_11 = StringLiteral("");
+            uint8_t* value_12 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((StaticText*)(&(s)))->data;
+                String s = value_11;
+                value_12 = ((StaticText*)(&(s)))->data;
             }
-            value_8 = value_10;
+            value_10 = value_12;
         } else {
-            String value_12 = StringLiteral("/");
-            uint8_t* value_13 = (void *)0;
+            String value_14 = StringLiteral("/");
+            uint8_t* value_15 = (void *)0;
             {
-                String s = value_12;
-                value_13 = ((StaticText*)(&(s)))->data;
+                String s = value_14;
+                value_15 = ((StaticText*)(&(s)))->data;
             }
-            value_8 = value_13;
+            value_10 = value_15;
         }
-        uint8_t* separator = value_8;
+        uint8_t* separator = value_10;
         size_t length = (root_length + name_length) + 5;
         path = zir_foreign_compiler_host_api__malloc(length);
         if (path != ((void *)0)) {
-            String value_15 = StringLiteral("%s%s%s.zx");
-            uint8_t* value_16 = (void *)0;
+            String value_17 = StringLiteral("%s%s%s.zx");
+            uint8_t* value_18 = (void *)0;
             {
-                String s = value_15;
-                value_16 = ((StaticText*)(&(s)))->data;
+                String s = value_17;
+                value_18 = ((StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_host_api__snprintf(path, length, value_16, root, separator, name);
+            zir_foreign_compiler_host_api__snprintf(path, length, value_18, root, separator, name);
         }
     }
     if (path == ((void *)0)) {
-        ZxModuleLoader* value_18 = loader;
-        int32_t value_19 = 0;
+        ZxModuleLoader* value_20 = loader;
+        int32_t value_21 = 0;
         {
-            ZxModuleLoader* loader = value_18;
-            String value_21 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_22 = (void *)0;
+            ZxModuleLoader* loader = value_20;
+            String value_23 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_24 = (void *)0;
             {
-                String s = value_21;
-                value_22 = ((StaticText*)(&(s)))->data;
+                String s = value_23;
+                value_24 = ((StaticText*)(&(s)))->data;
             }
-            value_19 = compiler_host_api_Problem(loader, value_22, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_21 = compiler_host_api_Problem(loader, value_24, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        (void)value_19;
+        (void)value_21;
     }
     return path;
 }
@@ -3189,9 +3206,13 @@ compiler_host_api_ResolveHostPath(ZxModuleLoader* loader, uint8_t* name)
 void
 compiler_host_api_ReleaseImage(ZxModuleLoader* loader, ZxModuleImage* image)
 {
-    if ((void*)(image->release) != ((void *)0)) {
-        BundleImageRelease value_0 = image->release;
-        value_0(loader->resolve_context, image->data, image->size);
+    BundleImageRelease value_0 = image->release;
+    void* value_1 = 0;
+    (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+    memcpy(&value_1, &value_0, sizeof(value_1));
+    if (value_1 != ((void *)0)) {
+        BundleImageRelease value_2 = image->release;
+        value_2(loader->resolve_context, image->data, image->size);
     }
 }
 
@@ -3204,7 +3225,11 @@ compiler_host_api_VerifyGuestImage(ZxModuleLoader* loader, ZxModuleImage* image,
     }
     Bundle* bundle = (void *)0;
     if (image->size <= 268435456) {
-        if ((void*)(image->release) == ((void *)0)) {
+        BundleImageRelease value_0 = image->release;
+        void* value_1 = 0;
+        (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+        memcpy(&value_1, &value_0, sizeof(value_1));
+        if (value_1 == ((void *)0)) {
             bundle = BundleOpenBytes(image->data, image->size);
         } else {
             bundle = BundleOpenOwnedBytes(image->data, image->size, image->release, loader->resolve_context);
@@ -3213,13 +3238,13 @@ compiler_host_api_VerifyGuestImage(ZxModuleLoader* loader, ZxModuleImage* image,
         compiler_host_api_ReleaseImage(loader, image);
     }
     if (bundle == ((void *)0)) {
-        String value_0 = StringLiteral("cannot open verified ZX module from %s");
-        uint8_t* value_1 = (void *)0;
+        String value_2 = StringLiteral("cannot open verified ZX module from %s");
+        uint8_t* value_3 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String s = value_2;
+            value_3 = ((StaticText*)(&(s)))->data;
         }
-        compiler_host_api_Problem(loader, value_1, path, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(loader, value_3, path, (void *)0, (void *)0, (void *)0);
     }
     return bundle;
 }
@@ -3504,31 +3529,35 @@ compiler_host_api_OpenPathBundle(ZxModuleLoader* loader, uint8_t* path, uint8_t*
     bool value_1 = false;
     {
         ZxModuleLoader* loader = value_0;
-        value_1 = (void*)(loader->resolve) != ((void *)0);
+        ZxModuleResolve value_3 = loader->resolve;
+        void* value_4 = 0;
+        (void)sizeof(char[sizeof(value_4) == sizeof(value_3) ? 1 : -1]);
+        memcpy(&value_4, &value_3, sizeof(value_4));
+        value_1 = value_4 != ((void *)0);
     }
     if (value_1) {
         ZxModuleImage image = {0};
-        ZxModuleResolve value_3 = loader->resolve;
-        int32_t status = value_3(loader->resolve_context, path, &(image));
+        ZxModuleResolve value_5 = loader->resolve;
+        int32_t status = value_5(loader->resolve_context, path, &(image));
         if (status == 1) {
             return compiler_host_api_VerifyGuestImage(loader, &(image), path);
         }
         if (status == 0) {
-            String value_4 = StringLiteral("ZX module not found: %s at %s");
-            uint8_t* value_5 = (void *)0;
+            String value_6 = StringLiteral("ZX module not found: %s at %s");
+            uint8_t* value_7 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((StaticText*)(&(s)))->data;
+                String s = value_6;
+                value_7 = ((StaticText*)(&(s)))->data;
             }
-            compiler_host_api_Problem(loader, value_5, name, path, (void *)0, (void *)0);
+            compiler_host_api_Problem(loader, value_7, name, path, (void *)0, (void *)0);
         } else {
-            String value_7 = StringLiteral("cannot resolve ZX module %s at %s");
-            uint8_t* value_8 = (void *)0;
+            String value_9 = StringLiteral("cannot resolve ZX module %s at %s");
+            uint8_t* value_10 = (void *)0;
             {
-                String s = value_7;
-                value_8 = ((StaticText*)(&(s)))->data;
+                String s = value_9;
+                value_10 = ((StaticText*)(&(s)))->data;
             }
-            compiler_host_api_Problem(loader, value_8, name, path, (void *)0, (void *)0);
+            compiler_host_api_Problem(loader, value_10, name, path, (void *)0, (void *)0);
         }
         return (void *)0;
     }
@@ -3537,13 +3566,13 @@ compiler_host_api_OpenPathBundle(ZxModuleLoader* loader, uint8_t* path, uint8_t*
     Bundle* bundle = BundleOpenBytes(bytes, size);
     zir_foreign_compiler_host_api__free(bytes);
     if (bundle == ((void *)0)) {
-        String value_10 = StringLiteral("cannot open verified ZX module %s from %s");
-        uint8_t* value_11 = (void *)0;
+        String value_12 = StringLiteral("cannot open verified ZX module %s from %s");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
+            String s = value_12;
+            value_13 = ((StaticText*)(&(s)))->data;
         }
-        compiler_host_api_Problem(loader, value_11, name, path, (void *)0, (void *)0);
+        compiler_host_api_Problem(loader, value_13, name, path, (void *)0, (void *)0);
     }
     return bundle;
 }
@@ -3568,7 +3597,11 @@ compiler_host_api_OpenLogicalImage(ZxModuleLoader* loader, uint8_t* artifact, ui
     bool value_5 = false;
     {
         ZxModuleLoader* loader = value_4;
-        value_5 = (void*)(loader->resolve) != ((void *)0);
+        ZxModuleResolve value_7 = loader->resolve;
+        void* value_8 = 0;
+        (void)sizeof(char[sizeof(value_8) == sizeof(value_7) ? 1 : -1]);
+        memcpy(&value_8, &value_7, sizeof(value_8));
+        value_5 = value_8 != ((void *)0);
     }
     if (value_5) {
         bundle = compiler_host_api_ResolveGuestBundle(loader, artifact, &(path));
@@ -3808,9 +3841,13 @@ compiler_host_api_BindModuleHost(ModuleScope* scope, HostBinding* binding, size_
     uint8_t* value_11 = BundleCapabilityFunction(scope->image->bundle, cap);
     (*value_10) = value_11;
     void** value_12 = &(binding->call);
-    (*value_12) = (void*)(call);
-    void** value_13 = &(binding->context);
-    (*value_13) = (void*)(host);
+    HostCall value_13 = call;
+    void* value_14 = 0;
+    (void)sizeof(char[sizeof(value_14) == sizeof(value_13) ? 1 : -1]);
+    memcpy(&value_14, &value_13, sizeof(value_14));
+    (*value_12) = value_14;
+    void** value_15 = &(binding->context);
+    (*value_15) = (void*)(host);
 }
 
 bool
@@ -4457,53 +4494,59 @@ compiler_host_api_ReplaceSlot(ModuleSlot* slot, uint8_t* artifact, bool search_r
                 value_32 = ((StaticText*)(&(s)))->data;
             }
             failure = value_32;
-        } else if ((void*)(migrate) == ((void *)0)) {
-            if (BundleInstanceImportState(candidate->instance, before) == 0) {
-                String value_34 = StringLiteral("existing state has no compatible replacement storage");
-                uint8_t* value_35 = (void *)0;
-                {
-                    String s = value_34;
-                    value_35 = ((StaticText*)(&(s)))->data;
-                }
-                failure = value_35;
-            }
         } else {
-            bool value_37 = BundleInstanceExportState(candidate->instance, &(after)) == 0;
-            bool value_38 = value_37;
-            if (!value_38) {
-                BundleStateMigrate value_39 = migrate;
-                bool value_40 = value_39(context, before, after) == 0;
-                value_38 = value_40;
-            }
-            if (value_38 || BundleInstanceImportState(candidate->instance, after) == 0) {
-                String value_41 = StringLiteral("state migration failed");
-                uint8_t* value_42 = (void *)0;
-                {
-                    String s = value_41;
-                    value_42 = ((StaticText*)(&(s)))->data;
+            BundleStateMigrate value_34 = migrate;
+            void* value_35 = 0;
+            (void)sizeof(char[sizeof(value_35) == sizeof(value_34) ? 1 : -1]);
+            memcpy(&value_35, &value_34, sizeof(value_35));
+            if (value_35 == ((void *)0)) {
+                if (BundleInstanceImportState(candidate->instance, before) == 0) {
+                    String value_36 = StringLiteral("existing state has no compatible replacement storage");
+                    uint8_t* value_37 = (void *)0;
+                    {
+                        String s = value_36;
+                        value_37 = ((StaticText*)(&(s)))->data;
+                    }
+                    failure = value_37;
                 }
-                failure = value_42;
+            } else {
+                bool value_39 = BundleInstanceExportState(candidate->instance, &(after)) == 0;
+                bool value_40 = value_39;
+                if (!value_40) {
+                    BundleStateMigrate value_41 = migrate;
+                    bool value_42 = value_41(context, before, after) == 0;
+                    value_40 = value_42;
+                }
+                if (value_40 || BundleInstanceImportState(candidate->instance, after) == 0) {
+                    String value_43 = StringLiteral("state migration failed");
+                    uint8_t* value_44 = (void *)0;
+                    {
+                        String s = value_43;
+                        value_44 = ((StaticText*)(&(s)))->data;
+                    }
+                    failure = value_44;
+                }
             }
         }
     }
-    uint32_t* value_44 = &(loader->depth);
-    (*value_44) = (uint32_t)((uint32_t)((*value_44)) - 1u);
+    uint32_t* value_46 = &(loader->depth);
+    (*value_46) = (uint32_t)((uint32_t)((*value_46)) - 1u);
     BundleStateClose(before);
     BundleStateClose(after);
     if (failure != ((void *)0)) {
         compiler_host_api_ScopeClose(candidate);
         compiler_host_api_ImageClose(image);
         zir_foreign_compiler_host_api__free((uint8_t*)(candidate));
-        String value_45 = StringLiteral("ZX module replacement refused: %s");
-        uint8_t* value_46 = (void *)0;
+        String value_47 = StringLiteral("ZX module replacement refused: %s");
+        uint8_t* value_48 = (void *)0;
         {
-            String s = value_45;
-            value_46 = ((StaticText*)(&(s)))->data;
+            String s = value_47;
+            value_48 = ((StaticText*)(&(s)))->data;
         }
-        return compiler_host_api_Problem(loader, value_46, failure, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(loader, value_48, failure, (void *)0, (void *)0, (void *)0);
     }
-    ModuleScope** value_48 = &(slot->scope);
-    (*value_48) = candidate;
+    ModuleScope** value_50 = &(slot->scope);
+    (*value_50) = candidate;
     compiler_host_api_ScopeClose(old);
     if (old->owns_image != 0) {
         compiler_host_api_ImageClose(old->image);
@@ -4713,7 +4756,7 @@ compiler_host_api_ServiceCall(ModuleScope* scope, BindingKind kind, HostValue* a
             value_40 = &(values[index]);
         }
         uint8_t* name = compiler_host_api_ReadText(value_40);
-        BundleStateMigrate none = (BundleStateMigrate)(((void *)0));
+        BundleStateMigrate none = 0;
         bool value_42 = slot != ((void *)0);
         bool ok = value_42 && compiler_host_api_ReplaceSlot(slot, name, true, none, (void *)0) != 0;
         HostValue* value_43 = result;
@@ -5899,7 +5942,7 @@ compiler_host_api_OpenBundle(uint8_t* bytes, size_t size, uint8_t* name, BundleI
         void* value_6 = zir_foreign_compiler_host_api__ExecBundleOpenWithRelease(bytes, size, name, compiler_host_api_BundleImageConsumed, (void*)(&(owner)));
         (*value_5) = value_6;
     } else {
-        BundleImageRelease keep = (BundleImageRelease)(((void *)0));
+        BundleImageRelease keep = 0;
         void** value_7 = &(bundle->exec);
         void* value_8 = zir_foreign_compiler_host_api__ExecBundleOpenWithRelease(bytes, size, name, keep, (void *)0);
         (*value_7) = value_8;
@@ -6005,7 +6048,7 @@ BundleOpenBytes(uint8_t* data, size_t size)
     if (data == ((void *)0) || size == 0) {
         return (void *)0;
     }
-    BundleImageRelease keep = (BundleImageRelease)(((void *)0));
+    BundleImageRelease keep = 0;
     String value_0 = StringLiteral("<embedded bundle>");
     uint8_t* value_1 = (void *)0;
     {
@@ -6018,21 +6061,25 @@ BundleOpenBytes(uint8_t* data, size_t size)
 Bundle*
 BundleOpenOwnedBytes(uint8_t* data, size_t size, BundleImageRelease release, void* context)
 {
-    if ((void*)(release) == ((void *)0)) {
+    BundleImageRelease value_0 = release;
+    void* value_1 = 0;
+    (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+    memcpy(&value_1, &value_0, sizeof(value_1));
+    if (value_1 == ((void *)0)) {
         return (void *)0;
     }
     if (data == ((void *)0) || size == 0) {
-        BundleImageRelease value_0 = release;
-        value_0(context, data, size);
+        BundleImageRelease value_2 = release;
+        value_2(context, data, size);
         return (void *)0;
     }
-    String value_1 = StringLiteral("<embedded bundle>");
-    uint8_t* value_2 = (void *)0;
+    String value_3 = StringLiteral("<embedded bundle>");
+    uint8_t* value_4 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String s = value_3;
+        value_4 = ((StaticText*)(&(s)))->data;
     }
-    return compiler_host_api_OpenBundle(data, size, value_2, release, context, true);
+    return compiler_host_api_OpenBundle(data, size, value_4, release, context, true);
 }
 
 Bundle*
@@ -6069,7 +6116,7 @@ compiler_host_api_OpenBundleReadAt(uint64_t size, BundleReadAt read_at, void* co
 Bundle*
 BundleOpenReadAt(uint64_t size, BundleReadAt read_at, void* context, int32_t* unsupported)
 {
-    BundleShrink no_shrink = (BundleShrink)(((void *)0));
+    BundleShrink no_shrink = 0;
     return compiler_host_api_OpenBundleReadAt(size, read_at, context, unsupported, 0, no_shrink);
 }
 
@@ -7134,7 +7181,7 @@ compiler_host_api_InstantiateWithPolicy(Bundle* bundle, HostBinding* bindings, s
 BundleInstance*
 compiler_host_api_Instantiate(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps)
 {
-    BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+    BundleConsoleWrite none = 0;
     return compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
 }
 
@@ -7150,7 +7197,7 @@ BundleInstantiate(Bundle* bundle, HostBinding* bindings, size_t binding_count)
         HostBinding* bindings = value_1;
         size_t binding_count = value_2;
         int32_t max_steps = 0;
-        BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+        BundleConsoleWrite none = 0;
         value_3 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
     }
     return value_3;
@@ -7171,7 +7218,7 @@ BundleInstantiateLimited(Bundle* bundle, HostBinding* bindings, size_t binding_c
             HostBinding* bindings = value_2;
             size_t binding_count = value_3;
             int32_t max_steps = value_4;
-            BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+            BundleConsoleWrite none = 0;
             value_5 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
         }
         value_0 = value_5;
@@ -7184,7 +7231,7 @@ BundleInstantiateLimited(Bundle* bundle, HostBinding* bindings, size_t binding_c
 BundleInstance*
 BundleInstantiateWithOptions(Bundle* bundle, HostBinding* bindings, size_t binding_count, BundleInstanceOptions* options)
 {
-    BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+    BundleConsoleWrite none = 0;
     Bundle* value_0 = bundle;
     HostBinding* value_1 = bindings;
     size_t value_2 = binding_count;
@@ -7226,10 +7273,14 @@ BundleInstantiateWithOptionsAndConsole(Bundle* bundle, HostBinding* bindings, si
     BundleInstanceOptions* value_3 = options;
     BundleConsoleWrite value_4 = write;
     void* value_5 = context;
-    bool value_6 = (void*)(write) != ((void *)0);
-    ZxRunControl* value_7 = (void *)0;
-    int32_t* value_8 = (void *)0;
-    BundleInstance* value_9 = (void *)0;
+    BundleConsoleWrite value_6 = write;
+    void* value_7 = 0;
+    (void)sizeof(char[sizeof(value_7) == sizeof(value_6) ? 1 : -1]);
+    memcpy(&value_7, &value_6, sizeof(value_7));
+    bool value_8 = value_7 != ((void *)0);
+    ZxRunControl* value_9 = (void *)0;
+    int32_t* value_10 = (void *)0;
+    BundleInstance* value_11 = (void *)0;
     {
         Bundle* bundle = value_0;
         HostBinding* bindings = value_1;
@@ -7237,21 +7288,21 @@ BundleInstantiateWithOptionsAndConsole(Bundle* bundle, HostBinding* bindings, si
         BundleInstanceOptions* options = value_3;
         BundleConsoleWrite write = value_4;
         void* context = value_5;
-        bool has_console = value_6;
-        ZxRunControl* control = value_7;
-        int32_t* status = value_8;
+        bool has_console = value_8;
+        ZxRunControl* control = value_9;
+        int32_t* status = value_10;
         if (options == ((void *)0) || options->max_steps < 0) {
             if (status != ((void *)0)) {
-                int32_t* value_11 = &((*(status)));
-                (*value_11) = 0;
+                int32_t* value_13 = &((*(status)));
+                (*value_13) = 0;
             }
-            value_9 = (void *)0;
-            goto value_10;
+            value_11 = (void *)0;
+            goto value_12;
         }
-        value_9 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
-    value_10: ;
+        value_11 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
+    value_12: ;
     }
-    return value_9;
+    return value_11;
 }
 
 BundleInstance*
@@ -7276,10 +7327,14 @@ BundleInstantiateControlled(Bundle* bundle, HostBinding* bindings, size_t bindin
     BundleInstanceOptions* value_3 = options;
     BundleConsoleWrite value_4 = write;
     void* value_5 = context;
-    bool value_6 = (void*)(write) != ((void *)0);
-    ZxRunControl* value_7 = control;
-    int32_t* value_8 = status;
-    BundleInstance* value_9 = (void *)0;
+    BundleConsoleWrite value_6 = write;
+    void* value_7 = 0;
+    (void)sizeof(char[sizeof(value_7) == sizeof(value_6) ? 1 : -1]);
+    memcpy(&value_7, &value_6, sizeof(value_7));
+    bool value_8 = value_7 != ((void *)0);
+    ZxRunControl* value_9 = control;
+    int32_t* value_10 = status;
+    BundleInstance* value_11 = (void *)0;
     {
         Bundle* bundle = value_0;
         HostBinding* bindings = value_1;
@@ -7287,53 +7342,7 @@ BundleInstantiateControlled(Bundle* bundle, HostBinding* bindings, size_t bindin
         BundleInstanceOptions* options = value_3;
         BundleConsoleWrite write = value_4;
         void* context = value_5;
-        bool has_console = value_6;
-        ZxRunControl* control = value_7;
-        int32_t* status = value_8;
-        if (options == ((void *)0) || options->max_steps < 0) {
-            if (status != ((void *)0)) {
-                int32_t* value_11 = &((*(status)));
-                (*value_11) = 0;
-            }
-            value_9 = (void *)0;
-            goto value_10;
-        }
-        value_9 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
-    value_10: ;
-    }
-    return value_9;
-}
-
-BundleInstance*
-BundleInstantiateWithConsole(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps, BundleConsoleWrite write, void* context)
-{
-    if ((void*)(write) == ((void *)0)) {
-        return (void *)0;
-    }
-    BundleInstanceOptions options;
-    int32_t* value_0 = &(options.backend);
-    (*value_0) = 1;
-    int32_t* value_1 = &(options.max_steps);
-    (*value_1) = max_steps;
-    int32_t* value_2 = &(options.unbounded);
-    (*value_2) = 0;
-    Bundle* value_3 = bundle;
-    HostBinding* value_4 = bindings;
-    size_t value_5 = binding_count;
-    BundleInstanceOptions* value_6 = &(options);
-    BundleConsoleWrite value_7 = write;
-    void* value_8 = context;
-    ZxRunControl* value_9 = (void *)0;
-    int32_t* value_10 = (void *)0;
-    BundleInstance* value_11 = (void *)0;
-    {
-        Bundle* bundle = value_3;
-        HostBinding* bindings = value_4;
-        size_t binding_count = value_5;
-        BundleInstanceOptions* options = value_6;
-        BundleConsoleWrite write = value_7;
-        void* context = value_8;
-        bool has_console = true;
+        bool has_console = value_8;
         ZxRunControl* control = value_9;
         int32_t* status = value_10;
         if (options == ((void *)0) || options->max_steps < 0) {
@@ -7348,6 +7357,56 @@ BundleInstantiateWithConsole(Bundle* bundle, HostBinding* bindings, size_t bindi
     value_12: ;
     }
     return value_11;
+}
+
+BundleInstance*
+BundleInstantiateWithConsole(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps, BundleConsoleWrite write, void* context)
+{
+    BundleConsoleWrite value_0 = write;
+    void* value_1 = 0;
+    (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+    memcpy(&value_1, &value_0, sizeof(value_1));
+    if (value_1 == ((void *)0)) {
+        return (void *)0;
+    }
+    BundleInstanceOptions options;
+    int32_t* value_2 = &(options.backend);
+    (*value_2) = 1;
+    int32_t* value_3 = &(options.max_steps);
+    (*value_3) = max_steps;
+    int32_t* value_4 = &(options.unbounded);
+    (*value_4) = 0;
+    Bundle* value_5 = bundle;
+    HostBinding* value_6 = bindings;
+    size_t value_7 = binding_count;
+    BundleInstanceOptions* value_8 = &(options);
+    BundleConsoleWrite value_9 = write;
+    void* value_10 = context;
+    ZxRunControl* value_11 = (void *)0;
+    int32_t* value_12 = (void *)0;
+    BundleInstance* value_13 = (void *)0;
+    {
+        Bundle* bundle = value_5;
+        HostBinding* bindings = value_6;
+        size_t binding_count = value_7;
+        BundleInstanceOptions* options = value_8;
+        BundleConsoleWrite write = value_9;
+        void* context = value_10;
+        bool has_console = true;
+        ZxRunControl* control = value_11;
+        int32_t* status = value_12;
+        if (options == ((void *)0) || options->max_steps < 0) {
+            if (status != ((void *)0)) {
+                int32_t* value_15 = &((*(status)));
+                (*value_15) = 0;
+            }
+            value_13 = (void *)0;
+            goto value_14;
+        }
+        value_13 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
+    value_14: ;
+    }
+    return value_13;
 }
 
 int32_t

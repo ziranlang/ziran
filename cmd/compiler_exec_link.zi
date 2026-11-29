@@ -5,7 +5,7 @@ using Verify :: #import "compiler_lowered_verify"
 using Serial :: #import "compiler_exec_serial"
 using Vectors :: #import "std/vec"
 
-// The revision-29 executable bridge. Bundle owns the outer section contract;
+// The revision-30 executable bridge. Bundle owns the outer section contract;
 // Serial owns the pointer-free LIR encoding and verified allocation. This
 // module binds framing, encoding and verification for one executable format.
 
@@ -118,7 +118,7 @@ ShaEnd :: (state: *Sha256State) -> [32]u8 {
 ProgramHashBegin :: (budget: *ZxExecBudget, state: *Sha256State, size: s64) -> bool {
     if !BudgetFitsBytes(budget, size) || !BudgetSpend(budget, size) || !BudgetSpend(budget, 16) { return false }
     ShaBegin(state)
-    ShaText(state, "ZX29-PROGRAM\x00")
+    ShaText(state, "ZX30-PROGRAM\x00")
     return true
 }
 
@@ -148,7 +148,7 @@ AssetsDigest :: (budget: *ZxExecBudget, assets: []Bundle.Asset) -> BudgetDigest 
     }
     state: Sha256State
     ShaBegin(*state)
-    ShaText(*state, "ZX29-ASSETS\x00")
+    ShaText(*state, "ZX30-ASSETS\x00")
     ShaU32(*state, cast(u32)assets.count)
     for asset: assets {
         ShaU32(*state, cast(u32)asset.name.count)
@@ -162,13 +162,13 @@ AssetsDigest :: (budget: *ZxExecBudget, assets: []Bundle.Asset) -> BudgetDigest 
 ContentDigest :: (budget: *ZxExecBudget, entry: s32, program: [32]u8,
     assets: [32]u8, module_linkage: string = "", interface: string = "") -> BudgetDigest {
     has_module_linkage := module_linkage.count != 0
-    domain := "ZX29-CONTENT\x00"
+    domain := "ZX30-CONTENT\x00"
     if has_module_linkage {
         if !BudgetFitsBytes(budget, module_linkage.count) || interface.count < 0 ||
             interface.count > budget.maximum_bytes - module_linkage.count ||
             !BudgetSpend(budget, module_linkage.count) || !BudgetSpend(budget, interface.count) ||
             !BudgetSpend(budget, 112) { return .{} }
-        domain = "ZX29-MODULE-CONTENT\x00"
+        domain = "ZX30-MODULE-CONTENT\x00"
     } else if !BudgetSpend(budget, 96) {
         return .{}
     }
@@ -422,6 +422,7 @@ ValidateReachable :: (program: LirProgram, budget: *ZxExecBudget, capabilities: 
             <<capabilities += 1
             continue
         }
+        if function.external && function.calling == .C { continue }
         if function.external || function.calling != .Portable {
             VecFree(reachable); VecFree(queue)
             return .External

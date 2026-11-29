@@ -916,6 +916,41 @@ Cycles are rejected; repeated prerequisites on separate edges retain their
 static link order. `env` also selects `PKG_CONFIG` and its environment. No
 metadata or option is evaluated by a shell.
 
+Executable ZX can carry the reachable foreign support from these same profiles:
+
+```sh
+ziran bundle --project --native-artifact provider:native \
+  --native-platform linux-x86_64-gnu --entry app:main -o build/app.zx src/app.tsx
+```
+
+Repeat `--native-artifact` for independently selected recipes. The normal project
+resolver builds the recipes and passes their verified descriptors to the compiler;
+standalone `zi2zx` accepts absolute `artifact.tsv` paths. Native packaging currently
+supports Linux and Android ELF targets. Select a matching `CC` for cross builds.
+It requires `nm`, the target C linker and any declared `pkg-config` packages.
+Web-only profile rows are rejected for native output. Source and saved checked
+IR use the same reachable foreign imports; there is no per-application bridge.
+
+The linker roots only imported C symbols found in the selected archives, avoiding
+whole-archive copies of unrelated native code. Reached imports supplied by declared
+shared libraries use the exact files selected by the target linker, including
+versioned libraries and `pkg-config` search paths. The support library retains
+those shared dependencies. A validated profile unused by the reachable program
+adds no native assets.
+
+The resulting library and exact library/symbol mappings are ordinary bundle
+assets. The native loader resolves indexed imports from those bytes, rejects
+invalid or mismatched mappings before initialization and releases library resources
+with the program instance. Native artifacts do not make a target-specific bundle
+executable on another platform.
+
+`--current-toolchain` also applies to `ziran pkg artifact`. Providers and recursive
+artifact requests use the selected compiler and runtime. Their identity includes
+the selected binaries and SDK implementation, scripts and working bytes. The
+SDK's top-level `TODO.md` and `DONE.md` task notes do not affect this identity;
+actual toolchain mutation during a provider prevents publication. Dirty
+application dependency graphs still follow the nonreuse rule below.
+
 Use `link_flags(include_archives=False)` when ordinary imports already
 compile this provider's source into the host. It omits only the current
 provider's archives; its flags and prerequisite foreign archives remain.

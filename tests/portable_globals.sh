@@ -357,8 +357,8 @@ C
 "$work/instance" "$work/session-source.zx"
 "$work/instance" "$work/session-saved.zx"
 
-# Supported startup calls above remain valid, but a runtime initializer
-# cannot introduce an arbitrary native foreign dependency into a bundle.
+# Native foreign calls in startup initializers use the same declared imports
+# as ordinary function bodies and execute on the selected native backend.
 cat > "$work/native_initializer.zi" <<'ZI'
 libc :: #system_library "libc";
 ProcessId :: () -> s32 #foreign libc "getpid";
@@ -373,10 +373,7 @@ for input in "$work/native_initializer.zi" "$work/ir/native_initializer.zir"; do
         *.zi) root=$work ;;
         *) root=$work/ir ;;
     esac
-    if "$ziran" bundle --root "$root" --entry native_initializer:Answer \
-        -o "$work/native-initializer.zx" "$input" 2> "$work/native-initializer.err"; then
-        echo 'native runtime initializer passed portable verification' >&2
-        exit 1
-    fi
-    rg -q 'C foreign imports require a native target or a checked host binding' "$work/native-initializer.err"
+    "$ziran" bundle --root "$root" --entry native_initializer:Answer \
+        -o "$work/native-initializer.zx" "$input"
+    test "$("$ziran" run "$work/native-initializer.zx")" -gt 0
 done

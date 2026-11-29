@@ -318,17 +318,19 @@ BuildMachineImage :: (program: MachineProgram, output: *$O,
         relocation := output.relocations[index]
         kind := ImageRelocationKind(relocation.kind)
         if kind == .Invalid { return false }
+        operand := ImageOperand(program, *sources, relocation, kind)
         owner.relocations[index] = .{section = .Code, offset = relocation.offset,
             width = ImageRelocationWidth(relocation.kind),
             instruction = relocation.instruction,
-            operand = ImageOperand(program, *sources, relocation, kind), kind = kind,
-            symbol = relocation.symbol, addend = relocation.addend}
+            operand = operand, kind = kind,
+            symbol = relocation.symbol, addend = relocation.addend,
+            native_abi = MachineRelocationNativeABI(program, *sources, relocation.instruction, operand)}
     }
     stack_bytes: s64 = 16
     for frame: program.frames { if frame.size > stack_bytes { stack_bytes = frame.size } }
     stack_bytes = AlignValue(stack_bytes, 16)
     owner.image = .{version = MachineImageVersion, target = program.target,
-        runtime_abi = .Revision1,
+        runtime_abi = .Revision3,
         code = .{bytes = owner.code[:], alignment = 16},
         constants = .{bytes = owner.constants[:], alignment = 16},
         data = .{bytes = owner.data[:], alignment = 8},

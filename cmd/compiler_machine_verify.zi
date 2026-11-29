@@ -54,11 +54,13 @@ RelocationKindValid :: (kind: MachineRelocationKind) -> bool {
 }
 
 RelocationSymbolValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
+    if relocation.native_abi && relocation.kind != .FunctionAddress { return false }
     symbol := relocation.symbol
     if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
         relocation.kind == .EntryPoint {
         return symbol >= 0 && symbol < program.functions.count &&
-            program.functions[symbol].calling == .Internal
+            (program.functions[symbol].calling == .Internal ||
+             relocation.kind == .FunctionAddress && relocation.native_abi && program.functions[symbol].calling == .Host)
     }
     if relocation.kind == .GlobalAddress {
         return symbol >= 0 && symbol < program.globals.count && program.globals[symbol].writable
@@ -556,6 +558,7 @@ CallsAndRelocations :: (state: *VerifyState, program: MachineProgram, limits: Ma
         if instruction.call != call_id ||
             call.indirect != (instruction.opcode == .CallIndirect) ||
             (call.indirect && call.calling != .Internal) ||
+            (call.native_abi && !call.indirect) ||
             call.argument_begin < instruction.operand_begin ||
             call.argument_begin + call.argument_count > instruction.operand_begin + instruction.operand_count ||
             (call.result_operand != MachineNoId &&
@@ -688,6 +691,9 @@ StepRoom :: (program: MachineProgram, definer: []s32, step: MachineInstruction, 
         for at: cast(s64)0..cast(s64)index - 1 {
             field := program.type_ids[target.fields_begin + at]
             if field < 0 || field >= program.types.count || program.types[field].size < 0 { return -1 }
+            field_align := cast(s64)program.types[field].alignment
+            if field_align <= 0 { return -1 }
+            if field_align > 1 { offset += (field_align - offset % field_align) % field_align }
             offset += program.types[field].size
         }
         return Less(room, offset, 1)

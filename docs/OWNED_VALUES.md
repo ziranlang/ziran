@@ -206,14 +206,18 @@ behavior across all backends before it can be used in a portable `Result`.
 ## Growable storage
 
 `Vec(T)` owns its allocation and reports length and capacity separately.
-For generated C and Go, `VecPush`, `VecReserve`, `VecResize`,
+In generated C and Go and in the portable engine, `VecPush`, `VecReserve`, `VecResize`,
 `VecResizeBounded`, `VecClone`, and `BuilderAppend` report recoverable
 allocation refusal or size overflow with `false`. The destination keeps its
 existing storage, length, capacity, and elements. `VecClone` also keeps its
 source, and an empty `BuilderAppend` succeeds. `VecPush` takes its input by
-move before attempting growth. On failure these targets recursively drop the
+move before attempting growth. On failure they recursively drop the
 input's owned fields before returning. On success the new element owns them.
 `TextCopy` returns empty owned text if copying its bytes fails.
+
+In the portable engine this includes growth refused by the value-byte budget
+for program allocations. Exhausting instruction fuel, metered engine work,
+or address tracking stops execution with an engine error.
 
 `VecPop` removes the last element and returns `Option(T)`, leaving the vector unchanged when it
 is empty. Indexing follows the build’s runtime-check policy, as for fixed arrays;

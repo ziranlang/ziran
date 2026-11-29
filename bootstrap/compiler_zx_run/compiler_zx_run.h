@@ -23,9 +23,9 @@ typedef struct ZxConsole ZxConsole;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZX_RUN_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_BundleInstanceOptions
-#define ZIRAN_TYPE_FORWARD_BundleInstanceOptions
-typedef struct BundleInstanceOptions BundleInstanceOptions;
+#ifndef ZIRAN_TYPE_FORWARD_compiler_zx_run_BundleInstanceOptions
+#define ZIRAN_TYPE_FORWARD_compiler_zx_run_BundleInstanceOptions
+typedef struct compiler_zx_run_BundleInstanceOptions compiler_zx_run_BundleInstanceOptions;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZX_RUN_H_PRIVATE
@@ -69,6 +69,12 @@ typedef struct ImageMap ImageMap;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZX_RUN_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_GuestRun
+#define ZIRAN_TYPE_FORWARD_GuestRun
+typedef struct GuestRun GuestRun;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_ZX_RUN_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_ImageRelease
 #define ZIRAN_CALLABLE_ImageRelease
 typedef void (*ImageRelease)(void*, uint8_t*, size_t);
@@ -88,6 +94,9 @@ typedef int32_t (*ZxModuleResolve)(void*, uint8_t*, ZxModuleImage*);
 #include "compiler_exec_link.h"
 #include "compiler_bundle.h"
 #include "compiler_zir_lower.h"
+#include "bundle_host.h"
+#include "guest_host.h"
+#include "byte_text_linux.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -131,7 +140,7 @@ struct ZxConsole {
 #endif
 #ifdef ZIRAN_COMPILER_ZX_RUN_H_PRIVATE
 
-struct BundleInstanceOptions {
+struct compiler_zx_run_BundleInstanceOptions {
     int32_t backend;
     int32_t max_steps;
     int32_t unbounded;
@@ -150,7 +159,7 @@ struct ZxModuleImage {
 struct ZxModuleLoaderConfig {
     uint8_t** roots;
     size_t root_count;
-    BundleInstanceOptions options;
+    compiler_zx_run_BundleInstanceOptions options;
     void* library_bindings;
     size_t library_binding_count;
     ZxModuleResolve resolve;
@@ -203,14 +212,24 @@ struct ImageMap {
     size_t count;
 };
 #endif
+#ifdef ZIRAN_COMPILER_ZX_RUN_H_PRIVATE
+
+struct GuestRun {
+    guest_host_State state;
+    uint8_t* default_arguments[1];
+    HostBinding* bindings;
+    size_t count;
+};
+#endif
 int32_t ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report);
 int32_t ZxRunModuleImageParse(uint8_t* spec, ZxRunModuleImage* image);
-int32_t ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, BundleInstanceOptions* options, int64_t* result, int32_t* has_result);
+int32_t ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, compiler_zx_run_BundleInstanceOptions* options, uint8_t** arguments, size_t argument_count, int64_t* result, int32_t* has_result);
 int32_t ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBuild* link, int32_t optimize, ZxLowerOwner* owner);
 LirProgram* ZxLowerView(ZxLowerOwner* owner);
 LirOptResult* ZxLowerOptimization(ZxLowerOwner* owner);
 void ZxLowerFree(ZxLowerOwner* owner);
 uint8_t* ZxExecBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBuild* link, Slice assets, int32_t debug, size_t* size);
+uint8_t* compiler_zx_run_Encode(ZxLowerOwner* lower, ZxModuleBuild* link, Slice assets, int32_t debug, size_t* size);
 
 #ifdef __cplusplus
 }

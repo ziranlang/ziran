@@ -299,8 +299,12 @@ HostCapabilities :: () -> s32 {
     if Verify.LirVerify(program, Lir.LirDefaultLimits()).problem != .Calling { return Fail(55) }
     functions[1].parameters = parameters[:]
     functions[1].calling = .C
-    if Verify.LirVerify(program, Lir.LirDefaultLimits()).problem != .Unsupported { return Fail(56) }
+    functions[1].foreign_library = "libc"
+    functions[1].foreign_symbol = "abs"
+    if Verify.LirVerify(program, Lir.LirDefaultLimits()).problem != .None { return Fail(56) }
     functions[1].calling = .Host
+    functions[1].foreign_library = ""
+    functions[1].foreign_symbol = ""
     program.entry = 1
     if Verify.LirVerify(program, Lir.LirDefaultLimits()).problem != .Calling { return Fail(57) }
     return 0
@@ -445,23 +449,23 @@ DebugAttachment :: (program: Lir.LirProgram) -> s32 {
 DigestBoundaries :: (program: Lir.LirProgram) -> s32 {
     sizes: [17]s64 = .{0, 1, 15, 16, 17, 23, 24, 25, 55, 56, 63, 64, 65, 127, 128, 129, 1048577}
     expected: [17]string = .{
-        "3063af6bc0a446f150795e06230f66041cdd2ed9115804a754d346dcd993eb74",
-        "6a02a66615e06c66dd95d33e5ef86f197de511641ecdf7c2f3e7008cc0fd6e21",
-        "34b6c58ae5d38a4bfb6d93e226b51d4561ec4b33a23fec9fb26879c7788f8533",
-        "9b9dee13151ab0b2888fe218a5b5a0e6b8a2bfd9f2667b6b370f8035efa2eabe",
-        "218a44cd1258dd07b71d8bb46376b8239ff95d4adfdb94a1f33e7e5c5ccf0be4",
-        "3e9ae3638649e496ae720439a3aea8b63127770718f0f7deb300607721cbd279",
-        "27835730df5abdea0caf59a1a50d6b1b33f46190b65406e37a22f804001166d6",
-        "03e1c5398b0658a2b87bfebde25ef699bfc0851d863179151123d33ef5efdb6c",
-        "c7779cb6f2c32c145d95a71ecdc19bb21a9a6f3d544cb695c0b1fb6a50f97c4c",
-        "e1e024109bd50d6efb528d9f5da376271159b71782929b96f15d673c5ed9db2c",
-        "777eb4ad0dcb2ed4723575ee86faebf5944de7f5184fc3477d74ec9b8ee354d9",
-        "6d4a2bcdb6c4e8326d4886d2f0f836fd2e4d519823bac53884125a7137ea9ff4",
-        "a731da8f8d68c86cfb94fb39f41bd54115594d67ce02c2f2ab4095dbec4ddd70",
-        "0277ac2b472d19ae6867965639d8467b1e120a2a9964f7f4e64168cc24e83770",
-        "5431c6de6b89036b265f68ddc88defb55cd85984dc00d854322b54011b8e9a9b",
-        "2cae9a74e30b43184c1107416e65b7fa46d4162fee2adce4e5d0e5c4804693dc",
-        "742acd72f6cf1abf6a470eb914ad9ebe1f835cf2c4a0ff20b2ed2cc2cbf0cb5c"}
+        "852a220398619ca5c2d540821bc1e1c53dd62c1bfa6ebab055e97a0b38137cab",
+        "0386e0f494e8ca9fd8d53b5d7a062a67c3fd47a236d0a1b96542d71ff1774449",
+        "b4717415c2a328bff3dd73892f7ba5239533912401539dc496a59d45e823514a",
+        "01eb47e9e47aaf0dba6b3beaa29c2fa171e8d009010b0fd3c542a42a67aeb53a",
+        "f3aa298747c3476dcfdcc4f46fd0f3ea421e479752d698651ce4087fad481541",
+        "1dce0a96525be036c73e0d29124de92098c5482cf74417d1f477f7bae384859b",
+        "67e43d9eb13a2f80ab363f612797ba9c4e1a101cab28f30418dd4be4b77bfedb",
+        "466b33f3b658cba488dd941e5511277d8b43a951f721f1ec3f4a567d1d7b4e26",
+        "d1aec68d87cb18d69a49019cf4973442d647b6abec5ad4f98fe756b4b7766739",
+        "4d5cd00d122e8a1e70eb6530049e24472c72164cba8ff733f451a7794be78c28",
+        "87e638d39401afaf88dccb7e48e744930121d075c2ed35ea42aa4221ba389900",
+        "a3f1a2320e9b5c9b8e43925ae6a8afa9c8d014f6729051d130c10369dd34a2e1",
+        "25ae44b082ad4c4e95208a9d375b72606f4e45d026afe0bdd203b314d39f9e81",
+        "8d6c262996e6aeacc4af1a06d48d469d64c6849470f9a46d88efc11c1fb2d0d3",
+        "399556066c1537ee3d6fcdbf8921dda72d3210d476c7254a554e13d87826198c",
+        "c848b170fa33ebc4a08efd4934dc0fd0eb3fb8360e63f5b5542694f4497a1513",
+        "fe76620c90d4093cec048b824672596f2f1ea611546ad55ce0a9cc84844925b9"}
     payload: Vec(u8)
     if !VecResize(payload, sizes[sizes.count - 1]) { return Fail(85) }
     defer VecFree(payload)
@@ -528,7 +532,7 @@ ModuleLinkage :: (program: Lir.LirProgram) -> s32 {
     layout := Bundle.ExecutableDecode(TextView(bytes[:]), no_assets)
     module_dir := 64 + 3 * 32
     interface_dir := module_dir + 32
-    if layout.problem != .None || layout.found_version != 29 || layout.required_features != 3 ||
+    if layout.problem != .None || layout.found_version != Bundle.ExecutableVersionNumber() || layout.required_features != 3 ||
         layout.module_linkage != linkage || layout.interface != interface || layout.optional_sections != 1 ||
         ReadU64(bytes[:], module_dir) != ((cast(u64)1 << 32) | 5) ||
         ReadU64(bytes[:], module_dir + 16) != cast(u64)linkage.count { return Fail(94) }

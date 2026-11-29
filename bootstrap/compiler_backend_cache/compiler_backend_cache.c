@@ -927,86 +927,102 @@ compiler_backend_cache_FileAdd(BuildCache* cache, String path, bool directory)
             value_5 = true;
         }
         if (!value_5) {
-            int64_t value_7 = -1LL;
-            for (size_t value_8 = 0; value_8 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_8) {
+            for (size_t value_7 = 0; value_7 < sizeof(((value_4).digest).bytes) / sizeof((((value_4).digest).bytes)[0]); ++value_7) {
+            }
+            free((value_4).probes.data);
+            (value_4).probes.data = NULL;
+            (value_4).probes.capacity = 0;
+            (value_4).probes.count = 0;
+        }
+        if (!value_5) {
+            int64_t value_8 = -1LL;
+            for (size_t value_9 = 0; value_9 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_9) {
             }
             free((item).probes.data);
             (item).probes.data = NULL;
             (item).probes.capacity = 0;
             (item).probes.count = 0;
-            return value_7;
+            return value_8;
         }
         int64_t index = (int64_t)((uint64_t)(cache->candidates.count) - UINT64_C(1));
-        String* value_9 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, index)).path);
-        String value_10 = compiler_backend_cache_Owned(path);
-        (*value_9) = value_10;
-        int64_t value_11 = (int64_t)(((cache->candidates).data[index]).path).length;
-        if (value_11 == 0LL && (int64_t)(path).length != 0LL) {
-            int64_t value_12 = -1LL;
-            for (size_t value_13 = 0; value_13 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_13) {
+        String* value_10 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, index)).path);
+        String value_11 = compiler_backend_cache_Owned(path);
+        (*value_10) = value_11;
+        int64_t value_12 = (int64_t)(((cache->candidates).data[index]).path).length;
+        if (value_12 == 0LL && (int64_t)(path).length != 0LL) {
+            int64_t value_13 = -1LL;
+            for (size_t value_14 = 0; value_14 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_14) {
             }
             free((item).probes.data);
             (item).probes.data = NULL;
             (item).probes.capacity = 0;
             (item).probes.count = 0;
-            return value_12;
+            return value_13;
         }
-        int64_t value_14 = index;
-        for (size_t value_15 = 0; value_15 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_15) {
+        int64_t value_15 = index;
+        for (size_t value_16 = 0; value_16 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_16) {
         }
         free((item).probes.data);
         (item).probes.data = NULL;
         (item).probes.capacity = 0;
         (item).probes.count = 0;
-        return value_14;
+        return value_15;
     }
-    Fingerprint value_16 = item;
-    for (size_t value_17 = 0; value_17 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_17) {
+    Fingerprint value_17 = item;
+    for (size_t value_18 = 0; value_18 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_18) {
     }
     (item).probes.data = NULL;
     (item).probes.capacity = 0;
     (item).probes.count = 0;
-    Fingerprint value_18 = value_16;
-    bool value_19 = false;
-    void *value_20 = ZirVecGrow((void *)(cache->files).data, &(cache->files).capacity, (cache->files).count, sizeof(*(cache->files).data));
-    if (value_20 != NULL) {
-        (cache->files).data = value_20;
-        (cache->files).data[(cache->files).count++] = value_18;
-        value_19 = true;
+    Fingerprint value_19 = value_17;
+    bool value_20 = false;
+    void *value_21 = ZirVecGrow((void *)(cache->files).data, &(cache->files).capacity, (cache->files).count, sizeof(*(cache->files).data));
+    if (value_21 != NULL) {
+        (cache->files).data = value_21;
+        (cache->files).data[(cache->files).count++] = value_19;
+        value_20 = true;
     }
-    if (!value_19) {
-        int64_t value_21 = -1LL;
-        for (size_t value_22 = 0; value_22 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_22) {
+    if (!value_20) {
+        for (size_t value_22 = 0; value_22 < sizeof(((value_19).digest).bytes) / sizeof((((value_19).digest).bytes)[0]); ++value_22) {
+        }
+        free((value_19).probes.data);
+        (value_19).probes.data = NULL;
+        (value_19).probes.capacity = 0;
+        (value_19).probes.count = 0;
+    }
+    if (!value_20) {
+        int64_t value_23 = -1LL;
+        for (size_t value_24 = 0; value_24 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_24) {
         }
         free((item).probes.data);
         (item).probes.data = NULL;
         (item).probes.capacity = 0;
         (item).probes.count = 0;
-        return value_21;
+        return value_23;
     }
     int64_t index = (int64_t)((uint64_t)(cache->files.count) - UINT64_C(1));
-    String* value_23 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, index)).path);
-    String value_24 = compiler_backend_cache_Owned(path);
-    (*value_23) = value_24;
-    int64_t value_25 = (int64_t)(((cache->files).data[index]).path).length;
-    if (value_25 == 0LL && (int64_t)(path).length != 0LL) {
-        int64_t value_26 = -1LL;
-        for (size_t value_27 = 0; value_27 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_27) {
+    String* value_25 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, index)).path);
+    String value_26 = compiler_backend_cache_Owned(path);
+    (*value_25) = value_26;
+    int64_t value_27 = (int64_t)(((cache->files).data[index]).path).length;
+    if (value_27 == 0LL && (int64_t)(path).length != 0LL) {
+        int64_t value_28 = -1LL;
+        for (size_t value_29 = 0; value_29 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_29) {
         }
         free((item).probes.data);
         (item).probes.data = NULL;
         (item).probes.capacity = 0;
         (item).probes.count = 0;
-        return value_26;
+        return value_28;
     }
-    int64_t value_28 = index;
-    for (size_t value_29 = 0; value_29 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_29) {
+    int64_t value_30 = index;
+    for (size_t value_31 = 0; value_31 < sizeof(((item).digest).bytes) / sizeof((((item).digest).bytes)[0]); ++value_31) {
     }
     free((item).probes.data);
     (item).probes.data = NULL;
     (item).probes.capacity = 0;
     (item).probes.count = 0;
-    return value_28;
+    return value_30;
 }
 
 int64_t

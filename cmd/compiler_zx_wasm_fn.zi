@@ -330,15 +330,12 @@ MemberOffset :: (fn: *Fn, type: s32, member: u64, offset: *s64, member_type: *s3
     if value.kind == .Array {
         if member >= cast(u64)value.count { return false }
         <<member_type = value.element
-        <<offset = cast(s64)member * TypeSize(lower, value.element)
-        return true
+    } else {
+        if value.kind != .Record || member >= cast(u64)value.fields.count { return false }
+        <<member_type = value.fields[member]
     }
-    if value.kind != .Record || member >= cast(u64)value.fields.count { return false }
-    at: s64 = 0
-    for index: 0..cast(s64)member - 1 { at += TypeSize(lower, value.fields[index]) }
-    <<member_type = value.fields[member]
-    <<offset = at
-    return true
+    <<offset = LIR.LirMemberOffsetCached(<<lower.program, type, cast(s64)member, lower.sizes[:], lower.aligns[:])
+    return <<offset >= 0
 }
 
 // Whether an edge must move this argument into its parameter: a scalar that

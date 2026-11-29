@@ -31,10 +31,16 @@ typedef struct ZxRunModuleImage {
 int ZxRunModuleImageParse(const char *spec, ZxRunModuleImage *image);
 
 /* Resolve dependencies from the exact image map, or from the ordinary
- * roots when no map was supplied. A null PATH denotes a source run. */
+ * roots when no map was supplied. A null PATH denotes a source run.
+ * ARGUMENTS is the program's argv with ARGUMENT_COUNT entries, whose
+ * argument 0 is the program's own path; when ARGUMENT_COUNT is zero, PATH
+ * stands in as argument 0. The host binds every declared standard
+ * capability it provides and rejects the run when anything else is
+ * declared but unbound. */
 int ZxExecRunBundle(const Bundle *bundle, const char *path, const char *const *roots,
                     size_t root_count, const ZxRunModuleImage *images, size_t image_count,
                     const BundleInstanceOptions *options,
+                    const char *const *arguments, size_t argument_count,
                     long long *result, int *has_result);
 
 struct ZirProgram;
@@ -70,7 +76,7 @@ const LirProgram *ZxLowerView(const ZxLowerOwner *owner);
 const LirOptResult *ZxLowerOptimization(const ZxLowerOwner *owner);
 void ZxLowerFree(ZxLowerOwner *owner);
 
-/* Lowers the linked program's entry, optimizes it and writes revision-29
+/* Lowers the linked program's entry, optimizes it and writes revision-30
  * executable ZX with its host interface section: what zi2zx
  * writes. `assets` is a slice of compiler_bundle Asset values in name order.
  * The entry must take no arguments and return an integer, bool or nothing.

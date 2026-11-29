@@ -111,6 +111,20 @@ PkgLauncherDirectory :: (launcher: string) -> string {
     return PkgJoin("", path[0:end])
 }
 
+// ZIRAN_STD, or std beside the build directory holding this launcher, as
+// `make` and `make install-user` lay it out.
+PkgStdDirectory :: (launcher: string) -> string {
+    configured := PkgGetenv("ZIRAN_STD")
+    if configured.count > 0 { return configured }
+    binaries := PkgLauncherDirectory(launcher)
+    candidates := string.["/../../std", "/../../../std", "/../std"]
+    for candidate: candidates {
+        directory := PkgJoin(binaries, candidate)
+        if DirectoryExists(directory) { return directory }
+    }
+    return ""
+}
+
 PkgProjectRoot :: () -> string {
     current: string = PkgCwd()
     while current.count > 0 {

@@ -9,13 +9,13 @@
 #define ZIRAN_TYPE_FORWARD_LirTypeKind
 typedef int32_t LirTypeKind;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_LirType
-#define ZIRAN_TYPE_FORWARD_LirType
-typedef struct LirType LirType;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_LirCalling
 #define ZIRAN_TYPE_FORWARD_LirCalling
 typedef int32_t LirCalling;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_LirType
+#define ZIRAN_TYPE_FORWARD_LirType
+typedef struct LirType LirType;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_LirOp
 #define ZIRAN_TYPE_FORWARD_LirOp
@@ -77,11 +77,13 @@ typedef struct LirLimits LirLimits;
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define LirVersion 5
+#define LirVersion 7
 #define LirNoId -1
 #define LirAssemblyVariantLimit 30
 #define LirAssemblyOperandLimit 30
 #define LirAssemblyTextLimit 4096
+#define LirLayoutDepthLimit 256
+#define LirLayoutMaximum 9223372036854775807
 
 enum {
     LirTypeKind_Invalid = 0,
@@ -97,6 +99,13 @@ enum {
     LirTypeKind_Capability = 10,
 };
 
+enum {
+    LirCalling_Portable = 0,
+    LirCalling_C = 1,
+    LirCalling_System = 2,
+    LirCalling_Host = 3,
+};
+
 struct LirType {
     LirTypeKind kind;
     int32_t bits;
@@ -107,13 +116,7 @@ struct LirType {
     Slice fields;
     Slice parameters;
     int32_t result;
-};
-
-enum {
-    LirCalling_Portable = 0,
-    LirCalling_C = 1,
-    LirCalling_System = 2,
-    LirCalling_Host = 3,
+    LirCalling calling;
 };
 
 enum {
@@ -209,6 +212,8 @@ struct LirAssemblyVariant {
 struct LirFunction {
     int32_t module;
     String name;
+    String foreign_library;
+    String foreign_symbol;
     Slice parameters;
     int32_t result;
     LirCalling calling;
@@ -314,6 +319,12 @@ bool compiler_lowered_ir_LirTerminator(LirOp op);
 bool compiler_lowered_ir_LirEffectful(LirOp op);
 bool compiler_lowered_ir_LirProducesValue(LirOp op);
 String compiler_lowered_ir_LirOpName(LirOp op);
+int64_t compiler_lowered_ir_LirTypeAlign(LirProgram program, int32_t type_id, int64_t depth);
+int64_t compiler_lowered_ir_LirTypeSize(LirProgram program, int32_t type_id, int64_t depth);
+int64_t compiler_lowered_ir_LirMemberOffset(LirProgram program, int32_t type_id, int64_t member);
+int64_t compiler_lowered_ir_LirTypeAlignCached(LirProgram program, int32_t type_id, Slice sizes, Slice aligns, int64_t depth);
+int64_t compiler_lowered_ir_LirTypeSizeCached(LirProgram program, int32_t type_id, Slice sizes, Slice aligns, int64_t depth);
+int64_t compiler_lowered_ir_LirMemberOffsetCached(LirProgram program, int32_t type_id, int64_t member, Slice sizes, Slice aligns);
 
 /* Small procedures other modules inline; compiler_lowered_ir.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_LOWERED_IR_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)

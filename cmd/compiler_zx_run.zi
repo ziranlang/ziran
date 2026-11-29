@@ -12,6 +12,11 @@ Opt :: #import "compiler_opt"
 Link :: #import "compiler_exec_link"
 Assets :: #import "compiler_bundle"
 Lowering :: #import "compiler_zir_lower"
+#if OS != .WEB {
+    Host :: #import "std/bundle_host"
+    Guest :: #import "std/guest_host"
+    ByteText :: #import "std/byte_text_linux"
+}
 
 #scope_file
 
@@ -19,6 +24,7 @@ libc :: #system_library "libc";
 compiler :: #system_library "ziran";
 
 malloc :: (size: usize) -> *u8 #foreign libc "malloc";
+calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 free :: (memory: *u8) #foreign libc "free";
 memcmp :: (a: *u8, b: *u8, count: usize) -> s32 #foreign libc "memcmp";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
@@ -78,6 +84,9 @@ BundleInstanceOptions :: struct {
     unbounded: s32
 }
 BundleInstantiateWithOptions :: (bundle: *void, bindings: *void, count: usize, options: *BundleInstanceOptions) -> *void #foreign compiler "BundleInstantiateWithOptions";
+BundleCapabilityCount :: (bundle: *void) -> usize #foreign compiler "BundleCapabilityCount";
+BundleCapabilityModule :: (bundle: *void, index: usize) -> *u8 #foreign compiler "BundleCapabilityModule";
+BundleCapabilityFunction :: (bundle: *void, index: usize) -> *u8 #foreign compiler "BundleCapabilityFunction";
 BundleInstanceRun :: (instance: *void, result: *s64, has_result: *s32) -> s32 #foreign compiler "BundleInstanceRun";
 BundleInstanceClose :: (instance: *void) #foreign compiler "BundleInstanceClose";
 
@@ -317,18 +326,102 @@ ResolveMappedImage :: (context: *void, path: *u8, image: *ZxModuleImage) -> s32 
     return IMAGE_MISSING
 }
 
+#if OS != .WEB {
+
+GuestRun :: struct {
+    state: Guest.State
+    default_arguments: [1]*u8
+    bindings: *Host.HostBinding
+    count: usize
+}
+
+StandardCall :: (context: *void, module_name: *u8, function_name: *u8,
+                 arguments: *Host.HostValue, count: s32, result: *Host.HostValue) -> s32 {
+    return Guest.Call(cast(*Guest.State)context, ByteText.TextFromCString(module_name),
+                      ByteText.TextFromCString(function_name), arguments, count, result)
+}
+
+GuestRunOpen :: (bundle: *void, path: *u8, arguments: **u8, argument_count: usize,
+                 run: *GuestRun) -> bool {
+    unused memset(cast(*u8)run, 0, cast(usize)size_of(GuestRun))
+    run.state.bundle = bundle
+    if argument_count == 0 && path != null {
+        run.default_arguments[0] = path
+        arguments = *run.default_arguments[0]
+        argument_count = 1
+    }
+    run.state.argc = cast(s32)argument_count
+    run.state.argv = arguments
+    total := BundleCapabilityCount(bundle)
+    if total == 0 { return true }
+    run.bindings = cast(*Host.HostBinding)calloc(total, size_of(Host.HostBinding))
+    if run.bindings == null {
+        DiagnosticOutOfMemory()
+        return false
+    }
+    bound: usize = 0
+    index: usize = 0
+    while index < total {
+        module := BundleCapabilityModule(bundle, index)
+        function := BundleCapabilityFunction(bundle, index)
+        if Guest.Provides(ByteText.TextFromCString(module), ByteText.TextFromCString(function)) {
+            slot := cast(*Host.HostBinding)(cast(usize)run.bindings + bound * size_of(Host.HostBinding))
+            slot.module = module
+            slot.function = function
+            slot.call = StandardCall
+            slot.context = cast(*void)(*run.state)
+            bound += 1
+        }
+        index += 1
+    }
+    run.count = bound
+    return true
+}
+
+GuestRunClose :: (run: *GuestRun) {
+    free(cast(*u8)run.bindings)
+    VecFree(run.state.answer)
+    unused memset(cast(*u8)run, 0, cast(usize)size_of(GuestRun))
+}
+}
+
+#if OS == .WEB {
+GuestRun :: struct {
+    bindings: *void
+    count: usize
+}
+GuestRunOpen :: (bundle: *void, path: *u8, arguments: **u8, argument_count: usize,
+                 run: *GuestRun) -> bool {
+    run.bindings = null
+    run.count = 0
+    return true
+}
+GuestRunClose :: (run: *GuestRun) {
+    run.bindings = null
+    run.count = 0
+}
+}
+
 #scope_export
 
 // Runs BUNDLE, resolving its dependency modules from the exact image map, or
 // from ROOTS (by default the bundle's directory) when no map was supplied. A
-// null PATH denotes a source run.
+// null PATH denotes a source run. ARGUMENTS is the program's argv with
+// ARGUMENT_COUNT entries, whose argument 0 is the program's own path; when
+// none are supplied, PATH stands in as argument 0. The host binds every
+// declared capability it provides and rejects the run when anything else is
+// declared but unbound.
 #program_export "ZxExecRunBundle"
 RunBundle :: (bundle: *void, path: *u8, roots: **u8, root_count: usize, images: *ZxRunModuleImage,
-              image_count: usize, options: *BundleInstanceOptions, result: *s64, has_result: *s32) -> s32 {
+              image_count: usize, options: *BundleInstanceOptions, arguments: **u8,
+              argument_count: usize, result: *s64, has_result: *s32) -> s32 {
+    run: GuestRun
+    if !GuestRunOpen(bundle, path, arguments, argument_count, *run) { return 0 }
     if ZxModuleProgramNeedsLoader(bundle) == 0 {
-        instance := BundleInstantiateWithOptions(bundle, null, 0, options)
+        instance := BundleInstantiateWithOptions(bundle, cast(*void)run.bindings, run.count, options)
         ok: s32 = ifx instance != null && BundleInstanceRun(instance, result, has_result) != 0 then 1 else 0
         BundleInstanceClose(instance)
+        GuestRunClose(*run)
         return ok
     }
     directory: *u8 = null
@@ -357,13 +450,15 @@ RunBundle :: (bundle: *void, path: *u8, roots: **u8, root_count: usize, images: 
     config.roots = root_list
     config.root_count = root_total
     config.options = <<options
+    config.library_bindings = cast(*void)run.bindings
+    config.library_binding_count = run.count
     if image_count != 0 {
         config.resolve = ResolveMappedImage
         config.resolve_context = cast(*void)(*map)
     }
     loader := ZxModuleLoaderOpenConfigured(*config)
     free(directory)
-    program: *void = ifx loader == null then null else ZxModuleProgramOpen(loader, bundle, null, 0)
+    program: *void = ifx loader == null then null else ZxModuleProgramOpen(loader, bundle, cast(*void)run.bindings, run.count)
     ok: s32 = ifx program != null && ZxModuleProgramRun(program, result, has_result) != 0 then 1 else 0
     if ok == 0 {
         problem := ZxModuleLoaderError(loader)
@@ -371,13 +466,14 @@ RunBundle :: (bundle: *void, path: *u8, roots: **u8, root_count: usize, images: 
     }
     ZxModuleProgramClose(program)
     ZxModuleLoaderClose(loader)
+    GuestRunClose(*run)
     return ok
 }
 
 #scope_file
 
-// A bundle's entry: a zero-argument Ziran function returning an integer,
-// bool, an enum or nothing.
+// A command entry returns an integer, bool, enum or nothing. The lowerer
+// supplies process arguments to the ordinary two-argument command signature.
 PortableEntry :: (program: *IR.ZirProgram, module: *u8, function: *u8) -> bool {
     owner: *IR.ZirModule = null
     entry: *IR.ZirFunction = null
@@ -395,7 +491,7 @@ PortableEntry :: (program: *IR.ZirProgram, module: *u8, function: *u8) -> bool {
     }
     if entry == null || entry.is_extern != 0 { return false }
     parameters := ParametersOf(ifx entry.args_text == null then CStr("") else entry.args_text)
-    if parameters == null || parameters.count != 0 { return false }
+    if parameters == null || parameters.count != 0 && parameters.count != 2 { return false }
     result := ifx entry.return_type[0] != 0 then *entry.return_type[0] else CStr("void")
     enumeration := FindType(owner, result, null)
     if enumeration != null && enumeration.is_enum != 0 {
@@ -418,6 +514,17 @@ HasModuleImport :: (program: *LIR.LirProgram, root: *ZxImportRoot) -> bool {
     return false
 }
 
+LowerDiagnosticSpan :: (program: LIR.LirProgram, diagnostic: LIR.LirDiagnostic) -> IR.ZirSourceSpan {
+    if diagnostic.origin < 0 || diagnostic.origin >= program.origins.count { return NoSpan() }
+    origin := program.origins[diagnostic.origin]
+    if origin.file < 0 || origin.file >= program.sources.count { return NoSpan() }
+    path := program.sources[origin.file]
+    result := Span(TextData(*path), origin.line, origin.column)
+    result.end_line = origin.end_line
+    result.end_column = origin.end_column
+    return result
+}
+
 #scope_export
 
 #program_export "ZxLowerBuild"
@@ -428,7 +535,7 @@ LowerBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxMod
         owner.lowered = Lowering.LowerModule(program, link.exports, link.export_count)
     } else if !PortableEntry(program, module, function) {
         Diagnostic(Span(CStr("<bundle>"), 1, 1), CStr("zx.entry"),
-                   CStr("entry must be one unique zero-argument integer, bool, or void Ziran function"))
+                   CStr("entry must be one unique Ziran function with () or (argc: s32, argv: **u8), returning an integer, bool or void"))
         return 0
     } else {
         owner.lowered = Lowering.Lower(program, module, function)
@@ -437,7 +544,7 @@ LowerBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxMod
     view := Lowering.View(owner.lowered)
     diagnostic := Verify.LirVerify(<<view, LIR.LirDefaultLimits())
     if diagnostic.problem != .None {
-        Diagnostic(NoSpan(), CStr("assembly.verify"),
+        Diagnostic(LowerDiagnosticSpan(<<view, diagnostic), CStr("assembly.verify"),
             CStr("lowered IR rejected: problem=%d function=%d block=%d instruction=%d value=%d origin=%d"),
             cast(s32)diagnostic.problem, diagnostic.function, diagnostic.block, diagnostic.instruction,
             diagnostic.value, diagnostic.origin)
@@ -449,7 +556,7 @@ LowerBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxMod
         owner.optimization = Opt.LirOptBuild(*owner.optimized, <<view, LIR.LirDefaultLimits(), Opt.LirOptDefaultOptions())
         if owner.optimization.problem != .None {
             rejected := owner.optimization.diagnostic
-            Diagnostic(NoSpan(), CStr("assembly.optimize"),
+            Diagnostic(LowerDiagnosticSpan(<<view, rejected), CStr("assembly.optimize"),
                 CStr("optimization rejected: problem=%d verifier=%d function=%d block=%d instruction=%d value=%d origin=%d"),
                 cast(s32)owner.optimization.problem, cast(s32)rejected.problem, rejected.function, rejected.block,
                 rejected.instruction, rejected.value, rejected.origin)
@@ -502,7 +609,7 @@ ContainerFailure :: (action: *u8, result: Link.ZxExecResult) {
 
 #scope_export
 
-// Lowers the linked program's entry, optimizes it and writes revision-29
+// Lowers the linked program's entry, optimizes it and writes revision-30
 // executable ZX with its host interface section: what zi2zx writes. ASSETS
 // are compiler_bundle Asset values in name order. The entry must take no
 // arguments and return an integer, bool or nothing; a library supplies
@@ -512,11 +619,17 @@ ContainerFailure :: (action: *u8, result: Link.ZxExecResult) {
 #program_export "ZxExecBuild"
 ExecBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxModuleBuild,
               assets: []Assets.Asset, debug: s32, size: *usize) -> *u8 {
-    <<size = 0
     lower: ZxLowerOwner
-    if LowerBuild(program, module, function, link, 1, *lower) == 0 { return null }
+    defer LowerFree(*lower)
+    if LowerBuild(program, module, function, link, 1, *lower) == 0 { <<size = 0; return null }
+    return Encode(*lower, link, assets, debug, size)
+}
+
+Encode :: (lower: *ZxLowerOwner, link: *ZxModuleBuild,
+    assets: []Assets.Asset, debug: s32, size: *usize) -> *u8 {
+    <<size = 0
     bytes: *u8 = null
-    optimized := LowerView(*lower)
+    optimized := LowerView(lower)
     interface_length: usize = 0
     interface := Lowering.HostInterface(lower.lowered, *interface_length)
     if interface != null {
@@ -540,6 +653,5 @@ ExecBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxModu
             }
         }
     }
-    LowerFree(*lower)
     return bytes
 }

@@ -1,4 +1,4 @@
-// Verified revision-29 executable ZX to one wasm32 module. Wasm is another
+// Verified revision-30 executable ZX to one wasm32 module. Wasm is another
 // lowering of the one pipeline, .zi -> ZIR -> LIR -> verify -> LIR
 // optimizations -> .zx, beside the portable interpreter and native machine
 // code. The lowering reads only the decoded, verified executable payload, so
@@ -77,7 +77,7 @@ LowerProgramSuspendable :: (program: *LirProgram, image: *ZxWasmImage) -> bool {
     return program != null && LowerModule(program, image, true, false)
 }
 
-// Reads and verifies a revision-29 executable ZX image and lowers its payload.
+// Reads and verifies a revision-30 executable ZX image and lowers its payload.
 LowerExecutable :: (zx: *u8, size: usize, image: *ZxWasmImage) -> bool {
     return LowerExecutableWith(zx, size, image, false)
 }
@@ -207,8 +207,8 @@ StateOpen :: (state: *StateImage, program: *LirProgram, memory: *ZxWasmMemory) -
     state.memory = memory
     state.lower.program = program
     count := program.types.count
-    if !VecResize(state.lower.sizes, count) || !VecResize(state.lower.shapes, count) { return false }
-    for index: 0..count - 1 { state.lower.sizes[index] = -1 }
+    if !VecResize(state.lower.sizes, count) || !VecResize(state.lower.aligns, count) || !VecResize(state.lower.shapes, count) { return false }
+    for index: 0..count - 1 { state.lower.sizes[index] = -1; state.lower.aligns[index] = -1 }
     return true
 }
 
@@ -262,10 +262,9 @@ StateEncode :: (state: *StateImage, type: s32, at: s64, depth: s64) -> bool {
         }
         return true
     }
-    offset: s64 = 0
-    for field: value.fields {
-        if !StateEncode(state, field, at + offset, depth + 1) { return false }
-        offset += TypeSize(lower, field)
+    for field, index: value.fields {
+        offset := LIR.LirMemberOffsetCached(<<lower.program, type, cast(s64)index, lower.sizes[:], lower.aligns[:])
+        if offset < 0 || !StateEncode(state, field, at + offset, depth + 1) { return false }
     }
     return true
 }
@@ -305,10 +304,9 @@ StatePlace :: (state: *StateImage, type: s32, at: s64, depth: s64) -> bool {
         }
         return true
     }
-    offset: s64 = 0
-    for field: value.fields {
-        if !StatePlace(state, field, at + offset, depth + 1) { return false }
-        offset += TypeSize(lower, field)
+    for field, index: value.fields {
+        offset := LIR.LirMemberOffsetCached(<<lower.program, type, cast(s64)index, lower.sizes[:], lower.aligns[:])
+        if offset < 0 || !StatePlace(state, field, at + offset, depth + 1) { return false }
     }
     return true
 }
@@ -400,7 +398,7 @@ LowerModule :: (program: *LirProgram, image: *ZxWasmImage, suspendable: bool, un
     functions := program.functions.count
     globals := program.globals.count
     function_types: Vec(u32)
-    if !VecResize(lower.sizes, types) || !VecResize(lower.global_address, globals) || !VecResize(lower.host_kind, functions) ||
+    if !VecResize(lower.sizes, types) || !VecResize(lower.aligns, types) || !VecResize(lower.global_address, globals) || !VecResize(lower.host_kind, functions) ||
         !VecResize(lower.host_index, functions) || !VecResize(lower.wasm_function, functions) || !VecResize(lower.shapes, types) ||
         !VecResize(lower.needs, types) || !VecResize(lower.measure_function, types) ||
         !VecResize(lower.encode_function, types) || !VecResize(lower.decode_function, types) ||
@@ -409,7 +407,7 @@ LowerModule :: (program: *LirProgram, image: *ZxWasmImage, suspendable: bool, un
     }
     // A program too large to prove keeps every check.
     if LirProvenBuild(*lower.proven, <<program, LirDefaultLimits()).problem == .Allocation { return OutOfMemory(*lower) }
-    for index: 0..types - 1 { lower.sizes[index] = -1 }
+    for index: 0..types - 1 { lower.sizes[index] = -1; lower.aligns[index] = -1 }
     if !ClassifyExternals(*lower) || !ScanProgram(*lower) || !LayoutGlobals(*lower) ||
         lower.suspendable && !PlanSuspends(*lower) {
         return false

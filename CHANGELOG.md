@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep Go-backed ZIP and zlib stream buffers pinned until compression or
+  extraction finishes, including PNG encoding for desktop tray icons.
+
 - Allow source-relative imports across Ziran, native TypeScript and TSX files.
 
 - Convert negative integer constants to unsigned Go types through their

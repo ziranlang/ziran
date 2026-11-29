@@ -34,22 +34,31 @@ BUFFER_ERROR :: -5;
 ZlibCompress :: (input: []u8, output: *Vec(u8), level: s32 = 9, window_bits: s32 = 15) -> bool {
     if input.count > 4294967295 || level < -1 || level > 9 { return false }
     stream: Zip.ZStream
+    chunk: [65536]u8
     empty: u8
     stream.next_in = ifx input.count > 0 then *input[0] else *empty
     stream.avail_in = cast(u32)input.count
+    stream.next_out = *chunk[0]
+    pins: Zip.ZStreamPins
+    Zip.PinZStream(*pins, *stream)
+    defer Zip.UnpinZStream(*pins)
     if DeflateInit(*stream, level, 8, window_bits, 8, 0, Version(), cast(s32)size_of(Zip.ZStream)) != 0 { return false }
-    chunk: [65536]u8
     valid := false
     while true {
         stream.next_out = *chunk[0]
         stream.avail_out = 65536
         status := Deflate(*stream, FINISH)
+        // A consumed buffer may leave a one-past pointer, which is not a
+        // valid Go borrow. zlib needs no pointer when no input remains.
+        if stream.avail_in == 0 { stream.next_in = null }
+        stream.next_out = null
         produced := 65536 - cast(s64)stream.avail_out
         index: s64 = 0
         while index < produced { VecPush(<<output, chunk[index]); index += 1 }
         if status == STREAM_END { valid = true; break }
         if status != 0 && status != BUFFER_ERROR { break }
     }
+    stream.next_in = null
     if DeflateEnd(*stream) != 0 { valid = false }
     return valid
 }
@@ -59,16 +68,22 @@ ZlibCompress :: (input: []u8, output: *Vec(u8), level: s32 = 9, window_bits: s32
 ZlibDecompress :: (input: []u8, output: *Vec(u8), limit: s64, window_bits: s32 = 15) -> bool {
     if input.count == 0 || input.count > 4294967295 || limit < 0 { return false }
     stream: Zip.ZStream
+    chunk: [65536]u8
     stream.next_in = *input[0]
     stream.avail_in = cast(u32)input.count
+    stream.next_out = *chunk[0]
+    pins: Zip.ZStreamPins
+    Zip.PinZStream(*pins, *stream)
+    defer Zip.UnpinZStream(*pins)
     if InflateInit(*stream, window_bits, Version(), cast(s32)size_of(Zip.ZStream)) != 0 { return false }
-    chunk: [65536]u8
     valid := false
     total: s64 = 0
     while true {
         stream.next_out = *chunk[0]
         stream.avail_out = 65536
         status := Inflate(*stream, 0)
+        if stream.avail_in == 0 { stream.next_in = null }
+        stream.next_out = null
         produced := 65536 - cast(s64)stream.avail_out
         total += produced
         if total > limit { break }
@@ -78,6 +93,7 @@ ZlibDecompress :: (input: []u8, output: *Vec(u8), limit: s64, window_bits: s32 =
         if status != 0 && !(status == BUFFER_ERROR && produced > 0) { break }
         if produced == 0 && stream.avail_in == 0 { break }
     }
+    stream.next_in = null
     if InflateEnd(*stream) != 0 { valid = false }
     return valid
 }

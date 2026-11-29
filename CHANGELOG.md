@@ -42,6 +42,8 @@
   literal range bounds without moving calls across earlier variable reads.
   Recover postfix pointer field access and indirect calls, and reconstruct
   validated module startup guards as checked global initializers.
+  Start Go modules through import roots so dependency order takes precedence
+  over Go filename order, retaining a checked startup graph for reconstruction.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

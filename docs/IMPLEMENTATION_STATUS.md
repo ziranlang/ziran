@@ -80,7 +80,13 @@ procedure calls retain their binding. Recognized generated startup guards
 recover simple global initializer assignments and shared module dependencies,
 including one-time execution. The inverse validates state transitions, panic
 checks, dependency order, wrapper signatures and initializer identities before
-removing startup code. More complex initializer bodies or erased declaration
+removing startup code. Go initialization belongs to import roots, including
+roots with no initializer of their own; imported modules start through their
+parent's ordered guard. A compact startup-import graph in the Go output
+preserves aliased and unused initialization dependencies for the inverse.
+The inverse validates the graph against guard calls and wrapper ownership;
+cyclic root components retain one owner and the runtime cycle guard.
+More complex initializer bodies or erased declaration
 identities still require checked recovery data; changed guards are rejected
 without publishing partial output.
 The converter recovers native aliases and adapters where the Go output identifies their

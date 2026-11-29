@@ -21,6 +21,11 @@ POWERS :: #run BuildPowers(LEVEL > 2);
 #insert POWERS;
 HELPERS :: #string SRC
 Twice :: (x: s32) -> s32 { return x * 2 }
+Entry :: struct {
+    count: s32 #note "generated \"field\"";
+    total: s32;
+}
+Blank :: struct { value: s32 #note ""; }
 #if LEVEL > 2 {
 Level :: () -> s32 { return LEVEL }
 }
@@ -28,10 +33,32 @@ SRC
 #insert HELPERS;
 // Forward use: Cube comes from POWERS above, Twice from HELPERS.
 LATE :: #run Twice(5);
+FIELD_NOTE :: #run type_info(Entry).fields[0].note;
+#assert type_info(Entry).fields[0].has_note;
+#assert !type_info(Entry).fields[1].has_note;
+#assert type_info(Entry).size == 8;
+#assert type_info(Entry).align == 4;
+#assert type_info(Entry).kind == "struct";
+#assert type_info(Blank).fields[0].has_note;
+#assert type_info(Blank).fields[0].note == "";
 main :: () -> s32 {
     print("insert % % % % %\n", Square(6), Cube(LEVEL), Twice(21), Level(), LATE)
+    entry_name := type_info(Entry).name
+    field_count := type_info(Entry).field_count
+    field_name := type_info(Entry).fields[0].name
+    field_type := type_info(Entry).fields[0].type
+    field_note := type_info(Entry).fields[0].note
+    if field_note != FIELD_NOTE { return 1 }
+    if type_info(Entry).field_count + type_info(Entry).field_count != 4 { return 1 }
+    print("type_info % % % % %\n", entry_name, field_count, field_name, field_type, field_note)
     return 0
 }
+ZI
+
+NOTE_CONSUMER :: #string ZI
+Checked :: #import "insert_app";
+#assert type_info(Checked.Entry).fields[0].note == "generated \"field\"";
+#assert !type_info(Checked.Entry).fields[1].has_note;
 ZI
 
 InsertGoRun :: (directory: string) -> Vec(string) {
@@ -96,6 +123,9 @@ InsertRejections :: (test: *NativeTest, root: string) -> bool {
         "conditional", "CODE :: \"Value :: 1\";\n#if true {\n#insert CODE;\n}", "#insert splices at file scope outside #if",
         "syntax", "CODE :: \"Value :: (\";\n#insert CODE;", "reject_syntax.zi:2:",
         "spelling", "CODE :: \"Value :: 1\";\n#insert CODE", "#insert needs NAME;",
+        "unknown_type", "Check :: () -> s64 { return type_info(Missing).size }", "type_info cannot resolve the selected property",
+        "field_index", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[1].name }", "type_info cannot resolve the selected property",
+        "absent_note", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[0].note }", "type_info cannot resolve the selected property",
     ]
     for index: 0..cases.count / 3 - 1 {
         if !InsertReject(test, root, CheckConcat("reject_", cases[index * 3]),
@@ -117,12 +147,19 @@ main :: (argc: s32, argv: **u8) -> s32 {
     source := CheckPath(root, "insert_app.zi")
     saved_root := CheckPath(test.work, "ir")
     save := string.[test.ziran, "ir", "--root", root, "-o", saved_root, source]
-    expected := "insert 36 27 42 3 10\n"
+    expected := "insert 36 27 42 3 10\ntype_info Entry 2 count s32 generated \"field\"\n"
     if !NativeWrite(*test, source, INSERT_APP) { return 1 }
     unused NativeRun(*test, save[:])
     if test.failed || !InsertTargets(*test, source, root, "source", expected) ||
         !InsertTargets(*test, CheckPath(saved_root, "insert_app.zir"), saved_root, "saved", expected) ||
         !InsertRejections(*test, root) { return 1 }
+    for check_root: string.[root, saved_root] {
+        consumer := CheckPath(check_root, "inspect_notes.zi")
+        if !NativeWrite(*test, consumer, NOTE_CONSUMER) { return 1 }
+        command := string.[test.ziran, "check", "--root", check_root, consumer]
+        unused NativeRun(*test, command[:])
+        if test.failed { return 1 }
+    }
     print("insert: source/saved C, Go, engine, native and Wasm agree; rejections passed\n")
     return 0
 }

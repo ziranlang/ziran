@@ -136,6 +136,16 @@ uint8_t* zir_foreign_compiler_frontend_ir__ScalarType(uint8_t* type) __asm__("_S
 uint8_t* zir_foreign_compiler_frontend_ir__ScalarType(uint8_t* type) __asm__("ScalarType");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_frontend_ir__TypeLayout(ZirModule* module, uint8_t* type, size_t* size, size_t* alignment) __asm__("_TypeLayout");
+#else
+int32_t zir_foreign_compiler_frontend_ir__TypeLayout(ZirModule* module, uint8_t* type, size_t* size, size_t* alignment) __asm__("TypeLayout");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_foreign_compiler_frontend_ir__local_storage_error(ZirModule* module, uint8_t* type) __asm__("_private_check_local_storage_error");
+#else
+uint8_t* zir_foreign_compiler_frontend_ir__local_storage_error(ZirModule* module, uint8_t* type) __asm__("private_check_local_storage_error");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_frontend_ir__record_field_type_at_use(ZirModule* module, ZirModule* record_owner, uint8_t* record_name, uint8_t* field_type, size_t size) __asm__("_private_check_record_field_type_at_use");
 #else
 int32_t zir_foreign_compiler_frontend_ir__record_field_type_at_use(ZirModule* module, ZirModule* record_owner, uint8_t* record_name, uint8_t* field_type, size_t size) __asm__("private_check_record_field_type_at_use");
@@ -392,6 +402,8 @@ static RecordFields* compiler_frontend_ir_fields_of(CompilerThread* thread, ZirT
 static ZirTypeField* compiler_frontend_ir_next_field_persistent(CompilerThread* thread, ZirType* record, size_t* cursor, int32_t* status) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_TypeFindField_persistent(CompilerThread* thread, ZirType* record, uint8_t* name, ZirTypeField* field) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_TypeHasOnlyPrimitiveFields_persistent(CompilerThread* thread, ZirType* record) ZIRAN_MAYBE_UNUSED;
+static String compiler_frontend_ir_type_info_kind(ZirType* record, String spelling) ZIRAN_MAYBE_UNUSED;
+static ZirExprKind compiler_frontend_ir_type_info_text(String text, uint8_t* output, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static EnumSnapshots* compiler_frontend_ir_context_enums(void) ZIRAN_MAYBE_UNUSED;
 static size_t compiler_frontend_ir_enum_slot(EnumValues** slots, size_t capacity, uint8_t* body, uint8_t* backing) ZIRAN_MAYBE_UNUSED;
 static void compiler_frontend_ir_free_enum_values(void* pointer) ZIRAN_MAYBE_UNUSED;
@@ -6985,6 +6997,7 @@ compiler_frontend_ir_fields_of(CompilerThread* thread, ZirType* record)
                 compiler_frontend_ir_copy_part((uint8_t*)(&(field->type)), (size_t)(sizeof(CoreArray128_u8)), parsed.type);
                 compiler_frontend_ir_copy_part((uint8_t*)(&(field->go_tag)), (size_t)(sizeof(CoreArray512_u8)), parsed.tag);
                 compiler_frontend_ir_copy_part((uint8_t*)(&(field->c_type)), (size_t)(sizeof(CoreArray128_u8)), parsed.c_type);
+                compiler_frontend_ir_copy_part(&(field->note[0]), (512) * (sizeof(uint8_t)), parsed.note);
                 int32_t* value_38 = &(field->is_using);
                 int32_t value_39 = 0;
                 if (parsed.is_using) {
@@ -7724,49 +7737,249 @@ TypeNextField(ZirType* record, size_t* cursor, ZirTypeField* field)
     return status;
 }
 
+static String
+compiler_frontend_ir_type_info_kind(ZirType* record, String spelling)
+{
+    if (record != ((void *)0)) {
+        if (record->is_enum != 0) {
+            return StringLiteral("enum");
+        }
+        if (record->is_union != 0) {
+            return StringLiteral("union");
+        }
+        if (record->is_procedure_type != 0) {
+            return StringLiteral("procedure");
+        }
+        if (record->is_map != 0) {
+            return StringLiteral("map");
+        }
+        if (record->is_extern != 0) {
+            return StringLiteral("foreign");
+        }
+        return StringLiteral("struct");
+    }
+    ElementType value_0 = compiler_type_SliceElement(spelling);
+    if (value_0.valid) {
+        return StringLiteral("slice");
+    }
+    ElementType value_1 = compiler_type_ArrayElement(spelling);
+    if (value_1.valid) {
+        return StringLiteral("array");
+    }
+    if ((uint8_t)spelling.data[0] == 42) {
+        return StringLiteral("pointer");
+    }
+    if (StringEqual(spelling, StringLiteral("string")) || StringEqual(spelling, StringLiteral("bool")) || StringEqual(spelling, StringLiteral("void"))) {
+        return spelling;
+    }
+    if (StringEqual(spelling, StringLiteral("float32")) || StringEqual(spelling, StringLiteral("float64"))) {
+        return StringLiteral("float");
+    }
+    VectorShape value_2 = compiler_type_VectorType(spelling);
+    if (value_2.lanes > 0) {
+        return StringLiteral("vector");
+    }
+    bool value_3 = compiler_type_ScalarByteWidth(spelling) > 0;
+    bool value_4 = value_3 || StringEqual(spelling, StringLiteral("int")) || StringEqual(spelling, StringLiteral("isize"));
+    if (value_4 || StringEqual(spelling, StringLiteral("usize"))) {
+        return StringLiteral("integer");
+    }
+    return StringLiteral("");
+}
+
+static ZirExprKind
+compiler_frontend_ir_type_info_text(String text, uint8_t* output, size_t capacity)
+{
+    if ((int64_t)(text).length == 0LL || (int64_t)(text).length >= 128LL) {
+        return (ZirExprKind)(0);
+    }
+    uint8_t escaped[513] = {0};
+    Slice value_0 = {escaped, 513};
+    int64_t count = compiler_text_EscapeCString(text, value_0);
+    int32_t written = zir_foreign_compiler_frontend_ir__snprintf(output, capacity, compiler_parse_types_ParserCString(StringLiteral("\"%.*s\"")), (int32_t)(count), &(escaped[0]));
+    ZirExprKind value_1 = (ZirExprKind)(0);
+    if (written >= 0 && (size_t)(written) < capacity) {
+        value_1 = (ZirExprKind)(4);
+    } else {
+        value_1 = (ZirExprKind)(0);
+    }
+    return value_1;
+}
+
+ZirExprKind
+TypeInfoLiteral(ZirModule* module, uint8_t* type, uint8_t* property, uint8_t* output, size_t capacity)
+{
+    String spelling = compiler_ir_CText(type);
+    if (module == ((void *)0) || (int64_t)(spelling).length == 0LL) {
+        return (ZirExprKind)(0);
+    }
+    ZirType* record = BuiltinType(type);
+    if (record == ((void *)0)) {
+        record = FindType(module, type, (void *)0);
+    }
+    if (record != ((void *)0) && (record->is_record_template != 0 || record->is_type_instance != 0)) {
+        return (ZirExprKind)(0);
+    }
+    bool value_0 = (uint8_t)spelling.data[0] == 42;
+    bool value_1 = value_0;
+    if (value_1) {
+        uint8_t* value_2 = zir_foreign_compiler_frontend_ir__local_storage_error(module, type);
+        value_1 = (value_2 != ((void *)0));
+    }
+    if (value_1) {
+        return (ZirExprKind)(0);
+    }
+    size_t size = 0;
+    size_t alignment = 0;
+    bool sized = zir_foreign_compiler_frontend_ir__TypeLayout(module, type, &(size), &(alignment)) != 0;
+    if (!sized && record == ((void *)0)) {
+        return (ZirExprKind)(0);
+    }
+    String key = compiler_ir_CText(property);
+    size_t number = 0;
+    if (StringEqual(key, StringLiteral("size")) || StringEqual(key, StringLiteral("align"))) {
+        if (!sized) {
+            return (ZirExprKind)(0);
+        }
+        size_t value_3 = 0;
+        if (StringEqual(key, StringLiteral("size"))) {
+            value_3 = size;
+        } else {
+            value_3 = alignment;
+        }
+        number = value_3;
+    } else if (StringEqual(key, StringLiteral("name"))) {
+        return (ZirExprKind)(compiler_frontend_ir_type_info_text(spelling, output, capacity));
+    } else if (StringEqual(key, StringLiteral("kind"))) {
+        return (ZirExprKind)(compiler_frontend_ir_type_info_text(compiler_frontend_ir_type_info_kind(record, spelling), output, capacity));
+    } else {
+        bool value_4 = record == ((void *)0) || record->is_enum != 0 || record->is_procedure_type != 0 || record->is_extern != 0;
+        if (value_4 || record->is_map != 0) {
+            return (ZirExprKind)(0);
+        }
+        size_t ordinal = 0;
+        if (!StringEqual(key, StringLiteral("count"))) {
+            if ((int64_t)(key).length < 2LL) {
+                return (ZirExprKind)(0);
+            }
+            {
+                String value_5 = StringRangeAt(key, (int64_t)1LL, (int64_t)key.length);
+                String loop_view_43 = StringRangeAt(value_5, (int64_t)0, (int64_t)value_5.length);
+                int64_t loop_count_43 = (int64_t)(loop_view_43).length;
+                int64_t loop_cursor_43 = 0LL;
+                while (loop_cursor_43 < loop_count_43) {
+                    int64_t loop_index_43 = loop_cursor_43;
+                    uint8_t digit = (uint8_t)loop_view_43.data[loop_index_43];
+                    if (digit < 48 || digit > 57) {
+                        return (ZirExprKind)(0);
+                    }
+                    ordinal = (ordinal * 10) + (size_t)(((uint8_t)((uint32_t)digit - 48u)));
+                    loop_cursor_43 = (int64_t)((uint64_t)loop_cursor_43 + UINT64_C(1));
+                }
+            }
+        }
+        ZirTypeField field = {0};
+        size_t cursor = 0;
+        int32_t status = TypeNextField(record, &(cursor), &(field));
+        while (status == 1) {
+            if (!StringEqual(key, StringLiteral("count")) && number == ordinal) {
+                if ((uint8_t)key.data[0] == 110) {
+                    return (ZirExprKind)(compiler_frontend_ir_type_info_text(compiler_ir_CText(&(field.name[0])), output, capacity));
+                }
+                if ((uint8_t)key.data[0] == 116) {
+                    return (ZirExprKind)(compiler_frontend_ir_type_info_text(compiler_ir_CText(&(field.type[0])), output, capacity));
+                }
+                if ((uint8_t)key.data[0] == 115) {
+                    String literal = compiler_ir_CText(&(field.note[0]));
+                    if ((int64_t)(literal).length > 0LL && compiler_ir_CopyText(compiler_ir_CBuffer(output, capacity), literal)) {
+                        return (ZirExprKind)(4);
+                    }
+                    return (ZirExprKind)(0);
+                }
+                if ((uint8_t)key.data[0] == 104) {
+                    String value_6 = StringView(NULL, 0);
+                    if ((field.note)[0] != 0) {
+                        value_6 = StringLiteral("true");
+                    } else {
+                        value_6 = StringLiteral("false");
+                    }
+                    String present = value_6;
+                    if (compiler_ir_CopyText(compiler_ir_CBuffer(output, capacity), present)) {
+                        return (ZirExprKind)(1);
+                    }
+                    return (ZirExprKind)(0);
+                }
+                return (ZirExprKind)(0);
+            }
+            number = number + 1;
+            status = TypeNextField(record, &(cursor), &(field));
+        }
+        if (status < 0 || !StringEqual(key, StringLiteral("count"))) {
+            return (ZirExprKind)(0);
+        }
+    }
+    int32_t written = zir_foreign_compiler_frontend_ir__snprintf(output, capacity, compiler_parse_types_ParserCString(StringLiteral("%zu")), number);
+    ZirExprKind value_7 = (ZirExprKind)(0);
+    if (written >= 0 && (size_t)(written) < capacity) {
+        value_7 = (ZirExprKind)(2);
+    } else {
+        value_7 = (ZirExprKind)(0);
+    }
+    return value_7;
+}
+
 int32_t
 TypeFieldLine(ZirTypeField* field, uint8_t* type, uint8_t* out, size_t size)
 {
-    uint8_t* value_0 = out;
-    size_t value_1 = size;
-    uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("%s%s: %s%s%s%s%s%s\n"));
-    uint8_t* value_3 = (void *)0;
+    uint8_t* value_0 = (void *)0;
     if (field->is_using != 0) {
-        uint8_t* value_4 = compiler_parse_types_ParserCString(StringLiteral("using "));
+        uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("using "));
+        value_0 = value_1;
+    } else {
+        uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral(""));
+        value_0 = value_2;
+    }
+    uint8_t* prefix = value_0;
+    uint8_t* value_3 = (void *)0;
+    if ((field->go_tag)[0] != 0) {
+        uint8_t* value_4 = compiler_parse_types_ParserCString(StringLiteral(" #go_tag "));
         value_3 = value_4;
     } else {
         uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral(""));
         value_3 = value_5;
     }
-    uint8_t* value_6 = value_3;
-    uint8_t* value_7 = type;
-    uint8_t* value_8 = (void *)0;
-    if ((field->go_tag)[0] != 0) {
-        uint8_t* value_9 = compiler_parse_types_ParserCString(StringLiteral(" #go_tag "));
-        value_8 = value_9;
-    } else {
-        uint8_t* value_10 = compiler_parse_types_ParserCString(StringLiteral(""));
-        value_8 = value_10;
-    }
-    uint8_t* value_11 = value_8;
-    uint8_t* value_12 = (void *)0;
+    uint8_t* go_tag = value_3;
+    uint8_t* value_6 = (void *)0;
     if ((field->c_type)[0] != 0) {
-        uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral(" #c \""));
+        uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral(" #c \""));
+        value_6 = value_7;
+    } else {
+        uint8_t* value_8 = compiler_parse_types_ParserCString(StringLiteral(""));
+        value_6 = value_8;
+    }
+    uint8_t* c_type = value_6;
+    uint8_t* value_9 = (void *)0;
+    if ((field->c_type)[0] != 0) {
+        uint8_t* value_10 = compiler_parse_types_ParserCString(StringLiteral("\""));
+        value_9 = value_10;
+    } else {
+        uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral(""));
+        value_9 = value_11;
+    }
+    uint8_t* c_close = value_9;
+    uint8_t* value_12 = (void *)0;
+    if ((field->note)[0] != 0) {
+        uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral(" #note "));
         value_12 = value_13;
     } else {
         uint8_t* value_14 = compiler_parse_types_ParserCString(StringLiteral(""));
         value_12 = value_14;
     }
-    uint8_t* value_15 = value_12;
-    uint8_t* value_16 = (void *)0;
-    if ((field->c_type)[0] != 0) {
-        uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("\""));
-        value_16 = value_17;
-    } else {
-        uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral(""));
-        value_16 = value_18;
-    }
-    return zir_foreign_compiler_frontend_ir__snprintf(value_0, value_1, value_2, value_6, (uint8_t*)(&(field->name)), value_7, value_11, (uint8_t*)(&(field->go_tag)), value_15, (uint8_t*)(&(field->c_type)), value_16);
+    uint8_t* note = value_12;
+    uint8_t* value_15 = out;
+    size_t value_16 = size;
+    uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("%s%s: %s%s%s%s%s%s%s%s\n"));
+    return zir_foreign_compiler_frontend_ir__snprintf(value_15, value_16, value_17, prefix, &(field->name[0]), type, go_tag, &(field->go_tag[0]), c_type, &(field->c_type[0]), c_close, note, &(field->note[0]));
 }
 
 int32_t

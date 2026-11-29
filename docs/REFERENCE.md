@@ -98,6 +98,16 @@ main :: () -> s32 {
 Records have no methods: write `Area(rect)`, not `rect.Area()`. Field
 defaults are not supported; every field starts at zero.
 
+Use `type_info` to read a type's compile-time properties. Record fields can
+carry a string annotation for compile-time consumers.
+
+```zi
+Measurement :: struct { value: s32 #note "milliseconds"; }
+UNIT :: #run type_info(Measurement).fields[0].note;
+#assert type_info(Measurement).field_count == 1;
+#assert type_info(Measurement).fields[0].has_note;
+```
+
 A non-void pointer supports an explicit bounded view, `data[lo:hi]` or
 `data[:hi]`. The upper bound is required; the result borrows the original
 storage without copying it. Native callers must supply a valid allocation

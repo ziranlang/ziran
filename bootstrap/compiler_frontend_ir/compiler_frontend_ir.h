@@ -238,6 +238,7 @@ typedef void (*CoreCallback0)(void*);
 #include "compiler_check_types.h"
 #include "compiler_context_types.h"
 #include "compiler_type.h"
+#include "compiler_text.h"
 #include "compiler_enum.h"
 
 #ifdef __cplusplus
@@ -611,6 +612,7 @@ int32_t GoForeignTargetValid(uint8_t* target);
 int32_t GoCHeader(uint8_t* package, uint8_t* header, size_t header_size);
 int32_t TypeNextFieldShared(ZirType* record, size_t* cursor, ZirTypeField** field);
 int32_t TypeNextField(ZirType* record, size_t* cursor, ZirTypeField* field);
+ZirExprKind TypeInfoLiteral(ZirModule* module, uint8_t* type, uint8_t* property, uint8_t* output, size_t capacity);
 int32_t TypeFieldLine(ZirTypeField* field, uint8_t* type, uint8_t* out, size_t size);
 int32_t TypeFindField(ZirType* record, uint8_t* name, ZirTypeField* field);
 int32_t TypeHasOnlyPrimitiveFields(ZirType* record);

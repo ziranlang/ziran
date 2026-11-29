@@ -41,6 +41,10 @@ DEPFLAGS = -MMD -MP
 # Compiler code keeps large buffers on the heap so the deepest nesting the
 # language allows fits the default stack; a bigger frame is a build error.
 FRAMEFLAGS = -Werror=frame-larger-than=16384
+# aarch64 gcc spills the same generated compiler code into larger frames.
+ifneq ($(findstring aarch64,$(shell uname -m)),)
+FRAMEFLAGS = -Werror=frame-larger-than=65536
+endif
 
 # Build in parallel on half the cores, between 2 and 16 jobs, at low
 # priority so the desktop and other work keep the CPU when they need it.

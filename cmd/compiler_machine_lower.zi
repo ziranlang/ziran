@@ -1110,6 +1110,9 @@ LowerCall :: (state: *LowerState, function: *MachineFunction, source: LirInstruc
         signature := state.lir.types[state.lir.functions[function.lir_function].values[source.operands[0]]]
         if signature.kind != .Function { return Fail(state, .Unsupported) }
         native_abi = signature.calling == .C
+        if state.checks && native_abi && state.target.arch != .X86_64 {
+            return Fail(state, .CheckedIndirectCAbi)
+        }
         parameter_types = signature.parameters
         argument_offset = 1
     } else {

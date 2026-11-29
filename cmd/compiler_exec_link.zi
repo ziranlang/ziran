@@ -35,6 +35,7 @@ ZxExecOwner :: struct {
     // absent. ZxExecReadDebug validates it against the program identity.
     debug: Vec(u8)
     identity: [32]u8
+    asset_identity: [32]u8
     // The identity-checked module linkage bytes, copied; empty for apps.
     module_linkage: Vec(u8)
 }
@@ -753,6 +754,7 @@ ZxExecRead :: (owner: *ZxExecOwner, input: string, limits: LirLimits) -> ZxExecR
     }
     for at: cast(s64)0..layout.debug.count - 1 { owner.debug[at] = layout.debug[at] }
     owner.identity = program_identity
+    owner.asset_identity = assets_identity
     owner.valid = true
     owner.entry = layout.entry
     owner.assets = layout.assets
@@ -905,6 +907,7 @@ ReadAppSource :: (owner: *ZxExecOwner, source: *Bundle.ExecutableReadSource,
         return SourceFailure(.Truncated)
     }
     owner.identity = program_identity
+    owner.asset_identity = asset_digest.bytes
     owner.valid = true
     owner.entry = layout.entry
     owner.optional_sections = layout.optional_sections

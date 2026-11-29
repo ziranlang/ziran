@@ -38,6 +38,8 @@ typedef struct NativeAbiFrame {
     /* rax on x86-64, x8 on AArch64 and r10 on ARMv7 at the call: the
      * caller's destination for a record or array result. */
     unsigned char *result_address;
+    uintptr_t target;
+    uintptr_t invoke;
 } NativeAbiFrame;
 
 /* The C entry points the veneers call, and the instance they pass. */
@@ -85,6 +87,7 @@ native_stub_u64(NativeStub *out, uint64_t value)
  * generated trap set and its return address to trap; the resize veneer
  * keeps every vector register across resize(..., instance). */
 int ZirNativeHostVeneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t function);
+int ZirNativeIndirectVeneer(NativeStub *out, const NativeVeneerCalls *calls, int32_t signature);
 int ZirNativeTrapVeneer(NativeStub *out, const NativeVeneerCalls *calls);
 int ZirNativeResizeVeneer(NativeStub *out, const NativeVeneerCalls *calls);
 

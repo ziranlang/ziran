@@ -58,6 +58,8 @@ StandardScopedName :: (leaf: *u8, out: *u8, size: usize) -> s32 #foreign compile
 TemplateBinderPrefix :: (type: *u8) -> s32 #foreign compiler "TemplateBinderPrefix";
 TemplateParameterIndex :: (list: *u8, name: *u8, length: usize) -> s32 #foreign compiler "TemplateParameterIndex";
 TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
+TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
+    output: *u8, capacity: usize) -> IR.ZirExprKind #foreign compiler "TypeInfoLiteral";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 TypeOfOperand :: (source: *u8, operand: *u8, capacity: usize) -> s32 #foreign compiler "TypeOfOperand";
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
@@ -1806,6 +1808,28 @@ BindForeignCall :: (c: *Checker, expression: *IR.ZirExpr, declaration: *IR.ZirIm
 }
 
 #scope_file
+fold_type_info :: (c: *Checker, expr: *IR.ZirExpr) -> bool {
+    if JaiTypeSpelling(expr.span, expr.name) == 0 {
+        c.errors += 1
+        return false
+    }
+    value: [512]u8
+    kind := TypeInfoLiteral(c.module, expr.name, *expr.op[0], *value[0], size_of(type_of(value)))
+    if kind == .UNKNOWN {
+        error(c, expr.span, CheckCString("type_info cannot resolve the selected property"), expr.text)
+        return false
+    }
+    if rewrite_checked_text(c, expr, *value[0]) == 0 {
+        error(c, expr.span, CheckCString("cannot fold type_info expression"), expr.text)
+        return false
+    }
+    expr.kind = kind
+    expr.text = KeepText(*value[0])
+    expr.name = KeepName(ifx kind == .IDENT then *value[0] else CheckCString(""))
+    expr.op[0] = 0
+    return true
+}
+
 expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTypeBuffers) -> *u8 {
     e: *IR.ZirExpr
     type: *u8 = CheckCString("")
@@ -1819,6 +1843,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         return CheckCString("")
     }
     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
+    if e.kind == .TYPE_INFO && !fold_type_info(c, e) { return CheckCString("") }
     if ((((e).is_this != 0) && (cast(s32)((e).kind) != 1)) && (cast(s32)((e).kind) != 5)) {
         error(c, (e).span, CheckCString("invalid #this expression"), (e).name)
         return CheckCString("")

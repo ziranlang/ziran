@@ -30,6 +30,7 @@ CompilerStrdup :: (text: *u8) -> *u8 #foreign compiler "CompilerStrdup";
 CompilerTargetFacts :: () -> ZirTargetFacts #foreign compiler "CompilerTargetFacts";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
+JaiTypeSpelling :: (span: IR.ZirSourceSpan, type: *u8) -> s32 #foreign compiler "JaiTypeSpelling";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ParseDecimalRange :: (text: *u8, end: **u8, range_error: *s32) -> float64 #foreign compiler "private_parse_ParseDecimalRange";
 ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
@@ -41,6 +42,8 @@ ScalarWidthZiran :: (type: *void) -> u32 #foreign compiler "ScalarWidthZiran";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
+TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
+    output: *u8, capacity: usize) -> IR.ZirExprKind #foreign compiler "TypeInfoLiteral";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
 compile_compound_index_in_state :: (evaluation: *EvaluationState, compound: *CompileValue, index: s64, module: *IR.ZirModule, path: *u8, depth: s32, fuel: *s32, result: *CompileValue) -> s32 #foreign compiler "private_parse_compile_compound_index_in_state";
@@ -647,12 +650,33 @@ compile_builder_call_in_state :: (evaluation: *EvaluationState, name: *u8, args:
 }
 
 #scope_file
+evaluate_type_info :: (module: *IR.ZirModule, expr: *IR.ZirExpr, result: *CompileValue) -> s32 {
+    if JaiTypeSpelling(expr.span, expr.name) == 0 { return 0 }
+    value: [512]u8
+    kind := TypeInfoLiteral(module, expr.name, *expr.op[0], *value[0], size_of(type_of(value)))
+    if kind == .IDENT { return compile_bool(result, cast(s32)(IR.CText(*value[0]) == "true")) }
+    if kind == .STRING {
+        result.kind = 3
+        compile_set_literal(result, *value[0])
+        return 1
+    }
+    bits: u64
+    if kind != .INT || ZirIntegerLiteral(*value[0], *bits) == 0 { return 0 }
+    result.kind = 1
+    result.integer = ScalarSigned(bits, 64)
+    if bits > cast(u64)CompileS64Max {
+        copy_text(*result.type.items[0], size_of(type_of(result.type)), ParserCString("u64"))
+    }
+    return compile_value_literal(result)
+}
+
 evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, probe: *IR.ZirFunction, index: s32, module: *IR.ZirModule, path: *u8, depth: s32, fuel: *s32, result: *CompileValue, buffers: *EvaluateTypedNodeBuffers) -> s32 {
     law_evaluation := ZirLawEvaluationAddress()
     if ((((index < 0) || (index >= (probe).expr_count)) || (depth > 64)) || (S14ParserPre7(fuel) < 0)) {
         return 0
     }
     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((probe).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
+    if expression.kind == .TYPE_INFO { return evaluate_type_info(module, expression, result) }
     left_storage_0 := cast(*CompileValue)AllocateOrExit(size_of(CompileValue))
     defer CompilerFree(cast(*void)left_storage_0)
     memset(cast(*void)left_storage_0, 0, size_of(CompileValue))

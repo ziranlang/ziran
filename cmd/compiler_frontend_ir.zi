@@ -4,6 +4,7 @@ using Parser :: #import "compiler_parse_types"
 Check :: #import "compiler_check_types"
 Support :: #import "compiler_context_types"
 TypePolicy :: #import "compiler_type"
+TextPolicy :: #import "compiler_text"
 EnumPolicy :: #import "compiler_enum"
 
 #scope_file
@@ -34,6 +35,8 @@ KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
+TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
+local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
 record_field_type_at_use :: (module: *IR.ZirModule, record_owner: *IR.ZirModule, record_name: *u8, field_type: *u8, size: usize) -> s32 #foreign compiler "private_check_record_field_type_at_use";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 abort :: () #foreign libc "abort";
@@ -3122,6 +3125,7 @@ fields_of :: (thread: *Support.CompilerThread, record: *IR.ZirType) -> *RecordFi
             copy_part(cast(*u8)(*((field).type)), cast(usize)size_of(CoreArray128_u8), (parsed).type)
             copy_part(cast(*u8)(*((field).go_tag)), cast(usize)size_of(CoreArray512_u8), (parsed).tag)
             copy_part(cast(*u8)(*((field).c_type)), cast(usize)size_of(CoreArray128_u8), (parsed).c_type)
+            copy_part(*field.note[0], size_of(type_of(field.note)), parsed.note)
             (field).is_using = cast(s32)((parsed).is_using)
             if ((cast(s32)(cast(s8)(((field).type)[0])) != 42) && !(TypePolicy.BuiltinValueName(type_text(cast(*u8)(*((field).type)))) != false)) {
                 (result).primitive_fields = 0
@@ -3458,11 +3462,109 @@ TypeNextField :: (record: *IR.ZirType, cursor: *usize, field: *IR.ZirTypeField) 
     return status
 }
 
+#scope_file
+type_info_kind :: (record: *IR.ZirType, spelling: string) -> string {
+    if record != null {
+        if record.is_enum != 0 { return "enum" }
+        if record.is_union != 0 { return "union" }
+        if record.is_procedure_type != 0 { return "procedure" }
+        if record.is_map != 0 { return "map" }
+        if record.is_extern != 0 { return "foreign" }
+        return "struct"
+    }
+    if TypePolicy.SliceElement(spelling).valid { return "slice" }
+    if TypePolicy.ArrayElement(spelling).valid { return "array" }
+    if spelling[0] == #char "*" { return "pointer" }
+    if spelling == "string" || spelling == "bool" || spelling == "void" { return spelling }
+    if spelling == "float32" || spelling == "float64" { return "float" }
+    if TypePolicy.VectorType(spelling).lanes > 0 { return "vector" }
+    if TypePolicy.ScalarByteWidth(spelling) > 0 || spelling == "int" ||
+        spelling == "isize" || spelling == "usize" { return "integer" }
+    return ""
+}
+
+#scope_file
+type_info_text :: (text: string, output: *u8, capacity: usize) -> IR.ZirExprKind {
+    if text.count == 0 || text.count >= IR.ZIR_NAME_MAX { return .UNKNOWN }
+    escaped: [IR.ZIR_NAME_MAX * 4 + 1]u8
+    count := TextPolicy.EscapeCString(text, escaped[:])
+    written := snprintf(output, capacity, ParserCString("\"%.*s\""), cast(s32)count, *escaped[0])
+    return ifx written >= 0 && cast(usize)written < capacity then .STRING else .UNKNOWN
+}
+
+#scope_export
+#program_export "TypeInfoLiteral"
+TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
+    output: *u8, capacity: usize) -> IR.ZirExprKind {
+    spelling := IR.CText(type)
+    if module == null || spelling.count == 0 { return .UNKNOWN }
+    record := BuiltinType(type)
+    if record == null { record = FindType(module, type, null) }
+    if record != null && (record.is_record_template != 0 || record.is_type_instance != 0) { return .UNKNOWN }
+    if spelling[0] == #char "*" && local_storage_error(module, type) != null { return .UNKNOWN }
+    size: usize
+    alignment: usize
+    sized := TypeLayout(module, type, *size, *alignment) != 0
+    if !sized && record == null { return .UNKNOWN }
+    key := IR.CText(property)
+    number: usize
+    if key == "size" || key == "align" {
+        if !sized { return .UNKNOWN }
+        number = ifx key == "size" then size else alignment
+    } else if key == "name" {
+        return type_info_text(spelling, output, capacity)
+    } else if key == "kind" {
+        return type_info_text(type_info_kind(record, spelling), output, capacity)
+    } else {
+        if record == null || record.is_enum != 0 || record.is_procedure_type != 0 ||
+            record.is_extern != 0 || record.is_map != 0 { return .UNKNOWN }
+        ordinal: usize
+        if key != "count" {
+            if key.count < 2 { return .UNKNOWN }
+            for digit: key[1:] {
+                if digit < #char "0" || digit > #char "9" { return .UNKNOWN }
+                ordinal = ordinal * 10 + cast(usize)(digit - #char "0")
+            }
+        }
+        field: IR.ZirTypeField
+        cursor: usize
+        status := TypeNextField(record, *cursor, *field)
+        while status == 1 {
+            if key != "count" && number == ordinal {
+                if key[0] == #char "n" { return type_info_text(IR.CText(*field.name[0]), output, capacity) }
+                if key[0] == #char "t" { return type_info_text(IR.CText(*field.type[0]), output, capacity) }
+                if key[0] == #char "s" {
+                    literal := IR.CText(*field.note[0])
+                    if literal.count > 0 && IR.CopyText(IR.CBuffer(output, capacity), literal) { return .STRING }
+                    return .UNKNOWN
+                }
+                if key[0] == #char "h" {
+                    present := ifx field.note[0] != 0 then "true" else "false"
+                    if IR.CopyText(IR.CBuffer(output, capacity), present) { return .IDENT }
+                    return .UNKNOWN
+                }
+                return .UNKNOWN
+            }
+            number += 1
+            status = TypeNextField(record, *cursor, *field)
+        }
+        if status < 0 || key != "count" { return .UNKNOWN }
+    }
+    written := snprintf(output, capacity, ParserCString("%zu"), number)
+    return ifx written >= 0 && cast(usize)written < capacity then .INT else .UNKNOWN
+}
+
 
 #scope_export
 #program_export "TypeFieldLine"
 TypeFieldLine :: (field: *IR.ZirTypeField, type: *u8, out: *u8, size: usize) -> s32 {
-    return snprintf(out, size, ParserCString("%s%s: %s%s%s%s%s%s\n"), (ifx ((field).is_using != 0) then ParserCString("using ") else ParserCString("")), cast(*u8)(*((field).name)), type, (ifx (((field).go_tag)[0] != 0) then ParserCString(" #go_tag ") else ParserCString("")), cast(*u8)(*((field).go_tag)), (ifx (((field).c_type)[0] != 0) then ParserCString(" #c \"") else ParserCString("")), cast(*u8)(*((field).c_type)), (ifx (((field).c_type)[0] != 0) then ParserCString("\"") else ParserCString("")))
+    prefix := ifx field.is_using != 0 then ParserCString("using ") else ParserCString("")
+    go_tag := ifx field.go_tag[0] != 0 then ParserCString(" #go_tag ") else ParserCString("")
+    c_type := ifx field.c_type[0] != 0 then ParserCString(" #c \"") else ParserCString("")
+    c_close := ifx field.c_type[0] != 0 then ParserCString("\"") else ParserCString("")
+    note := ifx field.note[0] != 0 then ParserCString(" #note ") else ParserCString("")
+    return snprintf(out, size, ParserCString("%s%s: %s%s%s%s%s%s%s%s\n"), prefix, *field.name[0], type,
+        go_tag, *field.go_tag[0], c_type, *field.c_type[0], c_close, note, *field.note[0])
 }
 
 

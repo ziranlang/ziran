@@ -383,6 +383,23 @@ can participate when those procedures and imports are already available.
 Imported type layouts can also be used in `size_of` conditions.
 `#assert` must resolve in the Ziran frontend; native backends do not defer its
 condition to the C preprocessor.
+
+`type_info(Type)` selects compile-time facts about a visible concrete type.
+`.name` and `.kind` return strings. `.size` and `.align` return the checked
+layout in bytes when a layout is defined. For structs and unions,
+`.field_count` counts the declared fields and `.fields[N]` selects a field
+in declaration order using a zero-based decimal index. Select `.name`,
+`.type`, `.has_note`, or `.note` on that field. A field can have one
+`#note "text"` annotation after its declared type. The annotation stays
+with the field in checked `.zir`, including on generic record instances.
+Reading `.note` requires an annotation. `.has_note` also distinguishes an
+explicit empty note from an unannotated field.
+
+The frontend folds each selected property into an ordinary scalar or string
+literal. The query uses the current module's type visibility and works in
+`#run`, `#assert`, and checked procedure bodies. The type itself need only be
+emitted if a runtime declaration also uses it.
+
 Statement and declaration branches use Jai `#if`, `else #if`, and `else`.
 Conditions must be compile-time constants;
 the frontend removes unselected branches before checking or writing IR.

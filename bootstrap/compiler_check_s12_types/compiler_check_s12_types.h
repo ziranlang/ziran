@@ -25,6 +25,10 @@ typedef struct S12Array128_u8 S12Array128_u8;
 #define ZIRAN_TYPE_FORWARD_Origin
 typedef struct Origin Origin;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_BorrowAddresses
+#define ZIRAN_TYPE_FORWARD_BorrowAddresses
+typedef struct BorrowAddresses BorrowAddresses;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_BorrowBinding
 #define ZIRAN_TYPE_FORWARD_BorrowBinding
 typedef struct BorrowBinding BorrowBinding;
@@ -268,6 +272,12 @@ struct Origin {
     int32_t readonly_bytes;
 };
 
+struct BorrowAddresses {
+    BorrowSource* places;
+    bool global_dependency;
+    bool opaque;
+};
+
 struct BorrowBinding {
     ZirModule* module;
     ZirGlobal* global;
@@ -283,6 +293,7 @@ struct BorrowBinding {
     BorrowSource* text_backings;
     BorrowPlace address_backing;
     int32_t address_known;
+    BorrowAddresses addresses;
     int32_t parameter;
     int32_t view_listed;
     uint64_t changed_at;

@@ -102,6 +102,31 @@ expect_rejected raw_expired 'slice initializer outlives its backing storage'
 grep -q '"message":"returned text view borrows' "$work/text.err"
 grep -q '"message":"returned value borrows' "$work/wrapped.err"
 
+cat > "$work/reject/global_owned.zi" <<'ZI'
+#import "std/vec"
+Owner :: struct { label: Text; spare: Text; }
+first: Owner;
+second: Owner;
+selected: *Owner;
+Select :: (one: bool) {
+    if one { selected = *first }
+    else { selected = *second }
+}
+Borrow :: () -> s64 {
+    Select(true)
+    view := TextView(selected.label)
+    first.spare = TextCopy("unrelated")
+    first.label = TextCopy("replacement")
+    return view.count
+}
+ZI
+if "$ziran" check --root "$work/reject" --module-path "$repo" \
+    "$work/reject/global_owned.zi" 2> "$work/global_owned.err"; then
+    echo 'global_owned replaced a possible backing field with a live view' >&2
+    exit 1
+fi
+grep -q 'mutating text backing storage while its view is live' "$work/global_owned.err"
+
 # Every target shares the rejection; no saved IR is written for it.
 cat >> "$work/reject/direct.zi" <<'ZI'
 main :: () -> s32 { owner: Owner; view := Borrow(*owner); return cast(s32) view[0] }

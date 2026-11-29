@@ -21,6 +21,10 @@ cat > "$work/fields.zi" <<'ZI'
 #import "std/vec"
 Bag :: struct { items: Text; counts: Vec(s32); tag: s64; }
 Shelf :: struct { bag: Bag; label: Text; }
+left_shelf: Shelf;
+right_shelf: Shelf;
+selected_bag: *Bag;
+retained_bag: *Bag;
 Width :: (s: string) -> s64 { return s.count }
 Make :: (a: string) -> Bag { return Bag.{.items = TextCopy(a)} }
 Relabel :: (shelf: Shelf, label: string) -> Shelf {
@@ -32,6 +36,20 @@ RefTake :: (bag: *Bag) -> Text { return bag.items }
 RefTakeLent :: (argument: *void) -> Text {
     bag := cast(*Bag)argument
     return RefTake(bag)
+}
+SelectBag :: (left: bool) {
+    if left { selected_bag = *left_shelf.bag }
+    else { selected_bag = *right_shelf.bag }
+    retained_bag = selected_bag
+}
+GlobalFields :: (left: bool) -> s64 {
+    SelectBag(left)
+    alias := retained_bag
+    alias.items = TextCopy("global")
+    moved: Text = RefTake(retained_bag)
+    if alias.items.bytes.count != 0 || moved.bytes.count != 6 { return 1000 }
+    if left_shelf.bag.items.bytes.count != 0 || right_shelf.bag.items.bytes.count != 0 { return 1000 }
+    return 0
 }
 ReferenceFields :: () -> s64 {
     bag: Bag
@@ -81,6 +99,7 @@ Fill :: (rounds: s64) -> s64 {
     round: s64 = 0
     while round < rounds {
         total += ReferenceFields()
+        total += GlobalFields(true) + GlobalFields(false)
         shelf: Shelf
         shelf.label = TextCopy("abc")
         shelf.label = TextCopy("de")
@@ -307,6 +326,42 @@ Main :: () -> s64 {
     }
     p.items = TextCopy("abc")
     return 0
+}
+ZI
+reject global_reference_opaque 'owned field transfer requires a record reference with a proved backing lifetime' <<'ZI'
+#import "std/vec"
+Bag :: struct { items: Text; }
+global: Bag;
+selected: *Bag;
+opaque :: #system_library "opaque";
+Opaque :: () -> *Bag #foreign opaque "Opaque";
+Take :: () -> Text { return selected.items }
+Select :: (checked: bool) {
+    if checked { selected = *global }
+    else { selected = Opaque() }
+}
+ZI
+reject global_reference_dynamic 'owned field transfer requires a record reference with a proved backing lifetime' <<'ZI'
+#import "std/vec"
+Bag :: struct { items: Text; }
+bags: Vec(Bag);
+selected: *Bag;
+Take :: () -> Text { return selected.items }
+Select :: () { selected = *bags[0] }
+ZI
+reject global_reference_view 'mutating text backing storage while its view is live' <<'ZI'
+#import "std/vec"
+Bag :: struct { items: Text; spare: Text; }
+first: Bag;
+second: Bag;
+selected: *Bag;
+Replace :: (bag: *Bag) { bag.items = TextCopy("new") }
+Main :: (one: bool) -> s64 {
+    if one { selected = *first }
+    else { selected = *second }
+    view: string = first.items
+    Replace(selected)
+    return view.count
 }
 ZI
 reject element_copy 'owned Vec elements cannot be copied' <<'ZI'

@@ -173,7 +173,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     host = NativeRead(*test, CheckPath(methods, "main.go.in"))
     RoundtripCase(*test, methods, method_sources[:], "native_methods", "main", "", "", host)
     if test.failed { return 1 }
-    feature_names := string.["bind", "fields", "select", "foreign_types"]
+    feature_names := string.["bind", "fields", "select", "foreign_types", "error_values", "maps", "defer"]
     for feature: feature_names {
         feature_root := CheckPath(fixtures, feature)
         sources := NativeFiles(feature_root, ".zi")
@@ -195,6 +195,32 @@ ZI
     )
     bounds_input := string.[bounds_source]
     RoundtripCase(*test, bounds_root, bounds_input[:], "computed_bounds_enums", "main", "bounds:main")
+    if test.failed { return 1 }
+    numeric_root := CheckPath(test.work, "numeric_source")
+    numeric_source := CheckPath(numeric_root, "numeric.zi")
+    unused NativeWrite(*test, numeric_source, #string ZI
+Step :: (count: *s32) -> s32 { <<count += 1; return <<count; }
+#program_export
+UnsignedCast :: (value: float64) -> u32 { return cast(u32)(value); }
+main :: () -> s32 {
+    count: s32 = 0
+    a: float32 = 3.75
+    b: float64 = -2.5
+    shift: u64 = 3
+    narrow: s32 = 2
+    both := Step(*count) == 1 && Step(*count) == 2 || Step(*count) == 9
+    choice := ifx both then Step(*count) else Step(*count)
+    while count < 5 && Step(*count) < 5 { count += 1 }
+    square: float64 = 9.0
+    print("% % % % % % %\n", cast(s32)(a), cast(s64)(b), cast(u64)(5) << shift,
+        cast(s32)(3) << narrow, choice, count, sqrt(square))
+    if count != 5 || choice != 3 { return 1 }
+    return 0
+}
+ZI
+    )
+    numeric_input := string.[numeric_source]
+    RoundtripCase(*test, numeric_root, numeric_input[:], "checked_numeric_control", "main", "numeric:main")
     if test.failed { return 1 }
     parallel := CheckPath(test.work, "parallel_source")
     parallel_source := CheckPath(parallel, "work.zi")

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Recognize standard window imports in project-built ZX apps and keep native
+  host option layouts aligned.
+
 - Keep borrowed parameter identities stable while checking retained global
   views, preventing compiler use-after-free during large C and Go exports.
 
@@ -19,6 +22,11 @@
   Recover typed callback captures, native field and channel-selection
   wrappers, computed slice bounds and mixed-case enums; verify every example
   and the covered native hosts from source and saved IR.
+  Reconstruct checked numeric casts, shifts, conditional expressions and
+  short-circuit calls without changing branch evaluation order.
+  Recover variadic native bindings, including multiple-result SQL wrappers.
+  Restore generated map operations and their checked generic record identities,
+  and preserve deferred native calls and concrete Go interface arguments.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

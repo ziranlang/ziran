@@ -1631,8 +1631,11 @@ library.
 
 The checked subset covers ordinary declarations, records, enums, arrays,
 slices, scalar expressions and structured control flow, plus selected native
-Go bindings, including typed callback captures, native fields and the
-standard channel-selection wrappers. The retained roundtrip check runs all
+Go bindings, including variadic native calls, typed callback captures, native
+fields and the standard channel-selection wrappers. It recovers generated
+map operations, cross-module record identities and deferred native calls, plus
+checked numeric casts, shifts, conditional expressions and staged short-circuit
+calls from their validated generated forms. The retained roundtrip check runs all
 current examples and selected native fixture hosts from source and saved IR,
 compares formatted Go hashes, and checks repeated conversion stability.
 Exporter-generated code can have lost the original generic

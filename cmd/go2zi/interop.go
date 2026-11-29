@@ -30,8 +30,17 @@ func returnedCall(stmt ast.Stmt) *ast.CallExpr {
 }
 
 func (c *converter) forwardedArgs(call *ast.CallExpr, sig *types.Signature) bool {
-	if call == nil || call.Ellipsis.IsValid() {
+	if call == nil {
 		return false
+	}
+	if call.Ellipsis.IsValid() {
+		callee, ok := c.info.TypeOf(call.Fun).(*types.Signature)
+		if !ok || !callee.Variadic() || sig.Params().Len() == 0 {
+			return false
+		}
+		if _, slice := sig.Params().At(sig.Params().Len() - 1).Type().Underlying().(*types.Slice); !slice {
+			return false
+		}
 	}
 	recv := sig.Recv()
 	count := sig.Params().Len()
@@ -96,7 +105,7 @@ func (c *converter) indexAdapters(m *module) {
 		if fn.Recv != nil && len(list) == 2 {
 			call, flattened = c.flattenedResult(list)
 		}
-		if !c.forwardedArgs(call, sig) {
+		if call != nil && call.Ellipsis.IsValid() || !c.forwardedArgs(call, sig) {
 			continue
 		}
 		target := c.callTarget(call)
@@ -257,6 +266,9 @@ func (c *converter) detectNativeWrapper(fn *ast.FuncDecl) nativeWrapper {
 		}
 		call, _ = ast.Unparen(assign.Rhs[0]).(*ast.CallExpr)
 		attrs = " #go_results"
+	}
+	if call != nil && call.Ellipsis.IsValid() {
+		attrs += " #go_variadic"
 	}
 	if attrs == "" {
 		if call == nil {

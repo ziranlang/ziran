@@ -55,12 +55,14 @@ type converter struct {
 	fields     map[*types.Var]string
 	folded     map[*ast.BasicLit]types.Object
 	helpers    map[types.Object]bool
+	mapOptions map[types.Object]types.Type
 	adapters   map[types.Object]adapters
 	active     *module
 	entry      types.Object
 	err        error
 	native     bool
 	resultType types.Type
+	sizes      types.Sizes
 }
 
 func (c *converter) unsupported(n ast.Node, message string) error {
@@ -350,11 +352,13 @@ func (c *converter) index(entryName string) error {
 			c.findFoldedConstants(f)
 		}
 	}
+	c.recoverRecordNames()
 	for _, f := range c.files {
 		if m := c.modules[f]; m != nil && m.generated {
+			c.indexMapOptions(f)
 			c.indexAdapters(m)
 			for _, decl := range f.Decls {
-				if fn, ok := decl.(*ast.FuncDecl); ok && c.floatHelper(fn) {
+				if fn, ok := decl.(*ast.FuncDecl); ok && (c.floatHelper(fn) || c.numericHelper(fn)) {
 					c.helpers[c.object(fn.Name)] = true
 				}
 			}
@@ -604,6 +608,7 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			}
 		}
 	}
+	c.restoreMapTemplates()
 	files := make(map[string][]byte)
 	for _, file := range c.files {
 		m := c.modules[file]
@@ -665,6 +670,10 @@ func (c *converter) typeExpr(e ast.Expr) string {
 		}
 	case *ast.StarExpr:
 		return "*" + c.typeExpr(t.X)
+	case *ast.MapType:
+		c.native = true
+		c.active.stdlib["map_go"] = true
+		return "Map(" + c.typeExpr(t.Key) + ", " + c.typeExpr(t.Value) + ")"
 	case *ast.ArrayType:
 		if t.Len == nil {
 			return "[]" + c.typeExpr(t.Elt)

@@ -270,7 +270,8 @@ func load(paths []string, profile build.Context) (*converter, error) {
 		usedNames: make(map[string]int), uses: make(map[types.Object]int), tables: make(map[types.Object]*ast.CompositeLit),
 		skipped: make(map[ast.Node]bool), enums: make(map[types.Object][]enumMember),
 		helpers: make(map[types.Object]bool), fields: make(map[*types.Var]string), adapters: make(map[types.Object]adapters),
-		folded: make(map[*ast.BasicLit]types.Object),
+		mapOptions: make(map[types.Object]types.Type),
+		folded:     make(map[*ast.BasicLit]types.Object),
 	}
 	var astFiles []*ast.File
 	for _, path := range paths {
@@ -294,6 +295,7 @@ func load(paths []string, profile build.Context) (*converter, error) {
 	if configuration.Sizes == nil {
 		return nil, fmt.Errorf("unsupported Go architecture %q", profile.GOARCH)
 	}
+	c.sizes = configuration.Sizes
 	pkg, err := configuration.Check(astFiles[0].Name.Name, c.fset, astFiles, c.info)
 	if err != nil {
 		var problem types.Error

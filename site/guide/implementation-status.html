@@ -41,14 +41,21 @@ formatted Go file inventories and SHA-256 hashes, runs both Go exports with
 the same inputs or native tests, and checks conversion stability on a second
 cycle. See <a href="usage.html#convert-go-source-to-ziran">the converter guide</a>.</p>
 <p>The covered subset includes the portable examples, selected native entry
-wrappers and named exports, native methods and multiple results, native nil
-versus empty slices, callback binding and retained captures, native field
-access, foreign types, the standard Go channel-selection wrappers, and a
+wrappers and named exports, native methods, multiple results and variadic
+native bindings, native nil versus empty slices, callback binding and retained
+captures, native field access, foreign types, the standard Go channel-selection wrappers, and a
 marked CPU <code>#parallel</code> region exported from saved IR. Computed slice bounds
-and mixed-case enum members preserve their exported Go forms. The converter
-recovers native aliases and adapters where the Go output identifies their
+and mixed-case enum members preserve their exported Go forms. Checked
+float-to-integer casts, variable shifts, conditional expressions and staged
+short-circuit calls also have retained source and saved-IR roundtrip coverage.
+The inverse checks generated numeric helpers by body, signature and builtin
+bindings before reconstructing their checked Ziran operations. Generated map
+operations preserve nil initialization, shared storage, comma-ok results,
+membership, key snapshots and cross-module record identities. Deferred native
+calls preserve captured arguments, reverse cleanup order and panic cleanup.
+The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
-operations, generated map helpers, several native interop shapes and
+operations, arbitrary native map writes, several native interop shapes and
 arbitrary Go generics still need checked inverses. Native assembly files and
 imports of <code>C</code> or <code>unsafe</code> are rejected. Coverage varies with the selected
 build profile. Source formatting, ordinary comments, inactive variants and

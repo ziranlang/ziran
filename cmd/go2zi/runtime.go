@@ -1,0 +1,148 @@
+package main
+
+import (
+	"bytes"
+	"go/ast"
+	"go/constant"
+	"go/format"
+	"go/token"
+	"go/types"
+)
+
+// Recover only the canonical checked conversion helper. A modified function
+// must remain ordinary Go code; its name alone never establishes semantics.
+func (c *converter) numericHelper(fn *ast.FuncDecl) bool {
+	if fn.Recv != nil {
+		return false
+	}
+	copy := *fn
+	copy.Doc = nil
+	var code bytes.Buffer
+	if err := format.Node(&code, c.fset, &copy); err != nil {
+		return false
+	}
+	var expected string
+	switch fn.Name.Name {
+	case "shiftCount":
+		expected = `func shiftCount(s, w uint64) uint64 {
+	if s >= w {
+		panic("invalid shift count")
+	}
+	return s
+}`
+	case "floatToInt":
+		expected = `func floatToInt(x float64, w uint, signed bool) uint64 {
+	bits := w
+	if signed {
+		bits--
+	}
+	bound := float64(uint64(1)<<(bits-1)) * 2
+	lower := float64(0)
+	if signed {
+		lower = -bound
+	}
+	if !(x >= lower && x < bound) {
+		panic("float conversion out of range")
+	}
+	if signed {
+		return uint64(int64(x))
+	}
+	return uint64(x)
+}`
+	default:
+		return false
+	}
+	if code.String() != expected {
+		return false
+	}
+	sig := c.object(fn.Name).Type().(*types.Signature)
+	parameters := []types.Type{types.Typ[types.Uint64], types.Typ[types.Uint64]}
+	if fn.Name.Name == "floatToInt" {
+		parameters = []types.Type{types.Typ[types.Float64], types.Typ[types.Uint], types.Typ[types.Bool]}
+	}
+	if sig.Variadic() || sig.Params().Len() != len(parameters) || sig.Results().Len() != 1 || !types.Identical(sig.Results().At(0).Type(), types.Typ[types.Uint64]) {
+		return false
+	}
+	for i, parameter := range parameters {
+		if !types.Identical(sig.Params().At(i).Type(), parameter) {
+			return false
+		}
+	}
+	valid := true
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok && !c.info.Types[call.Fun].IsType() {
+			id := ident(call.Fun)
+			if id == nil || c.object(id) != types.Universe.Lookup("panic") {
+				valid = false
+			}
+		}
+		return valid
+	})
+	return valid
+}
+
+func (c *converter) checkedShift(e *ast.BinaryExpr) ast.Expr {
+	if !c.active.generated || (e.Op != token.SHL && e.Op != token.SHR) {
+		return e.Y
+	}
+	call, ok := ast.Unparen(e.Y).(*ast.CallExpr)
+	if !ok || len(call.Args) != 2 {
+		return e.Y
+	}
+	helper := c.callTarget(call)
+	if helper == nil || helper.Name() != "shiftCount" || !c.helpers[helper] {
+		return e.Y
+	}
+	width, ok := intValue(c, call.Args[1])
+	if !ok || width != c.sizes.Sizeof(c.info.TypeOf(e.X))*8 {
+		return e.Y
+	}
+	source := call.Args[0]
+	if widen, ok := ast.Unparen(source).(*ast.CallExpr); ok && len(widen.Args) == 1 &&
+		c.info.Types[widen.Fun].IsType() && c.info.TypeOf(widen.Fun) == types.Typ[types.Uint64] &&
+		types.Identical(c.info.TypeOf(widen.Args[0]).Underlying(), c.info.TypeOf(e.X).Underlying()) {
+		source = widen.Args[0]
+	}
+	return source
+}
+
+func (c *converter) checkedIntegerCast(cast *ast.CallExpr) (string, bool) {
+	if !c.active.generated || len(cast.Args) != 1 {
+		return "", false
+	}
+	call, ok := ast.Unparen(cast.Args[0]).(*ast.CallExpr)
+	if !ok || len(call.Args) != 3 {
+		return "", false
+	}
+	helper := c.callTarget(call)
+	if helper == nil || helper.Name() != "floatToInt" || !c.helpers[helper] {
+		return "", false
+	}
+	target, ok := c.info.TypeOf(cast.Fun).Underlying().(*types.Basic)
+	if !ok || target.Info()&types.IsInteger == 0 {
+		return "", false
+	}
+	width, ok := intValue(c, call.Args[1])
+	if !ok || width != c.sizes.Sizeof(target)*8 {
+		return "", false
+	}
+	signed := c.info.Types[call.Args[2]].Value
+	if signed == nil || signed.Kind() != constant.Bool || constant.BoolVal(signed) != (target.Info()&types.IsUnsigned == 0) {
+		return "", false
+	}
+	source := call.Args[0]
+	if widen, ok := ast.Unparen(source).(*ast.CallExpr); ok && len(widen.Args) == 1 &&
+		c.info.Types[widen.Fun].IsType() && c.info.TypeOf(widen.Fun) == types.Typ[types.Float64] &&
+		c.info.TypeOf(widen.Args[0]) == types.Typ[types.Float32] {
+		source = widen.Args[0]
+	}
+	return "cast(" + c.typeExpr(cast.Fun) + ")(" + c.expr(source) + ")", true
+}
+
+func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
+	pkg, name := c.symbol(call.Fun)
+	if pkg == "math" && name == "Sqrt" && len(call.Args) == 1 && c.usedNames["sqrt"] == 0 {
+		return "sqrt(" + c.expr(call.Args[0]) + ")", true
+	}
+	return "", false
+}

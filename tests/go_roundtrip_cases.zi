@@ -79,7 +79,7 @@ RoundtripBehavior :: (test: *NativeTest, before: string, after: string, work: st
     if host != "" { unused NativeAssert(test, observed.code == 0, CheckConcat("Go host fixture failed: ", observed.error)) }
 }
 
-RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "") {
+RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "") {
     work := CheckPath(test.work, name)
     before := CheckPath(work, "before")
     after := CheckPath(work, "after")
@@ -113,6 +113,21 @@ RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string
     }
     RoundtripBehavior(test, before, after, work, recovered, probe, host)
     if !test.failed { print("roundtrip %\n", name) }
+}
+
+RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "") {
+    RoundtripCaseForm(test, root, input, name, package, entry, probe, host)
+    if test.failed || input.count == 0 || TextHasSuffix(input[0], ".zir") { return }
+    saved_root := CheckPath(CheckPath(test.work, name), "saved-ir")
+    args: Vec(string)
+    base := string.[test.ziran, "ir", "--root", root, "--module-path", CheckPath(test.repo, "std"), "-o", saved_root]
+    for word: base { VecPush(args, word) }
+    for source: input { VecPush(args, source) }
+    unused NativeRun(test, args[:])
+    if test.failed { return }
+    saved := NativeFiles(saved_root, ".zir", true)
+    if !NativeAssert(test, saved.count > 0, "no saved IR for roundtrip") { return }
+    RoundtripCaseForm(test, saved_root, saved[:], CheckConcat(name, "_saved"), package, entry, probe, host)
 }
 
 #program_export
@@ -157,6 +172,29 @@ main :: (argc: s32, argv: **u8) -> s32 {
     method_sources := string.[CheckPath(methods, "methods.zi")]
     host = NativeRead(*test, CheckPath(methods, "main.go.in"))
     RoundtripCase(*test, methods, method_sources[:], "native_methods", "main", "", "", host)
+    if test.failed { return 1 }
+    feature_names := string.["bind", "fields", "select", "foreign_types"]
+    for feature: feature_names {
+        feature_root := CheckPath(fixtures, feature)
+        sources := NativeFiles(feature_root, ".zi")
+        feature_host := NativeRead(*test, CheckPath(feature_root, "main.go.in"))
+        RoundtripCase(*test, feature_root, sources[:], CheckConcat("native_", feature), "main", "", "", feature_host)
+        if test.failed { return 1 }
+    }
+    bounds_root := CheckPath(test.work, "bounds_source")
+    bounds_source := CheckPath(bounds_root, "bounds.zi")
+    unused NativeWrite(*test, bounds_source, #string ZI
+Tone :: enum u64 { Low :: 1; High :: 4; }
+main :: () {
+    items: [4]s64 = .{11, 22, 33, 44}
+    window := items[1:]
+    tail := window[1:window.count]
+    print("% %\n", tail[0], cast(u64)(Tone.High))
+}
+ZI
+    )
+    bounds_input := string.[bounds_source]
+    RoundtripCase(*test, bounds_root, bounds_input[:], "computed_bounds_enums", "main", "bounds:main")
     if test.failed { return 1 }
     parallel := CheckPath(test.work, "parallel_source")
     parallel_source := CheckPath(parallel, "work.zi")

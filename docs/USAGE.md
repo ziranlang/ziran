@@ -1631,9 +1631,13 @@ library.
 
 The checked subset covers ordinary declarations, records, enums, arrays,
 slices, scalar expressions and structured control flow, plus selected native
-Go bindings. Exporter-generated code can have lost the original generic
+Go bindings, including typed callback captures, native fields and the
+standard channel-selection wrappers. The retained roundtrip check runs all
+current examples and selected native fixture hosts from source and saved IR,
+compares formatted Go hashes, and checks repeated conversion stability.
+Exporter-generated code can have lost the original generic
 template, compile-time declarations, checks and source locations. General
-captures, channel operations, labels, Go generics, cgo and assembly have
+escaping closures, direct channel operations, labels, Go generics, cgo and assembly have
 conversion gaps. See [implementation status](IMPLEMENTATION_STATUS.md#go-source-conversion)
 for the tested scope and target contracts.
 

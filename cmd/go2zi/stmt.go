@@ -126,7 +126,7 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 		}
 		text := name + ": " + typ
 		if len(s.Values) > 0 && (!c.active.generated || !c.zeroValue(s.Values[i], obj.Type())) {
-			text += " = " + c.expr(s.Values[i])
+			text += " = " + c.exprAs(s.Values[i], obj.Type())
 		}
 		writeLine(out, depth, text+";")
 	}
@@ -204,7 +204,12 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		}
 	}
 	writeLine(out, 0, start+" {")
+	c.resultType = nil
+	if sig.Results().Len() == 1 {
+		c.resultType = sig.Results().At(0).Type()
+	}
 	c.block(d.Body.List, out, 1, nil)
+	c.resultType = nil
 	writeLine(out, 0, "}\n")
 }
 
@@ -232,6 +237,13 @@ func (c *converter) floatHelper(d *ast.FuncDecl) bool {
 func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if i+2 < len(stmts) {
+				if text, ok := c.stagedMutation(stmts[i], stmts[i+1], stmts[i+2]); ok {
+					writeLine(out, depth, text+";")
+					i += 2
+					continue
+				}
+			}
 			if text, ok := c.mutation(stmts[i], stmts[i+1]); ok {
 				writeLine(out, depth, text+";")
 				i++
@@ -245,9 +257,101 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 			if c.inlineReturnTemporary(stmts[i], stmts[i+1]) {
 				continue
 			}
+			if c.inlineValueTemporary(stmts[i], stmts[i+1]) {
+				continue
+			}
 		}
 		c.statement(stmts[i], out, depth, post)
 	}
+}
+
+func generatedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
+	decl, ok := stmt.(*ast.DeclStmt)
+	if !ok {
+		return nil, nil
+	}
+	gen, ok := decl.Decl.(*ast.GenDecl)
+	if !ok || gen.Tok != token.VAR || len(gen.Specs) != 1 {
+		return nil, nil
+	}
+	spec := gen.Specs[0].(*ast.ValueSpec)
+	if len(spec.Names) != 1 || len(spec.Values) != 1 || !strings.HasPrefix(spec.Names[0].Name, "value_") {
+		return nil, nil
+	}
+	return spec.Names[0], spec.Values[0]
+}
+
+func (c *converter) stagedMutation(first, middle, last ast.Stmt) (string, bool) {
+	value, init := generatedValue(middle)
+	if value == nil || c.uses[c.object(value)] != 1 {
+		return "", false
+	}
+	assign, ok := last.(*ast.AssignStmt)
+	if !ok || assign.Tok != token.ASSIGN || len(assign.Rhs) != 1 || !sameExpr(c, assign.Rhs[0], value) {
+		return "", false
+	}
+	restored := *assign
+	restored.Rhs = []ast.Expr{init}
+	return c.mutation(first, &restored)
+}
+
+// Inline only a single-use exporter temporary evaluated first by the next
+// statement. This retains callback capture and side-effect order while letting
+// the checked Ziran lowering recreate its own temporaries.
+func (c *converter) inlineValueTemporary(first, second ast.Stmt) bool {
+	value, init := generatedValue(first)
+	if value == nil || c.uses[c.object(value)] != 1 {
+		return false
+	}
+	if _, array := c.object(value).Type().Underlying().(*types.Array); array {
+		return false
+	}
+	var next ast.Expr
+	switch s := second.(type) {
+	case *ast.ReturnStmt:
+		if len(s.Results) == 1 {
+			next = s.Results[0]
+		}
+	case *ast.IfStmt:
+		if s.Init == nil {
+			next = s.Cond
+		}
+	case *ast.DeclStmt:
+		_, next = generatedValue(s)
+	}
+	var firstRead func(ast.Expr) bool
+	firstRead = func(exp ast.Expr) bool {
+		if exp == nil {
+			return false
+		}
+		switch e := ast.Unparen(exp).(type) {
+		case *ast.Ident:
+			return c.object(e) == c.object(value)
+		case *ast.UnaryExpr:
+			return e.Op != token.AND && firstRead(e.X)
+		case *ast.StarExpr:
+			return firstRead(e.X)
+		case *ast.SelectorExpr:
+			return firstRead(e.X)
+		case *ast.IndexExpr:
+			return firstRead(e.X)
+		case *ast.SliceExpr:
+			return firstRead(e.X)
+		case *ast.BinaryExpr:
+			return firstRead(e.X)
+		case *ast.CallExpr:
+			if c.info.Types[e.Fun].IsType() && len(e.Args) == 1 {
+				return firstRead(e.Args[0])
+			}
+			return firstRead(e.Fun)
+		}
+		return false
+	}
+	if !firstRead(next) {
+		return false
+	}
+	c.bindings[c.object(value)] = binding{name: c.exprAs(init, c.object(value).Type())}
+	return true
 }
 
 func (c *converter) inlineReturnTemporary(first, second ast.Stmt) bool {
@@ -341,7 +445,7 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		if len(s.Results) == 0 {
 			line("return;")
 		} else {
-			line("return " + c.expr(s.Results[0]) + ";")
+			line("return " + c.exprAs(s.Results[0], c.resultType) + ";")
 		}
 	case *ast.BranchStmt:
 		if s.Label != nil || s.Tok != token.BREAK && s.Tok != token.CONTINUE {

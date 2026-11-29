@@ -41,25 +41,26 @@ type enumMember struct {
 }
 
 type converter struct {
-	fset      *token.FileSet
-	files     []*ast.File
-	pkg       *types.Package
-	info      *types.Info
-	modules   map[*ast.File]*module
-	bindings  map[types.Object]binding
-	usedNames map[string]int
-	uses      map[types.Object]int
-	tables    map[types.Object]*ast.CompositeLit
-	skipped   map[ast.Node]bool
-	enums     map[types.Object][]enumMember
-	fields    map[*types.Var]string
-	folded    map[*ast.BasicLit]types.Object
-	helpers   map[types.Object]bool
-	adapters  map[types.Object]adapters
-	active    *module
-	entry     types.Object
-	err       error
-	native    bool
+	fset       *token.FileSet
+	files      []*ast.File
+	pkg        *types.Package
+	info       *types.Info
+	modules    map[*ast.File]*module
+	bindings   map[types.Object]binding
+	usedNames  map[string]int
+	uses       map[types.Object]int
+	tables     map[types.Object]*ast.CompositeLit
+	skipped    map[ast.Node]bool
+	enums      map[types.Object][]enumMember
+	fields     map[*types.Var]string
+	folded     map[*ast.BasicLit]types.Object
+	helpers    map[types.Object]bool
+	adapters   map[types.Object]adapters
+	active     *module
+	entry      types.Object
+	err        error
+	native     bool
+	resultType types.Type
 }
 
 func (c *converter) unsupported(n ast.Node, message string) error {
@@ -140,7 +141,7 @@ func (c *converter) fresh(prefix string) string {
 
 func (c *converter) safeName(name string) string {
 	switch name {
-	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "context", "string", "integer", "real", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64":
+	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "string", "integer", "real", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64":
 		return c.fresh("go_" + name + "_")
 	}
 	for _, r := range name {
@@ -538,7 +539,7 @@ func (c *converter) findEnums(f *ast.File) {
 			}
 			id := s.Names[0]
 			name, ok := strings.CutPrefix(id.Name, spec.Name.Name)
-			if !ok || name == "" || strings.ToUpper(name) != name {
+			if !ok || name == "" {
 				break
 			}
 			obj := c.object(id).(*types.Const)
@@ -551,7 +552,7 @@ func (c *converter) findEnums(f *ast.File) {
 			c.enums[c.object(spec.Name)] = members
 			for j, item := range values.Specs {
 				obj := c.object(item.(*ast.ValueSpec).Names[0])
-				c.bindings[obj] = binding{c.modules[f], "." + members[j].name}
+				c.bindings[obj] = binding{c.modules[f], c.bindings[c.object(spec.Name)].name + "." + members[j].name}
 			}
 			c.skipped[values] = true
 		}
@@ -791,6 +792,13 @@ func (c *converter) library(pkg string) string {
 func (c *converter) opaque(pkg, symbol string) string {
 	if obj := c.active.nativeTypes[pkg+"\x00"+symbol]; obj != nil {
 		return c.ref(obj)
+	}
+	for _, file := range c.files {
+		if m := c.modules[file]; m != nil {
+			if obj := m.nativeTypes[pkg+"\x00"+symbol]; obj != nil {
+				return c.ref(obj)
+			}
+		}
 	}
 	alias := c.library(pkg)
 	key := " :: #type #foreign " + alias + " " + quote(symbol) + ";"

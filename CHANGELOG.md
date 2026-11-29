@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep borrowed parameter identities stable while checking retained global
+  views, preventing compiler use-after-free during large C and Go exports.
+
 - Run graphical ZX bundles inside ZX Runner using installed platform callback
   libraries after checking their runtime identity and bundle capabilities.
   Preserve literal arguments and application exit status, and close platform

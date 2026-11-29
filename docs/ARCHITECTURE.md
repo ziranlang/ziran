@@ -52,3 +52,9 @@ must preserve observable language behavior within their supported subset.
 Contexts own parsed declarations, interned text, source spans and scratch
 storage. Linked programs retain contexts whose data they borrow. See
 [compiler embedding](COMPILER_API.md) for lifetime and concurrency rules.
+
+`go2zi` is a standalone Go source converter. It uses the Go parser and type
+checker for one package, recognizes selected `zi2go` lowering patterns, and
+emits editable Ziran modules and an entry and source inventory. It publishes
+the output after `ziran check` succeeds. Keeping this path outside the compiler
+frontend lets Ziran's C bootstrap build without a Go toolchain.

@@ -1,5 +1,6 @@
 CC ?= cc
 AR ?= ar
+GO ?= go
 # Plain `make` builds the toolchain. Rules for single objects come earlier
 # in this file than `all`, so the goal is named rather than left to order.
 .DEFAULT_GOAL := all
@@ -839,6 +840,16 @@ $(BIN_DIR)/zi2go: cmd/zi2go.zi cmd/compiler_cli.zi cmd/compiler_ir.zi $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2go:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2GO_C) cmd/zi2go.zi
 	$(NICE) $(CC) $(CFLAGS) -I$(ZI2GO_C) -o $@ $(ZI2GO_C)/zi2go.c $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) -lm
 
+.PHONY: go2zi install-go2zi
+go2zi: $(BIN_DIR)/go2zi
+
+$(BIN_DIR)/go2zi: $(wildcard cmd/go2zi/*.go) | $(BIN_DIR)
+	@command -v $(GO) >/dev/null || { echo 'go2zi requires a local Go toolchain' >&2; exit 1; }
+	env GOTOOLCHAIN=local GO111MODULE=off CGO_ENABLED=0 $(GO) build -trimpath -o $@ ./cmd/go2zi
+
+install-go2zi: go2zi
+	install -D -m 755 $(BIN_DIR)/go2zi $(USER_BIN)/go2zi
+
 # zi2zx runs verified executable ZX with the portable engine or native code.
 # Its driver is Ziran; the generated copy uses the assembly set's own headers
 # (no engine defines), matching assembly-core.o's unprefixed entry points.
@@ -1239,7 +1250,7 @@ $(BIN_DIR)/check-runner: $(CHECK_RUNNER_SOURCES) $(wildcard std/*.zi) $(BIN_DIR)
 	    -o $(CHECK_RUNNER_C) tests/run_check.zi
 	$(NICE) $(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(CHECK_RUNNER_C) -o $@ $(CHECK_RUNNER_C)/*.c -lm
 
-check: all $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
+check: all $(BIN_DIR)/go2zi $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/startup-graph-test
 	env VM_CFLAGS="$(VM_CFLAGS) -I$(abspath $(IR_C))" \
 	    $(BIN_DIR)/check-runner --bin-dir $(BIN_DIR) $(if $(CHECK_JOBS),--jobs $(CHECK_JOBS)) \

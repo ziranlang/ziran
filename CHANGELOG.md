@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add `go2zi` to reconstruct checked Ziran source from supported Go packages,
+  with retained roundtrip checks for the examples and selected Go fixtures.
+
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.
 

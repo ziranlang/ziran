@@ -35,6 +35,32 @@ also supports Windows x86-64 PE. The engine and Wasm use portable bodies and
 reject target-only programs before initialization.
 See [ZX](ZX.md), [ZIR](ZIR.md) and [architecture](ARCHITECTURE.md).
 
+## Go source conversion
+
+`go2zi` converts a supported Go package into checked Ziran source. The retained
+`go_roundtrip` check covers `examples/` and selected Go fixtures. It compares
+formatted Go file inventories and SHA-256 hashes, runs both Go exports with
+the same inputs or native tests, and checks conversion stability on a second
+cycle. See [the converter guide](USAGE.md#convert-go-source-to-ziran).
+
+The covered subset includes the portable examples, selected native entry
+wrappers and named exports, native methods and multiple results, native nil
+versus empty slices, and a marked CPU `#parallel` region exported from saved
+IR. The converter recovers native aliases and adapters where the Go output
+identifies their shape. General escaping closures, Go channel/select
+operations, generated map helpers, several native interop shapes and
+arbitrary Go generics still need checked inverses. Native assembly files and
+imports of `C` or `unsafe` are rejected. Coverage varies with the selected
+build profile. Source formatting, ordinary comments, inactive variants and
+information erased by the exporter are outside source-fidelity coverage.
+
+The common target contracts above still apply. A serial Go loop can have lost
+its original CPU `#parallel` declaration, and Go's `TextView` snapshot can
+have lost the C borrow intent. Reconstructing the native assembly or cgo
+callback profiles requires original checked ABI metadata and preservation of
+cgo pointer checks. For the recognized entry and import adapters, `zi2go`
+regenerates the files it owns from the reconstructed modules.
+
 ## Language and library reference
 
 The checker supports procedures, records, enums, generic specialization,

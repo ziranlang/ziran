@@ -44,6 +44,11 @@ Programs without graphical imports run without a graphical host.</p>
 must preserve observable language behavior within their supported subset.
 Contexts own parsed declarations, interned text, source spans and scratch
 storage. Linked programs retain contexts whose data they borrow. See
-<a href="compiler-api.html">compiler embedding</a> for lifetime and concurrency rules.</p></section>
+<a href="compiler-api.html">compiler embedding</a> for lifetime and concurrency rules.</p>
+<p><code>go2zi</code> is a standalone Go source converter. It uses the Go parser and type
+checker for one package, recognizes selected <code>zi2go</code> lowering patterns, and
+emits editable Ziran modules and an entry and source inventory. It publishes
+the output after <code>ziran check</code> succeeds. Keeping this path outside the compiler
+frontend lets Ziran's C bootstrap build without a Go toolchain.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

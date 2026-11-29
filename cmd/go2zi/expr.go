@@ -1,0 +1,494 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+	"strconv"
+	"strings"
+)
+
+func (c *converter) expr(exp ast.Expr) string {
+	if exp == nil {
+		return ""
+	}
+	switch e := exp.(type) {
+	case *ast.ParenExpr:
+		return c.expr(e.X)
+	case *ast.Ident:
+		obj := c.object(e)
+		if obj == types.Universe.Lookup("nil") {
+			return "null"
+		}
+		if obj == types.Universe.Lookup("true") || obj == types.Universe.Lookup("false") {
+			return e.Name
+		}
+		if e.Name == "_" {
+			return c.fail(e, "blank identifier needs a discard statement")
+		}
+		if literal := c.tables[obj]; literal != nil {
+			return c.literal(literal)
+		}
+		if obj != nil {
+			return c.ref(obj)
+		}
+	case *ast.BasicLit:
+		if obj := c.folded[e]; obj != nil {
+			return c.ref(obj)
+		}
+		value := c.info.Types[e].Value
+		if value == nil {
+			return c.fail(e, "cannot resolve literal")
+		}
+		if e.Kind == token.FLOAT {
+			text := strings.ReplaceAll(e.Value, "_", "")
+			if !strings.HasPrefix(text, "0x") && !strings.HasPrefix(text, "0X") {
+				return text
+			}
+		}
+		if text := constText(value); text != "" {
+			return text
+		}
+	case *ast.BinaryExpr:
+		left, right := c.expr(e.X), c.expr(e.Y)
+		if e.Op == token.AND_NOT {
+			return "(" + left + " & ~(" + right + "))"
+		}
+		return "(" + left + " " + e.Op.String() + " " + right + ")"
+	case *ast.UnaryExpr:
+		op := e.Op.String()
+		if e.Op == token.XOR {
+			op = "~"
+		}
+		if e.Op == token.AND {
+			op = "*"
+		}
+		if e.Op == token.ARROW {
+			return c.fail(e, "channel receive has no checked typed lowering")
+		}
+		return op + "(" + c.expr(e.X) + ")"
+	case *ast.StarExpr:
+		return "<<(" + c.expr(e.X) + ")"
+	case *ast.IndexExpr:
+		if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Map); ok {
+			if c.info.Types[e].HasOk() && c.info.Types[e].Type != nil {
+				if _, multi := c.info.Types[e].Type.(*types.Tuple); multi {
+					return c.fail(e, "a map lookup with comma-ok requires a checked result binding")
+				}
+			}
+			c.active.stdlib["map_go"] = true
+			return "MapGet(" + c.expr(e.X) + ", " + c.expr(e.Index) + ")"
+		}
+		return c.expr(e.X) + "[" + c.expr(e.Index) + "]"
+	case *ast.SliceExpr:
+		if !c.active.generated {
+			_, isSlice := c.info.TypeOf(e.X).Underlying().(*types.Slice)
+			if e.Slice3 && !sameExpr(c, e.High, e.Max) || isSlice && !e.Slice3 {
+				return c.fail(e, "Go slice expression can expose capacity beyond its Ziran slice bound")
+			}
+		}
+		if c.active.generated {
+			if lit, ok := ast.Unparen(e.X).(*ast.BasicLit); ok && lit.Kind == token.STRING && e.Low == nil && !e.Slice3 {
+				s, _ := strconv.Unquote(lit.Value)
+				if limit, ok := intValue(c, e.High); ok && int64(len(s))-1 == limit && strings.HasSuffix(s, "\x00") {
+					return quote(s[:limit])
+				}
+			}
+		}
+		if e.Slice3 {
+			high, sameHigh := intValue(c, e.High)
+			max, sameMax := intValue(c, e.Max)
+			if !(sameHigh && sameMax && high == max) {
+				if !sameExpr(c, e.High, e.Max) {
+					return c.fail(e, "three-index slice has a capacity distinct from the Ziran slice bound")
+				}
+			}
+		}
+		low := c.expr(e.Low)
+		if v, ok := intValue(c, e.Low); ok && v == 0 {
+			low = ""
+		}
+		high := c.expr(e.High)
+		if a, ok := c.info.TypeOf(e.X).Underlying().(*types.Array); ok {
+			if n, ok := intValue(c, e.High); ok && n == a.Len() {
+				high = ""
+			}
+		}
+		return c.expr(e.X) + "[" + low + ":" + high + "]"
+	case *ast.SelectorExpr:
+		if sel := c.info.Selections[e]; sel != nil {
+			if sel.Kind() != types.FieldVal || len(sel.Index()) != 1 {
+				return c.fail(e, "method values and promoted selections need a checked receiver lowering")
+			}
+			if sel.Obj().Pkg() != c.pkg {
+				return c.fail(e, "external field %s requires a typed #go_field binding", e.Sel.Name)
+			}
+			return c.expr(e.X) + "." + c.field(sel.Obj().(*types.Var))
+		}
+		if obj := c.object(e.Sel); obj != nil && obj.Pkg() != nil {
+			if value, ok := obj.(*types.Const); ok {
+				if text := constText(value.Val()); text != "" {
+					return text
+				}
+			}
+		}
+	case *ast.CompositeLit:
+		return c.literal(e)
+	case *ast.CallExpr:
+		return c.call(e)
+	}
+	return c.fail(exp, "Go expression %T has no supported checked lowering", exp)
+}
+
+func sameExpr(c *converter, a, b ast.Expr) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if x, ok := intValue(c, a); ok {
+		y, ok := intValue(c, b)
+		return ok && x == y
+	}
+	left, right := ident(a), ident(b)
+	return left != nil && right != nil && c.object(left) == c.object(right)
+}
+
+func (c *converter) field(obj *types.Var) string {
+	if name, ok := c.fields[obj]; ok {
+		return name
+	}
+	name := c.safeName(obj.Name())
+	c.fields[obj] = name
+	return name
+}
+
+func (c *converter) literal(e *ast.CompositeLit) string {
+	t := c.info.TypeOf(e)
+	switch u := t.Underlying().(type) {
+	case *types.Array:
+		if int64(len(e.Elts)) != u.Len() {
+			return c.fail(e, "sparse array literal requires explicit placement")
+		}
+		var values []string
+		for _, elt := range e.Elts {
+			if _, keyed := elt.(*ast.KeyValueExpr); keyed {
+				return c.fail(elt, "keyed array literal requires explicit placement")
+			}
+			values = append(values, c.expr(elt))
+		}
+		return c.typename(u.Elem(), e) + ".[" + strings.Join(values, ", ") + "]"
+	case *types.Struct:
+		var values []string
+		for i, element := range e.Elts {
+			if kv, ok := element.(*ast.KeyValueExpr); ok {
+				id := ident(kv.Key)
+				if id == nil {
+					return c.fail(kv.Key, "record field is not an identifier")
+				}
+				obj, ok := c.object(id).(*types.Var)
+				if !ok {
+					return c.fail(id, "unresolved record field")
+				}
+				values = append(values, c.field(obj)+" = "+c.expr(kv.Value))
+			} else {
+				values = append(values, c.field(u.Field(i))+" = "+c.expr(element))
+			}
+		}
+		return c.typename(t, e) + ".{" + strings.Join(values, ", ") + "}"
+	case *types.Slice:
+		// The expression forces distinct backing storage even when the Go
+		// source spells the same literal twice.
+		if len(e.Elts) == 0 {
+			typ := c.typename(t, e)
+			funcName := c.foreign("builtin", "make", nil, []string{"isize"}, typ, "")
+			return funcName + "(0)"
+		}
+	}
+	return c.fail(e, "Go literal of %s has no supported checked lowering", t)
+}
+
+func (c *converter) symbol(exp ast.Expr) (string, string) {
+	sel, ok := ast.Unparen(exp).(*ast.SelectorExpr)
+	if !ok || c.info.Selections[sel] != nil {
+		return "", ""
+	}
+	obj := c.object(sel.Sel)
+	if obj == nil || obj.Pkg() == nil {
+		return "", ""
+	}
+	return obj.Pkg().Path(), obj.Name()
+}
+
+func (c *converter) args(values []ast.Expr) []string {
+	args := make([]string, len(values))
+	for i, arg := range values {
+		args[i] = c.expr(arg)
+	}
+	return args
+}
+
+func (c *converter) call(e *ast.CallExpr) string {
+	if e.Ellipsis.IsValid() {
+		return c.fail(e, "variadic slice expansion is unsupported")
+	}
+	if c.info.Types[e.Fun].IsType() {
+		if len(e.Args) != 1 {
+			return c.fail(e, "type conversion requires one argument")
+		}
+		if c.info.TypeOf(e.Fun) == types.Typ[types.String] {
+			if slice, ok := c.info.TypeOf(e.Args[0]).Underlying().(*types.Slice); ok && slice.Elem() == types.Typ[types.Uint8] {
+				name := c.foreign("builtin", "string", nil, []string{"[]u8"}, "string", "")
+				return name + "(" + c.expr(e.Args[0]) + ")"
+			}
+		}
+		if c.active.generated {
+			if inner, ok := ast.Unparen(e.Args[0]).(*ast.CallExpr); ok && c.castSource(inner) != nil &&
+				types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(inner)) {
+				return c.call(inner)
+			}
+			if b := c.info.TypeOf(e.Fun); b == types.Typ[types.Int64] {
+				if lenCall, ok := ast.Unparen(e.Args[0]).(*ast.CallExpr); ok {
+					if id := ident(lenCall.Fun); id != nil && c.object(id) == types.Universe.Lookup("len") {
+						switch c.info.TypeOf(lenCall.Args[0]).(type) {
+						case *types.Array, *types.Slice, *types.Basic:
+							return c.expr(lenCall.Args[0]) + ".count"
+						}
+					}
+				}
+			}
+			if named, ok := c.info.TypeOf(e.Fun).(*types.Named); ok && len(c.enums[named.Obj()]) != 0 {
+				inner, _ := ast.Unparen(e.Args[0]).(*ast.CallExpr)
+				if inner != nil && len(inner.Args) == 1 && c.info.Types[inner.Fun].IsType() {
+					if id := ident(inner.Args[0]); id != nil && strings.HasPrefix(c.bindings[c.object(id)].name, ".") {
+						return c.expr(id)
+					}
+				}
+			}
+		}
+		return "cast(" + c.typeExpr(e.Fun) + ")(" + c.expr(e.Args[0]) + ")"
+	}
+	if c.active.generated {
+		if source := c.castSource(e); source != nil {
+			return "cast(" + c.typename(c.info.TypeOf(e), e) + ")(" + c.expr(source) + ")"
+		}
+	}
+	if id := ident(e.Fun); id != nil {
+		if obj, ok := c.object(id).(*types.Builtin); ok {
+			return c.builtin(e, obj.Name())
+		}
+		if c.skippedObject(c.object(id)) {
+			return c.fail(e, "generated helper %s is used outside its recognized lowering", id.Name)
+		}
+		return c.expr(id) + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+	}
+	pkg, name := c.foreignSymbol(e.Fun)
+	if pkg != "" {
+		return c.foreignCall(e, pkg, name)
+	}
+	return c.fail(e, "Go call needs a supported checked procedure or native binding")
+}
+
+// The exporter places some conversions in a typed, immediately invoked
+// procedure so Go evaluates the conversion at runtime.
+func (c *converter) castSource(call *ast.CallExpr) ast.Expr {
+	literal, ok := ast.Unparen(call.Fun).(*ast.FuncLit)
+	if !ok || len(call.Args) != 1 || len(literal.Body.List) != 1 {
+		return nil
+	}
+	sig := c.info.TypeOf(literal).(*types.Signature)
+	if sig.Params().Len() != 1 || sig.Results().Len() != 1 {
+		return nil
+	}
+	conversion := returnedCall(literal.Body.List[0])
+	if conversion == nil || len(conversion.Args) != 1 || !c.info.Types[conversion.Fun].IsType() ||
+		!types.Identical(c.info.TypeOf(conversion.Fun), sig.Results().At(0).Type()) {
+		return nil
+	}
+	if id := ident(conversion.Args[0]); id != nil && c.object(id) == sig.Params().At(0) {
+		return call.Args[0]
+	}
+	return nil
+}
+
+func (c *converter) builtin(e *ast.CallExpr, name string) string {
+	switch name {
+	case "len":
+		typ := c.typename(c.info.TypeOf(e.Args[0]), e.Args[0])
+		return c.foreign("builtin", "len", nil, []string{typ}, "isize", "") + "(" + c.expr(e.Args[0]) + ")"
+	case "new", "make", "append", "cap", "copy", "delete", "clear", "panic":
+		start := 0
+		if name == "new" || name == "make" {
+			start = 1
+		}
+		if name == "cap" || name == "copy" {
+			return c.fail(e, "%s requires a checked Go builtin binding that preserves native semantics", name)
+		}
+		if name == "append" && len(e.Args) != 2 {
+			return c.fail(e, "multiple-value append needs a checked capacity-preserving lowering")
+		}
+		if name == "delete" || name == "clear" {
+			if _, ok := c.info.TypeOf(e.Args[0]).Underlying().(*types.Map); !ok {
+				return c.fail(e, "map required for %s", name)
+			}
+			c.active.stdlib["map_go"] = true
+			operation := "MapDelete"
+			if name == "clear" {
+				operation = "MapClear"
+			}
+			return operation + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+		}
+		var params []string
+		result := ""
+		if t := c.info.TypeOf(e); t != nil {
+			if tuple, ok := t.(*types.Tuple); !ok || tuple.Len() != 0 {
+				result = c.typename(t, e)
+			}
+		}
+		if name == "new" {
+			result = "*" + c.typeExpr(e.Args[0])
+		} else if name == "make" {
+			result = c.typeExpr(e.Args[0])
+		}
+		for _, arg := range e.Args[start:] {
+			params = append(params, c.typename(types.Default(c.info.TypeOf(arg)), arg))
+		}
+		if name == "make" {
+			for i := range params {
+				params[i] = "isize"
+			}
+		}
+		function := c.foreign("builtin", name, nil, params, result, "")
+		return function + "(" + strings.Join(c.args(e.Args[start:]), ", ") + ")"
+	}
+	return c.fail(e, "Go builtin %s has no supported checked lowering", name)
+}
+
+func (c *converter) foreign(pkg, symbol string, names, params []string, result, attrs string) string {
+	alias := c.library(pkg)
+	args := make([]string, len(params))
+	for i, typ := range params {
+		name := fmt.Sprintf("arg%d", i)
+		if len(names) > i {
+			name = names[i]
+		}
+		args[i] = name + ": " + typ
+	}
+	signature := " :: (" + strings.Join(args, ", ") + ")"
+	if result != "" {
+		signature += " -> " + result
+	}
+	declaration := signature + attrs + " #foreign " + alias + " " + quote(symbol) + ";"
+	for _, prev := range c.active.externs {
+		if strings.HasSuffix(prev, declaration) {
+			return strings.TrimSuffix(prev, declaration)
+		}
+	}
+	name := c.fresh("GoCall_")
+	c.active.externs = append(c.active.externs, name+declaration)
+	return name
+}
+
+func (c *converter) foreignCall(e *ast.CallExpr, pkg, symbol string) string {
+	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
+	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 {
+		return c.fail(e, "Go call %s.%s needs checked variadic, generic, or multiple-result bindings", pkg, symbol)
+	}
+	var params []string
+	for i := 0; i < sig.Params().Len(); i++ {
+		params = append(params, c.typename(sig.Params().At(i).Type(), e))
+	}
+	result := ""
+	if sig.Results().Len() == 1 {
+		result = c.typename(sig.Results().At(0).Type(), e)
+	}
+	return c.foreign(pkg, symbol, nil, params, result, "") + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+}
+
+func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
+	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
+	if !ok || e.Ellipsis.IsValid() || sig.TypeParams().Len() != 0 || sig.Variadic() && attrs != "" {
+		return c.fail(e, "Go call %s.%s needs a typed variadic or generic binding", pkg, symbol)
+	}
+	var params []string
+	fixed := sig.Params().Len()
+	if sig.Variadic() {
+		fixed--
+	}
+	for i := range e.Args {
+		var t types.Type
+		if i < fixed {
+			t = sig.Params().At(i).Type()
+		} else {
+			t = sig.Params().At(fixed).Type().(*types.Slice).Elem()
+		}
+		params = append(params, c.typename(t, e))
+	}
+	return c.foreign(pkg, symbol, nil, params, "", attrs) + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+}
+
+func (c *converter) skippedObject(obj types.Object) bool {
+	return c.helpers[obj]
+}
+
+func stringLiteral(c *converter, expr ast.Expr) (string, bool) {
+	v := c.info.Types[expr].Value
+	if v == nil || v.Kind() != constant.String {
+		return "", false
+	}
+	return constant.StringVal(v), true
+}
+
+func (c *converter) printCall(call *ast.CallExpr) (string, bool) {
+	pkg, name := c.symbol(call.Fun)
+	if pkg != "fmt" || len(call.Args) == 0 || !c.active.generated {
+		return "", false
+	}
+	format, ok := stringLiteral(c, call.Args[0])
+	if !ok {
+		return "", false
+	}
+	if name == "Print" && len(call.Args) == 1 {
+		return "print(" + quote(strings.ReplaceAll(format, "%", "%%")) + ")", true
+	}
+	if name != "Printf" {
+		return "", false
+	}
+	var chars strings.Builder
+	var args []string
+	for i := 0; i < len(format); i++ {
+		if format[i] != '%' {
+			chars.WriteByte(format[i])
+			continue
+		}
+		i++
+		if i >= len(format) {
+			return "", false
+		}
+		verb := format[i]
+		if verb == '%' {
+			chars.WriteString("%%")
+			continue
+		}
+		if !strings.ContainsRune("dtsc", rune(verb)) || 1+len(args) >= len(call.Args) {
+			return "", false
+		}
+		arg := call.Args[1+len(args)]
+		if inner, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(inner.Args) == 2 {
+			if id := ident(inner.Fun); id != nil && id.Name == "formatFloat" && c.skippedObject(c.object(id)) {
+				arg = inner.Args[0]
+				if bits, ok := intValue(c, inner.Args[1]); ok && bits == 32 {
+					if cast, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(cast.Args) == 1 && c.info.TypeOf(cast.Fun) == types.Typ[types.Float64] {
+						arg = cast.Args[0]
+					}
+				}
+			}
+		}
+		chars.WriteByte('%')
+		args = append(args, c.expr(arg))
+	}
+	if len(args) != len(call.Args)-1 {
+		return "", false
+	}
+	return "print(" + strings.Join(append([]string{quote(chars.String())}, args...), ", ") + ")", true
+}

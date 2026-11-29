@@ -1,0 +1,413 @@
+// go2zi translates a checked Go package to Ziran source.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/build"
+	"go/importer"
+	"go/parser"
+	"go/scanner"
+	"go/token"
+	"go/types"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const toolName = "go2zi"
+
+type diagnostic struct {
+	Code    string `json:"code"`
+	File    string `json:"file,omitempty"`
+	Line    int    `json:"line,omitempty"`
+	Column  int    `json:"column,omitempty"`
+	Message string `json:"message"`
+}
+
+func (d diagnostic) Error() string {
+	if d.File != "" {
+		return fmt.Sprintf("%s:%d:%d: %s: %s", d.File, d.Line, d.Column, d.Code, d.Message)
+	}
+	return d.Code + ": " + d.Message
+}
+
+func located(code string, pos token.Position, message string) diagnostic {
+	return diagnostic{code, pos.Filename, pos.Line, pos.Column, message}
+}
+
+type report struct {
+	Package string   `json:"package"`
+	Entry   string   `json:"entry,omitempty"`
+	Sources []string `json:"sources"`
+}
+
+type options struct {
+	output, checker, std, entry     string
+	goos, goarch, tags, diagnostics string
+}
+
+func main() {
+	flags := flag.NewFlagSet(toolName, flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	var opts options
+	flags.StringVar(&opts.output, "o", "", "new directory for the converted .zi files")
+	flags.StringVar(&opts.checker, "ziran", "", "path to ziran (defaults to the sibling tool, then PATH)")
+	flags.StringVar(&opts.std, "std", "", "Ziran standard module path (defaults to the toolchain's standard modules)")
+	flags.StringVar(&opts.entry, "entry", "", "Go function name to use as the Ziran executable entry")
+	flags.StringVar(&opts.goos, "goos", build.Default.GOOS, "Go build profile operating system")
+	flags.StringVar(&opts.goarch, "goarch", build.Default.GOARCH, "Go build profile architecture")
+	flags.StringVar(&opts.tags, "tags", "", "comma-separated Go build tags")
+	flags.StringVar(&opts.diagnostics, "diagnostics", "text", "diagnostic format (text or json)")
+	flags.Usage = func() {
+		fmt.Fprintln(flags.Output(), "usage: go2zi -o DIR [options] GO-DIR | FILE.go ...")
+		flags.PrintDefaults()
+	}
+	if err := flags.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
+		os.Exit(2)
+	}
+	if opts.output == "" || flags.NArg() == 0 || (opts.diagnostics != "text" && opts.diagnostics != "json") {
+		flags.Usage()
+		os.Exit(2)
+	}
+	if err := run(opts, flags.Args()); err != nil {
+		var d diagnostic
+		if !errors.As(err, &d) {
+			d = located("go2zi.input", token.Position{}, err.Error())
+		}
+		if opts.diagnostics == "json" {
+			_ = json.NewEncoder(os.Stderr).Encode(d)
+		} else {
+			fmt.Fprintln(os.Stderr, d.Error())
+		}
+		os.Exit(1)
+	}
+}
+
+func inputPaths(args []string, profile build.Context) ([]string, error) {
+	first, err := os.Stat(args[0])
+	if err != nil {
+		return nil, err
+	}
+	if !first.IsDir() {
+		paths := slices.Clone(args)
+		for i, path := range paths {
+			paths[i], err = filepath.Abs(path)
+			if err != nil {
+				return nil, err
+			}
+		}
+		slices.Sort(paths)
+		for i, path := range paths {
+			if filepath.Ext(path) != ".go" {
+				return nil, fmt.Errorf("expected a .go file: %s", path)
+			}
+			if filepath.Dir(path) != filepath.Dir(paths[0]) || i > 0 && path == paths[i-1] {
+				return nil, fmt.Errorf("Go file inputs must be distinct files in one directory: %s", path)
+			}
+		}
+		return paths, nil
+	}
+	if len(args) != 1 {
+		return nil, fmt.Errorf("a Go directory must be the sole input")
+	}
+	entries, err := os.ReadDir(args[0])
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.IsDir() {
+			switch filepath.Ext(name) {
+			case ".s", ".S", ".syso":
+				return nil, located("go2zi.unsupported", token.Position{Filename: filepath.Join(args[0], name)}, "native assembly or object code requires recoverable exporter ABI metadata")
+			}
+		}
+		if entry.IsDir() || strings.HasSuffix(name, "_test.go") || !strings.HasSuffix(name, ".go") {
+			continue
+		}
+		match, err := profile.MatchFile(args[0], name)
+		if err != nil {
+			return nil, err
+		}
+		if match {
+			paths = append(paths, filepath.Join(args[0], name))
+		}
+	}
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("no Go source files for %s/%s in %s", profile.GOOS, profile.GOARCH, args[0])
+	}
+	return paths, nil
+}
+
+func sourceCheck(opts options, root string, sources []string, native bool) error {
+	checker := opts.checker
+	if checker == "" {
+		if path, err := os.Executable(); err == nil {
+			candidate := filepath.Join(filepath.Dir(path), "ziran")
+			if _, err := os.Stat(candidate); err == nil {
+				checker = candidate
+			}
+		}
+		if checker == "" {
+			checker = "ziran"
+		}
+	}
+	args := []string{"check", "--root", root}
+	if opts.std != "" {
+		args = append(args, "--module-path", opts.std)
+	}
+	for _, source := range sources {
+		args = append(args, filepath.Join(root, source))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	check := func(args []string) error {
+		out, err := exec.CommandContext(ctx, checker, args...).CombinedOutput()
+		if err == nil {
+			return nil
+		}
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		message := strings.TrimSpace(string(out))
+		if message == "" {
+			message = err.Error()
+		}
+		return located("go2zi.check", token.Position{}, message)
+	}
+	if err := check(args); err != nil {
+		return err
+	}
+	if native {
+		return check(append([]string{args[0], "--target=go"}, args[1:]...))
+	}
+	return nil
+}
+
+func run(opts options, args []string) error {
+	output, err := filepath.Abs(opts.output)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(output); err == nil {
+		return fmt.Errorf("output directory already exists: %s", opts.output)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	profile := build.Default
+	profile.GOOS, profile.GOARCH = opts.goos, opts.goarch
+	profile.BuildTags = strings.FieldsFunc(opts.tags, func(r rune) bool { return r == ',' || r == ' ' })
+	paths, err := inputPaths(args, profile)
+	if err != nil {
+		return err
+	}
+	conversion, err := load(paths, profile)
+	if err != nil {
+		return err
+	}
+	files, result, err := conversion.translate(opts.entry)
+	if err != nil {
+		return err
+	}
+
+	// Stage output in the destination's parent so publication is one rename.
+	stage, err := os.MkdirTemp(filepath.Dir(output), ".go2zi-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	for _, name := range result.Sources {
+		path := filepath.Join(stage, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, files[name], 0644); err != nil {
+			return err
+		}
+	}
+	if err := sourceCheck(opts, stage, result.Sources, conversion.native); err != nil {
+		return err
+	}
+	metadata, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(stage, "go2zi.json"), append(metadata, '\n'), 0644); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(output); !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("output directory appeared during conversion: %s", opts.output)
+	}
+	return os.Rename(stage, output)
+}
+
+func parseDiagnostic(err error) error {
+	var list scanner.ErrorList
+	if errors.As(err, &list) && len(list) > 0 {
+		return located("go2zi.syntax", list[0].Pos, list[0].Msg)
+	}
+	return err
+}
+
+func load(paths []string, profile build.Context) (*converter, error) {
+	c := &converter{
+		fset: token.NewFileSet(), modules: make(map[*ast.File]*module), bindings: make(map[types.Object]binding),
+		usedNames: make(map[string]int), uses: make(map[types.Object]int), tables: make(map[types.Object]*ast.CompositeLit),
+		skipped: make(map[ast.Node]bool), enums: make(map[types.Object][]enumMember),
+		helpers: make(map[types.Object]bool), fields: make(map[*types.Var]string), adapters: make(map[types.Object]adapters),
+		folded: make(map[*ast.BasicLit]types.Object),
+	}
+	var astFiles []*ast.File
+	for _, path := range paths {
+		file, err := parser.ParseFile(c.fset, path, nil, parser.ParseComments|parser.SkipObjectResolution)
+		if err != nil {
+			return nil, parseDiagnostic(err)
+		}
+		for _, spec := range file.Imports {
+			if spec.Path.Value == `"C"` || spec.Path.Value == `"unsafe"` {
+				return nil, c.unsupported(spec, "cgo and unsafe imports require recoverable exporter ABI metadata")
+			}
+		}
+		astFiles = append(astFiles, file)
+	}
+	c.info = &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object), Selections: make(map[*ast.SelectorExpr]*types.Selection)}
+	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile)
+	if err != nil {
+		return nil, err
+	}
+	configuration := &types.Config{Importer: resolver, Sizes: types.SizesFor("gc", profile.GOARCH)}
+	if configuration.Sizes == nil {
+		return nil, fmt.Errorf("unsupported Go architecture %q", profile.GOARCH)
+	}
+	pkg, err := configuration.Check(astFiles[0].Name.Name, c.fset, astFiles, c.info)
+	if err != nil {
+		var problem types.Error
+		if errors.As(err, &problem) {
+			return nil, located("go2zi.type", c.fset.Position(problem.Pos), problem.Msg)
+		}
+		return nil, err
+	}
+	for _, ref := range c.info.Uses {
+		c.uses[ref]++
+	}
+	c.pkg, c.files = pkg, astFiles
+	return c, nil
+}
+
+func packageImporter(fset *token.FileSet, input string, files []*ast.File, profile build.Context) (types.Importer, error) {
+	imports := make(map[string]bool)
+	for _, file := range files {
+		for _, spec := range file.Imports {
+			name, _ := strconv.Unquote(spec.Path.Value)
+			imports[name] = true
+		}
+	}
+	if len(imports) == 0 {
+		return nil, nil
+	}
+	directory, err := filepath.Abs(filepath.Dir(input))
+	if err != nil {
+		return nil, err
+	}
+	mode := "off"
+	for current := directory; ; current = filepath.Dir(current) {
+		if _, err := os.Stat(filepath.Join(current, "go.mod")); err == nil {
+			mode = "on"
+			break
+		}
+		if filepath.Dir(current) == current {
+			break
+		}
+	}
+	args := []string{"list", "-deps", "-export", "-json"}
+	if mode == "on" {
+		args = append(args, "-mod=readonly")
+	}
+	if len(profile.BuildTags) != 0 {
+		args = append(args, "-tags="+strings.Join(profile.BuildTags, ","))
+	}
+	var names []string
+	for name := range imports {
+		if name == "" || strings.HasPrefix(name, "-") {
+			return nil, fmt.Errorf("invalid Go import path %q", name)
+		}
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	command := exec.CommandContext(ctx, "go", append(args, names...)...)
+	command.Dir = directory
+	command.Env = append(os.Environ(), "GOOS="+profile.GOOS, "GOARCH="+profile.GOARCH,
+		"GO111MODULE="+mode, "GOTOOLCHAIN=local", "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "GOFLAGS=", "CGO_ENABLED=0")
+	var stderr bytes.Buffer
+	command.Stderr = &stderr
+	output, err := command.Output()
+	if err != nil {
+		return nil, located("go2zi.import", token.Position{}, fmt.Sprintf("Go dependency resolution failed: %v\n%s", err, strings.TrimSpace(stderr.String())))
+	}
+	exports := make(map[string]string)
+	decoder := json.NewDecoder(bytes.NewReader(output))
+	for {
+		var pkg struct{ ImportPath, Export string }
+		if err := decoder.Decode(&pkg); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
+			return nil, err
+		}
+		exports[pkg.ImportPath] = pkg.Export
+	}
+	return importer.ForCompiler(fset, "gc", func(name string) (io.ReadCloser, error) {
+		file := exports[name]
+		if file == "" {
+			return nil, fmt.Errorf("Go build profile has no export data for %q", name)
+		}
+		return os.Open(file)
+	}), nil
+}
+
+func quote(s string) string {
+	// Ziran's byte escapes also preserve invalid UTF-8 Go string data.
+	var b bytes.Buffer
+	b.WriteByte('"')
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		case '\t':
+			b.WriteString(`\t`)
+		case '"', '\\':
+			b.WriteByte('\\')
+			b.WriteByte(s[i])
+		default:
+			if s[i] < 32 || s[i] >= 127 {
+				fmt.Fprintf(&b, `\x%02x`, s[i])
+			} else {
+				b.WriteByte(s[i])
+			}
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
+func writeLine(out io.Writer, depth int, text string) {
+	fmt.Fprintln(out, strings.Repeat("    ", depth)+text)
+}

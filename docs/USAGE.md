@@ -29,8 +29,9 @@ ziran run
 `build` selects an output target; `run` checks and executes `main`.
 Project manifests and locks select the toolchain and dependencies for all
 source languages. See [native TypeScript](NATIVE_TYPESCRIPT.md) for its subset.
-The backend drivers share the frontend and checked IR; source languages do
-not have separate converter commands. `make install-user` installs the tools.
+The backend drivers share the frontend and checked IR. `make install-user`
+installs those tools. The standalone `go2zi` tool converts a Go package into
+editable `.zi` source.
 `ziran fmt` formats Ziran source. `ziran guide` prints a short reference from the
 installed compiler, including current safety and target limits.
 `ziran capabilities --target=go --json` reports a versioned machine-readable
@@ -1592,6 +1593,49 @@ The native CLI also accepts `--target aarch64` and `--target armv7` and
 are validated before output. Host-capability linking uses registered host
 libraries where supported. A successful lowering does not imply every OS
 service is available on every CPU.
+
+## Convert Go source to Ziran
+
+Build `go2zi` with `make go2zi` or install it with `make install-go2zi` after
+`make install-user`. Building the converter requires Go 1.22 or newer. Keep
+`go` on `PATH` to resolve imported packages during conversion. Standard
+library imports and locally available module dependencies are supported.
+Module resolution uses read-only mode and a local toolchain with network
+fetches disabled.
+
+Pass a Go package directory or a list of `.go` files in one directory. `-o`
+selects a new output directory. Directory input selects files for one Go
+build profile (`-goos`, `-goarch` and `-tags`) and skips `_test.go` files.
+The converter checks the `.zi` files before publishing them. `-ziran` selects
+the checker, which defaults to a sibling `ziran` executable or `PATH`. `-std`
+supplies an explicit standard module path. For errors with a stable code and
+Go file, line and column where available, use `-diagnostics=json`.
+
+From the repository root, this sequence exports, converts and re-exports
+the `hello` example. Choose fresh paths under `/tmp`.
+
+```sh
+build/bin/zi2go --root examples --pkg main --exe --entry hello:main \
+    -o /tmp/hello-go examples/hello.zi
+build/bin/go2zi -std std -o /tmp/hello-zi /tmp/hello-go
+build/bin/ziran check --root /tmp/hello-zi --module-path std /tmp/hello-zi/hello.zi
+build/bin/zi2go --root /tmp/hello-zi --module-path std --pkg main --exe \
+    --entry hello:main -o /tmp/hello-go-again /tmp/hello-zi/hello.zi
+```
+
+Read `go2zi.json` in the output for the package name, recovered Ziran entry,
+and source inventory. For a library, re-export with `--no-main` and the same
+package name. `-entry` can select a package function by its Go name. Keep
+handwritten Go hosts and tests beside the re-exported Go when verifying a
+library.
+
+The checked subset covers ordinary declarations, records, enums, arrays,
+slices, scalar expressions and structured control flow, plus selected native
+Go bindings. Exporter-generated code can have lost the original generic
+template, compile-time declarations, checks and source locations. General
+captures, channel operations, labels, Go generics, cgo and assembly have
+conversion gaps. See [implementation status](IMPLEMENTATION_STATUS.md#go-source-conversion)
+for the tested scope and target contracts.
 
 ## Generate C and Go binaries
 

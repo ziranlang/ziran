@@ -216,6 +216,52 @@ main :: (argc: s32, argv: **u8) -> s32 {
         RoundtripCase(*test, spec, sources[:], CheckConcat("strict_", name), "main", "", "", host)
         if test.failed { return 1 }
     }
+    host_source_0 := string.[CheckPath(spec, "host_strings.zi")]
+    host_probe_0 := #string GO
+package main
+type stringHost struct { bytes []byte; calls int }
+func (h *stringHost) ReadText() string { h.calls++; h.bytes = []byte{'a',0,'b'}; return string(h.bytes) }
+func (h *stringHost) ReadRow() Row { h.calls++; return Row{Title:string(h.bytes), Labels:[2]string{string(h.bytes),"b"}} }
+func (h *stringHost) ReadView() []string { h.calls++; return []string{string(h.bytes),"b"} }
+func (h *stringHost) Replace(values []string) { h.calls++; if len(values)!=1 || cap(values)!=1 { panic("replace bounds") }; values[0]=string(h.bytes) }
+func (h *stringHost) Clobber() { h.calls++; for i:=range h.bytes { h.bytes[i]='x' } }
+func (h *stringHost) Empty() string { h.calls++; return "" }
+func main() { h:=&stringHost{}; SetHostStringsHost(h); for i:=0;i<2;i++ { if HostStrings_Answer()!=42 {panic("host strings") } }; if h.calls!=12 {panic("host string calls")} }
+GO
+    RoundtripCase(*test, spec, host_source_0[:], "host_bridge_host_strings", "main", "", "", host_probe_0)
+    if test.failed { return 1 }
+    host_source_1 := string.[CheckPath(spec, "process_test.zi")]
+    host_probe_1 := #string GO
+package main
+type processProbe struct { calls int }
+func (p *processProbe) StartHost(r ProcessRequest, args []string) ProcessStart { p.calls++; if r.Executable!="mock" || !r.IsolateDesktop || len(args)!=1 || cap(args)!=1 || args[0]!="arg" {panic("process request")}; return ProcessStart{Handle:7} }
+func (p *processProbe) NextLineHost(h int32) ProcessLine { p.calls++; if h!=7 {panic("line handle")}; return ProcessLine{Text:"ready"} }
+func (p *processProbe) WaitHost(h int32) ProcessExit { p.calls++; if h!=7 {panic("wait handle")}; return ProcessExit{} }
+func main() { h:=&processProbe{}; SetProcessHost(h); for i:=0;i<2;i++ { if ProcessTest_SelfTest()!=42 {panic("process result")} }; if h.calls!=6 {panic("process calls")} }
+GO
+    RoundtripCase(*test, spec, host_source_1[:], "host_bridge_process_test", "main", "", "", host_probe_1)
+    if test.failed { return 1 }
+    host_source_2 := string.[CheckPath(spec, "vm_value_payloads_test.zi")]
+    host_probe_2 := #string GO
+package main
+type payloadHost struct { handle byte; calls int }
+func (h *payloadHost) Handle() *byte { h.calls++; return &h.handle }
+func (h *payloadHost) RoundTrip(n int64, w uint64, r float64, s string, t Tone, handle *byte) Payload { h.calls++; if handle!=&h.handle {panic("payload pointer")}; if n==-17 {if w!=^uint64(0)||r!=1.25||s!="payload"||t!=Tone(2){panic("first payload")}} else if n==23 {if w!=uint64(1)<<63||r!=-2.5||s!="tail"||t!=Tone(0){panic("second payload")}} else {panic("payload number")}; return Payload{Number:n,Wide:w,Real:r,Text:s,Tone:t,Handle:handle} }
+func (h *payloadHost) Inspect(v []Payload) int32 { h.calls++; if len(v)!=2||cap(v)!=2||v[0].Number!=-17||v[1].Number!=23||v[0].Handle!=&h.handle||v[1].Handle!=&h.handle {panic("payload view")}; v[0].Real=3.5; v[0].Wide=9; v[0].Text="changed"; return 42 }
+func main() { h:=&payloadHost{}; SetVmValuePayloadsTestHost(h); for i:=0;i<2;i++ {if VmValuePayloadsTest_Answer()!=42 {panic("payload result")}}; if h.calls!=8 {panic("payload calls")} }
+GO
+    RoundtripCase(*test, spec, host_source_2[:], "host_bridge_vm_value_payloads_test", "main", "", "", host_probe_2)
+    if test.failed { return 1 }
+    host_source_3 := string.[CheckPath(spec, "zx_wasm_host_views.zi")]
+    host_probe_3 := #string GO
+package main
+type viewHost struct { calls int }
+func (h *viewHost) Grow(n Node) Node { h.calls++; if n.Value!=1 {panic("tree root")}; if len(n.Children)==1 {if len(n.Children[0].Children)!=1||&n.Children[0]!=&n.Children[0].Children[0] {panic("tree cycle")}; n.Value=42; n.Children[0].Value=42; return n}; if len(n.Children)!=2||cap(n.Children)!=2||n.Children[0].Value!=2||n.Children[1].Value!=3 {panic("tree children")}; n.Value+=n.Children[0].Value+n.Children[1].Value; n.Children[0].Value=100; n.Children[1].Children=[]Node{{Value:42}}; return n }
+func (h *viewHost) InspectRows(rows []Label, marks []uint8) int32 { h.calls++; if len(rows)!=2||cap(rows)!=2||len(marks)!=2||cap(marks)!=2||rows[0].Name!="left"||rows[1].Name!="right"||rows[0].Weight!=2||rows[1].Weight!=3||len(rows[0].Tags)!=1||len(rows[1].Tags)!=1||rows[0].Tags[0]!="alpha"||rows[1].Tags[0]!="beta" {panic("row views")}; marks[0]=88; marks[1]=89; return 5 }
+func main() {h:=&viewHost{}; SetZxWasmHostViewsHost(h); for i:=0;i<2;i++ {if ZxWasmHostViews_Answer()!=42||ZxWasmHostViews_Cycle()!=42 {panic("view result")}}; if h.calls!=6 {panic("view calls")} }
+GO
+    RoundtripCase(*test, spec, host_source_3[:], "host_bridge_zx_wasm_host_views", "main", "", "", host_probe_3)
+    if test.failed { return 1 }
     case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
     RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
     if test.failed { return 1 }

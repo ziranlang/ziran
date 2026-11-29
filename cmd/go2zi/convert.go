@@ -53,6 +53,7 @@ type converter struct {
 	uses          map[types.Object]int
 	tables        map[types.Object]*ast.CompositeLit
 	emptyViews    map[types.Object]string
+	textViews     map[types.Object]string
 	autoUnused    map[*ast.AssignStmt]bool
 	hostCalls     map[types.Object]*hostBridge
 	vectors       map[types.Object]vectorRecord
@@ -228,6 +229,17 @@ func importComments(f *ast.File) []string {
 }
 
 func (c *converter) ref(obj types.Object) string {
+	if _, named := obj.(*types.TypeName); named && c.ownedTextType(obj.Type()) {
+		b := c.bindings[obj]
+		if b.module != c.active {
+			alias := c.active.imports[b.module]
+			if alias == "" {
+				alias = c.fresh("GoModule_")
+				c.active.imports[b.module] = alias
+			}
+			return alias + "." + b.name
+		}
+	}
 	if option, ok := c.vectorOptions[obj]; ok {
 		return c.vectorOptionName(option)
 	}
@@ -413,6 +425,7 @@ func (c *converter) index(entryName string) error {
 	c.recoverRecordNames()
 	c.indexResults()
 	c.indexVectors()
+	c.indexTextOwnership()
 	c.indexVectorOptions()
 	if err := c.indexStartups(); err != nil {
 		return err

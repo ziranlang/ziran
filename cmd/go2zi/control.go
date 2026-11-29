@@ -9,9 +9,27 @@ import (
 	"slices"
 )
 
-// Recover the emitter's boolean staging without moving the right operand out
-// of its conditional branch. Object identity and use counts rule out mutable
-// user variables which merely happen to have a generated-looking name.
+// Recover a conditional's staged condition and complete result together.
+func (c *converter) conditionalConditionTemporary(stmts []ast.Stmt) int {
+	if len(stmts) < 4 {
+		return 0
+	}
+	value, exp := generatedValue(stmts[0])
+	branch, ok := stmts[2].(*ast.IfStmt)
+	if value == nil || !ok || c.uses[c.object(value)] != 1 || c.object(value).Type() != types.Typ[types.Bool] || !sameExpr(c, branch.Cond, value) {
+		return 0
+	}
+	previous := maps.Clone(c.bindings)
+	c.bindings[c.object(value)] = binding{name: c.exprAs(exp, types.Typ[types.Bool])}
+	if !c.conditionalTemporary(stmts[1], stmts[2], stmts[3]) {
+		c.bindings = previous
+		return 0
+	}
+	return 3
+}
+
+// Recover boolean staging without moving the right operand out of its branch.
+// Object identity and use counts exclude mutable user variables.
 func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	value, initial := generatedValue(first)
 	if value == nil {
@@ -48,7 +66,12 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	rhs := assign.Rhs[0]
 	previous := maps.Clone(c.bindings)
 	previousViews := maps.Clone(c.emptyViews)
+	previousTextViews := maps.Clone(c.textViews)
 	for i := 0; i+1 < len(body); i++ {
+		if count := c.textViewTemporaries(body[i:]); count > 0 {
+			i += count - 1
+			continue
+		}
 		if count := c.vectorTemporary(body[i:]); count > 0 {
 			i += count - 1
 			continue
@@ -59,6 +82,7 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 		if !c.inlineValueTemporary(body[i], body[i+1]) {
 			c.bindings = previous
 			c.emptyViews = previousViews
+			c.textViews = previousTextViews
 			return false
 		}
 	}
@@ -377,12 +401,45 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 	if result == nil {
 		return 0
 	}
+	if !c.sameCaptureOrder(values, initial, nil, result) {
+		return 0
+	}
+	for _, value := range values {
+		obj := c.object(value)
+		c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
+	}
+	return len(values)
+}
+
+// Compare evaluation traces before publishing substitutions. TextView emits
+// its descriptor capture in the expression's prelude while the unsafe string
+// construction stays in the final expression. Calls and branch boundaries
+// constrain both phases. textViewObject validates the two descriptor reads.
+func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[types.Object]ast.Expr, result ast.Expr) bool {
+	active := make(map[types.Object]ast.Expr)
+	for _, value := range values {
+		active[c.object(value)] = initial[c.object(value)]
+	}
 	type event struct {
 		node ast.Node
 		end  bool
 	}
 	trace := func(expand bool) ([]event, bool) {
-		var events []event
+		var events, staged []event
+		prelude := false
+		emit := func(value event) {
+			if views != nil && prelude {
+				staged = append(staged, value)
+			} else {
+				events = append(events, value)
+			}
+		}
+		barrier := func(value event) {
+			emit(value)
+			if views != nil && !prelude {
+				staged = append(staged, value)
+			}
+		}
 		var visit func(ast.Expr) bool
 		visit = func(exp ast.Expr) bool {
 			switch e := ast.Unparen(exp).(type) {
@@ -390,11 +447,18 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 				return true
 			case *ast.Ident:
 				obj := c.object(e)
-				if replacement := initial[obj]; replacement != nil {
-					return !expand || visit(replacement)
+				if replacement := active[obj]; replacement != nil {
+					if !expand {
+						return true
+					}
+					previous := prelude
+					prelude = views != nil
+					ok := visit(replacement)
+					prelude = previous
+					return ok
 				}
 				if _, variable := obj.(*types.Var); variable {
-					events = append(events, event{node: e})
+					emit(event{node: e})
 				}
 			case *ast.UnaryExpr:
 				if e.Op == token.AND || e.Op == token.ARROW || !visit(e.X) {
@@ -406,13 +470,15 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 				}
 				branch := e.Op == token.LAND || e.Op == token.LOR
 				if branch {
-					events = append(events, event{node: e})
+					barrier(event{node: e})
 				}
 				if !visit(e.Y) {
 					return false
 				}
-				if branch || e.Op == token.QUO || e.Op == token.REM || e.Op == token.SHL || e.Op == token.SHR {
-					events = append(events, event{node: e, end: true})
+				if branch {
+					barrier(event{node: e, end: true})
+				} else if e.Op == token.QUO || e.Op == token.REM || e.Op == token.SHL || e.Op == token.SHR {
+					emit(event{node: e, end: true})
 				}
 			case *ast.IndexExpr:
 				arrayAddress := false
@@ -424,17 +490,35 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 				if !arrayAddress && !visit(e.X) || !visit(e.Index) {
 					return false
 				}
-				events = append(events, event{node: e})
+				emit(event{node: e})
+			case *ast.SliceExpr:
+				if !visit(e.X) || e.Low != nil && !visit(e.Low) || e.High != nil && !visit(e.High) || e.Max != nil && !visit(e.Max) {
+					return false
+				}
+				emit(event{node: e})
 			case *ast.SelectorExpr:
 				if c.info.Selections[e] != nil {
 					if !visit(e.X) {
 						return false
 					}
-					events = append(events, event{node: e})
+					emit(event{node: e})
 				} else if _, variable := c.object(e.Sel).(*types.Var); variable {
-					events = append(events, event{node: e})
+					emit(event{node: e})
 				}
 			case *ast.CallExpr:
+				if obj := c.textViewObject(e); obj != nil && views[obj] != nil && active[obj] != nil {
+					if expand {
+						previous := prelude
+						prelude = true
+						ok := visit(active[obj])
+						prelude = previous
+						if !ok {
+							return false
+						}
+					}
+					emit(event{node: e})
+					return true
+				}
 				if e.Ellipsis.IsValid() || !c.info.Types[e.Fun].IsType() && !visit(e.Fun) {
 					return false
 				}
@@ -443,35 +527,30 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 						return false
 					}
 				}
-				events = append(events, event{node: e})
+				barrier(event{node: e})
 			default:
 				return false
 			}
 			return true
 		}
 		if !expand {
+			prelude = views != nil
 			for _, value := range values {
 				if !visit(initial[c.object(value)]) {
 					return nil, false
 				}
 			}
 		}
+		prelude = false
 		ok := visit(result)
-		return events, ok
+		return append(staged, events...), ok
 	}
 	before, ok := trace(false)
 	if !ok {
-		return 0
+		return false
 	}
 	after, ok := trace(true)
-	if !ok || !slices.Equal(before, after) {
-		return 0
-	}
-	for _, value := range values {
-		obj := c.object(value)
-		c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
-	}
-	return len(values)
+	return ok && slices.Equal(before, after)
 }
 
 // This permits checks which panic, but no writes, callbacks, channel receives,

@@ -124,11 +124,16 @@ and text builders. Altered growth, partial drops, escaped guards and incomplete
 builder finishes are rejected without publishing output. Dynamic receiver
 staging, other allocation primitives and native pointer/ABI profiles still need
 their complete checked inverses.
+Canonical generated <code>TextView</code> patterns recover borrowed byte views and owned
+<code>Text</code> views. Recovery validates unsafe symbol identities, matching byte lengths
+and complete descriptor captures, retaining their order across calls and
+conditional branches. Source and saved-IR roundtrips cover UTF-8 replacement and
+validation, binary field decoding, path cleaning and owned text formatting.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and
-arbitrary Go generics still need checked inverses. Native assembly files and
-imports of <code>C</code> or <code>unsafe</code> are rejected. Coverage varies with the selected
+arbitrary Go generics still need checked inverses. Native assembly files, cgo and
+other unsafe operations still require checked inverses. Coverage varies with the selected
 build profile. Source formatting, ordinary comments, inactive variants and
 information erased by the exporter are outside source-fidelity coverage.</p>
 <p>The common target contracts above still apply. A serial Go loop can have lost

@@ -280,7 +280,7 @@ func load(paths []string, profile build.Context) (*converter, error) {
 			return nil, parseDiagnostic(err)
 		}
 		for _, spec := range file.Imports {
-			if spec.Path.Value == `"C"` || spec.Path.Value == `"unsafe"` {
+			if spec.Path.Value == `"C"` || spec.Path.Value == `"unsafe"` && sourceOf(file) == "" {
 				return nil, c.unsupported(spec, "cgo and unsafe imports require recoverable exporter ABI metadata")
 			}
 		}

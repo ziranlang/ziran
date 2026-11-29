@@ -71,6 +71,15 @@ Consecutive call captures recover leading arguments in their original order;
 earlier variable reads, evaluated receivers and potentially panicking argument
 operations prevent that substitution. Recursive negated returns and negative
 literal range bounds also retain their exported forms.
+Captured collection loops recover their bounded array views, count and cursor
+as one checked loop. Complete array and record constructions recover returned
+literals and array-valued record fields without adding address captures.
+Typed bitwise and arithmetic uses identify erased <code>enum_flags</code> declarations;
+redundant enum conversions retain the checked enum context. Staged callback
+and record-field conditions recover short-circuit evaluation order, while
+typed local declarations retain the context of floating-point conditional arms.
+Computed ranges recognize generated unused guards and retain explicit constant
+bound types so nested loops keep their exported staging.
 Pointer dereferences use postfix source syntax so field access and indirect
 procedure calls retain their binding. Recognized generated startup guards
 recover simple global initializer assignments and shared module dependencies,

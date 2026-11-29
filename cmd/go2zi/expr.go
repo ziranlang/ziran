@@ -313,8 +313,14 @@ func (c *converter) call(e *ast.CallExpr) string {
 				}
 			}
 			if named, ok := c.info.TypeOf(e.Fun).(*types.Named); ok && len(c.enums[named.Obj()]) != 0 {
+				if operation, ok := ast.Unparen(e.Args[0]).(*ast.BinaryExpr); ok && c.enumFlags[named.Obj()] && types.Identical(c.info.TypeOf(operation), named) {
+					return c.expr(operation)
+				}
 				inner, _ := ast.Unparen(e.Args[0]).(*ast.CallExpr)
 				if inner != nil && len(inner.Args) == 1 && c.info.Types[inner.Fun].IsType() {
+					if types.Identical(c.info.TypeOf(inner.Fun), named) {
+						return c.call(inner)
+					}
 					if id := ident(inner.Args[0]); id != nil && strings.HasPrefix(c.bindings[c.object(id)].name, c.bindings[named.Obj()].name+".") {
 						return c.expr(id)
 					}

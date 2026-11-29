@@ -34,7 +34,7 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 		return false
 	}
 	body := branch.Body.List
-	if len(body) < 1 || len(body) > 2 {
+	if len(body) < 1 {
 		return false
 	}
 	assign, ok := body[len(body)-1].(*ast.AssignStmt)
@@ -45,19 +45,12 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 		return false
 	}
 	rhs := assign.Rhs[0]
-	if len(body) == 2 {
-		capture, expression := generatedValue(body[0])
-		if capture == nil || c.uses[c.object(capture)] != 1 {
+	previous := maps.Clone(c.bindings)
+	for i := 0; i+1 < len(body); i++ {
+		if !c.inlineValueTemporary(body[i], body[i+1]) {
+			c.bindings = previous
 			return false
 		}
-		read := ast.Unparen(rhs)
-		if negation, ok := read.(*ast.UnaryExpr); ok && negation.Op == token.NOT {
-			read = ast.Unparen(negation.X)
-		}
-		if id := ident(read); id == nil || c.object(id) != c.object(capture) {
-			return false
-		}
-		c.bindings[c.object(capture)] = binding{name: c.exprAs(expression, c.object(capture).Type())}
 	}
 	left, right := c.exprAs(initial, obj.Type()), c.exprAs(rhs, obj.Type())
 	c.bindings[obj] = binding{name: "(" + left + op + right + ")"}
@@ -108,7 +101,11 @@ func (c *converter) firstStatementRead(obj types.Object, stmt ast.Stmt) bool {
 			next = s.Cond
 		}
 	case *ast.DeclStmt:
-		_, next = generatedValue(s)
+		if group, ok := s.Decl.(*ast.GenDecl); ok && group.Tok == token.VAR && len(group.Specs) == 1 {
+			if value, ok := group.Specs[0].(*ast.ValueSpec); ok && len(value.Names) == 1 && len(value.Values) == 1 {
+				next = value.Values[0]
+			}
+		}
 	case *ast.AssignStmt:
 		if len(s.Lhs) == 1 && len(s.Rhs) == 1 && ident(s.Lhs[0]) != nil {
 			next = s.Rhs[0]
@@ -136,6 +133,14 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 		return c.firstRead(obj, e.X)
 	case *ast.BinaryExpr:
 		return c.firstRead(obj, e.X)
+	case *ast.CompositeLit:
+		if len(e.Elts) > 0 {
+			first := e.Elts[0]
+			if field, ok := first.(*ast.KeyValueExpr); ok {
+				first = field.Value
+			}
+			return c.firstRead(obj, first)
+		}
 	case *ast.CallExpr:
 		if c.info.Types[e.Fun].IsType() && len(e.Args) == 1 {
 			return c.firstRead(obj, e.Args[0])
@@ -357,11 +362,16 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	}
 	condition := c.expr(branch.Cond)
 	valueText := func(exp ast.Expr) string {
-		// Returning an ifx supplies the procedure's result context. The
+		// Returning or declaring an ifx supplies its checked result context. The
 		// emitter casts its untyped constant arms to that context; explicit
 		// source casts instead fold early and would change the exported Go.
 		ret, returns := next.(*ast.ReturnStmt)
-		if returns && len(ret.Results) == 1 && types.Identical(c.resultType, obj.Type()) && sameExpr(c, ret.Results[0], value) {
+		contextual := returns && len(ret.Results) == 1 && types.Identical(c.resultType, obj.Type()) && sameExpr(c, ret.Results[0], value)
+		if _, declaration := next.(*ast.DeclStmt); declaration {
+			name, source := rangeDefinition(next)
+			contextual = name != nil && types.Identical(c.object(name).Type(), obj.Type()) && sameExpr(c, source, value)
+		}
+		if contextual {
 			call, converted := ast.Unparen(exp).(*ast.CallExpr)
 			if converted && len(call.Args) == 1 && c.info.Types[call.Fun].IsType() && types.Identical(c.info.TypeOf(call), obj.Type()) {
 				_, literal := ast.Unparen(call.Args[0]).(*ast.BasicLit)

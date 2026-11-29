@@ -54,6 +54,7 @@ type converter struct {
 	startups   map[types.Object]ast.Expr
 	skipped    map[ast.Node]bool
 	enums      map[types.Object][]enumMember
+	enumFlags  map[types.Object]bool
 	fields     map[*types.Var]string
 	folded     map[*ast.BasicLit]types.Object
 	helpers    map[types.Object]bool
@@ -379,6 +380,7 @@ func (c *converter) index(entryName string) error {
 			c.findFoldedConstants(f)
 		}
 	}
+	c.findEnumOperations()
 	c.recoverRecordNames()
 	c.indexResults()
 	if err := c.indexStartups(); err != nil {
@@ -591,6 +593,40 @@ func (c *converter) findEnums(f *ast.File) {
 			}
 			c.skipped[values] = true
 		}
+	}
+}
+
+// The Go type declaration erases enum_flags. Typed flag operations retain
+// that distinction: ordinary Ziran enums cannot perform these operations.
+func (c *converter) findEnumOperations() {
+	c.enumFlags = make(map[types.Object]bool)
+	mark := func(expr ast.Expr) {
+		if named, ok := c.info.TypeOf(expr).(*types.Named); ok && len(c.enums[named.Obj()]) != 0 {
+			c.enumFlags[named.Obj()] = true
+		}
+	}
+	for _, file := range c.files {
+		if m := c.modules[file]; m == nil || !m.generated {
+			continue
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			switch e := node.(type) {
+			case *ast.BinaryExpr:
+				switch e.Op {
+				case token.ADD, token.SUB, token.AND, token.OR, token.XOR, token.AND_NOT:
+					mark(e.X)
+					mark(e.Y)
+				}
+			case *ast.AssignStmt:
+				switch e.Tok {
+				case token.ADD_ASSIGN, token.SUB_ASSIGN, token.AND_ASSIGN, token.OR_ASSIGN, token.XOR_ASSIGN, token.AND_NOT_ASSIGN:
+					for _, lhs := range e.Lhs {
+						mark(lhs)
+					}
+				}
+			}
+			return true
+		})
 	}
 }
 

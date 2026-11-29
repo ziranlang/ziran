@@ -246,6 +246,31 @@ ZI
     identity_input := string.[identity_source]
     RoundtripCase(*test, identity_root, identity_input[:], "module_record_identity", "main", "record_user:main")
     if test.failed { return 1 }
+    identity_second := CheckPath(identity_root, "record_second.zi")
+    unused NativeWrite(*test, identity_second, #string ZI
+Pair :: struct { value: s32; }
+Make :: () -> Pair { return .{value = 7}; }
+ZI
+    )
+    identity_open := CheckPath(identity_root, "record_open.zi")
+    unused NativeWrite(*test, identity_open, #string ZI
+#import "record_peer"
+#import "record_second"
+First :: #import "record_peer"
+Second :: #import "record_second"
+first: First.Pair;
+second: Second.Pair;
+main :: () -> s32 {
+    first = First.Make()
+    second = Second.Make()
+    print("% %\n", first.value, second.value)
+    return ifx first.value == 42 && second.value == 7 then 0 else 1
+}
+ZI
+    )
+    identity_open_input := string.[identity_open]
+    RoundtripCase(*test, identity_root, identity_open_input[:], "open_import_record_identity", "main", "record_open:main")
+    if test.failed { return 1 }
     parallel := CheckPath(test.work, "parallel_source")
     parallel_source := CheckPath(parallel, "work.zi")
     unused NativeWrite(*test, parallel_source, #string ZI

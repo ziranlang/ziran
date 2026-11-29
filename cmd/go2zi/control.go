@@ -49,6 +49,10 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	previous := maps.Clone(c.bindings)
 	previousViews := maps.Clone(c.emptyViews)
 	for i := 0; i+1 < len(body); i++ {
+		if count := c.vectorTemporary(body[i:]); count > 0 {
+			i += count - 1
+			continue
+		}
 		if c.emptySliceTemporary(body[i], body[i+1:]...) {
 			continue
 		}

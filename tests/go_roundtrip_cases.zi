@@ -262,6 +262,12 @@ func main() {h:=&viewHost{}; SetZxWasmHostViewsHost(h); for i:=0;i<2;i++ {if ZxW
 GO
     RoundtripCase(*test, spec, host_source_3[:], "host_bridge_zx_wasm_host_views", "main", "", "", host_probe_3)
     if test.failed { return 1 }
+    vector_mains := string.["zx_lowered_addresses", "zx_short_circuit_binding"]
+    for name: vector_mains {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        RoundtripCase(*test, spec, sources[:], CheckConcat("owned_vector_", name), "main", CheckConcat(name, ":main"), "", "", true)
+        if test.failed { return 1 }
+    }
     case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
     RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
     if test.failed { return 1 }

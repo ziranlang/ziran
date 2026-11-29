@@ -10,9 +10,8 @@ Go, and the portable engine. A vector can live in a local, global, record
 field, or fixed-array element reached from a record. Direct vector bindings,
 whole aggregates containing vectors, vector-bearing record-literal fields, and
 plain record-member paths rooted at a local aggregate have move checks on
-declaration, assignment, argument passing, and return. Go can report capacity overflow but
-its runtime may terminate on physical allocation failure; this is not yet the
-full recoverable failure contract below. `VecPop` and `VecGet` require the
+declaration, assignment, argument passing, and return. The Go runtime may
+terminate on physical exhaustion. `VecPop` and `VecGet` require the
 `Option` record template from `std/option.zi` to be visible in the using module.
 
 **Current safety limits:** C99, Go, and the portable engine drop direct owned
@@ -207,9 +206,16 @@ behavior across all backends before it can be used in a portable `Result`.
 ## Growable storage
 
 `Vec(T)` owns its allocation and reports length and capacity separately.
-Growth checks size overflow and returns an allocation error without changing
-the vector. `VecPush` consumes its input on either outcome; `VecPop` removes
-the last element and returns `Option(T)`, leaving the vector unchanged when it
+For generated C and Go, `VecPush`, `VecReserve`, `VecResize`,
+`VecResizeBounded`, `VecClone`, and `BuilderAppend` report recoverable
+allocation refusal or size overflow with `false`. The destination keeps its
+existing storage, length, capacity, and elements. `VecClone` also keeps its
+source, and an empty `BuilderAppend` succeeds. `VecPush` takes its input by
+move before attempting growth. On failure these targets recursively drop the
+input's owned fields before returning. On success the new element owns them.
+`TextCopy` returns empty owned text if copying its bytes fails.
+
+`VecPop` removes the last element and returns `Option(T)`, leaving the vector unchanged when it
 is empty. Indexing follows the build’s runtime-check policy, as for fixed arrays;
 `VecGet` returns `Option(T)` instead of trapping on an out-of-range index. A
 string builder owns UTF-8 bytes in a `Vec(u8)`; `BuilderAppend` can fail, and

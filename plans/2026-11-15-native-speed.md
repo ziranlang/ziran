@@ -1174,46 +1174,119 @@ Also seen: n-body's per-body loop copies whole 56-byte body records through
 `%r11` and the frame, seven 8-byte move pairs per copy, several copies per
 iteration (records/aggregate lowering, not register allocation).
 
-## k-nucleotide 128 KiB value-copy trace (2026-11-24)
+## k-nucleotide 128 KiB initialization trace (2026-11-29)
 
-The benchmark source is unchanged; this traces the lowering. A driver calling
-`KNucleotide(1000000)` from `bench/standard/workloads_text.zi` built with
-`ziran build` gives a 3,480-byte native ELF with `_start`, `main`,
-`KNucleotide`, `Bytes` and `Digest` symbols.
+The benchmark source remains unchanged. The whole-array copies originate at
+`counts: [16384]s64`, before the population loop, rather than at the later
+`for count: counts` digest loop. Source origin `o21` identifies line 20 of
+`bench/standard/workloads_text.zi`.
 
-`KNucleotide` allocates its `[16384]s64` `counts` array in the frame at
-function entry (LIR `v90:t14 = allocate`, type `t13` = 16384 x s64). Before
-the digest loop over that array, the native code contains **two full 128 KiB
-copies** of it:
+Previously, `compiler_zir_lower::Sequence` initialized the declaration with
+`Zero`, which used `ZeroSlot` to read an entry-block zero template. It then
+called `PromoteBinding` because the array exceeds `ASSEMBLY_VALUE_BYTES`:
 
-| Address range | Bytes | What |
-| --- | --- | --- |
-| `0x400162`–`0x40016f` | 0x20000 | zero-fill of the entry allocation (expected) |
-| `0x400227`–`0x40023a` | 0x20000 | `movups` copy from the allocation to a stack temporary |
-| `0x400267`–`0x40027a` | 0x20000 | `movups` copy from the stack temporary to a fresh heap allocation |
-
-The LIR names the cause in `KNucleotide` block `b14`:
-
-```
-i8  v91:t13 = load v90        ; the whole array value from its allocation
-i9  v92:t14 = allocate v91    ; a second allocation holding that value
-...
-b24/b25: element.address v193 v196 on v92 with bound 16384
+```text
+entry: allocate zero template
+b14:   load the complete template
+       allocate initialized from that value
 ```
 
-The `for count: counts` view iterates the copy at `v92`, not the binding's own
-storage at `v90`. Both copies run once per `KNucleotide` call; the digest loop
-then only reads 16,384 elements. At the catalog size (n = 1,000,000) the array
-is the same fixed 128 KiB regardless of n, so the copies are pure overhead
-before the loop, not part of the counted input.
+Native lowering copied the 128 KiB template into an aggregate temporary and
+then into the binding's allocation. Wasm's unchecked `PlanLoadViews` can read
+the load in place, but `LowerAllocate` still copies the initializer into the
+binding's storage. Checked builds retain the load's snapshot too. The
+population and digest loops both use the binding's second allocation. The
+previous attribution of that second allocation to the for-each view was wrong.
 
-Fix direction: lower a for-each over a local fixed-array binding (and the
-equivalent aggregate view) to iterate the binding's storage directly, or make
-the view read the same allocation without the `load`/`allocate` pair. Do not
-change the benchmark source. Preserve value semantics first: a loop that
-mutates the array, takes its address, or aliases it through a call must keep
-whatever snapshot the language promises, so add a mutation-during-iteration
-twin to the retained checks before changing the lowering. The Wasm lowering
-still needs the same trace; it shares the verified ZX input, so the same LIR
-`load`/`allocate` pattern applies, but its view planning may already read the
-allocation in place.
+The candidate declaration change emits a fresh zero-operand `Allocate` at the
+declaration when an uninitialized local needs storage. Initialized declarations
+keep their value conversion and promotion, including aggregate snapshots. Each
+execution of a loop-local declaration still allocates and zeroes its storage.
+The candidate is saved in the shared API lane's `compiler_zir_lower.zi` change;
+its commit and bootstrap regeneration belong to that lane.
+
+A private `work/native-speed` build shows one `allocate` in KNucleotide's LIR,
+at `b14 i8`, with no whole-array load. Native ELF has one 128 KiB zero loop at
+`0x40022b`–`0x40023e`, with no template or array-copy loop. Decoding the Wasm
+KNucleotide body finds one `memory.fill` of 131,072 bytes and zero
+`memory.copy` instructions, with checks both disabled and enabled. Its body is
+1,456 bytes unchecked and 1,527 bytes checked. These are structural diagnostics
+on Omega, not speed measurements.
+
+Local parity agrees across generated C, generated Go, the instruction engine,
+native instances, native ELF and Wasm, with ZX checks off and on:
+
+- KNucleotide(1000000): `880537527`.
+- A temporary loop-local `[1024]s64` fixture checks every initial element,
+  by-value calls with an aliasing write, independent array snapshots and an
+  addressed record reset on each of eight passes: `fresh zero storage 148`.
+- Existing `tests/spec/zx_lowered_aggregates.zi`, including recursive alias
+  snapshots (`446 34`) and float call fields (`7544.75`), agrees throughout.
+
+Alpha speed measurement remains open after integration; no benchmark source
+was changed and no new retained test was added.
+
+## Print-heavy examples: entry arena profile (2026-11-29)
+
+The unchanged `examples/arrays.zi` and `examples/loops.zi` were sampled with the
+existing SIGPROF ptrace sampler and the in-process native host adapter. The
+private outputs are under `work/native-speed-profile`. `nm` and `addr2line`
+identify the host symbols and libc mappings; Omega supplied diagnostic samples
+only, with no benchmark timing claim.
+
+| Example | Total samples | mmap | munmap | Mapping share |
+| --- | ---: | ---: | ---: | ---: |
+| arrays | 85 | 22 | 35 | 67% |
+| loops | 77 | 20 | 30 | 65% |
+
+The original `bootstrap/runtime/zir_host_native.c::native_call` reserved a
+256 MiB frame arena before every outermost entry and released it on return.
+Repeated warm entries therefore paid two mapping syscalls per run. The saved
+runtime change retains that sparse reservation on 64-bit hosts and releases it
+on 32-bit hosts, preserving their address-space protection. Every outermost
+entry resets the active arena header; return clears it, and instance close
+releases the mapping. Checked pointer generations and lifetime retirement stay
+active.
+
+Re-sampling the unchanged examples with the same SIGPROF sampler and host
+adapter finds no `mmap` or `munmap` sample: arrays has 77 samples, loops 73.
+`NativeHostInvoke`, runtime services and console formatting now dominate the
+attributed samples. This diagnoses the removed mapping cost; it is not a
+physical-Alpha timing comparison or proof that all output costs are resolved.
+
+Eight checked instances retain 2 GiB of virtual arena space after running, with
+a measured resident-memory increase of 40 KiB. Closing them releases the
+mappings. Existing `native_instance_cases.zi` passes after its idle-instance
+address-space allowance accounts for the pointer-width policy. Its 224 MiB
+pressure case, nested A-to-B-to-A calls, heap reuse and stale/derived pointer
+checks remain. The existing encoder byte checks also pass with their fixture
+explicitly selecting the executable layout, including natural record padding.
+The runtime and encoder changes are saved for the shared API lane's coherent
+commit and bootstrap regeneration. Physical-Alpha measurement remains open.
+
+## Foreign-thread callback contexts (2026-11-29)
+
+The native callback bridge now enters a C trap frame before calling generated
+code. Each calling pthread gets its own active-entry chain, frame arena, stack
+limit, fuel cache, typed-host state and console buffer. Generated x86-64 code
+reads the active runtime prefix through TLS. Globals, heap ownership and the
+checked pointer table stay shared by the instance; synchronization covers
+allocator and pointer-slot metadata operations, not callback execution.
+Runtime ABI revision 2 separates these images from the earlier runtime layout.
+
+A temporary probe runs the main entry and two foreign pthread callbacks
+concurrently. Every thread checks a fresh 32 KiB local array and repeatedly
+allocates/frees a Vec, with rendezvous at each of 32 stages; serializing whole
+callbacks would time out. Plain and checked native runs both produce
+`528 32528 64528`. Additional temporary probes verify overflow integer and
+floating arguments, a 24-byte record argument/result, repeated callbacks after
+the main entry returns, and a foreign-thread divide-by-zero trap attributed to
+`Late`. The trapping instance rejects subsequent entries.
+
+The first bounded concurrent probe completed 12,583 steps against a shared
+6,000-step allowance. Callback-capable images now atomically debit one shared
+allowance as well as maintaining their per-thread cache. The same plain and
+checked probe stops at 6,000 and completes at 100,000. Inline-assembly metering
+uses the TLS prefix and shared allowance too; a finite callback loop completes
+and an infinite native template stops at 100 steps. These are local correctness
+checks. No new retained test or Alpha speed result is claimed.

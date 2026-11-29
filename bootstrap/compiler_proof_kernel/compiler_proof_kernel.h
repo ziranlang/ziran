@@ -20,6 +20,10 @@ typedef struct ProofTerm ProofTerm;
 #define ZIRAN_TYPE_FORWARD_ProofFact
 typedef struct ProofFact ProofFact;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_OrderResult
+#define ZIRAN_TYPE_FORWARD_OrderResult
+typedef struct OrderResult OrderResult;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ProofKernel
 #define ZIRAN_TYPE_FORWARD_ProofKernel
 typedef struct ProofKernel ProofKernel;
@@ -46,12 +50,6 @@ typedef struct Polynomial Polynomial;
 #ifndef ZIRAN_TYPE_FORWARD_Order
 #define ZIRAN_TYPE_FORWARD_Order
 typedef struct Order Order;
-#endif
-#endif
-#ifdef ZIRAN_COMPILER_PROOF_KERNEL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_OrderResult
-#define ZIRAN_TYPE_FORWARD_OrderResult
-typedef struct OrderResult OrderResult;
 #endif
 #endif
 
@@ -102,6 +100,11 @@ struct ProofFact {
     bool truth;
 };
 
+struct OrderResult {
+    int32_t truth;
+    bool impossible;
+};
+
 struct ProofKernel {
     ProofType types[32];
     int32_t type_count;
@@ -148,13 +151,7 @@ struct Order {
     int32_t diseq_count;
 };
 #endif
-#ifdef ZIRAN_COMPILER_PROOF_KERNEL_H_PRIVATE
-
-struct OrderResult {
-    int32_t truth;
-    bool impossible;
-};
-#endif
+OrderResult compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring);
 void compiler_proof_kernel_Init(ProofKernel* k);
 int32_t compiler_proof_kernel_TypeAdd(ProofKernel* k, ProofType type);
 int32_t compiler_proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, int32_t b, int32_t c, uint64_t value);

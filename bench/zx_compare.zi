@@ -1,5 +1,6 @@
 // Runtime inputs use the common s64 -> s64 host ABI.
 #import "benchmark_statistics"
+#import "benchmark_host"
 #import "std/byte_text_linux"
 #import "std/date_time_linux"
 #import "std/environment_linux"
@@ -448,33 +449,27 @@ main :: (argc: s32, argv: **u8) -> s32 {
         return 2
     }
 
-    if host == "" { host = ReadTrimmed("/proc/sys/kernel/hostname", "unknown") }
+    evidence := BenchmarkHostRead()
+    if host == "" { host = evidence.hostname }
     if commit == "" {
         revision: [3]string = .["git", "rev-parse", "HEAD"]
         ok, code, output := RunCommand(revision[:], repo, "", "")
         commit = ifx ok && code == 0 then TextTrim(output) else "unknown"
     }
-    machine_id := ReadTrimmed("/etc/machine-id", "unavailable")
+    machine_id := evidence.machine_id
     uname: [2]string = .["uname", "-sr"]
     uname_ok, uname_output := Capture(uname[:], repo)
     platform := ifx uname_ok then TextTrim(uname_output) else "unavailable"
     cpu := ReadTrimmed("/proc/cpuinfo", "unavailable")
     governor := ReadTrimmed("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor", "unavailable")
-    virt_command: [1]string = .["systemd-detect-virt"]
-    virt_ok_run, virt_code, virt_output := RunCommand(virt_command[:], repo, "", "")
-    virtualization := ifx virt_ok_run && TextTrim(virt_output) != "" then TextTrim(virt_output) else ifx virt_code == 127 then "unavailable" else "none"
-
-    scoped := EnvironmentText("HARMONY_ALPHA_GIT_SCOPED")
-    virt_env := EnvironmentText("HARMONY_ALPHA_HOST_VIRTUALIZATION")
-    hostname_ok := host == "alpha"
+    virtualization := evidence.virtualization
+    hostname_ok := evidence.hostname == "alpha"
     machine_ok := machine_id == "56391af3c57a496aba7e9f1f24cce732"
-    scoped_ok := scoped == "1"
-    virtualization_ok := virt_env == "none" && (virtualization == "none" || virtualization == "container-other")
-    if alpha_gate && !(hostname_ok && machine_ok && scoped_ok && virtualization_ok) {
-        print("alpha attestation failed: hostname %, machine id %, scoped git %, virtualization %\n",
+    virtualization_ok := BenchmarkHostPhysical(evidence)
+    if alpha_gate && !(BenchmarkHostMatches(evidence, "alpha") && machine_ok) {
+        print("alpha attestation failed: hostname %, machine id %, virtualization %\n",
             ifx hostname_ok then "ok" else "mismatch",
             ifx machine_ok then "ok" else "mismatch",
-            ifx scoped_ok then "ok" else "missing",
             ifx virtualization_ok then "ok" else "mismatch")
         return 2
     }
@@ -534,18 +529,17 @@ main :: (argc: s32, argv: **u8) -> s32 {
     Put(*document, protocol, "outliers", "symmetric 1.5 x IQR excluded; raw samples retained")
     JsonSet(*document, root, "protocol", protocol)
     machine := JsonNewObject(*document)
-    Put(*document, machine, "hostname", host)
+    Put(*document, machine, "hostname", evidence.hostname)
     Put(*document, machine, "machine_id", machine_id)
     Put(*document, machine, "platform", platform)
     Put(*document, machine, "cpu", cpu)
     Put(*document, machine, "governor", governor)
     Put(*document, machine, "virtualization", virtualization)
     attestation := JsonNewObject(*document)
-    Put(*document, attestation, "harmony_alpha_git_scoped", scoped)
-    Put(*document, attestation, "harmony_alpha_host_virtualization", virt_env)
+    Put(*document, attestation, "gate", "ziran-benchmark-host-v1")
+    JsonSet(*document, attestation, "enforced", JsonNewBool(*document, alpha_gate))
     JsonSet(*document, attestation, "hostname_ok", JsonNewBool(*document, hostname_ok))
     JsonSet(*document, attestation, "machine_id_ok", JsonNewBool(*document, machine_ok))
-    JsonSet(*document, attestation, "scoped_ok", JsonNewBool(*document, scoped_ok))
     JsonSet(*document, attestation, "virtualization_ok", JsonNewBool(*document, virtualization_ok))
     JsonSet(*document, machine, "attestation", attestation)
     JsonSet(*document, root, "machine", machine)

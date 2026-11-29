@@ -160,8 +160,11 @@ managed command's resource budget and records its command line, exit code and
 wall time. The receipt is
 written atomically after every trial, and the integrity block re-hashes every
 input before the driver reports success. Without `--out`, the receipt is
-`bench/results/zx-compare-<host>-<date>.json`. `--alpha` additionally enforces
-the Alpha physical-host attestation gate for receipts that claim it.
+`bench/results/zx-compare-<host>-<date>.json`. The entry point and driver share
+the Ziran physical-host check. `--alpha` additionally pins Alpha’s hostname
+and machine ID and records whether this gate was enforced. The `--host`
+label does not change the observed machine identity. Harmony environment
+variables are not required.
 
 ## Fresh compiler rebuild
 

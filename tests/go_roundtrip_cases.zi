@@ -48,7 +48,7 @@ RoundtripCompare :: (test: *NativeTest, before: string, after: string, work: str
     }
 }
 
-RoundtripBehavior :: (test: *NativeTest, before: string, after: string, work: string, entry: string, probe: string, host: string) {
+RoundtripBehavior :: (test: *NativeTest, before: string, after: string, work: string, entry: string, probe: string, host: string, success: bool) {
     if entry == "" && host == "" {
         if probe != "" {
             unused NativeWrite(test, CheckPath(before, "roundtrip_test.go"), probe)
@@ -76,10 +76,10 @@ RoundtripBehavior :: (test: *NativeTest, before: string, after: string, work: st
     unused NativeAssert(test, !expected.timed_out && !observed.timed_out && !expected.interrupted && !observed.interrupted && expected.code != 127 &&
         expected.code == observed.code && expected.output == observed.output && expected.error == observed.error,
         CheckConcat("Go behavior differs: ", work))
-    if host != "" { unused NativeAssert(test, observed.code == 0, CheckConcat("Go host fixture failed: ", observed.error)) }
+    if host != "" || success { unused NativeAssert(test, observed.code == 0, CheckConcat("Go fixture failed: ", observed.error)) }
 }
 
-RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "") {
+RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
     work := CheckPath(test.work, name)
     before := CheckPath(work, "before")
     after := CheckPath(work, "after")
@@ -111,12 +111,12 @@ RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: st
         again := CheckPath(repeated, translated[reconstructed.count + 1:])
         if !NativeAssert(test, CheckHash(translated) != "" && CheckHash(translated) == CheckHash(again), CheckConcat("second conversion changed ", translated)) { return }
     }
-    RoundtripBehavior(test, before, after, work, recovered, probe, host)
+    RoundtripBehavior(test, before, after, work, recovered, probe, host, success)
     if !test.failed { print("roundtrip %\n", name) }
 }
 
-RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "") {
-    RoundtripCaseForm(test, root, input, name, package, entry, probe, host)
+RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
+    RoundtripCaseForm(test, root, input, name, package, entry, probe, host, success)
     if test.failed || input.count == 0 || TextHasSuffix(input[0], ".zir") { return }
     saved_root := CheckPath(CheckPath(test.work, name), "saved-ir")
     args: Vec(string)
@@ -127,7 +127,7 @@ RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string
     if test.failed { return }
     saved := NativeFiles(saved_root, ".zir", true)
     if !NativeAssert(test, saved.count > 0, "no saved IR for roundtrip") { return }
-    RoundtripCaseForm(test, saved_root, saved[:], CheckConcat(name, "_saved"), package, entry, probe, host)
+    RoundtripCaseForm(test, saved_root, saved[:], CheckConcat(name, "_saved"), package, entry, probe, host, success)
 }
 
 #program_export
@@ -211,7 +211,7 @@ main :: () -> s32 {
 ZI
     )
     startup_input := string.[startup_source]
-    RoundtripCase(*test, startup_root, startup_input[:], "startup_dependencies", "main", "app:main")
+    RoundtripCase(*test, startup_root, startup_input[:], "startup_dependencies", "main", "app:main", "", "", true)
     if test.failed { return 1 }
     order_audit := CheckPath(startup_root, "audit.zi")
     unused NativeWrite(*test, order_audit, #string ZI
@@ -241,7 +241,12 @@ main :: () -> s32 {
 ZI
     )
     order_input := string.[order_source]
-    RoundtripCase(*test, startup_root, order_input[:], "startup_dependency_order", "main", "order_app:main")
+    RoundtripCase(*test, startup_root, order_input[:], "startup_dependency_order", "main", "order_app:main", "", "", true)
+    if test.failed { return 1 }
+    order_root := CheckPath(startup_root, "order_root.zi")
+    unused NativeWrite(*test, order_root, "O :: #import \"order_app\"\nmain :: () -> s32 { return O.main(); }\n")
+    order_root_input := string.[order_root]
+    RoundtripCase(*test, startup_root, order_root_input[:], "startup_import_only_root", "main", "order_root:main", "", "", true)
     if test.failed { return 1 }
     result_root := CheckPath(test.work, "generic_result_source")
     result_source := CheckPath(result_root, "result_use.zi")

@@ -3655,6 +3655,49 @@ go_startup_calls_host :: (ctx: *GoLowerState, module: *IR.ZirModule, start: *IR.
     return found
 }
 
+// Select one Go init owner per root import component. Imported modules must
+// start through their parent's ordered guard rather than Go's filename order.
+// A root cycle gets one owner so initialized cycles still reach the guard.
+go_startup_reaches :: (module: *IR.ZirModule, target: *IR.ZirModule,
+                      visits: **IR.ZirModule, count: *s32) -> bool {
+    if module == null { return false }
+    if module == target { return true }
+    for i: cast(s32)0..<<count - 1 {
+        if visits[i] == module { return false }
+    }
+    visits[<<count] = module
+    <<count += 1
+    for i: cast(s32)0..module.import_count - 1 {
+        if go_startup_reaches(module.imports[i].resolved_module, target, visits, count) { return true }
+    }
+    return false
+}
+
+go_startup_root :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule) -> bool {
+    total: s32;
+    for p: cast(s32)0..count - 1 { total += programs[p].module_count }
+    visits := cast(**IR.ZirModule)malloc(cast(usize)total * size_of(*IR.ZirModule))
+    if visits == null { exit(1) }
+    defer free(cast(*void)visits)
+    stem: [1024]u8;
+    guard: [256]u8;
+    NativeGoModuleIdentity(programs, count, module, *stem[0], 1024, *guard[0], 256)
+    for p: cast(s32)0..count - 1 {
+        for i: cast(s32)0..programs[p].module_count - 1 {
+            other := *programs[p].modules[i]
+            if other == module { continue }
+            used: s32;
+            if !go_startup_reaches(other, module, visits, *used) { continue }
+            used = 0
+            if !go_startup_reaches(module, other, visits, *used) { return false }
+            other_guard: [256]u8;
+            NativeGoModuleIdentity(programs, count, other, *stem[0], 1024, *other_guard[0], 256)
+            if strcmp(*other_guard[0], *guard[0]) < 0 { return false }
+        }
+    }
+    return true
+}
+
 go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count: s32, root: *u8, out_dir: *u8, pkg: *u8, no_main: s32, buffers: *GoLowerBuffers) -> s32 {
     number_helpers: u32 = cast(u32)(0)
     assembly_present: s32 = 0
@@ -4437,16 +4480,21 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             i += 1
                         }
                     }
-                    startup_count: s32 = 0
-                    {
-                        i: s32 = 0
-                        while true {
-                            if !((i < (m).function_count)) { break }
-                            startup_count = (startup_count + (((m).functions)[i]).is_global_initializer)
-                            i += 1
-                        }
-                    }
                     if (ModuleNeedsStartup(m) != 0) {
+                        // Preserve just the startup import graph, including
+                        // aliased or unused imports, for the typed inverse.
+                        for i: cast(s32)0..m.import_count - 1 {
+                            dependency := m.imports[i].resolved_module
+                            if dependency == null || ModuleNeedsStartup(dependency) == 0 { continue }
+                            duplicate := false
+                            for earlier: cast(s32)0..i - 1 {
+                                if m.imports[earlier].resolved_module == dependency { duplicate = true }
+                            }
+                            if duplicate { continue }
+                            dependency_guard: [256]u8;
+                            NativeGoModuleIdentity(progs, prog_count, dependency, *buffers.stem_2[0], 1024, *dependency_guard[0], 256)
+                            fprintf(f, CStr("// #startup_import %s\n"), *dependency_guard[0])
+                        }
                         dependency_count: s32 = 0
                         dependencies := ModuleStartupDependencies(m, *dependency_count)
                         fprintf(f, CStr("var %s_ziranInitState uint8\nfunc %s_ziranInit() {\n\tif %s_ziranInitState == 2 { return }\n\tif %s_ziranInitState == 1 { panic(\"cyclic module startup\") }\n\t%s_ziranInitState = 1\n"), *(guard)[0], *(guard)[0], *(guard)[0], *(guard)[0], *(guard)[0])
@@ -4472,7 +4520,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             }
                         }
                         fprintf(f, CStr("\t%s_ziranInitState = 2\n}\n\n"), *(guard)[0])
-                        if (startup_count != 0) {
+                        if go_startup_root(progs, prog_count, m) {
                             fprintf(f, CStr("func init() { %s_ziranInit() }\n\n"), *(guard)[0])
                         }
                     }

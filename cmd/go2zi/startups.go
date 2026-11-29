@@ -36,6 +36,27 @@ func (c *converter) indexStartups() error {
 	removed := make(map[ast.Node]bool)
 	edges := make(map[types.Object][]types.Object)
 	localCounts := make(map[types.Object]int)
+	wrappersByGuard := make(map[types.Object]int)
+	byName := make(map[string]types.Object)
+	imports := make(map[types.Object][]types.Object)
+	for _, obj := range order {
+		byName[guards[obj].guard] = obj
+	}
+	for _, obj := range order {
+		seen := make(map[types.Object]bool)
+		for _, group := range guards[obj].file.Comments {
+			for _, comment := range group.List {
+				if name, ok := strings.CutPrefix(comment.Text, "// #startup_import "); ok {
+					dependency := byName[name]
+					if dependency == nil || seen[dependency] {
+						return c.unsupported(comment, "invalid generated startup import graph")
+					}
+					seen[dependency] = true
+					imports[obj] = append(imports[obj], dependency)
+				}
+			}
+		}
+	}
 	for _, obj := range order {
 		m := guards[obj]
 		guard := functions[obj]
@@ -131,18 +152,47 @@ func (c *converter) indexStartups() error {
 			removed[fn] = true
 			wrappers++
 		}
-		if local > 0 && wrappers != 1 || local == 0 && (wrappers != 0 || len(dependencies) == 0) {
+		if wrappers > 1 || local == 0 && len(dependencies) == 0 {
 			return c.unsupported(guard, "generated startup wrapper does not match its global initializers")
 		}
 		removed[stateDecl], removed[guard] = true, true
 		localCounts[obj] = local
+		wrappersByGuard[obj] = wrappers
 	}
 	for _, obj := range order {
-		for _, dependency := range edges[obj] {
-			if localCounts[dependency] == 0 {
-				return c.unsupported(functions[obj], "generated startup dependencies must identify initialized modules")
+		// Match the exporter's ordered walk to the nearest initialized modules.
+		var expected []types.Object
+		seen := map[types.Object]bool{obj: true}
+		var walk func(types.Object)
+		walk = func(dependency types.Object) {
+			if seen[dependency] {
+				return
 			}
+			seen[dependency] = true
+			if localCounts[dependency] > 0 {
+				expected = append(expected, dependency)
+				return
+			}
+			for _, next := range imports[dependency] {
+				walk(next)
+			}
+		}
+		for _, dependency := range imports[obj] {
+			walk(dependency)
 			guards[obj].startupImports = append(guards[obj].startupImports, guards[dependency])
+		}
+		if !sameObjects(expected, edges[obj]) {
+			return c.unsupported(functions[obj], "startup guards do not match the generated import graph")
+		}
+		root := true
+		for _, other := range order {
+			if other != obj && startupReaches(imports, other, obj, make(map[types.Object]bool)) &&
+				(!startupReaches(imports, obj, other, make(map[types.Object]bool)) || guards[other].guard < guards[obj].guard) {
+				root = false
+			}
+		}
+		if root != (wrappersByGuard[obj] == 1) {
+			return c.unsupported(functions[obj], "generated startup wrapper must belong to an import root")
 		}
 	}
 	for node := range removed {
@@ -150,6 +200,34 @@ func (c *converter) indexStartups() error {
 	}
 	c.startups = initializers
 	return nil
+}
+
+func sameObjects(a, b []types.Object) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func startupReaches(edges map[types.Object][]types.Object, from, to types.Object, seen map[types.Object]bool) bool {
+	if from == to {
+		return true
+	}
+	if seen[from] {
+		return false
+	}
+	seen[from] = true
+	for _, next := range edges[from] {
+		if startupReaches(edges, next, to, seen) {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *converter) startupRuntime(expression ast.Expr) bool {

@@ -1,0 +1,4 @@
+ANSWER :: 42
+
+#program_export
+HostAnswer :: (value: s32) -> s32 { return value + 1 }

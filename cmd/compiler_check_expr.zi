@@ -1466,7 +1466,6 @@ unresolved_detail :: (c: *Checker, name: *u8, procedures: s32, out: *u8, size: u
     length: s32 = cast(s32)(CheckCStringLength(name))
     best: s32 = (ifx (length <= 3) then 2 else (ifx (length <= 8) then 3 else 4))
     choice: *u8 = null
-    CheckPost0(*(best))
     if !(procedures != 0) {
         {
             i: s32 = 0

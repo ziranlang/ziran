@@ -1402,6 +1402,14 @@ stdout, because its unreaped PID proves this process-group ownership.
 Keep one owner for each channel and close it before releasing its storage;
 failed sends may have delivered a prefix and must not be blindly replayed.
 
+`std/process_go.zi` starts native Go child processes through `Start(executable,
+arguments)`. It inherits the environment, uses the null device for standard
+streams, and returns null if startup fails. `Poll`, `Wait` and `ExitCode` observe
+completion; `Cancel` kills and joins the child. Each child has one Go reaping
+worker, so callers retain a traced process pointer rather than forking Go.
+`Capture(executable, arguments, output)` drains stdout into the caller's buffer,
+reporting overflow and the exit code after joining.
+
 Build and release programs use three more modules. `std/process_run_linux.zi`
 runs a child with any number of arguments, a working directory, environment
 changes, and each stream inherited, read from or written to a file, or
@@ -1786,17 +1794,38 @@ for Go output. C foreign procedures with scalar or pointer parameters and
 results route through generated cgo adapters; native Go package imports
 continue to call those packages directly. C ABI calls need `CGO_ENABLED=1`
 and a C compiler. `LDFLAGS` and `LDLIBS` are preserved in the cgo preamble.
-Slice, record and variadic C ABI parameters are rejected on Go; modules
-can wrap those APIs with scalar and pointer declarations.
+By-value record parameters can contain scalars, enums, pointers and C procedure
+values. Generated adapters pass their fields separately through cgo and
+reconstruct the native record in C. Record results, nested records, arrays and
+slice parameters require scalar or pointer bindings. C variadic calls with
+scalar, pointer and C procedure arguments generate fixed cgo adapters for
+their checked argument types; the C wrapper applies native default argument
+promotions.
+Standard C library calls use their header declarations through typed wrappers,
+including checked byte pointers passed to `void*` or character parameters.
+
+Executable entries accept no arguments or `(s32, **u8)` for the process
+argument count and NUL-terminated argument vector, including its final null
+pointer. The argument entry runs on the initial OS thread. With `--entry`,
+a C foreign symbol or host capability implemented by a matching Ziran
+`#program_export` in the input graph binds directly to that implementation in Go. Its checked
+parameter and result types must match; no cgo adapter is needed for that call.
+
+Go unions support scalars, pointers and `#c_call` procedure fields, preserving
+native overlap, alignment and value copies. Pointer union storage is unscanned:
+keep Go allocations alive separately for the entire use of a stored pointer,
+and follow cgo's ownership rules when passing the union to native code.
 
 Go supports native `#c_call` procedure values through cgo trampolines. A
 noncapturing Ziran procedure can be assigned to a callback, stored in a
 record or global, and passed to C; C may call it from a native worker thread.
 Callbacks returned by C keep their native address and can be called from
 Ziran. Repeated conversions of one procedure retain the same address.
-Callback parameters and results follow the same scalar and pointer ABI
-limits as other C foreign calls. Ordinary procedure values retain Go's
-native function representation.
+Callback parameters and results accept scalars and pointers. Ordinary procedure
+values retain Go's native function representation; equality compares their
+native function value identity, including the captured environment.
+Generated module filenames escape Go's platform suffixes, because Ziran has
+already selected each module's target branches.
 
 C callbacks require `CGO_ENABLED=1`. A build without cgo can retain callback
 types, but constructing or invoking a native callback panics; an initialized

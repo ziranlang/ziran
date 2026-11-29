@@ -1,0 +1,57 @@
+c :: #system_library "c";
+host_api :: #system_library "host_api";
+#import, file "types.zi";
+Process :: #import "std/process_go"
+Settings :: #import "settings_android"
+#law EntryTagMatches custom EntryTag == "first" && EntryTag != "second";
+EntryValue :: struct { value: s32 }
+Procedure :: #type (value: s32) -> s32;
+FinishResult :: enum { waiting, ready }
+initial: *EntryValue = null;
+configured: s32 = Settings.ANSWER;
+enabled: bool = true;
+disabled: bool = false;
+scale_value :: (value: s32) -> s32 { return value + 1 }
+ScaleValue :: (value: s32) -> s32 { return scale_value(value) }
+SameProcedure :: () -> Procedure { return ScaleValue }
+Ready :: () -> FinishResult { return .ready }
+DeclaredAnswer :: (value: *EntryValue) -> s32 #foreign c "entry_answer";
+HostAnswer :: (value: s32) -> s32 #foreign host_api;
+
+#program_export "entry_answer"
+Answer :: (value: *EntryValue) -> s32 { return value.value }
+
+Run :: (argc: s32, argv: **u8) -> s32 {
+    if argc != 3 || argv[argc] != null { return 1 }
+    if argv[1][0] != 102 || argv[2][0] != 115 { return 2 }
+    value := EntryValue.{value = 42}
+    if DeclaredAnswer(*value) != 42 || HostAnswer(41) != 42 { return 3 }
+    arguments: [2]string = .["-c", "exit 7"]
+    process := Process.Start("/bin/sh", arguments[:])
+    if process == null { return 4 }
+    Process.Wait(process)
+    if !Process.Poll(process) || Process.ExitCode(process) != 7 { return 5 }
+    if Process.Start("/does-not-exist", arguments[:]) != null { return 6 }
+    delay: [1]string = .["30"]
+    sleeping := Process.Start("/bin/sleep", delay[:])
+    if sleeping == null { return 7 }
+    Process.Cancel(sleeping)
+    if !Process.Poll(sleeping) || Process.ExitCode(sleeping) == 0 { return 8 }
+    output_args: [2]string = .["-c", "printf abcdef"]
+    output: [3]u8
+    captured := Process.Capture("/bin/sh", output_args[:], output[:])
+    if !captured.started || captured.code != 0 || !captured.overflow ||
+        captured.bytes.count != 3 || captured.bytes[2] != 99 { return 9 }
+    if initial != null || configured != 42 || Settings.Answer() != 42 || !enabled || disabled { return 10 }
+    first: Procedure = ScaleValue
+    copied := first
+    other: Procedure = scale_value
+    if first != copied || first != SameProcedure() || first == other || first(41) != 42 { return 11 }
+    result := cast(FinishResult)FinishResult.waiting
+    result = Ready()
+    if result != .ready { return 12 }
+    if cast(usize)*value == 0 || cast(s64)*value == 0 || cast(isize)*value == 0 { return 13 }
+    maximum := cast(usize)-1
+    if maximum == 0 || maximum + 1 != 0 { return 14 }
+    return 0
+}

@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <pthread.h>
+#include <stdarg.h>
 typedef int32_t (*visit)(int32_t);
 int32_t callback_call(visit fn, int32_t value) { return fn(value); }
 int32_t plus_two(int32_t value) { return value + 2; }
@@ -25,3 +26,20 @@ void callback_once(void (*fn)(void)) { fn(); }
 double callback_transform(double (*fn)(double, bool), double value, bool yes) { return fn(value, yes); }
 int32_t *callback_pointer(int32_t *(*fn)(int32_t *), int32_t *value) { return fn(value); }
 int32_t *callback_value(void) { static int32_t value = 42; return &value; }
+void *callback_echo(void *value) { return value; }
+int32_t callback_reset(int32_t request, ...) { return request + 1; }
+int32_t callback_variadic(int32_t request, ...) {
+    va_list values;
+    va_start(values, request);
+    int small = va_arg(values, int);
+    double real = va_arg(values, double);
+    visit fn = va_arg(values, visit);
+    int32_t *pointer = va_arg(values, int32_t *);
+    va_end(values);
+    return request > 0 && small == 7 && real == 2.5 && fn(41) == 42 ? *pointer : -1;
+}
+struct native_config { uint32_t scale; bool enabled; int64_t bias; };
+struct native_input { int32_t *value; size_t count; };
+int32_t callback_record(struct native_config config, struct native_input input, ...) {
+    return config.enabled && input.count == 1 ? *input.value * config.scale + config.bias : -1;
+}

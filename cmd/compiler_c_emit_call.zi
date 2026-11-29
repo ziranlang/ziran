@@ -923,6 +923,23 @@ EmitFunctionValue :: (e: *Emitter, index: s32, out: *u8, size: usize) {
         CheckFormat(snprintf(out, size, CStr("(%s){NULL, %s}"), *native[0], *wrapper[0]), size)
         return
     }
+    if e.target == .ZIR_GO {
+        owner: *IR.ZirModule = null
+        function: *IR.ZirFunction = null
+        if CResolveFunction(e.module, value.name, *owner, *function) == 1 &&
+           function != null && function.is_extern == 0 {
+            // Keep the function itself. Per-use adapter literals would give
+            // repeated conversions of one Zi procedure different identities.
+            CheckFormat(snprintf(call_buf, IR.ZIR_TEXT_MAX, CStr("%s()"), value.name), IR.ZIR_TEXT_MAX)
+            e.resolve(e.context, call_buf, res_buf, IR.ZIR_TEXT_MAX)
+            length := strlen(res_buf)
+            if length >= 2 && strcmp(PtrAdd(res_buf, length - 2), CStr("()")) == 0 {
+                res_buf[length - 2] = 0
+                copy_text(out, size, res_buf)
+                return
+            }
+        }
+    }
     count := ifx skip_ws(*slot.body[0])[0] != 0 then split_top_level(*slot.body[0], parameters, 64, IR.ZIR_TEXT_MAX) else cast(s32)0
     args_buf[0] = 0
     sig_buf[0] = 0

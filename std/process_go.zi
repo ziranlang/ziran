@@ -1,0 +1,137 @@
+// Native Go child processes. Arguments are passed directly without a shell.
+// Keep the returned pointer until completion; Cancel kills and reaps it.
+Sync :: #import "sync_go"
+#import "go_types"
+
+#scope_file
+exec :: #system_library "go:os/exec";
+os :: #system_library "go:os";
+sync :: #system_library "go:sync";
+builtin :: #system_library "go:builtin";
+Command :: #type #foreign exec "Cmd";
+NativeProcess :: #type #foreign os "Process";
+NativeState :: #type #foreign os "ProcessState";
+WaitGroup :: #type #foreign sync "WaitGroup";
+CommandRaw :: (executable: string, arguments: []string) -> *Command #go_variadic #foreign exec "Command";
+StartRaw :: (command: *Command) -> Error #foreign exec "(*Cmd).Start";
+WaitRaw :: (command: *Command) -> Error #foreign exec "(*Cmd).Wait";
+ProcessRaw :: (command: *Command) -> *NativeProcess #go_field #foreign exec "(*Cmd).Process";
+StateRaw :: (command: *Command) -> *NativeState #go_field #foreign exec "(*Cmd).ProcessState";
+ExitCodeRaw :: (state: *NativeState) -> isize #foreign os "(*ProcessState).ExitCode";
+KillRaw :: (process: *NativeProcess) -> Error #foreign os "(*Process).Kill";
+AddRaw :: (group: *WaitGroup, count: isize) #foreign sync "(*WaitGroup).Add";
+DoneRaw :: (group: *WaitGroup) #foreign sync "(*WaitGroup).Done";
+WaitGroupRaw :: (group: *WaitGroup) #foreign sync "(*WaitGroup).Wait";
+Allocate :: () -> *Process #foreign builtin "new";
+WaitWorker :: #type (process: *Process) -> void;
+Spawn :: (worker: WaitWorker, process: *Process) #foreign builtin "spawn";
+OutputWriter :: struct {
+    bytes: []u8
+    count: isize
+    overflow: bool
+}
+WriteResult :: struct { count: isize; error: Error }
+SetOutputRaw :: (command: *Command, writer: *OutputWriter) #go_field #foreign exec "(*Cmd).Stdout";
+AllocateWriter :: () -> *OutputWriter #foreign builtin "new";
+
+WriteOutput :: (writer: *OutputWriter, bytes: []u8) -> WriteResult #go_method "Write" #go_results {
+    for byte: bytes {
+        if writer.count < cast(isize)writer.bytes.count {
+            writer.bytes[writer.count] = byte
+            writer.count += 1
+        } else {
+            writer.overflow = true
+        }
+    }
+    return WriteResult.{count = cast(isize)bytes.count}
+}
+
+#scope_export
+CaptureResult :: struct {
+    bytes: []u8
+    code: s32
+    started: bool
+    overflow: bool
+}
+
+Process :: struct {
+    command: *Command
+    mutex: Sync.Mutex
+    done: WaitGroup
+    finished: bool
+    code: s32
+}
+
+#scope_file
+Reap :: (process: *Process) {
+    unused WaitRaw(process.command)
+    state := StateRaw(process.command)
+    code: s32 = -1
+    if state != null {
+        code = cast(s32)ExitCodeRaw(state)
+    }
+    Sync.Lock(*process.mutex)
+    process.code = code
+    process.finished = true
+    Sync.Unlock(*process.mutex)
+    DoneRaw(*process.done)
+}
+
+#scope_export
+// The child inherits the environment; standard streams go to the null device.
+// A failed start returns null. Each successful start has one reaping worker.
+Start :: (executable: string, arguments: []string) -> *Process {
+    process := Allocate()
+    process.command = CommandRaw(executable, arguments)
+    if StartRaw(process.command) != null {
+        return null
+    }
+    AddRaw(*process.done, 1)
+    Spawn(Reap, process)
+    return process
+}
+
+Poll :: (process: *Process) -> bool {
+    Sync.Lock(*process.mutex)
+    finished := process.finished
+    Sync.Unlock(*process.mutex)
+    return finished
+}
+
+// Call after Poll returns true, or after Wait or Cancel.
+ExitCode :: (process: *Process) -> s32 {
+    Sync.Lock(*process.mutex)
+    code := process.code
+    Sync.Unlock(*process.mutex)
+    return code
+}
+
+Wait :: (process: *Process) {
+    WaitGroupRaw(*process.done)
+}
+
+Cancel :: (process: *Process) {
+    unused KillRaw(ProcessRaw(process.command))
+    Wait(process)
+}
+
+// Waits while draining stdout into output. Excess bytes
+// are discarded and reported through overflow; stderr goes to the null device.
+Capture :: (executable: string, arguments: []string, output: []u8) -> CaptureResult {
+    result: CaptureResult
+    result.code = 127
+    writer := AllocateWriter()
+    writer.bytes = output
+    command := CommandRaw(executable, arguments)
+    SetOutputRaw(command, writer)
+    if StartRaw(command) != null {
+        return result
+    }
+    result.started = true
+    unused WaitRaw(command)
+    state := StateRaw(command)
+    result.code = ifx state == null then -1 else cast(s32)ExitCodeRaw(state)
+    result.bytes = output[0:writer.count]
+    result.overflow = writer.overflow
+    return result
+}

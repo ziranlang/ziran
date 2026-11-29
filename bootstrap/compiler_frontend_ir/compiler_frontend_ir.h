@@ -595,7 +595,7 @@ int32_t GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker);
 int32_t same_type_application(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source);
 int32_t SliceElementType(uint8_t* type, uint8_t* element, size_t element_size);
 size_t ScalarByteWidth(uint8_t* type);
-int32_t UnionScalarFields(ZirModule* module, ZirType* record);
+int32_t UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native);
 int32_t ArrayTypeAlias(uint8_t* value);
 int32_t ArrayElementType(uint8_t* type, uint8_t* element, size_t element_size, int32_t* capacity);
 int32_t VectorType(uint8_t* type, compiler_frontend_ir_ZirVector* vector);

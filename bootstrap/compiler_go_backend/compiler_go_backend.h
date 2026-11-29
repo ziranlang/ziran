@@ -262,6 +262,9 @@ struct ZirGoExtern {
     int32_t go_variadic;
     int32_t direct_ziran;
     int32_t direct_c;
+    int32_t c_variadic;
+    int32_t c_fixed_count;
+    uint8_t c_declaration[256];
     uint8_t c_header[1024];
     uint8_t c_symbol[256];
     uint8_t provider_go[512];
@@ -398,9 +401,10 @@ struct GoLowerState {
     int32_t g_enum_count;
     ZirGoEnum* g_enums;
     int32_t g_extern_count;
-    ZirGoExtern g_externs[64];
+    ZirGoExtern* g_externs;
+    int32_t g_extern_capacity;
     int32_t g_function_count;
-    ZirGoGlobalFunction g_functions[4096];
+    ZirGoGlobalFunction* g_functions;
     uint8_t g_guard[256];
     int32_t g_union_unsafe;
     ZirModule* type_scope;

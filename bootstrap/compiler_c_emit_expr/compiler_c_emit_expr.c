@@ -1198,6 +1198,8 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         zir_emit_fresh(e, &(grown[0]));
         zir_emit_fresh(e, &(index[0]));
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            uint8_t capacity[128] = {0};
+            zir_emit_fresh(e, &(capacity[0]));
             compiler_c_emit_expr_EmitIndent(e);
             void* value_81 = e->out;
             String value_82 = StringLiteral("%s = func() (ok bool) {\n");
@@ -1284,501 +1286,706 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             zir_foreign_compiler_c_emit_expr__fprintf(value_111, value_113, &(item_name[0]), &(requested[0]), &(item_name[0]));
             compiler_c_emit_expr_EmitIndent(e);
             void* value_115 = e->out;
-            String value_116 = StringLiteral("%s := make([]%s, %s.Count, int(%s))\n");
+            String value_116 = StringLiteral("if %s > %s.Capacity {\n");
             uint8_t* value_117 = (void *)0;
             {
                 String s = value_116;
                 value_117 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_115, value_117, &(grown[0]), &(mapped[0]), &(buffers->vector[0]), &(requested[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_115, value_117, &(requested[0]), &(buffers->vector[0]));
+            int32_t* value_119 = &(e->indent);
+            (*value_119) = (int32_t)((uint32_t)((*value_119)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_119 = e->out;
-            String value_120 = StringLiteral("copy(%s, %s.Data[:%s.Count])\n");
-            uint8_t* value_121 = (void *)0;
+            void* value_120 = e->out;
+            String value_121 = StringLiteral("%s := %s.Capacity\n");
+            uint8_t* value_122 = (void *)0;
             {
-                String s = value_120;
-                value_121 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_121;
+                value_122 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_119, value_121, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_120, value_122, &(capacity[0]), &(buffers->vector[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_123 = e->out;
-            String value_124 = StringLiteral("%s.Data = %s\n");
-            uint8_t* value_125 = (void *)0;
+            void* value_124 = e->out;
+            String value_125 = StringLiteral("if %s < 1 { %s = 8 }\n");
+            uint8_t* value_126 = (void *)0;
             {
-                String s = value_124;
-                value_125 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_125;
+                value_126 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_123, value_125, &(buffers->vector[0]), &(grown[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_124, value_126, &(capacity[0]), &(capacity[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_127 = e->out;
-            String value_128 = StringLiteral("%s.Capacity = %s\n");
-            uint8_t* value_129 = (void *)0;
+            void* value_128 = e->out;
+            String value_129 = StringLiteral("for %s < %s {\n");
+            uint8_t* value_130 = (void *)0;
             {
-                String s = value_128;
-                value_129 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_129;
+                value_130 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_127, value_129, &(buffers->vector[0]), &(requested[0]));
-            int32_t* value_131 = &(e->indent);
-            (*value_131) = (int32_t)((uint32_t)((*value_131)) - 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_128, value_130, &(capacity[0]), &(requested[0]));
+            int32_t* value_132 = &(e->indent);
+            (*value_132) = (int32_t)((uint32_t)((*value_132)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            String value_132 = StringLiteral("}\n");
-            uint8_t* value_133 = (void *)0;
+            void* value_133 = e->out;
+            String value_134 = StringLiteral("if %s > 4611686018427387903 { %s = %s; break }\n");
+            uint8_t* value_135 = (void *)0;
             {
-                String s = value_132;
-                value_133 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_134;
+                value_135 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fputs(value_133, e->out);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_133, value_135, &(capacity[0]), &(capacity[0]), &(requested[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_137 = e->out;
+            String value_138 = StringLiteral("%s *= 2\n");
+            uint8_t* value_139 = (void *)0;
+            {
+                String s = value_138;
+                value_139 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_137, value_139, &(capacity[0]));
+            int32_t* value_141 = &(e->indent);
+            (*value_141) = (int32_t)((uint32_t)((*value_141)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_142 = StringLiteral("}\n");
+            uint8_t* value_143 = (void *)0;
+            {
+                String s = value_142;
+                value_143 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_143, e->out);
+            if (bounded) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_145 = e->out;
+                String value_146 = StringLiteral("if %s > %s { %s = %s }\n");
+                uint8_t* value_147 = (void *)0;
+                {
+                    String s = value_146;
+                    value_147 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_145, value_147, &(capacity[0]), &(maximum[0]), &(capacity[0]), &(maximum[0]));
+            }
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_149 = e->out;
+            String value_150 = StringLiteral("%s := make([]%s, %s.Count, %s)\n");
+            uint8_t* value_151 = (void *)0;
+            {
+                String s = value_150;
+                value_151 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_149, value_151, &(grown[0]), &(mapped[0]), &(buffers->vector[0]), &(capacity[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_153 = e->out;
+            String value_154 = StringLiteral("copy(%s, %s.Data[:%s.Count])\n");
+            uint8_t* value_155 = (void *)0;
+            {
+                String s = value_154;
+                value_155 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_153, value_155, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_157 = e->out;
+            String value_158 = StringLiteral("%s.Data = %s\n");
+            uint8_t* value_159 = (void *)0;
+            {
+                String s = value_158;
+                value_159 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_157, value_159, &(buffers->vector[0]), &(grown[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_161 = e->out;
+            String value_162 = StringLiteral("%s.Capacity = %s\n");
+            uint8_t* value_163 = (void *)0;
+            {
+                String s = value_162;
+                value_163 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_161, value_163, &(buffers->vector[0]), &(capacity[0]));
+            int32_t* value_165 = &(e->indent);
+            (*value_165) = (int32_t)((uint32_t)((*value_165)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_166 = StringLiteral("}\n");
+            uint8_t* value_167 = (void *)0;
+            {
+                String s = value_166;
+                value_167 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_167, e->out);
+            int32_t* value_169 = &(e->indent);
+            (*value_169) = (int32_t)((uint32_t)((*value_169)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_170 = StringLiteral("}\n");
+            uint8_t* value_171 = (void *)0;
+            {
+                String s = value_170;
+                value_171 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_171, e->out);
             if (resize) {
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_135 = e->out;
-                String value_136 = StringLiteral("var %s %s\n");
-                uint8_t* value_137 = (void *)0;
+                void* value_173 = e->out;
+                String value_174 = StringLiteral("var %s %s\n");
+                uint8_t* value_175 = (void *)0;
                 {
-                    String s = value_136;
-                    value_137 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_174;
+                    value_175 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_135, value_137, &(item_name[0]), &(mapped[0]));
+                zir_foreign_compiler_c_emit_expr__fprintf(value_173, value_175, &(item_name[0]), &(mapped[0]));
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_139 = e->out;
-                String value_140 = StringLiteral("if %s < %s.Count {\n");
-                uint8_t* value_141 = (void *)0;
+                void* value_177 = e->out;
+                String value_178 = StringLiteral("if %s < %s.Count {\n");
+                uint8_t* value_179 = (void *)0;
                 {
-                    String s = value_140;
-                    value_141 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_178;
+                    value_179 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_139, value_141, &(requested[0]), &(buffers->vector[0]));
-                int32_t* value_143 = &(e->indent);
-                (*value_143) = (int32_t)((uint32_t)((*value_143)) + 1u);
+                zir_foreign_compiler_c_emit_expr__fprintf(value_177, value_179, &(requested[0]), &(buffers->vector[0]));
+                int32_t* value_181 = &(e->indent);
+                (*value_181) = (int32_t)((uint32_t)((*value_181)) + 1u);
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_144 = e->out;
-                String value_145 = StringLiteral("for %s := %s; %s < %s.Count; %s++ {\n");
-                uint8_t* value_146 = (void *)0;
+                void* value_182 = e->out;
+                String value_183 = StringLiteral("for %s := %s; %s < %s.Count; %s++ {\n");
+                uint8_t* value_184 = (void *)0;
                 {
-                    String s = value_145;
-                    value_146 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_183;
+                    value_184 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_144, value_146, &(index[0]), &(requested[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
-                int32_t* value_148 = &(e->indent);
-                (*value_148) = (int32_t)((uint32_t)((*value_148)) + 1u);
-                String value_149 = StringLiteral("%s.Data[%s]");
-                uint8_t* value_150 = (void *)0;
+                zir_foreign_compiler_c_emit_expr__fprintf(value_182, value_184, &(index[0]), &(requested[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
+                int32_t* value_186 = &(e->indent);
+                (*value_186) = (int32_t)((uint32_t)((*value_186)) + 1u);
+                String value_187 = StringLiteral("%s.Data[%s]");
+                uint8_t* value_188 = (void *)0;
                 {
-                    String s = value_149;
-                    value_150 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_187;
+                    value_188 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_150, &(buffers->vector[0]), &(index[0])), 4096 * 2);
+                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_188, &(buffers->vector[0]), &(index[0])), 4096 * 2);
                 if (zir_foreign_compiler_c_emit_expr__CEmitterTypeContainsVec(e->module, &(element[0]), 0) != 0) {
                     zir_emit_drop_owned_value(e, &(buffers->field[0]), &(element[0]), e->module, 0);
                 }
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_152 = e->out;
-                String value_153 = StringLiteral("%s = %s\n");
-                uint8_t* value_154 = (void *)0;
+                void* value_190 = e->out;
+                String value_191 = StringLiteral("%s = %s\n");
+                uint8_t* value_192 = (void *)0;
                 {
-                    String s = value_153;
-                    value_154 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_191;
+                    value_192 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_152, value_154, &(buffers->field[0]), &(item_name[0]));
-                int32_t* value_156 = &(e->indent);
-                (*value_156) = (int32_t)((uint32_t)((*value_156)) - 1u);
+                zir_foreign_compiler_c_emit_expr__fprintf(value_190, value_192, &(buffers->field[0]), &(item_name[0]));
+                int32_t* value_194 = &(e->indent);
+                (*value_194) = (int32_t)((uint32_t)((*value_194)) - 1u);
                 compiler_c_emit_expr_EmitIndent(e);
-                String value_157 = StringLiteral("}\n");
-                uint8_t* value_158 = (void *)0;
+                String value_195 = StringLiteral("}\n");
+                uint8_t* value_196 = (void *)0;
                 {
-                    String s = value_157;
-                    value_158 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_195;
+                    value_196 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fputs(value_158, e->out);
-                int32_t* value_160 = &(e->indent);
-                (*value_160) = (int32_t)((uint32_t)((*value_160)) - 1u);
+                zir_foreign_compiler_c_emit_expr__fputs(value_196, e->out);
+                int32_t* value_198 = &(e->indent);
+                (*value_198) = (int32_t)((uint32_t)((*value_198)) - 1u);
                 compiler_c_emit_expr_EmitIndent(e);
-                String value_161 = StringLiteral("}\n");
-                uint8_t* value_162 = (void *)0;
+                String value_199 = StringLiteral("}\n");
+                uint8_t* value_200 = (void *)0;
                 {
-                    String s = value_161;
-                    value_162 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_199;
+                    value_200 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fputs(value_162, e->out);
+                zir_foreign_compiler_c_emit_expr__fputs(value_200, e->out);
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_164 = e->out;
-                String value_165 = StringLiteral("%s.Data = %s.Data[:%s]\n");
-                uint8_t* value_166 = (void *)0;
+                void* value_202 = e->out;
+                String value_203 = StringLiteral("%s.Data = %s.Data[:%s]\n");
+                uint8_t* value_204 = (void *)0;
                 {
-                    String s = value_165;
-                    value_166 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_203;
+                    value_204 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_164, value_166, &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]));
+                zir_foreign_compiler_c_emit_expr__fprintf(value_202, value_204, &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]));
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_168 = e->out;
-                String value_169 = StringLiteral("for %s := %s.Count; %s < %s; %s++ { %s.Data[%s] = %s }\n");
-                uint8_t* value_170 = (void *)0;
+                void* value_206 = e->out;
+                String value_207 = StringLiteral("for %s := %s.Count; %s < %s; %s++ { %s.Data[%s] = %s }\n");
+                uint8_t* value_208 = (void *)0;
                 {
-                    String s = value_169;
-                    value_170 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_207;
+                    value_208 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_168, value_170, &(index[0]), &(buffers->vector[0]), &(index[0]), &(requested[0]), &(index[0]), &(buffers->vector[0]), &(index[0]), &(item_name[0]));
+                zir_foreign_compiler_c_emit_expr__fprintf(value_206, value_208, &(index[0]), &(buffers->vector[0]), &(index[0]), &(requested[0]), &(index[0]), &(buffers->vector[0]), &(index[0]), &(item_name[0]));
                 compiler_c_emit_expr_EmitIndent(e);
-                void* value_172 = e->out;
-                String value_173 = StringLiteral("%s.Count = %s\n");
-                uint8_t* value_174 = (void *)0;
+                void* value_210 = e->out;
+                String value_211 = StringLiteral("%s.Count = %s\n");
+                uint8_t* value_212 = (void *)0;
                 {
-                    String s = value_173;
-                    value_174 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_211;
+                    value_212 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_172, value_174, &(buffers->vector[0]), &(requested[0]));
+                zir_foreign_compiler_c_emit_expr__fprintf(value_210, value_212, &(buffers->vector[0]), &(requested[0]));
             }
             compiler_c_emit_expr_EmitIndent(e);
-            String value_176 = StringLiteral("return true\n");
-            uint8_t* value_177 = (void *)0;
-            {
-                String s = value_176;
-                value_177 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_177, e->out);
-            int32_t* value_179 = &(e->indent);
-            (*value_179) = (int32_t)((uint32_t)((*value_179)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_180 = StringLiteral("}()\n");
-            uint8_t* value_181 = (void *)0;
-            {
-                String s = value_180;
-                value_181 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_181, e->out);
-        } else {
-            if (bounded) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_183 = e->out;
-                String value_184 = StringLiteral("if (%s >= 0 && %s >= 0 && %s <= %s && (%s).capacity <= %s) {\n");
-                uint8_t* value_185 = (void *)0;
-                {
-                    String s = value_184;
-                    value_185 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_183, value_185, &(requested[0]), &(maximum[0]), &(requested[0]), &(maximum[0]), &(buffers->vector[0]), &(maximum[0]));
-            } else {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_187 = e->out;
-                String value_188 = StringLiteral("if (%s >= 0) {\n");
-                uint8_t* value_189 = (void *)0;
-                {
-                    String s = value_188;
-                    value_189 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_187, value_189, &(requested[0]));
-            }
-            int32_t* value_191 = &(e->indent);
-            (*value_191) = (int32_t)((uint32_t)((*value_191)) + 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_192 = e->out;
-            String value_193 = StringLiteral("%s = %s <= (%s).capacity;\n");
-            uint8_t* value_194 = (void *)0;
-            {
-                String s = value_193;
-                value_194 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_192, value_194, &(result_name[0]), &(requested[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_196 = e->out;
-            String value_197 = StringLiteral("if (!%s) {\n");
-            uint8_t* value_198 = (void *)0;
-            {
-                String s = value_197;
-                value_198 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_196, value_198, &(result_name[0]));
-            int32_t* value_200 = &(e->indent);
-            (*value_200) = (int32_t)((uint32_t)((*value_200)) + 1u);
-            if (bounded) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_201 = e->out;
-                String value_202 = StringLiteral("void *%s = ZirVecReserveBounded((void *)(%s).data, &(%s).capacity, (%s).count, %s - (%s).count, sizeof(*(%s).data), %s);\n");
-                uint8_t* value_203 = (void *)0;
-                {
-                    String s = value_202;
-                    value_203 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_201, value_203, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(maximum[0]));
-            } else {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_205 = e->out;
-                String value_206 = StringLiteral("void *%s = ZirVecReserve((void *)(%s).data, &(%s).capacity, (%s).count, %s - (%s).count, sizeof(*(%s).data));\n");
-                uint8_t* value_207 = (void *)0;
-                {
-                    String s = value_206;
-                    value_207 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_205, value_207, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]));
-            }
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_209 = e->out;
-            String value_210 = StringLiteral("if (%s != NULL) { (%s).data = %s; %s = true; }\n");
-            uint8_t* value_211 = (void *)0;
-            {
-                String s = value_210;
-                value_211 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_209, value_211, &(grown[0]), &(buffers->vector[0]), &(grown[0]), &(result_name[0]));
-            int32_t* value_213 = &(e->indent);
-            (*value_213) = (int32_t)((uint32_t)((*value_213)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_214 = StringLiteral("}\n");
+            String value_214 = StringLiteral("return true\n");
             uint8_t* value_215 = (void *)0;
             {
                 String s = value_214;
                 value_215 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
             zir_foreign_compiler_c_emit_expr__fputs(value_215, e->out);
-            if (resize) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_217 = e->out;
-                String value_218 = StringLiteral("if (%s) {\n");
-                uint8_t* value_219 = (void *)0;
-                {
-                    String s = value_218;
-                    value_219 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_217, value_219, &(result_name[0]));
-                int32_t* value_221 = &(e->indent);
-                (*value_221) = (int32_t)((uint32_t)((*value_221)) + 1u);
-                if (zir_foreign_compiler_c_emit_expr__CEmitterTypeContainsVec(e->module, &(element[0]), 0) != 0) {
-                    compiler_c_emit_expr_EmitIndent(e);
-                    void* value_222 = e->out;
-                    String value_223 = StringLiteral("for (int64_t %s = %s; %s < (%s).count; ++%s) {\n");
-                    uint8_t* value_224 = (void *)0;
-                    {
-                        String s = value_223;
-                        value_224 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_compiler_c_emit_expr__fprintf(value_222, value_224, &(index[0]), &(requested[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
-                    int32_t* value_226 = &(e->indent);
-                    (*value_226) = (int32_t)((uint32_t)((*value_226)) + 1u);
-                    String value_227 = StringLiteral("(%s).data[%s]");
-                    uint8_t* value_228 = (void *)0;
-                    {
-                        String s = value_227;
-                        value_228 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                    }
-                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_228, &(buffers->vector[0]), &(index[0])), 4096 * 2);
-                    zir_emit_drop_owned_value(e, &(buffers->field[0]), &(element[0]), e->module, 0);
-                    int32_t* value_230 = &(e->indent);
-                    (*value_230) = (int32_t)((uint32_t)((*value_230)) - 1u);
-                    compiler_c_emit_expr_EmitIndent(e);
-                    String value_231 = StringLiteral("}\n");
-                    uint8_t* value_232 = (void *)0;
-                    {
-                        String s = value_231;
-                        value_232 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_compiler_c_emit_expr__fputs(value_232, e->out);
-                }
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_234 = e->out;
-                String value_235 = StringLiteral("if (%s > (%s).count) memset((%s).data + (%s).count, 0, (size_t)(%s - (%s).count) * sizeof(*(%s).data));\n");
-                uint8_t* value_236 = (void *)0;
-                {
-                    String s = value_235;
-                    value_236 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_234, value_236, &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]));
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_238 = e->out;
-                String value_239 = StringLiteral("(%s).count = %s;\n");
-                uint8_t* value_240 = (void *)0;
-                {
-                    String s = value_239;
-                    value_240 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_238, value_240, &(buffers->vector[0]), &(requested[0]));
-                int32_t* value_242 = &(e->indent);
-                (*value_242) = (int32_t)((uint32_t)((*value_242)) - 1u);
-                compiler_c_emit_expr_EmitIndent(e);
-                String value_243 = StringLiteral("}\n");
-                uint8_t* value_244 = (void *)0;
-                {
-                    String s = value_243;
-                    value_244 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fputs(value_244, e->out);
-            }
-            int32_t* value_246 = &(e->indent);
-            (*value_246) = (int32_t)((uint32_t)((*value_246)) - 1u);
+            int32_t* value_217 = &(e->indent);
+            (*value_217) = (int32_t)((uint32_t)((*value_217)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            String value_247 = StringLiteral("}\n");
-            uint8_t* value_248 = (void *)0;
+            String value_218 = StringLiteral("}()\n");
+            uint8_t* value_219 = (void *)0;
             {
-                String s = value_247;
-                value_248 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_218;
+                value_219 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fputs(value_248, e->out);
-        }
-        zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
-        int32_t* value_250 = &(e->pure);
-        (*value_250) = 1;
-        return;
-    }
-    if (push) {
-        int32_t second = (e->fn->exprs[first]).next_sibling;
-        if (second < 0) {
-            ZirExpr* value_251 = expr;
-            String value_252 = StringLiteral("VecPush requires a value");
+            zir_foreign_compiler_c_emit_expr__fputs(value_219, e->out);
+        } else {
+            if (bounded) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_221 = e->out;
+                String value_222 = StringLiteral("if (%s >= 0 && %s >= 0 && %s <= %s && (%s).capacity <= %s) {\n");
+                uint8_t* value_223 = (void *)0;
+                {
+                    String s = value_222;
+                    value_223 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_221, value_223, &(requested[0]), &(maximum[0]), &(requested[0]), &(maximum[0]), &(buffers->vector[0]), &(maximum[0]));
+            } else {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_225 = e->out;
+                String value_226 = StringLiteral("if (%s >= 0) {\n");
+                uint8_t* value_227 = (void *)0;
+                {
+                    String s = value_226;
+                    value_227 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_225, value_227, &(requested[0]));
+            }
+            int32_t* value_229 = &(e->indent);
+            (*value_229) = (int32_t)((uint32_t)((*value_229)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_230 = e->out;
+            String value_231 = StringLiteral("%s = %s <= (%s).capacity;\n");
+            uint8_t* value_232 = (void *)0;
+            {
+                String s = value_231;
+                value_232 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_230, value_232, &(result_name[0]), &(requested[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_234 = e->out;
+            String value_235 = StringLiteral("if (!%s) {\n");
+            uint8_t* value_236 = (void *)0;
+            {
+                String s = value_235;
+                value_236 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_234, value_236, &(result_name[0]));
+            int32_t* value_238 = &(e->indent);
+            (*value_238) = (int32_t)((uint32_t)((*value_238)) + 1u);
+            if (bounded) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_239 = e->out;
+                String value_240 = StringLiteral("void *%s = ZirVecReserveBounded((void *)(%s).data, &(%s).capacity, (%s).count, %s - (%s).count, sizeof(*(%s).data), %s);\n");
+                uint8_t* value_241 = (void *)0;
+                {
+                    String s = value_240;
+                    value_241 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_239, value_241, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(maximum[0]));
+            } else {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_243 = e->out;
+                String value_244 = StringLiteral("void *%s = ZirVecReserve((void *)(%s).data, &(%s).capacity, (%s).count, %s - (%s).count, sizeof(*(%s).data));\n");
+                uint8_t* value_245 = (void *)0;
+                {
+                    String s = value_244;
+                    value_245 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_243, value_245, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            }
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_247 = e->out;
+            String value_248 = StringLiteral("if (%s != NULL) { (%s).data = %s; %s = true; }\n");
+            uint8_t* value_249 = (void *)0;
+            {
+                String s = value_248;
+                value_249 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_247, value_249, &(grown[0]), &(buffers->vector[0]), &(grown[0]), &(result_name[0]));
+            int32_t* value_251 = &(e->indent);
+            (*value_251) = (int32_t)((uint32_t)((*value_251)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_252 = StringLiteral("}\n");
             uint8_t* value_253 = (void *)0;
             {
                 String s = value_252;
                 value_253 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_emit_fatal(value_251, value_253);
+            zir_foreign_compiler_c_emit_expr__fputs(value_253, e->out);
+            if (resize) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_255 = e->out;
+                String value_256 = StringLiteral("if (%s) {\n");
+                uint8_t* value_257 = (void *)0;
+                {
+                    String s = value_256;
+                    value_257 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_255, value_257, &(result_name[0]));
+                int32_t* value_259 = &(e->indent);
+                (*value_259) = (int32_t)((uint32_t)((*value_259)) + 1u);
+                if (zir_foreign_compiler_c_emit_expr__CEmitterTypeContainsVec(e->module, &(element[0]), 0) != 0) {
+                    compiler_c_emit_expr_EmitIndent(e);
+                    void* value_260 = e->out;
+                    String value_261 = StringLiteral("for (int64_t %s = %s; %s < (%s).count; ++%s) {\n");
+                    uint8_t* value_262 = (void *)0;
+                    {
+                        String s = value_261;
+                        value_262 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_c_emit_expr__fprintf(value_260, value_262, &(index[0]), &(requested[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
+                    int32_t* value_264 = &(e->indent);
+                    (*value_264) = (int32_t)((uint32_t)((*value_264)) + 1u);
+                    String value_265 = StringLiteral("(%s).data[%s]");
+                    uint8_t* value_266 = (void *)0;
+                    {
+                        String s = value_265;
+                        value_266 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    }
+                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_266, &(buffers->vector[0]), &(index[0])), 4096 * 2);
+                    zir_emit_drop_owned_value(e, &(buffers->field[0]), &(element[0]), e->module, 0);
+                    int32_t* value_268 = &(e->indent);
+                    (*value_268) = (int32_t)((uint32_t)((*value_268)) - 1u);
+                    compiler_c_emit_expr_EmitIndent(e);
+                    String value_269 = StringLiteral("}\n");
+                    uint8_t* value_270 = (void *)0;
+                    {
+                        String s = value_269;
+                        value_270 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_c_emit_expr__fputs(value_270, e->out);
+                }
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_272 = e->out;
+                String value_273 = StringLiteral("if (%s > (%s).count) memset((%s).data + (%s).count, 0, (size_t)(%s - (%s).count) * sizeof(*(%s).data));\n");
+                uint8_t* value_274 = (void *)0;
+                {
+                    String s = value_273;
+                    value_274 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_272, value_274, &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(requested[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_276 = e->out;
+                String value_277 = StringLiteral("(%s).count = %s;\n");
+                uint8_t* value_278 = (void *)0;
+                {
+                    String s = value_277;
+                    value_278 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_276, value_278, &(buffers->vector[0]), &(requested[0]));
+                int32_t* value_280 = &(e->indent);
+                (*value_280) = (int32_t)((uint32_t)((*value_280)) - 1u);
+                compiler_c_emit_expr_EmitIndent(e);
+                String value_281 = StringLiteral("}\n");
+                uint8_t* value_282 = (void *)0;
+                {
+                    String s = value_281;
+                    value_282 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fputs(value_282, e->out);
+            }
+            int32_t* value_284 = &(e->indent);
+            (*value_284) = (int32_t)((uint32_t)((*value_284)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_285 = StringLiteral("}\n");
+            uint8_t* value_286 = (void *)0;
+            {
+                String s = value_285;
+                value_286 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_286, e->out);
+        }
+        zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
+        int32_t* value_288 = &(e->pure);
+        (*value_288) = 1;
+        return;
+    }
+    if (push) {
+        int32_t second = (e->fn->exprs[first]).next_sibling;
+        if (second < 0) {
+            ZirExpr* value_289 = expr;
+            String value_290 = StringLiteral("VecPush requires a value");
+            uint8_t* value_291 = (void *)0;
+            {
+                String s = value_290;
+                value_291 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_emit_fatal(value_289, value_291);
         }
         zir_emit_emit_expr(e, second, &(element[0]), &(buffers->value[0]), 4096);
         zir_emit_fresh(e, &(item_name[0]));
         zir_emit_declare(e, &(item_name[0]), &(element[0]), &(buffers->value[0]));
         zir_emit_fresh(e, &(result_name[0]));
-        Emitter* value_255 = e;
-        String value_256 = StringLiteral("bool");
-        uint8_t* value_257 = (void *)0;
+        Emitter* value_293 = e;
+        String value_294 = StringLiteral("bool");
+        uint8_t* value_295 = (void *)0;
         {
-            String s = value_256;
-            value_257 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_294;
+            value_295 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        String value_259 = StringLiteral("false");
-        uint8_t* value_260 = (void *)0;
+        String value_297 = StringLiteral("false");
+        uint8_t* value_298 = (void *)0;
         {
-            String s = value_259;
-            value_260 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_297;
+            value_298 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_emit_declare(value_255, &(result_name[0]), value_257, value_260);
+        zir_emit_declare(value_293, &(result_name[0]), value_295, value_298);
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_262 = e->out;
-            String value_263 = StringLiteral("%s.Data = append(%s.Data[:%s.Count], %s)\n");
-            uint8_t* value_264 = (void *)0;
-            {
-                String s = value_263;
-                value_264 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            uint8_t go_grown[128] = {0};
+            uint8_t capacity[128] = {0};
+            zir_emit_fresh(e, &(go_grown[0]));
+            zir_emit_fresh(e, &(capacity[0]));
+            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+            if (scalar != ((void *)0)) {
+                zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128 * 2, scalar);
+            } else {
+                ZirResolveTarget value_300 = e->resolve;
+                value_300(e->context, &(element[0]), &(mapped[0]), 128 * 2);
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_262, value_264, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(item_name[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_266 = e->out;
-            String value_267 = StringLiteral("%s.Count = int64(len(%s.Data))\n");
-            uint8_t* value_268 = (void *)0;
+            void* value_301 = e->out;
+            String value_302 = StringLiteral("if %s.Count >= %s.Capacity {\n");
+            uint8_t* value_303 = (void *)0;
             {
-                String s = value_267;
-                value_268 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_302;
+                value_303 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_266, value_268, &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_301, value_303, &(buffers->vector[0]), &(buffers->vector[0]));
+            int32_t* value_305 = &(e->indent);
+            (*value_305) = (int32_t)((uint32_t)((*value_305)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_270 = e->out;
-            String value_271 = StringLiteral("%s.Capacity = int64(cap(%s.Data))\n");
-            uint8_t* value_272 = (void *)0;
+            void* value_306 = e->out;
+            String value_307 = StringLiteral("%s := %s.Capacity\n");
+            uint8_t* value_308 = (void *)0;
             {
-                String s = value_271;
-                value_272 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_307;
+                value_308 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_270, value_272, &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_306, value_308, &(capacity[0]), &(buffers->vector[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_274 = e->out;
-            String value_275 = StringLiteral("%s = true\n");
-            uint8_t* value_276 = (void *)0;
+            void* value_310 = e->out;
+            String value_311 = StringLiteral("if %s < 1 { %s = 8 }\n");
+            uint8_t* value_312 = (void *)0;
             {
-                String s = value_275;
-                value_276 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_311;
+                value_312 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_274, value_276, &(result_name[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_310, value_312, &(capacity[0]), &(capacity[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_314 = e->out;
+            String value_315 = StringLiteral("for %s < %s.Count + 1 {\n");
+            uint8_t* value_316 = (void *)0;
+            {
+                String s = value_315;
+                value_316 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_314, value_316, &(capacity[0]), &(buffers->vector[0]));
+            int32_t* value_318 = &(e->indent);
+            (*value_318) = (int32_t)((uint32_t)((*value_318)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_319 = e->out;
+            String value_320 = StringLiteral("if %s > 4611686018427387903 { %s = %s.Count + 1; break }\n");
+            uint8_t* value_321 = (void *)0;
+            {
+                String s = value_320;
+                value_321 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_319, value_321, &(capacity[0]), &(capacity[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_323 = e->out;
+            String value_324 = StringLiteral("%s *= 2\n");
+            uint8_t* value_325 = (void *)0;
+            {
+                String s = value_324;
+                value_325 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_323, value_325, &(capacity[0]));
+            int32_t* value_327 = &(e->indent);
+            (*value_327) = (int32_t)((uint32_t)((*value_327)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_328 = StringLiteral("}\n");
+            uint8_t* value_329 = (void *)0;
+            {
+                String s = value_328;
+                value_329 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_329, e->out);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_331 = e->out;
+            String value_332 = StringLiteral("%s := make([]%s, %s.Count, %s)\n");
+            uint8_t* value_333 = (void *)0;
+            {
+                String s = value_332;
+                value_333 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_331, value_333, &(go_grown[0]), &(mapped[0]), &(buffers->vector[0]), &(capacity[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_335 = e->out;
+            String value_336 = StringLiteral("copy(%s, %s.Data[:%s.Count])\n");
+            uint8_t* value_337 = (void *)0;
+            {
+                String s = value_336;
+                value_337 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_335, value_337, &(go_grown[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_339 = e->out;
+            String value_340 = StringLiteral("%s.Data = %s\n");
+            uint8_t* value_341 = (void *)0;
+            {
+                String s = value_340;
+                value_341 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_339, value_341, &(buffers->vector[0]), &(go_grown[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_343 = e->out;
+            String value_344 = StringLiteral("%s.Capacity = %s\n");
+            uint8_t* value_345 = (void *)0;
+            {
+                String s = value_344;
+                value_345 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_343, value_345, &(buffers->vector[0]), &(capacity[0]));
+            int32_t* value_347 = &(e->indent);
+            (*value_347) = (int32_t)((uint32_t)((*value_347)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_348 = StringLiteral("}\n");
+            uint8_t* value_349 = (void *)0;
+            {
+                String s = value_348;
+                value_349 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_349, e->out);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_351 = e->out;
+            String value_352 = StringLiteral("%s.Data = append(%s.Data[:%s.Count], %s)\n");
+            uint8_t* value_353 = (void *)0;
+            {
+                String s = value_352;
+                value_353 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_351, value_353, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(item_name[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_355 = e->out;
+            String value_356 = StringLiteral("%s.Count = int64(len(%s.Data))\n");
+            uint8_t* value_357 = (void *)0;
+            {
+                String s = value_356;
+                value_357 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_355, value_357, &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_359 = e->out;
+            String value_360 = StringLiteral("%s = true\n");
+            uint8_t* value_361 = (void *)0;
+            {
+                String s = value_360;
+                value_361 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_359, value_361, &(result_name[0]));
         } else {
             uint8_t grown[128] = {0};
             zir_emit_fresh(e, &(grown[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_278 = e->out;
-            String value_279 = StringLiteral("void *%s = ZirVecGrow((void *)(%s).data, &(%s).capacity, (%s).count, sizeof(*(%s).data));\n");
-            uint8_t* value_280 = (void *)0;
+            void* value_363 = e->out;
+            String value_364 = StringLiteral("void *%s = ZirVecGrow((void *)(%s).data, &(%s).capacity, (%s).count, sizeof(*(%s).data));\n");
+            uint8_t* value_365 = (void *)0;
             {
-                String s = value_279;
-                value_280 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_364;
+                value_365 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_278, value_280, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_363, value_365, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_282 = e->out;
-            String value_283 = StringLiteral("if (%s != NULL) {\n");
-            uint8_t* value_284 = (void *)0;
+            void* value_367 = e->out;
+            String value_368 = StringLiteral("if (%s != NULL) {\n");
+            uint8_t* value_369 = (void *)0;
             {
-                String s = value_283;
-                value_284 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_368;
+                value_369 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_282, value_284, &(grown[0]));
-            int32_t* value_286 = &(e->indent);
-            (*value_286) = (int32_t)((uint32_t)((*value_286)) + 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_367, value_369, &(grown[0]));
+            int32_t* value_371 = &(e->indent);
+            (*value_371) = (int32_t)((uint32_t)((*value_371)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_287 = e->out;
-            String value_288 = StringLiteral("(%s).data = %s;\n");
-            uint8_t* value_289 = (void *)0;
+            void* value_372 = e->out;
+            String value_373 = StringLiteral("(%s).data = %s;\n");
+            uint8_t* value_374 = (void *)0;
             {
-                String s = value_288;
-                value_289 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_373;
+                value_374 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_287, value_289, &(buffers->vector[0]), &(grown[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_372, value_374, &(buffers->vector[0]), &(grown[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_291 = e->out;
-            String value_292 = StringLiteral("(%s).data[(%s).count++] = %s;\n");
-            uint8_t* value_293 = (void *)0;
+            void* value_376 = e->out;
+            String value_377 = StringLiteral("(%s).data[(%s).count++] = %s;\n");
+            uint8_t* value_378 = (void *)0;
             {
-                String s = value_292;
-                value_293 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_377;
+                value_378 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_291, value_293, &(buffers->vector[0]), &(buffers->vector[0]), &(item_name[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_376, value_378, &(buffers->vector[0]), &(buffers->vector[0]), &(item_name[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_295 = e->out;
-            String value_296 = StringLiteral("%s = true;\n");
-            uint8_t* value_297 = (void *)0;
+            void* value_380 = e->out;
+            String value_381 = StringLiteral("%s = true;\n");
+            uint8_t* value_382 = (void *)0;
             {
-                String s = value_296;
-                value_297 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_381;
+                value_382 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_295, value_297, &(result_name[0]));
-            int32_t* value_299 = &(e->indent);
-            (*value_299) = (int32_t)((uint32_t)((*value_299)) - 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_380, value_382, &(result_name[0]));
+            int32_t* value_384 = &(e->indent);
+            (*value_384) = (int32_t)((uint32_t)((*value_384)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            String value_300 = StringLiteral("}\n");
-            uint8_t* value_301 = (void *)0;
+            String value_385 = StringLiteral("}\n");
+            uint8_t* value_386 = (void *)0;
             {
-                String s = value_300;
-                value_301 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_385;
+                value_386 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fputs(value_301, e->out);
+            zir_foreign_compiler_c_emit_expr__fputs(value_386, e->out);
         }
         zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
-        int32_t* value_303 = &(e->pure);
-        (*value_303) = 1;
+        int32_t* value_388 = &(e->pure);
+        (*value_388) = 1;
         return;
     }
-    uint8_t* value_304 = (uint8_t*)expr->name;
-    String value_305 = StringLiteral("VecPop");
-    uint8_t* value_306 = (void *)0;
+    uint8_t* value_389 = (uint8_t*)expr->name;
+    String value_390 = StringLiteral("VecPop");
+    uint8_t* value_391 = (void *)0;
     {
-        String s = value_305;
-        value_306 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        String s = value_390;
+        value_391 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
     }
-    bool value_308 = zir_foreign_compiler_c_emit_expr__strcmp(value_304, value_306) == 0;
-    bool value_309 = value_308;
-    if (!value_309) {
-        uint8_t* value_310 = (uint8_t*)expr->name;
-        String value_311 = StringLiteral("VecGet");
-        uint8_t* value_312 = (void *)0;
+    bool value_393 = zir_foreign_compiler_c_emit_expr__strcmp(value_389, value_391) == 0;
+    bool value_394 = value_393;
+    if (!value_394) {
+        uint8_t* value_395 = (uint8_t*)expr->name;
+        String value_396 = StringLiteral("VecGet");
+        uint8_t* value_397 = (void *)0;
         {
-            String s = value_311;
-            value_312 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_396;
+            value_397 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        bool value_314 = zir_foreign_compiler_c_emit_expr__strcmp(value_310, value_312) == 0;
-        value_309 = value_314;
+        bool value_399 = zir_foreign_compiler_c_emit_expr__strcmp(value_395, value_397) == 0;
+        value_394 = value_399;
     }
-    if (value_309) {
-        uint8_t* value_315 = (uint8_t*)expr->name;
-        String value_316 = StringLiteral("VecGet");
-        uint8_t* value_317 = (void *)0;
+    if (value_394) {
+        uint8_t* value_400 = (uint8_t*)expr->name;
+        String value_401 = StringLiteral("VecGet");
+        uint8_t* value_402 = (void *)0;
         {
-            String s = value_316;
-            value_317 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_401;
+            value_402 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        bool get = zir_foreign_compiler_c_emit_expr__strcmp(value_315, value_317) == 0;
+        bool get = zir_foreign_compiler_c_emit_expr__strcmp(value_400, value_402) == 0;
         uint8_t initializer[256] = {0};
         zir_foreign_compiler_c_emit_expr__ZeroRecord(e, (uint8_t*)expr->type, &(initializer[0]), 128 * 2);
         zir_emit_fresh(e, &(result_name[0]));
@@ -1786,869 +1993,1055 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         if (get) {
             int32_t second = (e->fn->exprs[first]).next_sibling;
             if (second < 0) {
-                ZirExpr* value_319 = expr;
-                String value_320 = StringLiteral("VecGet requires an index");
-                uint8_t* value_321 = (void *)0;
+                ZirExpr* value_404 = expr;
+                String value_405 = StringLiteral("VecGet requires an index");
+                uint8_t* value_406 = (void *)0;
                 {
-                    String s = value_320;
-                    value_321 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_405;
+                    value_406 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                zir_emit_fatal(value_319, value_321);
+                zir_emit_fatal(value_404, value_406);
             }
-            Emitter* value_323 = e;
-            int32_t value_324 = second;
-            String value_325 = StringLiteral("s64");
-            uint8_t* value_326 = (void *)0;
-            {
-                String s = value_325;
-                value_326 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_emit_emit_expr(value_323, value_324, value_326, &(buffers->index[0]), 4096);
-        }
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            if (get) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_328 = e->out;
-                String value_329 = StringLiteral("if %s >= 0 && int64(%s) < %s.Count {\n");
-                uint8_t* value_330 = (void *)0;
-                {
-                    String s = value_329;
-                    value_330 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_328, value_330, &(buffers->index[0]), &(buffers->index[0]), &(buffers->vector[0]));
-            } else {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_332 = e->out;
-                String value_333 = StringLiteral("if %s.Count > 0 {\n");
-                uint8_t* value_334 = (void *)0;
-                {
-                    String s = value_333;
-                    value_334 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_332, value_334, &(buffers->vector[0]));
-            }
-            int32_t* value_336 = &(e->indent);
-            (*value_336) = (int32_t)((uint32_t)((*value_336)) + 1u);
-            if (get) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_337 = e->out;
-                String value_338 = StringLiteral("%s.Value = %s.Data[%s]\n");
-                uint8_t* value_339 = (void *)0;
-                {
-                    String s = value_338;
-                    value_339 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_337, value_339, &(result_name[0]), &(buffers->vector[0]), &(buffers->index[0]));
-            } else {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_341 = e->out;
-                String value_342 = StringLiteral("%s.Count--\n");
-                uint8_t* value_343 = (void *)0;
-                {
-                    String s = value_342;
-                    value_343 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_341, value_343, &(buffers->vector[0]));
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_345 = e->out;
-                String value_346 = StringLiteral("%s.Value = %s.Data[%s.Count]\n");
-                uint8_t* value_347 = (void *)0;
-                {
-                    String s = value_346;
-                    value_347 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_345, value_347, &(result_name[0]), &(buffers->vector[0]), &(buffers->vector[0]));
-            }
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_349 = e->out;
-            String value_350 = StringLiteral("%s.HasValue = true\n");
-            uint8_t* value_351 = (void *)0;
-            {
-                String s = value_350;
-                value_351 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_349, value_351, &(result_name[0]));
-            int32_t* value_353 = &(e->indent);
-            (*value_353) = (int32_t)((uint32_t)((*value_353)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_354 = StringLiteral("}\n");
-            uint8_t* value_355 = (void *)0;
-            {
-                String s = value_354;
-                value_355 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_355, e->out);
-        } else {
-            if (get) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_357 = e->out;
-                String value_358 = StringLiteral("if (%s >= 0 && %s < (%s).count) {\n");
-                uint8_t* value_359 = (void *)0;
-                {
-                    String s = value_358;
-                    value_359 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_357, value_359, &(buffers->index[0]), &(buffers->index[0]), &(buffers->vector[0]));
-            } else {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_361 = e->out;
-                String value_362 = StringLiteral("if ((%s).count > 0) {\n");
-                uint8_t* value_363 = (void *)0;
-                {
-                    String s = value_362;
-                    value_363 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_361, value_363, &(buffers->vector[0]));
-            }
-            int32_t* value_365 = &(e->indent);
-            (*value_365) = (int32_t)((uint32_t)((*value_365)) + 1u);
-            if (get) {
-                String value_366 = StringLiteral("(%s).data[%s]");
-                uint8_t* value_367 = (void *)0;
-                {
-                    String s = value_366;
-                    value_367 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                int32_t value_369 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_367, &(buffers->vector[0]), &(buffers->index[0]));
-                compiler_c_emit_expr_CheckFormat(value_369, 4096 * 2);
-            } else {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_370 = e->out;
-                String value_371 = StringLiteral("(%s).count--;\n");
-                uint8_t* value_372 = (void *)0;
-                {
-                    String s = value_371;
-                    value_372 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_370, value_372, &(buffers->vector[0]));
-                String value_374 = StringLiteral("(%s).data[(%s).count]");
-                uint8_t* value_375 = (void *)0;
-                {
-                    String s = value_374;
-                    value_375 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                int32_t value_377 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_375, &(buffers->vector[0]), &(buffers->vector[0]));
-                compiler_c_emit_expr_CheckFormat(value_377, 4096 * 2);
-            }
-            uint8_t destination[256] = {0};
-            String value_378 = StringLiteral("%s.value");
-            uint8_t* value_379 = (void *)0;
-            {
-                String s = value_378;
-                value_379 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(destination[0]), 128 * 2, value_379, &(result_name[0])), 128 * 2);
-            zir_emit_assign_value(e, &(destination[0]), &(element[0]), &(buffers->field[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_381 = e->out;
-            String value_382 = StringLiteral("%s.has_value = true;\n");
-            uint8_t* value_383 = (void *)0;
-            {
-                String s = value_382;
-                value_383 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_381, value_383, &(result_name[0]));
-            int32_t* value_385 = &(e->indent);
-            (*value_385) = (int32_t)((uint32_t)((*value_385)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_386 = StringLiteral("}\n");
-            uint8_t* value_387 = (void *)0;
-            {
-                String s = value_386;
-                value_387 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_387, e->out);
-        }
-        zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
-        int32_t* value_389 = &(e->pure);
-        (*value_389) = 1;
-        return;
-    }
-    uint8_t* value_390 = (uint8_t*)expr->name;
-    String value_391 = StringLiteral("VecClone");
-    uint8_t* value_392 = (void *)0;
-    {
-        String s = value_391;
-        value_392 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-    }
-    if (zir_foreign_compiler_c_emit_expr__strcmp(value_390, value_392) == 0) {
-        int32_t second = (e->fn->exprs[first]).next_sibling;
-        uint8_t grown[128] = {0};
-        if (second < 0) {
-            ZirExpr* value_394 = expr;
-            String value_395 = StringLiteral("VecClone requires a source Vec");
-            uint8_t* value_396 = (void *)0;
-            {
-                String s = value_395;
-                value_396 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_emit_fatal(value_394, value_396);
-        }
-        zir_emit_emit_destination(e, second, &(buffers->source[0]), 4096);
-        zir_emit_fresh(e, &(result_name[0]));
-        Emitter* value_398 = e;
-        String value_399 = StringLiteral("bool");
-        uint8_t* value_400 = (void *)0;
-        {
-            String s = value_399;
-            value_400 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-        }
-        String value_402 = StringLiteral("false");
-        uint8_t* value_403 = (void *)0;
-        {
-            String s = value_402;
-            value_403 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-        }
-        zir_emit_declare(value_398, &(result_name[0]), value_400, value_403);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_405 = e->out;
-            String value_406 = StringLiteral("%s.Data = append(%s.Data, %s.Data...)\n");
-            uint8_t* value_407 = (void *)0;
-            {
-                String s = value_406;
-                value_407 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_405, value_407, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->source[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_409 = e->out;
-            String value_410 = StringLiteral("%s.Count = int64(len(%s.Data))\n");
+            Emitter* value_408 = e;
+            int32_t value_409 = second;
+            String value_410 = StringLiteral("s64");
             uint8_t* value_411 = (void *)0;
             {
                 String s = value_410;
                 value_411 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_409, value_411, &(buffers->vector[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_413 = e->out;
-            String value_414 = StringLiteral("%s.Capacity = int64(cap(%s.Data))\n");
-            uint8_t* value_415 = (void *)0;
-            {
-                String s = value_414;
-                value_415 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            zir_emit_emit_expr(value_408, value_409, value_411, &(buffers->index[0]), 4096);
+        }
+        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (get) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_413 = e->out;
+                String value_414 = StringLiteral("if %s >= 0 && int64(%s) < %s.Count {\n");
+                uint8_t* value_415 = (void *)0;
+                {
+                    String s = value_414;
+                    value_415 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_413, value_415, &(buffers->index[0]), &(buffers->index[0]), &(buffers->vector[0]));
+            } else {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_417 = e->out;
+                String value_418 = StringLiteral("if %s.Count > 0 {\n");
+                uint8_t* value_419 = (void *)0;
+                {
+                    String s = value_418;
+                    value_419 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_417, value_419, &(buffers->vector[0]));
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_413, value_415, &(buffers->vector[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_417 = e->out;
-            String value_418 = StringLiteral("%s = true\n");
-            uint8_t* value_419 = (void *)0;
-            {
-                String s = value_418;
-                value_419 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            int32_t* value_421 = &(e->indent);
+            (*value_421) = (int32_t)((uint32_t)((*value_421)) + 1u);
+            if (get) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_422 = e->out;
+                String value_423 = StringLiteral("%s.Value = %s.Data[%s]\n");
+                uint8_t* value_424 = (void *)0;
+                {
+                    String s = value_423;
+                    value_424 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_422, value_424, &(result_name[0]), &(buffers->vector[0]), &(buffers->index[0]));
+            } else {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_426 = e->out;
+                String value_427 = StringLiteral("%s.Count--\n");
+                uint8_t* value_428 = (void *)0;
+                {
+                    String s = value_427;
+                    value_428 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_426, value_428, &(buffers->vector[0]));
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_430 = e->out;
+                String value_431 = StringLiteral("%s.Value = %s.Data[%s.Count]\n");
+                uint8_t* value_432 = (void *)0;
+                {
+                    String s = value_431;
+                    value_432 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_430, value_432, &(result_name[0]), &(buffers->vector[0]), &(buffers->vector[0]));
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_417, value_419, &(result_name[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_434 = e->out;
+            String value_435 = StringLiteral("%s.HasValue = true\n");
+            uint8_t* value_436 = (void *)0;
+            {
+                String s = value_435;
+                value_436 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_434, value_436, &(result_name[0]));
+            int32_t* value_438 = &(e->indent);
+            (*value_438) = (int32_t)((uint32_t)((*value_438)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_439 = StringLiteral("}\n");
+            uint8_t* value_440 = (void *)0;
+            {
+                String s = value_439;
+                value_440 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_440, e->out);
         } else {
-            zir_emit_fresh(e, &(grown[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_421 = e->out;
-            String value_422 = StringLiteral("if ((%s).count > 0) {\n");
-            uint8_t* value_423 = (void *)0;
-            {
-                String s = value_422;
-                value_423 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            if (get) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_442 = e->out;
+                String value_443 = StringLiteral("if (%s >= 0 && %s < (%s).count) {\n");
+                uint8_t* value_444 = (void *)0;
+                {
+                    String s = value_443;
+                    value_444 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_442, value_444, &(buffers->index[0]), &(buffers->index[0]), &(buffers->vector[0]));
+            } else {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_446 = e->out;
+                String value_447 = StringLiteral("if ((%s).count > 0) {\n");
+                uint8_t* value_448 = (void *)0;
+                {
+                    String s = value_447;
+                    value_448 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_446, value_448, &(buffers->vector[0]));
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_421, value_423, &(buffers->source[0]));
-            int32_t* value_425 = &(e->indent);
-            (*value_425) = (int32_t)((uint32_t)((*value_425)) + 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_426 = e->out;
-            String value_427 = StringLiteral("void *%s = ZirVecReserve((void *)(%s).data, &(%s).capacity, (%s).count, (%s).count, sizeof(*(%s).data));\n");
-            uint8_t* value_428 = (void *)0;
-            {
-                String s = value_427;
-                value_428 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            int32_t* value_450 = &(e->indent);
+            (*value_450) = (int32_t)((uint32_t)((*value_450)) + 1u);
+            if (get) {
+                String value_451 = StringLiteral("(%s).data[%s]");
+                uint8_t* value_452 = (void *)0;
+                {
+                    String s = value_451;
+                    value_452 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                int32_t value_454 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_452, &(buffers->vector[0]), &(buffers->index[0]));
+                compiler_c_emit_expr_CheckFormat(value_454, 4096 * 2);
+            } else {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_455 = e->out;
+                String value_456 = StringLiteral("(%s).count--;\n");
+                uint8_t* value_457 = (void *)0;
+                {
+                    String s = value_456;
+                    value_457 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_455, value_457, &(buffers->vector[0]));
+                String value_459 = StringLiteral("(%s).data[(%s).count]");
+                uint8_t* value_460 = (void *)0;
+                {
+                    String s = value_459;
+                    value_460 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                int32_t value_462 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_460, &(buffers->vector[0]), &(buffers->vector[0]));
+                compiler_c_emit_expr_CheckFormat(value_462, 4096 * 2);
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_426, value_428, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->source[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_430 = e->out;
-            String value_431 = StringLiteral("if (%s != NULL) {\n");
-            uint8_t* value_432 = (void *)0;
+            uint8_t destination[256] = {0};
+            String value_463 = StringLiteral("%s.value");
+            uint8_t* value_464 = (void *)0;
             {
-                String s = value_431;
-                value_432 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_463;
+                value_464 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_430, value_432, &(grown[0]));
-            int32_t* value_434 = &(e->indent);
-            (*value_434) = (int32_t)((uint32_t)((*value_434)) + 1u);
+            compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(destination[0]), 128 * 2, value_464, &(result_name[0])), 128 * 2);
+            zir_emit_assign_value(e, &(destination[0]), &(element[0]), &(buffers->field[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_435 = e->out;
-            String value_436 = StringLiteral("(%s).data = %s;\n");
-            uint8_t* value_437 = (void *)0;
+            void* value_466 = e->out;
+            String value_467 = StringLiteral("%s.has_value = true;\n");
+            uint8_t* value_468 = (void *)0;
             {
-                String s = value_436;
-                value_437 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_467;
+                value_468 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_435, value_437, &(buffers->vector[0]), &(grown[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_466, value_468, &(result_name[0]));
+            int32_t* value_470 = &(e->indent);
+            (*value_470) = (int32_t)((uint32_t)((*value_470)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_439 = e->out;
-            String value_440 = StringLiteral("memcpy((%s).data, (%s).data, (size_t)(%s).count * sizeof(*(%s).data));\n");
-            uint8_t* value_441 = (void *)0;
+            String value_471 = StringLiteral("}\n");
+            uint8_t* value_472 = (void *)0;
             {
-                String s = value_440;
-                value_441 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_471;
+                value_472 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_439, value_441, &(buffers->vector[0]), &(buffers->source[0]), &(buffers->source[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_443 = e->out;
-            String value_444 = StringLiteral("(%s).count = (%s).count;\n");
-            uint8_t* value_445 = (void *)0;
-            {
-                String s = value_444;
-                value_445 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_443, value_445, &(buffers->vector[0]), &(buffers->source[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_447 = e->out;
-            String value_448 = StringLiteral("%s = true;\n");
-            uint8_t* value_449 = (void *)0;
-            {
-                String s = value_448;
-                value_449 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_447, value_449, &(result_name[0]));
-            int32_t* value_451 = &(e->indent);
-            (*value_451) = (int32_t)((uint32_t)((*value_451)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_452 = StringLiteral("}\n");
-            uint8_t* value_453 = (void *)0;
-            {
-                String s = value_452;
-                value_453 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_453, e->out);
-            int32_t* value_455 = &(e->indent);
-            (*value_455) = (int32_t)((uint32_t)((*value_455)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_456 = StringLiteral("} else {\n");
-            uint8_t* value_457 = (void *)0;
-            {
-                String s = value_456;
-                value_457 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_457, e->out);
-            int32_t* value_459 = &(e->indent);
-            (*value_459) = (int32_t)((uint32_t)((*value_459)) + 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_460 = e->out;
-            String value_461 = StringLiteral("%s = true;\n");
-            uint8_t* value_462 = (void *)0;
-            {
-                String s = value_461;
-                value_462 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_460, value_462, &(result_name[0]));
-            int32_t* value_464 = &(e->indent);
-            (*value_464) = (int32_t)((uint32_t)((*value_464)) - 1u);
-            compiler_c_emit_expr_EmitIndent(e);
-            String value_465 = StringLiteral("}\n");
-            uint8_t* value_466 = (void *)0;
-            {
-                String s = value_465;
-                value_466 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fputs(value_466, e->out);
+            zir_foreign_compiler_c_emit_expr__fputs(value_472, e->out);
         }
         zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
-        int32_t* value_468 = &(e->pure);
-        (*value_468) = 1;
+        int32_t* value_474 = &(e->pure);
+        (*value_474) = 1;
         return;
     }
-    uint8_t* value_469 = (uint8_t*)expr->name;
-    String value_470 = StringLiteral("VecSlice");
-    uint8_t* value_471 = (void *)0;
+    uint8_t* value_475 = (uint8_t*)expr->name;
+    String value_476 = StringLiteral("VecClone");
+    uint8_t* value_477 = (void *)0;
     {
-        String s = value_470;
-        value_471 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        String s = value_476;
+        value_477 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
     }
-    if (zir_foreign_compiler_c_emit_expr__strcmp(value_469, value_471) == 0) {
+    if (zir_foreign_compiler_c_emit_expr__strcmp(value_475, value_477) == 0) {
         int32_t second = (e->fn->exprs[first]).next_sibling;
-        int32_t value_473 = 0;
-        if (second >= 0) {
-            value_473 = (e->fn->exprs[second]).next_sibling;
-        } else {
-            value_473 = -1;
-        }
-        int32_t third = value_473;
-        uint8_t view[128] = {0};
-        if (second < 0 || third < 0) {
-            ZirExpr* value_474 = expr;
-            String value_475 = StringLiteral("VecSlice requires low and high bounds");
-            uint8_t* value_476 = (void *)0;
+        uint8_t grown[128] = {0};
+        if (second < 0) {
+            ZirExpr* value_479 = expr;
+            String value_480 = StringLiteral("VecClone requires a source Vec");
+            uint8_t* value_481 = (void *)0;
             {
-                String s = value_475;
-                value_476 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_480;
+                value_481 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_emit_fatal(value_474, value_476);
+            zir_emit_fatal(value_479, value_481);
         }
-        Emitter* value_478 = e;
-        int32_t value_479 = second;
-        String value_480 = StringLiteral("s64");
-        uint8_t* value_481 = (void *)0;
-        {
-            String s = value_480;
-            value_481 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-        }
-        zir_emit_emit_expr(value_478, value_479, value_481, &(buffers->low[0]), 4096);
+        zir_emit_emit_destination(e, second, &(buffers->source[0]), 4096);
+        zir_emit_fresh(e, &(result_name[0]));
         Emitter* value_483 = e;
-        int32_t value_484 = third;
-        String value_485 = StringLiteral("s64");
-        uint8_t* value_486 = (void *)0;
+        String value_484 = StringLiteral("bool");
+        uint8_t* value_485 = (void *)0;
         {
-            String s = value_485;
-            value_486 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_484;
+            value_485 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_emit_emit_expr(value_483, value_484, value_486, &(buffers->high[0]), 4096);
-        zir_emit_fresh(e, &(view[0]));
+        String value_487 = StringLiteral("false");
+        uint8_t* value_488 = (void *)0;
+        {
+            String s = value_487;
+            value_488 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        }
+        zir_emit_declare(value_483, &(result_name[0]), value_485, value_488);
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            Emitter* value_488 = e;
-            bool value_489 = false;
+            uint8_t capacity[128] = {0};
+            uint8_t front[128] = {0};
+            zir_emit_fresh(e, &(grown[0]));
+            zir_emit_fresh(e, &(capacity[0]));
+            zir_emit_fresh(e, &(front[0]));
+            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+            if (scalar != ((void *)0)) {
+                zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128 * 2, scalar);
+            } else {
+                ZirResolveTarget value_490 = e->resolve;
+                value_490(e->context, &(element[0]), &(mapped[0]), 128 * 2);
+            }
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_491 = e->out;
+            String value_492 = StringLiteral("if %s.Count > 0 {\n");
+            uint8_t* value_493 = (void *)0;
             {
-                Emitter* e = value_488;
-                int32_t expr = first;
-                value_489 = compiler_c_range_ChecksAt(e->module, e->fn, expr);
+                String s = value_492;
+                value_493 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            if (value_489) {
-                compiler_c_emit_expr_EmitIndent(e);
-                void* value_491 = e->out;
-                String value_492 = StringLiteral("if int64(%s) < 0 || int64(%s) < int64(%s) || int64(%s) > %s.Count { panic(\"slice range out of bounds\") }\n");
-                uint8_t* value_493 = (void *)0;
-                {
-                    String s = value_492;
-                    value_493 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_c_emit_expr__fprintf(value_491, value_493, &(buffers->low[0]), &(buffers->high[0]), &(buffers->low[0]), &(buffers->high[0]), &(buffers->vector[0]));
-            }
-            uint8_t* value_495 = out;
-            size_t value_496 = size;
-            String value_497 = StringLiteral("%s.Data[%s:%s]");
+            zir_foreign_compiler_c_emit_expr__fprintf(value_491, value_493, &(buffers->source[0]));
+            int32_t* value_495 = &(e->indent);
+            (*value_495) = (int32_t)((uint32_t)((*value_495)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_496 = e->out;
+            String value_497 = StringLiteral("if %s.Count + %s.Count > %s.Capacity || %s.Count > int64(len(%s.Data)) {\n");
             uint8_t* value_498 = (void *)0;
             {
                 String s = value_497;
                 value_498 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            int32_t value_500 = zir_foreign_compiler_c_emit_expr__snprintf(value_495, value_496, value_498, &(buffers->vector[0]), &(buffers->low[0]), &(buffers->high[0]));
-            compiler_c_emit_expr_CheckFormat(value_500, size);
-        } else {
+            zir_foreign_compiler_c_emit_expr__fprintf(value_496, value_498, &(buffers->vector[0]), &(buffers->source[0]), &(buffers->vector[0]), &(buffers->source[0]), &(buffers->vector[0]));
+            int32_t* value_500 = &(e->indent);
+            (*value_500) = (int32_t)((uint32_t)((*value_500)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
             void* value_501 = e->out;
-            String value_502 = StringLiteral("Slice %s = {(%s).data, (%s).count};\n");
+            String value_502 = StringLiteral("%s := %s.Capacity\n");
             uint8_t* value_503 = (void *)0;
             {
                 String s = value_502;
                 value_503 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_501, value_503, &(view[0]), &(buffers->vector[0]), &(buffers->vector[0]));
-            Emitter* value_505 = e;
-            bool value_506 = false;
+            zir_foreign_compiler_c_emit_expr__fprintf(value_501, value_503, &(capacity[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_505 = e->out;
+            String value_506 = StringLiteral("if %s < 1 { %s = 8 }\n");
+            uint8_t* value_507 = (void *)0;
             {
-                Emitter* e = value_505;
-                int32_t expr = first;
-                value_506 = compiler_c_range_ChecksAt(e->module, e->fn, expr);
+                String s = value_506;
+                value_507 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            uint8_t* value_508 = (void *)0;
-            if (value_506) {
-                String value_509 = StringLiteral("SliceRange");
-                uint8_t* value_510 = (void *)0;
-                {
-                    String s = value_509;
-                    value_510 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                value_508 = value_510;
-            } else {
-                String value_512 = StringLiteral("SliceRangeAt");
-                uint8_t* value_513 = (void *)0;
-                {
-                    String s = value_512;
-                    value_513 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                }
-                value_508 = value_513;
-            }
-            uint8_t* fn_name = value_508;
-            uint8_t* value_515 = out;
-            size_t value_516 = size;
-            String value_517 = StringLiteral("%s(%s, %s, %s, sizeof(*(%s).data))");
-            uint8_t* value_518 = (void *)0;
+            zir_foreign_compiler_c_emit_expr__fprintf(value_505, value_507, &(capacity[0]), &(capacity[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_509 = e->out;
+            String value_510 = StringLiteral("for %s < %s.Count + %s.Count {\n");
+            uint8_t* value_511 = (void *)0;
             {
-                String s = value_517;
-                value_518 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_510;
+                value_511 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            int32_t value_520 = zir_foreign_compiler_c_emit_expr__snprintf(value_515, value_516, value_518, fn_name, &(view[0]), &(buffers->low[0]), &(buffers->high[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_CheckFormat(value_520, size);
-        }
-        int32_t* value_521 = &(e->pure);
-        (*value_521) = 1;
-        return;
-    }
-    uint8_t* value_522 = (uint8_t*)expr->name;
-    String value_523 = StringLiteral("BuilderAppend");
-    uint8_t* value_524 = (void *)0;
-    {
-        String s = value_523;
-        value_524 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-    }
-    if (zir_foreign_compiler_c_emit_expr__strcmp(value_522, value_524) == 0) {
-        int32_t second = (e->fn->exprs[first]).next_sibling;
-        if (second < 0) {
-            ZirExpr* value_526 = expr;
-            String value_527 = StringLiteral("BuilderAppend requires text");
+            zir_foreign_compiler_c_emit_expr__fprintf(value_509, value_511, &(capacity[0]), &(buffers->vector[0]), &(buffers->source[0]));
+            int32_t* value_513 = &(e->indent);
+            (*value_513) = (int32_t)((uint32_t)((*value_513)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_514 = e->out;
+            String value_515 = StringLiteral("if %s > 4611686018427387903 { %s = %s.Count + %s.Count; break }\n");
+            uint8_t* value_516 = (void *)0;
+            {
+                String s = value_515;
+                value_516 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_514, value_516, &(capacity[0]), &(capacity[0]), &(buffers->vector[0]), &(buffers->source[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_518 = e->out;
+            String value_519 = StringLiteral("%s *= 2\n");
+            uint8_t* value_520 = (void *)0;
+            {
+                String s = value_519;
+                value_520 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_518, value_520, &(capacity[0]));
+            int32_t* value_522 = &(e->indent);
+            (*value_522) = (int32_t)((uint32_t)((*value_522)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_523 = StringLiteral("}\n");
+            uint8_t* value_524 = (void *)0;
+            {
+                String s = value_523;
+                value_524 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_524, e->out);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_526 = e->out;
+            String value_527 = StringLiteral("%s := int64(len(%s.Data))\n");
             uint8_t* value_528 = (void *)0;
             {
                 String s = value_527;
                 value_528 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_emit_fatal(value_526, value_528);
-        }
-        Emitter* value_530 = e;
-        int32_t value_531 = second;
-        String value_532 = StringLiteral("string");
-        uint8_t* value_533 = (void *)0;
-        {
-            String s = value_532;
-            value_533 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-        }
-        zir_emit_emit_expr(value_530, value_531, value_533, &(buffers->text[0]), 4096);
-        zir_emit_fresh(e, &(result_name[0]));
-        Emitter* value_535 = e;
-        String value_536 = StringLiteral("bool");
-        uint8_t* value_537 = (void *)0;
-        {
-            String s = value_536;
-            value_537 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-        }
-        String value_539 = StringLiteral("false");
-        uint8_t* value_540 = (void *)0;
-        {
-            String s = value_539;
-            value_540 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-        }
-        zir_emit_declare(value_535, &(result_name[0]), value_537, value_540);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            zir_foreign_compiler_c_emit_expr__fprintf(value_526, value_528, &(front[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_530 = e->out;
+            String value_531 = StringLiteral("if %s < %s.Count { %s = %s.Count }\n");
+            uint8_t* value_532 = (void *)0;
+            {
+                String s = value_531;
+                value_532 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_530, value_532, &(front[0]), &(buffers->source[0]), &(front[0]), &(buffers->source[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_534 = e->out;
+            String value_535 = StringLiteral("%s := make([]%s, %s, %s)\n");
+            uint8_t* value_536 = (void *)0;
+            {
+                String s = value_535;
+                value_536 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_534, value_536, &(grown[0]), &(mapped[0]), &(front[0]), &(capacity[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_538 = e->out;
+            String value_539 = StringLiteral("copy(%s, %s.Data[:%s.Count])\n");
+            uint8_t* value_540 = (void *)0;
+            {
+                String s = value_539;
+                value_540 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_538, value_540, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]));
             compiler_c_emit_expr_EmitIndent(e);
             void* value_542 = e->out;
-            String value_543 = StringLiteral("%s.Data = append(%s.Data, %s...)\n");
+            String value_543 = StringLiteral("%s.Data = %s\n");
             uint8_t* value_544 = (void *)0;
             {
                 String s = value_543;
                 value_544 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_542, value_544, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->text[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_542, value_544, &(buffers->vector[0]), &(grown[0]));
             compiler_c_emit_expr_EmitIndent(e);
             void* value_546 = e->out;
-            String value_547 = StringLiteral("%s.Count = int64(len(%s.Data))\n");
+            String value_547 = StringLiteral("%s.Capacity = %s\n");
             uint8_t* value_548 = (void *)0;
             {
                 String s = value_547;
                 value_548 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_546, value_548, &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_546, value_548, &(buffers->vector[0]), &(capacity[0]));
+            int32_t* value_550 = &(e->indent);
+            (*value_550) = (int32_t)((uint32_t)((*value_550)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_550 = e->out;
-            String value_551 = StringLiteral("%s.Capacity = int64(cap(%s.Data))\n");
+            String value_551 = StringLiteral("}\n");
             uint8_t* value_552 = (void *)0;
             {
                 String s = value_551;
                 value_552 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_550, value_552, &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fputs(value_552, e->out);
             compiler_c_emit_expr_EmitIndent(e);
             void* value_554 = e->out;
-            String value_555 = StringLiteral("%s = true\n");
+            String value_555 = StringLiteral("copy(%s.Data[:%s.Count], %s.Data[:%s.Count])\n");
             uint8_t* value_556 = (void *)0;
             {
                 String s = value_555;
                 value_556 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_554, value_556, &(result_name[0]));
-        } else {
-            uint8_t grown[128] = {0};
-            zir_emit_fresh(e, &(grown[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_554, value_556, &(buffers->vector[0]), &(buffers->source[0]), &(buffers->source[0]), &(buffers->source[0]));
             compiler_c_emit_expr_EmitIndent(e);
             void* value_558 = e->out;
-            String value_559 = StringLiteral("if ((%s).length == 0) {\n");
+            String value_559 = StringLiteral("%s.Count = %s.Count\n");
             uint8_t* value_560 = (void *)0;
             {
                 String s = value_559;
                 value_560 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_558, value_560, &(buffers->text[0]));
-            int32_t* value_562 = &(e->indent);
-            (*value_562) = (int32_t)((uint32_t)((*value_562)) + 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_558, value_560, &(buffers->vector[0]), &(buffers->source[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_563 = e->out;
-            String value_564 = StringLiteral("%s = true;\n");
-            uint8_t* value_565 = (void *)0;
+            void* value_562 = e->out;
+            String value_563 = StringLiteral("%s = true\n");
+            uint8_t* value_564 = (void *)0;
             {
-                String s = value_564;
-                value_565 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_563;
+                value_564 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_563, value_565, &(result_name[0]));
-            int32_t* value_567 = &(e->indent);
-            (*value_567) = (int32_t)((uint32_t)((*value_567)) - 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_562, value_564, &(result_name[0]));
+            int32_t* value_566 = &(e->indent);
+            (*value_566) = (int32_t)((uint32_t)((*value_566)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            String value_568 = StringLiteral("} else {\n");
-            uint8_t* value_569 = (void *)0;
+            String value_567 = StringLiteral("}\n");
+            uint8_t* value_568 = (void *)0;
             {
-                String s = value_568;
-                value_569 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_567;
+                value_568 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fputs(value_569, e->out);
-            int32_t* value_571 = &(e->indent);
-            (*value_571) = (int32_t)((uint32_t)((*value_571)) + 1u);
+            zir_foreign_compiler_c_emit_expr__fputs(value_568, e->out);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_572 = e->out;
-            String value_573 = StringLiteral("void *%s = ZirVecReserve((void *)(%s).data, &(%s).capacity, (%s).count, (int64_t)(%s).length, sizeof(*(%s).data));\n");
-            uint8_t* value_574 = (void *)0;
+            void* value_570 = e->out;
+            String value_571 = StringLiteral("if %s.Count == 0 {\n");
+            uint8_t* value_572 = (void *)0;
             {
-                String s = value_573;
-                value_574 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_571;
+                value_572 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_572, value_574, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->text[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_570, value_572, &(buffers->source[0]));
+            int32_t* value_574 = &(e->indent);
+            (*value_574) = (int32_t)((uint32_t)((*value_574)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_576 = e->out;
-            String value_577 = StringLiteral("if (%s != NULL) {\n");
-            uint8_t* value_578 = (void *)0;
+            void* value_575 = e->out;
+            String value_576 = StringLiteral("%s = true\n");
+            uint8_t* value_577 = (void *)0;
             {
-                String s = value_577;
-                value_578 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_576;
+                value_577 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_576, value_578, &(grown[0]));
-            int32_t* value_580 = &(e->indent);
-            (*value_580) = (int32_t)((uint32_t)((*value_580)) + 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_575, value_577, &(result_name[0]));
+            int32_t* value_579 = &(e->indent);
+            (*value_579) = (int32_t)((uint32_t)((*value_579)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_581 = e->out;
-            String value_582 = StringLiteral("(%s).data = (uint8_t *)%s;\n");
-            uint8_t* value_583 = (void *)0;
+            String value_580 = StringLiteral("}\n");
+            uint8_t* value_581 = (void *)0;
             {
-                String s = value_582;
-                value_583 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_580;
+                value_581 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_581, value_583, &(buffers->vector[0]), &(grown[0]));
+            zir_foreign_compiler_c_emit_expr__fputs(value_581, e->out);
+        } else {
+            zir_emit_fresh(e, &(grown[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_585 = e->out;
-            String value_586 = StringLiteral("memcpy((%s).data + (%s).count, (%s).data, (size_t)(%s).length);\n");
-            uint8_t* value_587 = (void *)0;
+            void* value_583 = e->out;
+            String value_584 = StringLiteral("if ((%s).count > 0) {\n");
+            uint8_t* value_585 = (void *)0;
             {
-                String s = value_586;
-                value_587 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_584;
+                value_585 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_585, value_587, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->text[0]), &(buffers->text[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_583, value_585, &(buffers->source[0]));
+            int32_t* value_587 = &(e->indent);
+            (*value_587) = (int32_t)((uint32_t)((*value_587)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_589 = e->out;
-            String value_590 = StringLiteral("(%s).count += (int64_t)(%s).length;\n");
-            uint8_t* value_591 = (void *)0;
+            void* value_588 = e->out;
+            String value_589 = StringLiteral("void *%s = ZirVecReserve((void *)(%s).data, &(%s).capacity, (%s).count, (%s).count, sizeof(*(%s).data));\n");
+            uint8_t* value_590 = (void *)0;
             {
-                String s = value_590;
-                value_591 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_589;
+                value_590 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_589, value_591, &(buffers->vector[0]), &(buffers->text[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_588, value_590, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->source[0]), &(buffers->vector[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_593 = e->out;
-            String value_594 = StringLiteral("%s = true;\n");
-            uint8_t* value_595 = (void *)0;
+            void* value_592 = e->out;
+            String value_593 = StringLiteral("if (%s != NULL) {\n");
+            uint8_t* value_594 = (void *)0;
             {
-                String s = value_594;
-                value_595 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_593;
+                value_594 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_593, value_595, &(result_name[0]));
-            int32_t* value_597 = &(e->indent);
-            (*value_597) = (int32_t)((uint32_t)((*value_597)) - 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_592, value_594, &(grown[0]));
+            int32_t* value_596 = &(e->indent);
+            (*value_596) = (int32_t)((uint32_t)((*value_596)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            String value_598 = StringLiteral("}\n");
+            void* value_597 = e->out;
+            String value_598 = StringLiteral("(%s).data = %s;\n");
             uint8_t* value_599 = (void *)0;
             {
                 String s = value_598;
                 value_599 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fputs(value_599, e->out);
-            int32_t* value_601 = &(e->indent);
-            (*value_601) = (int32_t)((uint32_t)((*value_601)) - 1u);
+            zir_foreign_compiler_c_emit_expr__fprintf(value_597, value_599, &(buffers->vector[0]), &(grown[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            String value_602 = StringLiteral("}\n");
+            void* value_601 = e->out;
+            String value_602 = StringLiteral("memcpy((%s).data, (%s).data, (size_t)(%s).count * sizeof(*(%s).data));\n");
             uint8_t* value_603 = (void *)0;
             {
                 String s = value_602;
                 value_603 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fputs(value_603, e->out);
-        }
-        zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
-        int32_t* value_605 = &(e->pure);
-        (*value_605) = 1;
-        return;
-    }
-    uint8_t* value_606 = (uint8_t*)expr->name;
-    String value_607 = StringLiteral("BuilderFinish");
-    uint8_t* value_608 = (void *)0;
-    {
-        String s = value_607;
-        value_608 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-    }
-    if (zir_foreign_compiler_c_emit_expr__strcmp(value_606, value_608) == 0) {
-        uint8_t finished[128] = {0};
-        zir_emit_fresh(e, &(finished[0]));
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            Emitter* value_610 = e;
-            String value_611 = StringLiteral("string");
-            uint8_t* value_612 = (void *)0;
+            zir_foreign_compiler_c_emit_expr__fprintf(value_601, value_603, &(buffers->vector[0]), &(buffers->source[0]), &(buffers->source[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_605 = e->out;
+            String value_606 = StringLiteral("(%s).count = (%s).count;\n");
+            uint8_t* value_607 = (void *)0;
             {
-                String s = value_611;
-                value_612 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_606;
+                value_607 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            String value_614 = StringLiteral("\"\"");
+            zir_foreign_compiler_c_emit_expr__fprintf(value_605, value_607, &(buffers->vector[0]), &(buffers->source[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_609 = e->out;
+            String value_610 = StringLiteral("%s = true;\n");
+            uint8_t* value_611 = (void *)0;
+            {
+                String s = value_610;
+                value_611 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_609, value_611, &(result_name[0]));
+            int32_t* value_613 = &(e->indent);
+            (*value_613) = (int32_t)((uint32_t)((*value_613)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_614 = StringLiteral("}\n");
             uint8_t* value_615 = (void *)0;
             {
                 String s = value_614;
                 value_615 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_emit_declare(value_610, &(finished[0]), value_612, value_615);
+            zir_foreign_compiler_c_emit_expr__fputs(value_615, e->out);
+            int32_t* value_617 = &(e->indent);
+            (*value_617) = (int32_t)((uint32_t)((*value_617)) - 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_617 = e->out;
-            String value_618 = StringLiteral("%s = string(%s.Data[:%s.Count])\n");
+            String value_618 = StringLiteral("} else {\n");
             uint8_t* value_619 = (void *)0;
             {
                 String s = value_618;
                 value_619 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_617, value_619, &(finished[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fputs(value_619, e->out);
+            int32_t* value_621 = &(e->indent);
+            (*value_621) = (int32_t)((uint32_t)((*value_621)) + 1u);
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_621 = e->out;
-            String value_622 = StringLiteral("%s.Data = nil\n");
-            uint8_t* value_623 = (void *)0;
+            void* value_622 = e->out;
+            String value_623 = StringLiteral("%s = true;\n");
+            uint8_t* value_624 = (void *)0;
             {
-                String s = value_622;
-                value_623 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_623;
+                value_624 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_621, value_623, &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_622, value_624, &(result_name[0]));
+            int32_t* value_626 = &(e->indent);
+            (*value_626) = (int32_t)((uint32_t)((*value_626)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_627 = StringLiteral("}\n");
+            uint8_t* value_628 = (void *)0;
+            {
+                String s = value_627;
+                value_628 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_628, e->out);
+        }
+        zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
+        int32_t* value_630 = &(e->pure);
+        (*value_630) = 1;
+        return;
+    }
+    uint8_t* value_631 = (uint8_t*)expr->name;
+    String value_632 = StringLiteral("VecSlice");
+    uint8_t* value_633 = (void *)0;
+    {
+        String s = value_632;
+        value_633 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+    }
+    if (zir_foreign_compiler_c_emit_expr__strcmp(value_631, value_633) == 0) {
+        int32_t second = (e->fn->exprs[first]).next_sibling;
+        int32_t value_635 = 0;
+        if (second >= 0) {
+            value_635 = (e->fn->exprs[second]).next_sibling;
         } else {
-            Emitter* value_625 = e;
-            String value_626 = StringLiteral("string");
-            uint8_t* value_627 = (void *)0;
-            {
-                String s = value_626;
-                value_627 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            String value_629 = StringLiteral("{NULL, 0}");
-            uint8_t* value_630 = (void *)0;
-            {
-                String s = value_629;
-                value_630 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_emit_declare(value_625, &(finished[0]), value_627, value_630);
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_632 = e->out;
-            String value_633 = StringLiteral("%s.data = (%s).count > 0 \? (const char *)(%s).data : \"\";\n");
-            uint8_t* value_634 = (void *)0;
-            {
-                String s = value_633;
-                value_634 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_632, value_634, &(finished[0]), &(buffers->vector[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_636 = e->out;
-            String value_637 = StringLiteral("%s.length = (size_t)(%s).count;\n");
+            value_635 = -1;
+        }
+        int32_t third = value_635;
+        uint8_t view[128] = {0};
+        if (second < 0 || third < 0) {
+            ZirExpr* value_636 = expr;
+            String value_637 = StringLiteral("VecSlice requires low and high bounds");
             uint8_t* value_638 = (void *)0;
             {
                 String s = value_637;
                 value_638 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_636, value_638, &(finished[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_640 = e->out;
-            String value_641 = StringLiteral("if ((%s).count == 0) free((%s).data);\n");
-            uint8_t* value_642 = (void *)0;
-            {
-                String s = value_641;
-                value_642 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_640, value_642, &(buffers->vector[0]), &(buffers->vector[0]));
-            compiler_c_emit_expr_EmitIndent(e);
-            void* value_644 = e->out;
-            String value_645 = StringLiteral("(%s).data = NULL;\n");
-            uint8_t* value_646 = (void *)0;
-            {
-                String s = value_645;
-                value_646 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_644, value_646, &(buffers->vector[0]));
+            zir_emit_fatal(value_636, value_638);
         }
+        Emitter* value_640 = e;
+        int32_t value_641 = second;
+        String value_642 = StringLiteral("s64");
+        uint8_t* value_643 = (void *)0;
+        {
+            String s = value_642;
+            value_643 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        }
+        zir_emit_emit_expr(value_640, value_641, value_643, &(buffers->low[0]), 4096);
+        Emitter* value_645 = e;
+        int32_t value_646 = third;
+        String value_647 = StringLiteral("s64");
         uint8_t* value_648 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            String value_649 = StringLiteral("Capacity");
-            uint8_t* value_650 = (void *)0;
-            {
-                String s = value_649;
-                value_650 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            value_648 = value_650;
-        } else {
-            String value_652 = StringLiteral("capacity");
-            uint8_t* value_653 = (void *)0;
-            {
-                String s = value_652;
-                value_653 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            value_648 = value_653;
+        {
+            String s = value_647;
+            value_648 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        uint8_t* cap_field = value_648;
-        uint8_t* value_655 = (void *)0;
+        zir_emit_emit_expr(value_645, value_646, value_648, &(buffers->high[0]), 4096);
+        zir_emit_fresh(e, &(view[0]));
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            String value_656 = StringLiteral("Count");
-            uint8_t* value_657 = (void *)0;
+            Emitter* value_650 = e;
+            bool value_651 = false;
             {
-                String s = value_656;
-                value_657 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                Emitter* e = value_650;
+                int32_t expr = first;
+                value_651 = compiler_c_range_ChecksAt(e->module, e->fn, expr);
             }
-            value_655 = value_657;
-        } else {
-            String value_659 = StringLiteral("count");
+            if (value_651) {
+                compiler_c_emit_expr_EmitIndent(e);
+                void* value_653 = e->out;
+                String value_654 = StringLiteral("if int64(%s) < 0 || int64(%s) < int64(%s) || int64(%s) > %s.Count { panic(\"slice range out of bounds\") }\n");
+                uint8_t* value_655 = (void *)0;
+                {
+                    String s = value_654;
+                    value_655 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_emit_expr__fprintf(value_653, value_655, &(buffers->low[0]), &(buffers->high[0]), &(buffers->low[0]), &(buffers->high[0]), &(buffers->vector[0]));
+            }
+            uint8_t* value_657 = out;
+            size_t value_658 = size;
+            String value_659 = StringLiteral("%s.Data[%s:%s]");
             uint8_t* value_660 = (void *)0;
             {
                 String s = value_659;
                 value_660 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            value_655 = value_660;
-        }
-        uint8_t* cnt_field = value_655;
-        uint8_t* value_662 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            String value_663 = StringLiteral("");
-            uint8_t* value_664 = (void *)0;
-            {
-                String s = value_663;
-                value_664 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-            }
-            value_662 = value_664;
+            int32_t value_662 = zir_foreign_compiler_c_emit_expr__snprintf(value_657, value_658, value_660, &(buffers->vector[0]), &(buffers->low[0]), &(buffers->high[0]));
+            compiler_c_emit_expr_CheckFormat(value_662, size);
         } else {
-            String value_666 = StringLiteral(";");
-            uint8_t* value_667 = (void *)0;
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_663 = e->out;
+            String value_664 = StringLiteral("Slice %s = {(%s).data, (%s).count};\n");
+            uint8_t* value_665 = (void *)0;
             {
-                String s = value_666;
-                value_667 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_664;
+                value_665 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            value_662 = value_667;
+            zir_foreign_compiler_c_emit_expr__fprintf(value_663, value_665, &(view[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            Emitter* value_667 = e;
+            bool value_668 = false;
+            {
+                Emitter* e = value_667;
+                int32_t expr = first;
+                value_668 = compiler_c_range_ChecksAt(e->module, e->fn, expr);
+            }
+            uint8_t* value_670 = (void *)0;
+            if (value_668) {
+                String value_671 = StringLiteral("SliceRange");
+                uint8_t* value_672 = (void *)0;
+                {
+                    String s = value_671;
+                    value_672 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                value_670 = value_672;
+            } else {
+                String value_674 = StringLiteral("SliceRangeAt");
+                uint8_t* value_675 = (void *)0;
+                {
+                    String s = value_674;
+                    value_675 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                }
+                value_670 = value_675;
+            }
+            uint8_t* fn_name = value_670;
+            uint8_t* value_677 = out;
+            size_t value_678 = size;
+            String value_679 = StringLiteral("%s(%s, %s, %s, sizeof(*(%s).data))");
+            uint8_t* value_680 = (void *)0;
+            {
+                String s = value_679;
+                value_680 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            int32_t value_682 = zir_foreign_compiler_c_emit_expr__snprintf(value_677, value_678, value_680, fn_name, &(view[0]), &(buffers->low[0]), &(buffers->high[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_CheckFormat(value_682, size);
         }
-        uint8_t* semi = value_662;
-        compiler_c_emit_expr_EmitIndent(e);
-        void* value_669 = e->out;
-        String value_670 = StringLiteral("%s.%s = 0%s\n");
-        uint8_t* value_671 = (void *)0;
+        int32_t* value_683 = &(e->pure);
+        (*value_683) = 1;
+        return;
+    }
+    uint8_t* value_684 = (uint8_t*)expr->name;
+    String value_685 = StringLiteral("BuilderAppend");
+    uint8_t* value_686 = (void *)0;
+    {
+        String s = value_685;
+        value_686 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+    }
+    if (zir_foreign_compiler_c_emit_expr__strcmp(value_684, value_686) == 0) {
+        int32_t second = (e->fn->exprs[first]).next_sibling;
+        if (second < 0) {
+            ZirExpr* value_688 = expr;
+            String value_689 = StringLiteral("BuilderAppend requires text");
+            uint8_t* value_690 = (void *)0;
+            {
+                String s = value_689;
+                value_690 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_emit_fatal(value_688, value_690);
+        }
+        Emitter* value_692 = e;
+        int32_t value_693 = second;
+        String value_694 = StringLiteral("string");
+        uint8_t* value_695 = (void *)0;
         {
-            String s = value_670;
-            value_671 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_694;
+            value_695 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_c_emit_expr__fprintf(value_669, value_671, &(buffers->vector[0]), cap_field, semi);
-        compiler_c_emit_expr_EmitIndent(e);
-        void* value_673 = e->out;
-        String value_674 = StringLiteral("%s.%s = 0%s\n");
-        uint8_t* value_675 = (void *)0;
+        zir_emit_emit_expr(value_692, value_693, value_695, &(buffers->text[0]), 4096);
+        zir_emit_fresh(e, &(result_name[0]));
+        Emitter* value_697 = e;
+        String value_698 = StringLiteral("bool");
+        uint8_t* value_699 = (void *)0;
         {
-            String s = value_674;
-            value_675 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_698;
+            value_699 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_c_emit_expr__fprintf(value_673, value_675, &(buffers->vector[0]), cnt_field, semi);
+        String value_701 = StringLiteral("false");
+        uint8_t* value_702 = (void *)0;
+        {
+            String s = value_701;
+            value_702 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        }
+        zir_emit_declare(value_697, &(result_name[0]), value_699, value_702);
+        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_704 = e->out;
+            String value_705 = StringLiteral("%s.Data = append(%s.Data, %s...)\n");
+            uint8_t* value_706 = (void *)0;
+            {
+                String s = value_705;
+                value_706 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_704, value_706, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->text[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_708 = e->out;
+            String value_709 = StringLiteral("%s.Count = int64(len(%s.Data))\n");
+            uint8_t* value_710 = (void *)0;
+            {
+                String s = value_709;
+                value_710 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_708, value_710, &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_712 = e->out;
+            String value_713 = StringLiteral("%s.Capacity = int64(cap(%s.Data))\n");
+            uint8_t* value_714 = (void *)0;
+            {
+                String s = value_713;
+                value_714 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_712, value_714, &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_716 = e->out;
+            String value_717 = StringLiteral("%s = true\n");
+            uint8_t* value_718 = (void *)0;
+            {
+                String s = value_717;
+                value_718 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_716, value_718, &(result_name[0]));
+        } else {
+            uint8_t grown[128] = {0};
+            zir_emit_fresh(e, &(grown[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_720 = e->out;
+            String value_721 = StringLiteral("if ((%s).length == 0) {\n");
+            uint8_t* value_722 = (void *)0;
+            {
+                String s = value_721;
+                value_722 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_720, value_722, &(buffers->text[0]));
+            int32_t* value_724 = &(e->indent);
+            (*value_724) = (int32_t)((uint32_t)((*value_724)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_725 = e->out;
+            String value_726 = StringLiteral("%s = true;\n");
+            uint8_t* value_727 = (void *)0;
+            {
+                String s = value_726;
+                value_727 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_725, value_727, &(result_name[0]));
+            int32_t* value_729 = &(e->indent);
+            (*value_729) = (int32_t)((uint32_t)((*value_729)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_730 = StringLiteral("} else {\n");
+            uint8_t* value_731 = (void *)0;
+            {
+                String s = value_730;
+                value_731 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_731, e->out);
+            int32_t* value_733 = &(e->indent);
+            (*value_733) = (int32_t)((uint32_t)((*value_733)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_734 = e->out;
+            String value_735 = StringLiteral("void *%s = ZirVecReserve((void *)(%s).data, &(%s).capacity, (%s).count, (int64_t)(%s).length, sizeof(*(%s).data));\n");
+            uint8_t* value_736 = (void *)0;
+            {
+                String s = value_735;
+                value_736 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_734, value_736, &(grown[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->text[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_738 = e->out;
+            String value_739 = StringLiteral("if (%s != NULL) {\n");
+            uint8_t* value_740 = (void *)0;
+            {
+                String s = value_739;
+                value_740 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_738, value_740, &(grown[0]));
+            int32_t* value_742 = &(e->indent);
+            (*value_742) = (int32_t)((uint32_t)((*value_742)) + 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_743 = e->out;
+            String value_744 = StringLiteral("(%s).data = (uint8_t *)%s;\n");
+            uint8_t* value_745 = (void *)0;
+            {
+                String s = value_744;
+                value_745 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_743, value_745, &(buffers->vector[0]), &(grown[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_747 = e->out;
+            String value_748 = StringLiteral("memcpy((%s).data + (%s).count, (%s).data, (size_t)(%s).length);\n");
+            uint8_t* value_749 = (void *)0;
+            {
+                String s = value_748;
+                value_749 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_747, value_749, &(buffers->vector[0]), &(buffers->vector[0]), &(buffers->text[0]), &(buffers->text[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_751 = e->out;
+            String value_752 = StringLiteral("(%s).count += (int64_t)(%s).length;\n");
+            uint8_t* value_753 = (void *)0;
+            {
+                String s = value_752;
+                value_753 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_751, value_753, &(buffers->vector[0]), &(buffers->text[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_755 = e->out;
+            String value_756 = StringLiteral("%s = true;\n");
+            uint8_t* value_757 = (void *)0;
+            {
+                String s = value_756;
+                value_757 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_755, value_757, &(result_name[0]));
+            int32_t* value_759 = &(e->indent);
+            (*value_759) = (int32_t)((uint32_t)((*value_759)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_760 = StringLiteral("}\n");
+            uint8_t* value_761 = (void *)0;
+            {
+                String s = value_760;
+                value_761 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_761, e->out);
+            int32_t* value_763 = &(e->indent);
+            (*value_763) = (int32_t)((uint32_t)((*value_763)) - 1u);
+            compiler_c_emit_expr_EmitIndent(e);
+            String value_764 = StringLiteral("}\n");
+            uint8_t* value_765 = (void *)0;
+            {
+                String s = value_764;
+                value_765 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fputs(value_765, e->out);
+        }
+        zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(result_name[0]));
+        int32_t* value_767 = &(e->pure);
+        (*value_767) = 1;
+        return;
+    }
+    uint8_t* value_768 = (uint8_t*)expr->name;
+    String value_769 = StringLiteral("BuilderFinish");
+    uint8_t* value_770 = (void *)0;
+    {
+        String s = value_769;
+        value_770 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+    }
+    if (zir_foreign_compiler_c_emit_expr__strcmp(value_768, value_770) == 0) {
+        uint8_t finished[128] = {0};
+        zir_emit_fresh(e, &(finished[0]));
+        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            Emitter* value_772 = e;
+            String value_773 = StringLiteral("string");
+            uint8_t* value_774 = (void *)0;
+            {
+                String s = value_773;
+                value_774 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            String value_776 = StringLiteral("\"\"");
+            uint8_t* value_777 = (void *)0;
+            {
+                String s = value_776;
+                value_777 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_emit_declare(value_772, &(finished[0]), value_774, value_777);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_779 = e->out;
+            String value_780 = StringLiteral("%s = string(%s.Data[:%s.Count])\n");
+            uint8_t* value_781 = (void *)0;
+            {
+                String s = value_780;
+                value_781 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_779, value_781, &(finished[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_783 = e->out;
+            String value_784 = StringLiteral("%s.Data = nil\n");
+            uint8_t* value_785 = (void *)0;
+            {
+                String s = value_784;
+                value_785 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_783, value_785, &(buffers->vector[0]));
+        } else {
+            Emitter* value_787 = e;
+            String value_788 = StringLiteral("string");
+            uint8_t* value_789 = (void *)0;
+            {
+                String s = value_788;
+                value_789 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            String value_791 = StringLiteral("{NULL, 0}");
+            uint8_t* value_792 = (void *)0;
+            {
+                String s = value_791;
+                value_792 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_emit_declare(value_787, &(finished[0]), value_789, value_792);
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_794 = e->out;
+            String value_795 = StringLiteral("%s.data = (%s).count > 0 \? (const char *)(%s).data : \"\";\n");
+            uint8_t* value_796 = (void *)0;
+            {
+                String s = value_795;
+                value_796 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_794, value_796, &(finished[0]), &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_798 = e->out;
+            String value_799 = StringLiteral("%s.length = (size_t)(%s).count;\n");
+            uint8_t* value_800 = (void *)0;
+            {
+                String s = value_799;
+                value_800 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_798, value_800, &(finished[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_802 = e->out;
+            String value_803 = StringLiteral("if ((%s).count == 0) free((%s).data);\n");
+            uint8_t* value_804 = (void *)0;
+            {
+                String s = value_803;
+                value_804 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_802, value_804, &(buffers->vector[0]), &(buffers->vector[0]));
+            compiler_c_emit_expr_EmitIndent(e);
+            void* value_806 = e->out;
+            String value_807 = StringLiteral("(%s).data = NULL;\n");
+            uint8_t* value_808 = (void *)0;
+            {
+                String s = value_807;
+                value_808 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_compiler_c_emit_expr__fprintf(value_806, value_808, &(buffers->vector[0]));
+        }
+        uint8_t* value_810 = (void *)0;
+        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            String value_811 = StringLiteral("Capacity");
+            uint8_t* value_812 = (void *)0;
+            {
+                String s = value_811;
+                value_812 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            value_810 = value_812;
+        } else {
+            String value_814 = StringLiteral("capacity");
+            uint8_t* value_815 = (void *)0;
+            {
+                String s = value_814;
+                value_815 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            value_810 = value_815;
+        }
+        uint8_t* cap_field = value_810;
+        uint8_t* value_817 = (void *)0;
+        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            String value_818 = StringLiteral("Count");
+            uint8_t* value_819 = (void *)0;
+            {
+                String s = value_818;
+                value_819 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            value_817 = value_819;
+        } else {
+            String value_821 = StringLiteral("count");
+            uint8_t* value_822 = (void *)0;
+            {
+                String s = value_821;
+                value_822 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            value_817 = value_822;
+        }
+        uint8_t* cnt_field = value_817;
+        uint8_t* value_824 = (void *)0;
+        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            String value_825 = StringLiteral("");
+            uint8_t* value_826 = (void *)0;
+            {
+                String s = value_825;
+                value_826 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            value_824 = value_826;
+        } else {
+            String value_828 = StringLiteral(";");
+            uint8_t* value_829 = (void *)0;
+            {
+                String s = value_828;
+                value_829 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            }
+            value_824 = value_829;
+        }
+        uint8_t* semi = value_824;
+        compiler_c_emit_expr_EmitIndent(e);
+        void* value_831 = e->out;
+        String value_832 = StringLiteral("%s.%s = 0%s\n");
+        uint8_t* value_833 = (void *)0;
+        {
+            String s = value_832;
+            value_833 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_c_emit_expr__fprintf(value_831, value_833, &(buffers->vector[0]), cap_field, semi);
+        compiler_c_emit_expr_EmitIndent(e);
+        void* value_835 = e->out;
+        String value_836 = StringLiteral("%s.%s = 0%s\n");
+        uint8_t* value_837 = (void *)0;
+        {
+            String s = value_836;
+            value_837 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_c_emit_expr__fprintf(value_835, value_837, &(buffers->vector[0]), cnt_field, semi);
         zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(finished[0]));
-        int32_t* value_677 = &(e->pure);
-        (*value_677) = 0;
+        int32_t* value_839 = &(e->pure);
+        (*value_839) = 0;
         return;
     }
     if (zir_foreign_compiler_c_emit_expr__CEmitterTypeContainsVec(e->module, &(element[0]), 0) != 0) {
@@ -2656,194 +3049,194 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         zir_emit_fresh(e, &(index[0]));
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_678 = e->out;
-            String value_679 = StringLiteral("for %s := int64(0); %s < %s.Count; %s++ {\n");
-            uint8_t* value_680 = (void *)0;
+            void* value_840 = e->out;
+            String value_841 = StringLiteral("for %s := int64(0); %s < %s.Count; %s++ {\n");
+            uint8_t* value_842 = (void *)0;
             {
-                String s = value_679;
-                value_680 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_841;
+                value_842 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_678, value_680, &(index[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_840, value_842, &(index[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
         } else {
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_682 = e->out;
-            String value_683 = StringLiteral("for (int64_t %s = 0; %s < (%s).count; ++%s) {\n");
-            uint8_t* value_684 = (void *)0;
+            void* value_844 = e->out;
+            String value_845 = StringLiteral("for (int64_t %s = 0; %s < (%s).count; ++%s) {\n");
+            uint8_t* value_846 = (void *)0;
             {
-                String s = value_683;
-                value_684 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_845;
+                value_846 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_682, value_684, &(index[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_844, value_846, &(index[0]), &(index[0]), &(buffers->vector[0]), &(index[0]));
         }
-        int32_t* value_686 = &(e->indent);
-        (*value_686) = (int32_t)((uint32_t)((*value_686)) + 1u);
-        uint8_t* value_687 = (void *)0;
+        int32_t* value_848 = &(e->indent);
+        (*value_848) = (int32_t)((uint32_t)((*value_848)) + 1u);
+        uint8_t* value_849 = (void *)0;
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-            String value_688 = StringLiteral("Data");
-            uint8_t* value_689 = (void *)0;
+            String value_850 = StringLiteral("Data");
+            uint8_t* value_851 = (void *)0;
             {
-                String s = value_688;
-                value_689 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_850;
+                value_851 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            value_687 = value_689;
+            value_849 = value_851;
         } else {
-            String value_691 = StringLiteral("data");
-            uint8_t* value_692 = (void *)0;
+            String value_853 = StringLiteral("data");
+            uint8_t* value_854 = (void *)0;
             {
-                String s = value_691;
-                value_692 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_853;
+                value_854 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            value_687 = value_692;
+            value_849 = value_854;
         }
-        uint8_t* data_field = value_687;
-        String value_694 = StringLiteral("(%s).%s[%s]");
-        uint8_t* value_695 = (void *)0;
+        uint8_t* data_field = value_849;
+        String value_856 = StringLiteral("(%s).%s[%s]");
+        uint8_t* value_857 = (void *)0;
         {
-            String s = value_694;
-            value_695 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_856;
+            value_857 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        int32_t value_697 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_695, &(buffers->vector[0]), data_field, &(index[0]));
-        compiler_c_emit_expr_CheckFormat(value_697, 4096 * 2);
+        int32_t value_859 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->field[0]), 4096 * 2, value_857, &(buffers->vector[0]), data_field, &(index[0]));
+        compiler_c_emit_expr_CheckFormat(value_859, 4096 * 2);
         zir_emit_drop_owned_value(e, &(buffers->field[0]), &(element[0]), e->module, 0);
-        int32_t* value_698 = &(e->indent);
-        (*value_698) = (int32_t)((uint32_t)((*value_698)) - 1u);
+        int32_t* value_860 = &(e->indent);
+        (*value_860) = (int32_t)((uint32_t)((*value_860)) - 1u);
         compiler_c_emit_expr_EmitIndent(e);
-        String value_699 = StringLiteral("}\n");
-        uint8_t* value_700 = (void *)0;
+        String value_861 = StringLiteral("}\n");
+        uint8_t* value_862 = (void *)0;
         {
-            String s = value_699;
-            value_700 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_861;
+            value_862 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_c_emit_expr__fputs(value_700, e->out);
+        zir_foreign_compiler_c_emit_expr__fputs(value_862, e->out);
     }
-    uint8_t* value_702 = (void *)0;
+    uint8_t* value_864 = (void *)0;
     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-        String value_703 = StringLiteral("Capacity");
-        uint8_t* value_704 = (void *)0;
+        String value_865 = StringLiteral("Capacity");
+        uint8_t* value_866 = (void *)0;
         {
-            String s = value_703;
-            value_704 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_865;
+            value_866 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        value_702 = value_704;
+        value_864 = value_866;
     } else {
-        String value_706 = StringLiteral("capacity");
-        uint8_t* value_707 = (void *)0;
+        String value_868 = StringLiteral("capacity");
+        uint8_t* value_869 = (void *)0;
         {
-            String s = value_706;
-            value_707 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_868;
+            value_869 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        value_702 = value_707;
+        value_864 = value_869;
     }
-    uint8_t* cap_field = value_702;
-    uint8_t* value_709 = (void *)0;
+    uint8_t* cap_field = value_864;
+    uint8_t* value_871 = (void *)0;
     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-        String value_710 = StringLiteral("Count");
-        uint8_t* value_711 = (void *)0;
+        String value_872 = StringLiteral("Count");
+        uint8_t* value_873 = (void *)0;
         {
-            String s = value_710;
-            value_711 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_872;
+            value_873 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        value_709 = value_711;
+        value_871 = value_873;
     } else {
-        String value_713 = StringLiteral("count");
-        uint8_t* value_714 = (void *)0;
+        String value_875 = StringLiteral("count");
+        uint8_t* value_876 = (void *)0;
         {
-            String s = value_713;
-            value_714 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_875;
+            value_876 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        value_709 = value_714;
+        value_871 = value_876;
     }
-    uint8_t* cnt_field = value_709;
-    uint8_t* value_716 = (void *)0;
+    uint8_t* cnt_field = value_871;
+    uint8_t* value_878 = (void *)0;
     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-        String value_717 = StringLiteral("");
-        uint8_t* value_718 = (void *)0;
+        String value_879 = StringLiteral("");
+        uint8_t* value_880 = (void *)0;
         {
-            String s = value_717;
-            value_718 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_879;
+            value_880 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        value_716 = value_718;
+        value_878 = value_880;
     } else {
-        String value_720 = StringLiteral(";");
-        uint8_t* value_721 = (void *)0;
+        String value_882 = StringLiteral(";");
+        uint8_t* value_883 = (void *)0;
         {
-            String s = value_720;
-            value_721 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_882;
+            value_883 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        value_716 = value_721;
+        value_878 = value_883;
     }
-    uint8_t* semi = value_716;
-    uint8_t* value_723 = (uint8_t*)expr->name;
-    String value_724 = StringLiteral("VecFree");
-    uint8_t* value_725 = (void *)0;
+    uint8_t* semi = value_878;
+    uint8_t* value_885 = (uint8_t*)expr->name;
+    String value_886 = StringLiteral("VecFree");
+    uint8_t* value_887 = (void *)0;
     {
-        String s = value_724;
-        value_725 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        String s = value_886;
+        value_887 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
     }
-    if (zir_foreign_compiler_c_emit_expr__strcmp(value_723, value_725) == 0) {
+    if (zir_foreign_compiler_c_emit_expr__strcmp(value_885, value_887) == 0) {
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_727 = e->out;
-            String value_728 = StringLiteral("%s.Data = nil\n");
-            uint8_t* value_729 = (void *)0;
+            void* value_889 = e->out;
+            String value_890 = StringLiteral("%s.Data = nil\n");
+            uint8_t* value_891 = (void *)0;
             {
-                String s = value_728;
-                value_729 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_890;
+                value_891 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_727, value_729, &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_889, value_891, &(buffers->vector[0]));
         } else {
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_731 = e->out;
-            String value_732 = StringLiteral("free((%s).data);\n");
-            uint8_t* value_733 = (void *)0;
+            void* value_893 = e->out;
+            String value_894 = StringLiteral("free((%s).data);\n");
+            uint8_t* value_895 = (void *)0;
             {
-                String s = value_732;
-                value_733 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_894;
+                value_895 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_731, value_733, &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_893, value_895, &(buffers->vector[0]));
             compiler_c_emit_expr_EmitIndent(e);
-            void* value_735 = e->out;
-            String value_736 = StringLiteral("(%s).data = NULL;\n");
-            uint8_t* value_737 = (void *)0;
+            void* value_897 = e->out;
+            String value_898 = StringLiteral("(%s).data = NULL;\n");
+            uint8_t* value_899 = (void *)0;
             {
-                String s = value_736;
-                value_737 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_898;
+                value_899 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit_expr__fprintf(value_735, value_737, &(buffers->vector[0]));
+            zir_foreign_compiler_c_emit_expr__fprintf(value_897, value_899, &(buffers->vector[0]));
         }
         compiler_c_emit_expr_EmitIndent(e);
-        void* value_739 = e->out;
-        String value_740 = StringLiteral("%s.%s = 0%s\n");
-        uint8_t* value_741 = (void *)0;
+        void* value_901 = e->out;
+        String value_902 = StringLiteral("%s.%s = 0%s\n");
+        uint8_t* value_903 = (void *)0;
         {
-            String s = value_740;
-            value_741 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_902;
+            value_903 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_c_emit_expr__fprintf(value_739, value_741, &(buffers->vector[0]), cap_field, semi);
+        zir_foreign_compiler_c_emit_expr__fprintf(value_901, value_903, &(buffers->vector[0]), cap_field, semi);
     } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
         compiler_c_emit_expr_EmitIndent(e);
-        void* value_743 = e->out;
-        String value_744 = StringLiteral("%s.Data = %s.Data[:0]\n");
-        uint8_t* value_745 = (void *)0;
+        void* value_905 = e->out;
+        String value_906 = StringLiteral("%s.Data = %s.Data[:0]\n");
+        uint8_t* value_907 = (void *)0;
         {
-            String s = value_744;
-            value_745 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_906;
+            value_907 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_c_emit_expr__fprintf(value_743, value_745, &(buffers->vector[0]), &(buffers->vector[0]));
+        zir_foreign_compiler_c_emit_expr__fprintf(value_905, value_907, &(buffers->vector[0]), &(buffers->vector[0]));
     }
     compiler_c_emit_expr_EmitIndent(e);
-    void* value_747 = e->out;
-    String value_748 = StringLiteral("%s.%s = 0%s\n");
-    uint8_t* value_749 = (void *)0;
+    void* value_909 = e->out;
+    String value_910 = StringLiteral("%s.%s = 0%s\n");
+    uint8_t* value_911 = (void *)0;
     {
-        String s = value_748;
-        value_749 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+        String s = value_910;
+        value_911 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_c_emit_expr__fprintf(value_747, value_749, &(buffers->vector[0]), cnt_field, semi);
-    uint8_t* value_751 = &(out[0]);
-    (*value_751) = 0;
-    int32_t* value_752 = &(e->pure);
-    (*value_752) = 0;
+    zir_foreign_compiler_c_emit_expr__fprintf(value_909, value_911, &(buffers->vector[0]), cnt_field, semi);
+    uint8_t* value_913 = &(out[0]);
+    (*value_913) = 0;
+    int32_t* value_914 = &(e->pure);
+    (*value_914) = 0;
 }
 
 static void
@@ -7967,107 +8360,120 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     value_1011 = 0;
                 }
                 pure = value_1011;
-                if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
-                    String value_1012 = StringLiteral("==");
-                    uint8_t* value_1013 = (void *)0;
+                if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    uint8_t native[256] = {0};
+                    ZirResolveTarget value_1012 = e->resolve;
+                    value_1012(e->context, operand_type, &(native[0]), 128 * 2);
+                    String value_1013 = StringLiteral("func(a, b %s) bool { return *(*unsafe.Pointer)(unsafe.Pointer(&a)) %s *(*unsafe.Pointer)(unsafe.Pointer(&b)) }(%s, %s)");
+                    uint8_t* value_1014 = (void *)0;
                     {
-                        String s = value_1012;
-                        value_1013 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1013;
+                        value_1014 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    if (zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1013) == 0) {
-                        String value_1015 = StringLiteral("(%s.call == %s.call && %s.context == %s.context)");
-                        uint8_t* value_1016 = (void *)0;
+                    int32_t value_1016 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1014, &(native[0]), &(expr->op[0]), &(buffers->a[0]), &(buffers->b[0]));
+                    compiler_c_emit_expr_CheckFormat(value_1016, 4096);
+                    atom = 0;
+                } else if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                    String value_1017 = StringLiteral("==");
+                    uint8_t* value_1018 = (void *)0;
+                    {
+                        String s = value_1017;
+                        value_1018 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    }
+                    if (zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1018) == 0) {
+                        String value_1020 = StringLiteral("(%s.call == %s.call && %s.context == %s.context)");
+                        uint8_t* value_1021 = (void *)0;
                         {
-                            String s = value_1015;
-                            value_1016 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1020;
+                            value_1021 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        int32_t value_1018 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1016, &(buffers->a[0]), &(buffers->b[0]), &(buffers->a[0]), &(buffers->b[0]));
-                        compiler_c_emit_expr_CheckFormat(value_1018, 4096);
+                        int32_t value_1023 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1021, &(buffers->a[0]), &(buffers->b[0]), &(buffers->a[0]), &(buffers->b[0]));
+                        compiler_c_emit_expr_CheckFormat(value_1023, 4096);
                     } else {
-                        String value_1019 = StringLiteral("(%s.call != %s.call || %s.context != %s.context)");
-                        uint8_t* value_1020 = (void *)0;
+                        String value_1024 = StringLiteral("(%s.call != %s.call || %s.context != %s.context)");
+                        uint8_t* value_1025 = (void *)0;
                         {
-                            String s = value_1019;
-                            value_1020 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1024;
+                            value_1025 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        int32_t value_1022 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1020, &(buffers->a[0]), &(buffers->b[0]), &(buffers->a[0]), &(buffers->b[0]));
-                        compiler_c_emit_expr_CheckFormat(value_1022, 4096);
+                        int32_t value_1027 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1025, &(buffers->a[0]), &(buffers->b[0]), &(buffers->a[0]), &(buffers->b[0]));
+                        compiler_c_emit_expr_CheckFormat(value_1027, 4096);
                     }
                     atom = 0;
                 } else {
-                    uint8_t* value_1023 = operand_type;
-                    String value_1024 = StringLiteral("string");
-                    uint8_t* value_1025 = (void *)0;
+                    uint8_t* value_1028 = operand_type;
+                    String value_1029 = StringLiteral("string");
+                    uint8_t* value_1030 = (void *)0;
                     {
-                        String s = value_1024;
-                        value_1025 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1029;
+                        value_1030 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    bool value_1027 = zir_foreign_compiler_c_emit_expr__strcmp(value_1023, value_1025) == 0;
-                    if (value_1027 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
-                        String value_1028 = StringLiteral("!=");
-                        uint8_t* value_1029 = (void *)0;
+                    bool value_1032 = zir_foreign_compiler_c_emit_expr__strcmp(value_1028, value_1030) == 0;
+                    if (value_1032 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                        String value_1033 = StringLiteral("!=");
+                        uint8_t* value_1034 = (void *)0;
                         {
-                            String s = value_1028;
-                            value_1029 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1033;
+                            value_1034 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        bool value_1031 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1029) == 0;
-                        uint8_t* value_1032 = (void *)0;
-                        if (value_1031) {
-                            String value_1033 = StringLiteral("!");
-                            uint8_t* value_1034 = (void *)0;
+                        bool value_1036 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1034) == 0;
+                        uint8_t* value_1037 = (void *)0;
+                        if (value_1036) {
+                            String value_1038 = StringLiteral("!");
+                            uint8_t* value_1039 = (void *)0;
                             {
-                                String s = value_1033;
-                                value_1034 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                String s = value_1038;
+                                value_1039 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                             }
-                            value_1032 = value_1034;
+                            value_1037 = value_1039;
                         } else {
-                            String value_1036 = StringLiteral("");
-                            uint8_t* value_1037 = (void *)0;
+                            String value_1041 = StringLiteral("");
+                            uint8_t* value_1042 = (void *)0;
                             {
-                                String s = value_1036;
-                                value_1037 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                String s = value_1041;
+                                value_1042 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                             }
-                            value_1032 = value_1037;
+                            value_1037 = value_1042;
                         }
-                        uint8_t* bang = value_1032;
-                        String value_1039 = StringLiteral("%sStringEqual(%s, %s)");
-                        uint8_t* value_1040 = (void *)0;
+                        uint8_t* bang = value_1037;
+                        String value_1044 = StringLiteral("%sStringEqual(%s, %s)");
+                        uint8_t* value_1045 = (void *)0;
                         {
-                            String s = value_1039;
-                            value_1040 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1044;
+                            value_1045 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1040, bang, &(buffers->a[0]), &(buffers->b[0])), 4096);
+                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1045, bang, &(buffers->a[0]), &(buffers->b[0])), 4096);
                     } else {
-                        bool value_1042 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
-                        if (value_1042 && zir_emit_operation(&(expr->op[0])) != 0) {
-                            Emitter* value_1043 = e;
-                            uint8_t* value_1044 = type;
-                            uint8_t* value_1045 = (uint8_t*)(e->fn->exprs[expr->left]).type;
-                            uint8_t* value_1046 = (uint8_t*)(e->fn->exprs[expr->right]).type;
-                            zir_emit_number(value_1043, value_1044, &(buffers->a[0]), value_1045, &(buffers->b[0]), value_1046, zir_emit_operation(&(expr->op[0])), &(buffers->result[0]), 4096);
+                        bool value_1047 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
+                        if (value_1047 && zir_emit_operation(&(expr->op[0])) != 0) {
+                            Emitter* value_1048 = e;
+                            uint8_t* value_1049 = type;
+                            uint8_t* value_1050 = (uint8_t*)(e->fn->exprs[expr->left]).type;
+                            uint8_t* value_1051 = (uint8_t*)(e->fn->exprs[expr->right]).type;
+                            zir_emit_number(value_1048, value_1049, &(buffers->a[0]), value_1050, &(buffers->b[0]), value_1051, zir_emit_operation(&(expr->op[0])), &(buffers->result[0]), 4096);
                         } else {
                             compiler_c_emit_expr_LooseOperand(e, expr->left, &(expr->op[0]), &(buffers->a[0]), 4096);
                             compiler_c_emit_expr_LooseOperand(e, expr->right, &(expr->op[0]), &(buffers->b[0]), 4096);
-                            String value_1047 = StringLiteral("%s %s %s");
-                            uint8_t* value_1048 = (void *)0;
+                            String value_1052 = StringLiteral("%s %s %s");
+                            uint8_t* value_1053 = (void *)0;
                             {
-                                String s = value_1047;
-                                value_1048 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                String s = value_1052;
+                                value_1053 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                             }
-                            int32_t value_1050 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1048, &(buffers->a[0]), &(expr->op[0]), &(buffers->b[0]));
-                            compiler_c_emit_expr_CheckFormat(value_1050, 4096);
+                            int32_t value_1055 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1053, &(buffers->a[0]), &(expr->op[0]), &(buffers->b[0]));
+                            compiler_c_emit_expr_CheckFormat(value_1055, 4096);
                         }
                     }
-                    bool value_1051 = zir_foreign_compiler_c_emit_expr__CEnumFlagsType(e->module, type) != 0;
-                    if (value_1051 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                    bool value_1056 = zir_foreign_compiler_c_emit_expr__CEnumFlagsType(e->module, type) != 0;
+                    if (value_1056 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
                         zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->a[0]), 4096, &(buffers->result[0]));
-                        String value_1052 = StringLiteral("(%s)(%s)");
-                        uint8_t* value_1053 = (void *)0;
+                        String value_1057 = StringLiteral("(%s)(%s)");
+                        uint8_t* value_1058 = (void *)0;
                         {
-                            String s = value_1052;
-                            value_1053 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1057;
+                            value_1058 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1053, type, &(buffers->a[0])), 4096);
+                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1058, type, &(buffers->a[0])), 4096);
                     }
                     atom = 0;
                 }
@@ -8077,186 +8483,186 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         if (compiler_c_emit_expr_EmitStringByteAddress(e, expr, buffers) != 0) {
             pure = 0;
         } else {
-            String value_1055 = StringLiteral("-");
-            uint8_t* value_1056 = (void *)0;
+            String value_1060 = StringLiteral("-");
+            uint8_t* value_1061 = (void *)0;
             {
-                String s = value_1055;
-                value_1056 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_1060;
+                value_1061 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            bool value_1058 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1056) == 0;
-            if (value_1058 && ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2))) {
+            bool value_1063 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1061) == 0;
+            if (value_1063 && ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2))) {
                 zir_emit_literal(e, &(e->fn->exprs[expr->right]), type, 1, &(buffers->result[0]), 4096);
                 pure = 1;
             } else {
-                bool value_1059 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
-                bool value_1060 = value_1059;
-                if (value_1060) {
-                    String value_1061 = StringLiteral("-");
-                    uint8_t* value_1062 = (void *)0;
+                bool value_1064 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                bool value_1065 = value_1064;
+                if (value_1065) {
+                    String value_1066 = StringLiteral("-");
+                    uint8_t* value_1067 = (void *)0;
                     {
-                        String s = value_1061;
-                        value_1062 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1066;
+                        value_1067 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    bool value_1064 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1062) == 0;
-                    value_1060 = value_1064;
+                    bool value_1069 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1067) == 0;
+                    value_1065 = value_1069;
                 }
-                bool value_1065 = value_1060 && ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(3));
-                if (value_1065 && zir_foreign_compiler_c_emit_expr__strtod((uint8_t*)(e->fn->exprs[expr->right]).text, (void *)0) == 0.0) {
+                bool value_1070 = value_1065 && ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(3));
+                if (value_1070 && zir_foreign_compiler_c_emit_expr__strtod((uint8_t*)(e->fn->exprs[expr->right]).text, (void *)0) == 0.0) {
                     uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(1));
-                    bool value_1066 = native != ((void *)0);
-                    bool value_1067 = value_1066;
-                    if (value_1067) {
-                        uint8_t* value_1068 = native;
-                        String value_1069 = StringLiteral("float32");
-                        uint8_t* value_1070 = (void *)0;
-                        {
-                            String s = value_1069;
-                            value_1070 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                        }
-                        bool value_1072 = zir_foreign_compiler_c_emit_expr__strcmp(value_1068, value_1070) == 0;
-                        value_1067 = value_1072;
-                    }
-                    uint8_t* value_1073 = (void *)0;
-                    if (value_1067) {
+                    bool value_1071 = native != ((void *)0);
+                    bool value_1072 = value_1071;
+                    if (value_1072) {
+                        uint8_t* value_1073 = native;
                         String value_1074 = StringLiteral("float32");
                         uint8_t* value_1075 = (void *)0;
                         {
                             String s = value_1074;
                             value_1075 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        value_1073 = value_1075;
-                    } else {
-                        String value_1077 = StringLiteral("float64");
-                        uint8_t* value_1078 = (void *)0;
+                        bool value_1077 = zir_foreign_compiler_c_emit_expr__strcmp(value_1073, value_1075) == 0;
+                        value_1072 = value_1077;
+                    }
+                    uint8_t* value_1078 = (void *)0;
+                    if (value_1072) {
+                        String value_1079 = StringLiteral("float32");
+                        uint8_t* value_1080 = (void *)0;
                         {
-                            String s = value_1077;
-                            value_1078 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1079;
+                            value_1080 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        value_1073 = value_1078;
+                        value_1078 = value_1080;
+                    } else {
+                        String value_1082 = StringLiteral("float64");
+                        uint8_t* value_1083 = (void *)0;
+                        {
+                            String s = value_1082;
+                            value_1083 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        }
+                        value_1078 = value_1083;
                     }
-                    uint8_t* ftype = value_1073;
-                    String value_1080 = StringLiteral("%s(negativeZero())");
-                    uint8_t* value_1081 = (void *)0;
+                    uint8_t* ftype = value_1078;
+                    String value_1085 = StringLiteral("%s(negativeZero())");
+                    uint8_t* value_1086 = (void *)0;
                     {
-                        String s = value_1080;
-                        value_1081 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1085;
+                        value_1086 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1081, ftype), 4096);
+                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1086, ftype), 4096);
                     pure = 1;
                 } else {
-                    String value_1083 = StringLiteral("&");
-                    uint8_t* value_1084 = (void *)0;
+                    String value_1088 = StringLiteral("&");
+                    uint8_t* value_1089 = (void *)0;
                     {
-                        String s = value_1083;
-                        value_1084 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1088;
+                        value_1089 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    if (zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1084) == 0) {
+                    if (zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1089) == 0) {
                         zir_emit_emit_destination(e, expr->right, &(buffers->a[0]), 4096);
                     } else {
                         zir_emit_emit_expr(e, expr->right, (uint8_t*)(e->fn->exprs[expr->right]).type, &(buffers->a[0]), 4096);
                     }
                     pure = e->pure;
-                    bool value_1086 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
-                    bool value_1087 = value_1086;
-                    if (value_1087) {
-                        String value_1088 = StringLiteral("-");
-                        uint8_t* value_1089 = (void *)0;
+                    bool value_1091 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
+                    bool value_1092 = value_1091;
+                    if (value_1092) {
+                        String value_1093 = StringLiteral("-");
+                        uint8_t* value_1094 = (void *)0;
                         {
-                            String s = value_1088;
-                            value_1089 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1093;
+                            value_1094 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        bool value_1091 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1089) == 0;
-                        value_1087 = value_1091;
+                        bool value_1096 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1094) == 0;
+                        value_1092 = value_1096;
                     }
-                    if (value_1087) {
-                        Emitter* value_1092 = e;
-                        uint8_t* value_1093 = type;
-                        String value_1094 = StringLiteral("0");
-                        uint8_t* value_1095 = (void *)0;
+                    if (value_1092) {
+                        Emitter* value_1097 = e;
+                        uint8_t* value_1098 = type;
+                        String value_1099 = StringLiteral("0");
+                        uint8_t* value_1100 = (void *)0;
                         {
-                            String s = value_1094;
-                            value_1095 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1099;
+                            value_1100 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        zir_emit_number(value_1092, value_1093, value_1095, (void *)0, &(buffers->a[0]), (uint8_t*)(e->fn->exprs[expr->right]).type, 2, &(buffers->result[0]), 4096);
+                        zir_emit_number(value_1097, value_1098, value_1100, (void *)0, &(buffers->a[0]), (uint8_t*)(e->fn->exprs[expr->right]).type, 2, &(buffers->result[0]), 4096);
                         atom = 0;
                     } else {
-                        bool value_1097 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
-                        bool value_1098 = value_1097;
-                        if (value_1098) {
-                            String value_1099 = StringLiteral("~");
-                            uint8_t* value_1100 = (void *)0;
+                        bool value_1102 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
+                        bool value_1103 = value_1102;
+                        if (value_1103) {
+                            String value_1104 = StringLiteral("~");
+                            uint8_t* value_1105 = (void *)0;
                             {
-                                String s = value_1099;
-                                value_1100 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                String s = value_1104;
+                                value_1105 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                             }
-                            bool value_1102 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1100) == 0;
-                            value_1098 = value_1102;
+                            bool value_1107 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1105) == 0;
+                            value_1103 = value_1107;
                         }
-                        if (value_1098) {
-                            uint8_t* value_1103 = (void *)0;
+                        if (value_1103) {
+                            uint8_t* value_1108 = (void *)0;
                             if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                                String value_1104 = StringLiteral("^uint64(0)");
-                                uint8_t* value_1105 = (void *)0;
+                                String value_1109 = StringLiteral("^uint64(0)");
+                                uint8_t* value_1110 = (void *)0;
                                 {
-                                    String s = value_1104;
-                                    value_1105 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    String s = value_1109;
+                                    value_1110 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                                 }
-                                value_1103 = value_1105;
+                                value_1108 = value_1110;
                             } else {
-                                String value_1107 = StringLiteral("UINT64_MAX");
-                                uint8_t* value_1108 = (void *)0;
+                                String value_1112 = StringLiteral("UINT64_MAX");
+                                uint8_t* value_1113 = (void *)0;
                                 {
-                                    String s = value_1107;
-                                    value_1108 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    String s = value_1112;
+                                    value_1113 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                                 }
-                                value_1103 = value_1108;
+                                value_1108 = value_1113;
                             }
-                            uint8_t* ones = value_1103;
+                            uint8_t* ones = value_1108;
                             zir_emit_number(e, type, &(buffers->a[0]), (uint8_t*)(e->fn->exprs[expr->right]).type, ones, (void *)0, 10, &(buffers->result[0]), 4096);
                             atom = 0;
                         } else {
-                            String value_1110 = StringLiteral("&");
-                            uint8_t* value_1111 = (void *)0;
+                            String value_1115 = StringLiteral("&");
+                            uint8_t* value_1116 = (void *)0;
                             {
-                                String s = value_1110;
-                                value_1111 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                String s = value_1115;
+                                value_1116 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                             }
-                            bool value_1113 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1111) == 0;
-                            bool value_1114 = value_1113;
-                            if (!value_1114) {
-                                String value_1115 = StringLiteral("*");
-                                uint8_t* value_1116 = (void *)0;
+                            bool value_1118 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1116) == 0;
+                            bool value_1119 = value_1118;
+                            if (!value_1119) {
+                                String value_1120 = StringLiteral("*");
+                                uint8_t* value_1121 = (void *)0;
                                 {
-                                    String s = value_1115;
-                                    value_1116 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    String s = value_1120;
+                                    value_1121 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                                 }
-                                bool value_1118 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1116) == 0;
-                                value_1114 = value_1118;
+                                bool value_1123 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1121) == 0;
+                                value_1119 = value_1123;
                             }
-                            if (value_1114) {
-                                String value_1119 = StringLiteral("%s(%s)");
-                                uint8_t* value_1120 = (void *)0;
+                            if (value_1119) {
+                                String value_1124 = StringLiteral("%s(%s)");
+                                uint8_t* value_1125 = (void *)0;
                                 {
-                                    String s = value_1119;
-                                    value_1120 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    String s = value_1124;
+                                    value_1125 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                                 }
-                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1120, &(expr->op[0]), &(buffers->a[0])), 4096);
+                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1125, &(expr->op[0]), &(buffers->a[0])), 4096);
                             } else if ((buffers->a)[0] == (expr->op)[0] && ((expr->op)[0] == 45 || (expr->op)[0] == 43)) {
-                                String value_1122 = StringLiteral("%s(%s)");
-                                uint8_t* value_1123 = (void *)0;
+                                String value_1127 = StringLiteral("%s(%s)");
+                                uint8_t* value_1128 = (void *)0;
                                 {
-                                    String s = value_1122;
-                                    value_1123 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    String s = value_1127;
+                                    value_1128 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                                 }
-                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1123, &(expr->op[0]), &(buffers->a[0])), 4096);
+                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1128, &(expr->op[0]), &(buffers->a[0])), 4096);
                             } else {
-                                String value_1125 = StringLiteral("%s%s");
-                                uint8_t* value_1126 = (void *)0;
+                                String value_1130 = StringLiteral("%s%s");
+                                uint8_t* value_1131 = (void *)0;
                                 {
-                                    String s = value_1125;
-                                    value_1126 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    String s = value_1130;
+                                    value_1131 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                                 }
-                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1126, &(expr->op[0]), &(buffers->a[0])), 4096);
+                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1131, &(expr->op[0]), &(buffers->a[0])), 4096);
                             }
                         }
                     }
@@ -8266,14 +8672,16 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
     } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11))) {
         uint8_t* declared_type = type;
         uint8_t* operand_type = (uint8_t*)(e->fn->exprs[expr->right]).type;
-        bool value_1128 = zir_foreign_compiler_c_emit_expr__CEnumType(e->module, type) != 0;
-        bool value_1129 = value_1128;
-        if (value_1129) {
-            uint8_t* value_1130 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
-            bool value_1131 = zir_foreign_compiler_c_emit_expr__strcmp(value_1130, type) == 0;
-            value_1129 = value_1131;
+        bool value_1133 = ((ZirTarget)(e->target)) != ((ZirTarget)(1));
+        bool value_1134 = value_1133 && zir_foreign_compiler_c_emit_expr__CEnumType(e->module, type) != 0;
+        bool value_1135 = value_1134;
+        bool value_1136 = value_1135;
+        if (value_1136) {
+            uint8_t* value_1137 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
+            bool value_1138 = zir_foreign_compiler_c_emit_expr__strcmp(value_1137, type) == 0;
+            value_1136 = value_1138;
         }
-        if (value_1129) {
+        if (value_1136) {
             zir_emit_emit_expr(e, expr->right, operand_type, out, size);
             return;
         }
@@ -8281,392 +8689,508 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         if (enumeration != ((void *)0) && enumeration->is_enum != 0) {
             type = &(enumeration->enum_backing[0]);
         }
-        bool value_1132 = ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2));
-        bool value_1133 = value_1132 && zir_foreign_compiler_c_emit_expr__CWidth(type) >= 32;
-        bool value_1134 = value_1133;
-        if (value_1134 && zir_foreign_compiler_c_emit_expr__CSignedType(type) == 0) {
+        bool value_1139 = ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2));
+        bool value_1140 = value_1139 && zir_foreign_compiler_c_emit_expr__CWidth(type) >= 32;
+        bool value_1141 = value_1140;
+        if (value_1141 && zir_foreign_compiler_c_emit_expr__CSignedType(type) == 0) {
             operand_type = type;
         }
         zir_emit_emit_expr(e, expr->right, operand_type, &(buffers->a[0]), 4096);
         pure = e->pure;
-        uint8_t* value_1135 = type;
-        String value_1136 = StringLiteral("string");
-        uint8_t* value_1137 = (void *)0;
+        uint8_t* value_1142 = type;
+        String value_1143 = StringLiteral("string");
+        uint8_t* value_1144 = (void *)0;
         {
-            String s = value_1136;
-            value_1137 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_1143;
+            value_1144 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        if (zir_foreign_compiler_c_emit_expr__strcmp(value_1135, value_1137) == 0) {
+        if (zir_foreign_compiler_c_emit_expr__strcmp(value_1142, value_1144) == 0) {
             zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, &(buffers->a[0]));
         } else {
-            uint8_t* value_1139 = type;
-            String value_1140 = StringLiteral("bool");
-            uint8_t* value_1141 = (void *)0;
+            uint8_t* value_1146 = type;
+            String value_1147 = StringLiteral("bool");
+            uint8_t* value_1148 = (void *)0;
             {
-                String s = value_1140;
-                value_1141 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_1147;
+                value_1148 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            if (zir_foreign_compiler_c_emit_expr__strcmp(value_1139, value_1141) == 0) {
-                uint8_t* value_1143 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
-                String value_1144 = StringLiteral("bool");
-                uint8_t* value_1145 = (void *)0;
+            if (zir_foreign_compiler_c_emit_expr__strcmp(value_1146, value_1148) == 0) {
+                uint8_t* value_1150 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
+                String value_1151 = StringLiteral("bool");
+                uint8_t* value_1152 = (void *)0;
                 {
-                    String s = value_1144;
-                    value_1145 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_1151;
+                    value_1152 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                bool value_1147 = zir_foreign_compiler_c_emit_expr__strcmp(value_1143, value_1145) == 0;
-                uint8_t* value_1148 = (void *)0;
-                if (value_1147) {
-                    String value_1149 = StringLiteral("false");
-                    uint8_t* value_1150 = (void *)0;
+                bool value_1154 = zir_foreign_compiler_c_emit_expr__strcmp(value_1150, value_1152) == 0;
+                uint8_t* value_1155 = (void *)0;
+                if (value_1154) {
+                    String value_1156 = StringLiteral("false");
+                    uint8_t* value_1157 = (void *)0;
                     {
-                        String s = value_1149;
-                        value_1150 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1156;
+                        value_1157 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    value_1148 = value_1150;
+                    value_1155 = value_1157;
                 } else {
-                    String value_1152 = StringLiteral("0");
-                    uint8_t* value_1153 = (void *)0;
+                    String value_1159 = StringLiteral("0");
+                    uint8_t* value_1160 = (void *)0;
                     {
-                        String s = value_1152;
-                        value_1153 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1159;
+                        value_1160 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    value_1148 = value_1153;
+                    value_1155 = value_1160;
                 }
-                uint8_t* zero = value_1148;
-                String value_1155 = StringLiteral("%s != %s");
-                uint8_t* value_1156 = (void *)0;
+                uint8_t* zero = value_1155;
+                String value_1162 = StringLiteral("%s != %s");
+                uint8_t* value_1163 = (void *)0;
                 {
-                    String s = value_1155;
-                    value_1156 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_1162;
+                    value_1163 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1156, &(buffers->a[0]), zero), 4096);
+                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1163, &(buffers->a[0]), zero), 4096);
                 atom = 0;
             } else {
-                uint8_t* value_1158 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
-                String value_1159 = StringLiteral("bool");
-                uint8_t* value_1160 = (void *)0;
+                uint8_t* value_1165 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
+                String value_1166 = StringLiteral("bool");
+                uint8_t* value_1167 = (void *)0;
                 {
-                    String s = value_1159;
-                    value_1160 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_1166;
+                    value_1167 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                if (zir_foreign_compiler_c_emit_expr__strcmp(value_1158, value_1160) == 0) {
+                if (zir_foreign_compiler_c_emit_expr__strcmp(value_1165, value_1167) == 0) {
                     zir_emit_fresh(e, &(temp[0]));
-                    Emitter* value_1162 = e;
-                    uint8_t* value_1163 = type;
-                    String value_1164 = StringLiteral("0");
-                    uint8_t* value_1165 = (void *)0;
+                    Emitter* value_1169 = e;
+                    uint8_t* value_1170 = type;
+                    String value_1171 = StringLiteral("0");
+                    uint8_t* value_1172 = (void *)0;
                     {
-                        String s = value_1164;
-                        value_1165 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        String s = value_1171;
+                        value_1172 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                     }
-                    zir_emit_declare(value_1162, &(temp[0]), value_1163, value_1165);
-                    uint8_t* value_1167 = (void *)0;
+                    zir_emit_declare(value_1169, &(temp[0]), value_1170, value_1172);
+                    uint8_t* value_1174 = (void *)0;
                     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                        String value_1168 = StringLiteral("if %s {\n");
-                        uint8_t* value_1169 = (void *)0;
+                        String value_1175 = StringLiteral("if %s {\n");
+                        uint8_t* value_1176 = (void *)0;
                         {
-                            String s = value_1168;
-                            value_1169 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1175;
+                            value_1176 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        value_1167 = value_1169;
+                        value_1174 = value_1176;
                     } else {
-                        String value_1171 = StringLiteral("if (%s) {\n");
-                        uint8_t* value_1172 = (void *)0;
-                        {
-                            String s = value_1171;
-                            value_1172 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                        }
-                        value_1167 = value_1172;
-                    }
-                    uint8_t* if_fmt = value_1167;
-                    compiler_c_emit_expr_EmitIndent(e);
-                    void* value_1174 = e->out;
-                    uint8_t* value_1175 = if_fmt;
-                    zir_foreign_compiler_c_emit_expr__fprintf(value_1174, value_1175, zir_emit_bare(&(buffers->a[0]), &(buffers->b[0]), 4096));
-                    int32_t* value_1176 = &(e->indent);
-                    (*value_1176) = (int32_t)((uint32_t)((*value_1176)) + 1u);
-                    uint8_t* value_1177 = (void *)0;
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                        String value_1178 = StringLiteral("");
+                        String value_1178 = StringLiteral("if (%s) {\n");
                         uint8_t* value_1179 = (void *)0;
                         {
                             String s = value_1178;
                             value_1179 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        value_1177 = value_1179;
-                    } else {
-                        String value_1181 = StringLiteral(";");
-                        uint8_t* value_1182 = (void *)0;
-                        {
-                            String s = value_1181;
-                            value_1182 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                        }
-                        value_1177 = value_1182;
+                        value_1174 = value_1179;
                     }
-                    uint8_t* semi = value_1177;
+                    uint8_t* if_fmt = value_1174;
                     compiler_c_emit_expr_EmitIndent(e);
-                    void* value_1184 = e->out;
-                    String value_1185 = StringLiteral("%s = 1%s\n");
-                    uint8_t* value_1186 = (void *)0;
-                    {
-                        String s = value_1185;
-                        value_1186 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_compiler_c_emit_expr__fprintf(value_1184, value_1186, &(temp[0]), semi);
-                    int32_t* value_1188 = &(e->indent);
-                    (*value_1188) = (int32_t)((uint32_t)((*value_1188)) - 1u);
-                    compiler_c_emit_expr_EmitIndent(e);
-                    String value_1189 = StringLiteral("}\n");
-                    uint8_t* value_1190 = (void *)0;
-                    {
-                        String s = value_1189;
-                        value_1190 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_compiler_c_emit_expr__fputs(value_1190, e->out);
-                    zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, &(temp[0]));
-                } else if (zir_foreign_compiler_c_emit_expr__CWidth(type) != 0) {
-                    uint8_t* value_1192 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
-                    if (value_1192[0] == 102) {
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                            uint8_t* from = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
-                            uint8_t* value_1193 = from;
-                            String value_1194 = StringLiteral("float64");
-                            uint8_t* value_1195 = (void *)0;
-                            {
-                                String s = value_1194;
-                                value_1195 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                            }
-                            bool value_1197 = zir_foreign_compiler_c_emit_expr__strcmp(value_1193, value_1195) != 0;
-                            uint8_t* value_1198 = (void *)0;
-                            if (value_1197) {
-                                String value_1199 = StringLiteral("%s(floatToInt(float64(%s), %d, %s))");
-                                uint8_t* value_1200 = (void *)0;
-                                {
-                                    String s = value_1199;
-                                    value_1200 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                                }
-                                value_1198 = value_1200;
-                            } else {
-                                String value_1202 = StringLiteral("%s(floatToInt(%s, %d, %s))");
-                                uint8_t* value_1203 = (void *)0;
-                                {
-                                    String s = value_1202;
-                                    value_1203 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                                }
-                                value_1198 = value_1203;
-                            }
-                            uint8_t* fmt = value_1198;
-                            bool value_1205 = zir_foreign_compiler_c_emit_expr__CSignedType(type) != 0;
-                            uint8_t* value_1206 = (void *)0;
-                            if (value_1205) {
-                                String value_1207 = StringLiteral("true");
-                                uint8_t* value_1208 = (void *)0;
-                                {
-                                    String s = value_1207;
-                                    value_1208 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                                }
-                                value_1206 = value_1208;
-                            } else {
-                                String value_1210 = StringLiteral("false");
-                                uint8_t* value_1211 = (void *)0;
-                                {
-                                    String s = value_1210;
-                                    value_1211 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                                }
-                                value_1206 = value_1211;
-                            }
-                            uint8_t* sig = value_1206;
-                            uint8_t* value_1213 = fmt;
-                            uint8_t* value_1214 = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
-                            int32_t value_1215 = zir_foreign_compiler_c_emit_expr__CWidth(type);
-                            int32_t value_1216 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1213, value_1214, &(buffers->a[0]), value_1215, sig);
-                            compiler_c_emit_expr_CheckFormat(value_1216, 4096);
-                        } else {
-                            if (zir_foreign_compiler_c_emit_expr__CSignedType(type) != 0) {
-                                String value_1217 = StringLiteral("(%s)SignedBits(FloatToInt(%s, %d, 1), %d)");
-                                uint8_t* value_1218 = (void *)0;
-                                {
-                                    String s = value_1217;
-                                    value_1218 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                                }
-                                uint8_t* value_1220 = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
-                                int32_t value_1221 = zir_foreign_compiler_c_emit_expr__CWidth(type);
-                                int32_t value_1222 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1218, value_1220, &(buffers->a[0]), value_1221, zir_foreign_compiler_c_emit_expr__CWidth(type));
-                                compiler_c_emit_expr_CheckFormat(value_1222, 4096);
-                            } else {
-                                String value_1223 = StringLiteral("(%s)FloatToInt(%s, %d, 0)");
-                                uint8_t* value_1224 = (void *)0;
-                                {
-                                    String s = value_1223;
-                                    value_1224 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                                }
-                                uint8_t* value_1226 = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
-                                int32_t value_1227 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1224, value_1226, &(buffers->a[0]), zir_foreign_compiler_c_emit_expr__CWidth(type));
-                                compiler_c_emit_expr_CheckFormat(value_1227, 4096);
-                            }
-                        }
-                    } else {
-                        Emitter* value_1228 = e;
-                        uint8_t* value_1229 = type;
-                        uint8_t* value_1230 = (uint8_t*)(e->fn->exprs[expr->right]).type;
-                        String value_1231 = StringLiteral("0");
-                        uint8_t* value_1232 = (void *)0;
-                        {
-                            String s = value_1231;
-                            value_1232 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                        }
-                        zir_emit_number(value_1228, value_1229, &(buffers->a[0]), value_1230, value_1232, (void *)0, 0, &(buffers->result[0]), 4096);
-                    }
-                } else {
-                    uint8_t cast_native[128] = {0};
+                    void* value_1181 = e->out;
+                    uint8_t* value_1182 = if_fmt;
+                    zir_foreign_compiler_c_emit_expr__fprintf(value_1181, value_1182, zir_emit_bare(&(buffers->a[0]), &(buffers->b[0]), 4096));
+                    int32_t* value_1183 = &(e->indent);
+                    (*value_1183) = (int32_t)((uint32_t)((*value_1183)) + 1u);
+                    uint8_t* value_1184 = (void *)0;
                     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                        ZirResolveTarget value_1234 = e->resolve;
-                        value_1234(e->context, type, &(cast_native[0]), 128);
-                    } else {
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
-                            zir_foreign_compiler_c_emit_expr__CSlotTypeAtUse(type, (ZirTarget)(e->target), zir_emit_resolve_type_at_use, (void*)(e->module), &(cast_native[0]), 128);
-                        } else {
-                            zir_foreign_compiler_c_emit_expr__CSlotNativeType(type, (ZirTarget)(e->target), &(cast_native[0]), 128);
+                        String value_1185 = StringLiteral("");
+                        uint8_t* value_1186 = (void *)0;
+                        {
+                            String s = value_1185;
+                            value_1186 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
+                        value_1184 = value_1186;
+                    } else {
+                        String value_1188 = StringLiteral(";");
+                        uint8_t* value_1189 = (void *)0;
+                        {
+                            String s = value_1188;
+                            value_1189 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        }
+                        value_1184 = value_1189;
                     }
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && type[0] == 42) {
-                        uint8_t* value_1235 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
-                        if (value_1235[0] == 42) {
-                            String value_1236 = StringLiteral("(%s)(unsafe.Pointer(%s))");
-                            uint8_t* value_1237 = (void *)0;
+                    uint8_t* semi = value_1184;
+                    compiler_c_emit_expr_EmitIndent(e);
+                    void* value_1191 = e->out;
+                    String value_1192 = StringLiteral("%s = 1%s\n");
+                    uint8_t* value_1193 = (void *)0;
+                    {
+                        String s = value_1192;
+                        value_1193 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_c_emit_expr__fprintf(value_1191, value_1193, &(temp[0]), semi);
+                    int32_t* value_1195 = &(e->indent);
+                    (*value_1195) = (int32_t)((uint32_t)((*value_1195)) - 1u);
+                    compiler_c_emit_expr_EmitIndent(e);
+                    String value_1196 = StringLiteral("}\n");
+                    uint8_t* value_1197 = (void *)0;
+                    {
+                        String s = value_1196;
+                        value_1197 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_compiler_c_emit_expr__fputs(value_1197, e->out);
+                    zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, &(temp[0]));
+                } else {
+                    bool value_1199 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                    bool value_1200 = value_1199;
+                    if (value_1200) {
+                        uint8_t* value_1201 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
+                        value_1200 = (value_1201[0] == 42);
+                    }
+                    bool value_1202 = value_1200;
+                    bool value_1203 = value_1202;
+                    if (value_1203) {
+                        bool value_1204 = zir_foreign_compiler_c_emit_expr__CWidth(type) != 0;
+                        bool value_1205 = value_1204;
+                        if (!value_1205) {
+                            uint8_t* value_1206 = type;
+                            String value_1207 = StringLiteral("usize");
+                            uint8_t* value_1208 = (void *)0;
                             {
-                                String s = value_1236;
-                                value_1237 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                String s = value_1207;
+                                value_1208 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                             }
-                            compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1237, &(cast_native[0]), &(buffers->a[0])), 4096);
-                        } else {
-                            uint8_t operand_native[128] = {0};
-                            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(operand_type, (ZirTarget)(1));
-                            if (scalar == ((void *)0)) {
-                                ZirResolveTarget value_1239 = e->resolve;
-                                value_1239(e->context, operand_type, &(operand_native[0]), 128);
-                                scalar = &(operand_native[0]);
-                            }
-                            String value_1240 = StringLiteral("(%s)(unsafe.Pointer(func(value %s) uintptr { return uintptr(value) }(%s)))");
-                            uint8_t* value_1241 = (void *)0;
-                            {
-                                String s = value_1240;
-                                value_1241 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
-                            }
-                            int32_t value_1243 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1241, &(cast_native[0]), scalar, &(buffers->a[0]));
-                            compiler_c_emit_expr_CheckFormat(value_1243, 4096);
+                            bool value_1210 = zir_foreign_compiler_c_emit_expr__strcmp(value_1206, value_1208) == 0;
+                            value_1205 = value_1210;
                         }
-                    } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                        String value_1244 = StringLiteral("%s(%s)");
-                        uint8_t* value_1245 = (void *)0;
+                        bool value_1211 = value_1205;
+                        if (!value_1211) {
+                            uint8_t* value_1212 = type;
+                            String value_1213 = StringLiteral("isize");
+                            uint8_t* value_1214 = (void *)0;
+                            {
+                                String s = value_1213;
+                                value_1214 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            }
+                            bool value_1216 = zir_foreign_compiler_c_emit_expr__strcmp(value_1212, value_1214) == 0;
+                            value_1211 = value_1216;
+                        }
+                        value_1203 = value_1211;
+                    }
+                    if (value_1203) {
+                        uint8_t native[128] = {0};
+                        ZirResolveTarget value_1217 = e->resolve;
+                        value_1217(e->context, type, &(native[0]), 128);
+                        String value_1218 = StringLiteral("%s(uintptr(unsafe.Pointer(%s)))");
+                        uint8_t* value_1219 = (void *)0;
                         {
-                            String s = value_1244;
-                            value_1245 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            String s = value_1218;
+                            value_1219 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                         }
-                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1245, &(cast_native[0]), &(buffers->a[0])), 4096);
+                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1219, &(native[0]), &(buffers->a[0])), 4096);
                     } else {
-                        String value_1247 = StringLiteral("(%s)(%s)");
-                        uint8_t* value_1248 = (void *)0;
-                        {
-                            String s = value_1247;
-                            value_1248 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                        bool value_1221 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                        bool value_1222 = value_1221;
+                        if (value_1222) {
+                            uint8_t* value_1223 = type;
+                            String value_1224 = StringLiteral("usize");
+                            uint8_t* value_1225 = (void *)0;
+                            {
+                                String s = value_1224;
+                                value_1225 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            }
+                            bool value_1227 = zir_foreign_compiler_c_emit_expr__strcmp(value_1223, value_1225) == 0;
+                            bool value_1228 = value_1227;
+                            if (!value_1228) {
+                                uint8_t* value_1229 = type;
+                                String value_1230 = StringLiteral("isize");
+                                uint8_t* value_1231 = (void *)0;
+                                {
+                                    String s = value_1230;
+                                    value_1231 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                }
+                                bool value_1233 = zir_foreign_compiler_c_emit_expr__strcmp(value_1229, value_1231) == 0;
+                                value_1228 = value_1233;
+                            }
+                            value_1222 = value_1228;
                         }
-                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1248, &(cast_native[0]), &(buffers->a[0])), 4096);
+                        bool value_1234 = value_1222;
+                        bool value_1235 = value_1234;
+                        if (value_1235) {
+                            bool value_1236 = zir_foreign_compiler_c_emit_expr__CWidth(zir_foreign_compiler_c_emit_expr__CCanonical(operand_type)) != 0;
+                            bool value_1237 = value_1236;
+                            if (!value_1237) {
+                                uint8_t* value_1238 = operand_type;
+                                String value_1239 = StringLiteral("usize");
+                                uint8_t* value_1240 = (void *)0;
+                                {
+                                    String s = value_1239;
+                                    value_1240 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                }
+                                bool value_1242 = zir_foreign_compiler_c_emit_expr__strcmp(value_1238, value_1240) == 0;
+                                value_1237 = value_1242;
+                            }
+                            bool value_1243 = value_1237;
+                            if (!value_1243) {
+                                uint8_t* value_1244 = operand_type;
+                                String value_1245 = StringLiteral("isize");
+                                uint8_t* value_1246 = (void *)0;
+                                {
+                                    String s = value_1245;
+                                    value_1246 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                }
+                                bool value_1248 = zir_foreign_compiler_c_emit_expr__strcmp(value_1244, value_1246) == 0;
+                                value_1243 = value_1248;
+                            }
+                            value_1235 = value_1243;
+                        }
+                        if (value_1235) {
+                            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(1));
+                            uint8_t* from = zir_foreign_compiler_c_emit_expr__CTargetType(zir_foreign_compiler_c_emit_expr__CCanonical(operand_type), (ZirTarget)(1));
+                            String value_1249 = StringLiteral("func(value %s) %s { return %s(value) }(%s)");
+                            uint8_t* value_1250 = (void *)0;
+                            {
+                                String s = value_1249;
+                                value_1250 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                            }
+                            compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1250, from, native, native, &(buffers->a[0])), 4096);
+                        } else if (zir_foreign_compiler_c_emit_expr__CWidth(type) != 0) {
+                            uint8_t* value_1252 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
+                            if (value_1252[0] == 102) {
+                                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                                    uint8_t* from = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
+                                    uint8_t* value_1253 = from;
+                                    String value_1254 = StringLiteral("float64");
+                                    uint8_t* value_1255 = (void *)0;
+                                    {
+                                        String s = value_1254;
+                                        value_1255 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    }
+                                    bool value_1257 = zir_foreign_compiler_c_emit_expr__strcmp(value_1253, value_1255) != 0;
+                                    uint8_t* value_1258 = (void *)0;
+                                    if (value_1257) {
+                                        String value_1259 = StringLiteral("%s(floatToInt(float64(%s), %d, %s))");
+                                        uint8_t* value_1260 = (void *)0;
+                                        {
+                                            String s = value_1259;
+                                            value_1260 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                        }
+                                        value_1258 = value_1260;
+                                    } else {
+                                        String value_1262 = StringLiteral("%s(floatToInt(%s, %d, %s))");
+                                        uint8_t* value_1263 = (void *)0;
+                                        {
+                                            String s = value_1262;
+                                            value_1263 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                        }
+                                        value_1258 = value_1263;
+                                    }
+                                    uint8_t* fmt = value_1258;
+                                    bool value_1265 = zir_foreign_compiler_c_emit_expr__CSignedType(type) != 0;
+                                    uint8_t* value_1266 = (void *)0;
+                                    if (value_1265) {
+                                        String value_1267 = StringLiteral("true");
+                                        uint8_t* value_1268 = (void *)0;
+                                        {
+                                            String s = value_1267;
+                                            value_1268 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                        }
+                                        value_1266 = value_1268;
+                                    } else {
+                                        String value_1270 = StringLiteral("false");
+                                        uint8_t* value_1271 = (void *)0;
+                                        {
+                                            String s = value_1270;
+                                            value_1271 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                        }
+                                        value_1266 = value_1271;
+                                    }
+                                    uint8_t* sig = value_1266;
+                                    uint8_t* value_1273 = fmt;
+                                    uint8_t* value_1274 = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
+                                    int32_t value_1275 = zir_foreign_compiler_c_emit_expr__CWidth(type);
+                                    int32_t value_1276 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1273, value_1274, &(buffers->a[0]), value_1275, sig);
+                                    compiler_c_emit_expr_CheckFormat(value_1276, 4096);
+                                } else {
+                                    if (zir_foreign_compiler_c_emit_expr__CSignedType(type) != 0) {
+                                        String value_1277 = StringLiteral("(%s)SignedBits(FloatToInt(%s, %d, 1), %d)");
+                                        uint8_t* value_1278 = (void *)0;
+                                        {
+                                            String s = value_1277;
+                                            value_1278 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                        }
+                                        uint8_t* value_1280 = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
+                                        int32_t value_1281 = zir_foreign_compiler_c_emit_expr__CWidth(type);
+                                        int32_t value_1282 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1278, value_1280, &(buffers->a[0]), value_1281, zir_foreign_compiler_c_emit_expr__CWidth(type));
+                                        compiler_c_emit_expr_CheckFormat(value_1282, 4096);
+                                    } else {
+                                        String value_1283 = StringLiteral("(%s)FloatToInt(%s, %d, 0)");
+                                        uint8_t* value_1284 = (void *)0;
+                                        {
+                                            String s = value_1283;
+                                            value_1284 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                        }
+                                        uint8_t* value_1286 = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
+                                        int32_t value_1287 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1284, value_1286, &(buffers->a[0]), zir_foreign_compiler_c_emit_expr__CWidth(type));
+                                        compiler_c_emit_expr_CheckFormat(value_1287, 4096);
+                                    }
+                                }
+                            } else {
+                                Emitter* value_1288 = e;
+                                uint8_t* value_1289 = type;
+                                uint8_t* value_1290 = (uint8_t*)(e->fn->exprs[expr->right]).type;
+                                String value_1291 = StringLiteral("0");
+                                uint8_t* value_1292 = (void *)0;
+                                {
+                                    String s = value_1291;
+                                    value_1292 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                }
+                                zir_emit_number(value_1288, value_1289, &(buffers->a[0]), value_1290, value_1292, (void *)0, 0, &(buffers->result[0]), 4096);
+                            }
+                        } else {
+                            uint8_t cast_native[128] = {0};
+                            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                                ZirResolveTarget value_1294 = e->resolve;
+                                value_1294(e->context, type, &(cast_native[0]), 128);
+                            } else {
+                                if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                                    zir_foreign_compiler_c_emit_expr__CSlotTypeAtUse(type, (ZirTarget)(e->target), zir_emit_resolve_type_at_use, (void*)(e->module), &(cast_native[0]), 128);
+                                } else {
+                                    zir_foreign_compiler_c_emit_expr__CSlotNativeType(type, (ZirTarget)(e->target), &(cast_native[0]), 128);
+                                }
+                            }
+                            if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && type[0] == 42) {
+                                uint8_t* value_1295 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
+                                if (value_1295[0] == 42) {
+                                    String value_1296 = StringLiteral("(%s)(unsafe.Pointer(%s))");
+                                    uint8_t* value_1297 = (void *)0;
+                                    {
+                                        String s = value_1296;
+                                        value_1297 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    }
+                                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1297, &(cast_native[0]), &(buffers->a[0])), 4096);
+                                } else {
+                                    uint8_t operand_native[128] = {0};
+                                    uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(operand_type, (ZirTarget)(1));
+                                    if (scalar == ((void *)0)) {
+                                        ZirResolveTarget value_1299 = e->resolve;
+                                        value_1299(e->context, operand_type, &(operand_native[0]), 128);
+                                        scalar = &(operand_native[0]);
+                                    }
+                                    String value_1300 = StringLiteral("(%s)(unsafe.Pointer(func(value %s) uintptr { return uintptr(value) }(%s)))");
+                                    uint8_t* value_1301 = (void *)0;
+                                    {
+                                        String s = value_1300;
+                                        value_1301 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                    }
+                                    int32_t value_1303 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1301, &(cast_native[0]), scalar, &(buffers->a[0]));
+                                    compiler_c_emit_expr_CheckFormat(value_1303, 4096);
+                                }
+                            } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                                String value_1304 = StringLiteral("%s(%s)");
+                                uint8_t* value_1305 = (void *)0;
+                                {
+                                    String s = value_1304;
+                                    value_1305 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                }
+                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1305, &(cast_native[0]), &(buffers->a[0])), 4096);
+                            } else {
+                                String value_1307 = StringLiteral("(%s)(%s)");
+                                uint8_t* value_1308 = (void *)0;
+                                {
+                                    String s = value_1307;
+                                    value_1308 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                                }
+                                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1308, &(cast_native[0]), &(buffers->a[0])), 4096);
+                            }
+                        }
                     }
                 }
             }
         }
         type = declared_type;
     } else {
-        ZirExpr* value_1250 = expr;
-        String value_1251 = StringLiteral("unsupported structured expression");
-        uint8_t* value_1252 = (void *)0;
+        ZirExpr* value_1310 = expr;
+        String value_1311 = StringLiteral("unsupported structured expression");
+        uint8_t* value_1312 = (void *)0;
         {
-            String s = value_1251;
-            value_1252 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+            String s = value_1311;
+            value_1312 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
         }
-        zir_emit_fatal(value_1250, value_1252);
+        zir_emit_fatal(value_1310, value_1312);
     }
-    int32_t* value_1254 = &(e->pure);
-    (*value_1254) = pure;
+    int32_t* value_1314 = &(e->pure);
+    (*value_1314) = pure;
     uint64_t constant = 0ULL;
     if (zir_emit_integer_literal_bits(&(buffers->result[0]), &(constant)) != 0) {
         atom = 1;
     }
-    bool value_1255 = call_in_place != 0;
-    bool value_1256 = value_1255;
-    if (value_1256) {
-        bool value_1257 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) || array_operand != 0;
-        bool value_1258 = value_1257 || zir_foreign_compiler_c_emit_expr__ArrayElementType(type, (void *)0, 0, (void *)0) == 0;
-        value_1256 = value_1258;
+    bool value_1315 = call_in_place != 0;
+    bool value_1316 = value_1315;
+    if (value_1316) {
+        bool value_1317 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) || array_operand != 0;
+        bool value_1318 = value_1317 || zir_foreign_compiler_c_emit_expr__ArrayElementType(type, (void *)0, 0, (void *)0) == 0;
+        value_1316 = value_1318;
     }
-    bool in_place = value_1256;
-    bool value_1259 = in_place;
-    if (value_1259 || zir_emit_folds_text(e, &(buffers->result[0]), type) != 0) {
-        bool value_1260 = zir_emit_plain_identifier(&(buffers->result[0])) == 0;
-        bool value_1261 = value_1260 || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
-        if (value_1261 && zir_foreign_compiler_c_emit_expr__CEnumType(e->module, type) != 0) {
+    bool in_place = value_1316;
+    bool value_1319 = in_place;
+    if (value_1319 || zir_emit_folds_text(e, &(buffers->result[0]), type) != 0) {
+        bool value_1320 = zir_emit_plain_identifier(&(buffers->result[0])) == 0;
+        bool value_1321 = value_1320 || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
+        if (value_1321 && zir_foreign_compiler_c_emit_expr__CEnumType(e->module, type) != 0) {
             uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
             uint8_t resolved[256] = {0};
             if (scalar == ((void *)0)) {
-                ZirResolveTarget value_1262 = e->resolve;
-                value_1262(e->context, type, &(resolved[0]), 128 * 2);
+                ZirResolveTarget value_1322 = e->resolve;
+                value_1322(e->context, type, &(resolved[0]), 128 * 2);
                 scalar = &(resolved[0]);
             }
             if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                uint8_t* value_1263 = out;
-                size_t value_1264 = size;
-                String value_1265 = StringLiteral("%s(%s)");
-                uint8_t* value_1266 = (void *)0;
+                uint8_t* value_1323 = out;
+                size_t value_1324 = size;
+                String value_1325 = StringLiteral("%s(%s)");
+                uint8_t* value_1326 = (void *)0;
                 {
-                    String s = value_1265;
-                    value_1266 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_1325;
+                    value_1326 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                int32_t value_1268 = zir_foreign_compiler_c_emit_expr__snprintf(value_1263, value_1264, value_1266, scalar, &(buffers->result[0]));
-                compiler_c_emit_expr_CheckFormat(value_1268, size);
+                int32_t value_1328 = zir_foreign_compiler_c_emit_expr__snprintf(value_1323, value_1324, value_1326, scalar, &(buffers->result[0]));
+                compiler_c_emit_expr_CheckFormat(value_1328, size);
             } else {
-                uint8_t* value_1269 = out;
-                size_t value_1270 = size;
-                String value_1271 = StringLiteral("((%s)(%s))");
-                uint8_t* value_1272 = (void *)0;
+                uint8_t* value_1329 = out;
+                size_t value_1330 = size;
+                String value_1331 = StringLiteral("((%s)(%s))");
+                uint8_t* value_1332 = (void *)0;
                 {
-                    String s = value_1271;
-                    value_1272 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                    String s = value_1331;
+                    value_1332 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
                 }
-                int32_t value_1274 = zir_foreign_compiler_c_emit_expr__snprintf(value_1269, value_1270, value_1272, scalar, &(buffers->result[0]));
-                compiler_c_emit_expr_CheckFormat(value_1274, size);
+                int32_t value_1334 = zir_foreign_compiler_c_emit_expr__snprintf(value_1329, value_1330, value_1332, scalar, &(buffers->result[0]));
+                compiler_c_emit_expr_CheckFormat(value_1334, size);
             }
         } else if (atom != 0) {
             zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(buffers->result[0]));
         } else {
-            uint8_t* value_1275 = out;
-            size_t value_1276 = size;
-            String value_1277 = StringLiteral("(%s)");
-            uint8_t* value_1278 = (void *)0;
+            uint8_t* value_1335 = out;
+            size_t value_1336 = size;
+            String value_1337 = StringLiteral("(%s)");
+            uint8_t* value_1338 = (void *)0;
             {
-                String s = value_1277;
-                value_1278 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
+                String s = value_1337;
+                value_1338 = ((compiler_c_emit_expr_StaticText*)(&(s)))->data;
             }
-            int32_t value_1280 = zir_foreign_compiler_c_emit_expr__snprintf(value_1275, value_1276, value_1278, &(buffers->result[0]));
-            compiler_c_emit_expr_CheckFormat(value_1280, size);
+            int32_t value_1340 = zir_foreign_compiler_c_emit_expr__snprintf(value_1335, value_1336, value_1338, &(buffers->result[0]));
+            compiler_c_emit_expr_CheckFormat(value_1340, size);
         }
-        int32_t* value_1281 = &(e->pure);
-        bool value_1282 = zir_emit_plain_identifier(&(buffers->result[0])) != 0;
-        int32_t value_1283 = 0;
-        if (value_1282) {
-            value_1283 = 1;
+        int32_t* value_1341 = &(e->pure);
+        bool value_1342 = zir_emit_plain_identifier(&(buffers->result[0])) != 0;
+        int32_t value_1343 = 0;
+        if (value_1342) {
+            value_1343 = 1;
         } else {
-            value_1283 = pure;
+            value_1343 = pure;
         }
-        (*value_1281) = value_1283;
+        (*value_1341) = value_1343;
         return;
     }
     zir_emit_fresh(e, &(temp[0]));
     zir_emit_declare(e, &(temp[0]), type, &(buffers->result[0]));
     zir_foreign_compiler_c_emit_expr__copy_text(out, size, &(temp[0]));
-    int32_t* value_1284 = &(e->pure);
-    (*value_1284) = 1;
+    int32_t* value_1344 = &(e->pure);
+    (*value_1344) = 1;
 }
 
 void

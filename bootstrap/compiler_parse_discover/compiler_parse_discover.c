@@ -3297,7 +3297,8 @@ compiler_parse_discover_canonical_enum_values_with_buffers(ZirType* type, Canoni
     bool value_0 = zir_foreign_compiler_parse_discover__EnumMemberValue(type, (void *)0, (void *)0) != 0;
     if (!value_0) {
         ZirSourceSpan value_1 = type->span;
-        zir_foreign_compiler_parse_discover__die_at(value_1, compiler_parse_types_ParserCString(StringLiteral("invalid enum value or value outside backing type: %s")), (uint8_t*)(&(type->name)));
+        String value_2 = StringLiteral("invalid enum value in %s or value outside its backing type; each member value must fit the declared integer backing type");
+        zir_foreign_compiler_parse_discover__die_at(value_1, compiler_parse_types_ParserCString(value_2), (uint8_t*)(&(type->name)));
         abort();
     }
     while (true) {
@@ -3307,8 +3308,8 @@ compiler_parse_discover_canonical_enum_values_with_buffers(ZirType* type, Canoni
                 break;
             }
             while (true) {
-                bool value_2 = (int32_t)((int8_t)(cursor[0])) == 44;
-                bool loop_64 = value_2 || zir_foreign_compiler_parse_discover__isspace((int32_t)(cursor[0])) != 0;
+                bool value_3 = (int32_t)((int8_t)(cursor[0])) == 44;
+                bool loop_64 = value_3 || zir_foreign_compiler_parse_discover__isspace((int32_t)(cursor[0])) != 0;
                 if (!loop_64) {
                     break;
                 }
@@ -3319,39 +3320,41 @@ compiler_parse_discover_canonical_enum_values_with_buffers(ZirType* type, Canoni
             }
             uint8_t* start = cursor;
             while (true) {
-                bool value_3 = zir_foreign_compiler_parse_discover__isalnum((int32_t)(cursor[0])) != 0;
-                bool loop_65 = value_3 || (int32_t)((int8_t)(cursor[0])) == 95;
+                bool value_4 = zir_foreign_compiler_parse_discover__isalnum((int32_t)(cursor[0])) != 0;
+                bool loop_65 = value_4 || (int32_t)((int8_t)(cursor[0])) == 95;
                 if (!loop_65) {
                     break;
                 }
                 compiler_parse_types_ParserPost2(&(cursor));
             }
-            void* value_4 = zir_foreign_compiler_parse_discover__AllocateOrExit(sizeof(ParserArray128_u8));
-            ParserArray128_u8* name_storage_0 = (ParserArray128_u8*)(value_4);
+            void* value_5 = zir_foreign_compiler_parse_discover__AllocateOrExit(sizeof(ParserArray128_u8));
+            ParserArray128_u8* name_storage_0 = (ParserArray128_u8*)(value_5);
             zir_foreign_compiler_parse_discover__memset((void*)(name_storage_0), 0, sizeof(ParserArray128_u8));
             int64_t value = 0;
             size_t length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(start))) / (ptrdiff_t)(sizeof(uint8_t))));
             if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
-                ZirSourceSpan value_5 = type->span;
-                zir_foreign_compiler_parse_discover__die_at(value_5, compiler_parse_types_ParserCString(StringLiteral("invalid enum member")));
+                ZirSourceSpan value_6 = type->span;
+                uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral("invalid enum member; members are written Member :: value and separated by semicolons"));
+                zir_foreign_compiler_parse_discover__die_at(value_6, value_7);
                 abort();
             }
-            uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
-            zir_foreign_compiler_parse_discover__snprintf((uint8_t*)(&((name_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_6, (int32_t)(length), start);
-            bool value_7 = zir_foreign_compiler_parse_discover__EnumMemberValue(type, (uint8_t*)(&((name_storage_0[0]).items)), &(value)) != 0;
-            if (!value_7) {
-                ZirSourceSpan value_8 = type->span;
-                zir_foreign_compiler_parse_discover__die_at(value_8, compiler_parse_types_ParserCString(StringLiteral("invalid enum member: %s")), (uint8_t*)(&((name_storage_0[0]).items)));
+            uint8_t* value_8 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
+            zir_foreign_compiler_parse_discover__snprintf((uint8_t*)(&((name_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_8, (int32_t)(length), start);
+            bool value_9 = zir_foreign_compiler_parse_discover__EnumMemberValue(type, (uint8_t*)(&((name_storage_0[0]).items)), &(value)) != 0;
+            if (!value_9) {
+                ZirSourceSpan value_10 = type->span;
+                uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral("invalid enum member: %s; write Member :: value with an integer value that fits the backing type"));
+                zir_foreign_compiler_parse_discover__die_at(value_10, value_11, (uint8_t*)(&((name_storage_0[0]).items)));
                 abort();
             }
-            uint8_t* value_9 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->canonical.items))) + ((size_t)(used) * sizeof(uint8_t))));
-            uint8_t* value_10 = value_9;
-            size_t value_11 = (size_t)(sizeof(ParserArray8192_u8)) - used;
-            uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral("%s = %lld\n"));
-            int32_t written = zir_foreign_compiler_parse_discover__snprintf(value_10, value_11, value_12, (uint8_t*)(&((name_storage_0[0]).items)), value);
+            uint8_t* value_12 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->canonical.items))) + ((size_t)(used) * sizeof(uint8_t))));
+            uint8_t* value_13 = value_12;
+            size_t value_14 = (size_t)(sizeof(ParserArray8192_u8)) - used;
+            uint8_t* value_15 = compiler_parse_types_ParserCString(StringLiteral("%s = %lld\n"));
+            int32_t written = zir_foreign_compiler_parse_discover__snprintf(value_13, value_14, value_15, (uint8_t*)(&((name_storage_0[0]).items)), value);
             if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray8192_u8)) - used) {
-                ZirSourceSpan value_13 = type->span;
-                zir_foreign_compiler_parse_discover__die_at(value_13, compiler_parse_types_ParserCString(StringLiteral("enum body exceeds size limit")));
+                ZirSourceSpan value_16 = type->span;
+                zir_foreign_compiler_parse_discover__die_at(value_16, compiler_parse_types_ParserCString(StringLiteral("enum body exceeds size limit")));
                 abort();
             }
             used = used + (size_t)(written);
@@ -3370,8 +3373,8 @@ compiler_parse_discover_canonical_enum_values_with_buffers(ZirType* type, Canoni
         zir_loop_continue_1: ;
     }
     zir_loop_break_1: ;
-    uint8_t* value_14 = &(buffers->canonical.items[used]);
-    (*value_14) = 0;
+    uint8_t* value_17 = &(buffers->canonical.items[used]);
+    (*value_17) = 0;
     zir_foreign_compiler_parse_discover__copy_text((uint8_t*)(&(type->body)), (size_t)(sizeof(ParserArray8192_u8)), (uint8_t*)(&(buffers->canonical.items)));
 }
 
@@ -3559,40 +3562,42 @@ compiler_parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumV
                 }
                 if (value_24) {
                     ZirSourceSpan value_26 = type->span;
-                    zir_foreign_compiler_parse_discover__die_at(value_26, compiler_parse_types_ParserCString(StringLiteral("invalid enum_flags member: %s")), (uint8_t*)(&(buffers->member.items)));
+                    uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("invalid enum_flags member: %s; write Member :: value or a bare Member, separated by semicolons"));
+                    zir_foreign_compiler_parse_discover__die_at(value_26, value_27, (uint8_t*)(&(buffers->member.items)));
                     abort();
                 }
-                uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
-                zir_foreign_compiler_parse_discover__snprintf((uint8_t*)(&((name_storage_1[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_27, (int32_t)(n), (uint8_t*)(&(buffers->member.items)));
+                uint8_t* value_28 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
+                zir_foreign_compiler_parse_discover__snprintf((uint8_t*)(&((name_storage_1[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_28, (int32_t)(n), (uint8_t*)(&(buffers->member.items)));
                 uint8_t* rest = zir_foreign_compiler_parse_discover__skip_ws((uint8_t*)(((size_t)((uint8_t*)(&(buffers->member.items))) + ((size_t)(n) * sizeof(uint8_t)))));
                 int32_t written = 0;
                 if ((int32_t)((int8_t)(rest[0])) == 61) {
-                    uint8_t* value_28 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->flags.items))) + ((size_t)(emitted) * sizeof(uint8_t))));
-                    uint8_t* value_29 = value_28;
-                    size_t value_30 = (size_t)(sizeof(ParserArray8192_u8)) - emitted;
-                    written = zir_foreign_compiler_parse_discover__snprintf(value_29, value_30, compiler_parse_types_ParserCString(StringLiteral("%s\n")), (uint8_t*)(&(buffers->member.items)));
+                    uint8_t* value_29 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->flags.items))) + ((size_t)(emitted) * sizeof(uint8_t))));
+                    uint8_t* value_30 = value_29;
+                    size_t value_31 = (size_t)(sizeof(ParserArray8192_u8)) - emitted;
+                    written = zir_foreign_compiler_parse_discover__snprintf(value_30, value_31, compiler_parse_types_ParserCString(StringLiteral("%s\n")), (uint8_t*)(&(buffers->member.items)));
                 } else {
                     if ((int32_t)((int8_t)(rest[0])) == 0 && ((previous_storage_0[0]).items)[0] != 0) {
-                        uint8_t* value_31 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->flags.items))) + ((size_t)(emitted) * sizeof(uint8_t))));
-                        uint8_t* value_32 = value_31;
-                        size_t value_33 = (size_t)(sizeof(ParserArray8192_u8)) - emitted;
-                        written = zir_foreign_compiler_parse_discover__snprintf(value_32, value_33, compiler_parse_types_ParserCString(StringLiteral("%s = %s << 1\n")), (uint8_t*)(&((name_storage_1[0]).items)), (uint8_t*)(&((previous_storage_0[0]).items)));
+                        uint8_t* value_32 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->flags.items))) + ((size_t)(emitted) * sizeof(uint8_t))));
+                        uint8_t* value_33 = value_32;
+                        size_t value_34 = (size_t)(sizeof(ParserArray8192_u8)) - emitted;
+                        written = zir_foreign_compiler_parse_discover__snprintf(value_33, value_34, compiler_parse_types_ParserCString(StringLiteral("%s = %s << 1\n")), (uint8_t*)(&((name_storage_1[0]).items)), (uint8_t*)(&((previous_storage_0[0]).items)));
                     } else {
                         if ((int32_t)((int8_t)(rest[0])) == 0) {
-                            uint8_t* value_34 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->flags.items))) + ((size_t)(emitted) * sizeof(uint8_t))));
-                            uint8_t* value_35 = value_34;
-                            size_t value_36 = (size_t)(sizeof(ParserArray8192_u8)) - emitted;
-                            written = zir_foreign_compiler_parse_discover__snprintf(value_35, value_36, compiler_parse_types_ParserCString(StringLiteral("%s = 1\n")), (uint8_t*)(&((name_storage_1[0]).items)));
+                            uint8_t* value_35 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->flags.items))) + ((size_t)(emitted) * sizeof(uint8_t))));
+                            uint8_t* value_36 = value_35;
+                            size_t value_37 = (size_t)(sizeof(ParserArray8192_u8)) - emitted;
+                            written = zir_foreign_compiler_parse_discover__snprintf(value_36, value_37, compiler_parse_types_ParserCString(StringLiteral("%s = 1\n")), (uint8_t*)(&((name_storage_1[0]).items)));
                         } else {
-                            ZirSourceSpan value_37 = type->span;
-                            zir_foreign_compiler_parse_discover__die_at(value_37, compiler_parse_types_ParserCString(StringLiteral("invalid enum_flags member: %s")), (uint8_t*)(&(buffers->member.items)));
+                            ZirSourceSpan value_38 = type->span;
+                            uint8_t* value_39 = compiler_parse_types_ParserCString(StringLiteral("invalid enum_flags member: %s; write Member :: value or a bare Member, separated by semicolons"));
+                            zir_foreign_compiler_parse_discover__die_at(value_38, value_39, (uint8_t*)(&(buffers->member.items)));
                             abort();
                         }
                     }
                 }
                 if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray8192_u8)) - emitted) {
-                    ZirSourceSpan value_38 = type->span;
-                    zir_foreign_compiler_parse_discover__die_at(value_38, compiler_parse_types_ParserCString(StringLiteral("enum_flags body exceeds size limit")));
+                    ZirSourceSpan value_40 = type->span;
+                    zir_foreign_compiler_parse_discover__die_at(value_40, compiler_parse_types_ParserCString(StringLiteral("enum_flags body exceeds size limit")));
                     abort();
                 }
                 emitted = emitted + (size_t)(written);
@@ -3603,8 +3608,8 @@ compiler_parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumV
         }
         zir_loop_break_7: ;
     }
-    uint8_t* value_39 = &(buffers->flags.items[emitted]);
-    (*value_39) = 0;
+    uint8_t* value_41 = &(buffers->flags.items[emitted]);
+    (*value_41) = 0;
     zir_foreign_compiler_parse_discover__copy_text((uint8_t*)(&(type->body)), (size_t)(sizeof(ParserArray8192_u8)), (uint8_t*)(&(buffers->flags.items)));
     compiler_parse_discover_canonical_enum_values(type);
     zir_foreign_compiler_parse_discover__CompilerFree((void*)(previous_storage_0));
@@ -3726,27 +3731,29 @@ private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
         }
         if (value_26) {
             ZirSourceSpan value_30 = type->span;
-            zir_foreign_compiler_parse_discover__die_at(value_30, compiler_parse_types_ParserCString(StringLiteral("invalid #specified enum modifier")));
+            uint8_t* value_31 = compiler_parse_types_ParserCString(StringLiteral("#specified must stand alone after the optional backing type: enum u8 #specified ( ... )"));
+            zir_foreign_compiler_parse_discover__die_at(value_30, value_31);
             abort();
         }
         compiler_parse_types_ParserSet4(directive, 0);
         zir_foreign_compiler_parse_discover__trim_in_place((uint8_t*)(&((backing_storage_0[0]).items)));
-        int32_t* value_31 = &(type->is_enum_specified);
-        (*value_31) = 1;
+        int32_t* value_32 = &(type->is_enum_specified);
+        (*value_32) = 1;
     }
     if ((int32_t)((int8_t)(((backing_storage_0[0]).items)[0])) == 0) {
         zir_foreign_compiler_parse_discover__copy_text((uint8_t*)(&((backing_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), compiler_parse_types_ParserCString(StringLiteral("s64")));
     }
-    bool value_32 = zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s8"))) != 0;
-    bool value_33 = value_32 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u8"))) != 0;
-    bool value_34 = value_33 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s16"))) != 0;
-    bool value_35 = value_34 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u16"))) != 0;
-    bool value_36 = value_35 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s32"))) != 0;
-    bool value_37 = value_36 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u32"))) != 0;
-    bool value_38 = value_37 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s64"))) != 0;
-    if (value_38 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u64"))) != 0) {
-        ZirSourceSpan value_39 = type->span;
-        zir_foreign_compiler_parse_discover__die_at(value_39, compiler_parse_types_ParserCString(StringLiteral("enum requires an integer backing type: %s")), (uint8_t*)(&((backing_storage_0[0]).items)));
+    bool value_33 = zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s8"))) != 0;
+    bool value_34 = value_33 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u8"))) != 0;
+    bool value_35 = value_34 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s16"))) != 0;
+    bool value_36 = value_35 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u16"))) != 0;
+    bool value_37 = value_36 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s32"))) != 0;
+    bool value_38 = value_37 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u32"))) != 0;
+    bool value_39 = value_38 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("s64"))) != 0;
+    if (value_39 && zir_foreign_compiler_parse_discover__strcmp((uint8_t*)(&((backing_storage_0[0]).items)), compiler_parse_types_ParserCString(StringLiteral("u64"))) != 0) {
+        ZirSourceSpan value_40 = type->span;
+        uint8_t* value_41 = compiler_parse_types_ParserCString(StringLiteral("enum requires an integer backing type: %s; use s8, u8, s16, u16, s32, u32, s64, or u64"));
+        zir_foreign_compiler_parse_discover__die_at(value_40, value_41, (uint8_t*)(&((backing_storage_0[0]).items)));
         abort();
     }
     zir_foreign_compiler_parse_discover__copy_text((uint8_t*)(&(type->enum_backing)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((backing_storage_0[0]).items)));

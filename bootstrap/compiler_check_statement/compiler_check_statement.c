@@ -4188,11 +4188,15 @@ private_check_validate_loop_targets(Checker* c, ZirFunction* fn)
                 ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                 if ((int32_t)(((ZirStmtKind)(st->kind))) == 2) {
                     if (depth == 0) {
-                        Checker* value_6 = c;
-                        ZirSourceSpan value_7 = st->span;
-                        uint8_t* value_8 = compiler_check_types_CheckCString(StringLiteral("unexpected block close"));
-                        zir_foreign_compiler_check_statement__error(value_6, value_7, value_8, compiler_check_types_CheckCString(StringLiteral("")));
+                        void* value_6 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray1024_u8));
+                        CheckArray1024_u8* close_detail_storage = (CheckArray1024_u8*)(value_6);
+                        zir_foreign_compiler_check_statement__memset((void*)(close_detail_storage), 0, sizeof(CheckArray1024_u8));
+                        zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&((close_detail_storage[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray1024_u8))), compiler_check_types_CheckCString(StringLiteral("this } closes a block that was never opened; check the { } pairs in %s")), (uint8_t*)(&(fn->name)));
+                        Checker* value_7 = c;
+                        ZirSourceSpan value_8 = st->span;
+                        zir_foreign_compiler_check_statement__error(value_7, value_8, compiler_check_types_CheckCString(StringLiteral("unexpected block close")), (uint8_t*)(&((close_detail_storage[0]).items)));
                         ok = 0;
+                        zir_foreign_compiler_check_statement__CompilerFree((void*)(close_detail_storage));
                         goto zir_loop_break_1;
                     }
                     compiler_check_types_CheckPost9(&(depth));
@@ -4286,16 +4290,21 @@ private_check_validate_loop_targets(Checker* c, ZirFunction* fn)
         zir_loop_break_1: ;
     }
     if (ok != 0 && depth != 0) {
-        Checker* value_29 = c;
-        ZirSourceSpan value_30 = fn->span;
-        zir_foreign_compiler_check_statement__error(value_29, value_30, compiler_check_types_CheckCString(StringLiteral("unclosed block in function")), (uint8_t*)(&(fn->name)));
+        void* value_29 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray1024_u8));
+        CheckArray1024_u8* open_detail_storage = (CheckArray1024_u8*)(value_29);
+        zir_foreign_compiler_check_statement__memset((void*)(open_detail_storage), 0, sizeof(CheckArray1024_u8));
+        zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&((open_detail_storage[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray1024_u8))), compiler_check_types_CheckCString(StringLiteral("%s; add the missing }")), (uint8_t*)(&(fn->name)));
+        Checker* value_30 = c;
+        ZirSourceSpan value_31 = fn->span;
+        zir_foreign_compiler_check_statement__error(value_30, value_31, compiler_check_types_CheckCString(StringLiteral("unclosed block in function")), (uint8_t*)(&((open_detail_storage[0]).items)));
         ok = 0;
+        zir_foreign_compiler_check_statement__CompilerFree((void*)(open_detail_storage));
     }
     zir_foreign_compiler_check_statement__CompilerFree((void*)(scopes));
     zir_foreign_compiler_check_statement__CompilerFree((void*)(seen));
     if (!(ok != 0)) {
-        int32_t* value_31 = &(c->failed);
-        (*value_31) = 1;
+        int32_t* value_32 = &(c->failed);
+        (*value_32) = 1;
     }
     return ok;
 }

@@ -5993,10 +5993,11 @@ compiler_borrow_reject_return(BorrowCheck* check, ZirSourceSpan span, Origin sou
     }
     ZirSourceSpan value_27 = span;
     uint8_t* value_28 = compiler_check_types_CheckCString(StringLiteral("check.slice_lifetime"));
-    uint8_t* value_29 = compiler_check_types_CheckCString(StringLiteral("returned %s borrows local or temporary storage"));
-    zir_foreign_compiler_borrow__Diagnostic(value_27, value_28, value_29, kind);
-    int32_t* value_30 = &(check->failed);
-    (*value_30) = 1;
+    String value_29 = StringLiteral("returned %s borrows local or temporary storage; return the owned value itself, or copy the elements into storage the caller owns");
+    uint8_t* value_30 = compiler_check_types_CheckCString(value_29);
+    zir_foreign_compiler_borrow__Diagnostic(value_27, value_28, value_30, kind);
+    int32_t* value_31 = &(check->failed);
+    (*value_31) = 1;
 }
 
 static int32_t

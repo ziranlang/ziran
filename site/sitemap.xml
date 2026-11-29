@@ -142,6 +142,7 @@
   <url><loc>https://ziran-lang.org/std/process</loc></url>
   <url><loc>https://ziran-lang.org/std/process_capture_linux</loc></url>
   <url><loc>https://ziran-lang.org/std/process_channel_linux</loc></url>
+  <url><loc>https://ziran-lang.org/std/process_go</loc></url>
   <url><loc>https://ziran-lang.org/std/process_run_linux</loc></url>
   <url><loc>https://ziran-lang.org/std/queue</loc></url>
   <url><loc>https://ziran-lang.org/std/random</loc></url>

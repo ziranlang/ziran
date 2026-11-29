@@ -2810,14 +2810,17 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
         return
     }
     defer CompilerFree(cast(*void)check.branches)
-    (check).bindings = cast(*BorrowBinding)(CompilerCalloc((cast(usize)((fn).stmt_count) + cast(usize)(65)), cast(usize)(cast(u64)size_of(BorrowBinding))))
+    (check).bindings = function.retained_bindings
+    if check.bindings == null {
+        (check).bindings = cast(*BorrowBinding)(CompilerCalloc((cast(usize)((fn).stmt_count) + cast(usize)(65)), cast(usize)(cast(u64)size_of(BorrowBinding))))
+    }
     if ((check).bindings == cast(*BorrowBinding)((null))) {
         reject(check, (fn).span, CheckCString("out of memory checking slice lifetimes"))
         return
     }
     (check).active = cast(*ActiveTextBorrow)(CompilerCalloc((cast(usize)((fn).stmt_count) + cast(usize)(1)), cast(usize)(cast(u64)size_of(ActiveTextBorrow))))
     if ((check).active == cast(*ActiveTextBorrow)((null))) {
-        CompilerFree(cast(*void)((check).bindings))
+        if function.retained_bindings == null { CompilerFree(cast(*void)((check).bindings)) }
         (check).bindings = null
         reject(check, (fn).span, CheckCString("out of memory checking text borrows"))
         return
@@ -2987,6 +2990,20 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                                     memset(cast(*void)before_origin_storage_6, 0, size_of(Origin))
                                     before_origin_storage_6[0] = ((check).global_origins)[(target).global_index]
                                     backings: *BorrowSource = text_view_backings(check, (statement).expr_root)
+                                    // A global backing graph can refer to this
+                                    // function's parameter identities. Keep their
+                                    // storage stable across fixed-point visits.
+                                    backing := backings
+                                    while backing != null {
+                                        if backing.place.root != null && backing.place.root.global_index < 0 {
+                                            if cast(usize)backing.place.root >= cast(usize)check.bindings &&
+                                            cast(usize)backing.place.root < cast(usize)check.bindings +
+                                                cast(usize)(fn.stmt_count + 65) * size_of(BorrowBinding) {
+                                                function.retained_bindings = check.bindings
+                                            }
+                                        }
+                                        backing = backing.next
+                                    }
                                     backing_storage_7 := cast(*BorrowPlace)AllocateOrExit(size_of(BorrowPlace))
                                     defer CompilerFree(cast(*void)backing_storage_7)
                                     memset(cast(*void)backing_storage_7, 0, size_of(BorrowPlace))
@@ -3052,7 +3069,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
             S12Post2(*(i))
         }
     }
-    CompilerFree(cast(*void)((check).bindings))
+    if function.retained_bindings == null { CompilerFree(cast(*void)((check).bindings)) }
     (check).bindings = null
     CompilerFree(cast(*void)((check).active))
     (check).active = null
@@ -3229,6 +3246,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
         i: s32 = 0
         while check_loop_263 := (i < (check_storage_0[0]).count) {
             CompilerFree(cast(*void)((((check_storage_0[0]).functions)[i]).locals))
+            CompilerFree(cast(*void)check_storage_0.functions[i].retained_bindings)
             while check_loop_264 := ((((check_storage_0[0]).functions)[i]).mutations != cast(*BorrowMutation)((null))) {
                 next: *BorrowMutation = ((((check_storage_0[0]).functions)[i]).mutations).next
                 CompilerFree(cast(*void)((((check_storage_0[0]).functions)[i]).mutations))

@@ -121,6 +121,7 @@ BorrowFunction :: struct {
     returned: Origin
     returned_backings: *BorrowReturnedBacking
     locals: *Origin
+    retained_bindings: *BorrowBinding
     mutations: *BorrowMutation
     mutation_roots: *MutationRoot
     mutation_root_capacity: usize

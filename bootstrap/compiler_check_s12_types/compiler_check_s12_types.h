@@ -350,6 +350,7 @@ struct BorrowFunction {
     Origin returned;
     BorrowReturnedBacking* returned_backings;
     Origin* locals;
+    BorrowBinding* retained_bindings;
     BorrowMutation* mutations;
     MutationRoot* mutation_roots;
     size_t mutation_root_capacity;

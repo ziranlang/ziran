@@ -271,7 +271,7 @@ PkgCheckedPack :: (root: string, locked: *PkgLock, current: *PkgManifest,
     for item: modules.items[0:modules.count] {
         file := PkgJoin(PkgJoin3(ir, "/", prefix), PkgJoin3("__", item.name, ".zir"))
         if !PathExists(file) { continue }
-        name := PkgJoin(item.path[root.count + 1:], "r")
+        name := PkgJoin(PkgSourceStem(item.path[root.count + 1:]), ".zir")
         if !PkgArtifactPath(name) { return PkgFail("invalid checked module path") }
         paths[count] = name
         sources[count] = file

@@ -102,9 +102,6 @@ accepted, and verify that installation independently of builds and pushes.
 - Direct `zx2native` and `zi2zx run` calls outside benchmarks (`make check`,
   scripts). Benchmark receipts already name each artifact by `artifact_sha256`,
   so timings join to corpus records by digest without recording during a run.
-- Move driver-specific host gates (for example `bench/zx_compare.zi`'s
-  `HARMONY_ALPHA_*` attestation) onto `bench/bench.zi`'s Ziran host check, so
-  no benchmark depends on Harmony variables.
 - A Harmony settings switch that runs `ziran learn on|off` on Omega and Alpha,
   inline in the existing settings modal (owner rule: no new screens).
 

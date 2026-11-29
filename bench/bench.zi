@@ -14,6 +14,7 @@
 // `--check`. A device benchmark measures on a phone, and a report reads saved
 // receipts, so neither checks the host. `check` verifies that every driver in
 // bench/ is registered here and that the shared environment applies.
+#import "benchmark_host"
 #import "std/byte_text_linux"
 #import "std/environment_linux"
 #import "std/file"
@@ -44,7 +45,7 @@ BENCH_ENVIRONMENT: [9]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DB
     "SESSION_MANAGER", "XDG_SESSION_ID", "XDG_SESSION_TYPE", "ZIRAN_PROFILE", "ZIRAN_LEARN=off"];
 
 // Files in bench/ that a registered benchmark builds or imports.
-SUPPORT_FILES: [16]string = .["bench.zi", "benchmark_statistics.zi", "standard_compile_entry.zi", "standard_cases.zi", "codec_kernels.py", "json_document.zi",
+SUPPORT_FILES: [17]string = .["benchmark_host.zi", "bench.zi", "benchmark_statistics.zi", "standard_compile_entry.zi", "standard_cases.zi", "codec_kernels.py", "json_document.zi",
     "math_sqrt.zi", "native_cache_fixture.zi", "wasm_tier.zi", "c_teacher_assembly.zi", "c_teacher_profile.zi", "c_teacher_rules.zi", "rill_row.zi", "zx_i386_blocks.zi", "zx_aggregate_load.zi", "zx_asm_variant_fixture.zi"];
 
 Add :: (list: *Vec(Benchmark), name: string, file: string, runner: Runner, place: Place, summary: string,
@@ -140,18 +141,6 @@ Capture :: (arguments: []string, directory: string) -> (output: string, code: s3
     return TextDetach(TextCopy(TextTrim(BuilderFinish(run.output)))), run.code
 }
 
-HostName :: () -> string {
-    text, found := ReadEntireFile("/proc/sys/kernel/hostname")
-    return ifx found then TextDetach(TextCopy(TextTrim(text))) else "unknown"
-}
-
-Virtualization :: () -> string {
-    command: [1]string = .["systemd-detect-virt"]
-    output, code := Capture(command[:], "")
-    if code == 127 { return "unavailable" }
-    return ifx output != "" then output else "none"
-}
-
 List :: (list: []Benchmark) -> s32 {
     print("benchmarks (run with: build/bin/ziran run --target=c bench/bench.zi -- NAME [ARGS])\n")
     for item: list { print("  % % %\n", Pad(item.name, 21), Pad(PlaceName(item.place), 6), item.summary) }
@@ -194,13 +183,13 @@ Check :: (repo: string, list: []Benchmark) -> s32 {
 }
 
 Run :: (repo: string, item: Benchmark, extra: []string, local: bool) -> s32 {
-    host := HostName()
-    virtualization := Virtualization()
+    evidence := BenchmarkHostRead()
+    host := evidence.hostname
+    virtualization := evidence.virtualization
     required := EnvironmentText("ZIRAN_BENCH_HOST")
     if required == "" { required = "alpha" }
     if item.place == .Host && !local {
-        physical := virtualization == "none" || virtualization == "container-other"
-        if host != required || !physical {
+        if !BenchmarkHostMatches(evidence, required) {
             print("% measures only on the physical host %; this is % (virtualization %).\n", item.name, required, host, virtualization)
             print("Run it there, or pass --local before the name for a measurement-free mode.\n")
             return 2

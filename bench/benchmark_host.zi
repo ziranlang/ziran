@@ -1,0 +1,37 @@
+#import "std/file"
+#import "std/process_run_linux"
+#import "std/text_tools"
+
+BenchmarkHost :: struct {
+    hostname: string
+    machine_id: string
+    virtualization: string
+}
+
+BenchmarkHostRead :: () -> BenchmarkHost {
+    host: BenchmarkHost
+    hostname, found_hostname := ReadEntireFile("/proc/sys/kernel/hostname")
+    host.hostname = ifx found_hostname then TextDetach(TextCopy(TextTrim(hostname))) else "unknown"
+    machine, found_machine := ReadEntireFile("/etc/machine-id")
+    host.machine_id = ifx found_machine then TextDetach(TextCopy(TextTrim(machine))) else "unavailable"
+    command: [1]string = .["systemd-detect-virt"]
+    environment: [4]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"]
+    options: ProcessOptions = .{arguments = command[:], environment = environment[:], capture_output = true, merge_error = true}
+    run: ProcessRun
+    host.virtualization = "unavailable"
+    if RunProcess(options, *run) {
+        output := TextDetach(TextCopy(TextTrim(BuilderFinish(run.output))))
+        if (run.code == 0 && output != "") || (run.code == 1 && output == "none") {
+            host.virtualization = output
+        }
+    }
+    return host
+}
+
+BenchmarkHostPhysical :: (host: BenchmarkHost) -> bool {
+    return host.virtualization == "none" || host.virtualization == "container-other"
+}
+
+BenchmarkHostMatches :: (host: BenchmarkHost, required: string) -> bool {
+    return host.hostname == required && BenchmarkHostPhysical(host)
+}

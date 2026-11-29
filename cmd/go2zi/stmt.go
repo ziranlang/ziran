@@ -26,6 +26,9 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					return
 				}
 				obj := c.object(s.Name)
+				if _, recovered := c.results[obj]; recovered {
+					continue
+				}
 				name := c.ref(obj)
 				if elem := c.mapOptions[obj]; elem != nil {
 					c.active.stdlib["option"] = true
@@ -348,7 +351,7 @@ func (c *converter) inlineValueTemporary(first, second ast.Stmt) bool {
 	if _, array := c.object(value).Type().Underlying().(*types.Array); array {
 		return false
 	}
-	if !c.firstStatementRead(c.object(value), second) {
+	if !c.firstStatementRead(c.object(value), second) && !c.constantArgumentRead(c.object(value), second) {
 		// A plain scalar read can cross arguments that cannot write anything.
 		// An effectful initializer still has to be the very first evaluation.
 		if ident(init) == nil || !c.argumentRead(c.object(value), second) {

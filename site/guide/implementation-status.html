@@ -54,6 +54,8 @@ operations preserve nil initialization, shared storage, comma-ok results,
 membership, key snapshots and cross-module record identities. Deferred native
 calls preserve captured arguments, reverse cleanup order and panic cleanup.
 Open imports are qualified when recovered declarations would shadow one another.
+Generated <code>Result(T, E)</code> records recover their typed generic uses and erased
+owner module; binary decoding and the square-root corpus retain exact Go output.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

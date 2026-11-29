@@ -56,6 +56,7 @@ type converter struct {
 	folded     map[*ast.BasicLit]types.Object
 	helpers    map[types.Object]bool
 	mapOptions map[types.Object]types.Type
+	results    map[types.Object]resultRecord
 	adapters   map[types.Object]adapters
 	active     *module
 	entry      types.Object
@@ -207,6 +208,9 @@ func importComments(f *ast.File) []string {
 }
 
 func (c *converter) ref(obj types.Object) string {
+	if result, ok := c.results[obj]; ok {
+		return c.resultName(result)
+	}
 	if b, ok := c.bindings[obj]; ok && b.module != nil {
 		if b.module != c.active {
 			if alias := c.importAlias(b.module); alias != "" {
@@ -371,6 +375,7 @@ func (c *converter) index(entryName string) error {
 		}
 	}
 	c.recoverRecordNames()
+	c.indexResults()
 	for _, f := range c.files {
 		if m := c.modules[f]; m != nil && m.generated {
 			c.indexMapOptions(f)
@@ -627,6 +632,7 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		}
 	}
 	c.restoreMapTemplates()
+	c.restoreResultTemplate()
 	files := make(map[string][]byte)
 	for _, file := range c.files {
 		m := c.modules[file]

@@ -155,6 +155,29 @@ main :: (argc: s32, argv: **u8) -> s32 {
         RoundtripCase(*test, root, input[:], name, package, entry, probe)
         if test.failed { return 1 }
     }
+    spec := CheckPath(test.repo, "tests/spec")
+    sqrt_sources := string.[CheckPath(spec, "std_math_sqrt.zi")]
+    RoundtripCase(*test, spec, sqrt_sources[:], "generic_result_math_sqrt", "main", "std_math_sqrt:main")
+    if test.failed { return 1 }
+    result_root := CheckPath(test.work, "generic_result_source")
+    result_source := CheckPath(result_root, "result_use.zi")
+    unused NativeWrite(*test, result_source, #string ZI
+R :: #import "result"
+Result :: struct { marker: s32; }
+Failure :: enum { None; Bad; }
+Echo :: (value: R.Result(s32, Failure)) -> R.Result(s32, Failure) { return value; }
+main :: () -> s32 {
+    inner: R.Result(s32, Failure) = .{is_ok = true, value = 42, error = .None}
+    outer: R.Result(R.Result(s32, Failure), Failure) = .{is_ok = true, value = inner, error = .None}
+    ordinary: Result = .{marker = 7}
+    print("% %\n", Echo(outer.value).value, ordinary.marker)
+    return ifx outer.is_ok && outer.value.value == 42 && ordinary.marker == 7 then 0 else 1
+}
+ZI
+    )
+    generic_result_sources := string.[result_source]
+    RoundtripCase(*test, result_root, generic_result_sources[:], "generic_result_qualified_nested", "main", "result_use:main")
+    if test.failed { return 1 }
     fixtures := CheckPath(test.repo, "tests/fixtures/go")
     named := CheckPath(fixtures, "named_exports")
     named_sources := string.[CheckPath(named, "exports.zi"), CheckPath(named, "caller.zi")]

@@ -32,6 +32,8 @@
   and preserve deferred native calls and concrete Go interface arguments.
   Disambiguate same-named records across open imports and retain casts from
   the result context of conditional returns.
+  Recover typed `Result(T, E)` specializations and their erased owner module,
+  preserving exact Go output for binary decoding and square-root programs.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

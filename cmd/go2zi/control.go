@@ -166,6 +166,38 @@ func (c *converter) argumentRead(obj types.Object, stmt ast.Stmt) bool {
 	return false
 }
 
+// A staged call can move into an argument when every preceding evaluation is
+// a constant. Reading a variable earlier could observe a value that the call
+// changes; evaluating a receiver or a checked expression could panic earlier.
+func (c *converter) constantArgumentRead(obj types.Object, stmt ast.Stmt) bool {
+	call := oneCall(stmt)
+	if call == nil {
+		return false
+	}
+	var target types.Object
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		target = c.object(fun)
+	case *ast.SelectorExpr:
+		if c.info.Selections[fun] != nil {
+			return false
+		}
+		target = c.object(fun.Sel)
+	}
+	if _, ok := target.(*types.Func); !ok {
+		return false
+	}
+	for _, arg := range call.Args {
+		if c.firstRead(obj, arg) {
+			return true
+		}
+		if c.info.Types[arg].Value == nil {
+			return false
+		}
+	}
+	return false
+}
+
 // This permits checks which panic, but no writes, callbacks, channel receives,
 // or arbitrary calls. It is used only to move an otherwise effectless read.
 func (c *converter) effectFree(exp ast.Expr) bool {

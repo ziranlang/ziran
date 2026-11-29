@@ -38,16 +38,20 @@ See [ZX](ZX.md), [ZIR](ZIR.md) and [architecture](ARCHITECTURE.md).
 ## Go source conversion
 
 `go2zi` converts a supported Go package into checked Ziran source. The retained
-`go_roundtrip` check covers `examples/` and selected Go fixtures. It compares
+`go_roundtrip` check covers every current `examples/` source and selected Go
+fixtures, from both source and saved IR. It compares
 formatted Go file inventories and SHA-256 hashes, runs both Go exports with
 the same inputs or native tests, and checks conversion stability on a second
 cycle. See [the converter guide](USAGE.md#convert-go-source-to-ziran).
 
 The covered subset includes the portable examples, selected native entry
 wrappers and named exports, native methods and multiple results, native nil
-versus empty slices, and a marked CPU `#parallel` region exported from saved
-IR. The converter recovers native aliases and adapters where the Go output
-identifies their shape. General escaping closures, Go channel/select
+versus empty slices, callback binding and retained captures, native field
+access, foreign types, the standard Go channel-selection wrappers, and a
+marked CPU `#parallel` region exported from saved IR. Computed slice bounds
+and mixed-case enum members preserve their exported Go forms. The converter
+recovers native aliases and adapters where the Go output identifies their
+shape. General escaping closures, direct Go channel/select
 operations, generated map helpers, several native interop shapes and
 arbitrary Go generics still need checked inverses. Native assembly files and
 imports of `C` or `unsafe` are rejected. Coverage varies with the selected

@@ -150,15 +150,49 @@ func sameExpr(c *converter, a, b ast.Expr) bool {
 		y, ok := intValue(c, b)
 		return ok && x == y
 	}
-	left, right := ident(a), ident(b)
-	return left != nil && right != nil && c.object(left) == c.object(right)
+	a, b = ast.Unparen(a), ast.Unparen(b)
+	switch left := a.(type) {
+	case *ast.Ident:
+		right, ok := b.(*ast.Ident)
+		return ok && c.object(left) != nil && c.object(left) == c.object(right)
+	case *ast.SelectorExpr:
+		right, ok := b.(*ast.SelectorExpr)
+		return ok && c.object(left.Sel) == c.object(right.Sel) && sameExpr(c, left.X, right.X)
+	case *ast.UnaryExpr:
+		right, ok := b.(*ast.UnaryExpr)
+		return ok && left.Op == right.Op && left.Op != token.ARROW && sameExpr(c, left.X, right.X)
+	case *ast.BinaryExpr:
+		right, ok := b.(*ast.BinaryExpr)
+		return ok && left.Op == right.Op && sameExpr(c, left.X, right.X) && sameExpr(c, left.Y, right.Y)
+	case *ast.CallExpr:
+		// Equal capacity bounds may contain the exporter's pure len/cap
+		// conversions. Never merge calls that can change program state.
+		right, ok := b.(*ast.CallExpr)
+		if !ok || len(left.Args) != 1 || len(right.Args) != 1 || left.Ellipsis.IsValid() || right.Ellipsis.IsValid() {
+			return false
+		}
+		if c.info.Types[left.Fun].IsType() && c.info.Types[right.Fun].IsType() {
+			return types.Identical(c.info.TypeOf(left.Fun), c.info.TypeOf(right.Fun)) && sameExpr(c, left.Args[0], right.Args[0])
+		}
+		fn, other := ident(left.Fun), ident(right.Fun)
+		if fn == nil || other == nil || c.object(fn) != c.object(other) {
+			return false
+		}
+		obj := c.object(fn)
+		return (obj == types.Universe.Lookup("len") || obj == types.Universe.Lookup("cap")) && sameExpr(c, left.Args[0], right.Args[0])
+	}
+	return false
 }
 
 func (c *converter) field(obj *types.Var) string {
 	if name, ok := c.fields[obj]; ok {
 		return name
 	}
-	name := c.safeName(obj.Name())
+	name := obj.Name()
+	if c.active.generated && obj.Exported() {
+		name = strings.ToLower(name[:1]) + name[1:]
+	}
+	name = c.safeName(name)
 	c.fields[obj] = name
 	return name
 }
@@ -233,6 +267,10 @@ func (c *converter) call(e *ast.CallExpr) string {
 		return c.fail(e, "variadic slice expansion is unsupported")
 	}
 	if c.info.Types[e.Fun].IsType() {
+		if c.active.generated && len(e.Args) == 1 && c.info.Types[e.Args[0]].Value == nil &&
+			types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0])) {
+			return c.expr(e.Args[0])
+		}
 		if len(e.Args) != 1 {
 			return c.fail(e, "type conversion requires one argument")
 		}
@@ -260,7 +298,7 @@ func (c *converter) call(e *ast.CallExpr) string {
 			if named, ok := c.info.TypeOf(e.Fun).(*types.Named); ok && len(c.enums[named.Obj()]) != 0 {
 				inner, _ := ast.Unparen(e.Args[0]).(*ast.CallExpr)
 				if inner != nil && len(inner.Args) == 1 && c.info.Types[inner.Fun].IsType() {
-					if id := ident(inner.Args[0]); id != nil && strings.HasPrefix(c.bindings[c.object(id)].name, ".") {
+					if id := ident(inner.Args[0]); id != nil && strings.HasPrefix(c.bindings[c.object(id)].name, c.bindings[named.Obj()].name+".") {
 						return c.expr(id)
 					}
 				}
@@ -390,6 +428,21 @@ func (c *converter) foreign(pkg, symbol string, names, params []string, result, 
 }
 
 func (c *converter) foreignCall(e *ast.CallExpr, pkg, symbol string) string {
+	return c.foreignCallAs(e, pkg, symbol, nil)
+}
+
+func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
+	if expected != nil {
+		if call, ok := ast.Unparen(exp).(*ast.CallExpr); ok {
+			if pkg, symbol := c.foreignSymbol(call.Fun); pkg != "" {
+				return c.foreignCallAs(call, pkg, symbol, expected)
+			}
+		}
+	}
+	return c.expr(exp)
+}
+
+func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected types.Type) string {
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 {
 		return c.fail(e, "Go call %s.%s needs checked variadic, generic, or multiple-result bindings", pkg, symbol)
@@ -400,7 +453,11 @@ func (c *converter) foreignCall(e *ast.CallExpr, pkg, symbol string) string {
 	}
 	result := ""
 	if sig.Results().Len() == 1 {
-		result = c.typename(sig.Results().At(0).Type(), e)
+		resultType := sig.Results().At(0).Type()
+		if expected != nil {
+			resultType = expected
+		}
+		result = c.typename(resultType, e)
 	}
 	return c.foreign(pkg, symbol, nil, params, result, "") + "(" + strings.Join(c.args(e.Args), ", ") + ")"
 }

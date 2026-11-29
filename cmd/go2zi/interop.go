@@ -210,6 +210,15 @@ func (c *converter) detectNativeWrapper(fn *ast.FuncDecl) nativeWrapper {
 			}
 		}
 	case 1:
+		if ret, ok := stmts[0].(*ast.ReturnStmt); ok && len(ret.Results) == 1 {
+			if c.boundCallback(ret.Results[0], sig) {
+				return nativeWrapper{packagePath: "builtin", symbol: "bind"}
+			}
+			if value := ident(ret.Results[0]); value != nil && sig.Params().Len() == 1 && sig.Results().Len() == 1 &&
+				value.Name == "Value" && c.object(value) == sig.Params().At(0) && types.Identical(sig.Params().At(0).Type(), sig.Results().At(0).Type()) {
+				return nativeWrapper{packagePath: "builtin", symbol: "retain"}
+			}
+		}
 		if native := c.detectFieldWrapper(stmts[0], sig); native.packagePath != "" {
 			return native
 		}
@@ -269,6 +278,47 @@ func (c *converter) detectNativeWrapper(fn *ast.FuncDecl) nativeWrapper {
 		return nativeWrapper{pkg, name, attrs}
 	}
 	return nativeWrapper{}
+}
+
+// zi2go's bind wrapper copies its leading captures into the wrapper's
+// parameters, then forwards them before the returned procedure's arguments.
+// Check both scopes and every forwarded object before recovering the binding.
+func (c *converter) boundCallback(exp ast.Expr, sig *types.Signature) bool {
+	literal, ok := ast.Unparen(exp).(*ast.FuncLit)
+	if !ok || sig.Params().Len() < 2 || sig.Results().Len() != 1 || len(literal.Body.List) != 1 {
+		return false
+	}
+	callback, ok := sig.Params().At(0).Type().Underlying().(*types.Signature)
+	if !ok || callback.Variadic() {
+		return false
+	}
+	tail := c.info.TypeOf(literal).(*types.Signature)
+	if !types.Identical(tail, sig.Results().At(0).Type().Underlying()) || callback.Results().Len() != tail.Results().Len() {
+		return false
+	}
+	for i := 0; i < tail.Results().Len(); i++ {
+		if !types.Identical(callback.Results().At(i).Type(), tail.Results().At(i).Type()) {
+			return false
+		}
+	}
+	call := returnedCall(literal.Body.List[0])
+	if call == nil || call.Ellipsis.IsValid() || c.callTarget(call) != sig.Params().At(0) || len(call.Args) != callback.Params().Len() ||
+		len(call.Args) != sig.Params().Len()-1+tail.Params().Len() {
+		return false
+	}
+	for i, arg := range call.Args {
+		value := ident(arg)
+		var expected *types.Var
+		if i < sig.Params().Len()-1 {
+			expected = sig.Params().At(i + 1)
+		} else {
+			expected = tail.Params().At(i - (sig.Params().Len() - 1))
+		}
+		if value == nil || c.object(value) != expected || !types.Identical(expected.Type(), callback.Params().At(i).Type()) {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *converter) detectFieldWrapper(stmt ast.Stmt, sig *types.Signature) nativeWrapper {

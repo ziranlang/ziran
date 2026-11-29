@@ -1,0 +1,320 @@
+#import "c_ast"
+#import "c_convert"
+#import "std/byte_text_linux"
+#import "std/environment_linux"
+#import "std/file"
+#import "std/file_tree_linux"
+#import "std/process_run_linux"
+#import "std/sort"
+#import "std/stdio_linux"
+#import "std/text_tools"
+Json :: #import "std/json_document"
+NativeFile :: #import "std/file_linux"
+
+COptions :: struct {
+    output: string
+    input: string
+    frontend: string
+    checker: string
+    std: string
+    standard: string
+    json: bool
+}
+
+CUnit :: struct {
+    path: string
+    name: string
+    file: string
+    source: string
+    generated: bool
+    tree: Json.JsonDocument
+}
+
+CUsage :: () -> string {
+    return "usage: c2zi -o DIR [--clang PATH] [--ziran PATH] [--std DIR] [--c-standard c99|c11] [--diagnostics=text|json] C-DIR | FILE.c ...\n"
+}
+
+CReport :: (options: COptions, source: string, diagnostic: CDiagnostic) -> s32 {
+    input := options.input
+    bytes := source
+    if diagnostic.file != "" && diagnostic.file != input {
+        input = diagnostic.file
+        bytes, _ = ReadEntireFile(input)
+    }
+    line: s64 = 0
+    column: s64 = 0
+    if diagnostic.offset >= 0 && diagnostic.offset <= bytes.count {
+        line = 1
+        column = 1
+        for i: 0..diagnostic.offset - 1 {
+            if bytes[i] == 10 { line += 1; column = 1 }
+            else { column += 1 }
+        }
+    }
+    if options.json {
+        report: Json.JsonDocument
+        root := Json.JsonNewObject(*report)
+        unused Json.JsonSet(*report, root, "code", Json.JsonNewString(*report, diagnostic.code))
+        unused Json.JsonSet(*report, root, "message", Json.JsonNewString(*report, diagnostic.detail))
+        if input != "" { unused Json.JsonSet(*report, root, "file", Json.JsonNewString(*report, input)) }
+        if line > 0 {
+            unused Json.JsonSet(*report, root, "line", Json.JsonNewInteger(*report, line))
+            unused Json.JsonSet(*report, root, "column", Json.JsonNewInteger(*report, column))
+        }
+        result: Text = Json.JsonWrite(*report, root, Json.JsonCompactStyle())
+        unused PrintError(TextView(result))
+        unused PrintError("\n")
+    } else {
+        result: Vec(u8)
+        if line > 0 { BuilderPrint(*result, "%:%:%: ", input, line, column) }
+        else if input != "" { BuilderPrint(*result, "%: ", input) }
+        BuilderPrint(*result, "%: %\n", diagnostic.code, diagnostic.detail)
+        unused PrintError(TextView(result[:]))
+    }
+    return 1
+}
+
+CError :: (options: COptions, code: string, detail: string) -> s32 {
+    return CReport(options, "", .{code = code, detail = detail, offset = -1})
+}
+
+CProfile :: (options: COptions, c: *CTranslation) -> bool {
+    version_args := string.[options.frontend, "--version"]
+    version: ProcessRun
+    started := RunProcess(.{arguments = version_args[:], capture_output = true, merge_error = true}, *version)
+    version_text := TextView(version.output[:])
+    banner := "clang version "
+    marker := TextFind(version_text, banner)
+    major: s64 = 0
+    if started && version.code == 0 && marker >= 0 {
+        start := marker + banner.count
+        end := TextFind(version_text, ".", start)
+        if end > start { major, _ = TextInteger(version_text[start:end]) }
+    }
+    minimum: s64 = 18
+    if major < minimum {
+        detail: Vec(u8)
+        if major > 0 { BuilderPrint(*detail, "% reports Clang %.", options.frontend, major) }
+        else { BuilderPrint(*detail, "% did not report a Clang version.", options.frontend) }
+        BuilderPrint(*detail, " Install Clang % or newer and select it with --clang or ZIRAN_C2ZI_CLANG.", minimum)
+        unused CError(options, "c2zi.frontend.version", TextView(detail[:]))
+        return false
+    }
+    args := string.[options.frontend, "-dM", "-E", "-x", "c", "-"]
+    result: ProcessRun
+    if !RunProcess(.{arguments = args[:], input_path = "/dev/null", capture_output = true, merge_error = true}, *result) || result.code != 0 {
+        unused CError(options, "c2zi.frontend", TextView(result.output[:]))
+        return false
+    }
+    macros := TextView(result.output[:])
+    if !TextContains(macros, "#define __CHAR_BIT__ 8\n") || !TextContains(macros, "#define __BOOL_WIDTH__ 8\n") || !TextContains(macros, "#define __SIZEOF_INT__ 4\n") ||
+        !TextContains(macros, "#define __SIZEOF_SHORT__ 2\n") || !TextContains(macros, "#define __SIZEOF_LONG_LONG__ 8\n") {
+        unused CError(options, "c2zi.frontend.data-model", "requires 8-bit bytes and 16-, 32- and 64-bit standard integer widths")
+        return false
+    }
+    c.unsigned_char = TextContains(macros, "#define __CHAR_UNSIGNED__ 1\n")
+    if TextContains(macros, "#define __SIZEOF_LONG__ 8\n") { c.long_size = 8 }
+    else if TextContains(macros, "#define __SIZEOF_LONG__ 4\n") { c.long_size = 4 }
+    else { unused CError(options, "c2zi.frontend.data-model", "requires a 32- or 64-bit long"); return false }
+    if TextContains(macros, "#define __SIZEOF_POINTER__ 8\n") && TextContains(macros, "#define __SIZEOF_PTRDIFF_T__ 8\n") &&
+        TextContains(macros, "#define __SIZEOF_SIZE_T__ 8\n") { c.pointer_size = 8 }
+    else if TextContains(macros, "#define __SIZEOF_POINTER__ 4\n") && TextContains(macros, "#define __SIZEOF_PTRDIFF_T__ 4\n") &&
+        TextContains(macros, "#define __SIZEOF_SIZE_T__ 4\n") { c.pointer_size = 4 }
+    else { unused CError(options, "c2zi.frontend.data-model", "requires matching pointer, size_t and ptrdiff_t widths of 32 or 64 bits"); return false }
+    if !TextContains(macros, "#define __SIZEOF_FLOAT__ 4\n") || !TextContains(macros, "#define __SIZEOF_DOUBLE__ 8\n") ||
+        !TextContains(macros, "#define __FLT_RADIX__ 2\n") || !TextContains(macros, "#define __FLT_MANT_DIG__ 24\n") ||
+        !TextContains(macros, "#define __DBL_MANT_DIG__ 53\n") || !TextContains(macros, "#define __FLT_MAX_EXP__ 128\n") ||
+        !TextContains(macros, "#define __DBL_MAX_EXP__ 1024\n") {
+        unused CError(options, "c2zi.frontend.data-model", "requires binary32 float and binary64 double")
+        return false
+    }
+    return true
+}
+
+CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 {
+    ast: Text = JoinPath(stage, "ast.json")
+    errors: Text = JoinPath(stage, "clang.err")
+    standard_bytes: Vec(u8)
+    BuilderPrint(*standard_bytes, "-std=%", options.standard)
+    standard := TextView(standard_bytes[:])
+    args := string.[options.frontend, standard, "-x", "c", "-fsyntax-only", "-fno-color-diagnostics", "-Werror=return-type", "-Werror=format", "-Xclang", "-ast-dump=json", "--", options.input]
+    result: ProcessRun
+    ast_path := TextView(ast)
+    error_path := TextView(errors)
+    started := RunProcess(.{arguments = args[:], output_path = ast_path, error_path = error_path}, *result)
+    if !started || result.code != 0 {
+        detail, _ := ReadEntireFile(error_path)
+        if detail == "" { detail = options.frontend }
+        code := ifx started then "c2zi.c-check" else "c2zi.frontend"
+        return CError(options, code, TextTrim(detail))
+    }
+    text, ok := ReadEntireFile(ast_path)
+    if !ok { return CError(options, "c2zi.frontend.output", "cannot read checked C syntax tree") }
+    if !Json.JsonRead(tree, text) { return CError(options, "c2zi.frontend.output", tree.error) }
+    if !NativeFile.RemoveFile(ast_path) || !NativeFile.RemoveFile(error_path) { return CError(options, "c2zi.output", "cannot remove intermediate frontend files") }
+    return 0
+}
+
+CCheck :: (options: COptions, root: string, files: []string) -> s32 {
+    args: Vec(string)
+    base := string.[options.checker, "check", "--root", root]
+    for word: base { unused VecPush(args, word) }
+    if options.std != "" { unused VecPush(args, "--module-path"); unused VecPush(args, options.std) }
+    for file: files { unused VecPush(args, TextDetach(JoinPath(root, file))) }
+    result: ProcessRun
+    if RunProcess(.{arguments = args[:], capture_output = true, merge_error = true}, *result) && result.code == 0 { return 0 }
+    message := TextTrim(TextView(result.output[:]))
+    if message == "" { return CError(options, "c2zi.check", options.checker) }
+    return CError(options, "c2zi.check", message)
+}
+
+CReceipt :: (stage: string, names: []string, package_name: string, entry: string) -> bool {
+    receipt: Json.JsonDocument
+    root := Json.JsonNewObject(*receipt)
+    files := Json.JsonNewArray(*receipt)
+    for name: names { unused Json.JsonAppend(*receipt, files, Json.JsonNewString(*receipt, name)) }
+    unused Json.JsonSet(*receipt, root, "sources", files)
+    unused Json.JsonSet(*receipt, root, "package", Json.JsonNewString(*receipt, package_name))
+    if entry != "" { unused Json.JsonSet(*receipt, root, "entry", Json.JsonNewString(*receipt, entry)) }
+    path: Text = JoinPath(stage, "c2zi.json")
+    encoded: Text = Json.JsonWrite(*receipt, root, Json.JsonPythonStyle(2))
+    unused BuilderAppend(encoded.bytes, "\n")
+    return WriteEntireFile(TextView(path), TextView(encoded))
+}
+
+CInputs :: (options: COptions, inputs: []string, files: *Vec(string)) -> s32 {
+    if inputs.count == 1 && IsDirectory(inputs[0]) {
+        directory := inputs[0]
+        names: Vec(string)
+        if !ListDirectory(directory, *names) { return CError(options, "c2zi.input.directory", directory) }
+        defer FreeDirectoryNames(*names)
+        for name: names {
+            if TextHasSuffix(name, ".c") { unused VecPush(<<files, TextDetach(JoinPath(directory, name))) }
+        }
+        if files.count == 0 { return CError(options, "c2zi.input.empty", directory) }
+    } else {
+        for file: inputs { unused VecPush(<<files, file) }
+    }
+    return 0
+}
+
+CWriteUnit :: (options: COptions, stage: string, file: string, c: *CTranslation) -> s32 {
+    output: Vec(u8)
+    for index: c.imports {
+        symbol := c.external_bindings[index]
+        BuilderPrint(*output, "% :: #import \"%\"\n", symbol.alias, symbol.module_name)
+    }
+    if output.count > 0 { unused VecPush(output, cast(u8)10) }
+    unused BuilderAppend(output, TextView(c.output[:]))
+    translated: Text = JoinPath(stage, file)
+    if !WriteEntireFile(TextView(translated), TextView(output[:])) { return CError(options, "c2zi.output.write", file) }
+    return 0
+}
+
+CRun :: (options: COptions, inputs: []string) -> s32 {
+    files: Vec(string)
+    selected := CInputs(options, inputs, *files)
+    if selected != 0 { return selected }
+    SortText(files[:])
+    if PathStatus(options.output, false).kind != .Missing { return CError(options, "c2zi.output.exists", options.output) }
+    parent := PathParent(options.output)
+    owner: Text = CreateTemporaryDirectory(parent, ".c2zi-")
+    stage := TextView(owner)
+    if stage == "" { return CError(options, "c2zi.output.stage", parent) }
+    published := false
+    defer { if !published { unused RemoveTree(stage) } }
+    profile: CTranslation
+    if !CProfile(options, *profile) { return 1 }
+    units: Vec(CUnit)
+    symbols: Vec(CExternalBinding)
+    emitted: Vec(string)
+    each := options
+    for input: files {
+        file := TextDetach(ResolvePath(input))
+        if file == "" { return CError(options, "c2zi.input.path", input) }
+        each.input = file
+        basename := PathName(file)
+        if !TextHasSuffix(basename, ".c") { return CError(each, "c2zi.input.extension", "expected a .c file") }
+        name := basename[:basename.count - 2]
+        if !CIdentifier(name) { return CError(each, "c2zi.input.module-name", name) }
+        for index: 0..units.count - 1 {
+            if units[index].name == name { return CError(each, "c2zi.input.duplicate-module", name) }
+        }
+        source, read := ReadEntireFile(file)
+        if !read { return CError(each, "c2zi.input.read", "cannot read source") }
+        filename: Vec(u8)
+        unused BuilderAppend(filename, name)
+        unused BuilderAppend(filename, ".zi")
+        unit: CUnit = .{path = file, name = name, file = BuilderFinish(filename), source = source,
+            generated = TextHasPrefix(source, "/* Generated by zi2c from ")}
+        frontend := CReadAst(each, stage, *unit.tree)
+        if frontend != 0 { return frontend }
+        c: CTranslation = .{tree = *unit.tree, source = source, module_name = name, generated = unit.generated}
+        CCollectBindings(*c, *symbols)
+        if c.diagnostic.code != "" { return CReport(each, source, c.diagnostic) }
+        unused VecPush(units, unit)
+    }
+    entry := ""
+    for index: 0..units.count - 1 {
+        unit := *units[index]
+        each.input = unit.path
+        c: CTranslation = .{tree = *unit.tree, source = unit.source, source_path = unit.path, module_name = unit.name, generated = unit.generated,
+            external_bindings = symbols[:], unsigned_char = profile.unsigned_char, long_size = profile.long_size, pointer_size = profile.pointer_size}
+        header_name: Vec(u8)
+        unused BuilderAppend(header_name, unit.name)
+        unused BuilderAppend(header_name, ".h")
+        header: Text = JoinPath(PathParent(unit.path), TextView(header_name[:]))
+        CReadHeaderDeclarations(*c, TextView(header))
+        CConvert(*c)
+        if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
+        written := CWriteUnit(each, stage, unit.file, *c)
+        if written != 0 { return written }
+        unused VecPush(emitted, unit.file)
+        if c.has_main {
+            if entry != "" { return CError(each, "c2zi.entry.duplicate", unit.name) }
+            target: Vec(u8)
+            BuilderPrint(*target, "%:main", unit.name)
+            entry = BuilderFinish(target)
+        }
+    }
+    checked := CCheck(options, stage, emitted[:])
+    if checked != 0 { return checked }
+    library_name := units[0].name
+    if !CReceipt(stage, emitted[:], ifx entry == "" then library_name else "main", entry) { return CError(options, "c2zi.output.receipt", options.output) }
+    if !NativeFile.RenameNoReplace(stage, options.output) { return CError(options, "c2zi.output.publish", options.output) }
+    published = true
+    return 0
+}
+
+main :: (argc: s32, argv: **u8) -> s32 {
+    options: COptions = .{frontend = "clang", checker = "ziran", standard = "c11"}
+    clang := EnvironmentText("ZIRAN_C2ZI_CLANG")
+    if clang != "" { options.frontend = clang }
+    inputs: Vec(string)
+    index: s32 = 1
+    positional := false
+    while index < argc {
+        word := TextFromCString(argv[index])
+        if !positional && (word == "--help" || word == "-h") { unused WriteOutput(CUsage()); return 0 }
+        if positional || !TextHasPrefix(word, "-") { unused VecPush(inputs, word) }
+        else if word == "--" { positional = true }
+        else if word == "--diagnostics=json" { options.json = true }
+        else if word == "--diagnostics=text" { options.json = false }
+        else if word == "-o" || word == "--clang" || word == "--ziran" || word == "--std" || word == "--c-standard" {
+            if index + 1 >= argc { unused PrintError(CUsage()); return 2 }
+            index += 1
+            parameter := TextFromCString(argv[index])
+            if word == "-o" { options.output = parameter }
+            else if word == "--clang" { options.frontend = parameter }
+            else if word == "--ziran" { options.checker = parameter }
+            else if word == "--std" { options.std = parameter }
+            else { options.standard = parameter }
+        } else { unused PrintError(CUsage()); return 2 }
+        index += 1
+    }
+    if options.output == "" || inputs.count == 0 || (options.standard != "c99" && options.standard != "c11") {
+        unused PrintError(CUsage())
+        return 2
+    }
+    return CRun(options, inputs[:])
+}

@@ -1,0 +1,88 @@
+#import "c_ast"
+#import "c_expr"
+#import "c_types"
+#import "std/text_tools"
+
+CSliceRegister :: (c: *CTranslation, node: s32) -> s32 {
+    slot := CSliceSlot(c, node)
+    if slot >= 0 { return CSliceRoot(c, slot) }
+    id := CSliceID(c, node)
+    if id == "" { return -1 }
+    slot = cast(s32)c.slice_types.count
+    unused VecPush(c.slice_types, .{id = id, parent = slot})
+    return slot
+}
+
+CSliceBind :: (c: *CTranslation, node: s32, type_name: string) {
+    if type_name == "" { return }
+    slot := CSliceRegister(c, node)
+    if slot < 0 { return }
+    prior := c.slice_types[slot].element
+    if prior != "" && prior != type_name { CFail(c, node, "c2zi.slice.conflicting-elements", type_name); return }
+    c.slice_types[slot].element = type_name
+}
+
+CSliceJoin :: (c: *CTranslation, left: s32, right: s32) {
+    lhs := CSliceRegister(c, left)
+    rhs := CSliceRegister(c, right)
+    if lhs < 0 || rhs < 0 || lhs == rhs { return }
+    first := c.slice_types[lhs].element
+    second := c.slice_types[rhs].element
+    if first != "" && second != "" && first != second { CFail(c, left, "c2zi.slice.conflicting-elements", second); return }
+    if first == "" { c.slice_types[lhs].element = second }
+    c.slice_types[rhs].parent = lhs
+}
+
+CSliceConstraints :: (c: *CTranslation, node: s32, function: s32) {
+    if c.diagnostic.code != "" { return }
+    kind := CNodeKind(c, node)
+    first := CChild(c, node)
+    if kind == "VarDecl" && CSliceSpelling(c, CTypeName(c, node)) {
+        if CNodeKind(c, first) == "InitListExpr" {
+            array := CSliceArray(c, first)
+            if array >= 0 {
+                name := CType(c, CTypeName(c, array))
+                CSliceBind(c, node, name[TextFind(name, "]") + 1:])
+            }
+        } else if CSliceSpelling(c, CTypeName(c, first)) { CSliceJoin(c, node, first) }
+    } else if kind == "ReturnStmt" && CSliceSpelling(c, CTypeName(c, first)) {
+        CSliceJoin(c, function, first)
+    } else if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" && CSliceSpelling(c, CTypeName(c, first)) {
+        CSliceJoin(c, first, CChild(c, node, 1))
+    } else if kind == "CStyleCastExpr" {
+        slice := CSliceProperty(c, first, "data")
+        type_name := CType(c, CTypeName(c, node))
+        if slice >= 0 && TextHasPrefix(type_name, "*") { CSliceBind(c, slice, type_name[1:]) }
+    } else if kind == "CallExpr" {
+        name := CCallName(c, node)
+        callee := CFunctionNode(c, name)
+        arguments := CChild(c, node, 1)
+        if callee >= 0 {
+            if CSliceSpelling(c, CTypeName(c, node)) { CSliceJoin(c, node, callee) }
+            parameter := CChild(c, callee)
+            argument := arguments
+            while argument >= 0 && CNodeKind(c, parameter) == "ParmVarDecl" {
+                if CSliceSpelling(c, CTypeName(c, parameter)) { CSliceJoin(c, parameter, argument) }
+                argument = CNext(c, argument)
+                parameter = CNext(c, parameter)
+            }
+        } else if CSliceRange(c, node) {
+            CSliceJoin(c, node, arguments)
+            CSliceBind(c, node, CSliceSizeElement(c, CChild(c, node, 4)))
+        }
+    }
+    child := first
+    while child >= 0 {
+        CSliceConstraints(c, child, function)
+        child = CNext(c, child)
+    }
+}
+
+CInferSlices :: (c: *CTranslation, root: s32) {
+    if !c.generated { return }
+    declaration := CChild(c, root)
+    while declaration >= 0 && c.diagnostic.code == "" {
+        if COwnDeclaration(c, declaration) { CSliceConstraints(c, declaration, declaration) }
+        declaration = CNext(c, declaration)
+    }
+}

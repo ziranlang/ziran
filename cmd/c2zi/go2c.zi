@@ -1,0 +1,5 @@
+#import "c_pipeline"
+
+main :: (argc: s32, argv: **u8) -> s32 {
+    return CPipelineMain(.{name = "go2c", source_tool = "go2zi", target_tool = "zi2c"}, argc, argv)
+}

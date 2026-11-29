@@ -1,0 +1,300 @@
+Json :: #import "std/json_document"
+#import "std/text_tools"
+
+CDiagnostic :: struct {
+    code: string
+    detail: string
+    offset: s64
+    file: string
+}
+
+CTranslation :: struct {
+    tree: *Json.JsonDocument
+    source: string
+    source_path: string
+    module_name: string
+    generated: bool
+    diagnostic: CDiagnostic
+    output: Vec(u8)
+    bindings: Vec(CBinding)
+    locals: Vec(CLocal)
+    address_taken: Vec(string)
+    slice_types: Vec(CSliceType)
+    external_bindings: []CExternalBinding
+    imports: Vec(s32)
+    header_declarations: Vec(CHeaderDeclaration)
+    signed_bits_helper: string
+    float_to_int_helper: string
+    array_return_copy: s32
+    array_return_value: s32
+    declaration: s32
+    depth: s32
+    has_main: bool
+    unsigned_char: bool
+    long_size: s32
+    pointer_size: s32
+}
+
+CExternalBinding :: struct {
+    symbol: string
+    kind: string
+    module_name: string
+    signature: string
+    qualified: string
+    alias: string
+}
+
+CSliceType :: struct {
+    id: string
+    parent: s32
+    element: string
+}
+
+CBinding :: struct {
+    c_name: string
+    name: string
+    kind: string
+    node: s32
+}
+
+CLocal :: struct { id: string; name: string }
+
+CHeaderDeclaration :: struct { node: s32; file: string }
+
+CMember :: (c: *CTranslation, node: s32, key: string) -> s32 {
+    return Json.JsonMember(c.tree, node, key)
+}
+
+CField :: (c: *CTranslation, node: s32, key: string) -> string {
+    member := CMember(c, node, key)
+    if Json.JsonKindOf(c.tree, member) != .String { return "" }
+    entry := *c.tree.nodes[member]
+    return entry.text
+}
+
+CFlag :: (c: *CTranslation, node: s32, key: string) -> bool {
+    return Json.JsonKindOf(c.tree, CMember(c, node, key)) == .True
+}
+
+CNodeKind :: (c: *CTranslation, node: s32) -> string { return CField(c, node, "kind") }
+
+CChild :: (c: *CTranslation, node: s32, index: s32 = 0) -> s32 {
+    return Json.JsonElement(c.tree, CMember(c, node, "inner"), index)
+}
+
+CNext :: (c: *CTranslation, node: s32) -> s32 { return Json.JsonNext(c.tree, node) }
+
+CJsonFirst :: (c: *CTranslation, node: s32) -> s32 { return Json.JsonFirst(c.tree, node) }
+
+CTypeSpelling :: (c: *CTranslation, type_node: s32) -> string {
+    canonical := CField(c, type_node, "desugaredQualType")
+    if canonical != "" { return canonical }
+    return CField(c, type_node, "qualType")
+}
+
+CTypeName :: (c: *CTranslation, node: s32) -> string { return CTypeSpelling(c, CMember(c, node, "type")) }
+
+CActualLocation :: (c: *CTranslation, location: s32) -> s32 {
+    expansion := CMember(c, location, "expansionLoc")
+    return ifx expansion < 0 then location else expansion
+}
+
+COffset :: (c: *CTranslation, location: s32) -> s64 {
+    actual := CActualLocation(c, location)
+    offset, ok := Json.JsonInteger(c.tree, CMember(c, actual, "offset"))
+    if ok { return offset }
+    return -1
+}
+
+CFail :: (c: *CTranslation, node: s32, code: string, detail: string) {
+    if c.diagnostic.code != "" { return }
+    location := CActualLocation(c, CMember(c, CMember(c, node, "range"), "begin"))
+    offset := COffset(c, location)
+    if offset < 0 {
+        location = CActualLocation(c, CMember(c, node, "loc"))
+        offset = COffset(c, location)
+    }
+    file := ""
+    if CMember(c, location, "includedFrom") >= 0 {
+        for header: c.header_declarations {
+            if header.node == c.declaration { file = header.file; break }
+        }
+        if file == "" { offset = -1 }
+    }
+    c.diagnostic = .{code = code, detail = detail, offset = offset, file = file}
+}
+
+CUnsupported :: (c: *CTranslation, node: s32, code: string) {
+    CFail(c, node, code, CNodeKind(c, node))
+}
+
+COwnDeclaration :: (c: *CTranslation, node: s32) -> bool {
+    location := CMember(c, node, "loc")
+    expansion := CMember(c, location, "expansionLoc")
+    if expansion >= 0 { location = expansion }
+    return COffset(c, location) >= 0 && CMember(c, location, "includedFrom") < 0 && !CFlag(c, node, "isImplicit")
+}
+
+COwnTypeDeclaration :: (c: *CTranslation, node: s32) -> bool {
+    if COwnDeclaration(c, node) { return true }
+    for declaration: c.header_declarations { if declaration.node == node { return true } }
+    return false
+}
+
+CReadHeaderDeclarations :: (c: *CTranslation, generated_header: string) {
+    directory := c.source_path[:TextFindLast(c.source_path, "/") + 1]
+    file := ""
+    node := CChild(c, c.tree.root)
+    while node >= 0 {
+        location := CMember(c, node, "loc")
+        actual := CField(c, location, "file")
+        if actual != "" { file = actual }
+        sibling := ifx c.generated then file == generated_header else TextHasSuffix(file, ".h") && file[:TextFindLast(file, "/") + 1] == directory
+        if sibling && file != "" && CField(c, CMember(c, location, "includedFrom"), "file") == c.source_path {
+            kind := CNodeKind(c, node)
+            if kind == "RecordDecl" || kind == "TypedefDecl" || kind == "EnumDecl" {
+                unused VecPush(c.header_declarations, .{node = node, file = file})
+            }
+        }
+        node = CNext(c, node)
+    }
+}
+
+CPut :: (c: *CTranslation, text: string) { unused BuilderAppend(c.output, text) }
+
+CIndent :: (c: *CTranslation) {
+    for 1..c.depth { CPut(c, "    ") }
+}
+
+CLine :: (c: *CTranslation, text: string) {
+    CIndent(c)
+    CPut(c, text)
+    CPut(c, "\n")
+}
+
+CTransparent :: (c: *CTranslation, node: s32) -> s32 {
+    current := node
+    while current >= 0 {
+        kind := CNodeKind(c, current)
+        cast_kind := CField(c, current, "castKind")
+        if kind == "ParenExpr" || kind == "ConstantExpr" || (kind == "ImplicitCastExpr" &&
+            (cast_kind == "LValueToRValue" || cast_kind == "FunctionToPointerDecay" || cast_kind == "NoOp")) {
+            current = CChild(c, current)
+        } else { break }
+    }
+    return current
+}
+
+CSliceSpelling :: (c: *CTranslation, spelling: string) -> bool {
+    return c.generated && (spelling == "Slice" || spelling == "struct Slice")
+}
+
+CSliceID :: (c: *CTranslation, node: s32) -> string {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "DeclRefExpr" { return CField(c, CMember(c, value, "referencedDecl"), "id") }
+    return CField(c, value, "id")
+}
+
+CSliceSlot :: (c: *CTranslation, node: s32) -> s32 {
+    id := CSliceID(c, node)
+    if id == "" { return -1 }
+    for i: cast(s32)0..cast(s32)c.slice_types.count - 1 {
+        if c.slice_types[i].id == id { return i }
+    }
+    return -1
+}
+
+CSliceRoot :: (c: *CTranslation, slot: s32) -> s32 {
+    root := slot
+    while root >= 0 && c.slice_types[root].parent != root { root = c.slice_types[root].parent }
+    return root
+}
+
+CSliceElement :: (c: *CTranslation, node: s32) -> string {
+    root := CSliceRoot(c, CSliceSlot(c, node))
+    if root < 0 { return "" }
+    return c.slice_types[root].element
+}
+
+CSourceName :: (name: string) -> string {
+    reserved := "|_|bool|break|case|cast|continue|defer|enum|false|float32|float64|for|if|ifx|int|integer|isize|it|it_index|loop|null|print|real|s8|s16|s32|s64|string|struct|then|true|u8|u16|u32|u64|union|unused|usize|using|void|while|"
+    out: Vec(u8)
+    BuilderPrint(*out, "|%|", name)
+    needle := BuilderFinish(out)
+    if TextHasPrefix(name, "c2zi_") || TextFind(reserved, needle) >= 0 {
+        escaped: Vec(u8)
+        BuilderPrint(*escaped, "c2zi_%", name)
+        return BuilderFinish(escaped)
+    }
+    return name
+}
+
+CRegisterLocal :: (c: *CTranslation, node: s32) -> string {
+    name := CSourceName(CField(c, node, "name"))
+    for local: c.locals {
+        if local.name == name {
+            escaped: Vec(u8)
+            BuilderPrint(*escaped, "c2zi_local_%", node)
+            name = BuilderFinish(escaped)
+            break
+        }
+    }
+    unused VecPush(c.locals, .{id = CField(c, node, "id"), name = name})
+    return name
+}
+
+CLocalIndex :: (c: *CTranslation, id: string) -> s64 {
+    for index: 0..c.locals.count - 1 {
+        if c.locals[index].id == id { return index }
+    }
+    return -1
+}
+
+CGlobalName :: (c: *CTranslation, name: string) -> string {
+    for i: 0..c.bindings.count - 1 {
+        if c.bindings[i].kind == "FunctionDecl" && c.bindings[i].c_name == name { return c.bindings[i].name }
+    }
+    return ""
+}
+
+CFunctionNode :: (c: *CTranslation, name: string) -> s32 {
+    for binding: c.bindings {
+        if binding.kind == "FunctionDecl" && binding.c_name == name { return binding.node }
+    }
+    return -1
+}
+
+CExternalBindingIndex :: (c: *CTranslation, name: string, kind: string) -> s32 {
+    for i: cast(s32)0..cast(s32)c.external_bindings.count - 1 {
+        binding := c.external_bindings[i]
+        if binding.symbol == name && binding.kind == kind && binding.module_name != c.module_name { return i }
+    }
+    return -1
+}
+
+CImportBinding :: (c: *CTranslation, index: s32) -> string {
+    binding := c.external_bindings[index]
+    for prior: c.imports {
+        if c.external_bindings[prior].module_name == binding.module_name { return binding.qualified }
+    }
+    unused VecPush(c.imports, index)
+    return binding.qualified
+}
+
+CProgramDefinesFunction :: (c: *CTranslation, name: string) -> bool {
+    return CGlobalName(c, name) != "" || CExternalBindingIndex(c, name, "FunctionDecl") >= 0
+}
+
+CRecordNode :: (c: *CTranslation, name: string) -> s32 {
+    for index: 0..c.bindings.count - 1 {
+        if c.bindings[index].kind == "RecordDecl" && c.bindings[index].name == name { return c.bindings[index].node }
+    }
+    return -1
+}
+
+CGlobalVariable :: (c: *CTranslation, name: string) -> s32 {
+    for index: 0..c.bindings.count - 1 {
+        if c.bindings[index].kind == "VarDecl" && c.bindings[index].c_name == name { return c.bindings[index].node }
+    }
+    return -1
+}

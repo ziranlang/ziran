@@ -1,0 +1,468 @@
+#import "native_test"
+#import "check_support"
+#import "std/byte_text_linux"
+#import "std/environment_linux"
+#import "std/file_tree_linux"
+#import "std/text_tools"
+Json :: #import "std/json_document"
+
+CCase :: struct {
+    name: string
+    directory: string
+    entry: string
+    handwritten: string
+    companion: string
+    header: string
+    ziran_source: string
+    code: s32
+    returns_value: bool
+    exact: bool
+    expected_stdout: string
+    pipeline: bool
+    public_symbol: string
+}
+
+CPipelineTools :: struct { c2go: string; go2c: string; go2zi: string }
+
+CCompile :: (test: *NativeTest, source: string, binary: string, standard: string = "-std=c11", driver: string = "") {
+    arguments: Vec(string)
+    flags := string.["cc", standard, "-o", binary]
+    for flag: flags { unused VecPush(arguments, flag) }
+    files := NativeFiles(source, ".c", true)
+    for file: files { unused VecPush(arguments, file) }
+    if driver != "" { unused VecPush(arguments, driver) }
+    unused VecPush(arguments, "-lm")
+    unused NativeRun(test, arguments[:])
+}
+
+CGoCompile :: (test: *NativeTest, source: string, output: string) {
+    command := string.["go", "build", "-p", "2", "-o", output, "."]
+    unused NativeRun(test, command[:], source)
+}
+
+CExportGroup :: (test: *NativeTest, command: []string, sources: []string) {
+    arguments: Vec(string)
+    for word: command { unused VecPush(arguments, word) }
+    for source: sources { unused VecPush(arguments, source) }
+    unused NativeRun(test, arguments[:])
+}
+
+CVerify :: (test: *NativeTest, label: string, command: []string, expected: NativeCommand) {
+    observed := NativeRun(test, command, "", expected.code)
+    if test.failed { return }
+    if !NativeAssert(test, observed.output == expected.output && observed.error == expected.error, label) {
+        print("expected stdout % bytes, stderr % bytes; got stdout % bytes, stderr % bytes\n",
+            expected.output.count, expected.error.count, observed.output.count, observed.error.count)
+    }
+}
+
+CExports :: (test: *NativeTest, binary: string, symbol: string) -> bool {
+    command := string.["nm", "-g", "--defined-only", binary]
+    result := NativeRun(test, command[:])
+    return TextContains(result.output, CheckConcat(" ", CheckConcat(symbol, "\n")))
+}
+
+CToGo :: (test: *NativeTest, tools: CPipelineTools, clang: string, converter: string, source: string, output: string) {
+    bins := PathParent(test.ziran)
+    standard := CheckPath(test.repo, "std")
+    command := string.[tools.c2go, "--clang", clang, "--c2zi", converter, "--zi2go", CheckPath(bins, "zi2go"),
+        "--ziran", test.ziran, "--std", standard, "-o", output, source]
+    unused NativeRun(test, command[:])
+}
+
+GoToC :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, source: string, output: string, entry: string = "") {
+    standard := CheckPath(test.repo, "std")
+    command := string.[tools.go2c, "--go2zi", tools.go2zi, "--zi2c", zi2c, "--ziran", test.ziran, "--std", standard, "-o", output]
+    if entry == "" {
+        inputs := string.[source]
+        CExportGroup(test, command[:], inputs[:])
+    } else {
+        inputs := string.["--entry", entry, source]
+        CExportGroup(test, command[:], inputs[:])
+    }
+}
+
+CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, converter: string, clang: string, workspace: string,
+    source: string, expected: NativeCommand, go_entry: string = "") {
+    c_source := CheckPath(workspace, "pipeline-c")
+    go_source := CheckPath(workspace, "pipeline-go")
+    c_binary := CheckPath(workspace, "pipeline-c-bin")
+    go_binary := CheckPath(workspace, "pipeline-go-bin")
+    final_source := CheckPath(workspace, "pipeline-repeat")
+    final_binary := CheckPath(workspace, "pipeline-repeat-bin")
+    if go_entry != "" {
+        GoToC(test, tools, zi2c, source, c_source, go_entry)
+        CCompile(test, c_source, c_binary)
+        CToGo(test, tools, clang, converter, c_source, go_source)
+    } else {
+        CToGo(test, tools, clang, converter, source, go_source)
+    }
+    CGoCompile(test, go_source, go_binary)
+    go_run := string.[go_binary]
+    CVerify(test, "C to Go pipeline behavior differs", go_run[:], expected)
+    if go_entry != "" {
+        GoToC(test, tools, zi2c, go_source, final_source)
+        CCompile(test, final_source, final_binary)
+    } else {
+        GoToC(test, tools, zi2c, go_source, c_source)
+        CCompile(test, c_source, c_binary)
+        CToGo(test, tools, clang, converter, c_source, final_source)
+        CGoCompile(test, final_source, final_binary)
+    }
+    c_run := string.[c_binary]
+    CVerify(test, "Go to C pipeline behavior differs", c_run[:], expected)
+    final_run := string.[final_binary]
+    CVerify(test, "repeated pipeline behavior differs", final_run[:], expected)
+}
+
+COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, clang: string, tools: CPipelineTools) {
+    workspace := CheckPath(test.work, fixture.name)
+    before := CheckPath(workspace, "before")
+    after := CheckPath(workspace, "after")
+    recovered := CheckPath(workspace, "source")
+    go_output := CheckPath(workspace, "go")
+    bundle := CheckPath(workspace, "application.zx")
+    machine := CheckPath(workspace, "native")
+    standard := CheckPath(test.repo, "std")
+    bins := PathParent(test.ziran)
+    zi2go := CheckPath(bins, "zi2go")
+    zi2zx := CheckPath(bins, "zi2zx")
+    zx2native := CheckPath(bins, "zx2native")
+    source_name := CheckConcat(fixture.name, ".zi")
+    c_name := CheckConcat(fixture.name, ".c")
+    entry := CheckConcat(fixture.name, ":main")
+    root := CheckPath(test.repo, fixture.directory)
+    input := CheckPath(root, source_name)
+    c_file := CheckPath(before, c_name)
+    c_program := CheckPath(before, fixture.name)
+    if fixture.handwritten != "" {
+        unused NativeWrite(test, c_file, fixture.handwritten)
+        if fixture.companion != "" { unused NativeWrite(test, CheckPath(before, "companion.c"), fixture.companion) }
+        if fixture.header != "" { unused NativeWrite(test, CheckPath(before, "fixture.h"), fixture.header) }
+        CCompile(test, before, c_program, "-std=c99")
+    } else {
+        if fixture.ziran_source != "" {
+            root = CheckPath(workspace, "original")
+            input = CheckPath(root, source_name)
+            unused NativeWrite(test, input, fixture.ziran_source)
+        }
+        start := ifx fixture.entry == "" then entry else CheckConcat(fixture.name, CheckConcat(":", fixture.entry))
+        c_first := string.[zi2c, "--root", root, "--module-path", standard, "--entry", start, "--exe", "-o", before, input]
+        unused NativeRun(test, c_first[:])
+    }
+    dialect := ifx fixture.handwritten == "" then "c11" else "c99"
+    convert := string.[converter, "--clang", clang, "--ziran", test.ziran, "--std", standard, "--c-standard", dialect, "-o", recovered, before]
+    unused NativeRun(test, convert[:])
+    sources := NativeFiles(recovered, ".zi", true)
+    c_second := string.[zi2c, "--root", recovered, "--module-path", standard, "--entry", entry, "--exe", "-o", after]
+    CExportGroup(test, c_second[:], sources[:])
+    if fixture.exact && !test.failed {
+        unused NativeAssert(test, NativeSameFile(c_file, CheckPath(after, c_name)), CheckConcat("C source differs for ", fixture.name))
+    }
+    go_export := string.[zi2go, "--root", recovered, "--module-path", standard, "--pkg", "main", "--exe", "--entry", entry, "-o", go_output]
+    CExportGroup(test, go_export[:], sources[:])
+    go_binary := CheckPath(go_output, "program")
+    CGoCompile(test, go_output, go_binary)
+    zx_export := string.[zi2zx, "--root", recovered, "--module-path", standard, "--entry", entry, "-o", bundle]
+    CExportGroup(test, zx_export[:], sources[:])
+    c_original := string.[c_program]
+    expected := NativeRun(test, c_original[:], "", fixture.code)
+    if fixture.expected_stdout != "" && !test.failed {
+        unused NativeAssert(test, expected.output == fixture.expected_stdout, CheckConcat("unexpected fixture stdout for ", fixture.name))
+    }
+    c_again := string.[CheckPath(after, fixture.name)]
+    CVerify(test, "C round-trip behavior differs", c_again[:], expected)
+    if fixture.public_symbol != "" && !test.failed {
+        present := CExports(test, c_program, fixture.public_symbol) && CExports(test, c_again[0], fixture.public_symbol)
+        unused NativeAssert(test, present, CheckConcat("missing public C symbol ", fixture.public_symbol))
+    }
+    go_run := string.[go_binary]
+    CVerify(test, "Go behavior differs", go_run[:], expected)
+    zx_run := string.[zi2zx, "run", "--backend", "engine", bundle]
+    engine := expected
+    if fixture.code != 0 || fixture.returns_value {
+        engine.code = 0
+        engine.output = CheckConcat(expected.output, CheckConcat(NativeSigned(cast(s64)fixture.code), "\n"))
+    }
+    CVerify(test, "ZX engine behavior differs", zx_run[:], engine)
+    native_build := string.[zx2native, "-o", machine, bundle]
+    unused NativeRun(test, native_build[:])
+    native_run := string.[machine]
+    CVerify(test, "native behavior differs", native_run[:], expected)
+    if fixture.pipeline && !test.failed { CPipelineCase(test, tools, zi2c, converter, clang, workspace, before, expected) }
+    if !test.failed { print("c roundtrip %\n", fixture.name) }
+}
+
+CGoFirst :: (test: *NativeTest, zi2c: string, converter: string, clang: string, tools: CPipelineTools) {
+    work := CheckPath(test.work, "go_first")
+    source := CheckPath(work, "go_first.go")
+    host := CheckPath(work, "host")
+    expected_bin := CheckPath(work, "expected")
+    program := #string GO
+package main
+
+func sum(values [4]int32) int32 {
+    var result int32
+    for index := 0; index < 4; index++ { result += values[index] }
+    values[0] = 0
+    return result
+}
+
+func result() int32 {
+    values := [4]int32{11, 7, 6, 18}
+    result := sum(values)
+    if values[0] != 11 { return 1 }
+    return result
+}
+GO
+    unused NativeWrite(test, source, program)
+    unused NativeWrite(test, CheckPath(host, "go_first.go"), program)
+    unused NativeWrite(test, CheckPath(host, "main.go"), "package main\nimport \"os\"\nfunc main() { os.Exit(int(result())) }\n")
+    CGoCompile(test, host, expected_bin)
+    command := string.[expected_bin]
+    expected := NativeRun(test, command[:], "", 42)
+    CPipelineCase(test, tools, zi2c, converter, clang, work, source, expected, "result")
+    if !test.failed { print("c pipeline go_first\n") }
+}
+
+CLibraryPipeline :: (test: *NativeTest, zi2c: string, converter: string, clang: string, tools: CPipelineTools) {
+    work := CheckPath(test.work, "library_pipeline")
+    input := CheckPath(work, "original")
+    go_first := CheckPath(work, "converted")
+    c_repeat := CheckPath(work, "c_repeat")
+    go_repeat := CheckPath(work, "go_repeat")
+    original := CheckPath(work, "run_original")
+    repeated := CheckPath(work, "run_repeated")
+    host := CheckPath(work, "client.c")
+    unused NativeWrite(test, CheckPath(input, "lib.c"), #string C
+int Counter = 1;
+int Advance(void) { ++Counter; return 40 + Counter; }
+C
+    )
+    unused NativeWrite(test, host, "int Advance(void);\nint main(void) { return !(Advance() == 42 && Advance() == 43); }\n")
+    CCompile(test, input, original, "-std=c11", host)
+    expected_run := string.[original]
+    expected := NativeRun(test, expected_run[:])
+    CToGo(test, tools, clang, converter, input, go_first)
+    GoToC(test, tools, zi2c, go_first, c_repeat)
+    CCompile(test, c_repeat, repeated, "-std=c11", host)
+    repeated_run := string.[repeated]
+    CVerify(test, "Go to C library behavior differs", repeated_run[:], expected)
+    CToGo(test, tools, clang, converter, c_repeat, go_repeat)
+    outputs := string.[go_first, go_repeat]
+    for output: outputs {
+        unused NativeWrite(test, CheckPath(output, "client_test.go"), #string GO
+package lib
+
+import "testing"
+
+func TestAdvance(t *testing.T) {
+    if first, second := Advance(), Advance(); first != 42 || second != 43 {
+        t.Fatalf("Advance returned %d and %d", first, second)
+    }
+}
+GO
+        )
+        command := string.["go", "test", "-p", "2", "."]
+        unused NativeRun(test, command[:], output)
+    }
+    if !test.failed { print("c pipeline library\n") }
+}
+
+CDiagnosticCase :: struct { name: string; source: string; header: string; code: string; line: s64 }
+
+CRejectCases :: (test: *NativeTest, converter: string, clang: string) {
+    cases := CDiagnosticCase.[
+        .{name = "sequencing", source = #string C
+int counter = 1;
+int change(void) { counter = 2; return 3; }
+int add(int a, int b) { return a + b; }
+int main(void) { return add(counter, change()); }
+C
+        , code = "c2zi.call.evaluation-order", line = 4},
+        .{name = "initializer_order", source = #string C
+int counter = 1;
+int change(void) { counter *= 2; return counter; }
+int main(void) {
+    int values[2] = { counter, change() };
+    return values[0];
+}
+C
+        , code = "c2zi.initializer.evaluation-order", line = 4},
+        .{name = "variable_array", source = "int f(int count) { int data[count]; return 0; }\n", code = "c2zi.type", line = 1},
+        .{name = "unchecked_float_cast", source = "unsigned long long f(double value) { return (unsigned long long)value; }\n",
+            code = "c2zi.cast.unchecked-float-to-integer", line = 1},
+        .{name = "wider_shift_count", source = #string C
+/* Generated by zi2c from wider_shift_count.zi. */
+#include <stdint.h>
+#include <stdlib.h>
+#define ZiShrS32(a, s, w) __extension__ ({ int32_t __zi_a = (a); uint64_t __zi_s = (s); if(__zi_s >= (uint64_t)(w)) abort(); __zi_a < 0 ? ~(~__zi_a >> __zi_s) : __zi_a >> __zi_s; })
+int main(void) { return ZiShrS32(8, (uint64_t)(4294967297ULL), 32); }
+C
+        , code = "c2zi.shift.count-type", line = 5},
+        .{name = "backward_jump", source = "int main(void) { int value = 0; again: if (value++ < 1) goto again; return value; }\n",
+            code = "c2zi.goto.label-position", line = 1},
+        .{name = "format", source = "#include <stdio.h>\nint main(void) { printf(\"%x\\n\", 42u); }\n", code = "c2zi.print.conversion", line = 2},
+        .{name = "bit_field", source = "#include \"fixture.h\"\nint main(void) { return 0; }\n",
+            header = "struct Layout {\n    unsigned int bits : 3;\n};\n", code = "c2zi.record.field", line = 2},
+        .{name = "legacy_print", source = #string C
+/* Generated by zi2c from legacy_print.zi. */
+#include <stdio.h>
+int main(void) { printf("%.*s", 2, "a\0b"); }
+C
+        , code = "c2zi.print.legacy-string", line = 3},
+    ]
+    for fixture: cases {
+        work := CheckPath(test.work, fixture.name)
+        input := CheckPath(work, CheckConcat(fixture.name, ".c"))
+        output := CheckPath(work, "unpublished")
+        unused NativeWrite(test, input, fixture.source)
+        diagnostic_file := input
+        if fixture.header != "" {
+            diagnostic_file = CheckPath(work, "fixture.h")
+            unused NativeWrite(test, diagnostic_file, fixture.header)
+        }
+        command := string.[converter, "--clang", clang, "--ziran", test.ziran, "--std", CheckPath(test.repo, "std"), "--diagnostics=json", "-o", output, input]
+        rejected := NativeInvoke(test, command[:])
+        diagnostic: Json.JsonDocument
+        if !NativeAssert(test, rejected.code == 1 && rejected.output == "" && Json.JsonRead(*diagnostic, rejected.error), rejected.error) { return }
+        code: Text = Json.JsonString(*diagnostic, Json.JsonMember(*diagnostic, diagnostic.root, "code"))
+        file: Text = Json.JsonString(*diagnostic, Json.JsonMember(*diagnostic, diagnostic.root, "file"))
+        line, has_line := Json.JsonInteger(*diagnostic, Json.JsonMember(*diagnostic, diagnostic.root, "line"))
+        column, has_column := Json.JsonInteger(*diagnostic, Json.JsonMember(*diagnostic, diagnostic.root, "column"))
+        unused NativeAssert(test, TextView(code) == fixture.code && TextView(file) == diagnostic_file && has_line && line == fixture.line &&
+            has_column && column > 0, CheckConcat("incorrect diagnostic: ", rejected.error))
+        unused NativeAssert(test, !PathExists(output), CheckConcat("failed conversion published output: ", fixture.name))
+        if test.failed { return }
+    }
+    print("c conversion diagnostics\n")
+}
+
+#program_export
+main :: (argc: s32, argv: **u8) -> s32 {
+    test := NativeStart(argc, argv, "c-roundtrip-")
+    if test.failed { return 1 }
+    defer NativeCleanup(*test)
+    bins := PathParent(test.ziran)
+    zi2c := CheckPath(bins, "zi2c")
+    converter := CheckPath(bins, "c2zi")
+    frontend := EnvironmentText("ZIRAN_C2ZI_CLANG")
+    clang := ifx frontend == "" then "clang" else frontend
+    tools: CPipelineTools = .{c2go = CheckPath(bins, "c2go"), go2c = CheckPath(bins, "go2c"), go2zi = CheckPath(bins, "go2zi")}
+    configs := string.["GO111MODULE=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0"]
+    for config: configs { unused VecPush(test.environment, config) }
+    fixtures := CCase.[
+        .{name = "hello", directory = "examples", exact = true, pipeline = true},
+        .{name = "values", directory = "examples", exact = true},
+        .{name = "structs", directory = "examples"},
+        .{name = "fizzbuzz", directory = "examples", exact = true},
+        .{name = "enums", directory = "examples"},
+        .{name = "primes", directory = "examples"},
+        .{name = "arrays", directory = "examples"},
+        .{name = "array_result", code = 42, public_symbol = "Values", ziran_source = #string ZIRAN
+#program_export "Values"
+Values :: (first: s32, second: s32) -> [2]s32 {
+    return s32.[first, second]
+}
+
+main :: () -> s32 {
+    values := Values(17, 25)
+    return values[0] + values[1]
+}
+ZIRAN
+        },
+        .{name = "score", directory = "examples", entry = "Answer", code = 42},
+        .{name = "text_demo", directory = "examples", entry = "Answer", code = 1, exact = true},
+        .{name = "native_float_branches", directory = "tests/spec", returns_value = true},
+        .{name = "floating_conversions", code = 42, ziran_source = #string ZIRAN
+Signed :: (value: float32) -> s8 { return cast(s8)value }
+Unsigned :: (value: float64) -> u64 { return cast(u64)value }
+
+main :: () -> s32 {
+    left := Signed(cast(float32)-7.5)
+    right := Unsigned(49.75)
+    return cast(s32)left + cast(s32)right
+}
+ZIRAN
+        },
+        .{name = "native_range_latch", directory = "tests/spec", returns_value = true},
+        .{name = "wide_compare_test", directory = "tests/spec", returns_value = true, expected_stdout = "wide-compare-test-ok\n"},
+        .{name = "compact_branches", directory = "tests/spec"},
+        .{name = "native_constant_shifts", directory = "tests/spec", returns_value = true},
+        .{name = "native_constant_division", directory = "tests/spec", returns_value = true},
+        .{name = "native_operand_order_test", directory = "tests/spec", returns_value = true},
+        .{name = "native_large_global_fields", directory = "tests/spec", returns_value = true},
+        .{name = "char_array", code = 42, handwritten = #string C
+int head(const unsigned char *data) { return *data; }
+
+int main(void) {
+    unsigned char data[4] = "\x20\x80";
+    signed char exact[1] = "\xff";
+    int first = head(data);
+    int adjustment = 100;
+    {
+        int adjustment = 17;
+        first -= adjustment;
+    }
+    return first + data[1] - adjustment + exact[0] + data[2] + data[3];
+}
+C
+        },
+        .{name = "multi_unit", code = 42, companion = #string C
+int adjustment = 15;
+int plus(int left, int right) { return left + right + adjustment - 17; }
+C
+        , handwritten = #string C
+int plus(int left, int right);
+extern int adjustment;
+
+int main(void) {
+    int data[3][2] = {{1, 2}, {3, 4}, {5, 6}};
+    int value = 1;
+    adjustment += 2;
+    int argument = adjustment + value + (int)sizeof(value++) - (int)sizeof(int);
+    return plus((int)sizeof(data), argument);
+}
+C
+        },
+        .{name = "do_loop", code = 7, handwritten = #string C
+int check(int *value) {
+    ++*value;
+    return *value < 20;
+}
+
+int main(void) {
+    int current = 0;
+    int total = 0;
+    do {
+        ++current;
+        if (current == 2) continue;
+        if (current == 4) break;
+        total += current;
+    } while (check(&total));
+    return total;
+}
+C
+        },
+        .{name = "c_float_truncation", code = 42, handwritten = #string C
+signed char signed_value(double value) { return (signed char)value; }
+unsigned int unsigned_value(double value) { return (unsigned int)value; }
+
+int main(void) {
+    int left = signed_value(-128.875);
+    unsigned int right = unsigned_value(-0.875);
+    return left + right + 170;
+}
+C
+        },
+    ]
+    for fixture: fixtures {
+        COne(*test, fixture, zi2c, converter, clang, tools)
+        if test.failed { return 1 }
+    }
+    CGoFirst(*test, zi2c, converter, clang, tools)
+    CLibraryPipeline(*test, zi2c, converter, clang, tools)
+    CRejectCases(*test, converter, clang)
+    if test.failed { return 1 }
+    return 0
+}

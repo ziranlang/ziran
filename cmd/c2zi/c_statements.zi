@@ -1,0 +1,778 @@
+#import "c_ast"
+#import "c_types"
+#import "c_expr"
+#import "std/text_tools"
+
+CLoop :: struct {
+    parent: *CLoop
+    post: s32
+    label: s32
+    switch_arm: bool
+}
+
+CConstantArray :: (c: *CTranslation, node: s32, type_name: string) -> bool {
+    if !c.generated || CField(c, node, "storageClass") != "static" || !TextHasPrefix(CTypeName(c, node), "const ") ||
+        !TextHasPrefix(type_name, "[") { return false }
+    initializer := CChild(c, node)
+    if CNodeKind(c, initializer) != "InitListExpr" || CNext(c, initializer) >= 0 || CMember(c, initializer, "array_filler") >= 0 { return false }
+    close := TextFind(type_name, "]")
+    element := type_name[close + 1:]
+    if !CIsInteger(element) && element != "float32" && element != "float64" && element != "bool" { return false }
+    CIndent(c)
+    CPut(c, CSourceName(CField(c, node, "name")))
+    CPut(c, " :: ")
+    CPut(c, element)
+    CInitializer(c, initializer, type_name)
+    CPut(c, "\n")
+    return true
+}
+
+CZeroInitializer :: (c: *CTranslation, node: s32) -> bool {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    if kind == "ImplicitValueInitExpr" { return true }
+    if kind == "IntegerLiteral" || kind == "CharacterLiteral" { return CField(c, value, "value") == "0" }
+    if kind == "ImplicitCastExpr" {
+        mode := CField(c, value, "castKind")
+        if mode == "NullToPointer" { return true }
+        if mode == "IntegralCast" || mode == "IntegralToFloating" { return CZeroInitializer(c, CChild(c, value)) }
+        return false
+    }
+    if kind != "InitListExpr" { return false }
+    child := CChild(c, value)
+    filler := CMember(c, value, "array_filler")
+    if filler >= 0 {
+        if child >= 0 { return false }
+        child = CJsonFirst(c, filler)
+    }
+    while child >= 0 {
+        if !CZeroInitializer(c, child) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_writes: bool = false) {
+    name := CField(c, node, "name")
+    type_name := CNodeType(c, node)
+    spelling := CTypeName(c, node)
+    storage := CField(c, node, "storageClass")
+    literal_array := !global && c.generated && storage == "static" && TextHasPrefix(spelling, "const ") && TextHasPrefix(type_name, "[") &&
+        TextHasPrefix(name, "value_") && CNodeKind(c, CChild(c, node)) == "InitListExpr"
+    if literal_array {
+        id := CField(c, node, "id")
+        for exposed: c.address_taken {
+            if exposed == id { CFail(c, node, "c2zi.array.static-address", name); return }
+        }
+    }
+    if CMember(c, node, "tls") >= 0 || (storage != "" && !literal_array && (!global || (storage != "static" && storage != "extern"))) {
+        CFail(c, node, "c2zi.variable.storage", name)
+        return
+    }
+    if global && (TextHasPrefix(spelling, "const ") || TextHasSuffix(spelling, " const")) {
+        if CConstantArray(c, node, type_name) { return }
+        CFail(c, node, "c2zi.variable.read-only-linkage", name)
+        return
+    }
+    if CFlag(c, node, "isEscapingByref") { CUnsupported(c, node, "c2zi.variable.capture"); return }
+    initializer := CChild(c, node)
+    if initializer >= 0 && TextHasSuffix(CNodeKind(c, initializer), "Attr") {
+        CUnsupported(c, initializer, "c2zi.variable.attribute")
+        return
+    }
+    if initializer < 0 && !global && !initialized_by_writes {
+        CFail(c, node, "c2zi.variable.uninitialized", name)
+        return
+    }
+    if CNext(c, initializer) >= 0 { CUnsupported(c, CNext(c, initializer), "c2zi.variable.attribute"); return }
+    CIndent(c)
+    CPut(c, ifx global then CSourceName(name) else CRegisterLocal(c, node))
+    CPut(c, ": ")
+    CPut(c, type_name)
+    aggregate_zero := CNodeKind(c, initializer) == "InitListExpr" &&
+        (TextHasPrefix(type_name, "[") || CRecordNode(c, type_name) >= 0) && CZeroInitializer(c, initializer)
+    if initializer >= 0 && !aggregate_zero && (!global || !CZeroInitializer(c, initializer)) {
+        CPut(c, " = ")
+        CInitializer(c, initializer, type_name)
+    }
+    if global { CPut(c, ";") }
+    CPut(c, "\n")
+}
+
+CWriteBytes :: (c: *CTranslation, node: s32) -> bool {
+    if !c.generated || CNodeKind(c, node) != "CallExpr" || CCallName(c, node) != "fwrite" || CProgramDefinesFunction(c, "fwrite") { return false }
+    size, sized := CIntegerValue(c, CChild(c, node, 2))
+    stream := CTransparent(c, CChild(c, node, 4))
+    if !sized || size != 1 || CNodeKind(c, stream) != "DeclRefExpr" || CField(c, CRef(c, stream), "name") != "stdout" ||
+        CGlobalVariable(c, "stdout") >= 0 || CChild(c, node, 5) >= 0 { return false }
+    return true
+}
+
+CPrintLiteralWrite :: (c: *CTranslation, node: s32) -> bool {
+    if !CWriteBytes(c, node) { return false }
+    literal := CCharArrayLiteral(c, CChild(c, node, 1))
+    count, constant := CIntegerValue(c, CChild(c, node, 3))
+    if literal < 0 || !constant { return false }
+    bytes: Vec(u8)
+    CDecodeString(c, literal, *bytes)
+    if count < 0 || count > bytes.count { CUnsupported(c, node, "c2zi.print.literal-length"); return true }
+    CIndent(c)
+    CPut(c, "print(\"%\", ")
+    CQuote(c, bytes[:count])
+    CPut(c, ")\n")
+    return true
+}
+
+CStringFieldOwner :: (c: *CTranslation, node: s32, field: string) -> s32 {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "BitCast" && CTypeName(c, value) == "const void *" {
+        value = CTransparent(c, CChild(c, value))
+    }
+    if CNodeKind(c, value) != "MemberExpr" || CField(c, value, "name") != field { return -1 }
+    record := CTransparent(c, CChild(c, value))
+    if CNodeKind(c, record) != "DeclRefExpr" || CType(c, CTypeName(c, record)) != "string" { return -1 }
+    return record
+}
+
+CPrintStringWrite :: (c: *CTranslation, node: s32) -> bool {
+    if !c.generated || CNodeKind(c, node) != "IfStmt" || CChild(c, node, 2) >= 0 { return false }
+    condition := CTransparent(c, CChild(c, node))
+    if CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "!=" { return false }
+    tested := CStringFieldOwner(c, CChild(c, condition), "length")
+    zero, constant := CIntegerValue(c, CChild(c, condition, 1))
+    if tested < 0 || !constant || zero != 0 { return false }
+    block := CChild(c, node, 1)
+    if CNodeKind(c, block) != "CompoundStmt" || CChild(c, block, 1) >= 0 { return false }
+    write := CChild(c, block)
+    if !CWriteBytes(c, write) { return false }
+    data := CStringFieldOwner(c, CChild(c, write, 1), "data")
+    count := CStringFieldOwner(c, CChild(c, write, 3), "length")
+    id := CField(c, CRef(c, tested), "id")
+    if data < 0 || count < 0 || id != CField(c, CRef(c, data), "id") || id != CField(c, CRef(c, count), "id") { return false }
+    CIndent(c)
+    CPut(c, "print(\"%\", ")
+    CExpr(c, tested)
+    CPut(c, ")\n")
+    return true
+}
+
+CPrintFloat :: (c: *CTranslation, node: s32) -> bool {
+    if !c.generated || CNodeKind(c, node) != "CallExpr" || CCallName(c, node) != "print_float" ||
+        CProgramDefinesFunction(c, "print_float") { return false }
+    argument := CTransparent(c, CChild(c, node, 1))
+    format, known := CIntegerValue(c, CChild(c, node, 2))
+    if known && format == 1 && CNodeKind(c, argument) == "CStyleCastExpr" && CField(c, argument, "castKind") == "FloatingCast" {
+        argument = CTransparent(c, CChild(c, argument))
+    }
+    expected := ifx format == 1 then "float32" else "float64"
+    if !known || (format != 0 && format != 1) || CType(c, CTypeName(c, argument)) != expected || CChild(c, node, 3) >= 0 {
+        CUnsupported(c, node, "c2zi.print.float")
+        return true
+    }
+    CIndent(c)
+    CPut(c, "print(\"%\", ")
+    CExpr(c, argument)
+    CPut(c, ")\n")
+    return true
+}
+
+CWholeArray :: (c: *CTranslation, node: s32, pointer_type: string) -> s32 {
+    value := CTransparent(c, node)
+    if CField(c, value, "castKind") != "BitCast" || CTypeName(c, value) != pointer_type { return -1 }
+    decay := CTransparent(c, CChild(c, value))
+    if CField(c, decay, "castKind") != "ArrayToPointerDecay" { return -1 }
+    array := CTransparent(c, CChild(c, decay))
+    if CField(c, array, "valueCategory") != "lvalue" || !TextHasPrefix(CType(c, CTypeName(c, array)), "[") { return -1 }
+    return array
+}
+
+CIsArrayCopy :: (c: *CTranslation, node: s32) -> bool {
+    return c.generated && CNodeKind(c, node) == "CallExpr" && CCallName(c, node) == "memmove" && !CProgramDefinesFunction(c, "memmove")
+}
+
+CArrayReturnValue :: (c: *CTranslation, copy: s32, parameter: s32, type_name: string) -> s32 {
+    if !CIsArrayCopy(c, copy) { return -1 }
+    destination := CTransparent(c, CChild(c, copy, 1))
+    if CField(c, destination, "castKind") != "BitCast" || CTypeName(c, destination) != "void *" ||
+        CReferenceId(c, CChild(c, destination)) != CField(c, parameter, "id") { return -1 }
+    source := CWholeArray(c, CChild(c, copy, 2), "const void *")
+    measured := CTransparent(c, CChild(c, copy, 3))
+    if source < 0 || CType(c, CTypeName(c, source)) != type_name || CChild(c, copy, 4) >= 0 ||
+        CNodeKind(c, measured) != "UnaryExprOrTypeTraitExpr" || CField(c, measured, "name") != "sizeof" ||
+        CType(c, CTypeSpelling(c, CMember(c, measured, "argType"))) != type_name { return -1 }
+    return source
+}
+
+CArrayResultDestination :: (c: *CTranslation, call: s32) -> s32 {
+    if !c.generated || CNodeKind(c, call) != "CallExpr" || CTypeName(c, call) != "void" { return -1 }
+    function := CFunctionNode(c, CCallName(c, call))
+    parameter := CChild(c, function)
+    if CField(c, parameter, "name") != "array_result_0_0" { return -1 }
+    type_name := CArrayParameterType(c, parameter, "array_result_")
+    argument := CTransparent(c, CChild(c, call, 1))
+    destination := CTransparent(c, CChild(c, argument))
+    if type_name == "" || CField(c, argument, "castKind") != "ArrayToPointerDecay" ||
+        CNodeKind(c, destination) != "DeclRefExpr" || CType(c, CTypeName(c, destination)) != type_name { return -1 }
+    return destination
+}
+
+CReferencesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
+    if CNodeKind(c, node) == "DeclRefExpr" && CField(c, CRef(c, node), "id") == id { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CReferencesVariable(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CArrayResultReadsDestination :: (c: *CTranslation, call: s32, id: string) -> bool {
+    child := CChild(c, call, 2)
+    while child >= 0 {
+        if CReferencesVariable(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CArrayResultDeclaration :: (c: *CTranslation, statement: s32, call: s32) -> bool {
+    if CNodeKind(c, statement) != "DeclStmt" { return false }
+    local := CChild(c, statement)
+    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || CChild(c, local) >= 0 || CField(c, local, "storageClass") != "" { return false }
+    destination := CArrayResultDestination(c, call)
+    id := CField(c, local, "id")
+    if destination < 0 || CReferenceId(c, destination) != id || CArrayResultReadsDestination(c, call, id) { return false }
+    CIndent(c)
+    CPut(c, CRegisterLocal(c, local))
+    CPut(c, ": ")
+    CPut(c, CNodeType(c, local))
+    CPut(c, " = ")
+    CWriteCall(c, call, true)
+    CPut(c, "\n")
+    return true
+}
+
+CArrayCopyDestination :: (c: *CTranslation, node: s32) -> s32 {
+    if !CIsArrayCopy(c, node) { return -1 }
+    destination := CWholeArray(c, CChild(c, node, 1), "void *")
+    size := CTransparent(c, CChild(c, node, 3))
+    if destination < 0 || CNodeKind(c, size) != "UnaryExprOrTypeTraitExpr" || CField(c, size, "name") != "sizeof" || CChild(c, node, 4) >= 0 { return -1 }
+    measured := CTypeName(c, CChild(c, size))
+    if measured == "" { measured = CTypeSpelling(c, CMember(c, size, "argType")) }
+    if CType(c, measured) != CType(c, CTypeName(c, destination)) { return -1 }
+    return destination
+}
+
+CArrayCopy :: (c: *CTranslation, node: s32) -> bool {
+    if !CIsArrayCopy(c, node) { return false }
+    destination := CArrayCopyDestination(c, node)
+    source := CWholeArray(c, CChild(c, node, 2), "const void *")
+    if destination < 0 || source < 0 || CType(c, CTypeName(c, destination)) != CType(c, CTypeName(c, source)) {
+        CUnsupported(c, node, "c2zi.array.copy-shape")
+        return true
+    }
+    if CUnsequenced(c, destination, source) {
+        CUnsupported(c, node, "c2zi.array.copy-order")
+        return true
+    }
+    CIndent(c)
+    CExpr(c, destination)
+    CPut(c, " = ")
+    CExpr(c, source)
+    CPut(c, "\n")
+    return true
+}
+
+CPrintBoolCondition :: (c: *CTranslation, node: s32) -> s32 {
+    value := CTransparent(c, node)
+    if !c.generated || CNodeKind(c, value) != "ConditionalOperator" { return -1 }
+    yes := CCharArrayLiteral(c, CChild(c, value, 1))
+    no := CCharArrayLiteral(c, CChild(c, value, 2))
+    if yes < 0 || no < 0 { return -1 }
+    first: Vec(u8)
+    second: Vec(u8)
+    CDecodeString(c, yes, *first)
+    CDecodeString(c, no, *second)
+    if TextView(first[:]) == "true" && TextView(second[:]) == "false" { return CChild(c, value) }
+    return -1
+}
+
+CPrint :: (c: *CTranslation, node: s32) -> bool {
+    if CNodeKind(c, node) != "CallExpr" { return false }
+    name := CCallName(c, node)
+    if (name != "printf" && name != "puts") || CProgramDefinesFunction(c, name) { return false }
+    format_node := CCharArrayLiteral(c, CChild(c, node, 1))
+    if format_node < 0 {
+        CFail(c, node, "c2zi.print.format", "format must be a narrow string literal")
+        return true
+    }
+    bytes: Vec(u8)
+    CDecodeString(c, format_node, *bytes)
+    format: Vec(u8)
+    parts: Vec(s32)
+    next := CChild(c, node, 2)
+    if !CArgumentsOrdered(c, next, name) { return true }
+    at: s64 = 0
+    while at < bytes.count && bytes[at] != 0 {
+        byte := bytes[at]
+        at += 1
+        if byte != #char "%" { unused VecPush(format, byte); continue }
+        if format.count > 0 && format[format.count - 1] == #char "%" {
+            CFail(c, node, "c2zi.print.adjacent-directives", "adjacent percent directives cannot be represented in a Ziran print format")
+            return true
+        }
+        unused VecPush(format, byte)
+        if name == "puts" || (at < bytes.count && bytes[at] == byte) {
+            unused VecPush(format, byte)
+            if name == "printf" { at += 1 }
+            continue
+        }
+        start := at
+        while at < bytes.count && (bytes[at] == #char "l" || bytes[at] == #char "z" || bytes[at] == #char "j") { at += 1 }
+        string_argument := at < bytes.count && at == start && bytes[at] == #char "s" &&
+            (CCharArrayLiteral(c, next) >= 0 || CPrintBoolCondition(c, next) >= 0)
+        if !string_argument && (next < 0 || at >= bytes.count || (bytes[at] != #char "d" && bytes[at] != #char "i" && bytes[at] != #char "u") || at - start > 2) {
+            code := ifx c.generated && at + 2 < bytes.count && bytes[at] == #char "." && bytes[at + 1] == #char "*" && bytes[at + 2] == #char "s" then "c2zi.print.legacy-string" else "c2zi.print.conversion"
+            CFail(c, node, code, "requires a decimal integer, literal string, generated boolean, or literal percent conversion")
+            return true
+        }
+        at += 1
+        unused VecPush(parts, next)
+        next = CNext(c, next)
+    }
+    if next >= 0 { CFail(c, node, "c2zi.print.arity", name); return true }
+    if name == "puts" { unused VecPush(format, cast(u8)10) }
+    CIndent(c)
+    CPut(c, "print(")
+    CQuote(c, format[:])
+    for part: parts {
+        CPut(c, ", ")
+        boolean := CPrintBoolCondition(c, part)
+        if boolean >= 0 { CCondition(c, boolean); continue }
+        literal := CCharArrayLiteral(c, part)
+        if literal >= 0 {
+            raw: Vec(u8)
+            CDecodeString(c, literal, *raw)
+            end: s64 = 0
+            while end < raw.count && raw[end] != 0 { end += 1 }
+            CQuote(c, raw[:end])
+            continue
+        }
+        value := part
+        if c.generated && CNodeKind(c, value) == "CStyleCastExpr" && CTypeName(c, value) == "long long" {
+            operand := CChild(c, value)
+            type_name := CType(c, CTypeName(c, operand))
+            if type_name == "s32" || type_name == "s64" { value = operand }
+        }
+        CExpr(c, value)
+    }
+    CPut(c, ")\n")
+    return true
+}
+
+CAssignment :: (c: *CTranslation, node: s32) -> bool {
+    kind := CNodeKind(c, node)
+    op := CField(c, node, "opcode")
+    if kind == "UnaryOperator" && (op == "++" || op == "--") {
+        target := CChild(c, node)
+        if !CIsInteger(CNodeType(c, target)) {
+            CFail(c, node, "c2zi.increment.type", CTypeName(c, target))
+            return true
+        }
+        CIndent(c)
+        CExpr(c, target)
+        CPut(c, ifx op == "++" then " += 1\n" else " -= 1\n")
+        return true
+    }
+    if !(kind == "CompoundAssignOperator" || (kind == "BinaryOperator" && op == "=")) { return false }
+    left := CChild(c, node)
+    right := CChild(c, node, 1)
+    if !(op == "=" && CNodeKind(c, CTransparent(c, left)) == "DeclRefExpr") && CUnsequenced(c, left, right) {
+        CFail(c, node, "c2zi.assignment.evaluation-order", op)
+        return true
+    }
+    if kind == "CompoundAssignOperator" {
+        left_type := CNodeType(c, left)
+        right_type := CNodeType(c, right)
+        computed := CType(c, CField(c, CMember(c, node, "computeResultType"), "qualType"))
+        if left_type != computed || left_type != right_type || TextHasPrefix(left_type, "*") {
+            CFail(c, node, "c2zi.assignment.promotion", op)
+            return true
+        }
+    }
+    CIndent(c)
+    CExpr(c, left)
+    CPut(c, " ")
+    CPut(c, op)
+    CPut(c, " ")
+    CExpr(c, right)
+    CPut(c, "\n")
+    return true
+}
+
+CStatementLast :: (c: *CTranslation, first: s32) -> s32 {
+    last := first
+    while CNext(c, last) >= 0 { last = CNext(c, last) }
+    return last
+}
+
+CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *CLoop) {
+    child := first
+    while child >= 0 && child != stop && c.diagnostic.code == "" {
+        next := CNext(c, child)
+        if child == c.array_return_copy {
+            CIndent(c)
+            CPut(c, "return ")
+            CExpr(c, c.array_return_value)
+            CPut(c, "\n")
+            child = next
+        } else if next == stop || !CArrayResultDeclaration(c, child, next) { CStatement(c, child, loop_context) }
+        else { child = next }
+        child = CNext(c, child)
+    }
+}
+
+CJumpName :: (c: *CTranslation, label: s32) {
+    CPut(c, "c2zi_jump_")
+    CPut(c, CField(c, label, "name"))
+}
+
+CStatementBody :: (c: *CTranslation, node: s32, loop_context: *CLoop, skip: s32 = 0) {
+    c.depth += 1
+    if CNodeKind(c, node) == "CompoundStmt" {
+        first := CChild(c, node)
+        for 1..skip { first = CNext(c, first) }
+        last := CStatementLast(c, first)
+        if CNodeKind(c, last) == "LabelStmt" && CNodeKind(c, CChild(c, last)) == "NullStmt" {
+            CIndent(c)
+            CPut(c, "for ")
+            CJumpName(c, last)
+            CPut(c, ": 0..0 {\n")
+            context: CLoop = .{parent = loop_context, post = -1, label = last}
+            c.depth += 1
+            CStatementSequence(c, first, last, *context)
+            c.depth -= 1
+            CLine(c, "}")
+        } else {
+            CStatementSequence(c, first, -1, loop_context)
+        }
+    } else { CStatement(c, node, loop_context) }
+    c.depth -= 1
+}
+
+CCaseLabel :: (c: *CTranslation, node: s32) -> bool {
+    kind := CNodeKind(c, node)
+    return kind == "CaseStmt" || kind == "DefaultStmt"
+}
+
+CSwitchTerminal :: (c: *CTranslation, node: s32) -> s32 {
+    tail := node
+    while CNodeKind(c, tail) == "CompoundStmt" { tail = CStatementLast(c, CChild(c, tail)) }
+    return tail
+}
+
+CSwitchBody :: (c: *CTranslation, node: s32, skip: s32, context: *CLoop) {
+    if node == skip { return }
+    if skip < 0 || CNodeKind(c, node) != "CompoundStmt" { CStatement(c, node, context); return }
+    CLine(c, "{")
+    c.depth += 1
+    first := CChild(c, node)
+    tail := CStatementLast(c, first)
+    CStatementSequence(c, first, tail, context)
+    CSwitchBody(c, tail, skip, context)
+    c.depth -= 1
+    CLine(c, "}")
+}
+
+CSwitch :: (c: *CTranslation, node: s32, outer: *CLoop) {
+    selector := CChild(c, node)
+    body := CChild(c, node, 1)
+    if CNodeKind(c, body) != "CompoundStmt" || !CIsInteger(CNodeType(c, selector)) {
+        CUnsupported(c, node, "c2zi.switch.shape")
+        return
+    }
+    CIndent(c)
+    CPut(c, "if ")
+    CExpr(c, selector)
+    CPut(c, " == {\n")
+    c.depth += 1
+    context: CLoop = .{parent = outer, post = -1, switch_arm = true}
+    arm := CChild(c, body)
+    while arm >= 0 && c.diagnostic.code == "" {
+        if !CCaseLabel(c, arm) { CUnsupported(c, arm, "c2zi.switch.statement-before-label"); return }
+        CIndent(c)
+        CPut(c, "case")
+        label := arm
+        if CNodeKind(c, label) == "DefaultStmt" {
+            label = CChild(c, label)
+            if CCaseLabel(c, label) { CUnsupported(c, label, "c2zi.switch.shared-default"); return }
+        } else {
+            CPut(c, " ")
+            while CNodeKind(c, label) == "CaseStmt" {
+                if CChild(c, label, 2) >= 0 { CUnsupported(c, label, "c2zi.switch.case-range"); return }
+                CExpr(c, CChild(c, label))
+                label = CChild(c, label, 1)
+                if CNodeKind(c, label) == "CaseStmt" {
+                    CPut(c, ";\n")
+                    c.depth += 1
+                    CLine(c, "#through")
+                    c.depth -= 1
+                    CIndent(c)
+                    CPut(c, "case ")
+                }
+            }
+            if CNodeKind(c, label) == "DefaultStmt" { CUnsupported(c, label, "c2zi.switch.shared-default"); return }
+        }
+        CPut(c, ";\n")
+        sibling := CNext(c, arm)
+        last := label
+        while sibling >= 0 && !CCaseLabel(c, sibling) {
+            if CNodeKind(c, sibling) == "DeclStmt" { CUnsupported(c, sibling, "c2zi.switch.shared-scope"); return }
+            last = sibling
+            sibling = CNext(c, sibling)
+        }
+        if CNodeKind(c, arm) == "DefaultStmt" && sibling >= 0 { CUnsupported(c, arm, "c2zi.switch.default-order"); return }
+        tail := CSwitchTerminal(c, last)
+        terminal := CNodeKind(c, tail)
+        c.depth += 1
+        CSwitchBody(c, label, ifx label == last && terminal == "BreakStmt" then tail else -1, *context)
+        statement := CNext(c, arm)
+        while statement >= 0 && statement != sibling && c.diagnostic.code == "" {
+            CSwitchBody(c, statement, ifx statement == last && terminal == "BreakStmt" then tail else -1, *context)
+            statement = CNext(c, statement)
+        }
+        if sibling >= 0 && terminal != "BreakStmt" && terminal != "ReturnStmt" && terminal != "GotoStmt" && terminal != "ContinueStmt" {
+            CLine(c, "#through")
+        }
+        c.depth -= 1
+        arm = sibling
+    }
+    c.depth -= 1
+    CLine(c, "}")
+}
+
+CReferenceId :: (c: *CTranslation, node: s32) -> string {
+    value := CTransparent(c, node)
+    operand := CChild(c, value)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" &&
+        CType(c, CTypeName(c, value)) == "s64" && CType(c, CTypeName(c, operand)) == "s64" {
+        value = CTransparent(c, operand)
+    }
+    return CField(c, CRef(c, value), "id")
+}
+
+CGeneratedArrayInitialization :: (c: *CTranslation, declaration: s32, local: s32) -> bool {
+    if !c.generated || CNext(c, local) >= 0 || CChild(c, local) >= 0 || CField(c, local, "storageClass") != "" { return false }
+    type_name := CType(c, CTypeName(c, local))
+    if !TextHasPrefix(type_name, "[") { return false }
+    id := CField(c, local, "id")
+    statement := CNext(c, declaration)
+    while CNodeKind(c, statement) == "DeclStmt" || CIsArrayCopy(c, statement) {
+        if CReferencesVariable(c, statement, id) { break }
+        statement = CNext(c, statement)
+    }
+    if CReferenceId(c, CArrayResultDestination(c, statement)) == id && !CArrayResultReadsDestination(c, statement, id) { return true }
+    if CReferenceId(c, CArrayCopyDestination(c, statement)) == id && !CReferencesVariable(c, CChild(c, statement, 2), id) { return true }
+    close := TextFind(type_name, "]")
+    count, valid := TextInteger(type_name[1:close])
+    if !valid || count <= 0 { return false }
+    element := type_name[close + 1:]
+    if !CIsInteger(element) && element != "float32" && element != "float64" && element != "bool" { return false }
+    write := CNext(c, declaration)
+    for index: 0..count - 1 {
+        subscript := CTransparent(c, CChild(c, write))
+        if CNodeKind(c, write) == "DeclStmt" {
+            pointer := CChild(c, write)
+            address := CTransparent(c, CChild(c, pointer))
+            if CNodeKind(c, pointer) != "VarDecl" || CNext(c, pointer) >= 0 || CField(c, pointer, "storageClass") != "" ||
+                CNodeKind(c, address) != "UnaryOperator" || CField(c, address, "opcode") != "&" { return false }
+            subscript = CTransparent(c, CChild(c, address))
+            write = CNext(c, write)
+            dereference := CTransparent(c, CChild(c, write))
+            if CNodeKind(c, dereference) != "UnaryOperator" || CField(c, dereference, "opcode") != "*" ||
+                CReferenceId(c, CChild(c, dereference)) != CField(c, pointer, "id") { return false }
+        }
+        value := CChild(c, write, 1)
+        if CNodeKind(c, write) != "BinaryOperator" || CField(c, write, "opcode") != "=" || CEffect(c, value) || CReadsState(c, value) ||
+            CNodeKind(c, subscript) != "ArraySubscriptExpr" { return false }
+        base := CTransparent(c, CChild(c, subscript))
+        position, known := CIntegerValue(c, CChild(c, subscript, 1))
+        if CField(c, base, "castKind") != "ArrayToPointerDecay" || CReferenceId(c, CChild(c, base)) != id || !known || position != index { return false }
+        write = CNext(c, write)
+    }
+    return true
+}
+
+CChangesIndex :: (c: *CTranslation, node: s32, id: string) -> bool {
+    kind := CNodeKind(c, node)
+    op := CField(c, node, "opcode")
+    child := CChild(c, node)
+    if (kind == "CompoundAssignOperator" || op == "=" || op == "++" || op == "--") && CReferenceId(c, child) == id { return true }
+    while child >= 0 {
+        if CChangesIndex(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CGeneratedRange :: (c: *CTranslation, node: s32, outer: *CLoop) -> bool {
+    if !c.generated { return false }
+    decl := CChild(c, node)
+    local := CChild(c, decl)
+    if CNodeKind(c, decl) != "DeclStmt" || CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 ||
+        CField(c, local, "storageClass") != "" || CType(c, CTypeName(c, local)) != "s64" { return false }
+    condition := CChild(c, node, 2)
+    post := CChild(c, node, 3)
+    body := CChild(c, node, 4)
+    id := CField(c, local, "id")
+    if id == "" || CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "<=" ||
+        CReferenceId(c, CChild(c, condition)) != id || CNodeKind(c, post) != "UnaryOperator" || CField(c, post, "opcode") != "++" ||
+        CReferenceId(c, CChild(c, post)) != id || CNodeKind(c, body) != "CompoundStmt" { return false }
+    begin, valid_begin := CIntegerValue(c, CChild(c, local))
+    end, valid_end := CIntegerValue(c, CChild(c, condition, 1))
+    if !valid_begin || !valid_end || end == 9223372036854775807 || CChangesIndex(c, body, id) { return false }
+    for exposed: c.address_taken { if exposed == id { return false } }
+    CIndent(c)
+    BuilderPrint(*c.output, "for %: %..% {\n", CRegisterLocal(c, local), begin, end)
+    current: CLoop = .{parent = outer, post = -1}
+    CStatementBody(c, body, *current)
+    CLine(c, "}")
+    return true
+}
+
+CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
+    if c.diagnostic.code != "" { return }
+    if CPrintStringWrite(c, node) || CPrintLiteralWrite(c, node) || CPrintFloat(c, node) || CArrayCopy(c, node) { return }
+    kind := CNodeKind(c, node)
+    first := CChild(c, node)
+    second := CChild(c, node, 1)
+    if kind == "CompoundStmt" {
+        CLine(c, "{")
+        CStatementBody(c, node, loop_context)
+        CLine(c, "}")
+    } else if kind == "DeclStmt" {
+        child := first
+        while child >= 0 {
+            if CNodeKind(c, child) != "VarDecl" { CUnsupported(c, child, "c2zi.declaration.local"); return }
+            CVariable(c, child, false, CGeneratedArrayInitialization(c, node, child))
+            child = CNext(c, child)
+        }
+    } else if kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid" {
+        operand := CTransparent(c, first)
+        if CTypeName(c, operand) == "void" { CStatement(c, operand, loop_context) }
+        else if !CAssignment(c, operand) {
+            CIndent(c)
+            CPut(c, "unused ")
+            CExpr(c, operand)
+            CPut(c, "\n")
+        }
+    } else if kind == "ReturnStmt" {
+        if c.array_return_copy >= 0 { CUnsupported(c, node, "c2zi.array.result-early-return"); return }
+        CIndent(c)
+        CPut(c, "return")
+        if first >= 0 { CPut(c, " "); CExpr(c, first) }
+        CPut(c, "\n")
+    } else if kind == "IfStmt" || kind == "WhileStmt" {
+        CIndent(c)
+        CPut(c, ifx kind == "IfStmt" then "if " else "while ")
+        CCondition(c, first)
+        CPut(c, " {\n")
+        if kind == "WhileStmt" {
+            current: CLoop = .{parent = loop_context, post = -1}
+            CStatementBody(c, second, *current)
+        } else { CStatementBody(c, second, loop_context) }
+        other := CChild(c, node, 2)
+        if other >= 0 {
+            CLine(c, "} else {")
+            CStatementBody(c, other, loop_context)
+        }
+        CLine(c, "}")
+    } else if kind == "DoStmt" {
+        name: Vec(u8)
+        BuilderPrint(*name, "c2zi_do_%", node)
+        initial := BuilderFinish(name)
+        CLine(c, "{")
+        c.depth += 1
+        CIndent(c)
+        CPut(c, initial)
+        CPut(c, " := true\n")
+        CIndent(c)
+        CPut(c, "while ")
+        CPut(c, initial)
+        CPut(c, " || (")
+        CCondition(c, second)
+        CPut(c, ") {\n")
+        c.depth += 1
+        CIndent(c)
+        CPut(c, initial)
+        CPut(c, " = false\n")
+        current: CLoop = .{parent = loop_context, post = -1}
+        CStatement(c, first, *current)
+        c.depth -= 1
+        CLine(c, "}")
+        c.depth -= 1
+        CLine(c, "}")
+    } else if kind == "ForStmt" {
+        if CGeneratedRange(c, node, loop_context) { return }
+        CLine(c, "{")
+        c.depth += 1
+        if CNodeKind(c, first) != "" { CStatement(c, first, loop_context) }
+        condition := CChild(c, node, 2)
+        post := CChild(c, node, 3)
+        current: CLoop = .{parent = loop_context, post = post}
+        CIndent(c)
+        CPut(c, "while ")
+        if CNodeKind(c, condition) == "" { CPut(c, "true") }
+        else { CCondition(c, condition) }
+        CPut(c, " {\n")
+        c.depth += 1
+        CStatement(c, CChild(c, node, 4), *current)
+        if CNodeKind(c, post) != "" { CStatement(c, post, loop_context) }
+        c.depth -= 1
+        CLine(c, "}")
+        c.depth -= 1
+        CLine(c, "}")
+    } else if kind == "SwitchStmt" { CSwitch(c, node, loop_context) }
+    else if kind == "GotoStmt" {
+        target := CField(c, node, "targetLabelDeclId")
+        context := loop_context
+        while context != null && (context.label == 0 || CField(c, context.label, "declId") != target) { context = context.parent }
+        if context == null || target == "" { CUnsupported(c, node, "c2zi.goto.non-structured"); return }
+        CIndent(c)
+        CPut(c, "break ")
+        CJumpName(c, context.label)
+        CPut(c, "\n")
+    } else if kind == "LabelStmt" { CUnsupported(c, node, "c2zi.goto.label-position") }
+    else if kind == "CaseStmt" || kind == "DefaultStmt" { CUnsupported(c, node, "c2zi.switch.label-scope") }
+    else if kind == "BreakStmt" {
+        if loop_context != null && loop_context.switch_arm { CUnsupported(c, node, "c2zi.switch.early-break"); return }
+        if loop_context != null && loop_context.label != 0 { CUnsupported(c, node, "c2zi.break.crosses-goto-region"); return }
+        CLine(c, "break")
+    }
+    else if kind == "ContinueStmt" {
+        context := loop_context
+        while context != null && context.switch_arm { context = context.parent }
+        if context != null && context.label != 0 { CUnsupported(c, node, "c2zi.continue.crosses-goto-region"); return }
+        if context != null && CNodeKind(c, context.post) != "" { CStatement(c, context.post, context.parent) }
+        CLine(c, "continue")
+    } else if kind == "NullStmt" { return }
+    else if CPrint(c, node) || CAssignment(c, node) { return }
+    else if kind == "CallExpr" {
+        if c.generated && CCallName(c, node) == "abort" && CChild(c, node, 1) < 0 &&
+            CTypeName(c, node) == "void" && !CProgramDefinesFunction(c, "abort") {
+            CLine(c, "unreachable")
+            return
+        }
+        CIndent(c)
+        destination := CArrayResultDestination(c, node)
+        if destination >= 0 {
+            CExpr(c, destination)
+            CPut(c, " = ")
+            CWriteCall(c, node, true)
+        } else {
+            if CTypeName(c, node) != "void" { CPut(c, "unused ") }
+            CExpr(c, node)
+        }
+        CPut(c, "\n")
+    } else { CUnsupported(c, node, "c2zi.statement") }
+}

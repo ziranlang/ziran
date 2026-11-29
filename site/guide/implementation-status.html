@@ -111,6 +111,14 @@ are rejected. Retained source and saved-IR checks execute string and process
 bridges, wide numeric and opaque-pointer payloads, and recursive array views
 with host writes and cycles. Erased <code>*void</code> pointers retain their generated
 <code>*byte</code> spelling; reserved record-field names keep their exported Go spelling.
+Checked <code>Vec(T)</code> specializations recover their template owner, scalar growth
+operations, indexed reads and bounded views. The inverse validates the full
+growth policy and resolved builtin identities before reconstructing <code>VecPush</code>;
+short-circuit branches keep that mutation conditional. Complete generated
+cleanup groups recover implicit ownership only when their local guard pointer
+has no other uses. Altered growth, incomplete cleanup and escaped guards are
+rejected. Nested owned elements, move/clone/pop operations and owned text still
+need their complete checked inverses.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

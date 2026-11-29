@@ -43,37 +43,39 @@ type enumMember struct {
 }
 
 type converter struct {
-	fset       *token.FileSet
-	files      []*ast.File
-	pkg        *types.Package
-	info       *types.Info
-	modules    map[*ast.File]*module
-	bindings   map[types.Object]binding
-	usedNames  map[string]int
-	uses       map[types.Object]int
-	tables     map[types.Object]*ast.CompositeLit
-	emptyViews map[types.Object]string
-	autoUnused map[*ast.AssignStmt]bool
-	hostCalls  map[types.Object]*hostBridge
-	startups   map[types.Object]ast.Expr
-	skipped    map[ast.Node]bool
-	enums      map[types.Object][]enumMember
-	enumFlags  map[types.Object]bool
-	fields     map[*types.Var]string
-	folded     map[*ast.BasicLit]types.Object
-	helpers    map[types.Object]bool
-	mapOptions map[types.Object]types.Type
-	results    map[types.Object]resultRecord
-	labels     map[types.Object]string
-	ranges     map[types.Object]checkedRange
-	loopRange  *checkedRange
-	adapters   map[types.Object]adapters
-	active     *module
-	entry      types.Object
-	err        error
-	native     bool
-	resultType types.Type
-	sizes      types.Sizes
+	fset          *token.FileSet
+	files         []*ast.File
+	pkg           *types.Package
+	info          *types.Info
+	modules       map[*ast.File]*module
+	bindings      map[types.Object]binding
+	usedNames     map[string]int
+	uses          map[types.Object]int
+	tables        map[types.Object]*ast.CompositeLit
+	emptyViews    map[types.Object]string
+	autoUnused    map[*ast.AssignStmt]bool
+	hostCalls     map[types.Object]*hostBridge
+	vectors       map[types.Object]vectorRecord
+	vectorSkipped map[ast.Stmt]bool
+	startups      map[types.Object]ast.Expr
+	skipped       map[ast.Node]bool
+	enums         map[types.Object][]enumMember
+	enumFlags     map[types.Object]bool
+	fields        map[*types.Var]string
+	folded        map[*ast.BasicLit]types.Object
+	helpers       map[types.Object]bool
+	mapOptions    map[types.Object]types.Type
+	results       map[types.Object]resultRecord
+	labels        map[types.Object]string
+	ranges        map[types.Object]checkedRange
+	loopRange     *checkedRange
+	adapters      map[types.Object]adapters
+	active        *module
+	entry         types.Object
+	err           error
+	native        bool
+	resultType    types.Type
+	sizes         types.Sizes
 }
 
 func (c *converter) unsupported(n ast.Node, message string) error {
@@ -225,6 +227,9 @@ func importComments(f *ast.File) []string {
 }
 
 func (c *converter) ref(obj types.Object) string {
+	if vector, ok := c.vectors[obj]; ok {
+		return c.vectorName(vector)
+	}
 	if result, ok := c.results[obj]; ok {
 		return c.resultName(result)
 	}
@@ -403,6 +408,7 @@ func (c *converter) index(entryName string) error {
 	c.findEnumOperations()
 	c.recoverRecordNames()
 	c.indexResults()
+	c.indexVectors()
 	if err := c.indexStartups(); err != nil {
 		return err
 	}
@@ -695,6 +701,7 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 	}
 	c.restoreMapTemplates()
 	c.restoreResultTemplate()
+	c.restoreVectorTemplates()
 	files := make(map[string][]byte)
 	for _, file := range c.files {
 		m := c.modules[file]

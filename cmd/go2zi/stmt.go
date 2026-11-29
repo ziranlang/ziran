@@ -26,6 +26,9 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					return
 				}
 				obj := c.object(s.Name)
+				if _, recovered := c.vectors[obj]; recovered {
+					continue
+				}
 				if _, recovered := c.results[obj]; recovered {
 					continue
 				}
@@ -231,6 +234,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	if sig.Results().Len() == 1 {
 		c.resultType = sig.Results().At(0).Type()
 	}
+	c.indexVectorCleanups(d.Body)
 	c.indexAutomaticUnused(d.Body)
 	c.block(d.Body.List, out, 1, nil)
 	c.resultType = nil
@@ -279,8 +283,21 @@ func (c *converter) floatHelper(d *ast.FuncDecl) bool {
 }
 
 func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
+	if len(c.vectorSkipped) != 0 {
+		filtered := make([]ast.Stmt, 0, len(stmts))
+		for _, stmt := range stmts {
+			if !c.vectorSkipped[stmt] {
+				filtered = append(filtered, stmt)
+			}
+		}
+		stmts = filtered
+	}
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if count := c.vectorTemporary(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if c.emptySliceTemporary(stmts[i], stmts[i+1:]...) {
 				continue
 			}

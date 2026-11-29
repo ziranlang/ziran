@@ -97,6 +97,9 @@ func (c *converter) expr(exp ast.Expr) string {
 	case *ast.StarExpr:
 		return "(" + c.expr(e.X) + ").*"
 	case *ast.IndexExpr:
+		if owner := c.vectorData(e.X); owner != nil {
+			return c.expr(owner) + "[" + c.expr(e.Index) + "]"
+		}
 		if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Map); ok {
 			if c.info.Types[e].HasOk() && c.info.Types[e].Type != nil {
 				if _, multi := c.info.Types[e].Type.(*types.Tuple); multi {
@@ -108,6 +111,19 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return c.expr(e.X) + "[" + c.expr(e.Index) + "]"
 	case *ast.SliceExpr:
+		if owner := c.vectorData(e.X); owner != nil {
+			if e.Slice3 {
+				return c.fail(e, "owned vector views need their canonical two-index bounds")
+			}
+			low, high := c.expr(e.Low), c.expr(e.High)
+			if n, ok := intValue(c, e.Low); ok && n == 0 {
+				low = ""
+			}
+			if field, ok := ast.Unparen(e.High).(*ast.SelectorExpr); ok && field.Sel.Name == "Count" && sameExpr(c, field.X, owner) {
+				high = ""
+			}
+			return c.expr(owner) + "[" + low + ":" + high + "]"
+		}
 		if id := ident(e.X); id != nil && c.emptyViews[c.object(id)] != "" && c.fullBoundedView(e) {
 			return c.emptyViews[c.object(id)]
 		}
@@ -146,6 +162,9 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return c.expr(e.X) + "[" + low + ":" + high + "]"
 	case *ast.SelectorExpr:
+		if c.vectorData(e) != nil {
+			return c.fail(e, "owned vector backing storage requires a checked vector operation")
+		}
 		if sel := c.info.Selections[e]; sel != nil {
 			if sel.Kind() != types.FieldVal || len(sel.Index()) != 1 {
 				return c.fail(e, "method values and promoted selections need a checked receiver lowering")
@@ -186,6 +205,9 @@ func sameExpr(c *converter, a, b ast.Expr) bool {
 	case *ast.SelectorExpr:
 		right, ok := b.(*ast.SelectorExpr)
 		return ok && c.object(left.Sel) == c.object(right.Sel) && sameExpr(c, left.X, right.X)
+	case *ast.StarExpr:
+		right, ok := b.(*ast.StarExpr)
+		return ok && sameExpr(c, left.X, right.X)
 	case *ast.UnaryExpr:
 		right, ok := b.(*ast.UnaryExpr)
 		return ok && left.Op == right.Op && left.Op != token.ARROW && sameExpr(c, left.X, right.X)

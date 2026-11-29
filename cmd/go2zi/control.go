@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"go/types"
 	"maps"
+	"slices"
 )
 
 // Recover the emitter's boolean staging without moving the right operand out
@@ -46,9 +47,14 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	}
 	rhs := assign.Rhs[0]
 	previous := maps.Clone(c.bindings)
+	previousViews := maps.Clone(c.emptyViews)
 	for i := 0; i+1 < len(body); i++ {
+		if c.emptySliceTemporary(body[i], body[i+1:]...) {
+			continue
+		}
 		if !c.inlineValueTemporary(body[i], body[i+1]) {
 			c.bindings = previous
+			c.emptyViews = previousViews
 			return false
 		}
 	}
@@ -132,7 +138,7 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 	case *ast.SliceExpr:
 		return c.firstRead(obj, e.X)
 	case *ast.BinaryExpr:
-		return c.firstRead(obj, e.X)
+		return c.firstRead(obj, e.X) || e.Op != token.LAND && e.Op != token.LOR && c.stableScalarRead(e.X) && c.firstRead(obj, e.Y)
 	case *ast.CompositeLit:
 		if len(e.Elts) > 0 {
 			first := e.Elts[0]
@@ -146,6 +152,51 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 			return c.firstRead(obj, e.Args[0])
 		}
 		return c.firstRead(obj, e.Fun)
+	}
+	return false
+}
+
+// An unaliased scalar local cannot change during a called procedure. Reads of
+// globals, pointers, record fields and operations that may panic stay ordered.
+func (c *converter) stableScalarRead(exp ast.Expr) bool {
+	if c.info.Types[exp].Value != nil {
+		return true
+	}
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.Ident:
+		obj, ok := c.object(e).(*types.Var)
+		if !ok || obj.IsField() || obj.Parent() == nil || obj.Parent() == c.pkg.Scope() {
+			return false
+		}
+		basic, ok := obj.Type().Underlying().(*types.Basic)
+		if !ok || basic.Info()&(types.IsNumeric|types.IsBoolean|types.IsString) == 0 {
+			return false
+		}
+		stable := true
+		for _, file := range c.files {
+			ast.Inspect(file, func(n ast.Node) bool {
+				if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND && sameExpr(c, address.X, e) {
+					stable = false
+				}
+				if closure, ok := n.(*ast.FuncLit); ok {
+					ast.Inspect(closure, func(inner ast.Node) bool {
+						if id, ok := inner.(*ast.Ident); ok && c.object(id) == obj {
+							stable = false
+						}
+						return stable
+					})
+				}
+				return stable
+			})
+			if !stable {
+				break
+			}
+		}
+		return stable
+	case *ast.UnaryExpr:
+		return (e.Op == token.ADD || e.Op == token.SUB || e.Op == token.NOT || e.Op == token.XOR) && c.stableScalarRead(e.X)
+	case *ast.BinaryExpr:
+		return e.Op != token.QUO && e.Op != token.REM && e.Op != token.SHL && e.Op != token.SHR && c.stableScalarRead(e.X) && c.stableScalarRead(e.Y)
 	}
 	return false
 }
@@ -280,6 +331,143 @@ func (c *converter) inlineArgumentTemporaries(stmts []ast.Stmt) int {
 		}
 	}
 	return 0
+}
+
+// Restore dependent scalar captures only when substitution keeps the same
+// ordered reads, calls and possible panics. In particular, an array variable's
+// address is stable while a slice descriptor or pointer receiver must be read
+// before evaluating its index. Branch markers prevent moving an unconditional
+// capture into a short-circuit operand.
+func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
+	var values []*ast.Ident
+	initial := make(map[types.Object]ast.Expr)
+	for _, stmt := range stmts {
+		value, exp := generatedValue(stmt)
+		if value == nil || c.uses[c.object(value)] != 1 {
+			break
+		}
+		if _, array := c.object(value).Type().Underlying().(*types.Array); array {
+			break
+		}
+		values = append(values, value)
+		initial[c.object(value)] = exp
+	}
+	if len(values) < 2 || len(values) == len(stmts) {
+		return 0
+	}
+	var result ast.Expr
+	switch s := stmts[len(values)].(type) {
+	case *ast.IfStmt:
+		if s.Init == nil {
+			result = s.Cond
+		}
+	case *ast.ReturnStmt:
+		if len(s.Results) == 1 {
+			result = s.Results[0]
+		}
+	case *ast.AssignStmt:
+		if len(s.Lhs) == 1 && ident(s.Lhs[0]) != nil && len(s.Rhs) == 1 {
+			result = s.Rhs[0]
+		}
+	}
+	if result == nil {
+		return 0
+	}
+	type event struct {
+		node ast.Node
+		end  bool
+	}
+	trace := func(expand bool) ([]event, bool) {
+		var events []event
+		var visit func(ast.Expr) bool
+		visit = func(exp ast.Expr) bool {
+			switch e := ast.Unparen(exp).(type) {
+			case *ast.BasicLit:
+				return true
+			case *ast.Ident:
+				obj := c.object(e)
+				if replacement := initial[obj]; replacement != nil {
+					return !expand || visit(replacement)
+				}
+				if _, variable := obj.(*types.Var); variable {
+					events = append(events, event{node: e})
+				}
+			case *ast.UnaryExpr:
+				if e.Op == token.AND || e.Op == token.ARROW || !visit(e.X) {
+					return false
+				}
+			case *ast.BinaryExpr:
+				if !visit(e.X) {
+					return false
+				}
+				branch := e.Op == token.LAND || e.Op == token.LOR
+				if branch {
+					events = append(events, event{node: e})
+				}
+				if !visit(e.Y) {
+					return false
+				}
+				if branch || e.Op == token.QUO || e.Op == token.REM || e.Op == token.SHL || e.Op == token.SHR {
+					events = append(events, event{node: e, end: true})
+				}
+			case *ast.IndexExpr:
+				arrayAddress := false
+				if id := ident(e.X); id != nil {
+					_, variable := c.object(id).(*types.Var)
+					_, array := c.info.TypeOf(id).Underlying().(*types.Array)
+					arrayAddress = variable && array
+				}
+				if !arrayAddress && !visit(e.X) || !visit(e.Index) {
+					return false
+				}
+				events = append(events, event{node: e})
+			case *ast.SelectorExpr:
+				if c.info.Selections[e] != nil {
+					if !visit(e.X) {
+						return false
+					}
+					events = append(events, event{node: e})
+				} else if _, variable := c.object(e.Sel).(*types.Var); variable {
+					events = append(events, event{node: e})
+				}
+			case *ast.CallExpr:
+				if e.Ellipsis.IsValid() || !c.info.Types[e.Fun].IsType() && !visit(e.Fun) {
+					return false
+				}
+				for _, arg := range e.Args {
+					if !visit(arg) {
+						return false
+					}
+				}
+				events = append(events, event{node: e})
+			default:
+				return false
+			}
+			return true
+		}
+		if !expand {
+			for _, value := range values {
+				if !visit(initial[c.object(value)]) {
+					return nil, false
+				}
+			}
+		}
+		ok := visit(result)
+		return events, ok
+	}
+	before, ok := trace(false)
+	if !ok {
+		return 0
+	}
+	after, ok := trace(true)
+	if !ok || !slices.Equal(before, after) {
+		return 0
+	}
+	for _, value := range values {
+		obj := c.object(value)
+		c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
+	}
+	return len(values)
 }
 
 // This permits checks which panic, but no writes, callbacks, channel receives,

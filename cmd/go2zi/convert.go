@@ -51,6 +51,8 @@ type converter struct {
 	usedNames  map[string]int
 	uses       map[types.Object]int
 	tables     map[types.Object]*ast.CompositeLit
+	emptyViews map[types.Object]string
+	autoUnused map[*ast.AssignStmt]bool
 	startups   map[types.Object]ast.Expr
 	skipped    map[ast.Node]bool
 	enums      map[types.Object][]enumMember
@@ -324,6 +326,15 @@ func (c *converter) index(entryName string) error {
 		c.entry = c.pkg.Scope().Lookup("main")
 	}
 	for _, f := range c.files {
+		if m := c.modules[f]; m != nil && m.generated {
+			for _, decl := range f.Decls {
+				if fn, ok := decl.(*ast.FuncDecl); ok && (c.floatHelper(fn) || c.numericHelper(fn)) {
+					c.helpers[c.object(fn.Name)] = true
+				}
+			}
+		}
+	}
+	for _, f := range c.files {
 		m := c.modules[f]
 		if m == nil {
 			continue
@@ -365,8 +376,8 @@ func (c *converter) index(entryName string) error {
 							}
 							obj := c.object(id)
 							c.bindings[obj] = binding{m, c.safeName(name)}
-							if m.generated && strings.HasPrefix(id.Name, m.guard+"_ziran_table") && len(s.Values) == len(s.Names) && c.uses[obj] == 1 {
-								if literal, ok := s.Values[i].(*ast.CompositeLit); ok {
+							if m.generated && strings.HasPrefix(id.Name, m.guard+"_ziran_table") && len(s.Values) == len(s.Names) {
+								if literal, ok := s.Values[i].(*ast.CompositeLit); ok && c.constantTable(literal) {
 									c.tables[obj] = literal
 								}
 							}
@@ -390,11 +401,6 @@ func (c *converter) index(entryName string) error {
 		if m := c.modules[f]; m != nil && m.generated {
 			c.indexMapOptions(f)
 			c.indexAdapters(m)
-			for _, decl := range f.Decls {
-				if fn, ok := decl.(*ast.FuncDecl); ok && (c.floatHelper(fn) || c.numericHelper(fn)) {
-					c.helpers[c.object(fn.Name)] = true
-				}
-			}
 		}
 	}
 	return nil

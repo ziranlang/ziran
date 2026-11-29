@@ -7,6 +7,47 @@ import (
 	"strings"
 )
 
+// Zi stages an effectful index before capturing a mutation destination. Keep
+// that entire sequence together, including the RHS and old-value captures.
+func (c *converter) indexedMutation(stmts []ast.Stmt) (string, int) {
+	if len(stmts) < 4 {
+		return "", 0
+	}
+	index, initial := generatedValue(stmts[0])
+	if index == nil || c.uses[c.object(index)] != 1 {
+		return "", 0
+	}
+	def, ok := stmts[1].(*ast.AssignStmt)
+	if !ok || def.Tok != token.DEFINE || len(def.Rhs) != 1 {
+		return "", 0
+	}
+	address, ok := ast.Unparen(def.Rhs[0]).(*ast.UnaryExpr)
+	if !ok || address.Op != token.AND {
+		return "", 0
+	}
+	destination, ok := ast.Unparen(address.X).(*ast.IndexExpr)
+	if !ok || !sameExpr(c, destination.Index, index) {
+		return "", 0
+	}
+	obj := c.object(index)
+	previous, bound := c.bindings[obj]
+	c.bindings[obj] = binding{name: c.exprAs(initial, obj.Type())}
+	defer func() {
+		if bound {
+			c.bindings[obj] = previous
+		} else {
+			delete(c.bindings, obj)
+		}
+	}()
+	if text, count := c.compoundTemporary(stmts[1:]); count > 0 {
+		return text, count + 1
+	}
+	if text, ok := c.stagedMutation(stmts[1], stmts[2], stmts[3]); ok {
+		return text, 4
+	}
+	return "", 0
+}
+
 // compoundTemporary restores the exporter's old-value and RHS captures as one
 // checked compound assignment. A computed destination must retain its address
 // capture before either operand is evaluated.

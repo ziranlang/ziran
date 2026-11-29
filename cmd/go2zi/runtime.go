@@ -9,6 +9,48 @@ import (
 	"go/types"
 )
 
+// Zi interns equal scalar array literals by type and initializer text. Repeated
+// references therefore recover the same backing table, including signed zero.
+func (c *converter) constantTable(literal *ast.CompositeLit) bool {
+	array, ok := c.info.TypeOf(literal).Underlying().(*types.Array)
+	if !ok || array.Len() == 0 || int64(len(literal.Elts)) != array.Len() {
+		return false
+	}
+	for _, element := range literal.Elts {
+		if _, keyed := element.(*ast.KeyValueExpr); keyed {
+			return false
+		}
+		if nested, ok := ast.Unparen(element).(*ast.CompositeLit); ok {
+			if !c.constantTable(nested) {
+				return false
+			}
+			continue
+		}
+		basic, ok := c.info.TypeOf(element).Underlying().(*types.Basic)
+		if !ok || basic.Info()&(types.IsNumeric|types.IsBoolean) == 0 {
+			return false
+		}
+		if c.info.Types[element].Value != nil {
+			continue
+		}
+		if basic.Info()&types.IsFloat == 0 {
+			return false
+		}
+		call, ok := ast.Unparen(element).(*ast.CallExpr)
+		if ok && c.info.Types[call.Fun].IsType() && len(call.Args) == 1 {
+			call, ok = ast.Unparen(call.Args[0]).(*ast.CallExpr)
+		}
+		if !ok || len(call.Args) != 0 || call.Ellipsis.IsValid() {
+			return false
+		}
+		helper := c.callTarget(call)
+		if helper == nil || helper.Name() != "negativeZero" || !c.helpers[helper] {
+			return false
+		}
+	}
+	return true
+}
+
 // Recover only the canonical checked conversion helper. A modified function
 // must remain ordinary Go code; its name alone never establishes semantics.
 func (c *converter) numericHelper(fn *ast.FuncDecl) bool {
@@ -49,6 +91,11 @@ func (c *converter) numericHelper(fn *ast.FuncDecl) bool {
 	}
 	return uint64(x)
 }`
+	case "negativeZero":
+		expected = `func negativeZero() float64 {
+	zero := 0.0
+	return -zero
+}`
 	default:
 		return false
 	}
@@ -57,10 +104,13 @@ func (c *converter) numericHelper(fn *ast.FuncDecl) bool {
 	}
 	sig := c.object(fn.Name).Type().(*types.Signature)
 	parameters := []types.Type{types.Typ[types.Uint64], types.Typ[types.Uint64]}
+	result := types.Type(types.Typ[types.Uint64])
 	if fn.Name.Name == "floatToInt" {
 		parameters = []types.Type{types.Typ[types.Float64], types.Typ[types.Uint], types.Typ[types.Bool]}
+	} else if fn.Name.Name == "negativeZero" {
+		parameters, result = nil, types.Typ[types.Float64]
 	}
-	if sig.Variadic() || sig.Params().Len() != len(parameters) || sig.Results().Len() != 1 || !types.Identical(sig.Results().At(0).Type(), types.Typ[types.Uint64]) {
+	if sig.Variadic() || sig.Params().Len() != len(parameters) || sig.Results().Len() != 1 || !types.Identical(sig.Results().At(0).Type(), result) {
 		return false
 	}
 	for i, parameter := range parameters {
@@ -140,6 +190,11 @@ func (c *converter) checkedIntegerCast(cast *ast.CallExpr) (string, bool) {
 }
 
 func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
+	if c.active.generated && len(call.Args) == 0 {
+		if helper := c.callTarget(call); helper != nil && helper.Name() == "negativeZero" && c.helpers[helper] {
+			return "-0.0", true
+		}
+	}
 	pkg, name := c.symbol(call.Fun)
 	if pkg == "math" && name == "Sqrt" && len(call.Args) == 1 && c.usedNames["sqrt"] == 0 {
 		return "sqrt(" + c.expr(call.Args[0]) + ")", true

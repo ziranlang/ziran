@@ -84,6 +84,16 @@ and record-field conditions recover short-circuit evaluation order, while
 typed local declarations retain the context of floating-point conditional arms.
 Computed ranges recognize generated unused guards and retain explicit constant
 bound types so nested loops keep their exported staging.
+Ordered scalar captures reconstruct indexed comparisons only when their reads,
+calls and possible panics retain the same order. Captured string slices keep
+their base before effectful bounds, and indexed mutations preserve the index,
+destination, old value and RHS captures, including numeric conversions.
+Unaliased scalar locals can retain their original short-circuit expressions;
+reads through aliases and operations that may panic stay ordered.
+Repeated scalar constant tables retain interning and signed zero through a
+validated helper. Empty array views reuse persistent zero-length storage.
+The inverse distinguishes generated unused-variable guards from explicit
+source discards, preserving the Go target's discarded deallocation operations.
 Pointer dereferences use postfix source syntax so field access and indirect
 procedure calls retain their binding. Recognized generated startup guards
 recover simple global initializer assignments and shared module dependencies,

@@ -231,6 +231,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	if sig.Results().Len() == 1 {
 		c.resultType = sig.Results().At(0).Type()
 	}
+	c.indexAutomaticUnused(d.Body)
 	c.block(d.Body.List, out, 1, nil)
 	c.resultType = nil
 	writeLine(out, 0, "}\n")
@@ -280,11 +281,19 @@ func (c *converter) floatHelper(d *ast.FuncDecl) bool {
 func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if c.emptySliceTemporary(stmts[i], stmts[i+1:]...) {
+				continue
+			}
 			if count := c.rangeContinue(stmts[i:], out, depth); count > 0 {
 				i += count - 1
 				continue
 			}
 			if count := c.mapTemporary(stmts[i:], out, depth); count > 0 {
+				i += count - 1
+				continue
+			}
+			if text, count := c.indexedMutation(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
 				i += count - 1
 				continue
 			}
@@ -297,6 +306,10 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				i += count - 1
 				continue
 			}
+			if count := c.inlineExpressionTemporaries(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if i+2 < len(stmts) && c.shortCircuitTemporary(stmts[i], stmts[i+1], stmts[i+2]) {
 				i++
 				continue
@@ -306,6 +319,11 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				continue
 			}
 			if i+2 < len(stmts) {
+				if text, ok := c.capturedStringSlice(stmts[i], stmts[i+1], stmts[i+2]); ok {
+					writeLine(out, depth, text+";")
+					i += 2
+					continue
+				}
 				if text, ok := c.stagedMutation(stmts[i], stmts[i+1], stmts[i+2]); ok {
 					writeLine(out, depth, text+";")
 					i += 2
@@ -343,6 +361,68 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 		}
 		c.statement(stmts[i], out, depth, post)
 	}
+}
+
+// Empty fixed arrays become a nil Go slice capture when passed as a view.
+// All three uses must belong to one complete bounded view in the next statement.
+func (c *converter) emptySliceTemporary(first ast.Stmt, following ...ast.Stmt) bool {
+	decl, ok := first.(*ast.DeclStmt)
+	if !ok {
+		return false
+	}
+	gen, ok := decl.Decl.(*ast.GenDecl)
+	if !ok || gen.Tok != token.VAR || len(gen.Specs) != 1 {
+		return false
+	}
+	spec := gen.Specs[0].(*ast.ValueSpec)
+	if len(spec.Names) != 1 || len(spec.Values) != 0 || !strings.HasPrefix(spec.Names[0].Name, "value_") {
+		return false
+	}
+	obj := c.object(spec.Names[0])
+	slice, ok := obj.Type().(*types.Slice)
+	if !ok || c.uses[obj] != 3 {
+		return false
+	}
+	matched := false
+	for _, next := range following {
+		ast.Inspect(next, func(n ast.Node) bool {
+			if view, ok := n.(*ast.SliceExpr); ok && sameExpr(c, view.X, spec.Names[0]) && c.fullBoundedView(view) {
+				matched = true
+			}
+			return !matched
+		})
+		if matched {
+			break
+		}
+	}
+	if !matched {
+		return false
+	}
+	// A view requires persistent storage even when its length is zero. Reuse
+	// an existing visible zero array; its view is the same nil slice in Go.
+	for scope := obj.Parent(); scope != nil; scope = scope.Parent() {
+		for _, name := range scope.Names() {
+			_, storage := obj.Parent().LookupParent(name, obj.Pos())
+			if storage == nil || storage.Parent() != scope {
+				continue
+			}
+			array, ok := storage.Type().(*types.Array)
+			if _, variable := storage.(*types.Var); !variable || !ok || array.Len() != 0 || !types.Identical(array.Elem(), slice.Elem()) {
+				continue
+			}
+			if c.emptyViews == nil {
+				c.emptyViews = make(map[types.Object]string)
+			}
+			c.emptyViews[obj] = c.ref(storage) + "[:]"
+			return true
+		}
+	}
+	return false
+}
+
+func (c *converter) fullBoundedView(view *ast.SliceExpr) bool {
+	low, ok := intValue(c, view.Low)
+	return view.Slice3 && ok && low == 0 && sameExpr(c, view.High, view.Max) && c.collectionBound(view.X, view.High)
 }
 
 func generatedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
@@ -387,12 +467,61 @@ func (c *converter) stagedMutation(first, middle, last ast.Stmt) (string, bool) 
 		return "", false
 	}
 	assign, ok := last.(*ast.AssignStmt)
-	if !ok || assign.Tok != token.ASSIGN || len(assign.Rhs) != 1 || !sameExpr(c, assign.Rhs[0], value) {
+	if !ok || assign.Tok != token.ASSIGN || len(assign.Rhs) != 1 {
 		return "", false
 	}
-	restored := *assign
-	restored.Rhs = []ast.Expr{init}
-	return c.mutation(first, &restored)
+	rhs := assign.Rhs[0]
+	for {
+		cast, ok := ast.Unparen(rhs).(*ast.CallExpr)
+		if !ok || len(cast.Args) != 1 || !c.info.Types[cast.Fun].IsType() {
+			break
+		}
+		basic, scalar := c.info.TypeOf(cast).Underlying().(*types.Basic)
+		if !scalar || basic.Info()&types.IsNumeric == 0 {
+			return "", false
+		}
+		rhs = cast.Args[0]
+	}
+	if !sameExpr(c, rhs, value) {
+		return "", false
+	}
+	obj := c.object(value)
+	previous, bound := c.bindings[obj]
+	c.bindings[obj] = binding{name: c.exprAs(init, obj.Type())}
+	text, matched := c.mutation(first, assign)
+	if bound {
+		c.bindings[obj] = previous
+	} else {
+		delete(c.bindings, obj)
+	}
+	return text, matched
+}
+
+// The string is captured before a bound which may replace its source binding.
+// Restore the complete shape, including the omitted high bound, as one slice.
+func (c *converter) capturedStringSlice(first, middle, last ast.Stmt) (string, bool) {
+	def, ok := first.(*ast.AssignStmt)
+	if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 {
+		return "", false
+	}
+	storage := ident(def.Lhs[0])
+	bound, low := generatedValue(middle)
+	if storage == nil || !strings.HasPrefix(storage.Name, "value_") || bound == nil || c.uses[c.object(storage)] != 2 || c.uses[c.object(bound)] != 1 || !types.Identical(c.object(storage).Type(), types.Typ[types.String]) {
+		return "", false
+	}
+	bind, ok := last.(*ast.AssignStmt)
+	if !ok || bind.Tok != token.DEFINE || len(bind.Lhs) != 1 || ident(bind.Lhs[0]) == nil || len(bind.Rhs) != 1 {
+		return "", false
+	}
+	slice, ok := ast.Unparen(bind.Rhs[0]).(*ast.SliceExpr)
+	if !ok || slice.Slice3 || !sameExpr(c, slice.X, storage) || !sameExpr(c, slice.Low, bound) {
+		return "", false
+	}
+	length, ok := ast.Unparen(slice.High).(*ast.CallExpr)
+	if !ok || len(length.Args) != 1 || ident(length.Fun) == nil || c.object(ident(length.Fun)) != types.Universe.Lookup("len") || !sameExpr(c, length.Args[0], storage) {
+		return "", false
+	}
+	return c.expr(bind.Lhs[0]) + " := " + c.expr(def.Rhs[0]) + "[" + c.exprAs(low, c.object(bound).Type()) + ":]", true
 }
 
 // Inline only a single-use exporter temporary evaluated first by the next
@@ -636,10 +765,8 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 	}
 	lhs, rhs := s.Lhs[0], s.Rhs[0]
 	if id := ident(lhs); id != nil && id.Name == "_" {
-		if value := ident(rhs); c.active.generated && value != nil {
-			if obj, ok := c.object(value).(*types.Var); ok && obj.Parent() != c.pkg.Scope() {
-				return // A local read has no effect; the emitter owns unused guards.
-			}
+		if c.active.generated && c.autoUnused[s] {
+			return
 		}
 		writeLine(out, depth, "unused "+c.expr(rhs)+";")
 		return

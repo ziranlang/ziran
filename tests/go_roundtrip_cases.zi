@@ -199,6 +199,23 @@ main :: (argc: s32, argv: **u8) -> s32 {
     feature_host := "package main\nfunc main() { if ZxLoweredFeatures_Main() != 42 { panic(\"callback and float branches\") } }\n"
     RoundtripCase(*test, spec, feature_sources[:], "callback_conditions_and_float_context", "main", "", "", feature_host)
     if test.failed { return 1 }
+    staged_mains := string.["native_float_branches", "native_operand_order_test", "wide_compare_test"]
+    for name: staged_mains {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        RoundtripCase(*test, spec, sources[:], CheckConcat("strict_", name), "main", CheckConcat(name, ":main"), "", "", true)
+        if test.failed { return 1 }
+    }
+    staged_libraries := string.["language_contract", "constant_time_test", "sort_test", "zip_test", "vm_deep_marking_test"]
+    staged_functions := string.["LanguageContract_Answer", "ConstantTimeTest_SelfTest", "SortTest_SelfTest", "ZipTest_SelfTest", "VmDeepMarkingTest_Answer"]
+    staged_results := string.["42", "42", "42", "0", "42"]
+    for name, index: staged_libraries {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        host := CheckConcat("package main\nfunc main() { if ", staged_functions[index])
+        host = CheckConcat(host, CheckConcat("() != ", staged_results[index]))
+        host = CheckConcat(host, " { panic(\"staged roundtrip result\") } }\n")
+        RoundtripCase(*test, spec, sources[:], CheckConcat("strict_", name), "main", "", "", host)
+        if test.failed { return 1 }
+    }
     case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
     RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
     if test.failed { return 1 }

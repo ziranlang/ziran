@@ -16,6 +16,20 @@ func (c *converter) expr(exp ast.Expr) string {
 	}
 	switch e := exp.(type) {
 	case *ast.ParenExpr:
+		if c.active.generated {
+			if negative, ok := e.X.(*ast.UnaryExpr); ok && negative.Op == token.SUB && c.info.Types[negative].Value != nil {
+				if _, basic := c.info.TypeOf(e).(*types.Basic); basic {
+					return "cast(" + c.typename(c.info.TypeOf(e), e) + ")(" + c.expr(negative) + ")"
+				}
+			}
+			if subtraction, ok := e.X.(*ast.BinaryExpr); ok && subtraction.Op == token.SUB {
+				if zero, ok := intValue(c, subtraction.X); ok && zero == 0 {
+					if basic, ok := c.info.TypeOf(subtraction).Underlying().(*types.Basic); ok && basic.Info()&types.IsUnsigned != 0 {
+						return "-(" + c.expr(subtraction.Y) + ")"
+					}
+				}
+			}
+		}
 		return c.expr(e.X)
 	case *ast.Ident:
 		obj := c.object(e)
@@ -94,6 +108,9 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return c.expr(e.X) + "[" + c.expr(e.Index) + "]"
 	case *ast.SliceExpr:
+		if id := ident(e.X); id != nil && c.emptyViews[c.object(id)] != "" && c.fullBoundedView(e) {
+			return c.emptyViews[c.object(id)]
+		}
 		if !c.active.generated {
 			_, isSlice := c.info.TypeOf(e.X).Underlying().(*types.Slice)
 			if e.Slice3 && !sameExpr(c, e.High, e.Max) || isSlice && !e.Slice3 {

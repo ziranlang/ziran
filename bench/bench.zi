@@ -91,6 +91,8 @@ Registry :: () -> Vec(Benchmark) {
     Add(*list, "reachable-types", "bench/reachable_types.py", .Python, .Host, "qualified type-graph lookup")
     Add(*list, "rill-compact", "bench/rill_compact.zi", .Ziran, .Host, "checked row memory operations in compact and full-plan engines", "cmd")
     Add(*list, "record-calls", "bench/record_calls.py", .Python, .Host, "record values and calls across backends")
+    Add(*list, "site-target-platforms", "scripts/site_target_platforms.py", .Python, .Host, "site examples in process on explicit native ZX, C, Go and Wasm")
+    Add(*list, "site-targets", "scripts/site_targets.py", .Python, .Host, "build and verify the site examples")
     Add(*list, "smoke", "bench/smoke.py", .Python, .Host, "cross-target smoke, startup included")
     Add(*list, "text-scan", "bench/text_scan.py", .Python, .Host, "UTF-8 scanning across backends")
     Add(*list, "type-exports", "bench/type_exports.py", .Python, .Host, "local and re-exported types")

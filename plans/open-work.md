@@ -109,8 +109,3 @@ intra-command incremental elaboration, and remote artifact caches.
   proofs/); test with `make proof-model` on the pinned toolchain.
 - Defined allocation-failure behavior for owned operations (docs/OWNED_VALUES.md);
   extend the owned-field tests.
-
-## Environment
-
-- `zstd_go` needs Go 1.25; Omega defaults to 1.24.4, so that check fails
-  locally until the toolchain updates.

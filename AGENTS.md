@@ -83,3 +83,7 @@ do not import a UI library.
   files another lane is editing.
 - Deploy the website only through `.github/workflows/site.yml` on CI. Never
   invoke Wrangler directly from a local terminal.
+
+## Project instructions
+
+Ziran language and compiler toolchain (cmd/: ziran, zi2c, zi2go, zi2zx, zx2native, zx2wasm, zi-edit, zi-fmt, zi-api, zi-inspect, zi2zir). Build with Make; checks via `make check` (full logs in build/check-logs/); bootstrap reproducibility via `make check-bootstrap`; CHECK_FILTER=text filters tests. Run checks with DISPLAY and WAYLAND_DISPLAY removed. Bootstrap seeds in bootstrap/; refresh with `make update-bootstrap` after compiler changes. No backward compatibility; retained test logic is written in Ziran. Use current Ziran syntax only. Repository rules in AGENTS.md; docs map questions to files (USAGE, REFERENCE, ARCHITECTURE...). Shared checkout: commit on master with explicit paths, never `git add -A`, no rebase/reset/stash. Temporary outputs under build/; benchmark reports under bench/results/.

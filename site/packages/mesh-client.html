@@ -431,7 +431,7 @@ application host work. Strings use Ziran's <code>TextView</code> and bounded
 </div><p><a class="text-link" href="https://github.com/ziranlang/mesh-client/blob/HEAD/auth.zi">Source ↗</a></p></section>
 <section id="module-client"><p class="eyebrow">mesh-client/client.zi</p><h2>client</h2><p>Synchronous Mesh client entry points. Hosts provide the bounded request callback, so this module contains no platform or application implementation.</p><p>Import with <code>#import "mesh_client/client"</code>.</p><div class="api-list">
 <div><code>SendRequest :: #type (context: *void, request: HttpRequest, output: []u8, status: *s32) -&gt; bool</code></div>
-<div><code>Client :: struct { server_url: string; app_id: string; identity: Identity; digest: DigestBody; signer: SignMessage; send: SendRequest; transport_context: *void; }</code></div>
+<div><code>Client :: struct { server_url: string; app_id: string; identity: Identity; digest: DigestBody; signer: SignMessage; send: SendRequest; transport_context: *void; signed_protocol: SignedProtocol; }</code></div>
 <div><code>FetchChallengeJson :: (client: Client, output: []u8) -&gt; AuthResult</code></div>
 <div><code>LoginWithTwoFactor :: (client: Client, two_factor_code: string, session: *Session) -&gt; AuthResult</code></div>
 <div><code>Login :: (client: Client, session: *Session) -&gt; AuthResult</code></div>

@@ -331,6 +331,9 @@ func (c *converter) call(e *ast.CallExpr) string {
 	if text, ok := c.intrinsicCall(e); ok {
 		return text
 	}
+	if pkg, _ := c.symbol(e.Fun); pkg == "unsafe" {
+		return c.fail(e, "unsafe operation requires a complete checked TextView lowering")
+	}
 	if e.Ellipsis.IsValid() {
 		return c.fail(e, "variadic slice expansion is unsupported")
 	}

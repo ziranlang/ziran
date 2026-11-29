@@ -165,6 +165,9 @@ func (c *converter) recordFields(t types.Type, value *ast.Ident, fields []ast.Ex
 
 func (c *converter) foreignSymbol(exp ast.Expr) (string, string) {
 	if pkg, name := c.symbol(exp); pkg != "" {
+		if pkg == "unsafe" {
+			return "", ""
+		}
 		return pkg, name
 	}
 	sel, ok := ast.Unparen(exp).(*ast.SelectorExpr)

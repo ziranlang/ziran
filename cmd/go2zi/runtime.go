@@ -190,6 +190,11 @@ func (c *converter) checkedIntegerCast(cast *ast.CallExpr) (string, bool) {
 }
 
 func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
+	if c.active.generated {
+		if obj := c.textViewObject(call); obj != nil && c.textViews[obj] != "" {
+			return c.textViews[obj], true
+		}
+	}
 	if c.active.generated && len(call.Args) == 0 {
 		if helper := c.callTarget(call); helper != nil && helper.Name() == "negativeZero" && c.helpers[helper] {
 			return "-0.0", true

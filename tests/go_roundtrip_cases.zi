@@ -283,6 +283,16 @@ GO
         RoundtripCase(*test, spec, sources[:], CheckConcat("owned_library_", name), "ziran", "", probe)
         if test.failed { return 1 }
     }
+    text_view_mains := string.["std_utf8", "zx_lowered_text", "path_test"]
+    for name: text_view_mains {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        RoundtripCase(*test, spec, sources[:], CheckConcat("text_view_", name), "main", CheckConcat(name, ":main"))
+        if test.failed { return 1 }
+    }
+    binary_sources := string.[CheckPath(spec, "std_binary.zi")]
+    binary_probe := "package ziran\nimport \"testing\"\nfunc TestRoundtrip(t *testing.T) { if StdBinary_SelfTest()!=42 { t.Fatal(\"binary TextView and float decoding\") } }\n"
+    RoundtripCase(*test, spec, binary_sources[:], "text_view_std_binary", "ziran", "", binary_probe)
+    if test.failed { return 1 }
     case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
     RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
     if test.failed { return 1 }

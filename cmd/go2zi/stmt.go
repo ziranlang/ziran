@@ -305,6 +305,14 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 	}
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if count := c.conditionalConditionTemporary(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
+			if count := c.textViewTemporaries(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if text, count := c.ownedDiscard(stmts[i:]); count > 0 {
 				writeLine(out, depth, text+";")
 				i += count - 1
@@ -841,8 +849,11 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 			return
 		}
 	}
-	if s.Tok == token.DEFINE && !c.active.generated {
+	if s.Tok == token.DEFINE && (!c.active.generated || c.ownedTextType(c.info.TypeOf(lhs))) {
 		typ := c.typename(c.info.TypeOf(lhs), lhs)
+		if c.active.generated {
+			typ = c.ownedTextInitializerType(rhs, c.info.TypeOf(lhs))
+		}
 		writeLine(out, depth, c.expr(lhs)+": "+typ+" = "+c.expr(rhs)+";")
 		return
 	}

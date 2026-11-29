@@ -154,16 +154,21 @@ def read_manifest(path=MANIFEST):
     return entries
 
 
-def generate_stage(compiler, entries, root, kinds=None, environment=None):
+def generate_stage(compiler, entries, root, kinds=None, environment=None, seed_root=None):
     """Regenerate ROOT from ENTRIES with COMPILER; return the entry layout."""
     if environment is None:
         environment = _environment()
     shutil.rmtree(root, ignore_errors=True)
-    os.makedirs(root)
+    if seed_root is None:
+        os.makedirs(root)
+    else:
+        shutil.copytree(seed_root, root)
     for entry in entries:
         if kinds is not None and entry.kind not in kinds:
             continue
         output = entry.directory(root)
+        if seed_root is not None:
+            shutil.rmtree(output, ignore_errors=True)
         os.makedirs(output, exist_ok=True)
         command = [compiler] + KIND_ARGUMENTS[entry.kind] + ["-o", output, entry.source]
         result = subprocess.run(command, cwd=ROOT, env=environment,
@@ -343,7 +348,8 @@ def _prove(args, entries, update=False):
     stage1 = os.path.join(args.scratch, "stage1")
     stage2 = os.path.join(args.scratch, "stage2")
     os.makedirs(args.scratch, exist_ok=True)
-    generate_stage(args.zi2c, entries, stage1)
+    generate_stage(args.zi2c, entries, stage1,
+                   seed_root=args.seed_root if args.only and update else None)
     if not update:
         problems = compare_stage(entries, args.seed_root, stage1, extras=True)
         if problems:
@@ -375,8 +381,8 @@ def _command(argv):
     parser.add_argument("--runtime", default=None,
                         help="validate this runtime boundary directory")
     parser.add_argument("--only", default=None,
-                        help="gate these comma-separated roots after the stage-1 "
-                             "seed comparison, without the stage-2 build")
+                        help="select comma-separated roots; check compares their seeds "
+                             "without stage 2, update proves them in the full seed tree")
     parser.add_argument("--check-command", default=None,
                         help="command that must pass before an update publishes")
     return parser.parse_args(argv)
@@ -419,7 +425,8 @@ def main(argv=None):
         # bootstrap root. Validate candidate seeds rather than demanding the
         # old published seeds already contain the change being verified.
         stage1 = os.path.join(args.scratch, "stage1")
-        generate_stage(args.zi2c, entries, stage1)
+        generate_stage(args.zi2c, entries, stage1,
+                       seed_root=args.seed_root if args.only else None)
         check_environment = _environment()
         check_environment["BOOTSTRAP_ROOT"] = os.path.abspath(stage1)
         check = subprocess.run(args.check_command, cwd=ROOT, shell=True,

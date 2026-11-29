@@ -3,13 +3,14 @@
 //
 // The runner knows no library: a bundle carries all of its own code and
 // imports only host capabilities. Standard capabilities run in-process;
-// other sets use an installed provider of this toolchain after admission.
-// Without a matching provider, the runner names the missing capabilities.
+// other sets use an installed in-process platform library of this toolchain.
+// Without a matching library, the runner names the missing capabilities.
 // The header is checked first, so a
 // wrong file, or one made by an older or newer Ziran, gets a plain
 // explanation. Started without a terminal, as from a file manager, the
 // runner shows any failure in a dialog as well.
 #import "std/bundle_host"
+#import "std/bundle_platform"
 #import "std/byte_text_linux"
 #import "std/c_string"
 #import "std/environment_linux"
@@ -22,7 +23,7 @@ Native :: #import "std/guest_host";
 #import "zx_runner_dialog"
 #import "zx_runner_header"
 #if !#defined(ZX_ANDROID) {
-    Provider :: #import "zx_runner_provider";
+    Platform :: #import "zx_runner_platform";
 }
 using Vectors :: #import "std/vec"
 
@@ -151,20 +152,18 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer VecFree(bindings)
     missing: Vec(u8)
     gaps := Bind(bundle, *state, *bindings, *missing)
+    platform: BundlePlatform
     #if !#defined(ZX_ANDROID) {
-        provider: Text = Provider.Select(TextFromCString(argv[0]), path, gaps > 0)
-    } else {
-        provider: Text
+        if gaps > 0 { unused Platform.Select(TextFromCString(argv[0]), bundle, *platform) }
+        defer Platform.Close(*platform)
     }
-    if gaps > 0 {
-        if TextView(provider) == "" {
-            gap: Vec(u8)
-            BuilderPrint(*gap, "% needs capabilities this ZX Runner does not provide:%; install a matching platform provider.", path, TextFromBytes(VecSlice(missing, 0, missing.count)))
-            message: Text = BuilderFinish(gap)
-            return Fail(TextView(message), attended, 1)
-        }
+    if gaps > 0 && platform.library == null {
+        gap: Vec(u8)
+        BuilderPrint(*gap, "% needs capabilities this ZX Runner does not provide:%; install a matching in-process platform library.", path, TextFromBytes(VecSlice(missing, 0, missing.count)))
+        message: Text = BuilderFinish(gap)
+        return Fail(TextView(message), attended, 1)
     }
-    native := ifx TextView(provider) == "" then GetBundleNativeProblem(bundle) else ""
+    native := GetBundleNativeProblem(bundle)
     if native != "" {
         unsupported: Vec(u8)
         BuilderPrint(*unsupported, "% cannot run on this computer: %", path, native)
@@ -185,12 +184,27 @@ main :: (argc: s32, argv: **u8) -> s32 {
             }
         }
     }
-    status: s32
-    #if !#defined(ZX_ANDROID) {
-        if TextView(provider) != "" { status = Provider.Run(TextView(provider), argc, argv) }
-        else { status = Run(bundle, VecSlice(bindings, 0, bindings.count)) }
-    } else {
-        status = Run(bundle, VecSlice(bindings, 0, bindings.count))
+    status: s32 = -1
+    ready := true
+    if platform.library != null {
+        platform.context = platform.open(bundle, argv[1], argc - 1, *argv[1])
+        ready = platform.context != null
+        if ready {
+            index: u64 = 0
+            while index < BundleCapabilities(bundle) {
+                module := BundleCapabilityModuleName(bundle, index)
+                function := BundleCapabilityFunctionName(bundle, index)
+                if !RunnerProvides(TextFromCString(module), TextFromCString(function)) {
+                    VecPush(bindings, HostBinding.{module = module, function = function, call = platform.call, context = platform.context})
+                }
+                index += 1
+            }
+        }
+    }
+    if ready { status = Run(bundle, VecSlice(bindings, 0, bindings.count)) }
+    if platform.context != null {
+        if platform.close(platform.context) == 0 { status = -1 }
+        platform.context = null
     }
     if saved >= 0 {
         unused ReplaceRaw(saved, STANDARD_ERROR)

@@ -294,14 +294,24 @@ UI code and embedded assets; the installed provider bridges the local OS.</p>
 <h3 id="zx-runner">ZX Runner</h3>
 <p><code>make install-user</code> installs <code>zx</code>, ZX Runner, beside the toolchain. <code>zx
 app.zx [ARGUMENT...]</code> opens console and window programs through the same file
-handler. Bundles using the runner's standard capabilities run in-process.
-For additional platform capabilities, it uses the same installed <code>.host</code>
-registrations and exact toolchain identity as <code>ziran run</code>. Providers must pass
-<code>--check FILE.zx</code> before receiving the application. Arguments are passed
-literally and the chosen provider's exit status is preserved; a failed
-application is never retried on another provider. Without a matching provider,
-ZX Runner names the missing capabilities and runs nothing. Install Ziran and
-the application's platform provider together when updating the runtime.</p>
+handler. Runner owns the native bundle instance and runs the application in
+its own process. Additional desktop capabilities come from an installed shared
+library; Runner never launches a provider executable or a website.</p>
+<p>Platform libraries use <code>.platform</code> registrations in the host registry folders
+described above. Each contains an absolute shared-library path and a second
+line <code>ziran ID</code>, matching this toolchain's <code>ziran version --identity</code>. The ABI
+is declared in <code>std/bundle_platform</code>: <code>ZxPlatformVersion</code> returns
+<code>BUNDLE_PLATFORM_ABI</code>, <code>ZxPlatformProvides</code> checks capability names without
+starting the app, <code>ZxPlatformOpen</code> prepares host state, <code>ZxPlatformCall</code> supplies
+<code>HostValue</code> callbacks, and <code>ZxPlatformClose</code> releases that state. Runner keeps
+the library loaded until its instance and host state have closed. The library
+uses the runtime API exported by Runner rather than embedding another runtime.</p>
+<p>All missing capabilities must be supplied before initialization. Standard
+callbacks remain owned by Runner. Arguments are literal, the application's
+exit status is preserved, and failure never selects another library or runtime.
+Without a matching platform library, Runner names the missing capabilities and
+runs nothing. Install Ziran and the platform library together when updating
+the runtime.</p>
 <p>The capabilities every bundle may use are declared in standard modules:</p>
 <div class="table-scroll"><table>
 <thead>
@@ -348,7 +358,7 @@ or returns -1 on failure, including an embedded NUL in the command.</p>
 <p>The bundle runs its own loop and draws its own pixels; the runner only shows
 them and reports input. <code>zx</code> answers <code>std/guest_window</code> when it was built
 with SDL2 (<code>pkg-config sdl2</code>). Built without SDL2, it requires an admitted
-platform provider for those window capabilities.</p>
+in-process platform library for those window capabilities.</p>
 <p>Capabilities are only added: a runner never changes what an existing name
 means, and a different meaning gets a new name.</p>
 <p><code>zx</code> reads the header first, so a file

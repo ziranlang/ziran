@@ -696,7 +696,7 @@ $(BIN_DIR)/zi-fmt: $(FORMAT_SOURCES) $(BIN_DIR)/zi2c $(BUILD_DIR)/.compiler-flag
 # ZX Runner, the `zx` command: hosts any .zx program in-process with the
 # runtime and answers its capabilities (cmd/zx_runner_capabilities.zi).
 ZX_RUNNER_C := $(BUILD_DIR)/zx-runner-c
-ZX_RUNNER_SOURCES := $(wildcard cmd/zx_runner*.zi) std/bundle_host.zi std/byte_text_linux.zi \
+ZX_RUNNER_SOURCES := $(wildcard cmd/zx_runner*.zi) std/bundle_host.zi std/bundle_platform.zi std/byte_text_linux.zi \
     std/c_string.zi std/environment_linux.zi std/file.zi std/file_linux.zi std/file_tree_linux.zi \
     std/guest_host.zi std/process_run_linux.zi std/stdio_linux.zi std/text_tools.zi std/timer_linux.zi std/vec.zi
 # With SDL2 present, zx also answers the window set (std/guest_window).
@@ -705,7 +705,7 @@ $(BIN_DIR)/zx: $(ZX_RUNNER_SOURCES) $(BIN_DIR)/zi2c $(BUILD_DIR)/libziran.a $(BU
 	rm -rf $(ZX_RUNNER_C)
 	$(BIN_DIR)/zi2c --entry zx_runner:main $(ZIRAN_DEFINES) $(if $(ZX_WINDOW_LIBS),--define ZX_WINDOW) \
 	    --root cmd --module-path std -o $(ZX_RUNNER_C) cmd/zx_runner.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZX_RUNNER_C) -o $@ $(ZX_RUNNER_C)/*.c $(BUILD_DIR)/libziran.a \
+	$(NICE) $(CC) $(CFLAGS) -I$(ZX_RUNNER_C) -o $@ $(ZX_RUNNER_C)/*.c -Wl,--export-dynamic $(BUILD_DIR)/libziran.a \
 	    $(ZX_WINDOW_LIBS) $(RUNTIME_LIBS)
 
 EDIT_C := $(BUILD_DIR)/edit-c

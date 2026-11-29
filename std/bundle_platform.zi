@@ -1,0 +1,17 @@
+// Native platform callbacks loaded into the process that owns the bundle.
+// The runtime identity in the installed .platform registration must match.
+#import "std/bundle_host"
+PlatformVersion :: #type () -> u32 #c_call;
+PlatformProvides :: #type (module: *u8, function: *u8) -> s32 #c_call;
+PlatformOpen :: #type (bundle: *void, path: *u8, argc: s32, argv: **u8) -> *void #c_call;
+PlatformClose :: #type (context: *void) -> s32 #c_call;
+BundlePlatform :: struct {
+    library: *void
+    version: PlatformVersion
+    provides: PlatformProvides
+    open: PlatformOpen
+    call: HostCall
+    close: PlatformClose
+    context: *void
+}
+BUNDLE_PLATFORM_ABI :: 1;

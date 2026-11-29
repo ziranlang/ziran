@@ -1,0 +1,172 @@
+// Installed platform libraries supply callbacks; this process runs the app.
+// No library name or executable comes from the bundle.
+#import "std/bundle_platform"
+#import "std/bundle_host"
+#import "zx_runner_capabilities"
+#import "std/byte_text_linux"
+#import "std/c_string"
+#import "std/environment_linux"
+#import "std/file"
+#import "std/file_linux"
+#import "std/file_tree_linux"
+#import "std/process_run_linux"
+#import "std/text_tools"
+using Vectors :: #import "std/vec"
+
+#scope_file
+libc :: #system_library "libc";
+LibraryRaw :: (path: *u8, flags: s32) -> *void #foreign libc "dlopen";
+SymbolRaw :: (library: *void, name: *u8) -> *void #foreign libc "dlsym";
+CloseLibraryRaw :: (library: *void) -> s32 #foreign libc "dlclose";
+CopyRaw :: (destination: *void, source: *void, size: usize) -> *void #foreign libc "memcpy";
+Resolve :: (library: *void, slot: *void, name: string) -> bool {
+    bytes: [64]u8
+    if !CopyCString(name, bytes[:]) { return false }
+    symbol := SymbolRaw(library, *bytes[0])
+    if symbol == null { return false }
+    unused CopyRaw(slot, cast(*void)*symbol, size_of(*void))
+    return true
+}
+Load :: (path: string, bundle: *void, platform: *BundlePlatform) -> bool {
+    bytes: [4096]u8
+    if !CopyCString(path, bytes[:]) { return false }
+    candidate: BundlePlatform
+    candidate.library = LibraryRaw(*bytes[0], 2)
+    if candidate.library == null { return false }
+    valid := Resolve(candidate.library, cast(*void)*candidate.version, "ZxPlatformVersion") &&
+        Resolve(candidate.library, cast(*void)*candidate.provides, "ZxPlatformProvides") &&
+        Resolve(candidate.library, cast(*void)*candidate.open, "ZxPlatformOpen") &&
+        Resolve(candidate.library, cast(*void)*candidate.call, "ZxPlatformCall") &&
+        Resolve(candidate.library, cast(*void)*candidate.close, "ZxPlatformClose")
+    if valid { valid = candidate.version() == BUNDLE_PLATFORM_ABI }
+    index: u64 = 0
+    while valid && index < BundleCapabilities(bundle) {
+        module := BundleCapabilityModuleName(bundle, index)
+        function := BundleCapabilityFunctionName(bundle, index)
+        // Standard callbacks belong to Runner, regardless of installed libraries.
+        if !RunnerProvides(TextFromCString(module), TextFromCString(function)) {
+            valid = candidate.provides(module, function) != 0
+        }
+        index += 1
+    }
+    if !valid { unused CloseLibraryRaw(candidate.library); return false }
+    platform.* = candidate
+    return true
+}
+Realpath :: (path: *u8, output: *u8) -> *u8 #foreign libc "realpath";
+
+Join :: (left: string, right: string) -> Text {
+    out: Vec(u8)
+    BuilderAppend(out, left); BuilderAppend(out, right)
+    return BuilderFinish(out)
+}
+
+// Resolve the runner itself, even when argv[0] was found through PATH.
+ToolDirectory :: (executable: string) -> Text {
+    path: [4096]u8
+    resolved: [4096]u8
+    #if OS == .LINUX {
+        if !CopyCString("/proc/self/exe", path[:]) { return TextCopy("") }
+    } else {
+        if !CopyCString(executable, path[:]) { return TextCopy("") }
+    }
+    if Realpath(*path[0], *resolved[0]) == null { return TextCopy("") }
+    text := TextFromCString(*resolved[0])
+    slash := TextFindLast(text, "/")
+    if slash < 0 { return TextCopy("") }
+    return TextCopy(text[0:slash])
+}
+
+Less :: (left: string, right: string) -> bool {
+    index: s64 = 0
+    while index < left.count && index < right.count {
+        if left[index] != right[index] { return left[index] < right[index] }
+        index += 1
+    }
+    return left.count < right.count
+}
+
+DirectoryProvider :: (directory: string, bundle: *void, identity: string, platform: *BundlePlatform) -> bool {
+    cursor := OpenDirectory(directory)
+    if !cursor.valid { return false }
+    files: Vec(Text)
+    while true {
+        entry := NextDirectoryEntry(*cursor)
+        if !entry.valid { break }
+        name := TextFromBytes(entry.name[0:entry.name_count])
+        if TextHasSuffix(name, ".platform") { VecPush(files, TextCopy(name)) }
+    }
+    CloseDirectory(*cursor)
+    order: Vec(s64)
+    for index: 0..files.count - 1 { VecPush(order, index) }
+    for index: 1..order.count - 1 {
+        at := index
+        while at > 0 && Less(TextView(files[order[at]]), TextView(files[order[at - 1]])) {
+            earlier := order[at - 1]; order[at - 1] = order[at]; order[at] = earlier
+            at -= 1
+        }
+    }
+    for index: order {
+        suffix: Text = Join("/", TextView(files[index]))
+        path: Text = Join(directory, TextView(suffix))
+        status := PathStatus(TextView(path))
+        if status.size > 16384 { continue }
+        registration, ok := ReadEntireFile(TextView(path))
+        if !ok { continue }
+        lines := TextLines(registration)
+        if lines.count < 2 { continue }
+        library :=  TextTrim(lines[0])
+        recorded := TextTrim(lines[1])
+        if library == "" || library[0] != #char "/" { continue }
+        valid := true
+        for byte: library { if byte < 32 || byte == 127 { valid = false } }
+        if !valid || !TextHasPrefix(recorded, "ziran ") || TextTrim(recorded[6:]) != identity { continue }
+        if Load(library, bundle, platform) { return true }
+    }
+    return false
+}
+
+DirectoriesProvider :: (paths: string, suffix: string, bundle: *void, identity: string, platform: *BundlePlatform) -> bool {
+    directories := TextSplit(paths, ":")
+    for directory: directories {
+        if directory == "" || directory[0] != #char "/" { continue }
+        full: Text = Join(directory, suffix)
+        if DirectoryProvider(TextView(full), bundle, identity, platform) { return true }
+    }
+    return false
+}
+
+DataDirectory :: () -> Text {
+    data := EnvironmentText("XDG_DATA_HOME")
+    if data != "" { return TextCopy(data) }
+    home := EnvironmentText("HOME")
+    if home != "" { return Join(home, "/.local/share") }
+    return TextCopy("")
+}
+
+#scope_export
+Select :: (executable: string, bundle: *void, platform: *BundlePlatform) -> bool {
+    directory: Text = ToolDirectory(executable)
+    if TextView(directory) == "" { return false }
+    launcher: Text = Join(TextView(directory), "/ziran")
+    arguments := string.[TextView(launcher), "version", "--identity"]
+    version: ProcessRun
+    if !RunProcess(.{arguments = arguments[:], capture_output = true, merge_error = true}, *version) || version.code != 0 { return false }
+    identity := TextTrim(TextFromBytes(VecSlice(version.output, 0, version.output.count)))
+    if !TextHasPrefix(identity, "zx-") { return false }
+    paths := EnvironmentText("ZIRAN_HOST_PATH")
+    if paths != "" { return DirectoriesProvider(paths, "", bundle, identity, platform) }
+    data: Text = DataDirectory()
+    if TextView(data) != "" && TextView(data)[0] == #char "/" {
+        registry: Text = Join(TextView(data), "/ziran/hosts")
+        if DirectoryProvider(TextView(registry), bundle, identity, platform) { return true }
+    }
+    system := EnvironmentText("XDG_DATA_DIRS")
+    if system == "" { system = "/usr/local/share:/usr/share" }
+    return DirectoriesProvider(system, "/ziran/hosts", bundle, identity, platform)
+}
+
+Close :: (platform: *BundlePlatform) {
+    if platform.library != null { unused CloseLibraryRaw(platform.library) }
+    platform.* = BundlePlatform.{}
+}

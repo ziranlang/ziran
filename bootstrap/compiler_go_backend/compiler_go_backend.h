@@ -131,6 +131,12 @@ typedef struct GoLowerState GoLowerState;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_GoGlobalCallbackOutput
+#define ZIRAN_TYPE_FORWARD_GoGlobalCallbackOutput
+typedef struct GoGlobalCallbackOutput GoGlobalCallbackOutput;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_GlobalRewrite
 #define ZIRAN_TYPE_FORWARD_GlobalRewrite
 typedef struct GlobalRewrite GlobalRewrite;
@@ -167,15 +173,27 @@ typedef int32_t (*GoAssemblyBlockEmitter)(void*, ZirModule*, ZirFunction*, int32
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
-#ifndef ZIRAN_CALLABLE_GoGlobalRewrite
-#define ZIRAN_CALLABLE_GoGlobalRewrite
-typedef int32_t (*GoGlobalRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t, void*);
+#ifndef ZIRAN_TYPE_FORWARD_ZirGlobal
+#define ZIRAN_TYPE_FORWARD_ZirGlobal
+typedef struct ZirGlobal ZirGlobal;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ZirType
 #define ZIRAN_TYPE_FORWARD_ZirType
 typedef struct ZirType ZirType;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
+#ifndef ZIRAN_CALLABLE_GoGlobalSlotVisitor
+#define ZIRAN_CALLABLE_GoGlobalSlotVisitor
+typedef void (*GoGlobalSlotVisitor)(ZirModule*, ZirGlobal*, int32_t, ZirModule*, ZirType*, uint8_t*, void*);
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
+#ifndef ZIRAN_CALLABLE_GoGlobalRewrite
+#define ZIRAN_CALLABLE_GoGlobalRewrite
+typedef int32_t (*GoGlobalRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t, void*);
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
@@ -213,6 +231,8 @@ struct ZirGoGlobalFunction {
     uint8_t guard[256];
     ZirModule* module;
     ZirFunction* declaration;
+    ZirModule* callback_module;
+    int32_t callback_emitted;
 };
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
@@ -386,6 +406,15 @@ struct GoLowerState {
     ZirModule* type_scope;
     int32_t zir_go_local_count;
     ZirGoLocalName zir_go_locals[256];
+};
+#endif
+#ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
+
+struct GoGlobalCallbackOutput {
+    GoLowerState* state;
+    void* out;
+    int32_t enabled;
+    int32_t stage;
 };
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE

@@ -1,0 +1,46 @@
+FixtureDefined :: #defined(CALLBACK_FIXTURE)
+libc :: #system_library "c";
+#import "types"
+#import "target"
+Call :: (callback: Visit, value: s32) -> s32 #foreign libc "callback_call";
+Thread :: (callback: Visit, value: s32) -> s32 #foreign libc "callback_thread";
+Get :: () -> Visit #foreign libc "callback_get";
+Pass :: (callback: Visit) -> Visit #foreign libc "callback_pass";
+NotifyCall :: (callback: Notify, value: *s32) #foreign libc "callback_notify";
+OnceCall :: (callback: Once) #foreign libc "callback_once";
+TransformCall :: (callback: Transform, value: float64, yes: bool) -> float64 #foreign libc "callback_transform";
+PointerCall :: (callback: Pointer, value: *s32) -> *s32 #foreign libc "callback_pointer";
+NativeValue :: () -> *s32 #foreign libc "callback_value";
+Identity :: (value: *s32) -> *s32 { return value }
+Scale :: (value: float64, yes: bool) -> float64 { return ifx yes then value * 2 else 0 }
+Observe :: () { observed += 1 }
+observed: s32;
+#program_export
+Run :: () -> s32 {
+    callback: Visit = Answer
+    if callback == null { return 1 }
+    same: Visit = Answer
+    if callback != same || callback != Make() { return 12 }
+    if Call(callback, 41) != 42 { return 2 }
+    if Thread(callback, 41) != 42 { return 3 }
+    if callback(41) != 42 { return 4 }
+    native := Get()
+    if native(40) != 42 { return 5 }
+    echoed := Pass(callback)
+    if echoed(41) != 42 { return 6 }
+    value: s32 = 41
+    notify: Notify = Increment
+    NotifyCall(notify, *value)
+    if value != 42 { return 7 }
+    once: Once = Observe
+    OnceCall(once)
+    once()
+    if observed != 2 { return 8 }
+    transform: Transform = Scale
+    if TransformCall(transform, 21, true) != 42 || transform(21, false) != 0 { return 9 }
+    pointer: Pointer = Identity
+    native_value := NativeValue()
+    if PointerCall(pointer, native_value) != native_value || pointer(native_value) != native_value { return 10 }
+    if FixtureDefined == 0 { return 11 }
+    return 0
+}

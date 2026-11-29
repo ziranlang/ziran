@@ -6,6 +6,8 @@ using Val :: #import "compiler_c_emit_value"
 
 #scope_export
 
+ZirGlobalSlotVisitor :: #type (module: *IR.ZirModule, global: *IR.ZirGlobal, index: s32,
+                              owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8, context: *void) #c_call;
 ZirGlobalScalarRewrite :: #type (module: *IR.ZirModule, source: *u8, out: *u8, size: usize, context: *void) -> s32 #c_call;
 ZirGlobalTypeRewrite :: #type (module: *IR.ZirModule, source: *u8, out: *u8, size: usize, context: *void) -> s32 #c_call;
 ZirGlobalFieldRewrite :: #type (record: *IR.ZirType, source: *u8, out: *u8, size: usize, context: *void) #c_call;
@@ -111,6 +113,22 @@ OwnedCallField :: (e: *Emitter, record: *IR.ZirType, wanted: *u8, out: *u8, size
         return
     }
 }
+
+#scope_export
+#program_export
+GoCallbackName :: (module: *IR.ZirModule, name: *u8, out: *u8, size: usize) {
+    owner: *IR.ZirModule = null
+    function: *IR.ZirFunction = null
+    if CResolveFunction(module, name, *owner, *function) != 1 || function == null {
+        Diagnostic(module.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
+        exit(1)
+    }
+    native: [256]u8
+    CNativeFunctionName(owner, function, *native[0], 256)
+    CheckFormat(snprintf(out, size, CStr("zirC_callback_%s"), *native[0]), size)
+}
+
+#scope_file
 
 GlobalSlotWrapperName :: (module: *IR.ZirModule, global: *IR.ZirGlobal, index: s32, out: *u8, size: usize) {
     // A package module is named after its dependency name and module stem;
@@ -288,6 +306,14 @@ EmitGlobalLiteralNode :: (emit: *GlobalLiteralEmit, index: s32, scope: *IR.ZirMo
     }
     slot := GlobalFunctionSlot(emit.module, scope, type, expr)
     if slot != null {
+        if emit.target == .ZIR_GO && slot.is_c_call != 0 {
+            wrapper: [512]u8
+            native: [IR.ZIR_NAME_MAX * 2]u8
+            GoCallbackName(emit.module, expr.text, *wrapper[0], 512)
+            if CNativeGoType(scope, type, *native[0], IR.ZIR_NAME_MAX * 2) == 0 { return false }
+            return AppendText(out, size, used, *native[0]) && AppendText(out, size, used, CStr("(")) &&
+                   AppendText(out, size, used, *wrapper[0]) && AppendText(out, size, used, CStr("_address())"))
+        }
         if emit.target == .ZIR_GO || slot.is_c_call != 0 {
             if emit.scalar == null { return false }
             call_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
@@ -378,9 +404,9 @@ GlobalTypeHoldsSlot :: (scope: *IR.ZirModule, type: *u8, depth: s32) -> bool {
     return false
 }
 
-EmitGlobalSlotWrappersNode :: (out: *void, module: *IR.ZirModule, global: *IR.ZirGlobal,
-                               probe: *IR.ZirFunction, index: s32, scope: *IR.ZirModule, type: *u8,
-                               target: Native.ZirTarget, resolver: CEmit.ZirResolveTarget, context: *void, depth: s32) {
+VisitGlobalSlotsNode :: (module: *IR.ZirModule, global: *IR.ZirGlobal,
+                         probe: *IR.ZirFunction, index: s32, scope: *IR.ZirModule, type: *u8,
+                         visitor: ZirGlobalSlotVisitor, context: *void, depth: s32) {
     if index < 0 || index >= probe.expr_count || depth > 32 { return }
     value := *probe.exprs[index]
     if value.kind == .COMPOUND {
@@ -396,8 +422,8 @@ EmitGlobalSlotWrappersNode :: (out: *void, module: *IR.ZirModule, global: *IR.Zi
             if entry.right >= 0 && (is_array || (record != null && GlobalField(record, entry.name, position, *field))) {
                 next_scope := ifx record != null then record_owner else scope
                 next_type := ifx record != null then *field.type[0] else *element[0]
-                EmitGlobalSlotWrappersNode(out, module, global, probe, entry.right, next_scope, next_type,
-                                           target, resolver, context, depth + 1)
+                VisitGlobalSlotsNode(module, global, probe, entry.right, next_scope, next_type,
+                                     visitor, context, depth + 1)
             }
             position += 1
             child = entry.next_sibling
@@ -405,7 +431,27 @@ EmitGlobalSlotWrappersNode :: (out: *void, module: *IR.ZirModule, global: *IR.Zi
         return
     }
     slot := GlobalFunctionSlot(module, scope, type, value)
-    if slot == null || slot.is_c_call != 0 { return }
+    if slot == null { return }
+    owner: *IR.ZirModule = null
+    unused CFindType(scope, type, *owner)
+    visitor(module, global, index, owner, slot, value.text, context)
+}
+
+GlobalSlotOutput :: struct {
+    out: *void
+    target: Native.ZirTarget
+    resolver: CEmit.ZirResolveTarget
+    context: *void
+}
+
+EmitGlobalSlotWrapper :: (module: *IR.ZirModule, global: *IR.ZirGlobal, index: s32,
+                          owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8, payload: *void) {
+    if slot.is_c_call != 0 { return }
+    output := cast(*GlobalSlotOutput)payload
+    out := output.out
+    target := output.target
+    resolver := output.resolver
+    context := output.context
     parameters := cast(*u8)AllocateOrExit(cast(usize)(64 * IR.ZIR_TEXT_MAX))
     call_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     res_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
@@ -418,7 +464,7 @@ EmitGlobalSlotWrappersNode :: (out: *void, module: *IR.ZirModule, global: *IR.Zi
     resolver(context, *result_type[0], *resolved_result[0], IR.ZIR_NAME_MAX)
     GlobalSlotWrapperName(module, global, index, *wrapper[0], IR.ZIR_NAME_MAX)
     fprintf(out, CStr("static %s %s(void *context"), *resolved_result[0], *wrapper[0])
-    length := cast(usize)CheckFormat(snprintf(call_buf, IR.ZIR_TEXT_MAX, CStr("%s("), value.text), IR.ZIR_TEXT_MAX)
+    length := cast(usize)CheckFormat(snprintf(call_buf, IR.ZIR_TEXT_MAX, CStr("%s("), name), IR.ZIR_TEXT_MAX)
     for argument: cast(s32)0..count - 1 {
         param := PtrAdd(parameters, cast(usize)argument * IR.ZIR_TEXT_MAX)
         separator := strchr(param, #char ":")
@@ -446,17 +492,25 @@ EmitGlobalSlotWrappersNode :: (out: *void, module: *IR.ZirModule, global: *IR.Zi
 #scope_export
 
 #program_export
-EmitGlobalSlotWrappers :: (out: *void, module: *IR.ZirModule, global: *IR.ZirGlobal,
-                           target: Native.ZirTarget, resolver: CEmit.ZirResolveTarget, context: *void) {
-    if target != .ZIR_C || global.init[0] == 0 || !GlobalTypeHoldsSlot(module, *global.type[0], 0) { return }
+VisitGlobalSlots :: (module: *IR.ZirModule, global: *IR.ZirGlobal,
+                     visitor: ZirGlobalSlotVisitor, context: *void) {
+    if global.init[0] == 0 || !GlobalTypeHoldsSlot(module, *global.type[0], 0) { return }
     probe := cast(*IR.ZirFunction)AllocateOrExit(size_of(IR.ZirFunction))
     defer { free(cast(*void)probe) }
     memset(cast(*void)probe, 0, size_of(IR.ZirFunction))
     root := CompilerParseExprTyped(probe, module, cast(*void)global.init, global.span, cast(*void)*global.type[0])
     if root >= 0 {
-        EmitGlobalSlotWrappersNode(out, module, global, probe, root, module, *global.type[0], target, resolver, context, 0)
+        VisitGlobalSlotsNode(module, global, probe, root, module, *global.type[0], visitor, context, 0)
     }
     free(cast(*void)probe.exprs)
+}
+
+#program_export
+EmitGlobalSlotWrappers :: (out: *void, module: *IR.ZirModule, global: *IR.ZirGlobal,
+                           target: Native.ZirTarget, resolver: CEmit.ZirResolveTarget, context: *void) {
+    if target != .ZIR_C { return }
+    output := GlobalSlotOutput.{out, target, resolver, context}
+    VisitGlobalSlots(module, global, EmitGlobalSlotWrapper, cast(*void)*output)
 }
 
 #scope_file
@@ -674,6 +728,14 @@ EmitCall :: (e: *Emitter, expr: *IR.ZirExpr, array_result: *u8, out: *u8, size: 
                                                      *callable[0], *state[0]), IR.ZIR_TEXT_MAX)
             }
             count = 2
+        } else if e.target == .ZIR_GO && slot != null && slot.is_c_call != 0 {
+            native: [IR.ZIR_NAME_MAX]u8
+            if CNativeGoType(e.module, expr.slot_type, *native[0], IR.ZIR_NAME_MAX) == 0 {
+                Val.Fatal(expr, CStr("cannot resolve C callback type"))
+            }
+            n = cast(usize)CheckFormat(snprintf(text_buf, IR.ZIR_TEXT_MAX,
+                CStr("zirC_%s_invoke(%s"), *native[0], *callable[0]), IR.ZIR_TEXT_MAX)
+            count = 1
         } else if e.target == .ZIR_C {
             if slot != null && slot.is_c_call != 0 {
                 n = cast(usize)CheckFormat(snprintf(text_buf, IR.ZIR_TEXT_MAX, CStr("%s("), *callable[0]), IR.ZIR_TEXT_MAX)
@@ -833,6 +895,16 @@ EmitFunctionValue :: (e: *Emitter, index: s32, out: *u8, size: usize) {
     slot_owner: *IR.ZirModule = null
     slot := CFindType(e.module, value.type, *slot_owner)
     if slot_owner == null { slot_owner = e.module }
+    if e.target == .ZIR_GO && slot != null && slot.is_c_call != 0 {
+        wrapper: [512]u8
+        native: [IR.ZIR_NAME_MAX * 2]u8
+        GoCallbackName(e.module, value.name, *wrapper[0], 512)
+        if CNativeGoType(slot_owner, *slot.name[0], *native[0], IR.ZIR_NAME_MAX * 2) == 0 {
+            Val.Fatal(value, CStr("cannot resolve C callback type"))
+        }
+        CheckFormat(snprintf(out, size, CStr("%s(%s_address())"), *native[0], *wrapper[0]), size)
+        return
+    }
     if e.target == .ZIR_C {
         if slot != null && slot.is_c_call != 0 {
             CheckFormat(snprintf(call_buf, IR.ZIR_TEXT_MAX, CStr("%s()"), value.name), IR.ZIR_TEXT_MAX)

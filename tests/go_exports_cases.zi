@@ -5,6 +5,29 @@
 #import "check_support"
 #import "std/environment_linux"
 
+GoCCallbacks :: (go: *GoCase) {
+    GoSources(go, "fixture.c types.zi target.zi callback.zi globals.zi")
+    compiler := EnvironmentText("CC")
+    archiver := EnvironmentText("AR")
+    GoRun(go, CheckConcat(ifx compiler == "" then "cc" else compiler, " -pthread -c $work/fixture.c -o $work/fixture.o"))
+    GoRun(go, CheckConcat(ifx archiver == "" then "ar" else archiver, " rcs $work/libfixture.a $work/fixture.o"))
+    GoRun(go, "$ziran ir --define CALLBACK_FIXTURE --root $work -o $work/ir $work/callback.zi $work/globals.zi")
+    for form: go_forms {
+        GoForm(go, form, "callback")
+        GoRun(go, "'LDLIBS=-L$work -lfixture -lpthread' $ziran build --target=go --define CALLBACK_FIXTURE --no-main --pkg main --root $root -o $out $file")
+        GoHost(go)
+        GoRun(go, "CGO_ENABLED=1 GOEXPERIMENT=cgocheck2 GO111MODULE=off go run -race .", "$out")
+        GoRun(go, "$ziran build --target=go --exe --pkg main --entry target:Invoke --root $root -o $work/$form-nocgo $root/target$ext")
+        GoFails(go, "CGO_ENABLED=0 GO111MODULE=off go run .", "callback without cgo accepted", "C callbacks require cgo", "$work/$form-nocgo")
+        GoRun(go, "'LDLIBS=-L$work -lfixture -lpthread' $ziran build --target=go --define CALLBACK_FIXTURE --exe --pkg main --entry callback:Run --root $root -o $work/$form-entry $file")
+        GoRun(go, "CGO_ENABLED=1 GOEXPERIMENT=cgocheck2 GO111MODULE=off go run -race .", "$work/$form-entry")
+        GoRun(go, "$ziran build --target=go --exe --pkg main --entry globals:Run --root $root -o $work/$form-global $root/globals$ext")
+        GoRun(go, "CGO_ENABLED=1 GOEXPERIMENT=cgocheck2 GO111MODULE=off go run -race .", "$work/$form-global")
+    }
+    GoSame(go, "types.go types.callbacks.cgo.go types.callbacks.nocgo.go callback.go callback.callbacks.cgo.go callback.callbacks.nocgo.go target.go target.callbacks.cgo.go target.callbacks.nocgo.go")
+    GoPassed(go, "Go C callbacks: native addresses, imported targets, pointer ABI and foreign threads: passed")
+}
+
 GoCHeaders :: (go: *GoCase) {
     GoSources(go, "fixture.h fixture.c types.zi other_types.zi native.zi policy.zi")
     compiler := EnvironmentText("CC")
@@ -258,7 +281,7 @@ ZI
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     // Heaviest cases launch first so shorter cases fill their shadow.
-    cases := GoCaseEntry.[.{"named_exports", GoNamedExports}, .{"c_headers", GoCHeaders},
+    cases := GoCaseEntry.[.{"named_exports", GoNamedExports}, .{"c_headers", GoCHeaders}, .{"c_callbacks", GoCCallbacks},
         .{"method_exports", GoMethodExports}, .{"package_init", GoPackageInit}]
     return GoGroup(argc, argv, "go-exports-", cases[:])
 }

@@ -415,8 +415,15 @@ def main(argv=None):
         if args.check_command is None:
             print("bootstrap fixed point: update needs --check-command", file=sys.stderr)
             return 2
+        # The retained module checks compare regenerated output with their
+        # bootstrap root. Validate candidate seeds rather than demanding the
+        # old published seeds already contain the change being verified.
+        stage1 = os.path.join(args.scratch, "stage1")
+        generate_stage(args.zi2c, entries, stage1)
+        check_environment = _environment()
+        check_environment["BOOTSTRAP_ROOT"] = os.path.abspath(stage1)
         check = subprocess.run(args.check_command, cwd=ROOT, shell=True,
-                               env=_environment())
+                               env=check_environment)
         if check.returncode != 0:
             print(f"bootstrap fixed point: refusing to update, "
                   f"'{args.check_command}' exited {check.returncode}", file=sys.stderr)

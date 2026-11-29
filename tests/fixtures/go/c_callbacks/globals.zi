@@ -1,0 +1,14 @@
+#import "types"
+#import "target"
+Table :: struct { callback: Visit }
+callback: Visit = Answer;
+table: Table = .{callback = Answer};
+callbacks: [2]Visit = Visit.[Answer, Answer];
+#program_export
+Run :: () -> s32 {
+    if callback(41) != 42 { return 1 }
+    if table.callback(41) != 42 { return 2 }
+    if callbacks[0](41) != 42 || callbacks[1](41) != 42 { return 3 }
+    if callback != table.callback || callback != callbacks[0] || callback != callbacks[1] { return 4 }
+    return 0
+}

@@ -27,6 +27,8 @@
   Recover variadic native bindings, including multiple-result SQL wrappers.
   Restore generated map operations and their checked generic record identities,
   and preserve deferred native calls and concrete Go interface arguments.
+  Disambiguate same-named records across open imports and retain casts from
+  the result context of conditional returns.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

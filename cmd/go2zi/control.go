@@ -245,7 +245,24 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 		c.bindings[capture.object] = binding{name: c.exprAs(capture.value, capture.object.Type())}
 	}
 	condition := c.expr(branch.Cond)
-	a, b := c.exprAs(yes, obj.Type()), c.exprAs(no, obj.Type())
+	valueText := func(exp ast.Expr) string {
+		// Returning an ifx supplies the procedure's result context. The
+		// emitter casts its untyped constant arms to that context; explicit
+		// source casts instead fold early and would change the exported Go.
+		ret, returns := next.(*ast.ReturnStmt)
+		if returns && len(ret.Results) == 1 && types.Identical(c.resultType, obj.Type()) && sameExpr(c, ret.Results[0], value) {
+			call, converted := ast.Unparen(exp).(*ast.CallExpr)
+			if converted && len(call.Args) == 1 && c.info.Types[call.Fun].IsType() && types.Identical(c.info.TypeOf(call), obj.Type()) {
+				_, literal := ast.Unparen(call.Args[0]).(*ast.BasicLit)
+				_, basic := obj.Type().(*types.Basic)
+				if literal && basic && c.info.Types[call.Args[0]].Value != nil {
+					return c.expr(call.Args[0])
+				}
+			}
+		}
+		return c.exprAs(exp, obj.Type())
+	}
+	a, b := valueText(yes), valueText(no)
 	c.bindings[obj] = binding{name: "(ifx " + condition + " then " + a + " else " + b + ")"}
 	return true
 }

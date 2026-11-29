@@ -406,62 +406,69 @@ compiler_link_ResolveImports(ZirProgram** programs, int32_t count)
                             if (!value_11) {
                                 return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("invalid Jai module name: "), target, StringLiteral(""));
                             }
+                            ZirModule* name_match = (void *)0;
+                            ZirModule* stem_match = (void *)0;
+                            bool ambiguous_stem = false;
                             {
-                                int32_t range_first_17 = 0;
-                                int32_t range_last_17 = (int32_t)((uint32_t)count - 1u);
-                                int32_t q = range_first_17;
-                                if (q <= range_last_17) for (;;) {
+                                int32_t range_first_20 = 0;
+                                int32_t range_last_20 = (int32_t)((uint32_t)count - 1u);
+                                int32_t q = range_first_20;
+                                if (q <= range_last_20) for (;;) {
                                     {
-                                        int32_t range_first_18 = 0;
-                                        int32_t range_last_18 = (int32_t)((uint32_t)((programs[q])->module_count) - 1u);
-                                        int32_t n = range_first_18;
-                                        if (n <= range_last_18) for (;;) {
+                                        int32_t range_first_21 = 0;
+                                        int32_t range_last_21 = (int32_t)((uint32_t)((programs[q])->module_count) - 1u);
+                                        int32_t n = range_first_21;
+                                        if (n <= range_last_21) for (;;) {
                                             ZirModule* candidate = &(((programs[q])->modules)[n]);
                                             String value_12 = target;
                                             Slice value_13 = {candidate->name, 128};
-                                            bool value_14 = !StringEqual(value_12, compiler_ir_BufferText(value_13));
-                                            bool value_15 = value_14;
-                                            bool value_16 = value_15;
-                                            if (value_16) {
-                                                String value_17 = target;
-                                                Slice value_18 = {candidate->source_path, 1024};
-                                                String value_19 = compiler_ir_BufferText(value_18);
-                                                String value_20 = StringView(NULL, 0);
+                                            if (StringEqual(value_12, compiler_ir_BufferText(value_13))) {
+                                                if (name_match != ((void *)0) && name_match != candidate) {
+                                                    return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("ambiguous Ziran import: "), target, StringLiteral(""));
+                                                }
+                                                name_match = candidate;
+                                            } else {
+                                                String value_14 = target;
+                                                Slice value_15 = {candidate->source_path, 1024};
+                                                String value_16 = compiler_ir_BufferText(value_15);
+                                                String value_17 = StringView(NULL, 0);
                                                 {
-                                                    String path = value_19;
+                                                    String path = value_16;
                                                     if ((int64_t)(path).length > 3LL && StringEqual(StringRangeAt(path, (int64_t)((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(3))), (int64_t)path.length), StringLiteral(".zi"))) {
-                                                        value_20 = StringRangeAt(path, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(3))));
-                                                        goto value_21;
+                                                        value_17 = StringRangeAt(path, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(3))));
+                                                        goto value_18;
                                                     }
-                                                    value_20 = path;
-                                                value_21: ;
+                                                    value_17 = path;
+                                                value_18: ;
                                                 }
-                                                value_16 = (!StringEqual(value_17, value_20));
-                                            }
-                                            if (value_16) {
-                                                if (n == range_last_18) {
-                                                    break;
+                                                if (StringEqual(value_14, value_17)) {
+                                                    ambiguous_stem = ambiguous_stem || (stem_match != ((void *)0) && stem_match != candidate);
+                                                    stem_match = candidate;
                                                 }
-                                                n = (int32_t)((uint32_t)n + 1u);
-                                                continue;
                                             }
-                                            if (((ZirModule*)import->resolved_module) != ((void *)0) && ((ZirModule*)import->resolved_module) != candidate) {
-                                                return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("ambiguous Ziran import: "), target, StringLiteral(""));
-                                            }
-                                            const struct ZirModule ** value_22 = &(import->resolved_module);
-                                            (*value_22) = (const struct ZirModule *)(candidate);
-                                            if (n == range_last_18) {
+                                            if (n == range_last_21) {
                                                 break;
                                             }
                                             n = (int32_t)((uint32_t)n + 1u);
                                         }
                                     }
-                                    if (q == range_last_17) {
+                                    if (q == range_last_20) {
                                         break;
                                     }
                                     q = (int32_t)((uint32_t)q + 1u);
                                 }
                             }
+                            if (name_match == ((void *)0) && ambiguous_stem) {
+                                return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("ambiguous Ziran import: "), target, StringLiteral(""));
+                            }
+                            const struct ZirModule ** value_19 = &(import->resolved_module);
+                            ZirModule* value_20 = (void *)0;
+                            if (name_match != ((void *)0)) {
+                                value_20 = name_match;
+                            } else {
+                                value_20 = stem_match;
+                            }
+                            (*value_19) = (const struct ZirModule *)(value_20);
                             if (((ZirModule*)import->resolved_module) == ((void *)0)) {
                                 return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("unresolved Jai module: "), target, StringLiteral(""));
                             }

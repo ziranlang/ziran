@@ -1474,7 +1474,20 @@ Import :: (p: *Parser, collect: bool = true) {
     target = target[1:target.count - 1]
     Advance(p)
     if collect {
-        unused Services.AddImport(p.module, .MODULE, name, target, "", span)
+        signature := ""
+        if (target.count >= 2 && target[0:2] == "./") ||
+           (target.count >= 3 && target[0:3] == "../") {
+            size := target.count
+            if !(size > 4 && target[size - 4:] == ".tsx") &&
+               !(size > 3 && (target[size - 3:] == ".zi" || target[size - 3:] == ".ts")) {
+                Fail(p, "relative import requires a .zi, .ts, or .tsx path")
+                return
+            }
+            signature = Join("file:", target)
+            // Explicit paths resolve to the loaded module's identity.
+            target = name
+        }
+        unused Services.AddImport(p.module, .MODULE, name, target, signature, span)
         for mapping: mappings {
             for existing: p.imports { if existing.alias == mapping.alias { Fail(p, "duplicate named import"); return } }
             if !VecPush(p.imports, mapping) { Fail(p, "cannot allocate import binding"); return }

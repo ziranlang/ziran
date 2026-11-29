@@ -335,6 +335,7 @@ struct HeaderPrelude {
     int32_t count;
 };
 #endif
+void compiler_c_backend_ModuleFileStem(ZirModule* module, ZirCModuleSyms* restab, int32_t count, uint8_t* dst, size_t size);
 uint8_t* PruneInlineText(uint8_t* stem, uint8_t* guard, int32_t vector_operations, uint8_t* declarations, uint8_t* bodies, ZirSimdUses* simd);
 int32_t c_lower_in_context(ZirProgram* program, uint8_t* root, uint8_t* out_dir, ZirCModuleSyms* restab, int32_t restab_count, ZirFunction* entry, ZirFunction* main_fn);
 int32_t c_build_syms(ZirProgram* program, ZirCModuleSyms* out);

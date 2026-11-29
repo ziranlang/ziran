@@ -144,11 +144,6 @@ int32_t zir_foreign_zi2c__c_lower(ZirProgram* program, uint8_t* root, uint8_t* o
 int32_t zir_foreign_zi2c__c_lower(ZirProgram* program, uint8_t* root, uint8_t* out_dir, ZirCModuleSyms* syms, int32_t sym_count, ZirFunction* entry, ZirFunction* main_function) __asm__("c_lower");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_zi2c__copy_text(uint8_t* output, size_t size, uint8_t* source) __asm__("_copy_text");
-#else
-int32_t zir_foreign_zi2c__copy_text(uint8_t* output, size_t size, uint8_t* source) __asm__("copy_text");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker) __asm__("_GeneratedOutputPrune");
 #else
 int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker) __asm__("GeneratedOutputPrune");
@@ -373,7 +368,7 @@ ZirSourceSpan zi2c_NoSpan(void);
 void zi2c_Usage(void);
 int32_t zi2c_LockOutput(uint8_t* directory);
 ZirFunction* zi2c_InPlaceMain(ZirProgram* program, ZirModule* entry_owner, ZirFunction* entry_fn, int32_t emit_main);
-int32_t zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path);
+int32_t zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, ZirCModuleSyms* syms, int32_t symbol_count);
 int32_t zi2c_ReadWorkerOutputs(int32_t descriptor);
 int32_t zi2c_FinishSimdHelpers(uint8_t* out_dir);
 void zi2c_ShutdownWorkers(int32_t started, int32_t* reports, int32_t* pids, int32_t* ok);
@@ -493,136 +488,72 @@ zi2c_InPlaceMain(ZirProgram* program, ZirModule* entry_owner, ZirFunction* entry
 }
 
 int32_t
-zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path)
+zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, ZirCModuleSyms* syms, int32_t symbol_count)
 {
     if (zir_foreign_zi2c__NativeProgramMain(module, function) != 0) {
         return 1;
     }
     uint8_t stem[1024] = {0};
-    uint8_t* source = (uint8_t*)(&(module->source_path));
-    while (source[0] == 47) {
-        source = (uint8_t*)(((size_t)(source) + 1));
-    }
-    zir_foreign_zi2c__copy_text(&(stem[0]), (size_t)(1024), source);
-    size_t length = zir_foreign_zi2c__strlen(&(stem[0]));
-    bool value_0 = length > 4;
-    bool value_1 = value_0;
-    if (value_1) {
-        uint8_t* value_2 = (uint8_t*)((((size_t)(&(stem[0])) + length) - 4));
-        String value_3 = StringLiteral(".tsx");
-        uint8_t* value_4 = (void *)0;
-        {
-            String s = value_3;
-            value_4 = ((zi2c_StaticText*)(&(s)))->data;
-        }
-        bool value_6 = zir_foreign_zi2c__strcmp(value_2, value_4) == 0;
-        bool value_7 = value_6;
-        if (!value_7) {
-            uint8_t* value_8 = (uint8_t*)((((size_t)(&(stem[0])) + length) - 4));
-            String value_9 = StringLiteral(".zir");
-            uint8_t* value_10 = (void *)0;
-            {
-                String s = value_9;
-                value_10 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            bool value_12 = zir_foreign_zi2c__strcmp(value_8, value_10) == 0;
-            value_7 = value_12;
-        }
-        value_1 = value_7;
-    }
-    if (value_1) {
-        uint8_t* value_13 = &(stem[(length - 4)]);
-        (*value_13) = 0;
-    } else {
-        bool value_14 = length > 3;
-        bool value_15 = value_14;
-        if (value_15) {
-            uint8_t* value_16 = (uint8_t*)((((size_t)(&(stem[0])) + length) - 3));
-            String value_17 = StringLiteral(".zi");
-            uint8_t* value_18 = (void *)0;
-            {
-                String s = value_17;
-                value_18 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            bool value_20 = zir_foreign_zi2c__strcmp(value_16, value_18) == 0;
-            bool value_21 = value_20;
-            if (!value_21) {
-                uint8_t* value_22 = (uint8_t*)((((size_t)(&(stem[0])) + length) - 3));
-                String value_23 = StringLiteral(".ts");
-                uint8_t* value_24 = (void *)0;
-                {
-                    String s = value_23;
-                    value_24 = ((zi2c_StaticText*)(&(s)))->data;
-                }
-                bool value_26 = zir_foreign_zi2c__strcmp(value_22, value_24) == 0;
-                value_21 = value_26;
-            }
-            value_15 = value_21;
-        }
-        if (value_15) {
-            uint8_t* value_27 = &(stem[(length - 3)]);
-            (*value_27) = 0;
-        }
-    }
-    uint8_t* value_28 = path;
-    String value_29 = StringLiteral("w");
-    uint8_t* value_30 = (void *)0;
+    compiler_c_backend_ModuleFileStem(module, syms, symbol_count, &(stem[0]), (size_t)(1024));
+    uint8_t* value_0 = path;
+    String value_1 = StringLiteral("w");
+    uint8_t* value_2 = (void *)0;
     {
-        String s = value_29;
-        value_30 = ((zi2c_StaticText*)(&(s)))->data;
+        String s = value_1;
+        value_2 = ((zi2c_StaticText*)(&(s)))->data;
     }
-    void* out = zir_foreign_zi2c__fopen(value_28, value_30);
+    void* out = zir_foreign_zi2c__fopen(value_0, value_2);
     if (out == ((void *)0)) {
-        ZirSourceSpan value_32 = function->span;
-        String value_33 = StringLiteral("zir.output");
-        uint8_t* value_34 = (void *)0;
+        ZirSourceSpan value_4 = function->span;
+        String value_5 = StringLiteral("zir.output");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_33;
-            value_34 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_5;
+            value_6 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        String value_36 = StringLiteral("cannot write %s: %s");
-        uint8_t* value_37 = (void *)0;
+        String value_8 = StringLiteral("cannot write %s: %s");
+        uint8_t* value_9 = (void *)0;
         {
-            String s = value_36;
-            value_37 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_8;
+            value_9 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        uint8_t* value_39 = path;
-        zir_foreign_zi2c__Diagnostic(value_32, value_34, value_37, value_39, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
+        uint8_t* value_11 = path;
+        zir_foreign_zi2c__Diagnostic(value_4, value_6, value_9, value_11, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
         return 0;
     }
-    void* value_40 = out;
-    String value_41 = StringLiteral("/* zi2c: runs %s:%s as the program. */\n");
-    uint8_t* value_42 = (void *)0;
+    void* value_12 = out;
+    String value_13 = StringLiteral("/* zi2c: runs %s:%s as the program. */\n");
+    uint8_t* value_14 = (void *)0;
     {
-        String s = value_41;
-        value_42 = ((zi2c_StaticText*)(&(s)))->data;
+        String s = value_13;
+        value_14 = ((zi2c_StaticText*)(&(s)))->data;
     }
-    zir_foreign_zi2c__fprintf(value_40, value_42, (uint8_t*)(&(module->name)), (uint8_t*)(&(function->name)));
-    void* value_44 = out;
-    String value_45 = StringLiteral("#include \"%s.h\"\n");
-    uint8_t* value_46 = (void *)0;
+    zir_foreign_zi2c__fprintf(value_12, value_14, (uint8_t*)(&(module->name)), (uint8_t*)(&(function->name)));
+    void* value_16 = out;
+    String value_17 = StringLiteral("#include \"%s.h\"\n");
+    uint8_t* value_18 = (void *)0;
     {
-        String s = value_45;
-        value_46 = ((zi2c_StaticText*)(&(s)))->data;
+        String s = value_17;
+        value_18 = ((zi2c_StaticText*)(&(s)))->data;
     }
-    zir_foreign_zi2c__fprintf(value_44, value_46, &(stem[0]));
+    zir_foreign_zi2c__fprintf(value_16, value_18, &(stem[0]));
     zir_foreign_zi2c__EmitNativeMain(out, module, function, 0);
     if (zir_foreign_zi2c__fclose(out) != 0) {
-        ZirSourceSpan value_48 = function->span;
-        String value_49 = StringLiteral("zir.output");
-        uint8_t* value_50 = (void *)0;
+        ZirSourceSpan value_20 = function->span;
+        String value_21 = StringLiteral("zir.output");
+        uint8_t* value_22 = (void *)0;
         {
-            String s = value_49;
-            value_50 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_21;
+            value_22 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        String value_52 = StringLiteral("cannot finish %s: %s");
-        uint8_t* value_53 = (void *)0;
+        String value_24 = StringLiteral("cannot finish %s: %s");
+        uint8_t* value_25 = (void *)0;
         {
-            String s = value_52;
-            value_53 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_24;
+            value_25 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        uint8_t* value_55 = path;
-        zir_foreign_zi2c__Diagnostic(value_48, value_50, value_53, value_55, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
+        uint8_t* value_27 = path;
+        zir_foreign_zi2c__Diagnostic(value_20, value_22, value_25, value_27, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
         return 0;
     }
     return 1;
@@ -2669,7 +2600,7 @@ main(int argc, char **arguments)
         zir_foreign_zi2c__snprintf(&(wrapper[0]), value_349, value_351, out_dir);
         zir_foreign_zi2c__remove(&(wrapper[0]));
         bool value_353 = emit_main != 0 && entry_fn != main_fn;
-        if (value_353 && zi2c_WriteEntryMain(entry_owner, entry_fn, &(wrapper[0])) == 0) {
+        if (value_353 && zi2c_WriteEntryMain(entry_owner, entry_fn, &(wrapper[0]), syms, syms_count) == 0) {
             int32_t cleanup_return_23 = result;
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));

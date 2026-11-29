@@ -53,8 +53,12 @@ export function main(): s32 {
 ```
 
 Imports have module scope regardless of declaration order. Namespace imports
-and named imports with `as` aliases are supported. Default imports,
-re-exports and JavaScript packages are unsupported.
+and named imports with `as` aliases are supported. Paths beginning with `./`
+or `../` select a source file relative to the importing file, including its
+extension. In a project, relative imports stay inside the owning package.
+In Ziran, `#import, file "screens/home.tsx";` imports a TSX module from a
+relative path. Default imports, re-exports and JavaScript packages are
+unsupported.
 
 Named functions support typed parameter defaults, evaluated only when omitted.
 Initializers use declaration-module scope and can call checked native procedures;

@@ -1054,7 +1054,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
     }
     standard_import: s32 = 0
     named: s32 = 0
-    if (!(prefer_ir != 0) && (strchr(target, 47) != cast(*u8)((null)))) {
+    if prefer_ir == 0 && explicit_path == 0 && strchr(target, 47) != null {
         prefix: usize = cast(usize)(((cast(isize)(cast(usize)(strchr(target, 47)) - cast(usize)(target)) / cast(isize)size_of(u8))))
         {
             i: s32 = 0
@@ -1288,6 +1288,7 @@ load_import :: (context_local: *LoadContext, owner_source: *u8, owner_root: *u8,
 
 #scope_file
 loaded_import_target :: (set: *IR.ProgramSet, program: *IR.ZirProgram, import_local: *IR.ZirImport) -> *IR.ZirModule {
+    fallback: *IR.ZirModule = null
     {
         p: s32 = (-1)
         while check_loop_32 := (p < (set).count) {
@@ -1302,8 +1303,11 @@ loaded_import_target :: (set: *IR.ProgramSet, program: *IR.ZirProgram, import_lo
                     if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
                         (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
                     }
-                    if ((strcmp(cast(*u8)(*((import_local).target)), cast(*u8)(*((candidate).name))) == 0) || (strcmp(cast(*u8)(*((import_local).target)), cast(*u8)(*((stem).items))) == 0)) {
+                    if strcmp(*import_local.target[0], *candidate.name[0]) == 0 {
                         return candidate
+                    }
+                    if fallback == null && strcmp(*import_local.target[0], *stem.items[0]) == 0 {
+                        fallback = candidate
                     }
                     PersistencePost1(*(m))
                 }
@@ -1311,7 +1315,7 @@ loaded_import_target :: (set: *IR.ProgramSet, program: *IR.ZirProgram, import_lo
             PersistencePost1(*(p))
         }
     }
-    return null
+    return fallback
 }
 
 
@@ -1455,7 +1459,10 @@ early_target :: (context_local: *LoadContext, current: *IR.ZirProgram, import_lo
                     if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
                         (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
                     }
-                    if ((strcmp(cast(*u8)(*((import_local).target)), cast(*u8)(*((candidate).name))) != 0) && (strcmp(cast(*u8)(*((import_local).target)), cast(*u8)(*((stem).items))) != 0)) {
+                    if strcmp(*import_local.target[0], *candidate.name[0]) == 0 {
+                        return candidate
+                    }
+                    if strcmp(*import_local.target[0], *stem.items[0]) != 0 {
                         PersistencePost1(*(m))
                         continue check_loop_45
                     }

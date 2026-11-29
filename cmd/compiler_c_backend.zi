@@ -325,6 +325,25 @@ StemFromSource :: (src: *u8, dst: *u8, dst_size: usize) {
     dst[n] = 0
 }
 
+#scope_export
+ModuleFileStem :: (module: *IR.ZirModule, restab: *ZirCModuleSyms, count: s32, dst: *u8, size: usize) {
+    StemFromSource(*module.source_path[0], dst, size)
+    if strncmp(*module.name[0], CStr("root__source_"), 13) != 0 { return }
+    // Project-private modules can have the same leaf name as another module.
+    // Use their checked identity when the ordinary output paths would overlap.
+    for i: cast(s32)0..count - 1 {
+        other := *restab[i]
+        if other.module == module { continue }
+        stem := *other.module_stem[0]
+        while stem[0] == #char "/" { stem = PtrAdd(stem, 1) }
+        if strcmp(dst, stem) == 0 {
+            unused snprintf(dst, size, CStr("%s"), *module.name[0])
+            return
+        }
+    }
+}
+#scope_file
+
 SplitArrayType :: (type: *u8, base: *u8, base_size: usize, suffix: *u8, suffix_size: usize) {
     p := type
     sn: usize = 0
@@ -2318,7 +2337,7 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
     targets: s32 = 0
     init_name: [LOWER_NAME_MAX]u8
     NativeCModuleInitName(m, *init_name[0], LOWER_NAME_MAX)
-    StemFromSource(*m.source_path[0], *buffers.stem[0], 512)
+    ModuleFileStem(m, restab, restab_count, *buffers.stem[0], 512)
     NativeHeaderGuard(*buffers.stem[0], *buffers.guard[0], 600)
     snprintf(*buffers.hpath[0], 1024, CStr("%s/%s.h"), out_dir, *buffers.stem[0])
     snprintf(*buffers.cpath[0], 1024, CStr("%s/%s.c"), out_dir, *buffers.stem[0])
@@ -2372,7 +2391,7 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
         for i: cast(s32)0..uses.count - 1 {
             use := uses.items[i].use
             stem: [IR.ZIR_PATH_MAX]u8
-            StemFromSource(*uses.items[i].module.source_path[0], *stem[0], IR.ZIR_PATH_MAX)
+            ModuleFileStem(cast(*IR.ZirModule)uses.items[i].module, restab, restab_count, *stem[0], IR.ZIR_PATH_MAX)
             if use == 2 { fprintf(h, CStr("#ifdef %s_PRIVATE\n"), *buffers.guard[0]) }
             fprintf(h, CStr("#include \"%s.h\"\n"), *stem[0])
             if use == 2 { fputs(CStr("#endif\n"), h) }
@@ -2603,7 +2622,7 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
             imp := *m.imports[i]
             if imp.required != 0 || (imp.kind != .OPEN && imp.kind != .MODULE) { continue }
             stem: [IR.ZIR_PATH_MAX]u8
-            StemFromSource(cast(*u8)*imp.resolved_module.source_path[0], *stem[0], IR.ZIR_PATH_MAX)
+            ModuleFileStem(cast(*IR.ZirModule)imp.resolved_module, restab, restab_count, *stem[0], IR.ZIR_PATH_MAX)
             fprintf(c, CStr("#include \"%s.h\"\n"), *stem[0])
         }
     }

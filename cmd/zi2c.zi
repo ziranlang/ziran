@@ -47,7 +47,6 @@ c_build_syms :: (program: *IR.ZirProgram, output: *Backend.ZirCModuleSyms) -> s3
 c_free_syms :: (syms: *Backend.ZirCModuleSyms, count: s32) #foreign compiler "c_free_syms";
 c_lower :: (program: *IR.ZirProgram, root: *u8, out_dir: *u8, syms: *Backend.ZirCModuleSyms,
             sym_count: s32, entry: *IR.ZirFunction, main_function: *IR.ZirFunction) -> s32 #foreign compiler "c_lower";
-copy_text :: (output: *u8, size: usize, source: *u8) -> s32 #foreign compiler "copy_text";
 GeneratedOutputPrune :: (out_dir: *u8, marker: *u8) -> s32 #foreign compiler "GeneratedOutputPrune";
 RecordPathC :: (path: *u8) -> bool #foreign compiler "compiler_runtime_emit_RecordPathC";
 GeneratedPathCount :: () -> s64 #foreign compiler "compiler_runtime_emit_GeneratedPathCount";
@@ -152,20 +151,11 @@ InPlaceMain :: (program: *IR.ZirProgram, entry_owner: *IR.ZirModule,
 // The C main that runs the entry procedure, when the entry is neither an
 // exported main nor written as C's main itself. The entry takes nothing or
 // (argc, argv) and returns nothing or an integer.
-WriteEntryMain :: (module: *IR.ZirModule, function: *IR.ZirFunction, path: *u8) -> s32 {
+WriteEntryMain :: (module: *IR.ZirModule, function: *IR.ZirFunction, path: *u8,
+                   syms: *Backend.ZirCModuleSyms, symbol_count: s32) -> s32 {
     if NativeProgramMain(module, function) != 0 { return 1 }
     stem: [IR.ZIR_PATH_MAX]u8
-    source := cast(*u8)*module.source_path
-    while source[0] == #char "/" { source = cast(*u8)(cast(usize)source + 1) }
-    unused copy_text(*stem[0], cast(usize)stem.count, source)
-    length := strlen(*stem[0])
-    if length > 4 && (strcmp(cast(*u8)(cast(usize)*stem[0] + length - 4), CStr(".tsx")) == 0 ||
-        strcmp(cast(*u8)(cast(usize)*stem[0] + length - 4), CStr(".zir")) == 0) {
-        stem[length - 4] = 0
-    } else if length > 3 && (strcmp(cast(*u8)(cast(usize)*stem[0] + length - 3), CStr(".zi")) == 0 ||
-        strcmp(cast(*u8)(cast(usize)*stem[0] + length - 3), CStr(".ts")) == 0) {
-        stem[length - 3] = 0
-    }
+    Backend.ModuleFileStem(module, syms, symbol_count, *stem[0], cast(usize)stem.count)
     out := fopen(path, CStr("w"))
     if out == null {
         Diagnostic(function.span, CStr("zir.output"), CStr("cannot write %s: %s"), path, ErrorText(LastError()))
@@ -662,7 +652,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         unused snprintf(*wrapper[0], cast(usize)wrapper.count, CStr("%s/ziran_exe_main.c"), out_dir)
         unused remove(*wrapper[0])
         if emit_main != 0 && entry_fn != main_fn &&
-           WriteEntryMain(entry_owner, entry_fn, *wrapper[0]) == 0 {
+           WriteEntryMain(entry_owner, entry_fn, *wrapper[0], syms, syms_count) == 0 {
             return result
         }
         result = 0

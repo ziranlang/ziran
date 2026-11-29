@@ -2418,11 +2418,11 @@ compiler_load_load_import_with_buffers(LoadContext* context_local, uint8_t* owne
     }
     int32_t standard_import = 0;
     int32_t named = 0;
-    bool value_63 = !(prefer_ir != 0);
+    bool value_63 = prefer_ir == 0 && explicit_path == 0;
     bool value_64 = value_63;
     if (value_64) {
         uint8_t* value_65 = zir_foreign_compiler_load__strchr(target, 47);
-        value_64 = (value_65 != (uint8_t*)(((void *)0)));
+        value_64 = (value_65 != ((void *)0));
     }
     if (value_64) {
         uint8_t* value_66 = zir_foreign_compiler_load__strchr(target, 47);
@@ -2971,6 +2971,7 @@ compiler_load_load_import(LoadContext* context_local, uint8_t* owner_source, uin
 static ZirModule*
 compiler_load_loaded_import_target(ProgramSet* set, ZirProgram* program, ZirImport* import_local)
 {
+    ZirModule* fallback = (void *)0;
     {
         int32_t p = -1;
         while (true) {
@@ -3008,9 +3009,12 @@ compiler_load_loaded_import_target(ProgramSet* set, ZirProgram* program, ZirImpo
                         uint8_t* value_6 = &(stem.items[(length - (size_t)(3LL))]);
                         (*value_6) = 0;
                     }
-                    bool value_7 = zir_foreign_compiler_load__strcmp((uint8_t*)(&(import_local->target)), (uint8_t*)(&(candidate->name))) == 0;
-                    if (value_7 || zir_foreign_compiler_load__strcmp((uint8_t*)(&(import_local->target)), (uint8_t*)(&(stem.items))) == 0) {
+                    if (zir_foreign_compiler_load__strcmp(&(import_local->target[0]), &(candidate->name[0])) == 0) {
                         return candidate;
+                    }
+                    bool value_7 = fallback == ((void *)0);
+                    if (value_7 && zir_foreign_compiler_load__strcmp(&(import_local->target[0]), &(stem.items[0])) == 0) {
+                        fallback = candidate;
                     }
                     int32_t* value_8 = &(m);
                     int32_t value_9 = 0;
@@ -3036,7 +3040,7 @@ compiler_load_loaded_import_target(ProgramSet* set, ZirProgram* program, ZirImpo
             (void)value_13;
         }
     }
-    return (void *)0;
+    return fallback;
 }
 
 static int32_t
@@ -3417,89 +3421,91 @@ compiler_load_early_target(LoadContext* context_local, ZirProgram* current, ZirI
                             uint8_t* value_6 = &(stem.items[(length - (size_t)(3LL))]);
                             (*value_6) = 0;
                         }
-                        bool value_7 = zir_foreign_compiler_load__strcmp((uint8_t*)(&(import_local->target)), (uint8_t*)(&(candidate->name))) != 0;
-                        if (value_7 && zir_foreign_compiler_load__strcmp((uint8_t*)(&(import_local->target)), (uint8_t*)(&(stem.items))) != 0) {
-                            int32_t* value_8 = &(m);
-                            int32_t value_9 = 0;
+                        if (zir_foreign_compiler_load__strcmp(&(import_local->target[0]), &(candidate->name[0])) == 0) {
+                            return candidate;
+                        }
+                        if (zir_foreign_compiler_load__strcmp(&(import_local->target[0]), &(stem.items[0])) != 0) {
+                            int32_t* value_7 = &(m);
+                            int32_t value_8 = 0;
                             {
-                                int32_t* p = value_8;
+                                int32_t* p = value_7;
                                 int32_t old = p[0];
-                                int32_t* value_11 = &(p[0]);
-                                (*value_11) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_9 = old;
+                                int32_t* value_10 = &(p[0]);
+                                (*value_10) = (int32_t)((uint32_t)(p[0]) + 1u);
+                                value_8 = old;
                             }
-                            (void)value_9;
+                            (void)value_8;
                             goto zir_loop_continue_2;
                         }
                         if (found == candidate) {
-                            int32_t* value_12 = &(m);
-                            int32_t value_13 = 0;
+                            int32_t* value_11 = &(m);
+                            int32_t value_12 = 0;
                             {
-                                int32_t* p = value_12;
+                                int32_t* p = value_11;
                                 int32_t old = p[0];
-                                int32_t* value_15 = &(p[0]);
-                                (*value_15) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_13 = old;
+                                int32_t* value_14 = &(p[0]);
+                                (*value_14) = (int32_t)((uint32_t)(p[0]) + 1u);
+                                value_12 = old;
                             }
-                            (void)value_13;
+                            (void)value_12;
                             goto zir_loop_continue_2;
                         }
-                        int32_t* value_16 = &(total);
-                        int32_t value_17 = 0;
+                        int32_t* value_15 = &(total);
+                        int32_t value_16 = 0;
                         {
-                            int32_t* p = value_16;
+                            int32_t* p = value_15;
                             int32_t old = p[0];
-                            int32_t* value_19 = &(p[0]);
-                            (*value_19) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_17 = old;
+                            int32_t* value_18 = &(p[0]);
+                            (*value_18) = (int32_t)((uint32_t)(p[0]) + 1u);
+                            value_16 = old;
                         }
-                        (void)value_17;
+                        (void)value_16;
                         if (candidate_count < (int32_t)(((size_t)(sizeof(ParserArray5__IR_ZirModule)) / (size_t)(sizeof(void *))))) {
-                            int32_t* value_20 = &(candidate_count);
-                            int32_t value_21 = 0;
+                            int32_t* value_19 = &(candidate_count);
+                            int32_t value_20 = 0;
                             {
-                                int32_t* p = value_20;
+                                int32_t* p = value_19;
                                 int32_t old = p[0];
-                                int32_t* value_23 = &(p[0]);
-                                (*value_23) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_21 = old;
+                                int32_t* value_22 = &(p[0]);
+                                (*value_22) = (int32_t)((uint32_t)(p[0]) + 1u);
+                                value_20 = old;
                             }
-                            ZirModule** value_24 = &(candidates.items[value_21]);
-                            (*value_24) = candidate;
+                            ZirModule** value_23 = &(candidates.items[value_20]);
+                            (*value_23) = candidate;
                         }
                         found = candidate;
-                        int32_t* value_25 = &(m);
-                        int32_t value_26 = 0;
+                        int32_t* value_24 = &(m);
+                        int32_t value_25 = 0;
                         {
-                            int32_t* p = value_25;
+                            int32_t* p = value_24;
                             int32_t old = p[0];
-                            int32_t* value_28 = &(p[0]);
-                            (*value_28) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_26 = old;
+                            int32_t* value_27 = &(p[0]);
+                            (*value_27) = (int32_t)((uint32_t)(p[0]) + 1u);
+                            value_25 = old;
                         }
-                        (void)value_26;
+                        (void)value_25;
                     }
                     zir_loop_continue_2: ;
                 }
                 zir_loop_break_2: ;
             }
-            int32_t* value_29 = &(p);
-            int32_t value_30 = 0;
+            int32_t* value_28 = &(p);
+            int32_t value_29 = 0;
             {
-                int32_t* p = value_29;
+                int32_t* p = value_28;
                 int32_t old = p[0];
-                int32_t* value_32 = &(p[0]);
-                (*value_32) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_30 = old;
+                int32_t* value_31 = &(p[0]);
+                (*value_31) = (int32_t)((uint32_t)(p[0]) + 1u);
+                value_29 = old;
             }
-            (void)value_30;
+            (void)value_29;
         }
     }
     if (total > 1) {
         compiler_load_ParserArray4096_u8 listing = {0};
         size_t used = (size_t)(0LL);
-        uint8_t* value_33 = &(listing.items[0]);
-        (*value_33) = 0;
+        uint8_t* value_32 = &(listing.items[0]);
+        (*value_32) = 0;
         {
             int32_t i = 0;
             while (true) {
@@ -3508,50 +3514,50 @@ compiler_load_early_target(LoadContext* context_local, ZirProgram* current, ZirI
                     if (!check_loop_46) {
                         break;
                     }
-                    uint8_t* value_34 = (uint8_t*)(((size_t)((uint8_t*)(&(listing.items))) + ((size_t)(used) * sizeof(uint8_t))));
-                    size_t value_35 = (size_t)(sizeof(compiler_load_ParserArray4096_u8)) - used;
-                    uint8_t* value_36 = compiler_parse_types_ParserCString(StringLiteral("%s%s"));
-                    uint8_t* value_37 = (void *)0;
+                    uint8_t* value_33 = (uint8_t*)(((size_t)((uint8_t*)(&(listing.items))) + ((size_t)(used) * sizeof(uint8_t))));
+                    size_t value_34 = (size_t)(sizeof(compiler_load_ParserArray4096_u8)) - used;
+                    uint8_t* value_35 = compiler_parse_types_ParserCString(StringLiteral("%s%s"));
+                    uint8_t* value_36 = (void *)0;
                     if (i != 0) {
-                        uint8_t* value_38 = compiler_parse_types_ParserCString(StringLiteral(", "));
-                        value_37 = value_38;
+                        uint8_t* value_37 = compiler_parse_types_ParserCString(StringLiteral(", "));
+                        value_36 = value_37;
                     } else {
-                        uint8_t* value_39 = compiler_parse_types_ParserCString(StringLiteral(""));
-                        value_37 = value_39;
+                        uint8_t* value_38 = compiler_parse_types_ParserCString(StringLiteral(""));
+                        value_36 = value_38;
                     }
-                    int32_t written = zir_foreign_compiler_load__snprintf(value_34, value_35, value_36, value_37, (uint8_t*)(&((candidates.items[i])->source_path)));
+                    int32_t written = zir_foreign_compiler_load__snprintf(value_33, value_34, value_35, value_36, (uint8_t*)(&((candidates.items[i])->source_path)));
                     if (written < 0 || (size_t)(written) >= (size_t)(sizeof(compiler_load_ParserArray4096_u8)) - used) {
                         goto zir_loop_break_3;
                     }
                     used = used + (size_t)(written);
-                    int32_t* value_40 = &(i);
-                    int32_t value_41 = 0;
+                    int32_t* value_39 = &(i);
+                    int32_t value_40 = 0;
                     {
-                        int32_t* p = value_40;
+                        int32_t* p = value_39;
                         int32_t old = p[0];
-                        int32_t* value_43 = &(p[0]);
-                        (*value_43) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_41 = old;
+                        int32_t* value_42 = &(p[0]);
+                        (*value_42) = (int32_t)((uint32_t)(p[0]) + 1u);
+                        value_40 = old;
                     }
-                    (void)value_41;
+                    (void)value_40;
                 }
                 zir_loop_continue_3: ;
             }
             zir_loop_break_3: ;
         }
         if (total > candidate_count && used + (size_t)(sizeof(ParserArray14_u8)) < (size_t)(sizeof(compiler_load_ParserArray4096_u8))) {
-            uint8_t* value_44 = (uint8_t*)(((size_t)((uint8_t*)(&(listing.items))) + ((size_t)(used) * sizeof(uint8_t))));
-            size_t value_45 = (size_t)(sizeof(compiler_load_ParserArray4096_u8)) - used;
-            uint8_t* value_46 = compiler_parse_types_ParserCString(StringLiteral(" (%d more)"));
-            int32_t written = zir_foreign_compiler_load__snprintf(value_44, value_45, value_46, (int32_t)((uint32_t)total - (uint32_t)candidate_count));
+            uint8_t* value_43 = (uint8_t*)(((size_t)((uint8_t*)(&(listing.items))) + ((size_t)(used) * sizeof(uint8_t))));
+            size_t value_44 = (size_t)(sizeof(compiler_load_ParserArray4096_u8)) - used;
+            uint8_t* value_45 = compiler_parse_types_ParserCString(StringLiteral(" (%d more)"));
+            int32_t written = zir_foreign_compiler_load__snprintf(value_43, value_44, value_45, (int32_t)((uint32_t)total - (uint32_t)candidate_count));
             if (written > 0 && (size_t)(written) < (size_t)(sizeof(compiler_load_ParserArray4096_u8)) - used) {
                 used = used + (size_t)(written);
             }
         }
-        ZirSourceSpan value_47 = import_local->span;
-        uint8_t* value_48 = compiler_parse_types_ParserCString(StringLiteral("module.ambiguous"));
-        uint8_t* value_49 = compiler_parse_types_ParserCString(StringLiteral("ambiguous Ziran import: %s matches %d modules: %s; keep one file or import the module by its unique path"));
-        zir_foreign_compiler_load__Diagnostic(value_47, value_48, value_49, (uint8_t*)(&(import_local->target)), total, (uint8_t*)(&(listing.items)));
+        ZirSourceSpan value_46 = import_local->span;
+        uint8_t* value_47 = compiler_parse_types_ParserCString(StringLiteral("module.ambiguous"));
+        uint8_t* value_48 = compiler_parse_types_ParserCString(StringLiteral("ambiguous Ziran import: %s matches %d modules: %s; keep one file or import the module by its unique path"));
+        zir_foreign_compiler_load__Diagnostic(value_46, value_47, value_48, (uint8_t*)(&(import_local->target)), total, (uint8_t*)(&(listing.items)));
         return (void *)0;
     }
     return found;

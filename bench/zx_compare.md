@@ -8,6 +8,7 @@ Measured receipts (files under `bench/results/`):
 
 | Receipt | File |
 | --- | --- |
+| Release-era native comparison, Alpha host (incomplete attestation gate) | `zx-compare-alpha-physical-native-2026-11-16-release.json` |
 | Interim comparison 2 (M3), Alpha physical host | `zx-compare-alpha-physical-native-2026-11-15.json` |
 | Second-machine cohort, Omega | `zx-compare-omega-native-2026-11-15.json` |
 | M0 baseline of the removed old VM and TinyCC tiers | `zx-compare-alpha-physical-2026-11-12.json` |
@@ -16,7 +17,7 @@ Measured receipts (files under `bench/results/`):
 | Moto ABBA follow-up summary | `zx-compare-moto-arm-r0r1-summary.json` |
 | Moto visual baseline / follow-up | `zx-compare-moto-visual.json`, `zx-compare-moto-arm-r0r1-visual.json` |
 
-The tables and interpretation live in [Interim comparison
+The tables and interpretation live in the [release-era Alpha receipt](#release-era-alpha-native-receipt-2026-11-16), [Interim comparison
 2](#interim-comparison-2-native-zx-on-linux-x86-64-2026-11-15) and the [Omega
 cohort](#omega-cohort-at-pushed-master-2026-11-15). Older receipts are summarized in [Older
 receipts](#older-receipts); their tiers no longer exist.
@@ -184,6 +185,48 @@ ACTION_CANCEL and multi-touch injection were not verified. Raw baseline and foll
 and limitations are in the two visual JSON files above. The baseline app was left open; the
 follow-up collector later stopped its benchmark process and verified no collection producers
 were running.
+
+## Release-era Alpha native receipt (2026-11-16)
+
+The retained [receipt](results/zx-compare-alpha-physical-native-2026-11-16-release.json)
+records revision `2b49d83b608122b050e017f3358f27e12f445748`, collected at
+`2026-11-16T03:35:31Z`; its SHA-256 is
+`489ffefeaf77a236593294a2f6daa70f9ae1f13922ab94a2d278d460a3436f30`. This is historical evidence for that revision.
+It does not measure the current native-speed changes or complete the pending
+matched before/after campaign.
+
+The host reports `alpha`, machine ID `56391af3c57a496aba7e9f1f24cce732`,
+Intel Core i7-8700, Linux 7.0.0-43-generic and virtualization `none`.
+The governor was `powersave`; load averages were 3.38 / 6.50 / 6.06 before
+and 3.26 / 6.21 / 5.97 after. The attestation records hostname and machine-ID
+checks as true, but both `scoped_ok` and `virtualization_ok` as false: its
+Harmony scoped-host environment fields are empty. The reported physical-host
+identity therefore comes with an incomplete attestation gate.
+
+All 72 measurement rows completed: nine trials of two workloads and four
+cohorts (engine, native helper, C control and AOT executable). Native cold
+and warm observations share each helper run. Each entry uses 4,096 rounds;
+warm batches contain 16 entries after at least 500 ms of warmup. The receipt
+records verified source, library and artifact integrity. Medians / nearest-rank
+p95 in milliseconds, after the symmetric 1.5xIQR exclusion rule:
+
+| Workload | Portable engine | Native cold | Native warm | C control |
+| --- | ---: | ---: | ---: | ---: |
+| Scalar | 0.530804 / 0.541332 | 0.552778 / 0.609956 | 0.046860 / 0.049468 | 0.004595 / 0.004973 |
+| Structured | 1.020464 / 1.069805 | 0.591056 / 0.603709 | 0.058645 / 0.061987 | 0.006260 / 0.006551 |
+
+Retained sample counts are 9 / 9 for the engine, 9 / 8 for native cold,
+8 / 9 for native warm and 9 / 7 for C (scalar / structured). Zero-based
+excluded indices are structured native cold `[2]`, scalar native warm `[8]`
+and structured C `[2, 5]`; the other table cells exclude none. Native warm
+is 10.20x / 9.37x slower than C in this receipt.
+
+AOT whole-process medians / p95 are 4.900513 / 5.013679 ms scalar and
+4.949580 / 5.122726 ms structured, with retained counts 9 / 8 and structured
+excluded index `[7]`. Those observations include process startup and use only
+the base seed, so they do not measure warm per-entry execution. The M0 old-VM
+and TinyCC summaries embedded in the receipt were copied from the November 12
+receipt and were not remeasured in this run.
 
 ## Interim comparison 2: native ZX on Linux x86-64 (2026-11-15)
 

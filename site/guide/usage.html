@@ -1377,9 +1377,12 @@ parsing (<code>#if</code> conditions, <code>#run</code>, default parameter infer
 stored. <code>--lint</code> needs a fresh parse and never uses the cache. Entries live
 under <code>$XDG_CACHE_HOME/ziran/frontend</code> (<code>~/.cache/ziran/frontend</code>);
 <code>ZIRAN_FRONTEND_CACHE_DIR</code> puts them elsewhere and <code>ZIRAN_FRONTEND_CACHE=0</code>
-disables the cache. A missing or damaged entry is a miss and the module is
-parsed again. <code>tests/frontend_cache.sh</code> checks hits, misses, identical
-diagnostics and IR, and the exclusions.</p>
+disables the cache. On compiler exit, at most one process per cache sweeps
+every 15 minutes. It removes entries unused for seven days and then trims
+older entries toward an 8 GiB disk budget. Use
+<code>ZIRAN_FRONTEND_CACHE_MAX_BYTES</code> to set the budget in bytes. A missing or
+damaged entry is parsed again. <code>tests/frontend_cache.sh</code> checks hits, misses,
+identical diagnostics and IR, and the exclusions.</p>
 <p>A project's GitHub Actions job sets up the Ziran its <code>ziran.lock</code> pins with
 <code>uses: ziranlang/ziran/.github/actions/setup@COMMIT</code>. It checks out the exact
 commit from the lock's toolchain repository URL, prepares the compiler and puts

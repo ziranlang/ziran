@@ -155,6 +155,12 @@ typedef struct CachePending CachePending;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_FrontendCacheName
+#define ZIRAN_TYPE_FORWARD_FrontendCacheName
+typedef struct FrontendCacheName FrontendCacheName;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_CacheExitHandler
 #define ZIRAN_CALLABLE_CacheExitHandler
 typedef void (*CacheExitHandler)(void);
@@ -168,6 +174,18 @@ typedef void (*CacheExitHandler)(void);
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
+#define FrontendCacheHour 3600
+#endif
+#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
+#define FrontendCacheHours 168
+#endif
+#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
+#define FrontendCacheSweepInterval 900
+#endif
+#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
+#define FrontendCacheDefaultBytes 8589934592
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
 
@@ -341,6 +359,12 @@ struct CachePending {
     CachePath tmp;
     CacheHex digest;
     uint8_t* meta;
+};
+#endif
+#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
+
+struct FrontendCacheName {
+    uint8_t items[70];
 };
 #endif
 uint8_t* compiler_load_ToolchainStandardDirectory(void);

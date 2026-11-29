@@ -18,11 +18,19 @@ CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextDispose :: (context_local: *u8) #foreign compiler "CompilerContextDispose";
 CompilerContextOpen :: () -> *u8 #foreign compiler "CompilerContextOpen";
 CompilerContextSelect :: (context_local: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
+CompilerDirectoryClose :: (directory: *void) #foreign compiler "CompilerDirectoryClose";
+CompilerDirectoryFileUsage :: (directory: *void, name: *u8, accessed: *s64, modified: *s64, bytes: *u64) -> s32 #foreign compiler "CompilerDirectoryFileUsage";
+CompilerDirectoryNext :: (directory: *void) -> *u8 #foreign compiler "CompilerDirectoryNext";
+CompilerDirectoryRewind :: (directory: *void) #foreign compiler "CompilerDirectoryRewind";
+CompilerDirectoryTouch :: (directory: *void, name: *u8) #foreign compiler "CompilerDirectoryTouch";
+CompilerDirectoryTryLock :: (path: *u8) -> *void #foreign compiler "CompilerDirectoryTryLock";
+CompilerDirectoryUnlink :: (directory: *void, name: *u8) -> s32 #foreign compiler "CompilerDirectoryUnlink";
 CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
 CompilerPathIsRegular :: (path: *u8) -> s32 #foreign compiler "CompilerPathIsRegular";
 CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
 CompilerStrdup :: (text: *u8) -> *u8 #foreign compiler "CompilerStrdup";
+CompilerWallSeconds :: () -> s64 #foreign compiler "CompilerWallSeconds";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 DuplicatePrefix :: (text: *u8, limit: usize) -> *u8 #foreign compiler "DuplicatePrefix";
@@ -1875,6 +1883,12 @@ frontend_cache_executable: CacheDigest;
 frontend_cache_executable_state: s32;
 frontend_cache_resolves: s32;
 
+FrontendCacheHour :: 3600;
+FrontendCacheHours :: 168;
+FrontendCacheSweepInterval :: 900;
+FrontendCacheDefaultBytes :: 8589934592;
+FrontendCacheName :: struct { items: [70]u8 }
+
 #scope_export
 #program_export "FrontendCacheDiagnostic"
 FrontendCacheDiagnostic :: () {
@@ -1982,6 +1996,118 @@ cache_mkdir_parents :: (path: *u8) {
 }
 
 
+frontend_cache_budget :: () -> u64 {
+    configured := getenv(ParserCString("ZIRAN_FRONTEND_CACHE_MAX_BYTES"))
+    if (configured == null) || (configured[0] == 0) { return FrontendCacheDefaultBytes }
+    budget: u64 = 0
+    at: usize = 0
+    while configured[at] != 0 {
+        byte := configured[at]
+        if (byte < 48) || (byte > 57) || (budget > cast(u64)1844674407370955160) ||
+           ((budget == cast(u64)1844674407370955160) && (byte > 53)) {
+            return FrontendCacheDefaultBytes
+        }
+        budget = budget * cast(u64)10 + cast(u64)(byte - 48)
+        at += 1
+    }
+    return budget
+}
+
+
+frontend_cache_entry_kind :: (name: *u8) -> s32 {
+    for i: 0..63 {
+        byte := name[i]
+        if !((byte >= 48 && byte <= 57) || (byte >= 97 && byte <= 102)) { return 0 }
+    }
+    suffix := cast(*u8)(cast(usize)name + cast(usize)64)
+    if strcmp(suffix, ParserCString(".zfc")) == 0 { return 1 }
+    if strcmp(suffix, ParserCString(".meta")) == 0 { return 2 }
+    return 0
+}
+
+
+// Count a parse and its meta together. An orphaned meta is a separate entry.
+frontend_cache_entry_age :: (directory: *void, name: *u8, now: s64, bytes: *u64, paired: *u8) -> s64 {
+    kind := frontend_cache_entry_kind(name)
+    if kind == 0 { return -1 }
+    accessed: s64 = 0
+    modified: s64 = 0
+    if CompilerDirectoryFileUsage(directory, name, *accessed, *modified, bytes) == 0 { return -1 }
+    last_used: s64 = ifx accessed > modified then accessed else modified
+    extension := ifx kind == 1 then ParserCString(".meta") else ParserCString(".zfc")
+    unused memcpy(cast(*void)paired, cast(*void)name, cast(usize)64)
+    copy_text(cast(*u8)(cast(usize)paired + cast(usize)64), cast(usize)6, extension)
+    other_bytes: u64 = 0
+    if CompilerDirectoryFileUsage(directory, paired, *accessed, *modified, *other_bytes) != 0 {
+        if kind == 2 { return -1 }
+        if accessed > last_used { last_used = accessed }
+        if modified > last_used { last_used = modified }
+        <<bytes += other_bytes
+    } else {
+        paired[0] = 0
+    }
+    if (last_used < 0) || (last_used > now) { return 0 }
+    return (now - last_used) / FrontendCacheHour
+}
+
+
+frontend_cache_evict :: (directory: *void, name: *u8, paired: *u8) -> bool {
+    if CompilerDirectoryUnlink(directory, name) == 0 { return false }
+    if paired[0] != 0 { unused CompilerDirectoryUnlink(directory, paired) }
+    return true
+}
+
+
+// Cache removals are ordinary misses. Only one compiler sweeps at a time.
+// Bucket by age to keep memory constant even with millions of legacy files.
+frontend_cache_maintain :: () {
+    directory := CompilerDirectoryTryLock(cast(*u8)(*((frontend_cache_directory).items)))
+    if directory == null { return }
+    defer CompilerDirectoryClose(directory)
+    now := CompilerWallSeconds()
+    if now <= FrontendCacheHour * FrontendCacheHours { return }
+    marker := ParserCString(".swept")
+    accessed: s64 = 0
+    swept: s64 = 0
+    bytes: u64 = 0
+    if (CompilerDirectoryFileUsage(directory, marker, *accessed, *swept, *bytes) != 0) &&
+       (swept <= now) && (swept > now - FrontendCacheSweepInterval) { return }
+
+    histogram: [FrontendCacheHours]u64
+    other: FrontendCacheName
+    paired := cast(*u8)(*((other).items))
+    while true {
+        name := CompilerDirectoryNext(directory)
+        if name == null { break }
+        age := frontend_cache_entry_age(directory, name, now, *bytes, paired)
+        if age < 0 { continue }
+        if age >= FrontendCacheHours { unused frontend_cache_evict(directory, name, paired) }
+        else { histogram[age] += bytes }
+    }
+
+    budget := frontend_cache_budget()
+    for age: 0..FrontendCacheHours-1 {
+        if histogram[age] > budget {
+            remaining := histogram[age] - budget
+            CompilerDirectoryRewind(directory)
+            while true {
+                name := CompilerDirectoryNext(directory)
+                if name == null { break }
+                file_age := frontend_cache_entry_age(directory, name, now, *bytes, paired)
+                if (file_age > age) || ((file_age == age) && (remaining > 0)) {
+                    if frontend_cache_evict(directory, name, paired) && (file_age == age) {
+                        remaining -= ifx bytes > remaining then remaining else bytes
+                    }
+                }
+            }
+            break
+        }
+        budget -= histogram[age]
+    }
+    CompilerDirectoryTouch(directory, marker)
+}
+
+
 frontend_cache_directory_resolve :: () -> s32 {
     written: s32 = -1
     configured: *u8 = getenv(ParserCString("ZIRAN_FRONTEND_CACHE_DIR"))
@@ -1999,6 +2125,8 @@ frontend_cache_directory_resolve :: () -> s32 {
     }
     if (written <= 0) || (cast(usize)(written) >= cast(usize)size_of(CachePath)) { return 0 }
     cache_mkdir_parents(cast(*u8)(*((frontend_cache_directory).items)))
+    // Register before publication; atexit runs the newer callback first.
+    unused atexit(frontend_cache_maintain)
     return 1
 }
 

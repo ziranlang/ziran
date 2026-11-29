@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Expire unused compiler parse entries after seven days and trim the parse
+  cache toward a configurable 8 GiB disk budget.
+
 - Recognize standard window imports in project-built ZX apps and keep native
   host option layouts aligned.
 

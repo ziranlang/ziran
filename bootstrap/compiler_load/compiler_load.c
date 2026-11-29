@@ -51,6 +51,41 @@ uint8_t* zir_foreign_compiler_load__CompilerContextSelect(uint8_t* context_local
 uint8_t* zir_foreign_compiler_load__CompilerContextSelect(uint8_t* context_local) __asm__("CompilerContextSelect");
 #endif
 #ifdef __APPLE__
+void zir_foreign_compiler_load__CompilerDirectoryClose(void* directory) __asm__("_CompilerDirectoryClose");
+#else
+void zir_foreign_compiler_load__CompilerDirectoryClose(void* directory) __asm__("CompilerDirectoryClose");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_load__CompilerDirectoryFileUsage(void* directory, uint8_t* name, int64_t* accessed, int64_t* modified, uint64_t* bytes) __asm__("_CompilerDirectoryFileUsage");
+#else
+int32_t zir_foreign_compiler_load__CompilerDirectoryFileUsage(void* directory, uint8_t* name, int64_t* accessed, int64_t* modified, uint64_t* bytes) __asm__("CompilerDirectoryFileUsage");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_foreign_compiler_load__CompilerDirectoryNext(void* directory) __asm__("_CompilerDirectoryNext");
+#else
+uint8_t* zir_foreign_compiler_load__CompilerDirectoryNext(void* directory) __asm__("CompilerDirectoryNext");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_load__CompilerDirectoryRewind(void* directory) __asm__("_CompilerDirectoryRewind");
+#else
+void zir_foreign_compiler_load__CompilerDirectoryRewind(void* directory) __asm__("CompilerDirectoryRewind");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_load__CompilerDirectoryTouch(void* directory, uint8_t* name) __asm__("_CompilerDirectoryTouch");
+#else
+void zir_foreign_compiler_load__CompilerDirectoryTouch(void* directory, uint8_t* name) __asm__("CompilerDirectoryTouch");
+#endif
+#ifdef __APPLE__
+void* zir_foreign_compiler_load__CompilerDirectoryTryLock(uint8_t* path) __asm__("_CompilerDirectoryTryLock");
+#else
+void* zir_foreign_compiler_load__CompilerDirectoryTryLock(uint8_t* path) __asm__("CompilerDirectoryTryLock");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_load__CompilerDirectoryUnlink(void* directory, uint8_t* name) __asm__("_CompilerDirectoryUnlink");
+#else
+int32_t zir_foreign_compiler_load__CompilerDirectoryUnlink(void* directory, uint8_t* name) __asm__("CompilerDirectoryUnlink");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_load__CompilerFree(void* pointer) __asm__("_CompilerFree");
 #else
 void zir_foreign_compiler_load__CompilerFree(void* pointer) __asm__("CompilerFree");
@@ -74,6 +109,11 @@ void* zir_foreign_compiler_load__CompilerRealloc(void* pointer, size_t size) __a
 uint8_t* zir_foreign_compiler_load__CompilerStrdup(uint8_t* text) __asm__("_CompilerStrdup");
 #else
 uint8_t* zir_foreign_compiler_load__CompilerStrdup(uint8_t* text) __asm__("CompilerStrdup");
+#endif
+#ifdef __APPLE__
+int64_t zir_foreign_compiler_load__CompilerWallSeconds(void) __asm__("_CompilerWallSeconds");
+#else
+int64_t zir_foreign_compiler_load__CompilerWallSeconds(void) __asm__("CompilerWallSeconds");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_load__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
@@ -392,6 +432,11 @@ static uint8_t** compiler_load_cache_sorted_defines(uint8_t** defines, int32_t c
 static int32_t compiler_load_cache_entry_path(CachePath* output, CacheHex* key, uint8_t* suffix) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_load_frontend_cache_lint_argument(void) ZIRAN_MAYBE_UNUSED;
 static void compiler_load_cache_mkdir_parents(uint8_t* path) ZIRAN_MAYBE_UNUSED;
+static uint64_t compiler_load_frontend_cache_budget(void) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_load_frontend_cache_entry_kind(uint8_t* name) ZIRAN_MAYBE_UNUSED;
+static int64_t compiler_load_frontend_cache_entry_age(void* directory, uint8_t* name, int64_t now, uint64_t* bytes, uint8_t* paired) ZIRAN_MAYBE_UNUSED;
+static bool compiler_load_frontend_cache_evict(void* directory, uint8_t* name, uint8_t* paired) ZIRAN_MAYBE_UNUSED;
+static void compiler_load_frontend_cache_maintain(void) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_load_frontend_cache_directory_resolve(void) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_load_frontend_cache_enabled(void) ZIRAN_MAYBE_UNUSED;
 static void compiler_load_frontend_cache_executable_prepare(void) ZIRAN_MAYBE_UNUSED;
@@ -4531,6 +4576,192 @@ compiler_load_cache_mkdir_parents(uint8_t* path)
     zir_foreign_compiler_load__mkdir(path, 493);
 }
 
+static uint64_t
+compiler_load_frontend_cache_budget(void)
+{
+    uint8_t* configured = zir_foreign_compiler_load__getenv(compiler_parse_types_ParserCString(StringLiteral("ZIRAN_FRONTEND_CACHE_MAX_BYTES")));
+    if (configured == ((void *)0) || configured[0] == 0) {
+        return 8589934592ULL;
+    }
+    uint64_t budget = 0ULL;
+    size_t at = 0;
+    while (configured[at] != 0) {
+        uint8_t byte = configured[at];
+        if (byte < 48 || byte > 57 || budget > 1844674407370955160ULL || (budget == 1844674407370955160ULL && byte > 53)) {
+            return 8589934592ULL;
+        }
+        budget = (uint64_t)(((uint64_t)budget * UINT64_C(10)) + (uint64_t)(((uint8_t)((uint32_t)byte - 48u))));
+        at = at + 1;
+    }
+    return budget;
+}
+
+static int32_t
+compiler_load_frontend_cache_entry_kind(uint8_t* name)
+{
+    for (int64_t i = 0LL; i <= 63LL; i++) {
+        uint8_t byte = name[i];
+        if (!((byte >= 48 && byte <= 57) || (byte >= 97 && byte <= 102))) {
+            return 0;
+        }
+    }
+    uint8_t* suffix = (uint8_t*)(((size_t)(name) + (size_t)(64LL)));
+    if (zir_foreign_compiler_load__strcmp(suffix, compiler_parse_types_ParserCString(StringLiteral(".zfc"))) == 0) {
+        return 1;
+    }
+    if (zir_foreign_compiler_load__strcmp(suffix, compiler_parse_types_ParserCString(StringLiteral(".meta"))) == 0) {
+        return 2;
+    }
+    return 0;
+}
+
+static int64_t
+compiler_load_frontend_cache_entry_age(void* directory, uint8_t* name, int64_t now, uint64_t* bytes, uint8_t* paired)
+{
+    int32_t kind = compiler_load_frontend_cache_entry_kind(name);
+    if (kind == 0) {
+        return -1LL;
+    }
+    int64_t accessed = 0LL;
+    int64_t modified = 0LL;
+    if (zir_foreign_compiler_load__CompilerDirectoryFileUsage(directory, name, &(accessed), &(modified), bytes) == 0) {
+        return -1LL;
+    }
+    int64_t value_0 = 0;
+    if (accessed > modified) {
+        value_0 = accessed;
+    } else {
+        value_0 = modified;
+    }
+    int64_t last_used = value_0;
+    uint8_t* value_1 = (void *)0;
+    if (kind == 1) {
+        uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral(".meta"));
+        value_1 = value_2;
+    } else {
+        uint8_t* value_3 = compiler_parse_types_ParserCString(StringLiteral(".zfc"));
+        value_1 = value_3;
+    }
+    uint8_t* extension = value_1;
+    zir_foreign_compiler_load__memcpy((void*)(paired), (void*)(name), (size_t)(64LL));
+    zir_foreign_compiler_load__copy_text((uint8_t*)(((size_t)(paired) + (size_t)(64LL))), (size_t)(6LL), extension);
+    uint64_t other_bytes = 0ULL;
+    if (zir_foreign_compiler_load__CompilerDirectoryFileUsage(directory, paired, &(accessed), &(modified), &(other_bytes)) != 0) {
+        if (kind == 2) {
+            return -1LL;
+        }
+        if (accessed > last_used) {
+            last_used = accessed;
+        }
+        if (modified > last_used) {
+            last_used = modified;
+        }
+        uint64_t* value_4 = &((*(bytes)));
+        (*value_4) = (uint64_t)((uint64_t)((*value_4)) + (uint64_t)other_bytes);
+    } else {
+        uint8_t* value_5 = &(paired[0]);
+        (*value_5) = 0;
+    }
+    if (last_used < 0LL || last_used > now) {
+        return 0LL;
+    }
+    return ((int64_t)((uint64_t)now - (uint64_t)last_used)) / 3600LL;
+}
+
+static bool
+compiler_load_frontend_cache_evict(void* directory, uint8_t* name, uint8_t* paired)
+{
+    if (zir_foreign_compiler_load__CompilerDirectoryUnlink(directory, name) == 0) {
+        return false;
+    }
+    if (paired[0] != 0) {
+        zir_foreign_compiler_load__CompilerDirectoryUnlink(directory, paired);
+    }
+    return true;
+}
+
+static void
+compiler_load_frontend_cache_maintain(void)
+{
+    void* directory = zir_foreign_compiler_load__CompilerDirectoryTryLock((uint8_t*)(&(frontend_cache_directory.items)));
+    if (directory == ((void *)0)) {
+        return;
+    }
+    int64_t now = zir_foreign_compiler_load__CompilerWallSeconds();
+    if (now <= 604800LL) {
+        zir_foreign_compiler_load__CompilerDirectoryClose(directory);
+        return;
+    }
+    uint8_t* marker = compiler_parse_types_ParserCString(StringLiteral(".swept"));
+    int64_t accessed = 0LL;
+    int64_t swept = 0LL;
+    uint64_t bytes = 0ULL;
+    bool value_0 = zir_foreign_compiler_load__CompilerDirectoryFileUsage(directory, marker, &(accessed), &(swept), &(bytes)) != 0;
+    if (value_0 && swept <= now && swept > (int64_t)((uint64_t)now - UINT64_C(900))) {
+        zir_foreign_compiler_load__CompilerDirectoryClose(directory);
+        return;
+    }
+    uint64_t histogram[168] = {0};
+    FrontendCacheName other = {0};
+    uint8_t* paired = (uint8_t*)(&(other.items));
+    while (true) {
+        uint8_t* name = zir_foreign_compiler_load__CompilerDirectoryNext(directory);
+        if (name == ((void *)0)) {
+            break;
+        }
+        int64_t age = compiler_load_frontend_cache_entry_age(directory, name, now, &(bytes), paired);
+        if (age < 0LL) {
+            continue;
+        }
+        if (age >= 168LL) {
+            compiler_load_frontend_cache_evict(directory, name, paired);
+        } else {
+            uint64_t* value_1 = &(histogram[age]);
+            (*value_1) = (uint64_t)((uint64_t)((*value_1)) + (uint64_t)bytes);
+        }
+    }
+    uint64_t budget = compiler_load_frontend_cache_budget();
+    {
+        int64_t range_first_37 = 0LL;
+        int64_t range_last_37 = 167LL;
+        int64_t age = range_first_37;
+        if (age <= range_last_37) for (;;) {
+            uint64_t value_2 = (histogram)[age];
+            if (value_2 > budget) {
+                uint64_t remaining = (uint64_t)((uint64_t)((histogram)[age]) - (uint64_t)budget);
+                zir_foreign_compiler_load__CompilerDirectoryRewind(directory);
+                while (true) {
+                    uint8_t* name = zir_foreign_compiler_load__CompilerDirectoryNext(directory);
+                    if (name == ((void *)0)) {
+                        break;
+                    }
+                    int64_t file_age = compiler_load_frontend_cache_entry_age(directory, name, now, &(bytes), paired);
+                    if (file_age > age || (file_age == age && remaining > 0ULL)) {
+                        bool value_3 = compiler_load_frontend_cache_evict(directory, name, paired);
+                        if (value_3 && file_age == age) {
+                            uint64_t value_4 = 0;
+                            if (bytes > remaining) {
+                                value_4 = remaining;
+                            } else {
+                                value_4 = bytes;
+                            }
+                            remaining = (uint64_t)((uint64_t)remaining - (uint64_t)value_4);
+                        }
+                    }
+                }
+                break;
+            }
+            budget = (uint64_t)((uint64_t)budget - (uint64_t)((histogram)[age]));
+            if (age == range_last_37) {
+                break;
+            }
+            age = (int64_t)((uint64_t)age + UINT64_C(1));
+        }
+    }
+    zir_foreign_compiler_load__CompilerDirectoryTouch(directory, marker);
+    zir_foreign_compiler_load__CompilerDirectoryClose(directory);
+}
+
 static int32_t
 compiler_load_frontend_cache_directory_resolve(void)
 {
@@ -4554,6 +4785,7 @@ compiler_load_frontend_cache_directory_resolve(void)
         return 0;
     }
     compiler_load_cache_mkdir_parents((uint8_t*)(&(frontend_cache_directory.items)));
+    zir_foreign_compiler_load__atexit(compiler_load_frontend_cache_maintain);
     return 1;
 }
 

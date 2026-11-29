@@ -75,6 +75,14 @@ Consecutive call captures recover leading arguments in their original order;
 earlier variable reads, evaluated receivers and potentially panicking argument
 operations prevent that substitution. Recursive negated returns and negative
 literal range bounds also retain their exported forms.
+Pointer dereferences use postfix source syntax so field access and indirect
+procedure calls retain their binding. Recognized generated startup guards
+recover simple global initializer assignments and shared module dependencies,
+including one-time execution. The inverse validates state transitions, panic
+checks, dependency order, wrapper signatures and initializer identities before
+removing startup code. More complex initializer bodies or erased declaration
+identities still require checked recovery data; changed guards are rejected
+without publishing partial output.
 The converter recovers native aliases and adapters where the Go output identifies their
 shape. General escaping closures, direct Go channel/select
 operations, arbitrary native map writes, several native interop shapes and

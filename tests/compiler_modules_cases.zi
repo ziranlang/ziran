@@ -108,6 +108,10 @@ CompilerModuleBoundary :: (test: *NativeTest, item: CompilerModuleCase, work: st
         directory := ifx TextHasPrefix(include, "compiler-") then PathParent(library) else test.repo
         VecPush(command, CheckConcat("-I", CheckPath(directory, include)))
     }
+    if item.name == "compiler_proof_kernel" {
+        VecPush(command, "-include")
+        VecPush(command, CheckPath(PathParent(library), "proof-kernel-names.h"))
+    }
     source := CheckPath(CheckPath(test.repo, "tests"), CheckConcat(item.name, "_test.c"))
     output := CheckPath(work, "c-boundary")
     VecPush(command, source)

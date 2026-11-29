@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Let ZX Runner use installed platform providers after checking their runtime
+  identity and bundle capabilities, so graphical bundles open from the store
+  and file manager. Preserve literal arguments and application exit status.
+
 - Add `go2zi` to reconstruct checked Ziran source from supported Go packages,
   with retained roundtrip checks for the examples and selected Go fixtures.
 

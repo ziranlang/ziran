@@ -2,9 +2,10 @@
 // file. `zx FILE.zx [ARGUMENT...]`.
 //
 // The runner knows no library: a bundle carries all of its own code and
-// imports only host capabilities, which the runner answers itself
-// (zx_runner_capabilities). A capability it lacks is an error naming it,
-// never a hand-off to another program. The header is checked first, so a
+// imports only host capabilities. Standard capabilities run in-process;
+// other sets use an installed provider of this toolchain after admission.
+// Without a matching provider, the runner names the missing capabilities.
+// The header is checked first, so a
 // wrong file, or one made by an older or newer Ziran, gets a plain
 // explanation. Started without a terminal, as from a file manager, the
 // runner shows any failure in a dialog as well.
@@ -20,6 +21,9 @@
 Native :: #import "std/guest_host";
 #import "zx_runner_dialog"
 #import "zx_runner_header"
+#if !#defined(ZX_ANDROID) {
+    Provider :: #import "zx_runner_provider";
+}
 using Vectors :: #import "std/vec"
 
 #scope_file
@@ -146,13 +150,21 @@ main :: (argc: s32, argv: **u8) -> s32 {
     bindings: Vec(HostBinding)
     defer VecFree(bindings)
     missing: Vec(u8)
-    if Bind(bundle, *state, *bindings, *missing) > 0 {
-        gap: Vec(u8)
-        BuilderPrint(*gap, "% needs capabilities this ZX Runner does not provide:%", path, TextFromBytes(VecSlice(missing, 0, missing.count)))
-        message: Text = BuilderFinish(gap)
-        return Fail(TextView(message), attended, 1)
+    gaps := Bind(bundle, *state, *bindings, *missing)
+    #if !#defined(ZX_ANDROID) {
+        provider: Text = Provider.Select(TextFromCString(argv[0]), path, gaps > 0)
+    } else {
+        provider: Text
     }
-    native := GetBundleNativeProblem(bundle)
+    if gaps > 0 {
+        if TextView(provider) == "" {
+            gap: Vec(u8)
+            BuilderPrint(*gap, "% needs capabilities this ZX Runner does not provide:%; install a matching platform provider.", path, TextFromBytes(VecSlice(missing, 0, missing.count)))
+            message: Text = BuilderFinish(gap)
+            return Fail(TextView(message), attended, 1)
+        }
+    }
+    native := ifx TextView(provider) == "" then GetBundleNativeProblem(bundle) else ""
     if native != "" {
         unsupported: Vec(u8)
         BuilderPrint(*unsupported, "% cannot run on this computer: %", path, native)
@@ -173,7 +185,13 @@ main :: (argc: s32, argv: **u8) -> s32 {
             }
         }
     }
-    status := Run(bundle, VecSlice(bindings, 0, bindings.count))
+    status: s32
+    #if !#defined(ZX_ANDROID) {
+        if TextView(provider) != "" { status = Provider.Run(TextView(provider), argc, argv) }
+        else { status = Run(bundle, VecSlice(bindings, 0, bindings.count)) }
+    } else {
+        status = Run(bundle, VecSlice(bindings, 0, bindings.count))
+    }
     if saved >= 0 {
         unused ReplaceRaw(saved, STANDARD_ERROR)
         unused CloseRaw(saved)

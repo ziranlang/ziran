@@ -336,12 +336,15 @@ UI code and embedded assets; the installed provider bridges the local OS.
 ### ZX Runner
 
 `make install-user` installs `zx`, ZX Runner, beside the toolchain. `zx
-app.zx [ARGUMENT...]` runs any bundle in-process with the linked runtime, as
-Linux runs an ELF file; a console program and a window program are opened the
-same way. The bundle carries all of its code, including the libraries it
-imports, and imports only host capabilities (`module:function`), which the
-runner answers itself. It names every capability it lacks and runs nothing;
-unlike `ziran run`, it hands a bundle to no installed provider.
+app.zx [ARGUMENT...]` opens console and window programs through the same file
+handler. Bundles using the runner's standard capabilities run in-process.
+For additional platform capabilities, it uses the same installed `.host`
+registrations and exact toolchain identity as `ziran run`. Providers must pass
+`--check FILE.zx` before receiving the application. Arguments are passed
+literally and the chosen provider's exit status is preserved; a failed
+application is never retried on another provider. Without a matching provider,
+ZX Runner names the missing capabilities and runs nothing. Install Ziran and
+the application's platform provider together when updating the runtime.
 
 The capabilities every bundle may use are declared in standard modules:
 
@@ -369,8 +372,8 @@ or returns -1 on failure, including an embedded NUL in the command.
 
 The bundle runs its own loop and draws its own pixels; the runner only shows
 them and reports input. `zx` answers `std/guest_window` when it was built
-with SDL2 (`pkg-config sdl2`); built without it, a window bundle is refused
-with the capabilities named.
+with SDL2 (`pkg-config sdl2`). Built without SDL2, it requires an admitted
+platform provider for those window capabilities.
 
 Capabilities are only added: a runner never changes what an existing name
 means, and a different meaning gets a new name.
@@ -398,9 +401,9 @@ cross-built with the NDK, the runner is generated with `ZX_ANDROID`, and
 activity's EGL surface. The app registers `application/x-ziran-bundle` and
 `*.zx` for `VIEW` and `SEND`, so a file manager, a browser download or a share
 opens it directly; its own launcher opens a picked program and keeps a recent
-list. Bundles run in-process on the linked runtime, exactly as on the
-desktop, and their standard output and errors appear in `logcat` under the
-`ZXRunner` tag.
+list. Android bundles run in-process on the linked runtime; desktop provider
+registrations are not used. Standard output and errors appear in `logcat`
+under the `ZXRunner` tag.
 
 `zx_android.c` presents each RGBA frame as one texture, letterboxed to the
 screen, and maps touch and key input back into the bundle's pixel space. The

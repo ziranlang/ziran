@@ -1,0 +1,144 @@
+// Installed platform providers use the same registry and admission protocol
+// as `ziran run`. No library name or executable comes from the bundle.
+#import "std/byte_text_linux"
+#import "std/c_string"
+#import "std/environment_linux"
+#import "std/file"
+#import "std/file_linux"
+#import "std/file_tree_linux"
+#import "std/process_run_linux"
+#import "std/text_tools"
+using Vectors :: #import "std/vec"
+
+#scope_file
+libc :: #system_library "libc";
+Realpath :: (path: *u8, output: *u8) -> *u8 #foreign libc "realpath";
+
+Join :: (left: string, right: string) -> Text {
+    out: Vec(u8)
+    BuilderAppend(out, left); BuilderAppend(out, right)
+    return BuilderFinish(out)
+}
+
+// Resolve the runner itself, even when argv[0] was found through PATH.
+ToolDirectory :: (executable: string) -> Text {
+    path: [4096]u8
+    resolved: [4096]u8
+    #if OS == .LINUX {
+        if !CopyCString("/proc/self/exe", path[:]) { return TextCopy("") }
+    } else {
+        if !CopyCString(executable, path[:]) { return TextCopy("") }
+    }
+    if Realpath(*path[0], *resolved[0]) == null { return TextCopy("") }
+    text := TextFromCString(*resolved[0])
+    slash := TextFindLast(text, "/")
+    if slash < 0 { return TextCopy("") }
+    return TextCopy(text[0:slash])
+}
+
+Less :: (left: string, right: string) -> bool {
+    index: s64 = 0
+    while index < left.count && index < right.count {
+        if left[index] != right[index] { return left[index] < right[index] }
+        index += 1
+    }
+    return left.count < right.count
+}
+
+DirectoryProvider :: (directory: string, bundle: string, identity: string) -> Text {
+    cursor := OpenDirectory(directory)
+    if !cursor.valid { return TextCopy("") }
+    files: Vec(Text)
+    while true {
+        entry := NextDirectoryEntry(*cursor)
+        if !entry.valid { break }
+        name := TextFromBytes(entry.name[0:entry.name_count])
+        if TextHasSuffix(name, ".host") { VecPush(files, TextCopy(name)) }
+    }
+    CloseDirectory(*cursor)
+    order: Vec(s64)
+    for index: 0..files.count - 1 { VecPush(order, index) }
+    for index: 1..order.count - 1 {
+        at := index
+        while at > 0 && Less(TextView(files[order[at]]), TextView(files[order[at - 1]])) {
+            earlier := order[at - 1]; order[at - 1] = order[at]; order[at] = earlier
+            at -= 1
+        }
+    }
+    for index: order {
+        suffix: Text = Join("/", TextView(files[index]))
+        path: Text = Join(directory, TextView(suffix))
+        status := PathStatus(TextView(path))
+        if status.size > 16384 { continue }
+        registration, ok := ReadEntireFile(TextView(path))
+        if !ok { continue }
+        lines := TextLines(registration)
+        if lines.count < 2 { continue }
+        executable := TextTrim(lines[0])
+        recorded := TextTrim(lines[1])
+        if executable == "" || executable[0] != #char "/" { continue }
+        valid := true
+        for byte: executable { if byte < 32 || byte == 127 { valid = false } }
+        if !valid || !TextHasPrefix(recorded, "ziran ") || TextTrim(recorded[6:]) != identity { continue }
+        arguments := string.[executable, "--check", bundle]
+        probe: ProcessRun
+        if RunProcess(.{arguments = arguments[:], capture_output = true, merge_error = true}, *probe) && probe.code == 0 {
+            return TextCopy(executable)
+        }
+    }
+    return TextCopy("")
+}
+
+DirectoriesProvider :: (paths: string, suffix: string, bundle: string, identity: string) -> Text {
+    directories := TextSplit(paths, ":")
+    for directory: directories {
+        if directory == "" || directory[0] != #char "/" { continue }
+        full: Text = Join(directory, suffix)
+        provider: Text = DirectoryProvider(TextView(full), bundle, identity)
+        if TextView(provider) != "" { return provider }
+    }
+    return TextCopy("")
+}
+
+DataDirectory :: () -> Text {
+    data := EnvironmentText("XDG_DATA_HOME")
+    if data != "" { return TextCopy(data) }
+    home := EnvironmentText("HOME")
+    if home != "" { return Join(home, "/.local/share") }
+    return TextCopy("")
+}
+
+#scope_export
+Select :: (executable: string, bundle: string, needed: bool) -> Text {
+    if !needed { return TextCopy("") }
+    directory: Text = ToolDirectory(executable)
+    if TextView(directory) == "" { return TextCopy("") }
+    launcher: Text = Join(TextView(directory), "/ziran")
+    arguments := string.[TextView(launcher), "version", "--identity"]
+    version: ProcessRun
+    if !RunProcess(.{arguments = arguments[:], capture_output = true, merge_error = true}, *version) || version.code != 0 { return TextCopy("") }
+    identity := TextTrim(TextFromBytes(VecSlice(version.output, 0, version.output.count)))
+    if !TextHasPrefix(identity, "zx-") { return TextCopy("") }
+    paths := EnvironmentText("ZIRAN_HOST_PATH")
+    if paths != "" { return DirectoriesProvider(paths, "", bundle, identity) }
+    data: Text = DataDirectory()
+    if TextView(data) != "" && TextView(data)[0] == #char "/" {
+        registry: Text = Join(TextView(data), "/ziran/hosts")
+        provider: Text = DirectoryProvider(TextView(registry), bundle, identity)
+        if TextView(provider) != "" { return provider }
+    }
+    system := EnvironmentText("XDG_DATA_DIRS")
+    if system == "" { system = "/usr/local/share:/usr/share" }
+    return DirectoriesProvider(system, "/ziran/hosts", bundle, identity)
+}
+
+// An admitted provider runs once. Its arguments and exit status are preserved;
+// an application failure never selects another provider.
+Run :: (executable: string, argc: s32, argv: **u8) -> s32 {
+    arguments: Vec(string)
+    VecPush(arguments, executable)
+    for index: 1..cast(s64)argc - 1 { VecPush(arguments, TextFromCString(argv[index])) }
+    child: ProcessRun
+    if !RunProcess(.{arguments = VecSlice(arguments, 0, arguments.count)}, *child) { return 127 }
+    return child.code
+}

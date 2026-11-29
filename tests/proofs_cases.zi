@@ -1,0 +1,206 @@
+#import "native_test"
+#import "saved_ir"
+#import "check_support"
+#import "std/environment_linux"
+#import "std/file_tree_linux"
+#import "std/json_document"
+#import "std/text_tools"
+using Vectors :: #import "std/vec"
+
+GOOD_SOURCE :: #string ZI
+Adjust :: (x: u8) -> u8 {
+    result: u8 = x
+    if x == cast(u8)255 {
+        result += cast(u8)1
+    } else {
+        result = result + cast(u8)0
+    }
+    return result
+}
+#law Zero theorem x: s32 => x + 0 == x;
+#proof Zero {
+    // Modular arithmetic includes overflow.
+    ring; // close the identity { }
+} // certificate { }
+#law Reuse theorem x: s32 => x + 0 == x;
+#proof Reuse { use Zero(x); }
+#law Rewrite theorem x: s32 => (x + 0) * x == x * x;
+#proof Rewrite { rewrite Zero(x); refl; }
+#law Boolean theorem p: bool => p || !p;
+#proof Boolean { cases; refl; }
+#law BooleanEquality theorem p: bool, q: bool => (p && q) == (q && p);
+#proof BooleanEquality { cases; refl; }
+#law DoubleNegation theorem p: bool => !(!p) == p;
+#proof DoubleNegation { cases; refl; }
+#law LocalBranch theorem x: u8 => Adjust(x) == x || x == cast(u8)255;
+#proof LocalBranch { unfold Adjust; cases; ring; }
+Code :: enum u8 { Ok, Failed }
+#law AllEnumBits theorem x: Code => x == x;
+#proof AllEnumBits { refl; }
+#program_export
+Answer :: () -> s32 { return 42 }
+ZI
+
+PENDING_SOURCE :: #string ZI
+#law Same theorem x: s32 => x == x;
+ZI
+
+QUALIFIED_SOURCE :: #string ZI
+Pending :: #import "pending";
+#law Same theorem x: s32 => x == x;
+#proof Same { refl; }
+#law_waive Pending.Same "proof pending";
+#program_export
+Answer :: () -> s32 { return 42 }
+ZI
+
+CLAIMS_SOURCE :: #string ZI
+#law Zero theorem x: s32 => x + 0 == x;
+#proof Zero { ring; }
+ZI
+
+REUSE_SOURCE :: #string ZI
+Claims :: #import "claims";
+#law Imported theorem x: s32 => x + 0 == x;
+#proof Imported { use Claims.Zero(x); }
+#program_export
+Answer :: () -> s32 { return 42 }
+ZI
+
+LawTestProofs :: (test: *NativeTest, output: string) -> bool {
+    lines := TextLines(TextTrimEnd(output))
+    if !NativeAssert(test, !test.failed && lines.count == 8, "wrong proof law count") { return false }
+    for line: lines {
+        document: JsonDocument
+        if !NativeAssert(test, JsonRead(*document, line), "malformed proof law result") { return false }
+        evidence := JsonMember(*document, document.root, "evidence")
+        if !NativeAssert(test, CheckField(*document, document.root, "status") == "proved" && CheckField(*document, evidence, "method") == "kernel" && CheckInteger(*document, evidence, "cases_checked") == 0,
+            "proof law was not established by the kernel without enumeration") { return false }
+    }
+    return true
+}
+
+CheckProof :: (test: *NativeTest, root: string, source: string) -> NativeCommand {
+    command := string.[test.ziran, "check", "--root", root, CheckPath(root, source)]
+    return NativeRun(test, command[:])
+}
+
+TamperProof :: (test: *NativeTest, source: string) -> bool {
+    library := EnvironmentText("ZIRAN_LIB")
+    if library == "" { library = CheckPath(test.repo, "build/libziran.a") }
+    compiler := EnvironmentText("CC")
+    if compiler == "" { compiler = "cc" }
+    compile: Vec(string)
+    if !NativeAssert(test, NativeWords(compiler, *compile) && NativeWords(EnvironmentText("VM_CFLAGS"), *compile),
+        "invalid C compiler command or sanitizer flags") { return false }
+    driver := CheckPath(test.work, "tamper")
+    arguments := string.["-D_GNU_SOURCE", "-std=c11", CheckConcat("-I", CheckPath(test.repo, "bootstrap/runtime")),
+        CheckConcat("-I", CheckPath(PathParent(library), "compiler-ir")), CheckConcat("-I", CheckPath(test.repo, "include")),
+        CheckPath(test.repo, "tests/proof_tamper.c"), library, "-lm", "-o", driver]
+    for argument: arguments { VecPush(compile, argument) }
+    unused NativeRun(test, compile[:])
+    variants := string.["goal", "step", "cycle", "index", "evidence"]
+    bad := CheckPath(test.work, "bad.zir")
+    for variant: variants {
+        mutate := string.[driver, source, bad, variant]
+        unused NativeRun(test, mutate[:])
+        reject := string.[test.ziran, "check", "--root", test.work, bad]
+        if test.failed || !NativeReject(test, reject[:], "") { return false }
+    }
+    return true
+}
+
+GenerateProofNegatives :: (test: *NativeTest) -> bool {
+    document: JsonDocument
+    if !NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(test.repo, "tests/fixtures/proof_negative.json"))) && JsonCount(*document, document.root) == 14, "invalid proof rejection fixtures") { return false }
+    item := JsonFirst(*document, document.root)
+    while item >= 0 {
+        name := TextDetach(JsonKey(*document, item)); source := CheckConcat(JsonString(*document, item), "\n#program_export\nAnswer :: () -> s32 { return 0 }\n")
+        if !NativeWrite(test, CheckPath(test.work, CheckConcat("bad_", CheckConcat(name, ".zi"))), source) { return false }
+        item = JsonNext(*document, item)
+    }
+    return true
+}
+
+GenerateProofBudget :: (test: *NativeTest) -> bool {
+    arguments: Vec(string); factors: Vec(string); reversed: Vec(string)
+    for index: 0..15 { VecPush(arguments, CheckConcat("x", CheckConcat(CheckNumber(index), ": s32"))) }
+    for index: 0..7 {
+        parts := string.["(x", CheckNumber(index * 2), " + x", CheckNumber(index * 2 + 1), ")"]
+        VecPush(factors, TextDetach(TextJoin(parts[:], "")))
+    }
+    for index: cast(s64)0..factors.count - 1 { VecPush(reversed, factors[factors.count - index - 1]) }
+    parts := string.["#law Budget theorem ", TextDetach(TextJoin(arguments[:], ", ")), " => ", TextDetach(TextJoin(factors[:], " * ")), " == ", TextDetach(TextJoin(reversed[:], " * ")),
+        ";\n#proof Budget { ring; }\n#law_waive Budget \"normalization budget\";\n#program_export\nAnswer :: () -> s32 { return 42 }\n"]
+    return NativeWrite(test, CheckPath(test.work, "budget.zi"), TextJoin(parts[:], ""))
+}
+
+#program_export
+main :: (argc: s32, argv: **u8) -> s32 {
+    test := NativeStart(argc, argv, "proofs-")
+    if test.failed { return 1 }
+    defer NativeCleanup(*test)
+    fixture := CheckPath(test.repo, "tests/proof")
+    format := string.[test.ziran, "fmt", "--check", CheckPath(fixture, "PROOF.zi"),
+        CheckPath(fixture, "LAWS.zi"), CheckPath(fixture, "scalar.zi")]
+    unused NativeRun(*test, format[:])
+    source := CheckProof(*test, fixture, "PROOF.zi")
+    if test.failed || !LawTestProofs(*test, source.output) { return 1 }
+    saved_root := CheckPath(test.work, "ir")
+    save := string.[test.ziran, "ir", "--root", fixture, "-o", saved_root, CheckPath(fixture, "PROOF.zi")]
+    unused NativeRun(*test, save[:])
+    saved := CheckProof(*test, saved_root, "PROOF.zir")
+    if !NativeAssert(*test, !test.failed && saved.output == source.output, "source and saved proof results differ") { return 1 }
+    source_bundle := CheckPath(test.work, "source.zx")
+    saved_bundle := CheckPath(test.work, "saved.zx")
+    bundle_source := string.[test.ziran, "bundle", "--root", fixture, "--entry", "scalar:Answer", "-o", source_bundle, CheckPath(fixture, "PROOF.zi")]
+    bundle_saved := string.[test.ziran, "bundle", "--root", saved_root, "--entry", "scalar:Answer", "-o", saved_bundle, CheckPath(saved_root, "PROOF.zir")]
+    unused NativeRun(*test, bundle_source[:])
+    unused NativeRun(*test, bundle_saved[:])
+    if !NativeAssert(*test, !test.failed && NativeSameFile(source_bundle, saved_bundle), "source and saved proof bundles differ") { return 1 }
+    run := string.[test.ziran, "run", source_bundle]
+    if !NativeExpect(*test, run[:], "42\n") { return 1 }
+
+    good := CheckPath(test.work, "good.zi")
+    good_ir := CheckPath(test.work, "gir")
+    if !NativeWrite(*test, good, GOOD_SOURCE) { return 1 }
+    unused CheckProof(*test, test.work, "good.zi")
+    save_good := string.[test.ziran, "ir", "--root", test.work, "-o", good_ir, good]
+    unused NativeRun(*test, save_good[:])
+    if test.failed || !TamperProof(*test, CheckPath(good_ir, "good.zir")) { return 1 }
+    forged := CheckPath(test.work, "forged.zx")
+    reject_bundle := string.[test.ziran, "run", forged]
+    if !SavedIrReplace(*test, source_bundle, forged, "Answer", "Bnswer", false) ||
+        !NativeReject(*test, reject_bundle[:], "executable ZX rejected") { return 1 }
+
+    if !GenerateProofNegatives(*test) { return 1 }
+    negatives := NativeFiles(test.work, ".zi")
+    rejected: s64
+    for path: negatives {
+        if !TextHasPrefix(PathName(path), "bad_") { continue }
+        command := string.[test.ziran, "check", "--root", test.work, path]
+        result := NativeInvoke(*test, command[:])
+        if !NativeAssert(*test, result.code > 0 && result.code < 124 && result.error != "",
+            CheckConcat("missing proof rejection: ", path)) { return 1 }
+        rejected += 1
+    }
+    if !NativeAssert(*test, rejected == 14, "wrong number of negative proof fixtures") { return 1 }
+
+    if !NativeWrite(*test, CheckPath(test.work, "pending.zi"), PENDING_SOURCE) ||
+        !NativeWrite(*test, CheckPath(test.work, "qualified.zi"), QUALIFIED_SOURCE) { return 1 }
+    qualified := CheckProof(*test, test.work, "qualified.zi")
+    if !NativeAssert(*test, !test.failed && TextContains(qualified.output, "\"waived\":true"), "missing qualified waiver") { return 1 }
+    if !NativeWrite(*test, CheckPath(test.work, "claims.zi"), CLAIMS_SOURCE) ||
+        !NativeWrite(*test, CheckPath(test.work, "reuse.zi"), REUSE_SOURCE) { return 1 }
+    unused CheckProof(*test, test.work, "reuse.zi")
+    if !GenerateProofBudget(*test) { return 1 }
+    budget := CheckProof(*test, test.work, "budget.zi")
+    exhausted := false
+    for line: TextLines(budget.output) {
+        at := TextFind(line, "\"status\":\"unknown\"")
+        if at >= 0 && TextContains(line[at:], "deterministic budget") { exhausted = true }
+    }
+    if !NativeAssert(*test, !test.failed && exhausted, "missing deterministic proof budget refusal") { return 1 }
+    repeat := CheckProof(*test, test.work, "budget.zi")
+    return ifx NativeAssert(*test, !test.failed && repeat.output == budget.output, "proof budget outputs differ") then 0 else 1
+}

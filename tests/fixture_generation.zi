@@ -159,31 +159,6 @@ GenerateBorrowGraph :: (test: *NativeTest) -> bool {
     return NativeWrite(test, CheckPath(test.work, "main.zi"), GenerateFixture(test, "borrow_main.zi.in"))
 }
 
-GenerateProofNegatives :: (test: *NativeTest) -> bool {
-    document: JsonDocument
-    if !NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(test.repo, "tests/fixtures/proof_negative.json"))) && JsonCount(*document, document.root) == 14, "invalid proof rejection fixtures") { return false }
-    item := JsonFirst(*document, document.root)
-    while item >= 0 {
-        name := TextDetach(JsonKey(*document, item)); source := CheckConcat(JsonString(*document, item), "\n#program_export\nAnswer :: () -> s32 { return 0 }\n")
-        if !NativeWrite(test, CheckPath(test.work, CheckConcat("bad_", CheckConcat(name, ".zi"))), source) { return false }
-        item = JsonNext(*document, item)
-    }
-    return true
-}
-
-GenerateProofBudget :: (test: *NativeTest) -> bool {
-    arguments: Vec(string); factors: Vec(string); reversed: Vec(string)
-    for index: 0..15 { VecPush(arguments, CheckConcat("x", CheckConcat(CheckNumber(index), ": s32"))) }
-    for index: 0..7 {
-        parts := string.["(x", CheckNumber(index * 2), " + x", CheckNumber(index * 2 + 1), ")"]
-        VecPush(factors, TextDetach(TextJoin(parts[:], "")))
-    }
-    for index: cast(s64)0..factors.count - 1 { VecPush(reversed, factors[factors.count - index - 1]) }
-    parts := string.["#law Budget theorem ", TextDetach(TextJoin(arguments[:], ", ")), " => ", TextDetach(TextJoin(factors[:], " * ")), " == ", TextDetach(TextJoin(reversed[:], " * ")),
-        ";\n#proof Budget { ring; }\n#law_waive Budget \"normalization budget\";\n#program_export\nAnswer :: () -> s32 { return 42 }\n"]
-    return NativeWrite(test, CheckPath(test.work, "budget.zi"), TextJoin(parts[:], ""))
-}
-
 GenerateLawIntegers :: (test: *NativeTest) -> bool {
     source: Vec(u8); checks: Vec(u8); widths := s64.[8, 16, 32, 64]; prefixes := string.["s", "u"]
     for prefix: prefixes {
@@ -219,8 +194,6 @@ main :: (argc: s32, argv: **u8) -> s32 {
     else if mode == "shared-globals" { valid = GenerateSharedGlobals(*test) }
     else if mode == "go-many" { valid = GenerateManyArguments(*test) }
     else if mode == "borrow-graph" { valid = GenerateBorrowGraph(*test) }
-    else if mode == "proof-negatives" { valid = GenerateProofNegatives(*test) }
-    else if mode == "proof-budget" { valid = GenerateProofBudget(*test) }
     else if mode == "law-integers" { valid = GenerateLawIntegers(*test) }
     else if mode == "assembly-capture-limit" {
         parameters: Vec(string); operands: Vec(string)

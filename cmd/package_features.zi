@@ -226,7 +226,7 @@ Features :: (arguments: []string) -> s32 {
     law_feature.accepted_example = "#law Zero theorem x: s32 => x + 0 == x;\n#proof Zero { ring; }\n#program_export\nAnswer :: () -> s32 { return 42 }\n"
     law_feature.rejected_example = "#law False theorem x: s32 => x + 1 == x;\n#proof False { ring; }\n#program_export\nAnswer :: () -> s32 { return 0 }\n"
     law_feature.rejection = "An invalid certificate fails checking and cannot be waived."
-    law_feature.evidence = "tests/laws.sh\ntests/proofs.sh\ntests/law_integers.sh\nproofs/Scalar.lean\n"
+    law_feature.evidence = "tests/laws.sh\ntests/proofs_cases.zi\ntests/law_integers.sh\nproofs/Scalar.lean\n"
     law_feature.targets = assert_targets
     widening_feature: PkgFeature
     widening_feature.id = "numeric.implicit-widening"

@@ -1,0 +1,158 @@
+{
+  "revision_before": "51c746b3c8124830d690ad17624b0e7c9594aebc",
+  "status_before_checkout": "M Makefile\n?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/diagnostic-alpha-2026-11-28.json\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? bench/results/zx-asm-variant-alpha-2026-11-28.json\n?? build-linux-386/\n?? std/decimal_linux.zi",
+  "started_at": 1795989241.1777365,
+  "machine_id": "56391af3c57a496aba7e9f1f24cce732",
+  "virtualization": "none",
+  "decimal_before_sha256": "776efe9d2cd538860515007fd1261eb14ca1b1a0e9a669ea557bd1ea441b743d",
+  "status_after_checkout": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+  "compiler_status_after_checkout": "",
+  "decimal_measured_sha256": "d18bc859777190a09314e84e70961d8442f2b5ff4b48bd31abb1a97c72f550f3",
+  "build_environment": {
+    "PATH": "/usr/bin:/bin:/home/wao/.local/bin",
+    "cpu_quota": "200%",
+    "memory_max": "5G",
+    "memory_swap_max": 0,
+    "tasks_max": 256,
+    "cc": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+  },
+  "built_at": 1795989658.1580746,
+  "status_after_build": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+  "compiler_status_after_build": "",
+  "benchmark_entry_revision": "8ecdb5c41ee5d35aceffab6d9b4fbeaec851f3d1",
+  "benchmark_entry_sha256": "f59091e3932c39b539b04d119617b50221cab216e5255d0b831143f540f12b09",
+  "status_before_measurements": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+  "tool_sha256": {
+    "ziran": "67841c31c3d9a8529780c90d81be614004e1286ecc41ca1b162dd033b7fb13f9",
+    "zi2c": "fb543976703b99760c76b53b1d3069d65223bef3836bd65232f4212354056e77",
+    "zi2go": "382602c5a7c5c00bb23a2774e3e27f0a0dcde748d84c701adb155553e8917ba6",
+    "zi2zx": "4b39cf7f62b14a2fcd51c5387e3fac24b92b18508c8670f37b02e50ff79f4971",
+    "zi2zir": "2598a4707775c26062fb65b8edde45b9d2ac092bf2ce50d5b1862b49589f55d1",
+    "zx2native": "1f13b31001e07985f9a70858f53180f4fbef2030ed7d067e146e2eb0c5a0ab17",
+    "zx2wasm": "70e718256e3ec12e088565fdeca95b1cc5e063612b44ed0062edd58735abe76c"
+  },
+  "runtime_sha256": "0a83444174591e8313952661c992cb342f475920be12a0644c10bd1df1ef124b",
+  "jobs": [
+    {
+      "name": "kernels",
+      "loadavg_before": [
+        3.36572265625,
+        4.0302734375,
+        3.99365234375
+      ],
+      "started_at": 1795989871.2879295,
+      "command": [
+        "/home/wao/Projects/ziranlang/ziran/build/bin/ziran",
+        "run",
+        "--target=c",
+        "bench/bench.zi",
+        "--",
+        "wasm-tier",
+        "--host-gate",
+        "--samples",
+        "11",
+        "--label",
+        "physical Alpha 8ecdb5c4 before native speed changes",
+        "--output",
+        "bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json"
+      ],
+      "status_before": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+      "exit_code": 0,
+      "finished_at": 1795989886.4454527,
+      "loadavg_after": [
+        3.42724609375,
+        4.01171875,
+        3.9892578125
+      ],
+      "status_after": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+      "compiler_status_after": "",
+      "receipt": "bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json",
+      "receipt_sha256": "656ace8ad73db1e189d0c3919208a2d8734b9f2bc87fe0666749c8f650c6e2f4"
+    },
+    {
+      "name": "standard",
+      "loadavg_before": [
+        3.42724609375,
+        4.01171875,
+        3.9892578125
+      ],
+      "started_at": 1795989886.459955,
+      "command": [
+        "/home/wao/Projects/ziranlang/ziran/build/bin/ziran",
+        "run",
+        "--target=c",
+        "bench/bench.zi",
+        "--",
+        "wasm-tier",
+        "--standard",
+        "--host-gate",
+        "--samples",
+        "11",
+        "--output",
+        "bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json"
+      ],
+      "status_before": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+      "exit_code": 0,
+      "finished_at": 1795989949.9402077,
+      "loadavg_after": [
+        3.279296875,
+        3.88330078125,
+        3.94873046875
+      ],
+      "status_after": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+      "compiler_status_after": "",
+      "receipt": "bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json",
+      "receipt_sha256": "562fdc46224a4ed3ad8d49eedf0e8ca668f8678a88909ce0d6730244da5b4635"
+    },
+    {
+      "name": "examples",
+      "loadavg_before": [
+        3.279296875,
+        3.88330078125,
+        3.94873046875
+      ],
+      "started_at": 1795989949.956445,
+      "command": [
+        "/home/wao/Projects/ziranlang/ziran/build/bin/ziran",
+        "run",
+        "--target=c",
+        "bench/bench.zi",
+        "--",
+        "site-targets",
+        "--samples",
+        "11"
+      ],
+      "status_before": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+      "exit_code": 0,
+      "finished_at": 1795989974.5917022,
+      "loadavg_after": [
+        3.8447265625,
+        3.97265625,
+        3.97802734375
+      ],
+      "status_after": "M site/generated/targets/arrays/c/arrays.c\n M site/generated/targets/arrays/c/arrays.h\n M site/generated/targets/arrays/go/arrays.go\n M site/generated/targets/arrays/native/arrays.native\n M site/generated/targets/arrays/zir/arrays.zir\n M site/generated/targets/arrays/zx/arrays.zx\n M site/generated/targets/arrays/zx/arrays.zx.txt\n M site/generated/targets/enums/c/enums.h\n M site/generated/targets/enums/go/enums.go\n M site/generated/targets/enums/native/enums.native\n M site/generated/targets/enums/zir/enums.zir\n M site/generated/targets/enums/zx/enums.zx\n M site/generated/targets/enums/zx/enums.zx.txt\n M site/generated/targets/loops/c/zir_string_types.h\n M site/generated/targets/loops/go/loops.go\n M site/generated/targets/loops/native/loops.native\n M site/generated/targets/loops/wasm/loops.wasm\n M site/generated/targets/loops/zir/loops.zir\n M site/generated/targets/loops/zx/loops.zx\n M site/generated/targets/loops/zx/loops.zx.txt\n M site/generated/targets/matrix.json\n M site/generated/targets/score/c/score.h\n M site/generated/targets/score/native/score.native\n M site/generated/targets/score/zir/score.zir\n M site/generated/targets/score/zir/score.zir.txt\n M site/generated/targets/score/zx/score.zx\n M site/generated/targets/score/zx/score.zx.txt\n M site/generated/targets/text_demo/c/zir_string_types.h\n M site/generated/targets/text_demo/go/text_demo.go\n M site/generated/targets/text_demo/native/text_demo.native\n M site/generated/targets/text_demo/zir/text.zir\n M site/generated/targets/text_demo/zir/text_demo.zir\n M site/generated/targets/text_demo/zx/text_demo.zx\n M site/generated/targets/text_demo/zx/text_demo.zx.txt\n M site/targets.html\n?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+      "compiler_status_after": "",
+      "receipt": "bench/results/native-speed-examples-alpha-before-8ecdb5c4-2026-11-29.json",
+      "receipt_sha256": "29e7d8fe50d8fe3e47951dd32627cc94923bb382efc675176283295e36397ee7"
+    }
+  ],
+  "baseline_revision": "8ecdb5c41ee5d35aceffab6d9b4fbeaec851f3d1",
+  "baseline_note": "8ecdb5c4 differs from f21e6789 only in the two registered benchmark drivers; compiler, runtime and standard library are identical.",
+  "status_after_baseline_checkout": "?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+  "rebuilt_at": 1795989781.188023,
+  "status_after_measurements": "M site/generated/targets/arrays/c/arrays.c\n M site/generated/targets/arrays/c/arrays.h\n M site/generated/targets/arrays/go/arrays.go\n M site/generated/targets/arrays/native/arrays.native\n M site/generated/targets/arrays/zir/arrays.zir\n M site/generated/targets/arrays/zx/arrays.zx\n M site/generated/targets/arrays/zx/arrays.zx.txt\n M site/generated/targets/enums/c/enums.h\n M site/generated/targets/enums/go/enums.go\n M site/generated/targets/enums/native/enums.native\n M site/generated/targets/enums/zir/enums.zir\n M site/generated/targets/enums/zx/enums.zx\n M site/generated/targets/enums/zx/enums.zx.txt\n M site/generated/targets/loops/c/zir_string_types.h\n M site/generated/targets/loops/go/loops.go\n M site/generated/targets/loops/native/loops.native\n M site/generated/targets/loops/wasm/loops.wasm\n M site/generated/targets/loops/zir/loops.zir\n M site/generated/targets/loops/zx/loops.zx\n M site/generated/targets/loops/zx/loops.zx.txt\n M site/generated/targets/matrix.json\n M site/generated/targets/score/c/score.h\n M site/generated/targets/score/native/score.native\n M site/generated/targets/score/zir/score.zir\n M site/generated/targets/score/zir/score.zir.txt\n M site/generated/targets/score/zx/score.zx\n M site/generated/targets/score/zx/score.zx.txt\n M site/generated/targets/text_demo/c/zir_string_types.h\n M site/generated/targets/text_demo/go/text_demo.go\n M site/generated/targets/text_demo/native/text_demo.native\n M site/generated/targets/text_demo/zir/text.zir\n M site/generated/targets/text_demo/zir/text_demo.zir\n M site/generated/targets/text_demo/zx/text_demo.zx\n M site/generated/targets/text_demo/zx/text_demo.zx.txt\n M site/targets.html\n?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-examples-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/",
+  "finished_at": 1795989974.6173759,
+  "tool_sha256_after": {
+    "ziran": "67841c31c3d9a8529780c90d81be614004e1286ecc41ca1b162dd033b7fb13f9",
+    "zi2c": "fb543976703b99760c76b53b1d3069d65223bef3836bd65232f4212354056e77",
+    "zi2go": "382602c5a7c5c00bb23a2774e3e27f0a0dcde748d84c701adb155553e8917ba6",
+    "zi2zx": "4b39cf7f62b14a2fcd51c5387e3fac24b92b18508c8670f37b02e50ff79f4971",
+    "zi2zir": "2598a4707775c26062fb65b8edde45b9d2ac092bf2ce50d5b1862b49589f55d1",
+    "zx2native": "1f13b31001e07985f9a70858f53180f4fbef2030ed7d067e146e2eb0c5a0ab17",
+    "zx2wasm": "70e718256e3ec12e088565fdeca95b1cc5e063612b44ed0062edd58735abe76c"
+  },
+  "runtime_sha256_after": "0a83444174591e8313952661c992cb342f475920be12a0644c10bd1df1ef124b",
+  "compiler_dirty": false,
+  "compiler_inputs_and_harnesses_verified_after": true,
+  "status_after_verification": "M site/generated/targets/arrays/c/arrays.c\n M site/generated/targets/arrays/c/arrays.h\n M site/generated/targets/arrays/go/arrays.go\n M site/generated/targets/arrays/native/arrays.native\n M site/generated/targets/arrays/zir/arrays.zir\n M site/generated/targets/arrays/zx/arrays.zx\n M site/generated/targets/arrays/zx/arrays.zx.txt\n M site/generated/targets/enums/c/enums.h\n M site/generated/targets/enums/go/enums.go\n M site/generated/targets/enums/native/enums.native\n M site/generated/targets/enums/zir/enums.zir\n M site/generated/targets/enums/zx/enums.zx\n M site/generated/targets/enums/zx/enums.zx.txt\n M site/generated/targets/loops/c/zir_string_types.h\n M site/generated/targets/loops/go/loops.go\n M site/generated/targets/loops/native/loops.native\n M site/generated/targets/loops/wasm/loops.wasm\n M site/generated/targets/loops/zir/loops.zir\n M site/generated/targets/loops/zx/loops.zx\n M site/generated/targets/loops/zx/loops.zx.txt\n M site/generated/targets/matrix.json\n M site/generated/targets/score/c/score.h\n M site/generated/targets/score/native/score.native\n M site/generated/targets/score/zir/score.zir\n M site/generated/targets/score/zir/score.zir.txt\n M site/generated/targets/score/zx/score.zx\n M site/generated/targets/score/zx/score.zx.txt\n M site/generated/targets/text_demo/c/zir_string_types.h\n M site/generated/targets/text_demo/go/text_demo.go\n M site/generated/targets/text_demo/native/text_demo.native\n M site/generated/targets/text_demo/zir/text.zir\n M site/generated/targets/text_demo/zir/text_demo.zir\n M site/generated/targets/text_demo/zx/text_demo.zx\n M site/generated/targets/text_demo/zx/text_demo.zx.txt\n M site/targets.html\n?? bench/results/kryon-hello-alpha-before.json\n?? bench/results/native-speed-alpha-before-8ecdb5c4-provenance-2026-11-29.json\n?? bench/results/native-speed-examples-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-kernels-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/native-speed-standard-alpha-before-8ecdb5c4-2026-11-29.json\n?? bench/results/standard/compile.json.partial\n?? bench/results/standard/game-performance.partial.json\n?? bench/results/standard/matrix.json\n?? bench/results/widget-wasm-alpha-2026-11-16-after.json\n?? bench/results/widget-wasm-alpha-2026-11-16-build.log\n?? bench/results/widget-wasm-alpha-2026-11-16-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2-memory.json\n?? bench/results/widget-wasm-alpha-2026-11-16-stage2.json\n?? bench/results/widget-wasm-button-after.cpuprofile\n?? bench/results/widget-wasm-button-before.cpuprofile\n?? bench/results/widget-wasm-button-before.json\n?? bench/results/widget-wasm-button-stage2-before.json\n?? bench/results/widget-wasm-button-stage2.cpuprofile\n?? bench/results/widget-wasm-input-before.json\n?? bench/results/widget-wasm-input-stage2-before.json\n?? bench/results/widget-wasm-text-before.json\n?? bench/results/widget-wasm-text-stage2-before.json\n?? build-linux-386/"
+}

@@ -1,0 +1,2148 @@
+{
+  "schema_version": 1,
+  "label": "physical Alpha 8ecdb5c4 before native speed changes",
+  "host": "alpha \u00b7 Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz",
+  "virtualization": "none",
+  "measured_at": "2026-11-29T22:04:46.415463+00:00",
+  "samples": 11,
+  "revision": "8ecdb5c41ee5d35aceffab6d9b4fbeaec851f3d1",
+  "checks": false,
+  "learning": "off",
+  "engine_policy": "explicit-engine",
+  "host_gate": {
+    "cpu": 4,
+    "sibling": 10,
+    "reference_khz": 4300003,
+    "rules": {
+      "steady": 0.03,
+      "floor": 0.95,
+      "sibling_busy_max": 0.15,
+      "attempts": 8
+    }
+  },
+  "harness_sha256": {
+    "bench/wasm_tier.py": "83c3cdc91fa4d8422a38c148478d12c68192a291b0c68af660365281a59d9585",
+    "bench/wasm_tier_reference.go": "12bf7226a91eaf198540c95acde47b32b6f0370fc63ec0487aa5a0ad6405d75b",
+    "bench/site_target_host.c": "70a662225561ddd56692b2501bbc05bdb0e9fdef32d2e611b0265701d683aad7",
+    "bench/site_target_backend.h": "ce817b1429f463760332a7afe0ac703d0b93ac400a0d5b0cd36d9e8eb248aafd",
+    "scripts/site_target_node.cjs": "b500e2b406e6a05bde8056f8c657fb0e34c2c5997ba20fdbfbc8e1a020294202"
+  },
+  "compiler_dirty": false,
+  "loadavg_before": [
+    "3.37",
+    "4.03",
+    "3.99"
+  ],
+  "loadavg_after": [
+    "3.43",
+    "4.01",
+    "3.99"
+  ],
+  "runtimes": {
+    "c": "C \u00b7 cc -O2",
+    "go": "Go \u00b7 go build",
+    "zx": "ZX \u00b7 instruction engine",
+    "native": "ZX native \u00b7 translated in process",
+    "wasm": "WebAssembly \u00b7 zx2wasm in Node / V8"
+  },
+  "methodology": "Warm in-process calls timed by the site matrix harnesses; median per call after symmetric 1.5\u00d7IQR outlier filtering, raw samples and exclusions retained. Every timed checksum and the printed output are verified against the instruction engine, and the zx2native ELF of each kernel is run once and checked the same way. ZX native times the bundle translated to machine code when it is instantiated, in the same host as C and the engine. Process startup and compilation are excluded for every target. The Wasm module charges no step budget. Host gate: every measured job runs pinned (inherited affinity, no wrapper) to one logical CPU of the quietest core, chosen again before each attempt once its other hyperthread has settled, and is repeated unless that CPU kept its clock within 3% of the job median (10th to 90th percentile), the median reached 95% of the clock calibrated at start, and the hyperthread sibling was busy at most 15% of the job; Go runs with GOMAXPROCS=1 on that CPU. Rejected attempts are retained with their observations.",
+  "kernels": {
+    "Sieve": {
+      "go": {
+        "batch_samples_ms": [
+          17.441969,
+          17.499567,
+          17.900066,
+          17.468792,
+          17.495563,
+          17.831279,
+          17.507064,
+          17.468009,
+          17.508387,
+          17.88057,
+          17.516368
+        ],
+        "batches": 512,
+        "load_ms": 0,
+        "result": "2262",
+        "warmup_count": 4343,
+        "warmup_ms": 150.00386,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.034066345703125,
+          0.034178841796875,
+          0.03496106640625,
+          0.034118734375,
+          0.034171021484375,
+          0.034826716796875,
+          0.034193484375,
+          0.034117205078125,
+          0.034196068359375,
+          0.03492298828125,
+          0.03421165625
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.0335834150390625,
+          "upper_ms": 0.03508064941406249,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.034066345703125,
+            0.034178841796875,
+            0.03496106640625,
+            0.034118734375,
+            0.034171021484375,
+            0.034826716796875,
+            0.034193484375,
+            0.034117205078125,
+            0.034196068359375,
+            0.03492298828125,
+            0.03421165625
+          ],
+          "median_ms": 0.034193484375
+        },
+        "execution_ms": 0.034193484375,
+        "checksum": "1158144",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 18,
+              "median_khz": 4300020,
+              "p10_khz": 4299977,
+              "p90_khz": 4300043,
+              "sibling_busy": 0.0,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/go-reference Sieve 2262 11",
+        "artifact_sha256": "740ad514c2f08200594b97012995919a13633ac87edeae9c87a86251cc52c4dd",
+        "artifact_bytes": 2821362
+      },
+      "zx": {
+        "result": "2262",
+        "batches": 8,
+        "load_ms": 0.177263021,
+        "warmup_ms": 151.691307902,
+        "warmup_count": 78,
+        "batch_samples_ms": [
+          15.330621958,
+          15.917978048,
+          15.414500952,
+          15.327833056,
+          15.434601903,
+          15.429360032,
+          15.913814902,
+          15.393656015,
+          15.401324987,
+          15.356758952,
+          15.964967012
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          1.91632774475,
+          1.989747256,
+          1.926812619,
+          1.915979132,
+          1.929325237875,
+          1.928670004,
+          1.98922686275,
+          1.924207001875,
+          1.925165623375,
+          1.919594869,
+          1.9956208765
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 1.8658382631249997,
+          "upper_ms": 2.015338722625,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            1.91632774475,
+            1.989747256,
+            1.926812619,
+            1.915979132,
+            1.929325237875,
+            1.928670004,
+            1.98922686275,
+            1.924207001875,
+            1.925165623375,
+            1.919594869,
+            1.9956208765
+          ],
+          "median_ms": 1.926812619
+        },
+        "execution_ms": 1.926812619,
+        "checksum": "18096",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 15,
+              "median_khz": 4299996,
+              "p10_khz": 4299971,
+              "p90_khz": 4300022,
+              "sibling_busy": 0.0286,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/zx-runner build/wasm-tier/Sieve.zx 2262 11",
+        "artifact_sha256": "5caf0dd4126d883198df4cf04ce0addb5e3854b817c2d7dbe9f4786a1a8feae3",
+        "artifact_bytes": 2907
+      },
+      "wasm": {
+        "result": "2262",
+        "batches": 256,
+        "warmup_ms": 150.024971,
+        "warmup_count": 2687,
+        "batch_samples_ms": [
+          13.261658000000011,
+          13.257158000000004,
+          13.305453,
+          13.279473999999993,
+          13.695750999999973,
+          13.183622999999955,
+          13.174611000000027,
+          13.190699999999993,
+          13.152575000000013,
+          13.569562000000019,
+          13.255225999999993
+        ],
+        "load_ms": 2.127678000000003,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.051803351562500044,
+          0.051785773437500016,
+          0.05197442578125,
+          0.051872945312499974,
+          0.053499027343749894,
+          0.05149852734374982,
+          0.051463324218750106,
+          0.05152617187499997,
+          0.05137724609375005,
+          0.053006101562500074,
+          0.051778226562499974
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.05089534570312476,
+          "upper_ms": 0.05254068945312512,
+          "excluded_indices": [
+            4,
+            9
+          ],
+          "included_samples_ms": [
+            0.051803351562500044,
+            0.051785773437500016,
+            0.05197442578125,
+            0.051872945312499974,
+            0.05149852734374982,
+            0.051463324218750106,
+            0.05152617187499997,
+            0.05137724609375005,
+            0.051778226562499974
+          ],
+          "median_ms": 0.051778226562499974
+        },
+        "execution_ms": 0.051778226562499974,
+        "checksum": "579072",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 23,
+              "median_khz": 4299997,
+              "p10_khz": 4299970,
+              "p90_khz": 4300036,
+              "sibling_busy": 0.0227,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "node scripts/site_target_node.cjs build/wasm-tier/Sieve.wasm 2262 11",
+        "artifact_sha256": "6f93fe28cf5c99f08f43cf2a0497326e30a7df5e72abb02cd79d81b957f8ab76",
+        "artifact_bytes": 462
+      },
+      "c": {
+        "result": "2262",
+        "batches": 512,
+        "load_ms": 0.000103951,
+        "warmup_ms": 150.014374971,
+        "warmup_count": 4238,
+        "batch_samples_ms": [
+          18.047044039,
+          18.071642995,
+          17.953225017,
+          18.322356939,
+          17.977328062,
+          18.038537025,
+          18.327746034,
+          17.99791193,
+          17.979565024,
+          17.983339071,
+          18.380622029
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.035248132888671874,
+          0.03529617772460938,
+          0.03506489261132813,
+          0.03578585339648437,
+          0.03511196887109375,
+          0.035231517626953125,
+          0.03579637897265625,
+          0.03515217173828125,
+          0.0351163379375,
+          0.035123709123046874,
+          0.03589965240039063
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.034488535484863275,
+          "upper_ms": 0.03617250360595703,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.035248132888671874,
+            0.03529617772460938,
+            0.03506489261132813,
+            0.03578585339648437,
+            0.03511196887109375,
+            0.035231517626953125,
+            0.03579637897265625,
+            0.03515217173828125,
+            0.0351163379375,
+            0.035123709123046874,
+            0.03589965240039063
+          ],
+          "median_ms": 0.035231517626953125
+        },
+        "execution_ms": 0.035231517626953125,
+        "checksum": "1158144",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 19,
+              "median_khz": 4300000,
+              "p10_khz": 4299956,
+              "p90_khz": 4300043,
+              "sibling_busy": 0.0256,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/Sieve-c - 2262 11",
+        "artifact_sha256": "1f1c0a605bcd841935120de6df959ecdcbe358c076c5e5ac5393eff4642519de",
+        "artifact_bytes": 17424
+      },
+      "native": {
+        "result": "2262",
+        "batches": 256,
+        "load_ms": 2.231335998,
+        "warmup_ms": 150.028762937,
+        "warmup_count": 2450,
+        "batch_samples_ms": [
+          15.922351956,
+          15.707882047,
+          15.554275036,
+          15.586754084,
+          15.953907967,
+          15.572093964,
+          15.580844045,
+          15.645895004,
+          16.103284955,
+          15.670109987,
+          15.470955014
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.062196687328125,
+          0.06135891424609375,
+          0.060758886859375,
+          0.060885758140625,
+          0.06231995299609375,
+          0.060828492046875,
+          0.06086267205078125,
+          0.061116777359375,
+          0.06290345685546875,
+          0.06121136713671875,
+          0.0604334180234375
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.05944725394140625,
+          "upper_ms": 0.06317612889453124,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.062196687328125,
+            0.06135891424609375,
+            0.060758886859375,
+            0.060885758140625,
+            0.06231995299609375,
+            0.060828492046875,
+            0.06086267205078125,
+            0.061116777359375,
+            0.06290345685546875,
+            0.06121136713671875,
+            0.0604334180234375
+          ],
+          "median_ms": 0.061116777359375
+        },
+        "execution_ms": 0.061116777359375,
+        "checksum": "579072",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 16,
+              "median_khz": 4300009,
+              "p10_khz": 4299967,
+              "p90_khz": 4300030,
+              "sibling_busy": 0.0278,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/native-runner build/wasm-tier/Sieve.zx 2262 11",
+        "artifact_sha256": "5caf0dd4126d883198df4cf04ce0addb5e3854b817c2d7dbe9f4786a1a8feae3",
+        "artifact_bytes": 2907
+      }
+    },
+    "Records": {
+      "wasm": {
+        "result": "68788",
+        "batches": 512,
+        "warmup_ms": 150.03307199999998,
+        "warmup_count": 2643,
+        "batch_samples_ms": [
+          17.681516000000045,
+          18.202234000000033,
+          17.76648799999998,
+          17.727687000000003,
+          17.89313199999998,
+          18.233537000000013,
+          17.740568999999994,
+          17.756571000000008,
+          18.310527999999977,
+          17.795740999999907,
+          17.746164999999905
+        ],
+        "load_ms": 7.7928870000000074,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.03453421093750009,
+          0.035551238281250064,
+          0.03470017187499996,
+          0.034624388671875006,
+          0.03494752343749996,
+          0.035612376953125024,
+          0.03464954882812499,
+          0.034680802734375016,
+          0.035762749999999954,
+          0.03475730664062482,
+          0.034660478515624815
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.033763462890624735,
+          "upper_ms": 0.03614093164062518,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.03453421093750009,
+            0.035551238281250064,
+            0.03470017187499996,
+            0.034624388671875006,
+            0.03494752343749996,
+            0.035612376953125024,
+            0.03464954882812499,
+            0.034680802734375016,
+            0.035762749999999954,
+            0.03475730664062482,
+            0.034660478515624815
+          ],
+          "median_ms": 0.03470017187499996
+        },
+        "execution_ms": 0.03470017187499996,
+        "checksum": "35219456",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 51,
+              "median_khz": 4299999,
+              "p10_khz": 4299950,
+              "p90_khz": 4300033,
+              "sibling_busy": 0.0141,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "node scripts/site_target_node.cjs build/wasm-tier/Records.wasm 68788 11",
+        "artifact_sha256": "226e673615ac3d2bff1ffcbfe7893a5cb5066b0064794abfff569852560822a0",
+        "artifact_bytes": 1188
+      },
+      "go": {
+        "batch_samples_ms": [
+          13.902868,
+          14.391866,
+          13.937823,
+          13.890939,
+          13.88138,
+          13.91709,
+          14.391419,
+          13.912243,
+          13.946438,
+          13.921495,
+          14.356276
+        ],
+        "batches": 1024,
+        "load_ms": 0,
+        "result": "68788",
+        "warmup_count": 10856,
+        "warmup_ms": 150.013257,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.01357701953125,
+          0.014054556640625,
+          0.0136111552734375,
+          0.0135653701171875,
+          0.01355603515625,
+          0.013590908203125,
+          0.0140541201171875,
+          0.0135861748046875,
+          0.013619568359375,
+          0.0135952099609375,
+          0.01401980078125
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.013224466064453126,
+          "upper_ms": 0.014176815673828126,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.01357701953125,
+            0.014054556640625,
+            0.0136111552734375,
+            0.0135653701171875,
+            0.01355603515625,
+            0.013590908203125,
+            0.0140541201171875,
+            0.0135861748046875,
+            0.013619568359375,
+            0.0135952099609375,
+            0.01401980078125
+          ],
+          "median_ms": 0.0135952099609375
+        },
+        "execution_ms": 0.0135952099609375,
+        "checksum": "70438912",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 13,
+              "median_khz": 4300002,
+              "p10_khz": 4299956,
+              "p90_khz": 4300035,
+              "sibling_busy": 0.0303,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/go-reference Records 68788 11",
+        "artifact_sha256": "740ad514c2f08200594b97012995919a13633ac87edeae9c87a86251cc52c4dd",
+        "artifact_bytes": 2821362
+      },
+      "c": {
+        "result": "68788",
+        "batches": 1024,
+        "load_ms": 7.689e-05,
+        "warmup_ms": 150.01542294,
+        "warmup_count": 8951,
+        "batch_samples_ms": [
+          17.30307889,
+          16.862766981,
+          16.854442954,
+          16.870751023,
+          17.316024065,
+          16.997295022,
+          16.823614001,
+          16.89270699,
+          17.326462984,
+          16.827556968,
+          16.93986392
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.016897537978515623,
+          0.016467545879882813,
+          0.016459416947265625,
+          0.016475342795898438,
+          0.016910179750976563,
+          0.016598920919921874,
+          0.016429310547851562,
+          0.016496784169921876,
+          0.0169203740078125,
+          0.0164331611015625,
+          0.016542835859375
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.016036359360107423,
+          "upper_ms": 0.017175351502685544,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.016897537978515623,
+            0.016467545879882813,
+            0.016459416947265625,
+            0.016475342795898438,
+            0.016910179750976563,
+            0.016598920919921874,
+            0.016429310547851562,
+            0.016496784169921876,
+            0.0169203740078125,
+            0.0164331611015625,
+            0.016542835859375
+          ],
+          "median_ms": 0.016496784169921876
+        },
+        "execution_ms": 0.016496784169921876,
+        "checksum": "70438912",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 17,
+              "median_khz": 4300004,
+              "p10_khz": 4299972,
+              "p90_khz": 4300026,
+              "sibling_busy": 0.0,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/Records-c - 68788 11",
+        "artifact_sha256": "e29201073a45f1245e5ccd37ccad74a5c2e0e1d16178638c3ef4e0aa20e8cd78",
+        "artifact_bytes": 17368
+      },
+      "zx": {
+        "result": "68788",
+        "batches": 8,
+        "load_ms": 0.483020067,
+        "warmup_ms": 150.421911001,
+        "warmup_count": 84,
+        "batch_samples_ms": [
+          14.313904047,
+          14.938107014,
+          14.252041936,
+          14.303722024,
+          14.192988038,
+          14.679407001,
+          14.393390059,
+          14.456295967,
+          14.258058906,
+          14.292374015,
+          14.787843943
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          1.789238005875,
+          1.86726337675,
+          1.781505242,
+          1.787965253,
+          1.77412350475,
+          1.834925875125,
+          1.799173757375,
+          1.807036995875,
+          1.78225736325,
+          1.786546751875,
+          1.848480492875
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 1.7295329906562502,
+          "upper_ms": 1.8758505024062497,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            1.789238005875,
+            1.86726337675,
+            1.781505242,
+            1.787965253,
+            1.77412350475,
+            1.834925875125,
+            1.799173757375,
+            1.807036995875,
+            1.78225736325,
+            1.786546751875,
+            1.848480492875
+          ],
+          "median_ms": 1.789238005875
+        },
+        "execution_ms": 1.789238005875,
+        "checksum": "550304",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 14,
+              "median_khz": 4300013,
+              "p10_khz": 4299975,
+              "p90_khz": 4300028,
+              "sibling_busy": 0.0294,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/zx-runner build/wasm-tier/Records.zx 68788 11",
+        "artifact_sha256": "e98f782767f23439e321c75eff885abca6cb8d7b92911523d5e04a50e21d0e6a",
+        "artifact_bytes": 10779
+      },
+      "native": {
+        "result": "68788",
+        "batches": 512,
+        "load_ms": 2.749377966,
+        "warmup_ms": 150.021147013,
+        "warmup_count": 5213,
+        "batch_samples_ms": [
+          14.988849044,
+          14.591324925,
+          14.524318099,
+          14.603185058,
+          14.526532054,
+          15.122440934,
+          14.569404006,
+          14.601508975,
+          14.573511004,
+          15.008180976,
+          14.574498892
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.0292750957890625,
+          0.028498681494140626,
+          0.028367808787109376,
+          0.02852184581640625,
+          0.02837213291796875,
+          0.02953601744921875,
+          0.02845586719921875,
+          0.028518572216796875,
+          0.0284638886796875,
+          0.02931285346875,
+          0.0284658181484375
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.027801988644531248,
+          "upper_ms": 0.029556360097656248,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.0292750957890625,
+            0.028498681494140626,
+            0.028367808787109376,
+            0.02852184581640625,
+            0.02837213291796875,
+            0.02953601744921875,
+            0.02845586719921875,
+            0.028518572216796875,
+            0.0284638886796875,
+            0.02931285346875,
+            0.0284658181484375
+          ],
+          "median_ms": 0.028498681494140626
+        },
+        "execution_ms": 0.028498681494140626,
+        "checksum": "35219456",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 14,
+              "median_khz": 4299995,
+              "p10_khz": 4299963,
+              "p90_khz": 4300040,
+              "sibling_busy": 0.0286,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/native-runner build/wasm-tier/Records.zx 68788 11",
+        "artifact_sha256": "e98f782767f23439e321c75eff885abca6cb8d7b92911523d5e04a50e21d0e6a",
+        "artifact_bytes": 10779
+      }
+    },
+    "Hash": {
+      "zx": {
+        "result": "117287868",
+        "batches": 8,
+        "load_ms": 0.189483047,
+        "warmup_ms": 151.16701293,
+        "warmup_count": 77,
+        "batch_samples_ms": [
+          15.572322011,
+          15.579273939,
+          16.118378997,
+          15.659561038,
+          16.036561966,
+          15.616120934,
+          16.075107932,
+          16.356775045,
+          15.650748968,
+          15.612362981,
+          15.546787024
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          1.946540251375,
+          1.947409242375,
+          2.014797374625,
+          1.95744512975,
+          2.00457024575,
+          1.95201511675,
+          2.0093884915,
+          2.044596880625,
+          1.956343621,
+          1.951545372625,
+          1.943348378
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 1.8632242158124999,
+          "upper_ms": 2.0932324603125005,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            1.946540251375,
+            1.947409242375,
+            2.014797374625,
+            1.95744512975,
+            2.00457024575,
+            1.95201511675,
+            2.0093884915,
+            2.044596880625,
+            1.956343621,
+            1.951545372625,
+            1.943348378
+          ],
+          "median_ms": 1.956343621
+        },
+        "execution_ms": 1.956343621,
+        "checksum": "938302944",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 16,
+              "median_khz": 4300005,
+              "p10_khz": 4299974,
+              "p90_khz": 4300038,
+              "sibling_busy": 0.0278,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/zx-runner build/wasm-tier/Hash.zx 117287868 11",
+        "artifact_sha256": "dbc0aaa583ec83b58cd660e4a5cd0a0aa72b040cb1dcddb0a36a032d71a85a13",
+        "artifact_bytes": 3259
+      },
+      "c": {
+        "result": "117287868",
+        "batches": 512,
+        "load_ms": 6.4969e-05,
+        "warmup_ms": 150.011911988,
+        "warmup_count": 5334,
+        "batch_samples_ms": [
+          14.355769038,
+          14.356171012,
+          14.362257004,
+          14.344671011,
+          14.327352047,
+          14.344959021,
+          14.345275998,
+          14.384740949,
+          14.354297996,
+          14.339627028,
+          14.338074923
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.02803861140234375,
+          0.0280393965078125,
+          0.0280512832109375,
+          0.028016935568359377,
+          0.027983109466796875,
+          0.028017498087890624,
+          0.02801811718359375,
+          0.028095197166015624,
+          0.0280357382734375,
+          0.0280070840390625,
+          0.028004052583984376
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.027971518576660158,
+          "upper_ms": 0.028079495182128912,
+          "excluded_indices": [
+            7
+          ],
+          "included_samples_ms": [
+            0.02803861140234375,
+            0.0280393965078125,
+            0.0280512832109375,
+            0.028016935568359377,
+            0.027983109466796875,
+            0.028017498087890624,
+            0.02801811718359375,
+            0.0280357382734375,
+            0.0280070840390625,
+            0.028004052583984376
+          ],
+          "median_ms": 0.028017807635742187
+        },
+        "execution_ms": 0.028017807635742187,
+        "checksum": "60051388416",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 14,
+              "median_khz": 4300005,
+              "p10_khz": 4299972,
+              "p90_khz": 4300039,
+              "sibling_busy": 0.0286,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/Hash-c - 117287868 11",
+        "artifact_sha256": "f20dab4369f77891b4fb19a96f2b149ead59e1c9ae790fa9de59d1be2f704923",
+        "artifact_bytes": 17368
+      },
+      "go": {
+        "batch_samples_ms": [
+          14.345261,
+          14.368482,
+          14.578976,
+          14.45412,
+          14.364345,
+          14.379971,
+          14.39848,
+          14.679283,
+          14.383729,
+          14.34794,
+          14.368392
+        ],
+        "batches": 512,
+        "load_ms": 0,
+        "result": "117287868",
+        "warmup_count": 5293,
+        "warmup_ms": 150.01508,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.028018087890625,
+          0.02806344140625,
+          0.0284745625,
+          0.028230703125,
+          0.028055361328125,
+          0.028085880859375,
+          0.02812203125,
+          0.028670474609375,
+          0.028093220703125,
+          0.0280233203125,
+          0.028063265625
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.02788373291015625,
+          "upper_ms": 0.028351947753906245,
+          "excluded_indices": [
+            2,
+            7
+          ],
+          "included_samples_ms": [
+            0.028018087890625,
+            0.02806344140625,
+            0.028230703125,
+            0.028055361328125,
+            0.028085880859375,
+            0.02812203125,
+            0.028093220703125,
+            0.0280233203125,
+            0.028063265625
+          ],
+          "median_ms": 0.02806344140625
+        },
+        "execution_ms": 0.02806344140625,
+        "checksum": "60051388416",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 14,
+              "median_khz": 4300006,
+              "p10_khz": 4299986,
+              "p90_khz": 4300029,
+              "sibling_busy": 0.0,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/go-reference Hash 117287868 11",
+        "artifact_sha256": "740ad514c2f08200594b97012995919a13633ac87edeae9c87a86251cc52c4dd",
+        "artifact_bytes": 2821362
+      },
+      "wasm": {
+        "result": "117287868",
+        "batches": 512,
+        "warmup_ms": 150.01687900000002,
+        "warmup_count": 4932,
+        "batch_samples_ms": [
+          14.461752999999987,
+          14.457236000000023,
+          14.738646000000017,
+          14.48693800000001,
+          14.495855000000006,
+          14.490444000000025,
+          14.735316999999952,
+          14.48638299999999,
+          14.491349000000014,
+          14.47924599999999,
+          14.516578000000038
+        ],
+        "load_ms": 2.2603650000000073,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.028245611328124975,
+          0.028236789062500045,
+          0.028786417968750033,
+          0.028294800781250018,
+          0.02831221679687501,
+          0.02830164843750005,
+          0.028779916015624907,
+          0.02829371679687498,
+          0.028303416015625027,
+          0.02827977734374998,
+          0.028352691406250075
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.028218186523437383,
+          "upper_ms": 0.02840101464843764,
+          "excluded_indices": [
+            2,
+            6
+          ],
+          "included_samples_ms": [
+            0.028245611328124975,
+            0.028236789062500045,
+            0.028294800781250018,
+            0.02831221679687501,
+            0.02830164843750005,
+            0.02829371679687498,
+            0.028303416015625027,
+            0.02827977734374998,
+            0.028352691406250075
+          ],
+          "median_ms": 0.028294800781250018
+        },
+        "execution_ms": 0.028294800781250018,
+        "checksum": "60051388416",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 24,
+              "median_khz": 4300013,
+              "p10_khz": 4299980,
+              "p90_khz": 4300041,
+              "sibling_busy": 0.0435,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "node scripts/site_target_node.cjs build/wasm-tier/Hash.wasm 117287868 11",
+        "artifact_sha256": "1b86e83561f8f72e6e01a96e1793a26f9334b1517f872da339bdb4d9592eca3a",
+        "artifact_bytes": 506
+      },
+      "native": {
+        "result": "117287868",
+        "batches": 512,
+        "load_ms": 2.166460037,
+        "warmup_ms": 150.006895065,
+        "warmup_count": 4757,
+        "batch_samples_ms": [
+          16.000018001,
+          15.969813108,
+          15.934709072,
+          16.450765014,
+          15.954288006,
+          15.986768961,
+          15.973219037,
+          16.557296038,
+          15.962278008,
+          15.943833947,
+          15.960964918
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.03125003515820313,
+          0.0311910412265625,
+          0.03112247865625,
+          0.03213040041796875,
+          0.03116071876171875,
+          0.031224158126953123,
+          0.031197693431640625,
+          0.03233846882421875,
+          0.031176324234375,
+          0.031140300677734375,
+          0.03117375960546875
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.031062452995117187,
+          "upper_ms": 0.031341882831054685,
+          "excluded_indices": [
+            3,
+            7
+          ],
+          "included_samples_ms": [
+            0.03125003515820313,
+            0.0311910412265625,
+            0.03112247865625,
+            0.03116071876171875,
+            0.031224158126953123,
+            0.031197693431640625,
+            0.031176324234375,
+            0.031140300677734375,
+            0.03117375960546875
+          ],
+          "median_ms": 0.031176324234375
+        },
+        "execution_ms": 0.031176324234375,
+        "checksum": "60051388416",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 16,
+              "median_khz": 4299998,
+              "p10_khz": 4299969,
+              "p90_khz": 4300027,
+              "sibling_busy": 0.0,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/native-runner build/wasm-tier/Hash.zx 117287868 11",
+        "artifact_sha256": "dbc0aaa583ec83b58cd660e4a5cd0a0aa72b040cb1dcddb0a36a032d71a85a13",
+        "artifact_bytes": 3259
+      }
+    },
+    "Vectors": {
+      "go": {
+        "batch_samples_ms": [
+          16.003348,
+          17.331386,
+          15.831946,
+          15.760086,
+          15.681986,
+          16.046772,
+          15.363352,
+          16.809021,
+          15.741228,
+          19.190667,
+          15.313823
+        ],
+        "batches": 256,
+        "load_ms": 0,
+        "result": "94905000",
+        "warmup_count": 2415,
+        "warmup_ms": 150.047634,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.062513078125,
+          0.0677007265625,
+          0.0618435390625,
+          0.0615628359375,
+          0.0612577578125,
+          0.062682703125,
+          0.06001309375,
+          0.06566023828125,
+          0.061489171875,
+          0.07496354296875,
+          0.05981962109375
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.05717645605468749,
+          "upper_ms": 0.06836847949218752,
+          "excluded_indices": [
+            9
+          ],
+          "included_samples_ms": [
+            0.062513078125,
+            0.0677007265625,
+            0.0618435390625,
+            0.0615628359375,
+            0.0612577578125,
+            0.062682703125,
+            0.06001309375,
+            0.06566023828125,
+            0.061489171875,
+            0.05981962109375
+          ],
+          "median_ms": 0.0617031875
+        },
+        "execution_ms": 0.0617031875,
+        "checksum": "24295680000",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 16,
+              "median_khz": 4300000,
+              "p10_khz": 4299973,
+              "p90_khz": 4300036,
+              "sibling_busy": 0.0278,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/go-reference Vectors 94905000 11",
+        "artifact_sha256": "740ad514c2f08200594b97012995919a13633ac87edeae9c87a86251cc52c4dd",
+        "artifact_bytes": 2821362
+      },
+      "wasm": {
+        "result": "94905000",
+        "batches": 256,
+        "warmup_ms": 150.01106199999998,
+        "warmup_count": 2529,
+        "batch_samples_ms": [
+          14.420986999999997,
+          15.268253000000016,
+          13.965129999999988,
+          13.955788999999982,
+          13.976068999999995,
+          14.453629999999976,
+          14.067402000000016,
+          13.974486999999954,
+          13.984059000000002,
+          14.39688000000001,
+          13.988234000000034
+        ],
+        "load_ms": 2.5693389999999994,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.05633198046874999,
+          0.05964161328125006,
+          0.05455128906249995,
+          0.05451480078124993,
+          0.05459401953124998,
+          0.056459492187499905,
+          0.05495078906250006,
+          0.05458783984374982,
+          0.05462523046875001,
+          0.05623781250000004,
+          0.05464153906250013
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.05204997949218723,
+          "upper_ms": 0.05882584667968768,
+          "excluded_indices": [
+            1
+          ],
+          "included_samples_ms": [
+            0.05633198046874999,
+            0.05455128906249995,
+            0.05451480078124993,
+            0.05459401953124998,
+            0.056459492187499905,
+            0.05495078906250006,
+            0.05458783984374982,
+            0.05462523046875001,
+            0.05623781250000004,
+            0.05464153906250013
+          ],
+          "median_ms": 0.05463338476562507
+        },
+        "execution_ms": 0.05463338476562507,
+        "checksum": "24295680000",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 24,
+              "median_khz": 4299999,
+              "p10_khz": 4299966,
+              "p90_khz": 4300023,
+              "sibling_busy": 0.0233,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "node scripts/site_target_node.cjs build/wasm-tier/Vectors.wasm 94905000 11",
+        "artifact_sha256": "9c42927b05a559c750620671bd5f6e9de4594bb3da287446f545f972fc530c32",
+        "artifact_bytes": 1397
+      },
+      "native": {
+        "result": "94905000",
+        "batches": 256,
+        "load_ms": 2.451880932,
+        "warmup_ms": 150.043568969,
+        "warmup_count": 3386,
+        "batch_samples_ms": [
+          11.155810952,
+          11.277756095,
+          11.262127042,
+          11.242735982,
+          11.162999988,
+          11.785400987,
+          11.233774066,
+          11.155506015,
+          11.261353016,
+          11.222000003,
+          11.186447024
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.04357738653125,
+          0.04405373474609375,
+          0.0439926837578125,
+          0.0439169374296875,
+          0.043605468703125,
+          0.04603672260546875,
+          0.0438819299453125,
+          0.04357619537109375,
+          0.04398966021875,
+          0.04383593751171875,
+          0.0436970586875
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.04314140125585938,
+          "upper_ms": 0.044501034427734364,
+          "excluded_indices": [
+            5
+          ],
+          "included_samples_ms": [
+            0.04357738653125,
+            0.04405373474609375,
+            0.0439926837578125,
+            0.0439169374296875,
+            0.043605468703125,
+            0.0438819299453125,
+            0.04357619537109375,
+            0.04398966021875,
+            0.04383593751171875,
+            0.0436970586875
+          ],
+          "median_ms": 0.043858933728515626
+        },
+        "execution_ms": 0.043858933728515626,
+        "checksum": "24295680000",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 10,
+              "median_khz": 4300000,
+              "p10_khz": 4299978,
+              "p90_khz": 4300032,
+              "sibling_busy": 0.0323,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/native-runner build/wasm-tier/Vectors.zx 94905000 11",
+        "artifact_sha256": "f79e053469fd4fcf01955de2e169dd1b4b6dfa598e4f7451698d3a029ccf92c7",
+        "artifact_bytes": 5315
+      },
+      "c": {
+        "result": "94905000",
+        "batches": 512,
+        "load_ms": 5.8889e-05,
+        "warmup_ms": 150.001634002,
+        "warmup_count": 4267,
+        "batch_samples_ms": [
+          17.826936007,
+          18.261629939,
+          17.814536095,
+          17.888257027,
+          17.799980998,
+          18.31864202,
+          17.806954026,
+          17.80340004,
+          18.309482932,
+          17.826811075,
+          17.844663978
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.034818234388671876,
+          0.03566724597460937,
+          0.03479401581054688,
+          0.03493800200585938,
+          0.03476558788671875,
+          0.0357785976953125,
+          0.03477920708203125,
+          0.034772265703125,
+          0.0357607088515625,
+          0.03481799038085937,
+          0.03485285933203125
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.0340125926303711,
+          "upper_ms": 0.03607664280615233,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.034818234388671876,
+            0.03566724597460937,
+            0.03479401581054688,
+            0.03493800200585938,
+            0.03476558788671875,
+            0.0357785976953125,
+            0.03477920708203125,
+            0.034772265703125,
+            0.0357607088515625,
+            0.03481799038085937,
+            0.03485285933203125
+          ],
+          "median_ms": 0.034818234388671876
+        },
+        "execution_ms": 0.034818234388671876,
+        "checksum": "48591360000",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 18,
+              "median_khz": 4300004,
+              "p10_khz": 4299968,
+              "p90_khz": 4300035,
+              "sibling_busy": 0.0513,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/Vectors-c - 94905000 11",
+        "artifact_sha256": "69c61f1d1718f9a2a0e55c8e0d4a28f963d231c8789f9df07cd9493dd2f2a187",
+        "artifact_bytes": 17368
+      },
+      "zx": {
+        "result": "94905000",
+        "batches": 8,
+        "load_ms": 0.234431982,
+        "warmup_ms": 150.715152979,
+        "warmup_count": 67,
+        "batch_samples_ms": [
+          17.867238998,
+          18.399049997,
+          17.80881989,
+          17.926056027,
+          18.413422942,
+          17.932556033,
+          17.921625018,
+          17.885281086,
+          18.379588008,
+          17.799679995,
+          17.83483398
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          2.23340487475,
+          2.299881249625,
+          2.22610248625,
+          2.240757003375,
+          2.30167786775,
+          2.241569504125,
+          2.24020312725,
+          2.23566013575,
+          2.297448501,
+          2.224959999375,
+          2.2293542475
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 2.174185398968751,
+          "upper_ms": 2.326703164718749,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            2.23340487475,
+            2.299881249625,
+            2.22610248625,
+            2.240757003375,
+            2.30167786775,
+            2.241569504125,
+            2.24020312725,
+            2.23566013575,
+            2.297448501,
+            2.224959999375,
+            2.2293542475
+          ],
+          "median_ms": 2.24020312725
+        },
+        "execution_ms": 2.24020312725,
+        "checksum": "759240000",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 18,
+              "median_khz": 4300010,
+              "p10_khz": 4299988,
+              "p90_khz": 4300043,
+              "sibling_busy": 0.0256,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/zx-runner build/wasm-tier/Vectors.zx 94905000 11",
+        "artifact_sha256": "f79e053469fd4fcf01955de2e169dd1b4b6dfa598e4f7451698d3a029ccf92c7",
+        "artifact_bytes": 5315
+      }
+    },
+    "Printing": {
+      "go": {
+        "batch_samples_ms": [
+          18.485354,
+          18.814049,
+          18.307732,
+          19.114948,
+          18.815683,
+          18.729626,
+          18.427095,
+          18.15239,
+          18.695456,
+          19.432595,
+          18.58121
+        ],
+        "batches": 256,
+        "load_ms": 0,
+        "result": "0",
+        "warmup_count": 2056,
+        "warmup_ms": 150.041422,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.0722084140625,
+          0.07349237890625,
+          0.071514578125,
+          0.074667765625,
+          0.07349876171875,
+          0.0731626015625,
+          0.07198083984375,
+          0.0709077734375,
+          0.073029125,
+          0.07590857421875,
+          0.0725828515625
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.06999321191406249,
+          "upper_ms": 0.0755969853515625,
+          "excluded_indices": [
+            9
+          ],
+          "included_samples_ms": [
+            0.0722084140625,
+            0.07349237890625,
+            0.071514578125,
+            0.074667765625,
+            0.07349876171875,
+            0.0731626015625,
+            0.07198083984375,
+            0.0709077734375,
+            0.073029125,
+            0.0725828515625
+          ],
+          "median_ms": 0.07280598828125
+        },
+        "execution_ms": 0.07280598828125,
+        "checksum": "0",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 19,
+              "median_khz": 4300005,
+              "p10_khz": 4299965,
+              "p90_khz": 4300039,
+              "sibling_busy": 0.025,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/go-reference Printing 0 11",
+        "artifact_sha256": "740ad514c2f08200594b97012995919a13633ac87edeae9c87a86251cc52c4dd",
+        "artifact_bytes": 2821362
+      },
+      "zx": {
+        "result": "0",
+        "batches": 1024,
+        "load_ms": 0.160163045,
+        "warmup_ms": 150.014034986,
+        "warmup_count": 7624,
+        "batch_samples_ms": [
+          19.581233025,
+          19.62343204,
+          19.496124029,
+          19.988072038,
+          19.519263983,
+          19.569459915,
+          20.161702991,
+          19.507563949,
+          19.54480195,
+          20.134453058,
+          19.604586959
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.019122297875976562,
+          0.0191635078515625,
+          0.019039183622070313,
+          0.019519601599609374,
+          0.019061781233398436,
+          0.019110800698242187,
+          0.019689163077148436,
+          0.019050355418945314,
+          0.019086720654296875,
+          0.019662551814453123,
+          0.019145104452148436
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.01867329527124023,
+          "upper_ms": 0.019742510398193358,
+          "excluded_indices": [],
+          "included_samples_ms": [
+            0.019122297875976562,
+            0.0191635078515625,
+            0.019039183622070313,
+            0.019519601599609374,
+            0.019061781233398436,
+            0.019110800698242187,
+            0.019689163077148436,
+            0.019050355418945314,
+            0.019086720654296875,
+            0.019662551814453123,
+            0.019145104452148436
+          ],
+          "median_ms": 0.019122297875976562
+        },
+        "execution_ms": 0.019122297875976562,
+        "checksum": "0",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 21,
+              "median_khz": 4299994,
+              "p10_khz": 4299967,
+              "p90_khz": 4300027,
+              "sibling_busy": 0.0244,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/zx-runner build/wasm-tier/Printing.zx 0 11",
+        "artifact_sha256": "e993f2c94507ee14eefdbeae6a1614562192e458f613229dcdc0fe1d8f28a7c7",
+        "artifact_bytes": 2812
+      },
+      "native": {
+        "result": "0",
+        "batches": 1024,
+        "load_ms": 2.073329091,
+        "warmup_ms": 150.003621936,
+        "warmup_count": 11501,
+        "batch_samples_ms": [
+          13.100934029,
+          15.223137975,
+          13.447431922,
+          13.726882935,
+          12.574640989,
+          13.240885973,
+          12.631042957,
+          12.531435966,
+          12.558658004,
+          12.528321028,
+          15.227775931
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.012793880887695312,
+          0.014866345678710938,
+          0.013132257736328125,
+          0.013405159116210938,
+          0.012279922840820313,
+          0.012930552708007812,
+          0.012335002887695313,
+          0.012237730435546875,
+          0.01226431445703125,
+          0.01223468850390625,
+          0.014870874932617188
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.010777233982910157,
+          "upper_ms": 0.014763593092285154,
+          "excluded_indices": [
+            1,
+            10
+          ],
+          "included_samples_ms": [
+            0.012793880887695312,
+            0.013132257736328125,
+            0.013405159116210938,
+            0.012279922840820313,
+            0.012930552708007812,
+            0.012335002887695313,
+            0.012237730435546875,
+            0.01226431445703125,
+            0.01223468850390625
+          ],
+          "median_ms": 0.012335002887695313
+        },
+        "execution_ms": 0.012335002887695313,
+        "checksum": "0",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 13,
+              "median_khz": 4299996,
+              "p10_khz": 4299959,
+              "p90_khz": 4300025,
+              "sibling_busy": 0.0606,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/native-runner build/wasm-tier/Printing.zx 0 11",
+        "artifact_sha256": "e993f2c94507ee14eefdbeae6a1614562192e458f613229dcdc0fe1d8f28a7c7",
+        "artifact_bytes": 2812
+      },
+      "wasm": {
+        "result": "0",
+        "batches": 2048,
+        "warmup_ms": 150.00093199999998,
+        "warmup_count": 20185,
+        "batch_samples_ms": [
+          12.945666000000017,
+          13.477495999999974,
+          12.890654999999981,
+          12.951420999999982,
+          12.938662000000022,
+          12.796253999999976,
+          13.385608999999988,
+          12.766087999999968,
+          12.958909000000006,
+          12.859902000000034,
+          12.764606000000015
+        ],
+        "load_ms": 2.3341669999999937,
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.006321125976562508,
+          0.006580808593749987,
+          0.006294265136718741,
+          0.006323936035156241,
+          0.006317706054687511,
+          0.006248170898437488,
+          0.006535941894531244,
+          0.006233441406249984,
+          0.006327592285156253,
+          0.0062792490234375165,
+          0.006232717773437507
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.006170628662109386,
+          "upper_ms": 0.006418845458984364,
+          "excluded_indices": [
+            1,
+            6
+          ],
+          "included_samples_ms": [
+            0.006321125976562508,
+            0.006294265136718741,
+            0.006323936035156241,
+            0.006317706054687511,
+            0.006248170898437488,
+            0.006233441406249984,
+            0.006327592285156253,
+            0.0062792490234375165,
+            0.006232717773437507
+          ],
+          "median_ms": 0.006294265136718741
+        },
+        "execution_ms": 0.006294265136718741,
+        "checksum": "0",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 23,
+              "median_khz": 4300003,
+              "p10_khz": 4299964,
+              "p90_khz": 4300036,
+              "sibling_busy": 0.0,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "node scripts/site_target_node.cjs build/wasm-tier/Printing.wasm 0 11",
+        "artifact_sha256": "8a82a0f6cbd4d8702fe5427c842b6d411537d3c936b285d066f15150217cc7cb",
+        "artifact_bytes": 681
+      },
+      "c": {
+        "result": "0",
+        "batches": 1024,
+        "load_ms": 7.9989e-05,
+        "warmup_ms": 150.00406301,
+        "warmup_count": 14654,
+        "batch_samples_ms": [
+          9.909966111,
+          9.938827991,
+          9.917780995,
+          9.91663301,
+          9.931187034,
+          9.871367097,
+          10.480726957,
+          9.868515968,
+          9.896530986,
+          9.895828962,
+          9.887952924
+        ],
+        "stdout_verified": true,
+        "execution_samples_ms": [
+          0.009677701280273437,
+          0.009705886709960938,
+          0.009685333002929687,
+          0.009684211923828125,
+          0.009698424837890626,
+          0.009640006930664063,
+          0.010235084918945312,
+          0.009637222625,
+          0.009664581041015625,
+          0.009663895470703125,
+          0.00965620402734375
+        ],
+        "sample_statistics": {
+          "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+          "lower_ms": 0.00961230599194336,
+          "upper_ms": 0.009739622677490232,
+          "excluded_indices": [
+            6
+          ],
+          "included_samples_ms": [
+            0.009677701280273437,
+            0.009705886709960938,
+            0.009685333002929687,
+            0.009684211923828125,
+            0.009698424837890626,
+            0.009640006930664063,
+            0.009637222625,
+            0.009664581041015625,
+            0.009663895470703125,
+            0.00965620402734375
+          ],
+          "median_ms": 0.00967114116064453
+        },
+        "execution_ms": 0.00967114116064453,
+        "checksum": "0",
+        "host_gate": {
+          "cpu": 4,
+          "sibling": 10,
+          "reference_khz": 4300003,
+          "rules": {
+            "steady": 0.03,
+            "floor": 0.95,
+            "sibling_busy_max": 0.15,
+            "attempts": 8
+          },
+          "accepted": true,
+          "attempts": [
+            {
+              "cpu": 4,
+              "sibling": 10,
+              "readings": 8,
+              "median_khz": 4300009,
+              "p10_khz": 4299971,
+              "p90_khz": 4300073,
+              "sibling_busy": 0.0,
+              "accepted": true
+            }
+          ]
+        },
+        "command": "build/wasm-tier/Printing-c - 0 11",
+        "artifact_sha256": "eb6bc78902cca398c5c1fd44b307834844b7a0a466a05823d8a798b2e8c5b56e",
+        "artifact_bytes": 17264
+      }
+    }
+  }
+}

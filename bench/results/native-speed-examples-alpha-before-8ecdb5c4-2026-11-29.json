@@ -1,0 +1,4160 @@
+{
+  "schema_version": 2,
+  "platforms": {
+    "desktop": {
+      "label": "Desktop",
+      "host": "Linux x86_64 \u00b7 Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz",
+      "measured_at": "2026-11-29T22:06:03.534178+00:00",
+      "samples": 11,
+      "runtimes": {
+        "c": "C \u00b7 cc -O2",
+        "go": "Go \u00b7 native",
+        "zx": "ZX \u00b7 native",
+        "wasm": "WebAssembly \u00b7 Node / V8"
+      },
+      "examples": {
+        "loops": {
+          "wasm": {
+            "result": "0",
+            "batches": 16384,
+            "warmup_ms": 150.041649,
+            "warmup_count": 158114,
+            "batch_samples_ms": [
+              10.465110999999979,
+              10.229126000000008,
+              10.725692999999978,
+              10.189782000000037,
+              10.467041999999992,
+              10.191671999999983,
+              10.140071000000034,
+              10.187337000000014,
+              10.198558999999989,
+              10.23260799999997,
+              10.177629000000024
+            ],
+            "load_ms": 2.130030000000005,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0006387396850585925,
+              0.000624336303710938,
+              0.0006546443481445299,
+              0.0006219349365234397,
+              0.000638857543945312,
+              0.000622050292968749,
+              0.0006189008178710959,
+              0.0006217857055664071,
+              0.0006224706420898431,
+              0.0006245488281249982,
+              0.0006211931762695327
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0006071844177246155,
+              "upper_ms": 0.0006463201599121032,
+              "excluded_indices": [
+                2
+              ],
+              "included_samples_ms": [
+                0.0006387396850585925,
+                0.000624336303710938,
+                0.0006219349365234397,
+                0.000638857543945312,
+                0.000622050292968749,
+                0.0006189008178710959,
+                0.0006217857055664071,
+                0.0006224706420898431,
+                0.0006245488281249982,
+                0.0006211931762695327
+              ],
+              "median_ms": 0.000622260467529296
+            },
+            "execution_ms": 0.000622260467529296,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 18,
+                  "median_khz": 4300009,
+                  "p10_khz": 4299954,
+                  "p90_khz": 4300020,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "node scripts/site_target_node.cjs site/generated/targets/loops/wasm/loops.wasm 0 11",
+            "artifact_sha256": "8599e28122a0a2f9d2eb18de6016d7c1ced383514e834fa4a6af3553071924a8"
+          },
+          "zx": {
+            "result": "0",
+            "batches": 4096,
+            "load_ms": 2.322786093,
+            "warmup_ms": 150.000914931,
+            "warmup_count": 36609,
+            "batch_samples_ms": [
+              14.074470997,
+              14.12648797,
+              14.268983006,
+              14.270331979,
+              14.249441028,
+              14.165382981,
+              14.195274949,
+              14.13390708,
+              14.184908986,
+              14.168725014,
+              14.214749098
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0034361501457519533,
+              0.003448849602050781,
+              0.0034836384291992185,
+              0.003483967768310547,
+              0.0034788674384765624,
+              0.0034583454543457032,
+              0.003465643298095703,
+              0.003450660908203125,
+              0.0034631125454101562,
+              0.0034591613803710937,
+              0.0034703977290039064
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.003424309077575684,
+              "upper_ms": 0.003504826687438964,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                0.0034361501457519533,
+                0.003448849602050781,
+                0.0034836384291992185,
+                0.003483967768310547,
+                0.0034788674384765624,
+                0.0034583454543457032,
+                0.003465643298095703,
+                0.003450660908203125,
+                0.0034631125454101562,
+                0.0034591613803710937,
+                0.0034703977290039064
+              ],
+              "median_ms": 0.0034631125454101562
+            },
+            "execution_ms": 0.0034631125454101562,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 14,
+                  "median_khz": 4299999,
+                  "p10_khz": 4299957,
+                  "p90_khz": 4300031,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/zx-runner site/generated/targets/loops/zx/loops.zx 0 11",
+            "artifact_sha256": "8a4748f6026b8151796b547435e3818b40dbb08d81e774d22f97c42d93d8c1ea"
+          },
+          "go": {
+            "batch_samples_ms": [
+              18.16626,
+              18.095401,
+              18.236778,
+              17.981553,
+              17.56138,
+              18.142896,
+              17.771184,
+              17.596084,
+              18.381417,
+              17.953088,
+              18.137926
+            ],
+            "batches": 2048,
+            "load_ms": 0,
+            "result": "0",
+            "warmup_count": 16980,
+            "warmup_ms": 150.007556,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.008870244140625,
+              0.00883564501953125,
+              0.0089046767578125,
+              0.00878005517578125,
+              0.008574892578125,
+              0.0088588359375,
+              0.0086773359375,
+              0.008591837890625,
+              0.00897530126953125,
+              0.00876615625,
+              0.0088564091796875
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.008507555175781249,
+              "upper_ms": 0.009078730957031251,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                0.008870244140625,
+                0.00883564501953125,
+                0.0089046767578125,
+                0.00878005517578125,
+                0.008574892578125,
+                0.0088588359375,
+                0.0086773359375,
+                0.008591837890625,
+                0.00897530126953125,
+                0.00876615625,
+                0.0088564091796875
+              ],
+              "median_ms": 0.00883564501953125
+            },
+            "execution_ms": 0.00883564501953125,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 19,
+                  "median_khz": 4299992,
+                  "p10_khz": 4299958,
+                  "p90_khz": 4300043,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/loops/go-program - 0 11",
+            "artifact_sha256": "5012d9b5ee988eba39c562f552b0637992ad06f12ead078e7e5690f588fd4c72"
+          },
+          "c": {
+            "result": "0",
+            "batches": 16384,
+            "load_ms": 6.8069e-05,
+            "warmup_ms": 150.000259042,
+            "warmup_count": 112393,
+            "batch_samples_ms": [
+              11.782894015,
+              11.94838798,
+              11.763903975,
+              11.993535995,
+              11.820282936,
+              11.988052011,
+              12.395593047,
+              12.923627973,
+              11.691221952,
+              12.080332041,
+              11.843601942
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0007191707772827149,
+              0.0007292717272949219,
+              0.0007180117172241211,
+              0.0007320273434448242,
+              0.0007214528159179687,
+              0.0007316926276245118,
+              0.0007565669584350586,
+              0.0007887956526489258,
+              0.00071357555859375,
+              0.0007373249536743164,
+              0.0007228760950927734
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0006987652686614991,
+              "upper_ms": 0.000756222676498413,
+              "excluded_indices": [
+                6,
+                7
+              ],
+              "included_samples_ms": [
+                0.0007191707772827149,
+                0.0007292717272949219,
+                0.0007180117172241211,
+                0.0007320273434448242,
+                0.0007214528159179687,
+                0.0007316926276245118,
+                0.00071357555859375,
+                0.0007373249536743164,
+                0.0007228760950927734
+              ],
+              "median_ms": 0.0007228760950927734
+            },
+            "execution_ms": 0.0007228760950927734,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 11,
+                  "median_khz": 4300005,
+                  "p10_khz": 4299983,
+                  "p90_khz": 4300049,
+                  "sibling_busy": 0.0323,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/loops/c-program - 0 11",
+            "artifact_sha256": "531e07af9755f5b5eff4d923a36b5bc8e22c86aa21cd871c18047f39632f8f46"
+          }
+        },
+        "text_demo": {
+          "go": {
+            "batch_samples_ms": [
+              0.396738,
+              0.428884,
+              0.426636,
+              0.42966,
+              0.426603,
+              0.429081,
+              0.411533,
+              0.425751,
+              0.41547,
+              0.411448,
+              0.439093
+            ],
+            "batches": 65536,
+            "load_ms": 0,
+            "result": "1",
+            "warmup_count": 1856017,
+            "warmup_ms": 150.000049,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              6.053741455078125e-06,
+              6.54425048828125e-06,
+              6.50994873046875e-06,
+              6.55609130859375e-06,
+              6.509445190429688e-06,
+              6.547256469726562e-06,
+              6.279495239257812e-06,
+              6.496444702148437e-06,
+              6.339569091796875e-06,
+              6.2781982421875e-06,
+              6.700027465820313e-06
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 5.955200195312499e-06,
+              "upper_ms": 6.900085449218751e-06,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                6.053741455078125e-06,
+                6.54425048828125e-06,
+                6.50994873046875e-06,
+                6.55609130859375e-06,
+                6.509445190429688e-06,
+                6.547256469726562e-06,
+                6.279495239257812e-06,
+                6.496444702148437e-06,
+                6.339569091796875e-06,
+                6.2781982421875e-06,
+                6.700027465820313e-06
+              ],
+              "median_ms": 6.509445190429688e-06
+            },
+            "execution_ms": 6.509445190429688e-06,
+            "checksum": "65536",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 15,
+                  "median_khz": 4300014,
+                  "p10_khz": 4299977,
+                  "p90_khz": 4300034,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/text_demo/go-program - 1 11",
+            "artifact_sha256": "cc5a97711b9bdf3255bbcdea84bef56e8c370e8a095c079ba18face5704c3bb2"
+          },
+          "c": {
+            "result": "1",
+            "batches": 65536,
+            "load_ms": 6.9022e-05,
+            "warmup_ms": 150.000077963,
+            "warmup_count": 2329844,
+            "batch_samples_ms": [
+              0.239225984,
+              0.238807917,
+              0.238813996,
+              0.238813043,
+              0.241274953,
+              0.23881495,
+              0.23881495,
+              0.238813996,
+              0.241237998,
+              0.238813996,
+              0.23892808
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              3.650298828125e-06,
+              3.643919631958008e-06,
+              3.6440123901367188e-06,
+              3.6439978485107422e-06,
+              3.6815636138916014e-06,
+              3.6440269470214843e-06,
+              3.6440269470214843e-06,
+              3.6440123901367188e-06,
+              3.680999725341797e-06,
+              3.6440123901367188e-06,
+              3.645753173828125e-06
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 3.6379919738769533e-06,
+              "upper_ms": 3.654046417236328e-06,
+              "excluded_indices": [
+                4,
+                8
+              ],
+              "included_samples_ms": [
+                3.650298828125e-06,
+                3.643919631958008e-06,
+                3.6440123901367188e-06,
+                3.6439978485107422e-06,
+                3.6440269470214843e-06,
+                3.6440269470214843e-06,
+                3.6440123901367188e-06,
+                3.6440123901367188e-06,
+                3.645753173828125e-06
+              ],
+              "median_ms": 3.6440123901367188e-06
+            },
+            "execution_ms": 3.6440123901367188e-06,
+            "checksum": "65536",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 15,
+                  "median_khz": 4300003,
+                  "p10_khz": 4299984,
+                  "p90_khz": 4300042,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/text_demo/c-program - 1 11",
+            "artifact_sha256": "acc4deecb0460877ff46f8c105ddacb8a9d5df47a5f28778618a728a817ba9a2"
+          },
+          "zx": {
+            "result": "1",
+            "batches": 4096,
+            "load_ms": 2.400524974,
+            "warmup_ms": 150.002672076,
+            "warmup_count": 53033,
+            "batch_samples_ms": [
+              11.341495991,
+              11.385143995,
+              11.750760078,
+              11.345373034,
+              11.503443956,
+              11.195480943,
+              11.673163056,
+              11.365392923,
+              11.405014992,
+              11.40820694,
+              11.257066011
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0027689199196777345,
+              0.002779576170654297,
+              0.002868837909667969,
+              0.002769866463378906,
+              0.0028084579970703125,
+              0.0027332717145996093,
+              0.00284989332421875,
+              0.002774754131591797,
+              0.00278442748828125,
+              0.0027852067724609374,
+              0.0027483071315917967
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0027282344016723637,
+              "upper_ms": 0.0028379911746215813,
+              "excluded_indices": [
+                2,
+                6
+              ],
+              "included_samples_ms": [
+                0.0027689199196777345,
+                0.002779576170654297,
+                0.002769866463378906,
+                0.0028084579970703125,
+                0.0027332717145996093,
+                0.002774754131591797,
+                0.00278442748828125,
+                0.0027852067724609374,
+                0.0027483071315917967
+              ],
+              "median_ms": 0.002774754131591797
+            },
+            "execution_ms": 0.002774754131591797,
+            "checksum": "4096",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 10,
+                  "median_khz": 4300006,
+                  "p10_khz": 4299988,
+                  "p90_khz": 4300047,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/zx-runner site/generated/targets/text_demo/zx/text_demo.zx 1 11",
+            "artifact_sha256": "8a4748f6026b8151796b547435e3818b40dbb08d81e774d22f97c42d93d8c1ea"
+          },
+          "wasm": {
+            "result": "1",
+            "batches": 65536,
+            "warmup_ms": 150.02958999999998,
+            "warmup_count": 503598,
+            "batch_samples_ms": [
+              4.318826999999999,
+              4.195830999999998,
+              4.118853999999999,
+              4.693170000000009,
+              4.298678999999993,
+              4.078229999999991,
+              4.024753999999973,
+              4.018778999999967,
+              4.0798580000000015,
+              4.151096999999993,
+              4.164173000000005
+            ],
+            "load_ms": 2.356024000000005,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              6.590007019042967e-05,
+              6.402330017089841e-05,
+              6.284872436523436e-05,
+              7.161209106445326e-05,
+              6.559263610839833e-05,
+              6.222885131835923e-05,
+              6.141287231445271e-05,
+              6.132170104980418e-05,
+              6.225369262695315e-05,
+              6.334071350097645e-05,
+              6.354023742675789e-05
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 5.839122772216792e-05,
+              "upper_ms": 6.865801239013664e-05,
+              "excluded_indices": [
+                3
+              ],
+              "included_samples_ms": [
+                6.590007019042967e-05,
+                6.402330017089841e-05,
+                6.284872436523436e-05,
+                6.559263610839833e-05,
+                6.222885131835923e-05,
+                6.141287231445271e-05,
+                6.132170104980418e-05,
+                6.225369262695315e-05,
+                6.334071350097645e-05,
+                6.354023742675789e-05
+              ],
+              "median_ms": 6.30947189331054e-05
+            },
+            "execution_ms": 6.30947189331054e-05,
+            "checksum": "65536",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 11,
+                  "median_khz": 4299996,
+                  "p10_khz": 4299952,
+                  "p90_khz": 4300031,
+                  "sibling_busy": 0.0625,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "node scripts/site_target_node.cjs site/generated/targets/text_demo/wasm/text_demo.wasm 1 11",
+            "artifact_sha256": "74914fe759a818638dea406355aeda5ec8b676c0eaeb410a3cf2c71c64cf1573"
+          }
+        },
+        "enums": {
+          "zx": {
+            "result": "0",
+            "batches": 4096,
+            "load_ms": 2.993503928,
+            "warmup_ms": 150.002454996,
+            "warmup_count": 42260,
+            "batch_samples_ms": [
+              12.133130074,
+              11.928534031,
+              12.358757973,
+              11.858559966,
+              12.027592063,
+              12.208673,
+              11.82367301,
+              11.803555965,
+              11.91672194,
+              11.818706036,
+              11.847386956
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0029621899594726563,
+              0.0029122397536621093,
+              0.003017274895751953,
+              0.0028951562416992187,
+              0.0029364238435058594,
+              0.002980633056640625,
+              0.0028866389184570313,
+              0.002881727530517578,
+              0.0029093559423828126,
+              0.0028854262783203125,
+              0.0028924284560546873
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.002799873865905762,
+              "upper_ms": 0.0030389667228393554,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                0.0029621899594726563,
+                0.0029122397536621093,
+                0.003017274895751953,
+                0.0028951562416992187,
+                0.0029364238435058594,
+                0.002980633056640625,
+                0.0028866389184570313,
+                0.002881727530517578,
+                0.0029093559423828126,
+                0.0028854262783203125,
+                0.0028924284560546873
+              ],
+              "median_ms": 0.0029093559423828126
+            },
+            "execution_ms": 0.0029093559423828126,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 11,
+                  "median_khz": 4300002,
+                  "p10_khz": 4299975,
+                  "p90_khz": 4300029,
+                  "sibling_busy": 0.0625,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/zx-runner site/generated/targets/enums/zx/enums.zx 0 11",
+            "artifact_sha256": "8a4748f6026b8151796b547435e3818b40dbb08d81e774d22f97c42d93d8c1ea"
+          },
+          "go": {
+            "batch_samples_ms": [
+              17.211813,
+              16.436562,
+              16.557485,
+              16.466697,
+              16.157214,
+              16.318622,
+              16.620412,
+              16.449916,
+              16.413825,
+              16.116151,
+              16.170858
+            ],
+            "batches": 8192,
+            "load_ms": 0,
+            "result": "0",
+            "warmup_count": 70627,
+            "warmup_ms": 150.001967,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0021010513916015624,
+              0.002006416259765625,
+              0.0020211773681640625,
+              0.0020100948486328125,
+              0.001972316162109375,
+              0.001992019287109375,
+              0.00202885888671875,
+              0.00200804638671875,
+              0.0020036407470703124,
+              0.0019673035888671873,
+              0.001973981689453125
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0019340470581054692,
+              "upper_ms": 0.002064589538574218,
+              "excluded_indices": [
+                0
+              ],
+              "included_samples_ms": [
+                0.002006416259765625,
+                0.0020211773681640625,
+                0.0020100948486328125,
+                0.001972316162109375,
+                0.001992019287109375,
+                0.00202885888671875,
+                0.00200804638671875,
+                0.0020036407470703124,
+                0.0019673035888671873,
+                0.001973981689453125
+              ],
+              "median_ms": 0.0020050285034179686
+            },
+            "execution_ms": 0.0020050285034179686,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 17,
+                  "median_khz": 4300016,
+                  "p10_khz": 4299983,
+                  "p90_khz": 4300037,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/enums/go-program - 0 11",
+            "artifact_sha256": "6fa774e5b644a1aa591f9fe12a955504f3e9dfeb07fe6e3348d1c0e93617409f"
+          },
+          "wasm": {
+            "result": "0",
+            "batches": 65536,
+            "warmup_ms": 150.030977,
+            "warmup_count": 293353,
+            "batch_samples_ms": [
+              18.253333999999995,
+              18.45246199999997,
+              18.86357399999997,
+              18.388778000000002,
+              19.610811000000012,
+              18.612756999999988,
+              18.383451999999977,
+              18.969025999999985,
+              18.767165000000034,
+              18.73733900000002,
+              18.69822099999999
+            ],
+            "load_ms": 2.151512000000004,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0002785237731933593,
+              0.0002815622253417964,
+              0.00028783529663085894,
+              0.00028059048461914066,
+              0.0002992372283935549,
+              0.0002840081329345701,
+              0.0002805092163085934,
+              0.0002894443664550779,
+              0.00028636421203613333,
+              0.000285909103393555,
+              0.00028531221008300765
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0002720412559509271,
+              "upper_ms": 0.00029613485336303755,
+              "excluded_indices": [
+                4
+              ],
+              "included_samples_ms": [
+                0.0002785237731933593,
+                0.0002815622253417964,
+                0.00028783529663085894,
+                0.00028059048461914066,
+                0.0002840081329345701,
+                0.0002805092163085934,
+                0.0002894443664550779,
+                0.00028636421203613333,
+                0.000285909103393555,
+                0.00028531221008300765
+              ],
+              "median_ms": 0.0002846601715087889
+            },
+            "execution_ms": 0.0002846601715087889,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 27,
+                  "median_khz": 4299997,
+                  "p10_khz": 4299972,
+                  "p90_khz": 4300033,
+                  "sibling_busy": 0.0208,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "node scripts/site_target_node.cjs site/generated/targets/enums/wasm/enums.wasm 0 11",
+            "artifact_sha256": "ef9e710bb6b4ebbf51c55d55c1d3ef545f75a38f360f04c55d17045d1a67ddad"
+          },
+          "c": {
+            "result": "0",
+            "batches": 65536,
+            "load_ms": 6.9022e-05,
+            "warmup_ms": 150.000607014,
+            "warmup_count": 206499,
+            "batch_samples_ms": [
+              9.592903018,
+              9.807883024,
+              9.607766032,
+              10.044712067,
+              9.581390977,
+              9.619553924,
+              9.606590033,
+              9.605530977,
+              9.72300303,
+              9.589201927,
+              9.791683078
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.00014637608364868163,
+              0.00014965641821289063,
+              0.00014660287524414064,
+              0.00015327014262390138,
+              0.0001462004238433838,
+              0.00014678274420166015,
+              0.0001465849309234619,
+              0.00014656877101135255,
+              0.00014836125228881835,
+              0.00014631960948181152,
+              0.00014940922665405274
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.00014285320911788945,
+              "upper_ms": 0.0001525044576835632,
+              "excluded_indices": [
+                3
+              ],
+              "included_samples_ms": [
+                0.00014637608364868163,
+                0.00014965641821289063,
+                0.00014660287524414064,
+                0.0001462004238433838,
+                0.00014678274420166015,
+                0.0001465849309234619,
+                0.00014656877101135255,
+                0.00014836125228881835,
+                0.00014631960948181152,
+                0.00014940922665405274
+              ],
+              "median_ms": 0.00014659390308380127
+            },
+            "execution_ms": 0.00014659390308380127,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 7,
+                  "median_khz": 4299986,
+                  "p10_khz": 4299966,
+                  "p90_khz": 4300032,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/enums/c-program - 0 11",
+            "artifact_sha256": "7270a457018b14c8f15e8f4e22bb3dccabc3cabb874deda13d745700914ae755"
+          }
+        },
+        "arrays": {
+          "go": {
+            "batch_samples_ms": [
+              14.732126,
+              14.536282,
+              14.200433,
+              14.76884,
+              14.525871,
+              14.969278,
+              14.333752,
+              14.378101,
+              14.479521,
+              14.514619,
+              14.563962
+            ],
+            "batches": 4096,
+            "load_ms": 0,
+            "result": "0",
+            "warmup_count": 41608,
+            "warmup_ms": 150.001706,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.00359671044921875,
+              0.00354889697265625,
+              0.003466902587890625,
+              0.003605673828125,
+              0.003546355224609375,
+              0.00365460888671875,
+              0.003499451171875,
+              0.003510278564453125,
+              0.003535039306640625,
+              0.003543608154296875,
+              0.00355565478515625
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0034423734130859377,
+              "upper_ms": 0.003656468139648437,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                0.00359671044921875,
+                0.00354889697265625,
+                0.003466902587890625,
+                0.003605673828125,
+                0.003546355224609375,
+                0.00365460888671875,
+                0.003499451171875,
+                0.003510278564453125,
+                0.003535039306640625,
+                0.003543608154296875,
+                0.00355565478515625
+              ],
+              "median_ms": 0.003546355224609375
+            },
+            "execution_ms": 0.003546355224609375,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 4,
+              "sibling": 10,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 14,
+                  "median_khz": 4299997,
+                  "p10_khz": 4299972,
+                  "p90_khz": 4300020,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/arrays/go-program - 0 11",
+            "artifact_sha256": "7190c4d2d9228ce82fc73c25c0474eb0c83b7f1f2002cd4a7cb21469319d6394"
+          },
+          "zx": {
+            "result": "0",
+            "batches": 2048,
+            "load_ms": 0.412160993,
+            "warmup_ms": 150.006922007,
+            "warmup_count": 19016,
+            "batch_samples_ms": [
+              15.279260993,
+              14.805847049,
+              15.003154039,
+              15.230717063,
+              14.939805031,
+              14.527271986,
+              14.972272992,
+              14.702831984,
+              14.649922013,
+              15.15339005,
+              14.743620992
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.007460576656738281,
+              0.0072294175043945315,
+              0.007325758808105469,
+              0.007436873565917969,
+              0.007294826675292969,
+              0.007093394524414063,
+              0.007310680171875,
+              0.0071791171796875,
+              0.007153282232910156,
+              0.007399116235351563,
+              0.0071990336875
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.006929032301391601,
+              "upper_ms": 0.007622480653930664,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                0.007460576656738281,
+                0.0072294175043945315,
+                0.007325758808105469,
+                0.007436873565917969,
+                0.007294826675292969,
+                0.007093394524414063,
+                0.007310680171875,
+                0.0071791171796875,
+                0.007153282232910156,
+                0.007399116235351563,
+                0.0071990336875
+              ],
+              "median_ms": 0.007294826675292969
+            },
+            "execution_ms": 0.007294826675292969,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 4,
+                  "sibling": 10,
+                  "readings": 19,
+                  "median_khz": 4299994,
+                  "p10_khz": 4299975,
+                  "p90_khz": 4300036,
+                  "sibling_busy": 0.359,
+                  "accepted": false,
+                  "rejected_because": "hyperthread sibling busy",
+                  "measurement": {
+                    "result": "0",
+                    "batches": 2048,
+                    "load_ms": 2.726649046,
+                    "warmup_ms": 150.003546,
+                    "warmup_count": 19464,
+                    "batch_samples_ms": [
+                      14.556320071,
+                      14.819651008,
+                      14.510348082,
+                      14.911710024,
+                      17.273167968,
+                      21.134768963,
+                      21.278241992,
+                      21.469655037,
+                      21.154819965,
+                      21.305467963,
+                      21.115346909
+                    ],
+                    "stdout_verified": true,
+                    "execution_samples_ms": [
+                      0.007107578159667969,
+                      0.00723615771875,
+                      0.007085130899414063,
+                      0.00728110841015625,
+                      0.008434164046875,
+                      0.010319711407714843,
+                      0.01038976659765625,
+                      0.010483229998535156,
+                      0.010329501936035157,
+                      0.010403060528808595,
+                      0.010310227982910156
+                    ],
+                    "sample_statistics": {
+                      "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+                      "lower_ms": 0.002607131260864255,
+                      "upper_ms": 0.015011136070434574,
+                      "excluded_indices": [],
+                      "included_samples_ms": [
+                        0.007107578159667969,
+                        0.00723615771875,
+                        0.007085130899414063,
+                        0.00728110841015625,
+                        0.008434164046875,
+                        0.010319711407714843,
+                        0.01038976659765625,
+                        0.010483229998535156,
+                        0.010329501936035157,
+                        0.010403060528808595,
+                        0.010310227982910156
+                      ],
+                      "median_ms": 0.010310227982910156
+                    },
+                    "execution_ms": 0.010310227982910156,
+                    "checksum": "0"
+                  }
+                },
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 14,
+                  "median_khz": 4300018,
+                  "p10_khz": 4299957,
+                  "p90_khz": 4300046,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/zx-runner site/generated/targets/arrays/zx/arrays.zx 0 11",
+            "artifact_sha256": "8a4748f6026b8151796b547435e3818b40dbb08d81e774d22f97c42d93d8c1ea"
+          },
+          "wasm": {
+            "result": "0",
+            "batches": 32768,
+            "warmup_ms": 150.03157699999997,
+            "warmup_count": 200923,
+            "batch_samples_ms": [
+              15.750699999999995,
+              15.899552999999969,
+              15.884428000000014,
+              16.138138000000026,
+              17.69590800000003,
+              16.951978999999994,
+              16.639567,
+              17.578778999999997,
+              17.638584000000037,
+              16.32614600000005,
+              17.32999000000001
+            ],
+            "load_ms": 2.0729049999999916,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.00048067321777343734,
+              0.0004852158508300772,
+              0.0004847542724609379,
+              0.000492496887207032,
+              0.0005400362548828135,
+              0.0005173333435058592,
+              0.0005077992858886719,
+              0.0005364617614746093,
+              0.0005382868652343761,
+              0.0004982344360351578,
+              0.000528869323730469
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0004231426086425778,
+              "upper_ms": 0.000598379302978516,
+              "excluded_indices": [],
+              "included_samples_ms": [
+                0.00048067321777343734,
+                0.0004852158508300772,
+                0.0004847542724609379,
+                0.000492496887207032,
+                0.0005400362548828135,
+                0.0005173333435058592,
+                0.0005077992858886719,
+                0.0005364617614746093,
+                0.0005382868652343761,
+                0.0004982344360351578,
+                0.000528869323730469
+              ],
+              "median_ms": 0.0005077992858886719
+            },
+            "execution_ms": 0.0005077992858886719,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 27,
+                  "median_khz": 4299992,
+                  "p10_khz": 4299956,
+                  "p90_khz": 4300035,
+                  "sibling_busy": 0.0217,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "node scripts/site_target_node.cjs site/generated/targets/arrays/wasm/arrays.wasm 0 11",
+            "artifact_sha256": "f77c7253b3be91dcc9ec1b705094e91be43ef8527d39870728e162e58f6a97e6"
+          },
+          "c": {
+            "result": "0",
+            "batches": 32768,
+            "load_ms": 6.4969e-05,
+            "warmup_ms": 150.000898004,
+            "warmup_count": 148524,
+            "batch_samples_ms": [
+              13.624444008,
+              13.600788951,
+              13.576797009,
+              13.45134294,
+              13.558833003,
+              15.451092005,
+              13.895166993,
+              13.842322946,
+              17.279433966,
+              14.134855032,
+              13.738454103
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0004157850344238281,
+              0.0004150631393737793,
+              0.0004143309634094238,
+              0.0004105024090576172,
+              0.00041378274545288086,
+              0.0004715299073791504,
+              0.00042404684426879883,
+              0.00042243417193603514,
+              0.0005273264760131836,
+              0.0004313615427246094,
+              0.0004192643464050293
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0003951863382339478,
+              "upper_ms": 0.0004472149066543579,
+              "excluded_indices": [
+                5,
+                8
+              ],
+              "included_samples_ms": [
+                0.0004157850344238281,
+                0.0004150631393737793,
+                0.0004143309634094238,
+                0.0004105024090576172,
+                0.00041378274545288086,
+                0.00042404684426879883,
+                0.00042243417193603514,
+                0.0004313615427246094,
+                0.0004192643464050293
+              ],
+              "median_ms": 0.0004157850344238281
+            },
+            "execution_ms": 0.0004157850344238281,
+            "checksum": "0",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 14,
+                  "median_khz": 4299982,
+                  "p10_khz": 4299949,
+                  "p90_khz": 4300029,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/arrays/c-program - 0 11",
+            "artifact_sha256": "4102fc1a2de5e4abfa9cefadc63615555f2f95aed71c2922b5274ab2aa68255b"
+          }
+        },
+        "score": {
+          "go": {
+            "batch_samples_ms": [
+              0.091505,
+              0.091481,
+              0.142981,
+              0.091474,
+              0.091471,
+              0.091472,
+              0.09147,
+              0.091471,
+              0.09147,
+              0.094964,
+              0.091472
+            ],
+            "batches": 65536,
+            "load_ms": 0,
+            "result": "42",
+            "warmup_count": 1903411,
+            "warmup_ms": 150.000066,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              1.3962554931640625e-06,
+              1.3958892822265626e-06,
+              2.1817169189453125e-06,
+              1.395782470703125e-06,
+              1.3957366943359375e-06,
+              1.395751953125e-06,
+              1.395721435546875e-06,
+              1.3957366943359375e-06,
+              1.395721435546875e-06,
+              1.44903564453125e-06,
+              1.395751953125e-06
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 1.3952331542968749e-06,
+              "upper_ms": 1.3965759277343754e-06,
+              "excluded_indices": [
+                2,
+                9
+              ],
+              "included_samples_ms": [
+                1.3962554931640625e-06,
+                1.3958892822265626e-06,
+                1.395782470703125e-06,
+                1.3957366943359375e-06,
+                1.395751953125e-06,
+                1.395721435546875e-06,
+                1.3957366943359375e-06,
+                1.395721435546875e-06,
+                1.395751953125e-06
+              ],
+              "median_ms": 1.395751953125e-06
+            },
+            "execution_ms": 1.395751953125e-06,
+            "checksum": "2752512",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 15,
+                  "median_khz": 4299993,
+                  "p10_khz": 4299969,
+                  "p90_khz": 4300029,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/score/go-program - 42 11",
+            "artifact_sha256": "0804e15685e65256458ef83ebce87459414a2aa161d62847d56bf103a3d0b26e"
+          },
+          "zx": {
+            "result": "42",
+            "batches": 4096,
+            "load_ms": 3.347437978,
+            "warmup_ms": 150.002721071,
+            "warmup_count": 52707,
+            "batch_samples_ms": [
+              11.612087965,
+              11.208420992,
+              11.744058967,
+              11.318616986,
+              11.403511047,
+              12.431905985,
+              11.400454998,
+              11.722453952,
+              11.740746021,
+              11.356800914,
+              11.925799966
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              0.0028349824133300783,
+              0.00273643090625,
+              0.0028672018962402346,
+              0.0027633342250976563,
+              0.0027840603142089844,
+              0.0030351332971191407,
+              0.002783314208496094,
+              0.002861927234375,
+              0.002866393071533203,
+              0.0027726564731445314,
+              0.0029115722573242186
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 0.0026447671262207033,
+              "upper_ms": 0.0030000156984863278,
+              "excluded_indices": [
+                5
+              ],
+              "included_samples_ms": [
+                0.0028349824133300783,
+                0.00273643090625,
+                0.0028672018962402346,
+                0.0027633342250976563,
+                0.0027840603142089844,
+                0.002783314208496094,
+                0.002861927234375,
+                0.002866393071533203,
+                0.0027726564731445314,
+                0.0029115722573242186
+              ],
+              "median_ms": 0.0028095213637695316
+            },
+            "execution_ms": 0.0028095213637695316,
+            "checksum": "172032",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 11,
+                  "median_khz": 4300002,
+                  "p10_khz": 4299959,
+                  "p90_khz": 4300011,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/zx-runner site/generated/targets/score/zx/score.zx 42 11",
+            "artifact_sha256": "8a4748f6026b8151796b547435e3818b40dbb08d81e774d22f97c42d93d8c1ea"
+          },
+          "c": {
+            "result": "42",
+            "batches": 65536,
+            "load_ms": 6.7949e-05,
+            "warmup_ms": 150.000059962,
+            "warmup_count": 2386424,
+            "batch_samples_ms": [
+              0.076251984,
+              0.076290965,
+              0.097674966,
+              0.076246023,
+              0.07624507,
+              0.07624507,
+              0.07624495,
+              0.076246023,
+              0.076246023,
+              0.076246023,
+              0.076246023
+            ],
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              1.163512939453125e-06,
+              1.1641077423095703e-06,
+              1.4904017028808594e-06,
+              1.1634219818115234e-06,
+              1.1634074401855468e-06,
+              1.1634074401855468e-06,
+              1.1634056091308595e-06,
+              1.1634219818115234e-06,
+              1.1634219818115234e-06,
+              1.1634219818115234e-06,
+              1.1634219818115234e-06
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 1.1633355865478517e-06,
+              "upper_ms": 1.1635465850830078e-06,
+              "excluded_indices": [
+                1,
+                2
+              ],
+              "included_samples_ms": [
+                1.163512939453125e-06,
+                1.1634219818115234e-06,
+                1.1634074401855468e-06,
+                1.1634074401855468e-06,
+                1.1634056091308595e-06,
+                1.1634219818115234e-06,
+                1.1634219818115234e-06,
+                1.1634219818115234e-06,
+                1.1634219818115234e-06
+              ],
+              "median_ms": 1.1634219818115234e-06
+            },
+            "execution_ms": 1.1634219818115234e-06,
+            "checksum": "2752512",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 15,
+                  "median_khz": 4300010,
+                  "p10_khz": 4299966,
+                  "p90_khz": 4300026,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "build/site-target-platforms/desktop/score/c-program - 42 11",
+            "artifact_sha256": "03d66d89b16d7fb317151e302bdaa17dee418eb05d4ff734f507c8a98e8c6bcc"
+          },
+          "wasm": {
+            "result": "42",
+            "batches": 65536,
+            "warmup_ms": 150.02969000000002,
+            "warmup_count": 695819,
+            "batch_samples_ms": [
+              4.20537299999998,
+              4.101651000000004,
+              4.057268999999991,
+              4.043045000000006,
+              4.16985200000002,
+              4.013839999999988,
+              4.03138100000001,
+              4.040142000000003,
+              4.084338000000031,
+              4.033867999999984,
+              4.0390370000000075
+            ],
+            "load_ms": 2.090692000000004,
+            "stdout_verified": true,
+            "execution_samples_ms": [
+              6.416889953613251e-05,
+              6.258622741699225e-05,
+              6.190901184082017e-05,
+              6.169197082519541e-05,
+              6.362689208984406e-05,
+              6.124633789062481e-05,
+              6.151399230957047e-05,
+              6.164767456054692e-05,
+              6.23220520019536e-05,
+              6.15519409179685e-05,
+              6.163081359863293e-05
+            ],
+            "sample_statistics": {
+              "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+              "lower_ms": 6.029723358154241e-05,
+              "upper_ms": 6.374828338623123e-05,
+              "excluded_indices": [
+                0
+              ],
+              "included_samples_ms": [
+                6.258622741699225e-05,
+                6.190901184082017e-05,
+                6.169197082519541e-05,
+                6.362689208984406e-05,
+                6.124633789062481e-05,
+                6.151399230957047e-05,
+                6.164767456054692e-05,
+                6.23220520019536e-05,
+                6.15519409179685e-05,
+                6.163081359863293e-05
+              ],
+              "median_ms": 6.166982269287117e-05
+            },
+            "execution_ms": 6.166982269287117e-05,
+            "checksum": "2752512",
+            "host_gate": {
+              "cpu": 3,
+              "sibling": 9,
+              "reference_khz": 4299998,
+              "rules": {
+                "steady": 0.03,
+                "floor": 0.95,
+                "sibling_busy_max": 0.15,
+                "attempts": 8
+              },
+              "accepted": true,
+              "attempts": [
+                {
+                  "cpu": 3,
+                  "sibling": 9,
+                  "readings": 10,
+                  "median_khz": 4299979,
+                  "p10_khz": 4299971,
+                  "p90_khz": 4300037,
+                  "sibling_busy": 0.0,
+                  "accepted": true
+                }
+              ]
+            },
+            "command": "node scripts/site_target_node.cjs site/generated/targets/score/wasm/score.wasm 42 11",
+            "artifact_sha256": "b7641acbc7ebc37854a5bc0aa505f5315cd25efe4c534722b6032a84f007cfcd"
+          }
+        }
+      },
+      "methodology": "Median warm time per entry after symmetric 1.5\u00d7IQR outlier filtering; raw samples and exclusions are retained. Each runtime warms for at least 150 ms, calibrates a batch, then measures the recorded number of batches. Every timed return-value checksum is verified. Printed output is verified before timing; timed output uses a null sink (native) or byte callback (web). Formatting and runtime-specific I/O remain included. Includes the host call boundary and budget reset where required; excludes loading, process startup, downloads and offline compilation. Tiny examples emphasize call overhead. Host gate: every measured job runs pinned (inherited affinity, no wrapper) to one logical CPU of the quietest core, chosen again before each attempt once its other hyperthread has settled, and is repeated unless that CPU kept its clock within 3% of the job median (10th to 90th percentile), the median reached 95% of the clock calibrated at start, and the hyperthread sibling was busy at most 15% of the job; Go runs with GOMAXPROCS=1 on that CPU. Rejected attempts are retained with their observations."
+    }
+  },
+  "generated_at": "2026-11-29T22:06:14.561123+00:00",
+  "revision": "8ecdb5c41ee5d35aceffab6d9b4fbeaec851f3d1",
+  "compiler_dirty": false,
+  "platform": "Linux x86_64",
+  "cpu": "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz",
+  "samples": 11,
+  "warmups": 1,
+  "tools": {
+    "zi2c": {
+      "sha256": "fb543976703b99760c76b53b1d3069d65223bef3836bd65232f4212354056e77"
+    },
+    "zi2go": {
+      "sha256": "382602c5a7c5c00bb23a2774e3e27f0a0dcde748d84c701adb155553e8917ba6"
+    },
+    "zi2zx": {
+      "sha256": "4b39cf7f62b14a2fcd51c5387e3fac24b92b18508c8670f37b02e50ff79f4971"
+    },
+    "zx2native": {
+      "sha256": "1f13b31001e07985f9a70858f53180f4fbef2030ed7d067e146e2eb0c5a0ab17"
+    },
+    "zx2wasm": {
+      "sha256": "70e718256e3ec12e088565fdeca95b1cc5e063612b44ed0062edd58735abe76c"
+    },
+    "zi2zir": {
+      "sha256": "2598a4707775c26062fb65b8edde45b9d2ac092bf2ce50d5b1862b49589f55d1"
+    },
+    "zi-inspect": {
+      "sha256": "fa4708e853d53355b51739de5ec98dc56cbce7b4250e96e0577413dfc7eda035"
+    }
+  },
+  "versions": {
+    "cc": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "go": "go version go1.26.8 linux/amd64",
+    "node": "v22.22.1"
+  },
+  "source_inputs": {
+    "examples/score.zi": "b6deea5e1ff47d2e912bcc94c709a9b83df7552abd8d6b294c3c4385c44412b3",
+    "examples/text_demo.zi": "f39db8ea1a28adbe522e10e2ef9e1a9bbc2b0753c12294ccd20f026e6c15f99e",
+    "examples/arrays.zi": "19435b49ec2c822574fff9a12a37b312f8c3866f9ee2ce78318e4c533388b996",
+    "examples/enums.zi": "b0651bce448d2296b9631a2756a9ce3d5ca0345a2398e1178acc6167de6acac4",
+    "examples/loops.zi": "c7114bde10a7b2bcfd6e777a40b1ec13323412f143ec9325c601887ee3ca7cb0",
+    "std/text.zi": "7c877a42de8a8c8807d67e1bde0d54de12c666422611ec509747943ca61d4f90"
+  },
+  "harnesses": {
+    "scripts/site_targets.py": "1ebf5af6f6a87e160ec4c3e610ec03d774ab81e392319069da2f955d59fc0d70",
+    "scripts/benchmark_samples.py": "7e30d0da03bf6056a460705ccfb9c425a2ff2901e38d8b3fe6a0503ed9b6ab6e",
+    "scripts/site_target_wasm.cjs": "0d478284c990c3f9331327bbb232a5491dfc4d5a1550cb931546c1bbd7577373",
+    "site/target-abi.js": "0a06e46922d46b5eb1e234e6276dda29975976fb8f3e42ccfae150166bd8e328"
+  },
+  "methodology": "Median whole-process wall time after one discarded warmup; shuffled execution order; symmetric 1.5\u00d7IQR outliers excluded, raw samples retained. C: cc -O2; Go: go build; ZX: the instruction engine (zi2zx run); Native: zi2zx then zx2native; WebAssembly: zi2zx then zx2wasm, run by Node including engine startup, compilation and instantiation. Emission includes loading, checking, linking and writing output; it excludes downstream C/Go builds. Output size is emitted files, including C headers, rather than linked executables. Shared host, warm filesystem caches, no CPU isolation. Small examples emphasize startup; these are not language rankings.",
+  "examples": [
+    {
+      "id": "score",
+      "title": "Records & calls",
+      "source": "examples/score.zi",
+      "source_sha256": "b6deea5e1ff47d2e912bcc94c709a9b83df7552abd8d6b294c3c4385c44412b3",
+      "expected": "42",
+      "entry": "Answer",
+      "stdout": "",
+      "targets": {
+        "c": {
+          "command": "build/bin/zi2c --no-main --root examples --module-path std --entry score:Answer -o build/site-targets/score/c examples/score.zi",
+          "files": [
+            {
+              "path": "generated/targets/score/c/score.c",
+              "bytes": 492,
+              "sha256": "5938b220c378205ef4b1f8c370fc2aa642b0e174095fbea2e54971ec48b8785e"
+            },
+            {
+              "path": "generated/targets/score/c/score.h",
+              "bytes": 874,
+              "sha256": "fb69382c101554d160588267077cec25f12dc63c6e7078cc95168b3675186035"
+            }
+          ],
+          "emission_samples_ms": [
+            16.19012,
+            15.685858,
+            15.592983,
+            15.596644,
+            16.030965,
+            16.034967,
+            15.6113,
+            15.670175,
+            15.72951,
+            15.690475,
+            15.732043
+          ],
+          "status": "ok",
+          "bytes": 1366,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 15.279587750000001,
+            "upper_ms": 16.24265375,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              16.19012,
+              15.685858,
+              15.592983,
+              15.596644,
+              16.030965,
+              16.034967,
+              15.6113,
+              15.670175,
+              15.72951,
+              15.690475,
+              15.732043
+            ],
+            "median_ms": 15.690475
+          },
+          "emission_ms": 15.690475,
+          "run_command": "build/site-targets/score/c/program",
+          "build_command": "cc -std=c11 -O2 -I/home/wao/Projects/ziranlang/ziran/build/site-targets/score/c build/site-targets/score/c/matrix_host.c build/site-targets/score/c/score.c -lm -o build/site-targets/score/c/program",
+          "run_samples_ms": [
+            0.618907,
+            0.619299,
+            0.56793,
+            0.596668,
+            0.695081,
+            0.605863,
+            0.664866,
+            0.748091,
+            0.791435,
+            0.72784,
+            0.77289
+          ],
+          "result": "42",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.4240142499999998,
+            "upper_ms": 0.9263362500000002,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              0.618907,
+              0.619299,
+              0.56793,
+              0.596668,
+              0.695081,
+              0.605863,
+              0.664866,
+              0.748091,
+              0.791435,
+              0.72784,
+              0.77289
+            ],
+            "median_ms": 0.664866
+          },
+          "run_ms": 0.664866
+        },
+        "go": {
+          "command": "build/bin/zi2go --no-main --pkg main --root examples --module-path std --entry score:Answer -o build/site-targets/score/go examples/score.zi",
+          "files": [
+            {
+              "path": "generated/targets/score/go/score.go",
+              "bytes": 287,
+              "sha256": "e1bde655fc5435079ab78e7ea7c45d789ff9e904f39b28d4235305bbf9110339"
+            }
+          ],
+          "emission_samples_ms": [
+            9.750842,
+            9.775025,
+            9.812669,
+            9.806151,
+            10.051826,
+            10.097029,
+            9.730645,
+            9.801086,
+            9.818367,
+            9.846911,
+            9.863554
+          ],
+          "status": "ok",
+          "bytes": 287,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 9.687289999999997,
+            "upper_ms": 9.955998000000001,
+            "excluded_indices": [
+              4,
+              5
+            ],
+            "included_samples_ms": [
+              9.750842,
+              9.775025,
+              9.812669,
+              9.806151,
+              9.730645,
+              9.801086,
+              9.818367,
+              9.846911,
+              9.863554
+            ],
+            "median_ms": 9.806151
+          },
+          "emission_ms": 9.806151,
+          "run_command": "build/site-targets/score/go/program",
+          "build_command": "go build -p=2 -o build/site-targets/score/go/program build/site-targets/score/go/matrix_host.go build/site-targets/score/go/score.go",
+          "run_samples_ms": [
+            1.214033,
+            1.264008,
+            1.454178,
+            1.286775,
+            1.453361,
+            1.43864,
+            1.358373,
+            1.350024,
+            1.365261,
+            1.271295,
+            1.328908
+          ],
+          "result": "42",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.09466175,
+            "upper_ms": 1.5863237499999998,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.214033,
+              1.264008,
+              1.454178,
+              1.286775,
+              1.453361,
+              1.43864,
+              1.358373,
+              1.350024,
+              1.365261,
+              1.271295,
+              1.328908
+            ],
+            "median_ms": 1.350024
+          },
+          "run_ms": 1.350024
+        },
+        "zx": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry score:Answer -o build/site-targets/score/zx/score.zx examples/score.zi",
+          "files": [
+            {
+              "path": "generated/targets/score/zx/score.zx",
+              "bytes": 1099,
+              "sha256": "02a288f7ba682313579657e57b797534a8d1dd47c072b41dba3972390776bfd6",
+              "inspection": {
+                "path": "generated/targets/score/zx/score.zx.txt",
+                "bytes": 1138,
+                "sha256": "43c1ff6e5599a0530770c1ac4eb4d7d13889cdc3673461a7b4ee0c03d87c3966"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            18.26794,
+            18.361464,
+            18.534348,
+            18.607648,
+            18.424311,
+            18.273803,
+            18.352782,
+            18.466501,
+            18.673401,
+            18.497494,
+            18.630132
+          ],
+          "status": "ok",
+          "bytes": 1099,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 18.0363105,
+            "upper_ms": 18.891810500000005,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              18.26794,
+              18.361464,
+              18.534348,
+              18.607648,
+              18.424311,
+              18.273803,
+              18.352782,
+              18.466501,
+              18.673401,
+              18.497494,
+              18.630132
+            ],
+            "median_ms": 18.466501
+          },
+          "emission_ms": 18.466501,
+          "inspection": {
+            "path": "generated/targets/score/zx/score.zx.txt",
+            "bytes": 1138,
+            "sha256": "43c1ff6e5599a0530770c1ac4eb4d7d13889cdc3673461a7b4ee0c03d87c3966"
+          },
+          "run_command": "build/bin/zi2zx run build/site-targets/score/zx/score.zx",
+          "run_samples_ms": [
+            1.246053,
+            1.220439,
+            1.012176,
+            1.008624,
+            1.15741,
+            0.99237,
+            1.096062,
+            1.143318,
+            1.379308,
+            1.071714,
+            1.016687
+          ],
+          "result": "42",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.7526919999999996,
+            "upper_ms": 1.4506640000000006,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.246053,
+              1.220439,
+              1.012176,
+              1.008624,
+              1.15741,
+              0.99237,
+              1.096062,
+              1.143318,
+              1.379308,
+              1.071714,
+              1.016687
+            ],
+            "median_ms": 1.096062
+          },
+          "run_ms": 1.096062
+        },
+        "native": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry score:Answer -o build/site-targets/score/native/score.zx examples/score.zi && build/bin/zx2native -o build/site-targets/score/native/score.native build/site-targets/score/native/score.zx",
+          "files": [
+            {
+              "path": "generated/targets/score/native/score.native",
+              "bytes": 1192,
+              "sha256": "8265d6a2fde337223020a6ecea0637e716ee8da99dfa90c852b65cd411d37b6f"
+            }
+          ],
+          "emission_samples_ms": [
+            19.72335,
+            19.870115,
+            19.711257,
+            19.742649,
+            20.22432,
+            19.989178,
+            19.968538000000002,
+            19.722251,
+            19.552075000000002,
+            19.576866000000003,
+            19.661245
+          ],
+          "status": "ok",
+          "bytes": 1192,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 19.336637749999994,
+            "upper_ms": 20.26893975,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              19.72335,
+              19.870115,
+              19.711257,
+              19.742649,
+              20.22432,
+              19.989178,
+              19.968538000000002,
+              19.722251,
+              19.552075000000002,
+              19.576866000000003,
+              19.661245
+            ],
+            "median_ms": 19.72335
+          },
+          "emission_ms": 19.72335
+        },
+        "wasm": {
+          "command": "build/bin/zi2zx --target wasm --root examples --module-path std --entry score:Answer -o build/site-targets/score/wasm/score.zx examples/score.zi && build/bin/zx2wasm -o build/site-targets/score/wasm/score.wasm build/site-targets/score/wasm/score.zx",
+          "files": [
+            {
+              "path": "generated/targets/score/wasm/score.wasm",
+              "bytes": 231,
+              "sha256": "b7641acbc7ebc37854a5bc0aa505f5315cd25efe4c534722b6032a84f007cfcd"
+            }
+          ],
+          "emission_samples_ms": [
+            19.41097,
+            19.456895,
+            19.236817,
+            19.357256,
+            19.740139,
+            19.353923,
+            19.40618,
+            19.420330999999997,
+            19.110333,
+            19.572954000000003,
+            19.12944
+          ],
+          "status": "ok",
+          "bytes": 231,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 19.0805055,
+            "upper_ms": 19.653477499999994,
+            "excluded_indices": [
+              4
+            ],
+            "included_samples_ms": [
+              19.41097,
+              19.456895,
+              19.236817,
+              19.357256,
+              19.353923,
+              19.40618,
+              19.420330999999997,
+              19.110333,
+              19.572954000000003,
+              19.12944
+            ],
+            "median_ms": 19.381718
+          },
+          "emission_ms": 19.381718,
+          "run_command": "node scripts/site_target_wasm.cjs build/site-targets/score/wasm/score.wasm",
+          "run_samples_ms": [
+            92.978091,
+            95.800009,
+            93.443506,
+            98.136277,
+            93.520828,
+            94.874106,
+            100.077408,
+            96.123894,
+            93.565907,
+            95.091726,
+            97.324662
+          ],
+          "result": "42",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 88.77200174999997,
+            "upper_ms": 101.49564375000001,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              92.978091,
+              95.800009,
+              93.443506,
+              98.136277,
+              93.520828,
+              94.874106,
+              100.077408,
+              96.123894,
+              93.565907,
+              95.091726,
+              97.324662
+            ],
+            "median_ms": 95.091726
+          },
+          "run_ms": 95.091726
+        },
+        "zir": {
+          "command": "build/bin/zi2zir --root examples --module-path std --entry score:Answer -o build/site-targets/score/zir examples/score.zi",
+          "files": [
+            {
+              "path": "generated/targets/score/zir/score.zir",
+              "bytes": 638,
+              "sha256": "4ac5fc10894a34e76c97f0402a9dc94f7052f19051f93bf22ba42a95c489b7a7",
+              "inspection": {
+                "path": "generated/targets/score/zir/score.zir.txt",
+                "bytes": 934,
+                "sha256": "b447ec229e81deb6542e4e45854385257707d815cff8efc3bd58088924c5247e"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            9.26602,
+            9.147588,
+            9.567714,
+            9.305571,
+            9.199116,
+            9.382542,
+            9.642443,
+            9.570267,
+            9.462915,
+            9.230856,
+            9.404696
+          ],
+          "status": "ok",
+          "bytes": 638,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 8.84812325,
+            "upper_ms": 9.915629250000002,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              9.26602,
+              9.147588,
+              9.567714,
+              9.305571,
+              9.199116,
+              9.382542,
+              9.642443,
+              9.570267,
+              9.462915,
+              9.230856,
+              9.404696
+            ],
+            "median_ms": 9.382542
+          },
+          "emission_ms": 9.382542,
+          "inspection": {
+            "path": "generated/targets/score/zir/score.zir.txt",
+            "bytes": 934,
+            "sha256": "b447ec229e81deb6542e4e45854385257707d815cff8efc3bd58088924c5247e"
+          }
+        }
+      }
+    },
+    {
+      "id": "text_demo",
+      "title": "Text & imports",
+      "source": "examples/text_demo.zi",
+      "source_sha256": "f39db8ea1a28adbe522e10e2ef9e1a9bbc2b0753c12294ccd20f026e6c15f99e",
+      "expected": "1",
+      "entry": "Answer",
+      "stdout": "",
+      "targets": {
+        "c": {
+          "command": "build/bin/zi2c --no-main --root examples --module-path std --entry text_demo:Answer -o build/site-targets/text_demo/c examples/text_demo.zi",
+          "files": [
+            {
+              "path": "generated/targets/text_demo/c/text_demo.c",
+              "bytes": 264,
+              "sha256": "55a28d2b7f2d38ff349081e439e467a240151a4baf43954d98b8efa52a553346"
+            },
+            {
+              "path": "generated/targets/text_demo/c/text_demo.h",
+              "bytes": 267,
+              "sha256": "00d97a11dc5bda35a3bdca7c52602cd011b5a333f6bef6635f73c5822c81ff43"
+            },
+            {
+              "path": "generated/targets/text_demo/c/text.c",
+              "bytes": 749,
+              "sha256": "d10be7e44d1ae86d4bb69d9d4476788b427c274b4d90fd5ad0e15e70207714ae"
+            },
+            {
+              "path": "generated/targets/text_demo/c/text.h",
+              "bytes": 318,
+              "sha256": "f2e47f08fc05673925873582db73a8ddd958249fadd4ad1d96edc2dab93a8cdc"
+            },
+            {
+              "path": "generated/targets/text_demo/c/zir_string_types.h",
+              "bytes": 692,
+              "sha256": "52b5de9229b1d170b1071a87fa5917c534d293709ac5db631f743281074b5d7c"
+            }
+          ],
+          "emission_samples_ms": [
+            16.363519,
+            16.472505,
+            17.01157,
+            16.341671,
+            16.557374,
+            16.251467,
+            16.493038,
+            16.4243,
+            17.102217,
+            16.237762,
+            16.770212
+          ],
+          "status": "ok",
+          "bytes": 2290,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 15.885798000000005,
+            "upper_ms": 17.130589999999994,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              16.363519,
+              16.472505,
+              17.01157,
+              16.341671,
+              16.557374,
+              16.251467,
+              16.493038,
+              16.4243,
+              17.102217,
+              16.237762,
+              16.770212
+            ],
+            "median_ms": 16.472505
+          },
+          "emission_ms": 16.472505,
+          "run_command": "build/site-targets/text_demo/c/program",
+          "build_command": "cc -std=c11 -O2 -I/home/wao/Projects/ziranlang/ziran/build/site-targets/text_demo/c build/site-targets/text_demo/c/matrix_host.c build/site-targets/text_demo/c/text.c build/site-targets/text_demo/c/text_demo.c -lm -o build/site-targets/text_demo/c/program",
+          "run_samples_ms": [
+            0.557819,
+            0.568142,
+            0.560332,
+            0.743879,
+            0.689673,
+            0.762493,
+            0.843058,
+            0.59715,
+            0.821895,
+            0.565809,
+            0.616329
+          ],
+          "result": "1",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.2876597500000003,
+            "upper_ms": 1.0325017499999998,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              0.557819,
+              0.568142,
+              0.560332,
+              0.743879,
+              0.689673,
+              0.762493,
+              0.843058,
+              0.59715,
+              0.821895,
+              0.565809,
+              0.616329
+            ],
+            "median_ms": 0.616329
+          },
+          "run_ms": 0.616329
+        },
+        "go": {
+          "command": "build/bin/zi2go --no-main --pkg main --root examples --module-path std --entry text_demo:Answer -o build/site-targets/text_demo/go examples/text_demo.zi",
+          "files": [
+            {
+              "path": "generated/targets/text_demo/go/text_demo.go",
+              "bytes": 212,
+              "sha256": "c5abbdec2d21847d2f682dd7dca6f22c129cb94d059b843e91cf29ef8d935be3"
+            },
+            {
+              "path": "generated/targets/text_demo/go/text.go",
+              "bytes": 1091,
+              "sha256": "acd6948f4ebf4f71478d9323a5db2f9dc36fbb78a4cd4d782880e19b5b0abd60"
+            }
+          ],
+          "emission_samples_ms": [
+            10.96816,
+            10.758774,
+            10.647051,
+            10.803777,
+            10.774183,
+            10.749242,
+            11.039058,
+            10.978801,
+            10.713725,
+            10.770941,
+            10.770632
+          ],
+          "status": "ok",
+          "bytes": 1303,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 10.556067250000002,
+            "upper_ms": 11.083909250000001,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              10.96816,
+              10.758774,
+              10.647051,
+              10.803777,
+              10.774183,
+              10.749242,
+              11.039058,
+              10.978801,
+              10.713725,
+              10.770941,
+              10.770632
+            ],
+            "median_ms": 10.770941
+          },
+          "emission_ms": 10.770941,
+          "run_command": "build/site-targets/text_demo/go/program",
+          "build_command": "go build -p=2 -o build/site-targets/text_demo/go/program build/site-targets/text_demo/go/matrix_host.go build/site-targets/text_demo/go/text.go build/site-targets/text_demo/go/text_demo.go",
+          "run_samples_ms": [
+            1.39822,
+            1.423374,
+            1.192178,
+            1.344216,
+            1.207796,
+            1.308203,
+            1.301367,
+            1.276283,
+            1.49655,
+            1.341493,
+            1.343088
+          ],
+          "result": "1",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.1652355,
+            "upper_ms": 1.4948074999999998,
+            "excluded_indices": [
+              8
+            ],
+            "included_samples_ms": [
+              1.39822,
+              1.423374,
+              1.192178,
+              1.344216,
+              1.207796,
+              1.308203,
+              1.301367,
+              1.276283,
+              1.341493,
+              1.343088
+            ],
+            "median_ms": 1.324848
+          },
+          "run_ms": 1.324848
+        },
+        "zx": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry text_demo:Answer -o build/site-targets/text_demo/zx/text_demo.zx examples/text_demo.zi",
+          "files": [
+            {
+              "path": "generated/targets/text_demo/zx/text_demo.zx",
+              "bytes": 5059,
+              "sha256": "24ec51da72b71379b781812189c1d8d9f1913eb671349eaaacf107c5af6df6dc",
+              "inspection": {
+                "path": "generated/targets/text_demo/zx/text_demo.zx.txt",
+                "bytes": 7646,
+                "sha256": "1c947ea62029c2c54a8d467d8a34af079078bd99819de0f6bc39bff6fa237351"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            19.767733,
+            19.575899,
+            19.732417,
+            19.733909,
+            19.630987,
+            19.42441,
+            19.942958,
+            19.680108,
+            19.932052,
+            19.535456,
+            19.607021
+          ],
+          "status": "ok",
+          "bytes": 5059,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 19.35241849999999,
+            "upper_ms": 19.989862500000008,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              19.767733,
+              19.575899,
+              19.732417,
+              19.733909,
+              19.630987,
+              19.42441,
+              19.942958,
+              19.680108,
+              19.932052,
+              19.535456,
+              19.607021
+            ],
+            "median_ms": 19.680108
+          },
+          "emission_ms": 19.680108,
+          "inspection": {
+            "path": "generated/targets/text_demo/zx/text_demo.zx.txt",
+            "bytes": 7646,
+            "sha256": "1c947ea62029c2c54a8d467d8a34af079078bd99819de0f6bc39bff6fa237351"
+          },
+          "run_command": "build/bin/zi2zx run build/site-targets/text_demo/zx/text_demo.zx",
+          "run_samples_ms": [
+            1.185381,
+            1.169982,
+            1.394266,
+            1.185065,
+            1.206268,
+            1.223111,
+            1.229148,
+            1.194423,
+            1.336654,
+            1.071156,
+            1.253418
+          ],
+          "result": "1",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.1011330000000004,
+            "upper_ms": 1.3253729999999995,
+            "excluded_indices": [
+              2,
+              8,
+              9
+            ],
+            "included_samples_ms": [
+              1.185381,
+              1.169982,
+              1.185065,
+              1.206268,
+              1.223111,
+              1.229148,
+              1.194423,
+              1.253418
+            ],
+            "median_ms": 1.2003455
+          },
+          "run_ms": 1.2003455
+        },
+        "native": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry text_demo:Answer -o build/site-targets/text_demo/native/text_demo.zx examples/text_demo.zi && build/bin/zx2native -o build/site-targets/text_demo/native/text_demo.native build/site-targets/text_demo/native/text_demo.zx",
+          "files": [
+            {
+              "path": "generated/targets/text_demo/native/text_demo.native",
+              "bytes": 1712,
+              "sha256": "d481649573cea6a07ea5def48f7b4beaa2dc0c921af084c092647e7515665b46"
+            }
+          ],
+          "emission_samples_ms": [
+            21.809292,
+            21.068879,
+            21.035007,
+            21.24156,
+            21.120016,
+            21.304488,
+            21.312178000000003,
+            21.060811,
+            21.792807999999997,
+            21.773694000000003,
+            22.206049
+          ],
+          "status": "ok",
+          "bytes": 1712,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.061242250000003,
+            "upper_ms": 22.816456249999998,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              21.809292,
+              21.068879,
+              21.035007,
+              21.24156,
+              21.120016,
+              21.304488,
+              21.312178000000003,
+              21.060811,
+              21.792807999999997,
+              21.773694000000003,
+              22.206049
+            ],
+            "median_ms": 21.304488
+          },
+          "emission_ms": 21.304488
+        },
+        "wasm": {
+          "command": "build/bin/zi2zx --target wasm --root examples --module-path std --entry text_demo:Answer -o build/site-targets/text_demo/wasm/text_demo.zx examples/text_demo.zi && build/bin/zx2wasm -o build/site-targets/text_demo/wasm/text_demo.wasm build/site-targets/text_demo/wasm/text_demo.zx",
+          "files": [
+            {
+              "path": "generated/targets/text_demo/wasm/text_demo.wasm",
+              "bytes": 808,
+              "sha256": "74914fe759a818638dea406355aeda5ec8b676c0eaeb410a3cf2c71c64cf1573"
+            }
+          ],
+          "emission_samples_ms": [
+            21.540325,
+            21.295173000000002,
+            21.635331,
+            21.097288,
+            20.84243,
+            20.940052,
+            21.301989,
+            21.292167,
+            20.917472999999998,
+            20.771448,
+            21.112678
+          ],
+          "status": "ok",
+          "bytes": 808,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.374034749999996,
+            "upper_ms": 21.85330875,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              21.540325,
+              21.295173000000002,
+              21.635331,
+              21.097288,
+              20.84243,
+              20.940052,
+              21.301989,
+              21.292167,
+              20.917472999999998,
+              20.771448,
+              21.112678
+            ],
+            "median_ms": 21.112678
+          },
+          "emission_ms": 21.112678,
+          "run_command": "node scripts/site_target_wasm.cjs build/site-targets/text_demo/wasm/text_demo.wasm",
+          "run_samples_ms": [
+            95.74398,
+            94.248631,
+            109.363318,
+            98.768816,
+            96.056193,
+            93.340548,
+            95.379939,
+            94.847023,
+            95.54839,
+            93.743167,
+            96.094439
+          ],
+          "result": "1",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 92.25659350000001,
+            "upper_ms": 98.36654949999996,
+            "excluded_indices": [
+              2,
+              3
+            ],
+            "included_samples_ms": [
+              95.74398,
+              94.248631,
+              96.056193,
+              93.340548,
+              95.379939,
+              94.847023,
+              95.54839,
+              93.743167,
+              96.094439
+            ],
+            "median_ms": 95.379939
+          },
+          "run_ms": 95.379939
+        },
+        "zir": {
+          "command": "build/bin/zi2zir --root examples --module-path std --entry text_demo:Answer -o build/site-targets/text_demo/zir examples/text_demo.zi",
+          "files": [
+            {
+              "path": "generated/targets/text_demo/zir/text_demo.zir",
+              "bytes": 468,
+              "sha256": "f1fca1883345bb79461b5bc7b2fac43905aa1ea39c42256a9b70006055edeb7c",
+              "inspection": {
+                "path": "generated/targets/text_demo/zir/text_demo.zir.txt",
+                "bytes": 554,
+                "sha256": "9f35e6d523a47e0b928cb43ccc4137974ce6cdecc7c98bddd9bce10694515b0a"
+              }
+            },
+            {
+              "path": "generated/targets/text_demo/zir/text.zir",
+              "bytes": 1741,
+              "sha256": "48c7834f27e0e7ea1cb940c923723e5d9bc419b14de5dff5dc018a10d8ca9c19",
+              "inspection": {
+                "path": "generated/targets/text_demo/zir/text.zir.txt",
+                "bytes": 2620,
+                "sha256": "67c360349205f16636966790cc6a74af1ea7972fee884ce89249feb0cf8716c4"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            54.652208,
+            41.797666,
+            13.337844,
+            13.20826,
+            12.146794,
+            10.066641,
+            9.957749,
+            10.139684,
+            10.083671,
+            10.148246,
+            10.125263
+          ],
+          "status": "ok",
+          "bytes": 2209,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 5.351589499999999,
+            "upper_ms": 18.0259295,
+            "excluded_indices": [
+              0,
+              1
+            ],
+            "included_samples_ms": [
+              13.337844,
+              13.20826,
+              12.146794,
+              10.066641,
+              9.957749,
+              10.139684,
+              10.083671,
+              10.148246,
+              10.125263
+            ],
+            "median_ms": 10.139684
+          },
+          "emission_ms": 10.139684,
+          "inspection": {
+            "path": "generated/targets/text_demo/zir/text_demo.zir.txt",
+            "bytes": 554,
+            "sha256": "9f35e6d523a47e0b928cb43ccc4137974ce6cdecc7c98bddd9bce10694515b0a"
+          }
+        }
+      }
+    },
+    {
+      "id": "arrays",
+      "title": "Arrays & slices",
+      "source": "examples/arrays.zi",
+      "source_sha256": "19435b49ec2c822574fff9a12a37b312f8c3866f9ee2ce78318e4c533388b996",
+      "expected": "0",
+      "entry": "main",
+      "stdout": "empty: 0 0 0 0 0\nset: 100, count: 5\nmiddle has 3 items starting with 2\nsum of all: 110\nsum of middle: 9\n",
+      "targets": {
+        "c": {
+          "command": "build/bin/zi2c --no-main --root examples --module-path std --entry arrays:main -o build/site-targets/arrays/c examples/arrays.zi",
+          "files": [
+            {
+              "path": "generated/targets/arrays/c/arrays.c",
+              "bytes": 1255,
+              "sha256": "ddd7d72dc66cddfa369be968167f2de50f08775924fcff11d39622853b744ae0"
+            },
+            {
+              "path": "generated/targets/arrays/c/arrays.h",
+              "bytes": 920,
+              "sha256": "382454d5aa47f10a244831059ce5861e2e40ab17546f21702652fab2be62a2d7"
+            },
+            {
+              "path": "generated/targets/arrays/c/zir_slice.h",
+              "bytes": 2421,
+              "sha256": "38b49e4e4ba83177ec258ef5f1d05b4441b0dd9f72b2efb97836fc7c1b94baaa"
+            }
+          ],
+          "emission_samples_ms": [
+            17.347211,
+            16.791513,
+            16.833626,
+            16.893895,
+            16.681397,
+            16.621766,
+            16.784573,
+            16.775532,
+            17.006967,
+            16.96039,
+            17.109983
+          ],
+          "status": "ok",
+          "bytes": 4596,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 16.4746135,
+            "upper_ms": 17.2891175,
+            "excluded_indices": [
+              0
+            ],
+            "included_samples_ms": [
+              16.791513,
+              16.833626,
+              16.893895,
+              16.681397,
+              16.621766,
+              16.784573,
+              16.775532,
+              17.006967,
+              16.96039,
+              17.109983
+            ],
+            "median_ms": 16.8125695
+          },
+          "emission_ms": 16.8125695,
+          "run_command": "build/site-targets/arrays/c/program",
+          "build_command": "cc -std=c11 -O2 -I/home/wao/Projects/ziranlang/ziran/build/site-targets/arrays/c build/site-targets/arrays/c/arrays.c build/site-targets/arrays/c/matrix_host.c -lm -o build/site-targets/arrays/c/program",
+          "run_samples_ms": [
+            0.882627,
+            0.624308,
+            0.551076,
+            0.562432,
+            0.648705,
+            0.579513,
+            0.581992,
+            0.59159,
+            0.62154,
+            0.593219,
+            0.569316
+          ],
+          "result": "empty: 0 0 0 0 0\nset: 100, count: 5\nmiddle has 3 items starting with 2\nsum of all: 110\nsum of middle: 9",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.5016502500000001,
+            "upper_ms": 0.69568825,
+            "excluded_indices": [
+              0
+            ],
+            "included_samples_ms": [
+              0.624308,
+              0.551076,
+              0.562432,
+              0.648705,
+              0.579513,
+              0.581992,
+              0.59159,
+              0.62154,
+              0.593219,
+              0.569316
+            ],
+            "median_ms": 0.586791
+          },
+          "run_ms": 0.586791
+        },
+        "go": {
+          "command": "build/bin/zi2go --no-main --pkg main --root examples --module-path std --entry arrays:main -o build/site-targets/arrays/go examples/arrays.zi",
+          "files": [
+            {
+              "path": "generated/targets/arrays/go/arrays.go",
+              "bytes": 748,
+              "sha256": "e9cb40cda671be232c743e1eee9671eb65f5ee25caf234a96e464aa03571ff88"
+            }
+          ],
+          "emission_samples_ms": [
+            11.586892,
+            11.072059,
+            11.117648,
+            10.94206,
+            10.939948,
+            11.136012,
+            10.911328,
+            11.082924,
+            11.246067,
+            11.024742,
+            11.019176
+          ],
+          "status": "ok",
+          "bytes": 748,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 10.761299999999999,
+            "upper_ms": 11.346148,
+            "excluded_indices": [
+              0
+            ],
+            "included_samples_ms": [
+              11.072059,
+              11.117648,
+              10.94206,
+              10.939948,
+              11.136012,
+              10.911328,
+              11.082924,
+              11.246067,
+              11.024742,
+              11.019176
+            ],
+            "median_ms": 11.0484005
+          },
+          "emission_ms": 11.0484005,
+          "run_command": "build/site-targets/arrays/go/program",
+          "build_command": "go build -p=2 -o build/site-targets/arrays/go/program build/site-targets/arrays/go/arrays.go build/site-targets/arrays/go/matrix_host.go",
+          "run_samples_ms": [
+            1.152911,
+            1.397426,
+            1.236707,
+            1.452843,
+            1.330487,
+            1.290664,
+            1.437331,
+            1.463693,
+            1.299312,
+            1.224269,
+            1.246853
+          ],
+          "result": "empty: 0 0 0 0 0\nset: 100, count: 5\nmiddle has 3 items starting with 2\nsum of all: 110\nsum of middle: 9",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.9783822499999999,
+            "upper_ms": 1.6807762499999999,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.152911,
+              1.397426,
+              1.236707,
+              1.452843,
+              1.330487,
+              1.290664,
+              1.437331,
+              1.463693,
+              1.299312,
+              1.224269,
+              1.246853
+            ],
+            "median_ms": 1.299312
+          },
+          "run_ms": 1.299312
+        },
+        "zx": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry arrays:main -o build/site-targets/arrays/zx/arrays.zx examples/arrays.zi",
+          "files": [
+            {
+              "path": "generated/targets/arrays/zx/arrays.zx",
+              "bytes": 10300,
+              "sha256": "b664894f108baeff8d67a97ce28b87026d81754aec18c6e7e8d38a7fa22f6d20",
+              "inspection": {
+                "path": "generated/targets/arrays/zx/arrays.zx.txt",
+                "bytes": 18032,
+                "sha256": "7ac71ba6d06d5fd33923c64c0f211a59a2c903a60b827bc557fe1456f15e183e"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            20.333493,
+            20.456665,
+            20.454464,
+            20.659355,
+            20.643192,
+            20.444003,
+            20.225731,
+            20.282047,
+            20.407496,
+            20.39531,
+            20.346585
+          ],
+          "status": "ok",
+          "bytes": 10300,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.16675075,
+            "upper_ms": 20.62885275,
+            "excluded_indices": [
+              3,
+              4
+            ],
+            "included_samples_ms": [
+              20.333493,
+              20.456665,
+              20.454464,
+              20.444003,
+              20.225731,
+              20.282047,
+              20.407496,
+              20.39531,
+              20.346585
+            ],
+            "median_ms": 20.39531
+          },
+          "emission_ms": 20.39531,
+          "inspection": {
+            "path": "generated/targets/arrays/zx/arrays.zx.txt",
+            "bytes": 18032,
+            "sha256": "7ac71ba6d06d5fd33923c64c0f211a59a2c903a60b827bc557fe1456f15e183e"
+          },
+          "run_command": "build/bin/zi2zx run build/site-targets/arrays/zx/arrays.zx",
+          "run_samples_ms": [
+            1.312412,
+            1.264942,
+            1.476997,
+            1.31344,
+            1.330688,
+            1.327055,
+            1.226652,
+            1.701195,
+            1.382598,
+            1.283536,
+            1.29612
+          ],
+          "result": "empty: 0 0 0 0 0\nset: 100, count: 5\nmiddle has 3 items starting with 2\nsum of all: 110\nsum of middle: 9",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.1896054999999999,
+            "upper_ms": 1.4568655000000001,
+            "excluded_indices": [
+              2,
+              7
+            ],
+            "included_samples_ms": [
+              1.312412,
+              1.264942,
+              1.31344,
+              1.330688,
+              1.327055,
+              1.226652,
+              1.382598,
+              1.283536,
+              1.29612
+            ],
+            "median_ms": 1.312412
+          },
+          "run_ms": 1.312412
+        },
+        "native": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry arrays:main -o build/site-targets/arrays/native/arrays.zx examples/arrays.zi && build/bin/zx2native -o build/site-targets/arrays/native/arrays.native build/site-targets/arrays/native/arrays.zx",
+          "files": [
+            {
+              "path": "generated/targets/arrays/native/arrays.native",
+              "bytes": 4600,
+              "sha256": "85df0a1f2f1e2b85e6bc754096a8c8c8e0129d1fa079047d23f943edd37691f9"
+            }
+          ],
+          "emission_samples_ms": [
+            22.401518,
+            22.527454,
+            22.269254,
+            22.172057000000002,
+            22.947133,
+            22.504886,
+            22.478165,
+            22.428653,
+            22.198639,
+            22.256032,
+            22.58867
+          ],
+          "status": "ok",
+          "bytes": 4600,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 21.882352500000003,
+            "upper_ms": 22.896460499999996,
+            "excluded_indices": [
+              4
+            ],
+            "included_samples_ms": [
+              22.401518,
+              22.527454,
+              22.269254,
+              22.172057000000002,
+              22.504886,
+              22.478165,
+              22.428653,
+              22.198639,
+              22.256032,
+              22.58867
+            ],
+            "median_ms": 22.4150855
+          },
+          "emission_ms": 22.4150855
+        },
+        "wasm": {
+          "command": "build/bin/zi2zx --target wasm --root examples --module-path std --entry arrays:main -o build/site-targets/arrays/wasm/arrays.zx examples/arrays.zi && build/bin/zx2wasm -o build/site-targets/arrays/wasm/arrays.wasm build/site-targets/arrays/wasm/arrays.zx",
+          "files": [
+            {
+              "path": "generated/targets/arrays/wasm/arrays.wasm",
+              "bytes": 2060,
+              "sha256": "f77c7253b3be91dcc9ec1b705094e91be43ef8527d39870728e162e58f6a97e6"
+            }
+          ],
+          "emission_samples_ms": [
+            21.45122,
+            21.421373000000003,
+            21.577374,
+            21.545147,
+            21.458215,
+            21.292348,
+            21.709757999999997,
+            21.721635,
+            21.362205000000003,
+            21.22555,
+            21.375976
+          ],
+          "status": "ok",
+          "bytes": 2060,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 21.080835500000006,
+            "upper_ms": 21.849515499999995,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              21.45122,
+              21.421373000000003,
+              21.577374,
+              21.545147,
+              21.458215,
+              21.292348,
+              21.709757999999997,
+              21.721635,
+              21.362205000000003,
+              21.22555,
+              21.375976
+            ],
+            "median_ms": 21.45122
+          },
+          "emission_ms": 21.45122,
+          "run_command": "node scripts/site_target_wasm.cjs build/site-targets/arrays/wasm/arrays.wasm --output",
+          "run_samples_ms": [
+            93.131784,
+            92.566856,
+            93.635246,
+            94.620658,
+            94.148406,
+            93.553424,
+            94.617057,
+            93.20122,
+            93.630193,
+            92.862067,
+            95.050112
+          ],
+          "result": "empty: 0 0 0 0 0\nset: 100, count: 5\nmiddle has 3 items starting with 2\nsum of all: 110\nsum of middle: 9",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 91.34215775000001,
+            "upper_ms": 96.20707575,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              93.131784,
+              92.566856,
+              93.635246,
+              94.620658,
+              94.148406,
+              93.553424,
+              94.617057,
+              93.20122,
+              93.630193,
+              92.862067,
+              95.050112
+            ],
+            "median_ms": 93.630193
+          },
+          "run_ms": 93.630193
+        },
+        "zir": {
+          "command": "build/bin/zi2zir --root examples --module-path std --entry arrays:main -o build/site-targets/arrays/zir examples/arrays.zi",
+          "files": [
+            {
+              "path": "generated/targets/arrays/zir/arrays.zir",
+              "bytes": 2752,
+              "sha256": "9b3890d2f3198ff54a9bdf55456b75249f21b8f3b65829e0ef4af2461752bafa",
+              "inspection": {
+                "path": "generated/targets/arrays/zir/arrays.zir.txt",
+                "bytes": 4147,
+                "sha256": "6116f5563f65bcd80504aacce4ab72464289ee9f1a3bb2491f83519cf2ad9174"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            9.782661,
+            10.056393,
+            9.970626,
+            9.820074,
+            9.748769,
+            9.976449,
+            9.858541,
+            9.688136,
+            9.881173,
+            9.805338,
+            9.80813
+          ],
+          "status": "ok",
+          "bytes": 2752,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 9.5961495,
+            "upper_ms": 10.123749499999999,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              9.782661,
+              10.056393,
+              9.970626,
+              9.820074,
+              9.748769,
+              9.976449,
+              9.858541,
+              9.688136,
+              9.881173,
+              9.805338,
+              9.80813
+            ],
+            "median_ms": 9.820074
+          },
+          "emission_ms": 9.820074,
+          "inspection": {
+            "path": "generated/targets/arrays/zir/arrays.zir.txt",
+            "bytes": 4147,
+            "sha256": "6116f5563f65bcd80504aacce4ab72464289ee9f1a3bb2491f83519cf2ad9174"
+          }
+        }
+      }
+    },
+    {
+      "id": "enums",
+      "title": "Enums & branches",
+      "source": "examples/enums.zi",
+      "source_sha256": "b0651bce448d2296b9631a2756a9ce3d5ca0345a2398e1178acc6167de6acac4",
+      "expected": "0",
+      "entry": "main",
+      "stdout": "a circle has 0 corners\na square has 4 corners\na triangle has 3 corners\n",
+      "targets": {
+        "c": {
+          "command": "build/bin/zi2c --no-main --root examples --module-path std --entry enums:main -o build/site-targets/enums/c examples/enums.zi",
+          "files": [
+            {
+              "path": "generated/targets/enums/c/enums.c",
+              "bytes": 2121,
+              "sha256": "88416e8723c3f3b1364c04f68c0834317c35185067bb9016a0e7aa21e5ce5581"
+            },
+            {
+              "path": "generated/targets/enums/c/enums.h",
+              "bytes": 1062,
+              "sha256": "cf2e38b4ef9387e42ea9b65e6cb681bc3e8a8ee9e13cca2a9c8a68d6a547efc5"
+            }
+          ],
+          "emission_samples_ms": [
+            16.998048,
+            16.87642,
+            16.857923,
+            16.720952,
+            17.492209,
+            16.962464,
+            16.926416,
+            16.726278,
+            17.276353,
+            16.756807,
+            17.040779
+          ],
+          "status": "ok",
+          "bytes": 3183,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 16.489292249999995,
+            "upper_ms": 17.33748625,
+            "excluded_indices": [
+              4
+            ],
+            "included_samples_ms": [
+              16.998048,
+              16.87642,
+              16.857923,
+              16.720952,
+              16.962464,
+              16.926416,
+              16.726278,
+              17.276353,
+              16.756807,
+              17.040779
+            ],
+            "median_ms": 16.901418
+          },
+          "emission_ms": 16.901418,
+          "run_command": "build/site-targets/enums/c/program",
+          "build_command": "cc -std=c11 -O2 -I/home/wao/Projects/ziranlang/ziran/build/site-targets/enums/c build/site-targets/enums/c/enums.c build/site-targets/enums/c/matrix_host.c -lm -o build/site-targets/enums/c/program",
+          "run_samples_ms": [
+            0.643747,
+            0.688211,
+            0.542442,
+            0.746089,
+            0.76225,
+            0.714435,
+            0.596889,
+            0.803946,
+            0.671097,
+            0.75905,
+            0.579999
+          ],
+          "result": "a circle has 0 corners\na square has 4 corners\na triangle has 3 corners",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.4219407499999998,
+            "upper_ms": 0.9509467500000002,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              0.643747,
+              0.688211,
+              0.542442,
+              0.746089,
+              0.76225,
+              0.714435,
+              0.596889,
+              0.803946,
+              0.671097,
+              0.75905,
+              0.579999
+            ],
+            "median_ms": 0.688211
+          },
+          "run_ms": 0.688211
+        },
+        "go": {
+          "command": "build/bin/zi2go --no-main --pkg main --root examples --module-path std --entry enums:main -o build/site-targets/enums/go examples/enums.zi",
+          "files": [
+            {
+              "path": "generated/targets/enums/go/enums.go",
+              "bytes": 605,
+              "sha256": "769619c9f694b1c870b49a13706974bc635db03eacd44825c982d5deff518fbb"
+            }
+          ],
+          "emission_samples_ms": [
+            11.180778,
+            11.34787,
+            11.250818,
+            11.22792,
+            10.854619,
+            10.937449,
+            10.796943,
+            10.840734,
+            10.682268,
+            10.94324,
+            10.780682
+          ],
+          "status": "ok",
+          "bytes": 605,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 10.240572749999998,
+            "upper_ms": 11.78261475,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              11.180778,
+              11.34787,
+              11.250818,
+              11.22792,
+              10.854619,
+              10.937449,
+              10.796943,
+              10.840734,
+              10.682268,
+              10.94324,
+              10.780682
+            ],
+            "median_ms": 10.937449
+          },
+          "emission_ms": 10.937449,
+          "run_command": "build/site-targets/enums/go/program",
+          "build_command": "go build -p=2 -o build/site-targets/enums/go/program build/site-targets/enums/go/enums.go build/site-targets/enums/go/matrix_host.go",
+          "run_samples_ms": [
+            1.285402,
+            1.261195,
+            1.357309,
+            1.326878,
+            1.448621,
+            1.263048,
+            1.424038,
+            1.323675,
+            1.183475,
+            1.346746,
+            1.439894
+          ],
+          "result": "a circle has 0 corners\na square has 4 corners\na triangle has 3 corners",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.0995522499999997,
+            "upper_ms": 1.5653462500000004,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.285402,
+              1.261195,
+              1.357309,
+              1.326878,
+              1.448621,
+              1.263048,
+              1.424038,
+              1.323675,
+              1.183475,
+              1.346746,
+              1.439894
+            ],
+            "median_ms": 1.326878
+          },
+          "run_ms": 1.326878
+        },
+        "zx": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry enums:main -o build/site-targets/enums/zx/enums.zx examples/enums.zi",
+          "files": [
+            {
+              "path": "generated/targets/enums/zx/enums.zx",
+              "bytes": 5380,
+              "sha256": "e3f153328c2ce44ff513db9bbcfc87aa64f1755a34b5e1437ac413a2e91e8f4c",
+              "inspection": {
+                "path": "generated/targets/enums/zx/enums.zx.txt",
+                "bytes": 8972,
+                "sha256": "b8057dca09a262dbbfda0fe78f65f9a38bb90d2c4eea71a2c5f6cb9cb075de5e"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            19.784536,
+            20.293993,
+            19.87302,
+            20.200554,
+            20.003156,
+            19.766209,
+            20.534182,
+            19.741419,
+            19.77495,
+            20.136273,
+            19.951192
+          ],
+          "status": "ok",
+          "bytes": 5380,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 19.196737249999998,
+            "upper_ms": 20.751419249999998,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              19.784536,
+              20.293993,
+              19.87302,
+              20.200554,
+              20.003156,
+              19.766209,
+              20.534182,
+              19.741419,
+              19.77495,
+              20.136273,
+              19.951192
+            ],
+            "median_ms": 19.951192
+          },
+          "emission_ms": 19.951192,
+          "inspection": {
+            "path": "generated/targets/enums/zx/enums.zx.txt",
+            "bytes": 8972,
+            "sha256": "b8057dca09a262dbbfda0fe78f65f9a38bb90d2c4eea71a2c5f6cb9cb075de5e"
+          },
+          "run_command": "build/bin/zi2zx run build/site-targets/enums/zx/enums.zx",
+          "run_samples_ms": [
+            1.27941,
+            1.226787,
+            1.329813,
+            1.233845,
+            1.375713,
+            1.353496,
+            1.412206,
+            1.397736,
+            1.172482,
+            1.31269,
+            1.352956
+          ],
+          "result": "a circle has 0 corners\na square has 4 corners\na triangle has 3 corners",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.094662,
+            "upper_ms": 1.52657,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.27941,
+              1.226787,
+              1.329813,
+              1.233845,
+              1.375713,
+              1.353496,
+              1.412206,
+              1.397736,
+              1.172482,
+              1.31269,
+              1.352956
+            ],
+            "median_ms": 1.329813
+          },
+          "run_ms": 1.329813
+        },
+        "native": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry enums:main -o build/site-targets/enums/native/enums.zx examples/enums.zi && build/bin/zx2native -o build/site-targets/enums/native/enums.native build/site-targets/enums/native/enums.zx",
+          "files": [
+            {
+              "path": "generated/targets/enums/native/enums.native",
+              "bytes": 2112,
+              "sha256": "e02f3e6feb54c85b777a368e33e885717728e38940f197c4c6895fb563cc910b"
+            }
+          ],
+          "emission_samples_ms": [
+            21.277684,
+            21.080881,
+            21.322574,
+            22.155694999999998,
+            21.48683,
+            22.068078,
+            21.182802000000002,
+            21.191507,
+            21.435368,
+            21.455089,
+            21.300066
+          ],
+          "status": "ok",
+          "bytes": 2112,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.880049500000005,
+            "upper_ms": 21.8255055,
+            "excluded_indices": [
+              3,
+              5
+            ],
+            "included_samples_ms": [
+              21.277684,
+              21.080881,
+              21.322574,
+              21.48683,
+              21.182802000000002,
+              21.191507,
+              21.435368,
+              21.455089,
+              21.300066
+            ],
+            "median_ms": 21.300066
+          },
+          "emission_ms": 21.300066
+        },
+        "wasm": {
+          "command": "build/bin/zi2zx --target wasm --root examples --module-path std --entry enums:main -o build/site-targets/enums/wasm/enums.zx examples/enums.zi && build/bin/zx2wasm -o build/site-targets/enums/wasm/enums.wasm build/site-targets/enums/wasm/enums.zx",
+          "files": [
+            {
+              "path": "generated/targets/enums/wasm/enums.wasm",
+              "bytes": 1039,
+              "sha256": "ef9e710bb6b4ebbf51c55d55c1d3ef545f75a38f360f04c55d17045d1a67ddad"
+            }
+          ],
+          "emission_samples_ms": [
+            21.690004,
+            20.922886,
+            20.664449,
+            20.771334,
+            20.743751000000003,
+            20.893719,
+            20.797671,
+            20.798591,
+            20.483082000000003,
+            20.626318,
+            21.0871
+          ],
+          "status": "ok",
+          "bytes": 1039,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.397796250000013,
+            "upper_ms": 21.21460624999999,
+            "excluded_indices": [
+              0
+            ],
+            "included_samples_ms": [
+              20.922886,
+              20.664449,
+              20.771334,
+              20.743751000000003,
+              20.893719,
+              20.797671,
+              20.798591,
+              20.483082000000003,
+              20.626318,
+              21.0871
+            ],
+            "median_ms": 20.784502500000002
+          },
+          "emission_ms": 20.784502500000002,
+          "run_command": "node scripts/site_target_wasm.cjs build/site-targets/enums/wasm/enums.wasm --output",
+          "run_samples_ms": [
+            93.215584,
+            94.958824,
+            94.453615,
+            97.273439,
+            94.146093,
+            94.536067,
+            94.313053,
+            94.021633,
+            94.260937,
+            95.160916,
+            94.758301
+          ],
+          "result": "a circle has 0 corners\na square has 4 corners\na triangle has 3 corners",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 93.22094374999998,
+            "upper_ms": 95.84113375000001,
+            "excluded_indices": [
+              0,
+              3
+            ],
+            "included_samples_ms": [
+              94.958824,
+              94.453615,
+              94.146093,
+              94.536067,
+              94.313053,
+              94.021633,
+              94.260937,
+              95.160916,
+              94.758301
+            ],
+            "median_ms": 94.453615
+          },
+          "run_ms": 94.453615
+        },
+        "zir": {
+          "command": "build/bin/zi2zir --root examples --module-path std --entry enums:main -o build/site-targets/enums/zir examples/enums.zi",
+          "files": [
+            {
+              "path": "generated/targets/enums/zir/enums.zir",
+              "bytes": 1644,
+              "sha256": "64189b042bef47e5ed1a5598c69cf595086d8e7f0f227d8a3ef8d800bdcd7864",
+              "inspection": {
+                "path": "generated/targets/enums/zir/enums.zir.txt",
+                "bytes": 2142,
+                "sha256": "dac80c0ba5ce7aeac9859c5a8df471a8c32cdbfee43132ae9921b78c0ca97175"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            9.820451,
+            9.871908,
+            9.821956,
+            9.718971,
+            9.700286,
+            9.84925,
+            9.789929,
+            10.451395,
+            10.03215,
+            9.89912,
+            9.686822
+          ],
+          "status": "ok",
+          "bytes": 1644,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 9.557853999999999,
+            "upper_ms": 10.08211,
+            "excluded_indices": [
+              7
+            ],
+            "included_samples_ms": [
+              9.820451,
+              9.871908,
+              9.821956,
+              9.718971,
+              9.700286,
+              9.84925,
+              9.789929,
+              10.03215,
+              9.89912,
+              9.686822
+            ],
+            "median_ms": 9.8212035
+          },
+          "emission_ms": 9.8212035,
+          "inspection": {
+            "path": "generated/targets/enums/zir/enums.zir.txt",
+            "bytes": 2142,
+            "sha256": "dac80c0ba5ce7aeac9859c5a8df471a8c32cdbfee43132ae9921b78c0ca97175"
+          }
+        }
+      }
+    },
+    {
+      "id": "loops",
+      "title": "Loops & collections",
+      "source": "examples/loops.zi",
+      "source_sha256": "c7114bde10a7b2bcfd6e777a40b1ec13323412f143ec9325c601887ee3ca7cb0",
+      "expected": "0",
+      "entry": "main",
+      "stdout": "while 1\nwhile 2\nwhile 3\nrange 0\nrange 1\nrange 2\napple is at 0\nbanana is at 1\ncherry is at 2\nodd 1\nodd 3\nodd 5\nodd 7\n",
+      "targets": {
+        "c": {
+          "command": "build/bin/zi2c --no-main --root examples --module-path std --entry loops:main -o build/site-targets/loops/c examples/loops.zi",
+          "files": [
+            {
+              "path": "generated/targets/loops/c/loops.c",
+              "bytes": 964,
+              "sha256": "bd8a6b80ddf7c06ebf2cc70a73db2dcf60507a68fb629d04707b531d3dfc478d"
+            },
+            {
+              "path": "generated/targets/loops/c/loops.h",
+              "bytes": 204,
+              "sha256": "d5e96124e324b01ff2a31c62832982dd3ccc0af7cbfb46f6b8a5ac0a20b578f4"
+            },
+            {
+              "path": "generated/targets/loops/c/zir_string_types.h",
+              "bytes": 692,
+              "sha256": "52b5de9229b1d170b1071a87fa5917c534d293709ac5db631f743281074b5d7c"
+            }
+          ],
+          "emission_samples_ms": [
+            16.475599,
+            16.305038,
+            16.45943,
+            16.601042,
+            16.347606,
+            16.216646,
+            16.336251,
+            16.287219,
+            17.029888,
+            16.44813,
+            16.333989
+          ],
+          "status": "ok",
+          "bytes": 1860,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 16.097512,
+            "upper_ms": 16.689516,
+            "excluded_indices": [
+              8
+            ],
+            "included_samples_ms": [
+              16.475599,
+              16.305038,
+              16.45943,
+              16.601042,
+              16.347606,
+              16.216646,
+              16.336251,
+              16.287219,
+              16.44813,
+              16.333989
+            ],
+            "median_ms": 16.3419285
+          },
+          "emission_ms": 16.3419285,
+          "run_command": "build/site-targets/loops/c/program",
+          "build_command": "cc -std=c11 -O2 -I/home/wao/Projects/ziranlang/ziran/build/site-targets/loops/c build/site-targets/loops/c/loops.c build/site-targets/loops/c/matrix_host.c -lm -o build/site-targets/loops/c/program",
+          "run_samples_ms": [
+            0.681798,
+            0.616971,
+            0.562438,
+            0.617512,
+            0.714459,
+            0.641885,
+            0.627818,
+            0.7617,
+            0.714042,
+            0.637173,
+            0.624257
+          ],
+          "result": "while 1\nwhile 2\nwhile 3\nrange 0\nrange 1\nrange 2\napple is at 0\nbanana is at 1\ncherry is at 2\nodd 1\nodd 3\nodd 5\nodd 7",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 0.5053312499999999,
+            "upper_ms": 0.81347325,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              0.681798,
+              0.616971,
+              0.562438,
+              0.617512,
+              0.714459,
+              0.641885,
+              0.627818,
+              0.7617,
+              0.714042,
+              0.637173,
+              0.624257
+            ],
+            "median_ms": 0.637173
+          },
+          "run_ms": 0.637173
+        },
+        "go": {
+          "command": "build/bin/zi2go --no-main --pkg main --root examples --module-path std --entry loops:main -o build/site-targets/loops/go examples/loops.zi",
+          "files": [
+            {
+              "path": "generated/targets/loops/go/loops.go",
+              "bytes": 697,
+              "sha256": "9f410a83f1095f6dcb26cfcbbbe63d2a6ce00dbbe8183c39ab525dd992bb908a"
+            }
+          ],
+          "emission_samples_ms": [
+            12.356542,
+            10.647986,
+            10.671378,
+            10.728642,
+            10.484037,
+            10.591179,
+            10.77487,
+            10.580977,
+            10.728359,
+            11.251209,
+            10.52779
+          ],
+          "status": "ok",
+          "bytes": 697,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 10.337561,
+            "upper_ms": 11.000273,
+            "excluded_indices": [
+              0,
+              9
+            ],
+            "included_samples_ms": [
+              10.647986,
+              10.671378,
+              10.728642,
+              10.484037,
+              10.591179,
+              10.77487,
+              10.580977,
+              10.728359,
+              10.52779
+            ],
+            "median_ms": 10.647986
+          },
+          "emission_ms": 10.647986,
+          "run_command": "build/site-targets/loops/go/program",
+          "build_command": "go build -p=2 -o build/site-targets/loops/go/program build/site-targets/loops/go/loops.go build/site-targets/loops/go/matrix_host.go",
+          "run_samples_ms": [
+            1.235142,
+            1.235984,
+            1.377224,
+            1.175061,
+            1.266167,
+            1.2154,
+            1.371107,
+            1.313439,
+            1.227893,
+            1.279801,
+            1.233032
+          ],
+          "result": "while 1\nwhile 2\nwhile 3\nrange 0\nrange 1\nrange 2\napple is at 0\nbanana is at 1\ncherry is at 2\nodd 1\nodd 3\nodd 5\nodd 7",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.1312262499999997,
+            "upper_ms": 1.39585625,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.235142,
+              1.235984,
+              1.377224,
+              1.175061,
+              1.266167,
+              1.2154,
+              1.371107,
+              1.313439,
+              1.227893,
+              1.279801,
+              1.233032
+            ],
+            "median_ms": 1.235984
+          },
+          "run_ms": 1.235984
+        },
+        "zx": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry loops:main -o build/site-targets/loops/zx/loops.zx examples/loops.zi",
+          "files": [
+            {
+              "path": "generated/targets/loops/zx/loops.zx",
+              "bytes": 8676,
+              "sha256": "83eb3746079b2e99f0afbca4d7bd94e2ddcab0cee80c1f5270d18b980891c24b",
+              "inspection": {
+                "path": "generated/targets/loops/zx/loops.zx.txt",
+                "bytes": 14937,
+                "sha256": "8dcfd2759074fa32497a72ef51951e081303a1d7fc41c41df5405aa24dd62a1c"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            19.643816,
+            19.779345,
+            19.604796,
+            19.625728,
+            20.115879,
+            19.656108,
+            20.05416,
+            19.598168,
+            19.642428,
+            20.481647,
+            19.985592
+          ],
+          "status": "ok",
+          "bytes": 8676,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 19.055380999999997,
+            "upper_ms": 20.598573000000002,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              19.643816,
+              19.779345,
+              19.604796,
+              19.625728,
+              20.115879,
+              19.656108,
+              20.05416,
+              19.598168,
+              19.642428,
+              20.481647,
+              19.985592
+            ],
+            "median_ms": 19.656108
+          },
+          "emission_ms": 19.656108,
+          "inspection": {
+            "path": "generated/targets/loops/zx/loops.zx.txt",
+            "bytes": 14937,
+            "sha256": "8dcfd2759074fa32497a72ef51951e081303a1d7fc41c41df5405aa24dd62a1c"
+          },
+          "run_command": "build/bin/zi2zx run build/site-targets/loops/zx/loops.zx",
+          "run_samples_ms": [
+            1.450658,
+            1.274906,
+            1.284168,
+            1.446582,
+            1.336336,
+            1.408051,
+            1.423748,
+            1.315891,
+            1.367305,
+            1.423569,
+            1.403402
+          ],
+          "result": "while 1\nwhile 2\nwhile 3\nrange 0\nrange 1\nrange 2\napple is at 0\nbanana is at 1\ncherry is at 2\nodd 1\nodd 3\nodd 5\nodd 7",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 1.1797959999999996,
+            "upper_ms": 1.5699760000000005,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              1.450658,
+              1.274906,
+              1.284168,
+              1.446582,
+              1.336336,
+              1.408051,
+              1.423748,
+              1.315891,
+              1.367305,
+              1.423569,
+              1.403402
+            ],
+            "median_ms": 1.403402
+          },
+          "run_ms": 1.403402
+        },
+        "native": {
+          "command": "build/bin/zi2zx --root examples --module-path std --entry loops:main -o build/site-targets/loops/native/loops.zx examples/loops.zi && build/bin/zx2native -o build/site-targets/loops/native/loops.native build/site-targets/loops/native/loops.zx",
+          "files": [
+            {
+              "path": "generated/targets/loops/native/loops.native",
+              "bytes": 2528,
+              "sha256": "b6a29ab7ad957846809c74d43b67193169eba6e4af5a6b741dd51eb82ae20138"
+            }
+          ],
+          "emission_samples_ms": [
+            21.672338,
+            22.26369,
+            21.881836,
+            22.363508,
+            21.384815,
+            21.790291,
+            22.430687,
+            21.430061000000002,
+            21.312582,
+            21.507798,
+            21.759992
+          ],
+          "status": "ok",
+          "bytes": 2528,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.56317925,
+            "upper_ms": 22.978513250000002,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              21.672338,
+              22.26369,
+              21.881836,
+              22.363508,
+              21.384815,
+              21.790291,
+              22.430687,
+              21.430061000000002,
+              21.312582,
+              21.507798,
+              21.759992
+            ],
+            "median_ms": 21.759992
+          },
+          "emission_ms": 21.759992
+        },
+        "wasm": {
+          "command": "build/bin/zi2zx --target wasm --root examples --module-path std --entry loops:main -o build/site-targets/loops/wasm/loops.zx examples/loops.zi && build/bin/zx2wasm -o build/site-targets/loops/wasm/loops.wasm build/site-targets/loops/wasm/loops.zx",
+          "files": [
+            {
+              "path": "generated/targets/loops/wasm/loops.wasm",
+              "bytes": 1598,
+              "sha256": "8599e28122a0a2f9d2eb18de6016d7c1ced383514e834fa4a6af3553071924a8"
+            }
+          ],
+          "emission_samples_ms": [
+            21.394512,
+            21.024551,
+            21.048663,
+            21.304341,
+            21.79758,
+            21.157386000000002,
+            20.923541999999998,
+            21.119655,
+            21.313449,
+            21.511839,
+            20.84164
+          ],
+          "status": "ok",
+          "bytes": 1598,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 20.56054675,
+            "upper_ms": 21.830040749999995,
+            "excluded_indices": [],
+            "included_samples_ms": [
+              21.394512,
+              21.024551,
+              21.048663,
+              21.304341,
+              21.79758,
+              21.157386000000002,
+              20.923541999999998,
+              21.119655,
+              21.313449,
+              21.511839,
+              20.84164
+            ],
+            "median_ms": 21.157386000000002
+          },
+          "emission_ms": 21.157386000000002,
+          "run_command": "node scripts/site_target_wasm.cjs build/site-targets/loops/wasm/loops.wasm --output",
+          "run_samples_ms": [
+            93.919964,
+            94.25923,
+            93.688218,
+            92.738519,
+            92.234556,
+            92.398384,
+            96.912374,
+            93.099889,
+            93.272806,
+            93.427297,
+            94.726524
+          ],
+          "result": "while 1\nwhile 2\nwhile 3\nrange 0\nrange 1\nrange 2\napple is at 0\nbanana is at 1\ncherry is at 2\nodd 1\nodd 3\nodd 5\nodd 7",
+          "run_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 91.16361450000002,
+            "upper_ms": 95.84518649999998,
+            "excluded_indices": [
+              6
+            ],
+            "included_samples_ms": [
+              93.919964,
+              94.25923,
+              93.688218,
+              92.738519,
+              92.234556,
+              92.398384,
+              93.099889,
+              93.272806,
+              93.427297,
+              94.726524
+            ],
+            "median_ms": 93.3500515
+          },
+          "run_ms": 93.3500515
+        },
+        "zir": {
+          "command": "build/bin/zi2zir --root examples --module-path std --entry loops:main -o build/site-targets/loops/zir examples/loops.zi",
+          "files": [
+            {
+              "path": "generated/targets/loops/zir/loops.zir",
+              "bytes": 2573,
+              "sha256": "616a14c85cb5f2ac417e1affd4d0b7886d4ba3de513e43099fb232c08d954721",
+              "inspection": {
+                "path": "generated/targets/loops/zir/loops.zir.txt",
+                "bytes": 3867,
+                "sha256": "b46584a2f68cc035f34496a1ab73bfd265c4045e67146c7d78a193823ac03af2"
+              }
+            }
+          ],
+          "emission_samples_ms": [
+            9.865821,
+            9.60163,
+            9.921253,
+            9.71234,
+            9.672383,
+            9.517934,
+            10.086354,
+            9.645219,
+            9.602943,
+            9.543859,
+            9.617507
+          ],
+          "status": "ok",
+          "bytes": 2573,
+          "emission_statistics": {
+            "rule": "Tukey 1.5\u00d7IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained",
+            "lower_ms": 9.3220955,
+            "upper_ms": 10.069271500000003,
+            "excluded_indices": [
+              6
+            ],
+            "included_samples_ms": [
+              9.865821,
+              9.60163,
+              9.921253,
+              9.71234,
+              9.672383,
+              9.517934,
+              9.645219,
+              9.602943,
+              9.543859,
+              9.617507
+            ],
+            "median_ms": 9.631363
+          },
+          "emission_ms": 9.631363,
+          "inspection": {
+            "path": "generated/targets/loops/zir/loops.zir.txt",
+            "bytes": 3867,
+            "sha256": "b46584a2f68cc035f34496a1ab73bfd265c4045e67146c7d78a193823ac03af2"
+          }
+        }
+      }
+    }
+  ],
+  "platform_harnesses": {
+    "scripts/site_target_platforms.py": "32e23cef15ab9ab4dba770a1d75cb41e600a00f536ddee6e3d505f510e1b7519",
+    "scripts/site_target_node.cjs": "b500e2b406e6a05bde8056f8c657fb0e34c2c5997ba20fdbfbc8e1a020294202",
+    "bench/site_target_host.c": "70a662225561ddd56692b2501bbc05bdb0e9fdef32d2e611b0265701d683aad7",
+    "bench/site_target_host.go": "ed69c22b3ed61c70a1ff134c7aadf2578083ccc363b4604cefb0aa5334063c8c",
+    "site/target-measure.js": "fcb9dc8c446a07910600de1b65434b2c00b9a246952a7d8c57022c81248f47e0"
+  }
+}

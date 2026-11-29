@@ -2658,7 +2658,7 @@ reject_return :: (check: *BorrowCheck, span: IR.ZirSourceSpan, source: Origin) {
         (check).failed = 1
         return
     }
-    Diagnostic(span, CheckCString("check.slice_lifetime"), CheckCString("returned %s borrows local or temporary storage"), kind)
+    Diagnostic(span, CheckCString("check.slice_lifetime"), CheckCString("returned %s borrows local or temporary storage; return the owned value itself, or copy the elements into storage the caller owns"), kind)
     (check).failed = 1
 }
 

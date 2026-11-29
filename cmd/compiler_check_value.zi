@@ -46,6 +46,8 @@ canonical_type_arguments :: (source: *u8, output: *u8, capacity: usize) -> s32 #
 type_application_identity :: (module: *IR.ZirModule, canonical: *u8, output: *u8, capacity: usize) -> s32 #foreign compiler "private_check_type_application_identity";
 contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "private_check_contains_vec";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
+error_suggested :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8, suggested: *u8) #foreign compiler "private_check_error_suggested";
+NameDistance :: (a: *u8, b: *u8, limit: s32) -> s32 #foreign compiler "NameDistance";
 error :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_error";
 import_type_alias :: (module: *IR.ZirModule, owner: *IR.ZirModule) -> *u8 #foreign compiler "private_check_import_type_alias";
 qualified_global_type :: (module: *IR.ZirModule, name: *u8, owner: *IR.ZirModule, type: *u8, output: *u8, capacity: usize) -> s32 #foreign compiler "private_check_qualified_global_type";
@@ -2061,6 +2063,49 @@ rewrite_checked_text :: (c: *Checker, expr: *IR.ZirExpr, replacement: *u8) -> s3
     return 1
 }
 
+#scope_file
+// The closest declared member of an enum body, for a did-you-mean hint.
+// A match is copied to out so the pointer stays valid for the caller.
+nearest_enum_member :: (enumeration: *IR.ZirType, name: *u8, out: *u8, size: usize) -> *u8 {
+    length: s32 = cast(s32)(CheckCStringLength(name))
+    best: s32 = (ifx (length <= 3) then 2 else (ifx (length <= 8) then 3 else 4))
+    found: s32 = 0
+    candidate := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+    defer CompilerFree(cast(*void)candidate)
+    memset(cast(*void)candidate, 0, size_of(CheckArray128_u8))
+    cursor: *u8 = cast(*u8)(*((enumeration).body))
+    while check_loop_9 := ((cursor)[0] != 0) {
+        if (isalpha(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95) {
+            start: *u8 = cursor
+            while check_loop_10 := ((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) {
+                CheckPost6(*(cursor))
+            }
+            probe: *u8 = cursor
+            while check_loop_11 := ((cast(s32)((probe)[0]) == 32) || (cast(s32)((probe)[0]) == 9)) {
+                CheckPost6(*(probe))
+            }
+            if ((cast(s32)((probe)[0]) == 61) || (cast(s32)((probe)[0]) == 10)) || ((probe)[0] == 0) {
+                token: usize = cast(usize)(((cast(isize)(cast(usize)cursor - cast(usize)start)) / size_of(u8)))
+                if (token > cast(usize)(0)) && (token < size_of(CheckArray128_u8)) {
+                    memcpy(cast(*void)(cast(*u8)(*((candidate).items))), cast(*void)start, token)
+                    (candidate.items)[token] = cast(u8)(0)
+                    if strcmp(name, cast(*u8)(*((candidate).items))) != 0 {
+                        distance: s32 = NameDistance(name, cast(*u8)(*((candidate).items)), best)
+                        if (distance < best) {
+                            best = distance
+                            found = 1
+                            copy_text(out, size, cast(*u8)(*((candidate).items)))
+                        }
+                    }
+                }
+            }
+        } else {
+            CheckPost6(*(cursor))
+        }
+    }
+    return cast(*u8)(ifx found != 0 then out else null)
+}
+
 #scope_export
 #program_export "private_check_lower_enum_reference"
 lower_enum_reference :: (c: *Checker, expr: *IR.ZirExpr, enumeration: *IR.ZirType, spelling: *u8, member: *u8, opened: s32) -> s32 {
@@ -2069,7 +2114,19 @@ lower_enum_reference :: (c: *Checker, expr: *IR.ZirExpr, enumeration: *IR.ZirTyp
     defer CompilerFree(cast(*void)replacement_storage_0)
     memset(cast(*void)replacement_storage_0, 0, size_of(CheckArray64_u8))
     if !(EnumMemberValue(enumeration, member, *(value)) != 0) {
-        error(c, (expr).span, CheckCString("unknown enum member"), member)
+        member_out := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+        defer CompilerFree(cast(*void)member_out)
+        memset(cast(*void)member_out, 0, size_of(CheckArray128_u8))
+        choice: *u8 = nearest_enum_member(enumeration, member, cast(*u8)(*((member_out).items)), size_of(CheckArray128_u8))
+        member_suggest_storage := cast(*CheckArray4096_u8)(AllocateOrExit(size_of(CheckArray4096_u8)))
+        defer CompilerFree(cast(*void)member_suggest_storage)
+        memset(cast(*void)member_suggest_storage, 0, size_of(CheckArray4096_u8))
+        if (choice != cast(*u8)(null)) {
+            snprintf(cast(*u8)(*((member_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s (did you mean %s?)"), member, choice)
+        } else {
+            copy_text(cast(*u8)(*((member_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), member)
+        }
+        error_suggested(c, (expr).span, CheckCString("unknown enum member"), cast(*u8)(*((member_suggest_storage[0]).items)), choice)
         return 0
     }
     snprintf(cast(*u8)(*((replacement_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray64_u8)), CheckCString("%lld"), cast(s64)(value))

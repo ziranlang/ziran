@@ -29,6 +29,7 @@ InstantiateGenericRecord :: (instance: *IR.ZirType, generic: *IR.ZirType) -> s32
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 LexerNext :: (lx: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNext";
+NameDistance :: (a: *u8, b: *u8, limit: s32) -> s32 #foreign compiler "NameDistance";
 OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
 ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
 ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
@@ -853,6 +854,97 @@ signature_error :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, name: *u8
 }
 
 #scope_export
+#program_export "private_check_nearest_record_field"
+// The closest declared field name; a match is copied to out so the pointer
+// stays valid after TypeNextField refills its caller-owned field record.
+nearest_record_field :: (record: *IR.ZirType, name: *u8, out: *u8, size: usize) -> *u8 {
+    length: s32 = cast(s32)(CheckCStringLength(name))
+    best: s32 = (ifx (length <= 3) then 2 else (ifx (length <= 8) then 3 else 4))
+    found: s32 = 0
+    offset: usize = cast(usize)(0)
+    field: IR.ZirTypeField
+    while TypeNextField(record, *(offset), *(field)) == 1 {
+        candidate: *u8 = cast(*u8)(*((field).name))
+        if ((candidate)[0] != 0) && (strcmp(name, candidate) != 0) {
+            distance: s32 = NameDistance(name, candidate, best)
+            if (distance < best) {
+                best = distance
+                found = 1
+                copy_text(out, size, candidate)
+            }
+        }
+    }
+    return cast(*u8)(ifx found != 0 then out else null)
+}
+
+#scope_export
+#program_export "private_check_nearest_parameter_name"
+// The closest declared parameter name among the parts; a match is copied to out.
+nearest_parameter_name :: (parts: *CheckArray4096_u8, count: s32, name: *u8, out: *u8, size: usize) -> *u8 {
+    length: s32 = cast(s32)(CheckCStringLength(name))
+    best: s32 = (ifx (length <= 3) then 2 else (ifx (length <= 8) then 3 else 4))
+    found: s32 = 0
+    candidate := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+    defer CompilerFree(cast(*void)candidate)
+    memset(cast(*void)candidate, 0, size_of(CheckArray128_u8))
+    {
+        i: s32 = 0
+        while check_loop_9 := (i < count) {
+            start: *u8 = skip_ws(cast(*u8)(*((parts[i]).items)))
+            colon: *u8 = strchr(start, 58)
+            if (colon != cast(*u8)(null)) {
+                end: *u8 = colon
+                while check_loop_10 := ((end > start) && (isspace(cast(s32)(cast(u8)((end)[(-1)]))) != 0)) {
+                    CheckPost8(*(end))
+                }
+                span_length: usize = cast(usize)(((cast(isize)(cast(usize)end - cast(usize)start)) / size_of(u8)))
+                if (span_length > cast(usize)(0)) && (span_length < size_of(CheckArray128_u8)) {
+                    memcpy(cast(*void)(cast(*u8)(*((candidate).items))), cast(*void)start, span_length)
+                    (candidate.items)[span_length] = cast(u8)(0)
+                    if strcmp(name, cast(*u8)(*((candidate).items))) != 0 {
+                        distance: s32 = NameDistance(name, cast(*u8)(*((candidate).items)), best)
+                        if (distance < best) {
+                            best = distance
+                            found = 1
+                            copy_text(out, size, cast(*u8)(*((candidate).items)))
+                        }
+                    }
+                }
+            }
+            CheckPost0(*(i))
+        }
+    }
+    return cast(*u8)(ifx found != 0 then out else null)
+}
+
+#scope_file
+did_you_mean_detail :: (name: *u8, choice: *u8, out: *u8, size: usize) -> *u8 {
+    if (choice != cast(*u8)(null)) {
+        snprintf(out, size, CheckCString("%s (did you mean %s?)"), name, choice)
+    } else {
+        copy_text(out, size, name)
+    }
+    return out
+}
+
+#scope_export
+#program_export "private_check_error_suggested"
+error_suggested :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8, suggested: *u8) {
+    CheckPost0(*(c.errors))
+    id_storage_0 := cast(*CheckArray68_u8)AllocateOrExit(size_of(CheckArray68_u8))
+    defer CompilerFree(cast(*void)id_storage_0)
+    memset(cast(*void)id_storage_0, 0, size_of(CheckArray68_u8))
+    if ((c).fn != null) {
+        FunctionSemanticId((c).module, (c).fn, cast(*u8)(*((id_storage_0[0]).items)))
+    }
+    details_storage_1 := cast(*DiagnosticDetails)AllocateOrExit(size_of(DiagnosticDetails))
+    defer CompilerFree(cast(*void)details_storage_1)
+    memset(cast(*void)details_storage_1, 0, size_of(DiagnosticDetails))
+    details_storage_1[0] = .{(ifx ((c).fn != null) then cast(*u8)(*((id_storage_0[0]).items)) else null), null, null, DocumentForSpan((c).module, span), null, null, null, .{}, null, null, null, suggested}
+    DiagnosticDetailed(span, CheckCString("check.type"), *(details_storage_1[0]), CheckCString("%s%s%s"), message, (ifx ((detail != null) && ((detail)[0] != 0)) then CheckCString(": ") else CheckCString("")), (ifx (detail != null) then detail else CheckCString("")))
+}
+
+#scope_export
 #program_export "private_check_bind_varargs_call"
 bind_varargs_call :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8, fixed: s32, display_name: *u8) -> s32 {
     used_storage_0 := cast(*CheckArray64_u8)AllocateOrExit(size_of(CheckArray64_u8))
@@ -888,7 +980,15 @@ bind_varargs_call :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8,
                     }
                 }
                 if (index < 0) {
-                    signature_error(c, (argument).span, CheckCString("unknown named argument"), (argument).argument_name)
+                    name_out := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+                    defer CompilerFree(cast(*void)name_out)
+                    memset(cast(*void)name_out, 0, size_of(CheckArray128_u8))
+                    choice: *u8 = nearest_parameter_name(parts, fixed, (argument).argument_name, cast(*u8)(*((name_out).items)), size_of(CheckArray128_u8))
+                    detail_storage_2 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                    defer CompilerFree(cast(*void)detail_storage_2)
+                    memset(cast(*void)detail_storage_2, 0, size_of(CheckArray4096_u8))
+                    did_you_mean_detail((argument).argument_name, choice, cast(*u8)(*((detail_storage_2[0]).items)), size_of(CheckArray4096_u8))
+                    error_suggested(c, (argument).span, CheckCString("unknown named argument"), cast(*u8)(*((detail_storage_2[0]).items)), choice)
                     return 0
                 }
             } else {
@@ -983,7 +1083,15 @@ bind_call_arguments :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u
                     }
                 }
                 if (index < 0) {
-                    signature_error(c, (argument).span, CheckCString("unknown named argument"), (argument).argument_name)
+                    name_out := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+                    defer CompilerFree(cast(*void)name_out)
+                    memset(cast(*void)name_out, 0, size_of(CheckArray128_u8))
+                    choice: *u8 = nearest_parameter_name(parts, expected, (argument).argument_name, cast(*u8)(*((name_out).items)), size_of(CheckArray128_u8))
+                    detail_storage_2 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                    defer CompilerFree(cast(*void)detail_storage_2)
+                    memset(cast(*void)detail_storage_2, 0, size_of(CheckArray4096_u8))
+                    did_you_mean_detail((argument).argument_name, choice, cast(*u8)(*((detail_storage_2[0]).items)), size_of(CheckArray4096_u8))
+                    error_suggested(c, (argument).span, CheckCString("unknown named argument"), cast(*u8)(*((detail_storage_2[0]).items)), choice)
                     return 0
                 }
             } else {
@@ -1345,7 +1453,19 @@ activate_using_filtered :: (c: *Checker, path: *u8, filter: *u8, span: IR.ZirSou
         }
         found: s32 = ResolveRecordField(owner, record, cast(*u8)(*((field_name_storage_5[0]).items)), cast(*u8)(*((field_path_storage_6[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((field_type_storage_7[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
         if (found <= 0) {
-            error(c, span, (ifx (found < 0) then CheckCString("ambiguous using field path") else CheckCString("unknown using field")), cast(*u8)(*((field_name_storage_5[0]).items)))
+            if found < 0 {
+                error(c, span, CheckCString("ambiguous using field path"), cast(*u8)(*((field_name_storage_5[0]).items)))
+                return
+            }
+            choice_out_storage := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+            defer CompilerFree(cast(*void)choice_out_storage)
+            memset(cast(*void)choice_out_storage, 0, size_of(CheckArray128_u8))
+            choice: *u8 = nearest_record_field(record, cast(*u8)(*((field_name_storage_5[0]).items)), cast(*u8)(*((choice_out_storage).items)), size_of(CheckArray128_u8))
+            detail_storage_8 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+            defer CompilerFree(cast(*void)detail_storage_8)
+            memset(cast(*void)detail_storage_8, 0, size_of(CheckArray4096_u8))
+            did_you_mean_detail(cast(*u8)(*((field_name_storage_5[0]).items)), choice, cast(*u8)*detail_storage_8.items[0], size_of(CheckArray4096_u8))
+            error_suggested(c, span, CheckCString("unknown using field"), cast(*u8)*detail_storage_8.items[0], choice)
             return
         }
         used: usize = cast(usize)(CheckCStringLength(cast(*u8)(*((using_path_storage_4[0]).items))))

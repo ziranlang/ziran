@@ -77,6 +77,8 @@ contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign c
 owned_call_slot :: (c: *Checker, index: s32, operand_type: *u8, slot_owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "private_check_owned_call_slot";
 contextual_slot :: (c: *Checker, index: s32, expected: *u8) #foreign compiler "private_check_contextual_slot";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
+error_suggested :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8, suggested: *u8) #foreign compiler "private_check_error_suggested";
+nearest_record_field :: (record: *IR.ZirType, name: *u8, out: *u8, size: usize) -> *u8 #foreign compiler "private_check_nearest_record_field";
 error :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_error";
 ferror :: (__stream: *void) -> s32 #foreign compiler "ferror";
 fill_late_type_instances :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_fill_late_type_instances";
@@ -1462,7 +1464,7 @@ consider_name :: (name: *u8, candidate: *u8, best: *s32, choice: **u8) {
 #scope_file
 unresolved_detail :: (c: *Checker, name: *u8, procedures: s32, out: *u8, size: usize, replacement: **u8) -> *u8 {
     length: s32 = cast(s32)(CheckCStringLength(name))
-    best: s32 = (ifx (length <= 3) then 1 else (ifx (length <= 8) then 2 else 3))
+    best: s32 = (ifx (length <= 3) then 2 else (ifx (length <= 8) then 3 else 4))
     choice: *u8 = null
     CheckPost0(*(best))
     if !(procedures != 0) {
@@ -2188,7 +2190,23 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     entry = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(child) * size_of(IR.ZirExpr))
                     copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_8[0]).items)))
                     if !(found != 0) {
-                        error(c, (entry).span, (ifx (named != 0) then CheckCString("unknown initializer field") else CheckCString("too many positional record fields")), (entry).name)
+                        if named != 0 {
+                            init_choice_storage := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+                            defer CompilerFree(cast(*void)init_choice_storage)
+                            memset(cast(*void)init_choice_storage, 0, size_of(CheckArray128_u8))
+                            init_choice: *u8 = nearest_record_field(record, (entry).name, cast(*u8)(*((init_choice_storage).items)), size_of(CheckArray128_u8))
+                            init_suggest_storage := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                            defer CompilerFree(cast(*void)init_suggest_storage)
+                            memset(cast(*void)init_suggest_storage, 0, size_of(CheckArray4096_u8))
+                            if init_choice != null {
+                                snprintf(cast(*u8)(*((init_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s (did you mean %s?)"), (entry).name, init_choice)
+                            } else {
+                                copy_text(cast(*u8)(*((init_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (entry).name)
+                            }
+                            error_suggested(c, (entry).span, CheckCString("unknown initializer field"), cast(*u8)(*((init_suggest_storage[0]).items)), init_choice)
+                        } else {
+                            error(c, (entry).span, CheckCString("too many positional record fields"), (entry).name)
+                        }
                         CheckPost0(*(ordinal))
                         child = ((((c).fn).exprs)[child]).next_sibling
                         continue check_loop_245
@@ -2335,7 +2353,22 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 if is_length_spelling((e).name) {
                     error(c, (e).span, CheckCString("strings, slices, arrays and Vecs have .count, and Ziran has no methods; write value.count"), (e).name)
                 } else if (left)[0] != 0 || (c).errors == 0 {
-                    error(c, (e).span, CheckCString("unknown record field"), (e).name)
+                    choice_out_storage := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+                    defer CompilerFree(cast(*void)choice_out_storage)
+                    memset(cast(*void)choice_out_storage, 0, size_of(CheckArray128_u8))
+                    choice: *u8 = null
+                    if record != null {
+                        choice = nearest_record_field(record, (e).name, cast(*u8)(*((choice_out_storage).items)), size_of(CheckArray128_u8))
+                    }
+                    field_suggest_storage := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                    defer CompilerFree(cast(*void)field_suggest_storage)
+                    memset(cast(*void)field_suggest_storage, 0, size_of(CheckArray4096_u8))
+                    if choice != null {
+                        snprintf(cast(*u8)(*((field_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s (did you mean %s?)"), (e).name, choice)
+                    } else {
+                        copy_text(cast(*u8)(*((field_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (e).name)
+                    }
+                    error_suggested(c, (e).span, CheckCString("unknown record field"), cast(*u8)(*((field_suggest_storage[0]).items)), choice)
                 }
             }
             type = cast(*u8)(*((member_type_storage_0[0]).items))

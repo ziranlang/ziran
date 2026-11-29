@@ -1663,7 +1663,7 @@ canonical_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *CanonicalEnu
     used: usize = cast(usize)(0)
     cursor: *u8 = cast(*u8)(*((type).body))
     if !(EnumMemberValue(type, null, null) != 0) {
-        die_at((type).span, ParserCString("invalid enum value or value outside backing type: %s"), cast(*u8)(*((type).name)))
+        die_at((type).span, ParserCString("invalid enum value in %s or value outside its backing type; each member value must fit the declared integer backing type"), cast(*u8)(*((type).name)))
         unreachable
     }
     while loop_63 := ((cursor)[0] != 0) {
@@ -1683,12 +1683,12 @@ canonical_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *CanonicalEnu
         value: s64
         length: usize = cast(usize)(((cast(isize)(cast(usize)(cursor) - cast(usize)(start)) / cast(isize)size_of(u8))))
         if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
-            die_at((type).span, ParserCString("invalid enum member"))
+            die_at((type).span, ParserCString("invalid enum member; members are written Member :: value and separated by semicolons"))
             unreachable
         }
         snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(length), start)
         if !(EnumMemberValue(type, cast(*u8)(*((name_storage_0[0]).items)), *(value)) != 0) {
-            die_at((type).span, ParserCString("invalid enum member: %s"), cast(*u8)(*((name_storage_0[0]).items)))
+            die_at((type).span, ParserCString("invalid enum member: %s; write Member :: value with an integer value that fits the backing type"), cast(*u8)(*((name_storage_0[0]).items)))
             unreachable
         }
         written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).canonical).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - used), ParserCString("%s = %lld\n"), cast(*u8)(*((name_storage_0[0]).items)), cast(s64)(value))
@@ -1810,7 +1810,7 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
                 ParserPost5(*(n))
             }
             if (((n == cast(usize)(0)) || (n >= cast(usize)size_of(ParserArray128_u8))) || !((isalpha(cast(s32)(((cast(u8)(((buffers).member).items[0]))))) != 0) || (cast(s32)(cast(s8)(((buffers).member).items[0])) == 95))) {
-                die_at((type).span, ParserCString("invalid enum_flags member: %s"), cast(*u8)(*(((buffers).member).items)))
+                die_at((type).span, ParserCString("invalid enum_flags member: %s; write Member :: value or a bare Member, separated by semicolons"), cast(*u8)(*(((buffers).member).items)))
                 unreachable
             }
             snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(n), cast(*u8)(*(((buffers).member).items)))
@@ -1825,7 +1825,7 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
                     if (cast(s32)(cast(s8)((rest)[0])) == 0) {
                         written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - emitted), ParserCString("%s = 1\n"), cast(*u8)(*((name_storage_1[0]).items)))
                     } else {
-                        die_at((type).span, ParserCString("invalid enum_flags member: %s"), cast(*u8)(*(((buffers).member).items)))
+                        die_at((type).span, ParserCString("invalid enum_flags member: %s; write Member :: value or a bare Member, separated by semicolons"), cast(*u8)(*(((buffers).member).items)))
                         unreachable
                     }
                 }
@@ -1894,7 +1894,7 @@ parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
     if (directive != cast(*u8)((null))) {
         after: *u8 = cast(*u8)(cast(usize)(directive) + cast(usize)(strlen(ParserCString("#specified"))) * size_of(u8))
         if ((cast(s32)(cast(s8)((skip_ws(after))[0])) != 0) || ((directive > cast(*u8)(*((backing_storage_0[0]).items))) && !(isspace(cast(s32)(((cast(u8)((directive)[(-1)]))))) != 0))) {
-            die_at((type).span, ParserCString("invalid #specified enum modifier"))
+            die_at((type).span, ParserCString("#specified must stand alone after the optional backing type: enum u8 #specified ( ... )"))
             unreachable
         }
         ParserSet4(directive, cast(u8)(0))
@@ -1905,7 +1905,7 @@ parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
         copy_text(cast(*u8)(*((backing_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("s64"))
     }
     if ((((((((strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s8")) != 0) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u8")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s16")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u16")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s32")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u32")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s64")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u64")) != 0)) {
-        die_at((type).span, ParserCString("enum requires an integer backing type: %s"), cast(*u8)(*((backing_storage_0[0]).items)))
+        die_at((type).span, ParserCString("enum requires an integer backing type: %s; use s8, u8, s16, u16, s32, u32, s64, or u64"), cast(*u8)(*((backing_storage_0[0]).items)))
         unreachable
     }
     copy_text(cast(*u8)(*((type).enum_backing)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((backing_storage_0[0]).items)))

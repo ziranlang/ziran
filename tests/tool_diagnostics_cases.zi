@@ -66,7 +66,7 @@ ToolDeclarationNames :: (test: *NativeTest) -> bool {
 AuthoringHint :: struct { source: string; message: string; }
 
 
-AUTHORING_HINT_COUNT :: 20;
+AUTHORING_HINT_COUNT :: 26;
 
 authoring_hints: [AUTHORING_HINT_COUNT]AuthoringHint = .[
     .{"let x = 1;\nmain :: () -> s32 { return 0 }\n", "let is not Ziran syntax; declare a local with name := value"},
@@ -89,6 +89,12 @@ authoring_hints: [AUTHORING_HINT_COUNT]AuthoringHint = .[
     .{"main :: () -> s32 { parts := TextSplit(\"a,b\", \",\"); return cast(s32)parts.count }\n", "add #import \"std/text_tools\""},
     .{"#import \"std/text_tools\"\nmain :: () -> s32 { f := TextFind(\"abc\"); return 0 }\n", "it takes (text: string, needle: string, from: s64 = 0)"},
     .{"main :: () -> s32 { x: s64 = 1; p := *x; <<p; return 0 }\n", "reading through a pointer alone does nothing; store with <<p = value"},
+    .{"Point :: struct {\n    x: s32\n    y: s32\n}\nmain :: () -> s32 {\n    p: Point\n    p.x = 1\n    return p.xz\n}\n", "unknown record field: xz (did you mean x?)"},
+    .{"Box :: struct {\n    width: s32\n    height: s32\n}\nmain :: () -> s32 {\n    b := Box.{ widht = 3, height = 4 }\n    return b.width + b.height\n}\n", "unknown initializer field: widht (did you mean width?)"},
+    .{"Shape :: enum u8 { Circle; Square; Triangle :: 7; }\nmain :: () -> s32 {\n    s: Shape = .Cirlce\n    return cast(s32)s\n}\n", "unknown enum member: Cirlce (did you mean Circle?)"},
+    .{"Pack :: (first: s32, second: s32) -> s32 { return first + second }\nmain :: () -> s32 { return Pack(frist = 1, second = 2) }\n", "unknown named argument: frist (did you mean first?)"},
+    .{"Shape :: enum s16x { A :: 1 }\nmain :: () -> s32 { return 0 }\n", "enum requires an integer backing type: s16x; use s8, u8, s16, u16, s32, u32, s64, or u64"},
+    .{"Shape :: enum u8#specified ( A :: 1 )\nmain :: () -> s32 { return 0 }\n", "#specified must stand alone after the optional backing type: enum u8 #specified ( ... )"},
 ];
 
 ToolAuthoringHints :: (test: *NativeTest) -> bool {
@@ -111,6 +117,11 @@ ToolAuthoringHints :: (test: *NativeTest) -> bool {
     records := ToolDiagnostics(test, json[:], "check.type")
     if test.failed || !NativeAssert(test, CheckField(*records, JsonElement(*records, records.root, 0), "suggested_name") == "TextLines",
         "an imported procedure was not suggested for a misspelled call") { return false }
+    if !NativeWrite(test, source, "Point :: struct { x: s32 }\nmain :: () -> s32 { p: Point; return p.xz }\n") { return false }
+    field_json := string.[test.ziran, "check", "--diagnostics=json", "--root", test.work, source]
+    field_records := ToolDiagnostics(test, field_json[:], "check.type")
+    if test.failed || !NativeAssert(test, CheckField(*field_records, JsonElement(*field_records, field_records.root, 0), "suggested_name") == "x",
+        "a record field was not suggested for a misspelled field use") { return false }
     // Ziran spellings that look similar stay valid.
     valid := "#import \"std/text_tools\"\nmain :: () -> s32 {\n    fn := 3\n    total := 0\n    for i: 0..fn { total += i }\n    for TextLines(\"a\\nb\") { total += it.count }\n    for word, at: TextSplit(\"x y\", \" \") { total += word.count + at }\n    print(\"100%% %days\\n\", total)\n    print(\"% (%s%)\\n\", 1, 2, 3)\n    print(\"v%.4s %x%\\n\", 1, 2, 3)\n    return 0\n}\n"
     if !NativeWrite(test, source, valid) { return false }

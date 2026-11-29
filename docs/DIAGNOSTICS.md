@@ -78,7 +78,9 @@ and about a local whose own declaration already failed, are not repeated.
 Type mismatches print specializations as written, such as `Vec(string)`.
 
 Missing-name diagnostics include `suggested_name` when a close visible name
-exists, including public procedures of unqualified imports. A name that a
+exists, including public procedures of unqualified imports; the same treatment
+covers close record fields, enum members, and named arguments in their own
+diagnostics. A name that a
 common standard module declares but the file does not import names the
 `#import` to add. `alternatives` groups independent repairs, each with an ID, message,
 and an array of exact, non-overlapping `edits`. The current checker offers at

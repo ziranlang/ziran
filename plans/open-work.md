@@ -95,9 +95,6 @@ intra-command incremental elaboration, and remote artifact caches.
   wait for the new-native ZX cell; run collection only on Alpha's physical
   host with fresh attestation; test: `--validate` accepts the plan and the
   generated report lists no missing core cells.
-- Document `bench/results/zx-compare-alpha-physical-native-2026-11-16-release.json`
-  in `bench/zx_compare.md` (extract medians and context from the receipt);
-  test: quoted numbers match the receipt JSON.
 
 ## Learn
 
@@ -110,9 +107,8 @@ intra-command incremental elaboration, and remote artifact caches.
 
 - Law-model induction over arbitrary sequences and sorting (docs/LAWS.md,
   proofs/); test with `make proof-model` on the pinned toolchain.
-- Precise alias representation for owned values through globals and defined
-  allocation-failure behavior (docs/OWNED_VALUES.md); extend the borrow and
-  owned-field tests when landed.
+- Defined allocation-failure behavior for owned operations (docs/OWNED_VALUES.md);
+  extend the owned-field tests.
 
 ## Release
 

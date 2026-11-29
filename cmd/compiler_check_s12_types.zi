@@ -54,6 +54,7 @@ BorrowBinding :: struct {
     text_backings: *BorrowSource
     address_backing: BorrowPlace
     address_known: s32
+    addresses: BorrowAddresses
     parameter: s32
     view_listed: s32
     changed_at: u64
@@ -207,6 +208,12 @@ BorrowSource :: struct {
     place: BorrowPlace
     next: *BorrowSource
     next_allocation: *BorrowSource
+}
+
+BorrowAddresses :: struct {
+    places: *BorrowSource
+    global_dependency: bool
+    opaque: bool
 }
 
 S12Array4096_u8 :: struct {

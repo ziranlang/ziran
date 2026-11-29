@@ -41,6 +41,19 @@ backing identity through pointer casts; opaque pointer results cannot transfer
 owned fields. Checked calls propagate this requirement for implicit owned
 field transfers; scalar writes and explicit native memory operations retain
 their existing pointer contracts.
+
+A pointer stored in a global carries the set of checked global places it can
+name. A place identifies a declaring module and global binding, followed by
+its field path. Fixed-array subscripts may overlap. Assignments in different
+branches or procedures add alternatives, and copying through another global
+or a local preserves them. An owned-field transfer requires every tracked
+alternative to have a proved backing lifetime. Directly addressed global
+records and their inline fields and fixed-array elements can supply that
+lifetime. Addresses into a Vec allocation, local storage, opaque pointer
+values and writes through the address of the pointer cell cannot supply it.
+The caller must initialize a pointer before dereferencing it. A checked call
+or a live view protects each possible backing field and leaves disjoint
+sibling fields available.
 A direct or
 record-held `TextView` rejects mutation of its local backing place until the
 view leaves scope, including views returned by checked calls and views nested

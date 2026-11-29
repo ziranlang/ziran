@@ -236,12 +236,19 @@ static int32_t compiler_borrow_cached_contains_text(BorrowCheck* check, ZirModul
 static int32_t compiler_borrow_text_view_type(BorrowCheck* check, uint8_t* type) ZIRAN_MAYBE_UNUSED;
 static ZirExpr* compiler_borrow_destination_root(ZirFunction* fn, int32_t index) ZIRAN_MAYBE_UNUSED;
 static BorrowPlace compiler_borrow_storage_place(BorrowCheck* check, int32_t index, int32_t follow_address) ZIRAN_MAYBE_UNUSED;
+static BorrowAddresses compiler_borrow_merge_addresses(BorrowCheck* check, BorrowAddresses left, BorrowAddresses right) ZIRAN_MAYBE_UNUSED;
+static BorrowAddresses compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t follow_address) ZIRAN_MAYBE_UNUSED;
+static BorrowAddresses compiler_borrow_storage_addresses(BorrowCheck* check, int32_t index, int32_t follow_address) ZIRAN_MAYBE_UNUSED;
+static BorrowAddresses compiler_borrow_pointer_addresses(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
+static bool compiler_borrow_inline_address_type(ZirModule* module, uint8_t* root, BorrowPath* path, uint8_t* result) ZIRAN_MAYBE_UNUSED;
+static void compiler_borrow_assign_global_addresses(BorrowCheck* check, BorrowBinding* destination, BorrowAddresses addresses) ZIRAN_MAYBE_UNUSED;
 static BorrowPath* compiler_borrow_join_path(BorrowCheck* check, BorrowPath* base, BorrowPath* suffix) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_reference_parameter(BorrowCheck* check, BorrowPlace place) ZIRAN_MAYBE_UNUSED;
 static MutationRoot* compiler_borrow_mutation_root(BorrowFunction* function, int32_t parameter, int32_t global) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_reserve_mutation_root(BorrowFunction* function) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_record_mutation(BorrowCheck* check, BorrowPlace place, int32_t owned_transfer) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_check_mutation(BorrowCheck* check, BorrowPlace destination, ZirSourceSpan span, int32_t expression) ZIRAN_MAYBE_UNUSED;
+static void compiler_borrow_check_storage_mutation(BorrowCheck* check, int32_t index, int32_t follow_address, ZirSourceSpan span, int32_t owned_transfer) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_foreign_call_visit(ZirModule* module, uint8_t* name, PointerIndex* visited) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_foreign_call_uncached(ZirModule* module, uint8_t* name) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_foreign_call(BorrowCheck* check, ZirModule* module, uint8_t* name) ZIRAN_MAYBE_UNUSED;
@@ -259,6 +266,7 @@ static Origin compiler_borrow_call_origin(BorrowCheck* check, ZirExpr* expressio
 static Origin compiler_borrow_pointer_address_origin(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
 static Origin compiler_borrow_pointer_view_origin(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
 static bool compiler_borrow_readonly_pointer_destination(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
+static Origin compiler_borrow_address_storage_origin(BorrowCheck* check, BorrowAddresses addresses) ZIRAN_MAYBE_UNUSED;
 static Origin compiler_borrow_storage_origin(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
 static Origin compiler_borrow_expression_origin(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
 static bool compiler_borrow_borrowed_capture_place(ZirFunction* fn, int32_t index, int32_t depth) ZIRAN_MAYBE_UNUSED;
@@ -266,6 +274,7 @@ static void compiler_borrow_check_ranges(BorrowCheck* check, int32_t index) ZIRA
 static BorrowBinding* compiler_borrow_add_binding(BorrowCheck* check, uint8_t* name, uint8_t* type, Origin origin, int32_t local, int32_t depth, int32_t captured) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_reject_return(BorrowCheck* check, ZirSourceSpan span, Origin source) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_inputs_changed(BorrowCheck* check, BorrowFunction* function) ZIRAN_MAYBE_UNUSED;
+static void compiler_borrow_require_owned_addresses(BorrowCheck* check, BorrowAddresses addresses, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_check_reference_owned_field(BorrowCheck* check, int32_t index) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_protect_owned_reference(BorrowCheck* check, BorrowBinding* reference, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static bool compiler_borrow_has_reference_owned_fields(BorrowCheck* check) ZIRAN_MAYBE_UNUSED;
@@ -928,6 +937,9 @@ compiler_borrow_same_place(BorrowPlace left, BorrowPlace right)
 static int32_t
 compiler_borrow_global_state_differs(BorrowBinding* before, BorrowBinding* after)
 {
+    if (before->addresses.places != after->addresses.places || before->addresses.opaque != after->addresses.opaque) {
+        return 1;
+    }
     Origin value_0 = before->origin;
     Origin value_1 = after->origin;
     int32_t value_2 = 0;
@@ -1521,13 +1533,15 @@ compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t in
             if (value_52 != 0) {
                 aliases = (int32_t)((uint32_t)aliases | 2u);
             }
-            if (binding->address_known != 0 && binding->address_backing.root != ((void *)0)) {
-                if (binding->address_backing.root->global_index == frame.view) {
+            BorrowSource* target = binding->addresses.places;
+            while (target != ((void *)0)) {
+                if (target->place.root->global_index == frame.view) {
                     aliases = (int32_t)((uint32_t)aliases | 1u);
                 }
-                if (binding->address_backing.root->global_index == frame.backing) {
+                if (target->place.root->global_index == frame.backing) {
                     aliases = (int32_t)((uint32_t)aliases | 2u);
                 }
+                target = target->next;
             }
         }
     }
@@ -2532,24 +2546,36 @@ compiler_borrow_add_active_vec_borrow(BorrowCheck* check, int32_t index, int32_t
     if (value_1) {
         return;
     }
-    void* value_3 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowSource));
-    BorrowSource* direct_storage_0 = (BorrowSource*)(value_3);
-    zir_foreign_compiler_borrow__memset((void*)(direct_storage_0), 0, sizeof(BorrowSource));
-    BorrowSource* value_4 = &(direct_storage_0[0]);
-    (*value_4) = (BorrowSource){0};
     BorrowSource* sources = (void *)0;
-    uint8_t* value_5 = (uint8_t*)(fn->exprs[index]).name;
-    bool value_6 = zir_foreign_compiler_borrow__strcmp(value_5, compiler_check_types_CheckCString(StringLiteral("VecSlice"))) != 0;
-    int32_t value_7 = 0;
-    if (!value_6) {
-        value_7 = 1;
+    uint8_t* value_3 = (uint8_t*)(fn->exprs[index]).name;
+    bool value_4 = zir_foreign_compiler_borrow__strcmp(value_3, compiler_check_types_CheckCString(StringLiteral("VecSlice"))) != 0;
+    int32_t value_5 = 0;
+    if (!value_4) {
+        value_5 = 1;
     }
-    int32_t precise_vec = value_7;
+    int32_t precise_vec = value_5;
     if (precise_vec != 0) {
-        BorrowPlace* value_8 = &((direct_storage_0[0]).place);
-        BorrowPlace value_9 = compiler_borrow_storage_place(check, (fn->exprs[index]).first_child, 1);
-        (*value_8) = value_9;
-        sources = &(direct_storage_0[0]);
+        BorrowCheck* value_6 = check;
+        int32_t value_7 = (fn->exprs[index]).first_child;
+        BorrowAddresses value_8 = {0};
+        {
+            BorrowCheck* check = value_6;
+            int32_t index = value_7;
+            int32_t follow_address = 1;
+            BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+            if (result.global_dependency || result.places != ((void *)0)) {
+                value_8 = result;
+                goto value_9;
+            }
+            BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+            BorrowAddresses value_10 = {0};
+            BorrowSource* value_11 = compiler_borrow_add_source(check, (void *)0, place);
+            value_10.places = value_11;
+            value_10.opaque = place.root == ((void *)0);
+            value_8 = value_10;
+        value_9: ;
+        }
+        sources = value_8.places;
     } else {
         sources = compiler_borrow_text_view_backings(check, index);
     }
@@ -2563,13 +2589,12 @@ compiler_borrow_add_active_vec_borrow(BorrowCheck* check, int32_t index, int32_t
                 if (!check_loop_212) {
                     break;
                 }
-                int32_t* value_10 = &((check->active[i]).vec);
-                (*value_10) = 1;
+                int32_t* value_12 = &((check->active[i]).vec);
+                (*value_12) = 1;
                 compiler_check_s12_types_S12Post2(&(i));
             }
         }
     }
-    zir_foreign_compiler_borrow__CompilerFree((void*)(direct_storage_0));
 }
 
 static void
@@ -3045,6 +3070,277 @@ compiler_borrow_storage_place(BorrowCheck* check, int32_t index, int32_t follow_
     return (BorrowPlace){0};
 }
 
+static BorrowAddresses
+compiler_borrow_merge_addresses(BorrowCheck* check, BorrowAddresses left, BorrowAddresses right)
+{
+    BorrowAddresses value_0 = {0};
+    BorrowSource* value_1 = compiler_borrow_merge_sources(check, left.places, right.places);
+    value_0.places = value_1;
+    value_0.global_dependency = left.global_dependency || right.global_dependency;
+    value_0.opaque = left.opaque || right.opaque;
+    return value_0;
+}
+
+static BorrowAddresses
+compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t follow_address)
+{
+    if (index < 0) {
+        return (BorrowAddresses){0};
+    }
+    ZirExpr* expression = &(check->current->fn->exprs[index]);
+    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && follow_address != 0 && expression->type[0] == 42) {
+        BorrowBinding* source = compiler_borrow_binding(check, (uint8_t*)expression->name);
+        if (source != ((void *)0) && source->addresses.global_dependency) {
+            return source->addresses;
+        }
+    }
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(9));
+    if (value_0 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(10))) {
+        BorrowAddresses base = compiler_borrow_tracked_addresses(check, expression->left, 1);
+        if (base.global_dependency) {
+            ZirExpr* container = &(check->current->fn->exprs[expression->left]);
+            bool value_1 = container->type[0] == 42;
+            if (value_1) {
+                bool value_2 = ((ZirExprKind)(container->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(container->kind)) == ((ZirExprKind)(9));
+                value_1 = (value_2 || ((ZirExprKind)(container->kind)) == ((ZirExprKind)(10)));
+            }
+            if (value_1) {
+                return (BorrowAddresses){.global_dependency = true, .opaque = true};
+            }
+            BorrowSource* item = base.places;
+            BorrowSource** value_3 = &(base.places);
+            (*value_3) = (void *)0;
+            int32_t value_4 = 0;
+            if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(10))) {
+                value_4 = 1;
+            }
+            int32_t indexed = value_4;
+            uint8_t* value_5 = (void *)0;
+            if (indexed != 0) {
+                value_5 = (void *)0;
+            } else {
+                value_5 = (uint8_t*)expression->name;
+            }
+            uint8_t* field = value_5;
+            while (item != ((void *)0)) {
+                BorrowSource** value_6 = &(base.places);
+                BorrowCheck* value_7 = check;
+                BorrowSource* value_8 = base.places;
+                BorrowSource* value_9 = compiler_borrow_add_source(value_7, value_8, compiler_borrow_append_place(check, item->place, field, indexed));
+                (*value_6) = value_9;
+                item = item->next;
+            }
+            return base;
+        }
+    }
+    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7))) {
+        String op = compiler_ir_CText(&(expression->op[0]));
+        if (StringEqual(op, StringLiteral("&"))) {
+            return compiler_borrow_tracked_addresses(check, expression->right, 0);
+        }
+        if (StringEqual(op, StringLiteral("*"))) {
+            return compiler_borrow_tracked_addresses(check, expression->right, 1);
+        }
+    }
+    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(16))) {
+        return compiler_borrow_tracked_addresses(check, expression->left, 1);
+    }
+    bool value_10 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) && expression->type[0] == 42 && expression->right >= 0;
+    if (value_10 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
+        return compiler_borrow_tracked_addresses(check, expression->right, follow_address);
+    }
+    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14)) && expression->type[0] == 42 && follow_address != 0) {
+        BorrowCheck* value_11 = check;
+        BorrowAddresses value_12 = compiler_borrow_pointer_addresses(check, expression->right);
+        BorrowAddresses value_13 = value_12;
+        BorrowAddresses value_14 = compiler_borrow_pointer_addresses(check, expression->third);
+        BorrowAddresses value_15 = {0};
+        {
+            BorrowCheck* check = value_11;
+            BorrowAddresses left = value_13;
+            BorrowAddresses right = value_14;
+            BorrowAddresses value_17 = {0};
+            BorrowSource* value_18 = compiler_borrow_merge_sources(check, left.places, right.places);
+            value_17.places = value_18;
+            value_17.global_dependency = left.global_dependency || right.global_dependency;
+            value_17.opaque = left.opaque || right.opaque;
+            value_15 = value_17;
+        }
+        return value_15;
+    }
+    return (BorrowAddresses){0};
+}
+
+static BorrowAddresses
+compiler_borrow_storage_addresses(BorrowCheck* check, int32_t index, int32_t follow_address)
+{
+    BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+    if (result.global_dependency || result.places != ((void *)0)) {
+        return result;
+    }
+    BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+    BorrowAddresses value_0 = {0};
+    BorrowSource* value_1 = compiler_borrow_add_source(check, (void *)0, place);
+    value_0.places = value_1;
+    value_0.opaque = place.root == ((void *)0);
+    return value_0;
+}
+
+static BorrowAddresses
+compiler_borrow_pointer_addresses(BorrowCheck* check, int32_t index)
+{
+    if (index < 0) {
+        return (BorrowAddresses){.opaque = true};
+    }
+    ZirExpr* expression = &(check->current->fn->exprs[index]);
+    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) && expression->right >= 0 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
+        return compiler_borrow_pointer_addresses(check, expression->right);
+    }
+    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14))) {
+        BorrowCheck* value_0 = check;
+        BorrowAddresses value_1 = compiler_borrow_pointer_addresses(check, expression->right);
+        BorrowAddresses value_2 = value_1;
+        BorrowAddresses value_3 = compiler_borrow_pointer_addresses(check, expression->third);
+        BorrowAddresses value_4 = {0};
+        {
+            BorrowCheck* check = value_0;
+            BorrowAddresses left = value_2;
+            BorrowAddresses right = value_3;
+            BorrowAddresses value_6 = {0};
+            BorrowSource* value_7 = compiler_borrow_merge_sources(check, left.places, right.places);
+            value_6.places = value_7;
+            value_6.global_dependency = left.global_dependency || right.global_dependency;
+            value_6.opaque = left.opaque || right.opaque;
+            value_4 = value_6;
+        }
+        return value_4;
+    }
+    bool value_8 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    if (value_8 && StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&"))) {
+        BorrowCheck* value_9 = check;
+        int32_t value_10 = expression->right;
+        BorrowAddresses value_11 = {0};
+        {
+            BorrowCheck* check = value_9;
+            int32_t index = value_10;
+            int32_t follow_address = 0;
+            BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+            if (result.global_dependency || result.places != ((void *)0)) {
+                value_11 = result;
+                goto value_12;
+            }
+            BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+            BorrowAddresses value_13 = {0};
+            BorrowSource* value_14 = compiler_borrow_add_source(check, (void *)0, place);
+            value_13.places = value_14;
+            value_13.opaque = place.root == ((void *)0);
+            value_11 = value_13;
+        value_12: ;
+        }
+        return value_11;
+    }
+    if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1))) {
+        return (BorrowAddresses){.opaque = true};
+    }
+    BorrowBinding* source = compiler_borrow_binding(check, (uint8_t*)expression->name);
+    if (source == ((void *)0)) {
+        return (BorrowAddresses){.opaque = true};
+    }
+    if (source->addresses.global_dependency) {
+        return source->addresses;
+    }
+    if (source->address_known != 0) {
+        BorrowAddresses value_15 = {0};
+        BorrowSource* value_16 = compiler_borrow_add_source(check, (void *)0, source->address_backing);
+        value_15.places = value_16;
+        return value_15;
+    }
+    BorrowBinding* value_17 = source;
+    int32_t value_18 = 0;
+    {
+        BorrowBinding* source = value_17;
+        bool value_20 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
+        bool value_21 = value_20 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
+        int32_t value_22 = 0;
+        if (value_21) {
+            value_22 = 1;
+        }
+        value_18 = value_22;
+    }
+    if (value_18 != 0) {
+        BorrowAddresses value_23 = {0};
+        BorrowCheck* value_24 = check;
+        BorrowSource* value_25 = (void *)0;
+        BorrowPlace value_26 = {0};
+        {
+            BorrowBinding* binding = source;
+            value_26 = (BorrowPlace){.root = binding, .path = (void *)0};
+        }
+        BorrowSource* value_28 = compiler_borrow_add_source(value_24, value_25, value_26);
+        value_23.places = value_28;
+        return value_23;
+    }
+    return (BorrowAddresses){.opaque = true};
+}
+
+static bool
+compiler_borrow_inline_address_type(ZirModule* module, uint8_t* root, BorrowPath* path, uint8_t* result)
+{
+    if (path == ((void *)0)) {
+        zir_foreign_compiler_borrow__copy_text(result, 128, root);
+        return true;
+    }
+    uint8_t base[128] = {0};
+    bool value_0 = compiler_borrow_inline_address_type(module, root, path->parent, &(base[0]));
+    if (!value_0 || (base)[0] == 42) {
+        return false;
+    }
+    if (path->index != 0) {
+        return zir_foreign_compiler_borrow__ArrayElementType(&(base[0]), result, 128, (void *)0) != 0;
+    }
+    ZirType* record = zir_foreign_compiler_borrow__FindType(module, &(base[0]), (void *)0);
+    if (record == ((void *)0)) {
+        return false;
+    }
+    ZirTypeField field = {0};
+    size_t cursor = 0;
+    while (zir_foreign_compiler_borrow__TypeNextField(record, &(cursor), &(field)) == 1) {
+        if (zir_foreign_compiler_borrow__strcmp(&(field.name[0]), path->field) != 0) {
+            continue;
+        }
+        zir_foreign_compiler_borrow__copy_text(result, 128, &(field.type[0]));
+        return true;
+    }
+    return false;
+}
+
+static void
+compiler_borrow_assign_global_addresses(BorrowCheck* check, BorrowBinding* destination, BorrowAddresses addresses)
+{
+    bool* value_0 = &(destination->addresses.opaque);
+    (*value_0) = destination->addresses.opaque || addresses.opaque;
+    BorrowSource* item = addresses.places;
+    while (item != ((void *)0)) {
+        BorrowPlace place = item->place;
+        uint8_t type[128] = {0};
+        bool value_1 = place.root->global_index < 0;
+        bool value_2 = value_1;
+        if (!value_2) {
+            bool value_3 = compiler_borrow_inline_address_type(place.root->module, &(place.root->type.items[0]), place.path, &(type[0]));
+            value_2 = !value_3;
+        }
+        if (value_2) {
+            bool* value_4 = &(destination->addresses.opaque);
+            (*value_4) = true;
+        } else {
+            BorrowSource** value_5 = &(destination->addresses.places);
+            BorrowSource* value_6 = compiler_borrow_add_source(check, destination->addresses.places, place);
+            (*value_5) = value_6;
+        }
+        item = item->next;
+    }
+}
+
 static BorrowPath*
 compiler_borrow_join_path(BorrowCheck* check, BorrowPath* base, BorrowPath* suffix)
 {
@@ -3454,6 +3750,26 @@ compiler_borrow_check_mutation(BorrowCheck* check, BorrowPlace destination, ZirS
     }
 }
 
+static void
+compiler_borrow_check_storage_mutation(BorrowCheck* check, int32_t index, int32_t follow_address, ZirSourceSpan span, int32_t owned_transfer)
+{
+    BorrowAddresses addresses = compiler_borrow_tracked_addresses(check, index, follow_address);
+    if (!addresses.global_dependency && addresses.places == ((void *)0)) {
+        BorrowPlace destination = compiler_borrow_storage_place(check, index, follow_address);
+        if (owned_transfer != 0) {
+            compiler_borrow_record_mutation(check, destination, owned_transfer);
+        }
+        compiler_borrow_check_mutation(check, destination, span, index);
+        return;
+    }
+    BorrowSource* item = addresses.places;
+    while (item != ((void *)0)) {
+        compiler_borrow_record_mutation(check, item->place, owned_transfer);
+        compiler_borrow_check_mutation(check, item->place, span, index);
+        item = item->next;
+    }
+}
+
 static int32_t
 compiler_borrow_foreign_call_visit(ZirModule* module, uint8_t* name, PointerIndex* visited)
 {
@@ -3670,143 +3986,153 @@ compiler_borrow_check_call_mutations(BorrowCheck* check, ZirExpr* expression)
     if (value_2 != (SimdOp*)(((void *)0))) {
         SimdOp* op = zir_foreign_compiler_borrow__SimdOpChecked((uint8_t*)(name));
         if (op->shape == 14) {
-            BorrowPlace value_3 = compiler_borrow_storage_place(check, expression->first_child, 1);
-            compiler_borrow_check_mutation(check, value_3, expression->span, expression->first_child);
+            compiler_borrow_check_storage_mutation(check, expression->first_child, 1, expression->span, 0);
         }
         return;
     }
-    bool value_4 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecPush"))) != 0;
+    uint8_t* value_3 = name;
+    bool value_4 = zir_foreign_compiler_borrow__strcmp(value_3, compiler_check_types_CheckCString(StringLiteral("VecPush"))) != 0;
     bool value_5 = !value_4;
     if (!value_5) {
-        bool value_6 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecReserve"))) != 0;
-        value_5 = !value_6;
+        uint8_t* value_6 = name;
+        bool value_7 = zir_foreign_compiler_borrow__strcmp(value_6, compiler_check_types_CheckCString(StringLiteral("VecReserve"))) != 0;
+        value_5 = !value_7;
     }
-    bool value_7 = value_5;
-    if (!value_7) {
-        bool value_8 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecResize"))) != 0;
-        bool value_9 = !value_8;
-        if (!value_9) {
-            bool value_10 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecResizeBounded"))) != 0;
-            value_9 = !value_10;
+    bool value_8 = value_5;
+    if (!value_8) {
+        uint8_t* value_9 = name;
+        bool value_10 = zir_foreign_compiler_borrow__strcmp(value_9, compiler_check_types_CheckCString(StringLiteral("VecResize"))) != 0;
+        bool value_11 = !value_10;
+        if (!value_11) {
+            uint8_t* value_12 = name;
+            bool value_13 = zir_foreign_compiler_borrow__strcmp(value_12, compiler_check_types_CheckCString(StringLiteral("VecResizeBounded"))) != 0;
+            value_11 = !value_13;
         }
-        value_7 = value_9;
+        value_8 = value_11;
     }
-    bool value_11 = value_7;
-    if (!value_11) {
-        bool value_12 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecPop"))) != 0;
-        value_11 = !value_12;
+    bool value_14 = value_8;
+    if (!value_14) {
+        uint8_t* value_15 = name;
+        bool value_16 = zir_foreign_compiler_borrow__strcmp(value_15, compiler_check_types_CheckCString(StringLiteral("VecPop"))) != 0;
+        value_14 = !value_16;
     }
-    bool value_13 = value_11;
-    if (!value_13) {
-        bool value_14 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecClear"))) != 0;
-        value_13 = !value_14;
-    }
-    bool value_15 = value_13;
-    if (!value_15) {
-        bool value_16 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecFree"))) != 0;
-        value_15 = !value_16;
-    }
-    bool value_17 = value_15;
+    bool value_17 = value_14;
     if (!value_17) {
-        bool value_18 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecSwap"))) != 0;
-        value_17 = !value_18;
+        uint8_t* value_18 = name;
+        bool value_19 = zir_foreign_compiler_borrow__strcmp(value_18, compiler_check_types_CheckCString(StringLiteral("VecClear"))) != 0;
+        value_17 = !value_19;
     }
-    bool value_19 = value_17;
-    if (!value_19) {
-        bool value_20 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecClone"))) != 0;
-        value_19 = !value_20;
+    bool value_20 = value_17;
+    if (!value_20) {
+        uint8_t* value_21 = name;
+        bool value_22 = zir_foreign_compiler_borrow__strcmp(value_21, compiler_check_types_CheckCString(StringLiteral("VecFree"))) != 0;
+        value_20 = !value_22;
     }
-    bool value_21 = value_19;
-    if (!value_21) {
-        bool value_22 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("BuilderAppend"))) != 0;
-        value_21 = !value_22;
-    }
-    bool value_23 = value_21;
+    bool value_23 = value_20;
     if (!value_23) {
-        bool value_24 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("BuilderFinish"))) != 0;
-        value_23 = !value_24;
+        uint8_t* value_24 = name;
+        bool value_25 = zir_foreign_compiler_borrow__strcmp(value_24, compiler_check_types_CheckCString(StringLiteral("VecSwap"))) != 0;
+        value_23 = !value_25;
     }
-    if (value_23) {
+    bool value_26 = value_23;
+    if (!value_26) {
+        uint8_t* value_27 = name;
+        bool value_28 = zir_foreign_compiler_borrow__strcmp(value_27, compiler_check_types_CheckCString(StringLiteral("VecClone"))) != 0;
+        value_26 = !value_28;
+    }
+    bool value_29 = value_26;
+    if (!value_29) {
+        uint8_t* value_30 = name;
+        bool value_31 = zir_foreign_compiler_borrow__strcmp(value_30, compiler_check_types_CheckCString(StringLiteral("BuilderAppend"))) != 0;
+        value_29 = !value_31;
+    }
+    bool value_32 = value_29;
+    if (!value_32) {
+        uint8_t* value_33 = name;
+        bool value_34 = zir_foreign_compiler_borrow__strcmp(value_33, compiler_check_types_CheckCString(StringLiteral("BuilderFinish"))) != 0;
+        value_32 = !value_34;
+    }
+    if (value_32) {
         int32_t argument = expression->first_child;
-        BorrowPlace value_25 = compiler_borrow_storage_place(check, argument, 1);
-        compiler_borrow_check_mutation(check, value_25, expression->span, argument);
-        bool value_26 = zir_foreign_compiler_borrow__strcmp(name, compiler_check_types_CheckCString(StringLiteral("VecSwap"))) != 0;
-        if (!value_26 && argument >= 0) {
+        compiler_borrow_check_storage_mutation(check, argument, 1, expression->span, 0);
+        uint8_t* value_35 = name;
+        bool value_36 = zir_foreign_compiler_borrow__strcmp(value_35, compiler_check_types_CheckCString(StringLiteral("VecSwap"))) != 0;
+        if (!value_36 && argument >= 0) {
             int32_t other = (fn->exprs[argument]).next_sibling;
-            BorrowPlace value_27 = compiler_borrow_storage_place(check, other, 1);
-            compiler_borrow_check_mutation(check, value_27, expression->span, other);
+            compiler_borrow_check_storage_mutation(check, other, 1, expression->span, 0);
         }
         return;
     }
     ZirFunction* callee = (void *)0;
     ZirModule* owner = (void *)0;
     zir_foreign_compiler_borrow__ResolveFunction(check->current->module, name, &(owner), &(callee));
-    bool value_28 = callee != (ZirFunction*)(((void *)0)) && callee->is_extern != 0;
-    bool value_29 = value_28;
-    if (!value_29) {
-        bool value_30 = callee == (ZirFunction*)(((void *)0));
-        bool value_31 = value_30;
-        if (value_31) {
-            BorrowBinding* value_32 = compiler_borrow_binding(check, name);
-            value_31 = (value_32 == (BorrowBinding*)(((void *)0)));
+    bool value_37 = callee != (ZirFunction*)(((void *)0)) && callee->is_extern != 0;
+    bool value_38 = value_37;
+    if (!value_38) {
+        bool value_39 = callee == (ZirFunction*)(((void *)0));
+        bool value_40 = value_39;
+        if (value_40) {
+            BorrowBinding* value_41 = compiler_borrow_binding(check, name);
+            value_40 = (value_41 == (BorrowBinding*)(((void *)0)));
         }
-        bool value_33 = value_31;
-        bool value_34 = value_33 && compiler_borrow_foreign_call(check, check->current->module, name) != 0;
-        value_29 = value_34;
+        bool value_42 = value_40;
+        bool value_43 = value_42 && compiler_borrow_foreign_call(check, check->current->module, name) != 0;
+        value_38 = value_43;
     }
-    if (value_29) {
+    if (value_38) {
         int32_t argument = expression->first_child;
         while (argument >= 0) {
-            ZirModule* value_35 = check->current->module;
-            uint8_t* value_36 = (uint8_t*)(fn->exprs[argument]).type;
-            bool value_37 = false;
+            ZirModule* value_44 = check->current->module;
+            uint8_t* value_45 = (uint8_t*)(fn->exprs[argument]).type;
+            bool value_46 = false;
             {
-                ZirModule* module = value_35;
-                uint8_t* type = value_36;
-                value_37 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+                ZirModule* module = value_44;
+                uint8_t* type = value_45;
+                value_46 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
             }
-            if (value_37) {
-                ZirSourceSpan value_39 = (fn->exprs[argument]).span;
-                compiler_borrow_reject(check, value_39, compiler_check_types_CheckCString(StringLiteral("Scoped arguments require a checked nonescaping procedure body")));
+            if (value_46) {
+                BorrowCheck* value_48 = check;
+                ZirSourceSpan value_49 = (fn->exprs[argument]).span;
+                compiler_borrow_reject(value_48, value_49, compiler_check_types_CheckCString(StringLiteral("Scoped arguments require a checked nonescaping procedure body")));
             }
             argument = (fn->exprs[argument]).next_sibling;
         }
         return;
     }
-    BorrowCheck* value_40 = check;
-    BorrowFunction* value_41 = (void *)0;
+    BorrowCheck* value_50 = check;
+    BorrowFunction* value_51 = (void *)0;
     {
-        BorrowCheck* check = value_40;
+        BorrowCheck* check = value_50;
         ZirFunction* fn = callee;
-        int32_t value_43 = 0;
+        int32_t value_53 = 0;
         if (fn != (ZirFunction*)(((void *)0))) {
-            int32_t value_44 = compiler_borrow_pointer_index_get(&(check->function_index), (void*)(fn), (void *)0);
-            value_43 = value_44;
+            int32_t value_54 = compiler_borrow_pointer_index_get(&(check->function_index), (void*)(fn), (void *)0);
+            value_53 = value_54;
         } else {
-            value_43 = -1;
+            value_53 = -1;
         }
-        int32_t index = value_43;
+        int32_t index = value_53;
         if (index < 0) {
-            value_41 = (void *)0;
-            goto value_42;
+            value_51 = (void *)0;
+            goto value_52;
         }
         BorrowFunction* summary = (BorrowFunction*)(((size_t)(check->functions) + ((size_t)(index) * sizeof(BorrowFunction))));
-        uint64_t value_45 = summary->listed_by;
-        uint64_t value_46 = check->checks;
-        if (value_45 != value_46) {
-            uint64_t* value_47 = &(summary->listed_by);
-            (*value_47) = check->checks;
+        uint64_t value_55 = summary->listed_by;
+        uint64_t value_56 = check->checks;
+        if (value_55 != value_56) {
+            uint64_t* value_57 = &(summary->listed_by);
+            (*value_57) = check->checks;
             compiler_borrow_list_index(check, &(check->current->callees), index);
         }
-        value_41 = summary;
-    value_42: ;
+        value_51 = summary;
+    value_52: ;
     }
-    BorrowFunction* summary = value_41;
+    BorrowFunction* summary = value_51;
     if (summary != ((void *)0) && summary->global_callbacks && !check->current->global_callbacks) {
-        bool* value_48 = &(check->current->global_callbacks);
-        (*value_48) = true;
-        int32_t* value_49 = &(check->changed);
-        (*value_49) = 1;
+        bool* value_58 = &(check->current->global_callbacks);
+        (*value_58) = true;
+        int32_t* value_59 = &(check->changed);
+        (*value_59) = 1;
         compiler_borrow_summary_changed(check);
     }
     if (summary != (BorrowFunction*)(((void *)0)) && !(callee->is_extern != 0)) {
@@ -3817,15 +4143,20 @@ compiler_borrow_check_call_mutations(BorrowCheck* check, ZirExpr* expression)
                 if (!check_loop_234) {
                     break;
                 }
-                void* value_50 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowPlace));
-                BorrowPlace* destination_storage_0 = (BorrowPlace*)(value_50);
-                zir_foreign_compiler_borrow__memset((void*)(destination_storage_0), 0, sizeof(BorrowPlace));
-                BorrowPlace* value_51 = &(destination_storage_0[0]);
-                (*value_51) = (BorrowPlace){0};
+                BorrowAddresses destinations = {0};
                 int32_t destination_expression = -1;
                 if (item->global >= 0) {
-                    BorrowBinding** value_52 = &((destination_storage_0[0]).root);
-                    (*value_52) = (BorrowBinding*)(((size_t)(check->globals) + ((size_t)(item->global) * sizeof(BorrowBinding))));
+                    BorrowSource** value_60 = &(destinations.places);
+                    BorrowCheck* value_61 = check;
+                    BorrowSource* value_62 = (void *)0;
+                    BorrowBinding* value_63 = &(check->globals[item->global]);
+                    BorrowPlace value_64 = {0};
+                    {
+                        BorrowBinding* binding = value_63;
+                        value_64 = (BorrowPlace){.root = binding, .path = (void *)0};
+                    }
+                    BorrowSource* value_66 = compiler_borrow_add_source(value_61, value_62, value_64);
+                    (*value_60) = value_66;
                 } else {
                     {
                         int32_t child = expression->first_child;
@@ -3836,14 +4167,32 @@ compiler_borrow_check_call_mutations(BorrowCheck* check, ZirExpr* expression)
                                     break;
                                 }
                                 if ((fn->exprs[child]).argument_index == item->parameter) {
-                                    Origin value_53 = compiler_borrow_pointer_view_origin(check, child);
-                                    if (value_53.readonly_bytes != 0) {
-                                        ZirSourceSpan value_54 = expression->span;
-                                        compiler_borrow_reject(check, value_54, compiler_check_types_CheckCString(StringLiteral("cannot mutate borrowed string bytes through a pointer argument")));
+                                    Origin value_67 = compiler_borrow_pointer_view_origin(check, child);
+                                    if (value_67.readonly_bytes != 0) {
+                                        BorrowCheck* value_68 = check;
+                                        ZirSourceSpan value_69 = expression->span;
+                                        compiler_borrow_reject(value_68, value_69, compiler_check_types_CheckCString(StringLiteral("cannot mutate borrowed string bytes through a pointer argument")));
                                     }
-                                    BorrowPlace* value_55 = &(destination_storage_0[0]);
-                                    BorrowPlace value_56 = compiler_borrow_storage_place(check, child, 1);
-                                    (*value_55) = value_56;
+                                    BorrowCheck* value_70 = check;
+                                    BorrowAddresses value_71 = {0};
+                                    {
+                                        BorrowCheck* check = value_70;
+                                        int32_t index = child;
+                                        int32_t follow_address = 1;
+                                        BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+                                        if (result.global_dependency || result.places != ((void *)0)) {
+                                            value_71 = result;
+                                            goto value_72;
+                                        }
+                                        BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+                                        BorrowAddresses value_73 = {0};
+                                        BorrowSource* value_74 = compiler_borrow_add_source(check, (void *)0, place);
+                                        value_73.places = value_74;
+                                        value_73.opaque = place.root == ((void *)0);
+                                        value_71 = value_73;
+                                    value_72: ;
+                                    }
+                                    destinations = value_71;
                                     destination_expression = child;
                                     goto zir_loop_break_2;
                                 }
@@ -3854,42 +4203,20 @@ compiler_borrow_check_call_mutations(BorrowCheck* check, ZirExpr* expression)
                         zir_loop_break_2: ;
                     }
                 }
-                BorrowPath** value_57 = &((destination_storage_0[0]).path);
-                BorrowPath* value_58 = compiler_borrow_join_path(check, (destination_storage_0[0]).path, item->path);
-                (*value_57) = value_58;
                 if (item->owned_transfer != 0 && item->parameter >= 0) {
-                    BorrowBinding* root = (destination_storage_0[0]).root;
-                    bool value_59 = root == ((void *)0);
-                    bool value_60 = value_59;
-                    if (!value_60) {
-                        bool value_61 = (root->type.items)[0] == 42 && root->address_known == 0;
-                        bool value_62 = value_61;
-                        if (value_62) {
-                            int32_t value_63 = 0;
-                            {
-                                BorrowBinding* source = root;
-                                bool value_65 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
-                                bool value_66 = value_65 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
-                                int32_t value_67 = 0;
-                                if (value_66) {
-                                    value_67 = 1;
-                                }
-                                value_63 = value_67;
-                            }
-                            value_62 = (value_63 == 0);
-                        }
-                        value_60 = value_62;
-                    }
-                    if (value_60) {
-                        ZirSourceSpan value_68 = expression->span;
-                        uint8_t* value_69 = compiler_check_types_CheckCString(StringLiteral("owned field transfer requires a record reference with a proved backing lifetime"));
-                        compiler_borrow_reject(check, value_68, value_69);
-                    }
+                    compiler_borrow_require_owned_addresses(check, destinations, expression->span);
                 }
-                compiler_borrow_record_mutation(check, destination_storage_0[0], item->owned_transfer);
-                compiler_borrow_check_mutation(check, destination_storage_0[0], expression->span, destination_expression);
+                BorrowSource* target = destinations.places;
+                while (target != ((void *)0)) {
+                    BorrowPlace destination = target->place;
+                    BorrowPath** value_75 = &(destination.path);
+                    BorrowPath* value_76 = compiler_borrow_join_path(check, destination.path, item->path);
+                    (*value_75) = value_76;
+                    compiler_borrow_record_mutation(check, destination, item->owned_transfer);
+                    compiler_borrow_check_mutation(check, destination, expression->span, destination_expression);
+                    target = target->next;
+                }
                 item = item->next;
-                zir_foreign_compiler_borrow__CompilerFree((void*)(destination_storage_0));
             }
         }
         return;
@@ -3901,16 +4228,15 @@ compiler_borrow_check_call_mutations(BorrowCheck* check, ZirExpr* expression)
             if (!check_loop_236) {
                 break;
             }
-            bool value_70 = compiler_borrow_reads_byte_argument(check, expression, child);
-            bool value_71 = !value_70;
-            if (value_71) {
-                bool value_72 = ((uint8_t*)(fn->exprs[child]).type)[0] == 42;
-                bool value_73 = value_72 || zir_foreign_compiler_borrow__SliceElementType((uint8_t*)(fn->exprs[child]).type, (void *)0, 0) != 0;
-                value_71 = value_73;
+            bool value_77 = compiler_borrow_reads_byte_argument(check, expression, child);
+            bool value_78 = !value_77;
+            if (value_78) {
+                bool value_79 = ((uint8_t*)(fn->exprs[child]).type)[0] == 42;
+                bool value_80 = value_79 || zir_foreign_compiler_borrow__SliceElementType((uint8_t*)(fn->exprs[child]).type, (void *)0, 0) != 0;
+                value_78 = value_80;
             }
-            if (value_71) {
-                BorrowPlace value_74 = compiler_borrow_storage_place(check, child, 1);
-                compiler_borrow_check_mutation(check, value_74, expression->span, child);
+            if (value_78) {
+                compiler_borrow_check_storage_mutation(check, child, 1, expression->span, 0);
             }
             child = (fn->exprs[child]).next_sibling;
         }
@@ -4088,67 +4414,89 @@ compiler_borrow_pointee_parameter(BorrowCheck* check, int32_t index)
 static Origin
 compiler_borrow_pointee_view_origin(BorrowCheck* check, int32_t index)
 {
-    BorrowBinding* source = compiler_borrow_pointee_binding(check, index);
-    BorrowBinding* value_0 = source;
-    int32_t value_1 = 0;
-    {
-        BorrowBinding* source = value_0;
-        bool value_3 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
-        bool value_4 = value_3 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
-        int32_t value_5 = 0;
-        if (value_4) {
-            value_5 = 1;
+    BorrowAddresses addresses = compiler_borrow_tracked_addresses(check, index, 1);
+    if (addresses.global_dependency) {
+        int32_t value_0 = 0;
+        if (check->global_loans_ready && addresses.opaque) {
+            value_0 = 1;
         }
-        value_1 = value_5;
+        Origin origin = {.unknown = value_0};
+        BorrowSource* item = addresses.places;
+        while (item != ((void *)0)) {
+            BorrowBinding* root = item->place.root;
+            Origin value_1 = {0};
+            if (root->local >= 0) {
+                value_1 = check->current->locals[root->local];
+            } else {
+                value_1 = root->origin;
+            }
+            Origin owner = value_1;
+            origin = compiler_borrow_merge(check, origin, owner);
+            item = item->next;
+        }
+        return origin;
     }
-    if (value_1 != 0) {
-        void* value_6 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
-        Origin* origin_storage_0 = (Origin*)(value_6);
+    BorrowBinding* source = compiler_borrow_pointee_binding(check, index);
+    BorrowBinding* value_2 = source;
+    int32_t value_3 = 0;
+    {
+        BorrowBinding* source = value_2;
+        bool value_5 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
+        bool value_6 = value_5 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
+        int32_t value_7 = 0;
+        if (value_6) {
+            value_7 = 1;
+        }
+        value_3 = value_7;
+    }
+    if (value_3 != 0) {
+        void* value_8 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
+        Origin* origin_storage_0 = (Origin*)(value_8);
         zir_foreign_compiler_borrow__memset((void*)(origin_storage_0), 0, sizeof(Origin));
-        Origin* value_7 = &(origin_storage_0[0]);
-        (*value_7) = (Origin){0};
-        uint64_t* value_8 = &((origin_storage_0[0]).pointees);
-        (*value_8) = ZiShl64(1ULL, (uint64_t)((uint64_t)(source->parameter)), 64);
+        Origin* value_9 = &(origin_storage_0[0]);
+        (*value_9) = (Origin){0};
+        uint64_t* value_10 = &((origin_storage_0[0]).pointees);
+        (*value_10) = ZiShl64(1ULL, (uint64_t)((uint64_t)(source->parameter)), 64);
         Origin cleanup_return_0 = origin_storage_0[0];
         zir_foreign_compiler_borrow__CompilerFree((void*)(origin_storage_0));
         return cleanup_return_0;
     }
-    bool value_9 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) != 42;
-    bool value_10 = value_9;
-    if (value_10) {
-        BorrowCheck* value_11 = check;
-        uint8_t* value_12 = (uint8_t*)(&(source->type.items));
-        int32_t value_13 = 0;
+    bool value_11 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) != 42;
+    bool value_12 = value_11;
+    if (value_12) {
+        BorrowCheck* value_13 = check;
+        uint8_t* value_14 = (uint8_t*)(&(source->type.items));
+        int32_t value_15 = 0;
         {
-            BorrowCheck* check = value_11;
-            uint8_t* type = value_12;
-            ZirModule* value_15 = check->current->module;
-            uint8_t* value_16 = type;
-            int32_t value_17 = 0;
+            BorrowCheck* check = value_13;
+            uint8_t* type = value_14;
+            ZirModule* value_17 = check->current->module;
+            uint8_t* value_18 = type;
+            int32_t value_19 = 0;
             {
-                ZirModule* module = value_15;
-                uint8_t* type = value_16;
-                bool value_19 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                int32_t value_20 = 0;
-                if (value_19) {
-                    value_20 = 1;
+                ZirModule* module = value_17;
+                uint8_t* type = value_18;
+                bool value_21 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                int32_t value_22 = 0;
+                if (value_21) {
+                    value_22 = 1;
                 } else {
-                    value_20 = 0;
+                    value_22 = 0;
                 }
-                value_17 = value_20;
+                value_19 = value_22;
             }
-            value_13 = value_17;
+            value_15 = value_19;
         }
-        value_10 = (value_13 != 0);
+        value_12 = (value_15 != 0);
     }
-    if (value_10) {
-        Origin value_21 = {0};
+    if (value_12) {
+        Origin value_23 = {0};
         if (source->local >= 0) {
-            value_21 = check->current->locals[source->local];
+            value_23 = check->current->locals[source->local];
         } else {
-            value_21 = source->origin;
+            value_23 = source->origin;
         }
-        return value_21;
+        return value_23;
     }
     return compiler_borrow_expression_origin(check, index);
 }
@@ -4180,6 +4528,9 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
         BorrowBinding* source = compiler_borrow_binding(check, (uint8_t*)expression->name);
         if (source == (BorrowBinding*)(((void *)0))) {
             return (void *)0;
+        }
+        if (source->addresses.global_dependency) {
+            return source->addresses.places;
         }
         if (source->address_known != 0 && source->address_backing.root != (BorrowBinding*)(((void *)0))) {
             return compiler_borrow_add_source(check, (void *)0, source->address_backing);
@@ -4246,6 +4597,16 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
             value_20 = compiler_borrow_cached_contains_text(check, check->current->module, type);
         }
         if (value_20 != 0) {
+            BorrowAddresses addresses = compiler_borrow_tracked_addresses(check, index, 1);
+            if (addresses.global_dependency) {
+                BorrowSource* sources = (void *)0;
+                BorrowSource* target = addresses.places;
+                while (target != ((void *)0)) {
+                    sources = compiler_borrow_merge_sources(check, sources, target->place.root->text_backings);
+                    target = target->next;
+                }
+                return sources;
+            }
             ZirExpr* root = compiler_borrow_destination_root(fn, index);
             BorrowBinding* value_22 = (void *)0;
             if (root == (ZirExpr*)(((void *)0))) {
@@ -4394,6 +4755,10 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
         value_54 = !value_56;
     }
     if (value_54) {
+        if (StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("VecSlice"))) {
+            BorrowAddresses value_57 = compiler_borrow_tracked_addresses(check, expression->first_child, 1);
+            return value_57.places;
+        }
         if (expression->first_child < 0 || (fn->exprs[expression->first_child]).next_sibling >= 0) {
             return (void *)0;
         }
@@ -4402,70 +4767,87 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
             return sources;
         }
         ZirExpr* argument = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(expression->first_child) * sizeof(ZirExpr))));
-        BorrowCheck* value_57 = check;
-        uint8_t* value_58 = (uint8_t*)argument->type;
-        int32_t value_59 = 0;
+        BorrowCheck* value_58 = check;
+        uint8_t* value_59 = (uint8_t*)argument->type;
+        int32_t value_60 = 0;
         {
-            BorrowCheck* check = value_57;
-            uint8_t* type = value_58;
-            ZirModule* value_61 = check->current->module;
-            uint8_t* value_62 = type;
-            int32_t value_63 = 0;
+            BorrowCheck* check = value_58;
+            uint8_t* type = value_59;
+            ZirModule* value_62 = check->current->module;
+            uint8_t* value_63 = type;
+            int32_t value_64 = 0;
             {
-                ZirModule* module = value_61;
-                uint8_t* type = value_62;
-                bool value_65 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                int32_t value_66 = 0;
-                if (value_65) {
-                    value_66 = 1;
+                ZirModule* module = value_62;
+                uint8_t* type = value_63;
+                bool value_66 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                int32_t value_67 = 0;
+                if (value_66) {
+                    value_67 = 1;
                 } else {
-                    value_66 = 0;
+                    value_67 = 0;
                 }
-                value_63 = value_66;
+                value_64 = value_67;
             }
-            value_59 = value_63;
+            value_60 = value_64;
         }
-        BorrowSource* value_67 = (void *)0;
-        if (!(value_59 != 0)) {
-            BorrowCheck* value_68 = check;
-            BorrowSource* value_69 = (void *)0;
-            BorrowSource* value_70 = compiler_borrow_add_source(value_68, value_69, compiler_borrow_storage_place(check, expression->first_child, 1));
-            value_67 = value_70;
+        BorrowSource* value_68 = (void *)0;
+        if (!(value_60 != 0)) {
+            BorrowCheck* value_69 = check;
+            int32_t value_70 = expression->first_child;
+            BorrowAddresses value_71 = {0};
+            {
+                BorrowCheck* check = value_69;
+                int32_t index = value_70;
+                int32_t follow_address = 1;
+                BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+                if (result.global_dependency || result.places != ((void *)0)) {
+                    value_71 = result;
+                    goto value_72;
+                }
+                BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+                BorrowAddresses value_73 = {0};
+                BorrowSource* value_74 = compiler_borrow_add_source(check, (void *)0, place);
+                value_73.places = value_74;
+                value_73.opaque = place.root == ((void *)0);
+                value_71 = value_73;
+            value_72: ;
+            }
+            value_68 = value_71.places;
         } else {
-            value_67 = (void *)0;
+            value_68 = (void *)0;
         }
-        return value_67;
+        return value_68;
     }
-    uint8_t* value_71 = (uint8_t*)expression->name;
-    bool value_72 = zir_foreign_compiler_borrow__strcmp(value_71, compiler_check_types_CheckCString(StringLiteral("BuilderFinish"))) != 0;
-    bool value_73 = !value_72;
-    if (!value_73) {
-        BorrowCheck* value_74 = check;
-        uint8_t* value_75 = (uint8_t*)expression->type;
-        int32_t value_76 = 0;
+    uint8_t* value_75 = (uint8_t*)expression->name;
+    bool value_76 = zir_foreign_compiler_borrow__strcmp(value_75, compiler_check_types_CheckCString(StringLiteral("BuilderFinish"))) != 0;
+    bool value_77 = !value_76;
+    if (!value_77) {
+        BorrowCheck* value_78 = check;
+        uint8_t* value_79 = (uint8_t*)expression->type;
+        int32_t value_80 = 0;
         {
-            BorrowCheck* check = value_74;
-            uint8_t* type = value_75;
-            ZirModule* value_78 = check->current->module;
-            uint8_t* value_79 = type;
-            int32_t value_80 = 0;
+            BorrowCheck* check = value_78;
+            uint8_t* type = value_79;
+            ZirModule* value_82 = check->current->module;
+            uint8_t* value_83 = type;
+            int32_t value_84 = 0;
             {
-                ZirModule* module = value_78;
-                uint8_t* type = value_79;
-                bool value_82 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                int32_t value_83 = 0;
-                if (value_82) {
-                    value_83 = 1;
+                ZirModule* module = value_82;
+                uint8_t* type = value_83;
+                bool value_86 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                int32_t value_87 = 0;
+                if (value_86) {
+                    value_87 = 1;
                 } else {
-                    value_83 = 0;
+                    value_87 = 0;
                 }
-                value_80 = value_83;
+                value_84 = value_87;
             }
-            value_76 = value_80;
+            value_80 = value_84;
         }
-        value_73 = !(value_76 != 0);
+        value_77 = !(value_80 != 0);
     }
-    if (value_73) {
+    if (value_77) {
         return (void *)0;
     }
     ZirModule* owner = (void *)0;
@@ -4473,35 +4855,35 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
     if (zir_foreign_compiler_borrow__ResolveFunction(check->current->module, (uint8_t*)expression->name, &(owner), &(callee)) <= 0) {
         return (void *)0;
     }
-    BorrowCheck* value_84 = check;
-    BorrowFunction* value_85 = (void *)0;
+    BorrowCheck* value_88 = check;
+    BorrowFunction* value_89 = (void *)0;
     {
-        BorrowCheck* check = value_84;
+        BorrowCheck* check = value_88;
         ZirFunction* fn = callee;
-        int32_t value_87 = 0;
+        int32_t value_91 = 0;
         if (fn != (ZirFunction*)(((void *)0))) {
-            int32_t value_88 = compiler_borrow_pointer_index_get(&(check->function_index), (void*)(fn), (void *)0);
-            value_87 = value_88;
+            int32_t value_92 = compiler_borrow_pointer_index_get(&(check->function_index), (void*)(fn), (void *)0);
+            value_91 = value_92;
         } else {
-            value_87 = -1;
+            value_91 = -1;
         }
-        int32_t index = value_87;
+        int32_t index = value_91;
         if (index < 0) {
-            value_85 = (void *)0;
-            goto value_86;
+            value_89 = (void *)0;
+            goto value_90;
         }
         BorrowFunction* summary = (BorrowFunction*)(((size_t)(check->functions) + ((size_t)(index) * sizeof(BorrowFunction))));
-        uint64_t value_89 = summary->listed_by;
-        uint64_t value_90 = check->checks;
-        if (value_89 != value_90) {
-            uint64_t* value_91 = &(summary->listed_by);
-            (*value_91) = check->checks;
+        uint64_t value_93 = summary->listed_by;
+        uint64_t value_94 = check->checks;
+        if (value_93 != value_94) {
+            uint64_t* value_95 = &(summary->listed_by);
+            (*value_95) = check->checks;
             compiler_borrow_list_index(check, &(check->current->callees), index);
         }
-        value_85 = summary;
-    value_86: ;
+        value_89 = summary;
+    value_90: ;
     }
-    BorrowFunction* summary = value_85;
+    BorrowFunction* summary = value_89;
     if (summary == (BorrowFunction*)(((void *)0))) {
         return (void *)0;
     }
@@ -4510,45 +4892,45 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
     while (returned != ((void *)0)) {
         BorrowPlace place = {0};
         if (returned->global >= 0) {
-            BorrowCheck* value_92 = check;
-            int32_t value_93 = returned->global;
+            BorrowCheck* value_96 = check;
+            int32_t value_97 = returned->global;
             {
-                BorrowCheck* check = value_92;
-                int32_t index = value_93;
+                BorrowCheck* check = value_96;
+                int32_t index = value_97;
                 BorrowBinding* global = (BorrowBinding*)(((size_t)(check->globals) + ((size_t)(index) * sizeof(BorrowBinding))));
-                uint64_t value_95 = global->listed_by;
-                uint64_t value_96 = check->checks;
-                if (value_95 == value_96) {
-                    goto value_94;
+                uint64_t value_99 = global->listed_by;
+                uint64_t value_100 = check->checks;
+                if (value_99 == value_100) {
+                    goto value_98;
                 }
-                uint64_t* value_97 = &(global->listed_by);
-                (*value_97) = check->checks;
+                uint64_t* value_101 = &(global->listed_by);
+                (*value_101) = check->checks;
                 compiler_borrow_list_index(check, &(check->current->globals_read), index);
-            value_94: ;
+            value_98: ;
             }
-            BorrowBinding* value_98 = &(check->globals[returned->global]);
-            BorrowPlace value_99 = {0};
+            BorrowBinding* value_102 = &(check->globals[returned->global]);
+            BorrowPlace value_103 = {0};
             {
-                BorrowBinding* binding = value_98;
-                value_99 = (BorrowPlace){.root = binding, .path = (void *)0};
+                BorrowBinding* binding = value_102;
+                value_103 = (BorrowPlace){.root = binding, .path = (void *)0};
             }
-            place = value_99;
+            place = value_103;
         } else {
             int32_t argument = expression->first_child;
             while (argument >= 0) {
                 if ((fn->exprs[argument]).argument_index == returned->parameter) {
                     if (((uint8_t*)(fn->exprs[argument]).type)[0] == 42) {
                         ZirExpr actual = fn->exprs[argument];
-                        bool value_101 = ((ZirExprKind)(actual.kind)) == ((ZirExprKind)(7));
-                        if (value_101 && StringEqual(compiler_ir_CText(&(actual.op[0])), StringLiteral("&"))) {
+                        bool value_105 = ((ZirExprKind)(actual.kind)) == ((ZirExprKind)(7));
+                        if (value_105 && StringEqual(compiler_ir_CText(&(actual.op[0])), StringLiteral("&"))) {
                             place = compiler_borrow_storage_place(check, actual.right, 1);
                         } else {
                             BorrowSource* sources = compiler_borrow_text_view_backings(check, argument);
                             while (sources != ((void *)0)) {
                                 BorrowPlace borrowed = sources->place;
-                                BorrowPath** value_102 = &(borrowed.path);
-                                BorrowPath* value_103 = compiler_borrow_join_path(check, borrowed.path, returned->path);
-                                (*value_102) = value_103;
+                                BorrowPath** value_106 = &(borrowed.path);
+                                BorrowPath* value_107 = compiler_borrow_join_path(check, borrowed.path, returned->path);
+                                (*value_106) = value_107;
                                 result = compiler_borrow_add_source(check, result, borrowed);
                                 sources = sources->next;
                             }
@@ -4561,9 +4943,9 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
                 argument = (fn->exprs[argument]).next_sibling;
             }
         }
-        BorrowPath** value_104 = &(place.path);
-        BorrowPath* value_105 = compiler_borrow_join_path(check, place.path, returned->path);
-        (*value_104) = value_105;
+        BorrowPath** value_108 = &(place.path);
+        BorrowPath* value_109 = compiler_borrow_join_path(check, place.path, returned->path);
+        (*value_108) = value_109;
         result = compiler_borrow_add_source(check, result, place);
         returned = returned->next;
     }
@@ -4580,60 +4962,60 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
                     child = (fn->exprs[child]).next_sibling;
                     goto zir_loop_continue_3;
                 }
-                uint64_t value_106 = (uint64_t)((uint64_t)(summary->returned.pointees) & (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
-                if (value_106 != 0ULL) {
+                uint64_t value_110 = (uint64_t)((uint64_t)(summary->returned.pointees) & (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
+                if (value_110 != 0ULL) {
                     BorrowBinding* pointee = compiler_borrow_pointee_binding(check, child);
                     if (pointee != (BorrowBinding*)(((void *)0))) {
                         result = compiler_borrow_merge_sources(check, result, pointee->text_backings);
                     }
                 }
-                uint64_t value_107 = (uint64_t)(((uint64_t)(summary->returned.lent) | (uint64_t)(summary->returned.lent_vec)) & (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
-                if (value_107 != 0ULL) {
+                uint64_t value_111 = (uint64_t)(((uint64_t)(summary->returned.lent) | (uint64_t)(summary->returned.lent_vec)) & (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
+                if (value_111 != 0ULL) {
                     BorrowBinding* pointee = compiler_borrow_pointee_binding(check, child);
                     if (pointee != (BorrowBinding*)(((void *)0))) {
-                        BorrowCheck* value_108 = check;
-                        BorrowSource* value_109 = result;
-                        result = compiler_borrow_add_source(value_108, value_109, compiler_borrow_storage_place(check, child, 1));
+                        BorrowCheck* value_112 = check;
+                        BorrowSource* value_113 = result;
+                        result = compiler_borrow_add_source(value_112, value_113, compiler_borrow_storage_place(check, child, 1));
                     }
                 }
-                uint64_t value_110 = (uint64_t)((uint64_t)(summary->returned.parameters) & (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
-                if (value_110 == 0ULL) {
+                uint64_t value_114 = (uint64_t)((uint64_t)(summary->returned.parameters) & (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
+                if (value_114 == 0ULL) {
                     child = (fn->exprs[child]).next_sibling;
                     goto zir_loop_continue_3;
                 }
                 BorrowSource* candidate = compiler_borrow_text_view_backings(check, child);
-                bool value_111 = candidate == (BorrowSource*)(((void *)0));
-                bool value_112 = value_111;
-                if (value_112) {
-                    BorrowCheck* value_113 = check;
-                    uint8_t* value_114 = (uint8_t*)(fn->exprs[child]).type;
-                    int32_t value_115 = 0;
+                bool value_115 = candidate == (BorrowSource*)(((void *)0));
+                bool value_116 = value_115;
+                if (value_116) {
+                    BorrowCheck* value_117 = check;
+                    uint8_t* value_118 = (uint8_t*)(fn->exprs[child]).type;
+                    int32_t value_119 = 0;
                     {
-                        BorrowCheck* check = value_113;
-                        uint8_t* type = value_114;
-                        ZirModule* value_117 = check->current->module;
-                        uint8_t* value_118 = type;
-                        int32_t value_119 = 0;
+                        BorrowCheck* check = value_117;
+                        uint8_t* type = value_118;
+                        ZirModule* value_121 = check->current->module;
+                        uint8_t* value_122 = type;
+                        int32_t value_123 = 0;
                         {
-                            ZirModule* module = value_117;
-                            uint8_t* type = value_118;
-                            bool value_121 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                            int32_t value_122 = 0;
-                            if (value_121) {
-                                value_122 = 1;
+                            ZirModule* module = value_121;
+                            uint8_t* type = value_122;
+                            bool value_125 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                            int32_t value_126 = 0;
+                            if (value_125) {
+                                value_126 = 1;
                             } else {
-                                value_122 = 0;
+                                value_126 = 0;
                             }
-                            value_119 = value_122;
+                            value_123 = value_126;
                         }
-                        value_115 = value_119;
+                        value_119 = value_123;
                     }
-                    value_112 = !(value_115 != 0);
+                    value_116 = !(value_119 != 0);
                 }
-                if (value_112) {
-                    BorrowCheck* value_123 = check;
-                    BorrowSource* value_124 = (void *)0;
-                    candidate = compiler_borrow_add_source(value_123, value_124, compiler_borrow_storage_place(check, child, 1));
+                if (value_116) {
+                    BorrowCheck* value_127 = check;
+                    BorrowSource* value_128 = (void *)0;
+                    candidate = compiler_borrow_add_source(value_127, value_128, compiler_borrow_storage_place(check, child, 1));
                 }
                 result = compiler_borrow_merge_sources(check, result, candidate);
                 child = (fn->exprs[child]).next_sibling;
@@ -5064,8 +5446,62 @@ compiler_borrow_readonly_pointer_destination(BorrowCheck* check, int32_t index)
 }
 
 static Origin
+compiler_borrow_address_storage_origin(BorrowCheck* check, BorrowAddresses addresses)
+{
+    int32_t value_0 = 0;
+    if (check->global_loans_ready && (addresses.opaque || addresses.places == ((void *)0))) {
+        value_0 = 1;
+    }
+    Origin origin = {.unknown = value_0};
+    BorrowSource* item = addresses.places;
+    while (item != ((void *)0)) {
+        BorrowBinding* root = item->place.root;
+        Origin source = {.depth = root->depth};
+        if (root->global_index >= 0) {
+            uint64_t** value_1 = &(source.globals);
+            BorrowCheck* value_2 = check;
+            int32_t value_3 = root->global_index;
+            uint64_t* value_4 = (void *)0;
+            {
+                BorrowCheck* check = value_2;
+                int32_t index = value_3;
+                uint64_t* bits = compiler_borrow_new_global_bits(check);
+                if (bits != (uint64_t*)(((void *)0))) {
+                    uint64_t* value_6 = &(bits[((size_t)(index) / (size_t)(64LL))]);
+                    (*value_6) = ZiShl64(1ULL, (uint64_t)((uint64_t)((index % 64))), 64);
+                }
+                value_4 = bits;
+            }
+            (*value_1) = value_4;
+        }
+        int32_t value_7 = 0;
+        {
+            BorrowBinding* source = root;
+            bool value_9 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
+            bool value_10 = value_9 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
+            int32_t value_11 = 0;
+            if (value_10) {
+                value_11 = 1;
+            }
+            value_7 = value_11;
+        }
+        if (value_7 != 0) {
+            uint64_t* value_12 = &(source.lent);
+            (*value_12) = ZiShl64(1ULL, (uint64_t)((uint64_t)(root->parameter)), 64);
+        }
+        origin = compiler_borrow_merge(check, origin, source);
+        item = item->next;
+    }
+    return origin;
+}
+
+static Origin
 compiler_borrow_storage_origin(BorrowCheck* check, int32_t index)
 {
+    BorrowAddresses addresses = compiler_borrow_tracked_addresses(check, index, 1);
+    if (addresses.global_dependency) {
+        return compiler_borrow_address_storage_origin(check, addresses);
+    }
     void* value_0 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
     Origin* backing_storage_0 = (Origin*)(value_0);
     zir_foreign_compiler_borrow__memset((void*)(backing_storage_0), 0, sizeof(Origin));
@@ -5207,6 +5643,9 @@ compiler_borrow_expression_origin(BorrowCheck* check, int32_t index)
                 value_13 = (value_14 != (uint8_t*)(((void *)0)));
             }
             if (value_13) {
+                if (source != ((void *)0) && source->addresses.global_dependency) {
+                    return compiler_borrow_address_storage_origin(check, source->addresses);
+                }
                 if (source != (BorrowBinding*)(((void *)0)) && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0)) {
                     void* value_15 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
                     Origin* pointee_storage_0 = (Origin*)(value_15);
@@ -5570,44 +6009,49 @@ compiler_borrow_expression_origin(BorrowCheck* check, int32_t index)
                     uint64_t* value_132 = &((origin_storage_6[0]).lent_vec);
                     (*value_132) = (uint64_t)((uint64_t)((*value_132)) | (uint64_t)parameter);
                 }
-                bool value_133 = !((origin_storage_6[0]).unknown != 0) && (place_storage_7[0]).root != (BorrowBinding*)(((void *)0));
-                if (value_133 && ((place_storage_7[0]).root)->global_index >= 0) {
+                BorrowAddresses addresses = compiler_borrow_tracked_addresses(check, expression->first_child, 1);
+                if (addresses.global_dependency) {
+                    Origin* value_133 = &(origin_storage_6[0]);
+                    Origin value_134 = compiler_borrow_address_storage_origin(check, addresses);
+                    (*value_133) = value_134;
+                }
+                if ((origin_storage_6[0]).globals != ((void *)0) || ((origin_storage_6[0]).unknown == 0 && (place_storage_7[0]).root != ((void *)0) && ((place_storage_7[0]).root)->global_index >= 0)) {
                     if ((origin_storage_6[0]).depth < check->depth) {
-                        int32_t* value_134 = &((origin_storage_6[0]).depth);
-                        (*value_134) = check->depth;
+                        int32_t* value_135 = &((origin_storage_6[0]).depth);
+                        (*value_135) = check->depth;
                     }
-                    int32_t* value_135 = &((origin_storage_6[0]).global_vec);
-                    (*value_135) = 1;
+                    int32_t* value_136 = &((origin_storage_6[0]).global_vec);
+                    (*value_136) = 1;
                 }
                 Origin cleanup_return_8 = origin_storage_6[0];
                 zir_foreign_compiler_borrow__CompilerFree((void*)(place_storage_7));
                 zir_foreign_compiler_borrow__CompilerFree((void*)(origin_storage_6));
                 return cleanup_return_8;
             }
-            BorrowCheck* value_136 = check;
-            uint8_t* value_137 = (uint8_t*)expression->type;
-            int32_t value_138 = 0;
+            BorrowCheck* value_137 = check;
+            uint8_t* value_138 = (uint8_t*)expression->type;
+            int32_t value_139 = 0;
             {
-                BorrowCheck* check = value_136;
-                uint8_t* type = value_137;
-                ZirModule* value_140 = check->current->module;
-                uint8_t* value_141 = type;
-                int32_t value_142 = 0;
+                BorrowCheck* check = value_137;
+                uint8_t* type = value_138;
+                ZirModule* value_141 = check->current->module;
+                uint8_t* value_142 = type;
+                int32_t value_143 = 0;
                 {
-                    ZirModule* module = value_140;
-                    uint8_t* type = value_141;
-                    bool value_144 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                    int32_t value_145 = 0;
-                    if (value_144) {
-                        value_145 = 1;
+                    ZirModule* module = value_141;
+                    uint8_t* type = value_142;
+                    bool value_145 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                    int32_t value_146 = 0;
+                    if (value_145) {
+                        value_146 = 1;
                     } else {
-                        value_145 = 0;
+                        value_146 = 0;
                     }
-                    value_142 = value_145;
+                    value_143 = value_146;
                 }
-                value_138 = value_142;
+                value_139 = value_143;
             }
-            if (value_138 != 0) {
+            if (value_139 != 0) {
                 ZirModule* owner = (void *)0;
                 ZirFunction* callee = (void *)0;
                 if (zir_foreign_compiler_borrow__ResolveFunction(check->current->module, (uint8_t*)expression->name, &(owner), &(callee)) <= 0) {
@@ -5665,69 +6109,96 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
         return;
     }
     ZirExpr* expression = (ZirExpr*)(((size_t)(check->current->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    bool value_0 = (int32_t)(((ZirExprKind)(expression->kind))) == 5;
-    bool value_1 = value_0;
-    if (value_1) {
-        uint8_t* value_2 = (uint8_t*)expression->name;
-        bool value_3 = zir_foreign_compiler_borrow__strcmp(value_2, compiler_check_types_CheckCString(StringLiteral("TextView"))) != 0;
-        value_1 = !value_3;
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    bool value_1 = value_0 && StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&"));
+    if (value_1 && expression->right >= 0) {
+        ZirExpr* cell = &(check->current->fn->exprs[expression->right]);
+        if (((ZirExprKind)(cell->kind)) == ((ZirExprKind)(1)) && cell->type[0] == 42) {
+            BorrowBinding* target = compiler_borrow_binding(check, (uint8_t*)cell->name);
+            if (target != ((void *)0) && target->global_index >= 0 && !target->addresses.opaque) {
+                bool* value_2 = &(target->addresses.opaque);
+                (*value_2) = true;
+                uint64_t* value_3 = &(target->changed_at);
+                uint64_t value_4 = compiler_check_s12_types_S12Pre13(&(check->clock));
+                (*value_3) = value_4;
+                int32_t* value_5 = &(check->changed);
+                (*value_5) = 1;
+            }
+        }
     }
-    bool value_4 = value_1;
-    bool value_5 = value_4;
-    if (value_5) {
-        Origin value_6 = compiler_borrow_expression_origin(check, expression->first_child);
-        value_5 = (value_6.unknown != 0);
+    bool value_6 = (int32_t)(((ZirExprKind)(expression->kind))) == 5;
+    bool value_7 = value_6;
+    if (value_7) {
+        uint8_t* value_8 = (uint8_t*)expression->name;
+        bool value_9 = zir_foreign_compiler_borrow__strcmp(value_8, compiler_check_types_CheckCString(StringLiteral("TextView"))) != 0;
+        value_7 = !value_9;
     }
-    if (value_5) {
-        BorrowCheck* value_7 = check;
-        ZirSourceSpan value_8 = expression->span;
-        uint8_t* value_9 = compiler_check_types_CheckCString(StringLiteral("text view backing lifetime cannot be proved through an opaque pointer; copy bytes into owned storage first"));
-        compiler_borrow_reject(value_7, value_8, value_9);
-    }
-    bool value_10 = (int32_t)(((ZirExprKind)(expression->kind))) == 16;
+    bool value_10 = value_7;
     bool value_11 = value_10;
     if (value_11) {
-        uint8_t* value_12 = (uint8_t*)(check->current->fn->exprs[expression->left]).type;
-        bool value_13 = zir_foreign_compiler_borrow__strcmp(value_12, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
-        value_11 = value_13;
+        Origin value_12 = compiler_borrow_expression_origin(check, expression->first_child);
+        value_11 = (value_12.unknown != 0);
     }
-    bool value_14 = value_11;
-    bool value_15 = value_14;
-    if (value_15) {
-        Origin value_16 = compiler_borrow_expression_origin(check, index);
-        value_15 = (value_16.invalid != 0);
+    if (value_11) {
+        BorrowCheck* value_13 = check;
+        ZirSourceSpan value_14 = expression->span;
+        uint8_t* value_15 = compiler_check_types_CheckCString(StringLiteral("text view backing lifetime cannot be proved through an opaque pointer; copy bytes into owned storage first"));
+        compiler_borrow_reject(value_13, value_14, value_15);
     }
-    if (value_15) {
-        BorrowCheck* value_17 = check;
-        ZirSourceSpan value_18 = expression->span;
-        compiler_borrow_reject(value_17, value_18, compiler_check_types_CheckCString(StringLiteral("slice range requires live owned backing storage")));
-    }
-    bool value_19 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
-    bool value_20 = value_19 && StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&"));
-    bool value_21 = value_20 && expression->right >= 0;
-    bool value_22 = value_21;
-    if (value_22) {
-        ZirModule* value_23 = check->current->module;
-        uint8_t* value_24 = (uint8_t*)(check->current->fn->exprs[expression->right]).type;
-        bool value_25 = false;
-        {
-            ZirModule* module = value_23;
-            uint8_t* type = value_24;
-            value_25 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+    bool value_16 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+    bool value_17 = value_16 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("VecSlice"));
+    if (value_17 && check->global_loans_ready) {
+        BorrowAddresses addresses = compiler_borrow_tracked_addresses(check, expression->first_child, 1);
+        if (addresses.global_dependency && (addresses.opaque || addresses.places == ((void *)0))) {
+            BorrowCheck* value_18 = check;
+            ZirSourceSpan value_19 = expression->span;
+            compiler_borrow_reject(value_18, value_19, compiler_check_types_CheckCString(StringLiteral("Vec view backing lifetime cannot be proved through an opaque pointer")));
         }
-        value_22 = value_25;
     }
-    if (value_22) {
+    bool value_20 = (int32_t)(((ZirExprKind)(expression->kind))) == 16;
+    bool value_21 = value_20;
+    if (value_21) {
+        uint8_t* value_22 = (uint8_t*)(check->current->fn->exprs[expression->left]).type;
+        bool value_23 = zir_foreign_compiler_borrow__strcmp(value_22, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
+        value_21 = value_23;
+    }
+    bool value_24 = value_21;
+    bool value_25 = value_24;
+    if (value_25) {
+        Origin value_26 = compiler_borrow_expression_origin(check, index);
+        value_25 = (value_26.invalid != 0);
+    }
+    if (value_25) {
+        BorrowCheck* value_27 = check;
+        ZirSourceSpan value_28 = expression->span;
+        compiler_borrow_reject(value_27, value_28, compiler_check_types_CheckCString(StringLiteral("slice range requires live owned backing storage")));
+    }
+    bool value_29 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    bool value_30 = value_29 && StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&"));
+    bool value_31 = value_30 && expression->right >= 0;
+    bool value_32 = value_31;
+    if (value_32) {
+        ZirModule* value_33 = check->current->module;
+        uint8_t* value_34 = (uint8_t*)(check->current->fn->exprs[expression->right]).type;
+        bool value_35 = false;
+        {
+            ZirModule* module = value_33;
+            uint8_t* type = value_34;
+            value_35 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+        }
+        value_32 = value_35;
+    }
+    if (value_32) {
         bool allowed = false;
         ZirFunction* fn = check->current->fn;
         {
-            int32_t range_first_13 = 0;
-            int32_t range_last_13 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-            int32_t i = range_first_13;
-            if (i <= range_last_13) for (;;) {
+            int32_t range_first_30 = 0;
+            int32_t range_last_30 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+            int32_t i = range_first_30;
+            if (i <= range_last_30) for (;;) {
                 ZirExpr candidate = fn->exprs[i];
                 if (((ZirExprKind)(candidate.kind)) != ((ZirExprKind)(22)) || candidate.left < 0) {
-                    if (i == range_last_13) {
+                    if (i == range_last_30) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
@@ -5740,64 +6211,116 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
                     }
                     child = (fn->exprs[child]).next_sibling;
                 }
-                if (i == range_last_13) {
+                if (i == range_last_30) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
         if (!allowed) {
-            BorrowCheck* value_27 = check;
-            ZirSourceSpan value_28 = expression->span;
-            compiler_borrow_reject(value_27, value_28, compiler_check_types_CheckCString(StringLiteral("cannot take the address of Scoped callable storage")));
+            BorrowCheck* value_37 = check;
+            ZirSourceSpan value_38 = expression->span;
+            compiler_borrow_reject(value_37, value_38, compiler_check_types_CheckCString(StringLiteral("cannot take the address of Scoped callable storage")));
         }
     }
-    bool value_29 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8));
-    bool value_30 = value_29 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("data"));
-    bool value_31 = value_30 && expression->left >= 0;
-    bool value_32 = value_31;
-    if (value_32) {
-        ZirModule* value_33 = check->current->module;
-        uint8_t* value_34 = (uint8_t*)(check->current->fn->exprs[expression->left]).type;
-        bool value_35 = false;
+    bool value_39 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8));
+    bool value_40 = value_39 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("data"));
+    bool value_41 = value_40 && expression->left >= 0;
+    bool value_42 = value_41;
+    if (value_42) {
+        ZirModule* value_43 = check->current->module;
+        uint8_t* value_44 = (uint8_t*)(check->current->fn->exprs[expression->left]).type;
+        bool value_45 = false;
         {
-            ZirModule* module = value_33;
-            uint8_t* type = value_34;
-            value_35 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+            ZirModule* module = value_43;
+            uint8_t* type = value_44;
+            value_45 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
         }
-        value_32 = value_35;
+        value_42 = value_45;
     }
-    if (value_32) {
-        BorrowCheck* value_37 = check;
-        ZirSourceSpan value_38 = expression->span;
-        compiler_borrow_reject(value_37, value_38, compiler_check_types_CheckCString(StringLiteral("cannot expose an address of Scoped callable storage")));
+    if (value_42) {
+        BorrowCheck* value_47 = check;
+        ZirSourceSpan value_48 = expression->span;
+        compiler_borrow_reject(value_47, value_48, compiler_check_types_CheckCString(StringLiteral("cannot expose an address of Scoped callable storage")));
     }
     if (expression->is_move != 0) {
         if (compiler_borrow_borrowed_capture_place(check->current->fn, index, 0)) {
-            BorrowCheck* value_39 = check;
-            ZirSourceSpan value_40 = expression->span;
-            compiler_borrow_reject(value_39, value_40, compiler_check_types_CheckCString(StringLiteral("cannot move owned storage through a borrowed Scoped capture")));
+            BorrowCheck* value_49 = check;
+            ZirSourceSpan value_50 = expression->span;
+            compiler_borrow_reject(value_49, value_50, compiler_check_types_CheckCString(StringLiteral("cannot move owned storage through a borrowed Scoped capture")));
         }
         if (zir_foreign_compiler_borrow__reference_owned_field(check->current->module, check->current->fn, index) != 0) {
-            compiler_borrow_check_reference_owned_field(check, index);
+            BorrowCheck* value_51 = check;
+            int32_t value_52 = index;
+            {
+                BorrowCheck* check = value_51;
+                int32_t index = value_52;
+                BorrowCheck* value_54 = check;
+                int32_t value_55 = index;
+                BorrowAddresses value_56 = {0};
+                {
+                    BorrowCheck* check = value_54;
+                    int32_t index = value_55;
+                    int32_t follow_address = 1;
+                    BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+                    if (result.global_dependency || result.places != ((void *)0)) {
+                        value_56 = result;
+                        goto value_57;
+                    }
+                    BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+                    BorrowAddresses value_58 = {0};
+                    BorrowSource* value_59 = compiler_borrow_add_source(check, (void *)0, place);
+                    value_58.places = value_59;
+                    value_58.opaque = place.root == ((void *)0);
+                    value_56 = value_58;
+                value_57: ;
+                }
+                compiler_borrow_require_owned_addresses(check, value_56, (check->current->fn->exprs[index]).span);
+            }
         }
-        BorrowPlace destination = compiler_borrow_storage_place(check, index, 1);
-        int32_t* value_41 = &(check->loan_move);
-        (*value_41) = index;
-        if (compiler_borrow_vec_view_conflict(check, destination) != 0) {
-            BorrowCheck* value_42 = check;
-            ZirSourceSpan value_43 = expression->span;
-            compiler_borrow_reject(value_42, value_43, compiler_check_types_CheckCString(StringLiteral("cannot move a Vec with a live borrowed view or record reference")));
-        } else if (compiler_borrow_text_backing_conflict(check, destination) != 0) {
-            BorrowCheck* value_44 = check;
-            ZirSourceSpan value_45 = expression->span;
-            compiler_borrow_reject(value_44, value_45, compiler_check_types_CheckCString(StringLiteral("moving owned storage while its text view is live")));
+        int32_t* value_60 = &(check->loan_move);
+        (*value_60) = index;
+        BorrowCheck* value_61 = check;
+        int32_t value_62 = index;
+        BorrowAddresses value_63 = {0};
+        {
+            BorrowCheck* check = value_61;
+            int32_t index = value_62;
+            int32_t follow_address = 1;
+            BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+            if (result.global_dependency || result.places != ((void *)0)) {
+                value_63 = result;
+                goto value_64;
+            }
+            BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+            BorrowAddresses value_65 = {0};
+            BorrowSource* value_66 = compiler_borrow_add_source(check, (void *)0, place);
+            value_65.places = value_66;
+            value_65.opaque = place.root == ((void *)0);
+            value_63 = value_65;
+        value_64: ;
         }
-        int32_t* value_46 = &(check->loan_move);
-        (*value_46) = -1;
-        BorrowCheck* value_47 = check;
-        BorrowPlace value_48 = destination;
-        compiler_borrow_record_mutation(value_47, value_48, zir_foreign_compiler_borrow__reference_owned_field(check->current->module, check->current->fn, index));
+        BorrowSource* target = value_63.places;
+        while (target != ((void *)0)) {
+            BorrowPlace destination = target->place;
+            if (compiler_borrow_vec_view_conflict(check, destination) != 0) {
+                BorrowCheck* value_67 = check;
+                ZirSourceSpan value_68 = expression->span;
+                compiler_borrow_reject(value_67, value_68, compiler_check_types_CheckCString(StringLiteral("cannot move a Vec with a live borrowed view or record reference")));
+            } else if (compiler_borrow_text_backing_conflict(check, destination) != 0) {
+                BorrowCheck* value_69 = check;
+                ZirSourceSpan value_70 = expression->span;
+                compiler_borrow_reject(value_69, value_70, compiler_check_types_CheckCString(StringLiteral("moving owned storage while its text view is live")));
+            } else if (destination.root->global_index >= 0) {
+                compiler_borrow_check_mutation(check, destination, expression->span, index);
+            }
+            BorrowCheck* value_71 = check;
+            BorrowPlace value_72 = destination;
+            compiler_borrow_record_mutation(value_71, value_72, zir_foreign_compiler_borrow__reference_owned_field(check->current->module, check->current->fn, index));
+            target = target->next;
+        }
+        int32_t* value_73 = &(check->loan_move);
+        (*value_73) = -1;
     }
     compiler_borrow_check_ranges(check, expression->left);
     compiler_borrow_check_ranges(check, expression->right);
@@ -5812,80 +6335,80 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
             }
             compiler_borrow_check_ranges(check, child);
             uint8_t* type = (uint8_t*)(check->current->fn->exprs[child]).type;
-            bool value_49 = (int32_t)(((ZirExprKind)(expression->kind))) == 5 && (int32_t)((int8_t)(type[0])) != 42;
-            bool value_50 = value_49;
-            if (value_50) {
-                bool value_51 = zir_foreign_compiler_borrow__SliceElementType(type, (void *)0, (size_t)(0LL)) != 0;
-                value_50 = !value_51;
+            bool value_74 = (int32_t)(((ZirExprKind)(expression->kind))) == 5 && (int32_t)((int8_t)(type[0])) != 42;
+            bool value_75 = value_74;
+            if (value_75) {
+                bool value_76 = zir_foreign_compiler_borrow__SliceElementType(type, (void *)0, (size_t)(0LL)) != 0;
+                value_75 = !value_76;
             }
-            bool value_52 = value_50;
-            bool value_53 = value_52;
-            if (value_53) {
-                bool value_54 = zir_foreign_compiler_borrow__VecElementType(check->current->module, type, (void *)0, (size_t)(0LL)) != 0;
-                value_53 = !value_54;
+            bool value_77 = value_75;
+            bool value_78 = value_77;
+            if (value_78) {
+                bool value_79 = zir_foreign_compiler_borrow__VecElementType(check->current->module, type, (void *)0, (size_t)(0LL)) != 0;
+                value_78 = !value_79;
             }
-            bool value_55 = value_53;
-            bool value_56 = value_55;
-            if (value_56) {
-                BorrowCheck* value_57 = check;
-                uint8_t* value_58 = type;
-                int32_t value_59 = 0;
+            bool value_80 = value_78;
+            bool value_81 = value_80;
+            if (value_81) {
+                BorrowCheck* value_82 = check;
+                uint8_t* value_83 = type;
+                int32_t value_84 = 0;
                 {
-                    BorrowCheck* check = value_57;
-                    uint8_t* type = value_58;
-                    value_59 = compiler_borrow_cached_contains_text(check, check->current->module, type);
+                    BorrowCheck* check = value_82;
+                    uint8_t* type = value_83;
+                    value_84 = compiler_borrow_cached_contains_text(check, check->current->module, type);
                 }
-                bool value_61 = value_59 != 0;
-                if (!value_61) {
-                    ZirModule* value_62 = check->current->module;
-                    uint8_t* value_63 = type;
-                    bool value_64 = false;
+                bool value_86 = value_84 != 0;
+                if (!value_86) {
+                    ZirModule* value_87 = check->current->module;
+                    uint8_t* value_88 = type;
+                    bool value_89 = false;
                     {
-                        ZirModule* module = value_62;
-                        uint8_t* type = value_63;
-                        value_64 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+                        ZirModule* module = value_87;
+                        uint8_t* type = value_88;
+                        value_89 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
                     }
-                    value_61 = value_64;
+                    value_86 = value_89;
                 }
-                value_56 = value_61;
+                value_81 = value_86;
             }
-            if (value_56) {
-                BorrowCheck* value_66 = check;
-                BorrowSource* value_67 = compiler_borrow_text_view_backings(check, child);
-                compiler_borrow_add_active_text_borrows(value_66, value_67, check->depth);
+            if (value_81) {
+                BorrowCheck* value_91 = check;
+                BorrowSource* value_92 = compiler_borrow_text_view_backings(check, child);
+                compiler_borrow_add_active_text_borrows(value_91, value_92, check->depth);
             }
             child = (check->current->fn->exprs[child]).next_sibling;
         }
     }
-    bool value_68 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
-    bool value_69 = value_68 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("VecPush"));
-    bool value_70 = value_69 && expression->first_child >= 0;
-    bool value_71 = value_70;
-    if (value_71) {
-        ZirModule* value_72 = check->current->module;
-        uint8_t* value_73 = (uint8_t*)(check->current->fn->exprs[expression->first_child]).type;
-        bool value_74 = false;
+    bool value_93 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+    bool value_94 = value_93 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("VecPush"));
+    bool value_95 = value_94 && expression->first_child >= 0;
+    bool value_96 = value_95;
+    if (value_96) {
+        ZirModule* value_97 = check->current->module;
+        uint8_t* value_98 = (uint8_t*)(check->current->fn->exprs[expression->first_child]).type;
+        bool value_99 = false;
         {
-            ZirModule* module = value_72;
-            uint8_t* type = value_73;
-            value_74 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+            ZirModule* module = value_97;
+            uint8_t* type = value_98;
+            value_99 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
         }
-        value_71 = value_74;
+        value_96 = value_99;
     }
-    if (value_71) {
-        BorrowCheck* value_76 = check;
-        ZirSourceSpan value_77 = expression->span;
-        compiler_borrow_reject(value_76, value_77, compiler_check_types_CheckCString(StringLiteral("Scoped callable cannot be retained in owned collection storage")));
+    if (value_96) {
+        BorrowCheck* value_101 = check;
+        ZirSourceSpan value_102 = expression->span;
+        compiler_borrow_reject(value_101, value_102, compiler_check_types_CheckCString(StringLiteral("Scoped callable cannot be retained in owned collection storage")));
     }
     if ((int32_t)(((ZirExprKind)(expression->kind))) == 5) {
-        ZirExpr** value_78 = &(check->loan_call);
-        (*value_78) = expression;
+        ZirExpr** value_103 = &(check->loan_call);
+        (*value_103) = expression;
         compiler_borrow_check_call_mutations(check, expression);
-        ZirExpr** value_79 = &(check->loan_call);
-        (*value_79) = (void *)0;
+        ZirExpr** value_104 = &(check->loan_call);
+        (*value_104) = (void *)0;
     }
-    int32_t* value_80 = &(check->active_count);
-    (*value_80) = saved_active;
+    int32_t* value_105 = &(check->active_count);
+    (*value_105) = saved_active;
 }
 
 static BorrowBinding*
@@ -6053,69 +6576,106 @@ compiler_borrow_inputs_changed(BorrowCheck* check, BorrowFunction* function)
 }
 
 static void
+compiler_borrow_require_owned_addresses(BorrowCheck* check, BorrowAddresses addresses, ZirSourceSpan span)
+{
+    if (addresses.global_dependency && !check->global_loans_ready) {
+        return;
+    }
+    bool valid = addresses.places != ((void *)0) && !addresses.opaque;
+    BorrowSource* place = addresses.places;
+    while (valid && place != ((void *)0)) {
+        BorrowBinding* root = place->place.root;
+        bool value_0 = (root->type.items)[0] != 42 || root->address_known != 0;
+        bool value_1 = value_0;
+        if (!value_1) {
+            int32_t value_2 = 0;
+            {
+                BorrowBinding* source = root;
+                bool value_4 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
+                bool value_5 = value_4 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
+                int32_t value_6 = 0;
+                if (value_5) {
+                    value_6 = 1;
+                }
+                value_2 = value_6;
+            }
+            value_1 = (value_2 != 0);
+        }
+        valid = value_1;
+        place = place->next;
+    }
+    if (!valid) {
+        uint8_t* value_7 = compiler_check_types_CheckCString(StringLiteral("owned field transfer requires a record reference with a proved backing lifetime"));
+        compiler_borrow_reject(check, span, value_7);
+    }
+}
+
+static void
 compiler_borrow_check_reference_owned_field(BorrowCheck* check, int32_t index)
 {
-    BorrowPlace place = compiler_borrow_storage_place(check, index, 1);
-    bool value_0 = place.root == ((void *)0);
-    bool value_1 = value_0;
-    if (!value_1) {
-        bool value_2 = (place.root->type.items)[0] == 42 && place.root->address_known == 0;
-        bool value_3 = value_2;
-        if (value_3) {
-            BorrowBinding* value_4 = place.root;
-            int32_t value_5 = 0;
-            {
-                BorrowBinding* source = value_4;
-                bool value_7 = source != (BorrowBinding*)(((void *)0)) && (int32_t)((int8_t)((source->type.items)[0])) == 42 && source->parameter >= 0;
-                bool value_8 = value_7 && source->parameter < 64 && source->local < 0 && source->origin.depth == 1 && !(source->origin.invalid != 0);
-                int32_t value_9 = 0;
-                if (value_8) {
-                    value_9 = 1;
-                }
-                value_5 = value_9;
-            }
-            value_3 = (value_5 == 0);
+    BorrowCheck* value_0 = check;
+    int32_t value_1 = index;
+    BorrowAddresses value_2 = {0};
+    {
+        BorrowCheck* check = value_0;
+        int32_t index = value_1;
+        int32_t follow_address = 1;
+        BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+        if (result.global_dependency || result.places != ((void *)0)) {
+            value_2 = result;
+            goto value_3;
         }
-        value_1 = value_3;
+        BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+        BorrowAddresses value_4 = {0};
+        BorrowSource* value_5 = compiler_borrow_add_source(check, (void *)0, place);
+        value_4.places = value_5;
+        value_4.opaque = place.root == ((void *)0);
+        value_2 = value_4;
+    value_3: ;
     }
-    if (value_1) {
-        ZirSourceSpan value_10 = (check->current->fn->exprs[index]).span;
-        uint8_t* value_11 = compiler_check_types_CheckCString(StringLiteral("owned field transfer requires a record reference with a proved backing lifetime"));
-        compiler_borrow_reject(check, value_10, value_11);
-    }
+    compiler_borrow_require_owned_addresses(check, value_2, (check->current->fn->exprs[index]).span);
 }
 
 static void
 compiler_borrow_protect_owned_reference(BorrowCheck* check, BorrowBinding* reference, ZirSourceSpan span)
 {
     bool value_0 = reference == ((void *)0) || (reference->type.items)[0] != 42;
-    bool value_1 = value_0 || zir_foreign_compiler_borrow__contains_vec(check->current->module, &(reference->type.items[1]), 0) == 0;
-    if (value_1 || reference->address_known == 0 || reference->address_backing.root == ((void *)0)) {
+    if (value_0 || zir_foreign_compiler_borrow__contains_vec(check->current->module, &(reference->type.items[1]), 0) == 0) {
         return;
     }
-    BorrowPlace backing = reference->address_backing;
-    if (backing.root == reference) {
+    BorrowSource stacked = {0};
+    BorrowSource* sources = reference->addresses.places;
+    if (!reference->addresses.global_dependency) {
+        if (reference->address_known == 0 || reference->address_backing.root == ((void *)0)) {
+            return;
+        }
+        BorrowPlace* value_1 = &(stacked.place);
+        (*value_1) = reference->address_backing;
+        sources = &(stacked);
+    }
+    BorrowSource* item = sources;
+    while (item != ((void *)0)) {
+        if (item->place.root->depth > reference->depth) {
+            BorrowCheck* value_2 = check;
+            ZirSourceSpan value_3 = span;
+            compiler_borrow_reject(value_2, value_3, compiler_check_types_CheckCString(StringLiteral("record reference outlives its backing storage")));
+            return;
+        }
+        item = item->next;
+    }
+    if (sources != ((void *)0) && sources->place.root == reference) {
         return;
     }
-    if (backing.root->depth > reference->depth) {
-        BorrowCheck* value_2 = check;
-        ZirSourceSpan value_3 = span;
-        compiler_borrow_reject(value_2, value_3, compiler_check_types_CheckCString(StringLiteral("record reference outlives its backing storage")));
-        return;
-    }
-    BorrowSource source = {0};
-    BorrowPlace* value_4 = &(source.place);
-    (*value_4) = backing;
     int32_t first = check->active_count;
-    compiler_borrow_add_active_text_borrows(check, &(source), reference->depth);
+    compiler_borrow_add_active_text_borrows(check, sources, reference->depth);
     {
-        int32_t range_first_15 = first;
-        int32_t range_last_15 = (int32_t)((uint32_t)(check->active_count) - 1u);
-        int32_t at = range_first_15;
-        if (at <= range_last_15) for (;;) {
-            int32_t* value_5 = &((check->active[at]).vec);
-            (*value_5) = 1;
-            if (at == range_last_15) {
+        int32_t range_first_25 = first;
+        int32_t range_last_25 = (int32_t)((uint32_t)(check->active_count) - 1u);
+        int32_t at = range_first_25;
+        if (at <= range_last_25) for (;;) {
+            int32_t* value_4 = &((check->active[at]).vec);
+            (*value_4) = 1;
+            if (at == range_last_25) {
                 break;
             }
             at = (int32_t)((uint32_t)at + 1u);
@@ -6476,192 +7036,224 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                         compiler_borrow_reject(value_54, value_55, compiler_check_types_CheckCString(StringLiteral("cannot mutate borrowed string bytes through a pointer alias")));
                     }
                     if (zir_foreign_compiler_borrow__reference_owned_field(function->module, fn, statement->lhs_root) != 0) {
-                        compiler_borrow_check_reference_owned_field(check, statement->lhs_root);
                         BorrowCheck* value_56 = check;
-                        compiler_borrow_record_mutation(value_56, compiler_borrow_storage_place(check, statement->lhs_root, 1), 1);
+                        int32_t value_57 = statement->lhs_root;
+                        {
+                            BorrowCheck* check = value_56;
+                            int32_t index = value_57;
+                            BorrowCheck* value_59 = check;
+                            int32_t value_60 = index;
+                            BorrowAddresses value_61 = {0};
+                            {
+                                BorrowCheck* check = value_59;
+                                int32_t index = value_60;
+                                int32_t follow_address = 1;
+                                BorrowAddresses result = compiler_borrow_tracked_addresses(check, index, follow_address);
+                                if (result.global_dependency || result.places != ((void *)0)) {
+                                    value_61 = result;
+                                    goto value_62;
+                                }
+                                BorrowPlace place = compiler_borrow_storage_place(check, index, follow_address);
+                                BorrowAddresses value_63 = {0};
+                                BorrowSource* value_64 = compiler_borrow_add_source(check, (void *)0, place);
+                                value_63.places = value_64;
+                                value_63.opaque = place.root == ((void *)0);
+                                value_61 = value_63;
+                            value_62: ;
+                            }
+                            compiler_borrow_require_owned_addresses(check, value_61, (check->current->fn->exprs[index]).span);
+                        }
+                        compiler_borrow_check_storage_mutation(check, statement->lhs_root, 1, statement->span, 1);
+                    } else {
+                        ZirExpr* left = &(fn->exprs[statement->lhs_root]);
+                        bool value_65 = ((ZirExprKind)(left->kind)) != ((ZirExprKind)(1));
+                        bool value_66 = value_65;
+                        if (!value_66) {
+                            bool value_67 = left->type[0] != 42;
+                            bool value_68 = value_67 && zir_foreign_compiler_borrow__SliceElementType((uint8_t*)left->type, (void *)0, 0) == 0;
+                            value_66 = value_68;
+                        }
+                        if (value_66) {
+                            compiler_borrow_check_storage_mutation(check, statement->lhs_root, 0, statement->span, 0);
+                        } else {
+                            BorrowBinding* target = compiler_borrow_binding(check, (uint8_t*)left->name);
+                            if (target != ((void *)0) && target->parameter < 0) {
+                                BorrowCheck* value_69 = check;
+                                BorrowPlace value_70 = {0};
+                                {
+                                    BorrowBinding* binding = target;
+                                    value_70 = (BorrowPlace){.root = binding, .path = (void *)0};
+                                }
+                                compiler_borrow_check_mutation(value_69, value_70, statement->span, statement->lhs_root);
+                            }
+                        }
                     }
-                    void* value_57 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowPlace));
-                    BorrowPlace* destination_storage_1 = (BorrowPlace*)(value_57);
-                    zir_foreign_compiler_borrow__memset((void*)(destination_storage_1), 0, sizeof(BorrowPlace));
-                    BorrowPlace* value_58 = &(destination_storage_1[0]);
-                    BorrowPlace value_59 = compiler_borrow_storage_place(check, statement->lhs_root, 0);
-                    (*value_58) = value_59;
-                    ZirExpr* left = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(statement->lhs_root) * sizeof(ZirExpr))));
-                    bool value_60 = (destination_storage_1[0]).root != (BorrowBinding*)(((void *)0)) && ((destination_storage_1[0]).root)->parameter >= 0;
-                    bool value_61 = value_60 && (int32_t)(((ZirExprKind)(left->kind))) == 1;
-                    bool value_62 = value_61;
-                    if (value_62) {
-                        bool value_63 = (int32_t)((int8_t)(left->type[0])) == 42;
-                        bool value_64 = value_63 || zir_foreign_compiler_borrow__SliceElementType((uint8_t*)left->type, (void *)0, (size_t)(0LL)) != 0;
-                        value_62 = value_64;
-                    }
-                    if (!value_62) {
-                        compiler_borrow_check_mutation(check, destination_storage_1[0], statement->span, statement->lhs_root);
-                    }
-                    zir_foreign_compiler_borrow__CompilerFree((void*)(destination_storage_1));
                 }
                 if ((int32_t)(((ZirStmtKind)(statement->kind))) == 3) {
-                    BorrowCheck* value_65 = check;
-                    uint8_t* value_66 = (uint8_t*)statement->type;
-                    int32_t value_67 = 0;
+                    BorrowCheck* value_72 = check;
+                    uint8_t* value_73 = (uint8_t*)statement->type;
+                    int32_t value_74 = 0;
                     {
-                        BorrowCheck* check = value_65;
-                        uint8_t* type = value_66;
-                        ZirModule* value_69 = check->current->module;
-                        uint8_t* value_70 = type;
-                        int32_t value_71 = 0;
+                        BorrowCheck* check = value_72;
+                        uint8_t* type = value_73;
+                        ZirModule* value_76 = check->current->module;
+                        uint8_t* value_77 = type;
+                        int32_t value_78 = 0;
                         {
-                            ZirModule* module = value_69;
-                            uint8_t* type = value_70;
-                            bool value_73 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                            int32_t value_74 = 0;
-                            if (value_73) {
-                                value_74 = 1;
+                            ZirModule* module = value_76;
+                            uint8_t* type = value_77;
+                            bool value_80 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                            int32_t value_81 = 0;
+                            if (value_80) {
+                                value_81 = 1;
                             } else {
-                                value_74 = 0;
+                                value_81 = 0;
                             }
-                            value_71 = value_74;
+                            value_78 = value_81;
                         }
-                        value_67 = value_71;
+                        value_74 = value_78;
                     }
-                    if (value_67 != 0) {
-                        void* value_75 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
-                        Origin* source_storage_2 = (Origin*)(value_75);
+                    if (value_74 != 0) {
+                        void* value_82 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
+                        Origin* source_storage_2 = (Origin*)(value_82);
                         zir_foreign_compiler_borrow__memset((void*)(source_storage_2), 0, sizeof(Origin));
-                        Origin* value_76 = &(source_storage_2[0]);
-                        Origin value_77 = compiler_borrow_expression_origin(check, statement->expr_root);
-                        (*value_76) = value_77;
-                        bool value_78 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)statement->type, (void *)0, (size_t)(0LL)) != 0;
-                        bool value_79 = value_78;
-                        if (!value_79) {
-                            uint8_t* value_80 = (uint8_t*)statement->type;
-                            bool value_81 = zir_foreign_compiler_borrow__strcmp(value_80, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
-                            value_79 = !value_81;
+                        Origin* value_83 = &(source_storage_2[0]);
+                        Origin value_84 = compiler_borrow_expression_origin(check, statement->expr_root);
+                        (*value_83) = value_84;
+                        bool value_85 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)statement->type, (void *)0, (size_t)(0LL)) != 0;
+                        bool value_86 = value_85;
+                        if (!value_86) {
+                            uint8_t* value_87 = (uint8_t*)statement->type;
+                            bool value_88 = zir_foreign_compiler_borrow__strcmp(value_87, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
+                            value_86 = !value_88;
                         }
-                        int32_t value_82 = 0;
-                        if (value_79) {
-                            value_82 = 1;
+                        int32_t value_89 = 0;
+                        if (value_86) {
+                            value_89 = 1;
                         }
-                        int32_t direct_view = value_82;
+                        int32_t direct_view = value_89;
                         compiler_borrow_accumulate(check, (Origin*)(((size_t)(function->locals) + ((size_t)(i) * sizeof(Origin)))), source_storage_2[0]);
                         if (((source_storage_2[0]).invalid != 0 && direct_view != 0) || (source_storage_2[0]).depth > check->depth) {
-                            BorrowCheck* value_83 = check;
-                            ZirSourceSpan value_84 = statement->span;
-                            uint8_t* value_85 = (uint8_t*)statement->type;
-                            bool value_86 = zir_foreign_compiler_borrow__strcmp(value_85, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
-                            uint8_t* value_87 = (void *)0;
-                            if (!value_86) {
-                                uint8_t* value_88 = compiler_check_types_CheckCString(StringLiteral("text view initializer outlives its backing storage"));
-                                value_87 = value_88;
+                            BorrowCheck* value_90 = check;
+                            ZirSourceSpan value_91 = statement->span;
+                            uint8_t* value_92 = (uint8_t*)statement->type;
+                            bool value_93 = zir_foreign_compiler_borrow__strcmp(value_92, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
+                            uint8_t* value_94 = (void *)0;
+                            if (!value_93) {
+                                uint8_t* value_95 = compiler_check_types_CheckCString(StringLiteral("text view initializer outlives its backing storage"));
+                                value_94 = value_95;
                             } else {
-                                bool value_89 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)statement->type, (void *)0, (size_t)(0LL)) != 0;
-                                uint8_t* value_90 = (void *)0;
-                                if (value_89) {
-                                    uint8_t* value_91 = compiler_check_types_CheckCString(StringLiteral("slice initializer outlives its backing storage"));
-                                    value_90 = value_91;
+                                bool value_96 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)statement->type, (void *)0, (size_t)(0LL)) != 0;
+                                uint8_t* value_97 = (void *)0;
+                                if (value_96) {
+                                    uint8_t* value_98 = compiler_check_types_CheckCString(StringLiteral("slice initializer outlives its backing storage"));
+                                    value_97 = value_98;
                                 } else {
-                                    uint8_t* value_92 = compiler_check_types_CheckCString(StringLiteral("view initializer outlives its backing storage"));
-                                    value_90 = value_92;
+                                    uint8_t* value_99 = compiler_check_types_CheckCString(StringLiteral("view initializer outlives its backing storage"));
+                                    value_97 = value_99;
                                 }
-                                value_87 = value_90;
+                                value_94 = value_97;
                             }
-                            compiler_borrow_reject(value_83, value_84, value_87);
+                            compiler_borrow_reject(value_90, value_91, value_94);
                         }
                         zir_foreign_compiler_borrow__CompilerFree((void*)(source_storage_2));
                     }
                     BorrowBinding* declared = compiler_borrow_add_binding(check, (uint8_t*)statement->names.name, (uint8_t*)statement->type, (Origin){0}, i, check->depth, 0);
-                    BorrowCheck* value_93 = check;
-                    uint8_t* value_94 = (uint8_t*)statement->type;
-                    int32_t value_95 = 0;
+                    BorrowCheck* value_100 = check;
+                    uint8_t* value_101 = (uint8_t*)statement->type;
+                    int32_t value_102 = 0;
                     {
-                        BorrowCheck* check = value_93;
-                        uint8_t* type = value_94;
-                        ZirModule* value_97 = check->current->module;
-                        uint8_t* value_98 = type;
-                        int32_t value_99 = 0;
+                        BorrowCheck* check = value_100;
+                        uint8_t* type = value_101;
+                        ZirModule* value_104 = check->current->module;
+                        uint8_t* value_105 = type;
+                        int32_t value_106 = 0;
                         {
-                            ZirModule* module = value_97;
-                            uint8_t* type = value_98;
-                            bool value_101 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                            int32_t value_102 = 0;
-                            if (value_101) {
-                                value_102 = 1;
+                            ZirModule* module = value_104;
+                            uint8_t* type = value_105;
+                            bool value_108 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                            int32_t value_109 = 0;
+                            if (value_108) {
+                                value_109 = 1;
                             } else {
-                                value_102 = 0;
+                                value_109 = 0;
                             }
-                            value_99 = value_102;
+                            value_106 = value_109;
                         }
-                        value_95 = value_99;
+                        value_102 = value_106;
                     }
-                    if (value_95 != 0 || statement->type[0] == 42) {
-                        BorrowSource** value_103 = &(declared->text_backings);
-                        BorrowSource* value_104 = compiler_borrow_text_view_backings(check, statement->expr_root);
-                        (*value_103) = value_104;
+                    if (value_102 != 0 || statement->type[0] == 42) {
+                        BorrowSource** value_110 = &(declared->text_backings);
+                        BorrowSource* value_111 = compiler_borrow_text_view_backings(check, statement->expr_root);
+                        (*value_110) = value_111;
                     }
-                    BorrowPlace* value_105 = &(declared->text_backing);
-                    BorrowSource* value_106 = declared->text_backings;
-                    BorrowPlace value_107 = {0};
+                    BorrowPlace* value_112 = &(declared->text_backing);
+                    BorrowSource* value_113 = declared->text_backings;
+                    BorrowPlace value_114 = {0};
                     {
-                        BorrowSource* sources = value_106;
-                        BorrowPlace value_109 = {0};
+                        BorrowSource* sources = value_113;
+                        BorrowPlace value_116 = {0};
                         if (sources == (BorrowSource*)(((void *)0))) {
-                            value_109 = (BorrowPlace){0};
+                            value_116 = (BorrowPlace){0};
                         } else {
-                            value_109 = sources->place;
+                            value_116 = sources->place;
                         }
-                        value_107 = value_109;
+                        value_114 = value_116;
                     }
-                    (*value_105) = value_107;
-                    BorrowPlace* value_110 = &(declared->address_backing);
-                    BorrowPlace value_111 = {0};
+                    (*value_112) = value_114;
+                    BorrowPlace* value_117 = &(declared->address_backing);
+                    BorrowPlace value_118 = {0};
                     if ((int32_t)((int8_t)(statement->type[0])) == 42) {
-                        BorrowPlace value_112 = compiler_borrow_address_backing(check, statement->expr_root, &(declared->address_known));
-                        value_111 = value_112;
+                        BorrowPlace value_119 = compiler_borrow_address_backing(check, statement->expr_root, &(declared->address_known));
+                        value_118 = value_119;
                     } else {
-                        value_111 = (BorrowPlace){0};
+                        value_118 = (BorrowPlace){0};
                     }
-                    (*value_110) = value_111;
+                    (*value_117) = value_118;
                     if (statement->type[0] == 42) {
-                        Origin* value_113 = &(declared->origin);
-                        Origin value_114 = compiler_borrow_pointer_view_origin(check, statement->expr_root);
-                        (*value_113) = value_114;
+                        Origin* value_120 = &(declared->origin);
+                        Origin value_121 = compiler_borrow_pointer_view_origin(check, statement->expr_root);
+                        (*value_120) = value_121;
+                        BorrowAddresses* value_122 = &(declared->addresses);
+                        BorrowAddresses value_123 = compiler_borrow_pointer_addresses(check, statement->expr_root);
+                        (*value_122) = value_123;
                     }
-                    bool value_115 = i == 0;
-                    if (value_115 && compiler_ir_CaptureEnvironmentBinding(fn)) {
-                        int32_t* value_116 = &(declared->address_known);
-                        (*value_116) = 1;
-                        BorrowPlace* value_117 = &(declared->address_backing);
-                        BorrowPlace value_118 = {0};
+                    bool value_124 = i == 0;
+                    if (value_124 && compiler_ir_CaptureEnvironmentBinding(fn)) {
+                        int32_t* value_125 = &(declared->address_known);
+                        (*value_125) = 1;
+                        BorrowPlace* value_126 = &(declared->address_backing);
+                        BorrowPlace value_127 = {0};
                         {
                             BorrowBinding* binding = declared;
-                            value_118 = (BorrowPlace){.root = binding, .path = (void *)0};
+                            value_127 = (BorrowPlace){.root = binding, .path = (void *)0};
                         }
-                        (*value_117) = value_118;
+                        (*value_126) = value_127;
                     }
                     if (reference_fields) {
                         compiler_borrow_protect_owned_reference(check, declared, statement->span);
                     }
-                    BorrowCheck* value_120 = check;
-                    uint8_t* value_121 = (uint8_t*)statement->type;
-                    int32_t value_122 = 0;
+                    BorrowCheck* value_129 = check;
+                    uint8_t* value_130 = (uint8_t*)statement->type;
+                    int32_t value_131 = 0;
                     {
-                        BorrowCheck* check = value_120;
-                        uint8_t* type = value_121;
-                        value_122 = compiler_borrow_cached_contains_text(check, check->current->module, type);
+                        BorrowCheck* check = value_129;
+                        uint8_t* type = value_130;
+                        value_131 = compiler_borrow_cached_contains_text(check, check->current->module, type);
                     }
-                    bool value_124 = value_122 != 0;
-                    if (!value_124) {
-                        ZirModule* value_125 = check->current->module;
-                        uint8_t* value_126 = (uint8_t*)statement->type;
-                        bool value_127 = false;
+                    bool value_133 = value_131 != 0;
+                    if (!value_133) {
+                        ZirModule* value_134 = check->current->module;
+                        uint8_t* value_135 = (uint8_t*)statement->type;
+                        bool value_136 = false;
                         {
-                            ZirModule* module = value_125;
-                            uint8_t* type = value_126;
-                            value_127 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+                            ZirModule* module = value_134;
+                            uint8_t* type = value_135;
+                            value_136 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
                         }
-                        value_124 = value_127;
+                        value_133 = value_136;
                     }
-                    if (value_124) {
+                    if (value_133) {
                         compiler_borrow_add_active_text_borrows(check, declared->text_backings, check->depth);
                     }
                     compiler_borrow_add_active_vec_borrow(check, statement->expr_root, check->depth);
@@ -6669,458 +7261,484 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                     if ((int32_t)(((ZirStmtKind)(statement->kind))) == 4 && statement->lhs_root >= 0) {
                         ZirExpr* destination = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(statement->lhs_root) * sizeof(ZirExpr))));
                         ZirExpr* assignment_root = compiler_borrow_destination_root(fn, statement->lhs_root);
-                        ZirModule* value_129 = function->module;
-                        uint8_t* value_130 = (uint8_t*)destination->type;
-                        bool value_131 = false;
+                        ZirModule* value_138 = function->module;
+                        uint8_t* value_139 = (uint8_t*)destination->type;
+                        bool value_140 = false;
                         {
-                            ZirModule* module = value_129;
-                            uint8_t* type = value_130;
-                            value_131 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+                            ZirModule* module = value_138;
+                            uint8_t* type = value_139;
+                            value_140 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
                         }
-                        if (value_131) {
-                            BorrowBinding* value_133 = (void *)0;
+                        if (value_140) {
+                            BorrowBinding* value_142 = (void *)0;
                             if (assignment_root == ((void *)0)) {
-                                value_133 = (void *)0;
+                                value_142 = (void *)0;
                             } else {
-                                BorrowBinding* value_134 = compiler_borrow_binding(check, (uint8_t*)assignment_root->name);
-                                value_133 = value_134;
+                                BorrowBinding* value_143 = compiler_borrow_binding(check, (uint8_t*)assignment_root->name);
+                                value_142 = value_143;
                             }
-                            BorrowBinding* target = value_133;
+                            BorrowBinding* target = value_142;
                             if (target == ((void *)0) || target->global_index >= 0 || target->captured != 0 || (target->type.items)[0] == 42) {
-                                BorrowCheck* value_135 = check;
-                                ZirSourceSpan value_136 = statement->span;
-                                compiler_borrow_reject(value_135, value_136, compiler_check_types_CheckCString(StringLiteral("a Scoped callable cannot be retained through global or reference storage")));
+                                BorrowCheck* value_144 = check;
+                                ZirSourceSpan value_145 = statement->span;
+                                compiler_borrow_reject(value_144, value_145, compiler_check_types_CheckCString(StringLiteral("a Scoped callable cannot be retained through global or reference storage")));
                             }
                         }
-                        BorrowBinding* value_137 = (void *)0;
+                        BorrowBinding* value_146 = (void *)0;
                         if (assignment_root == (ZirExpr*)(((void *)0))) {
-                            value_137 = (void *)0;
+                            value_146 = (void *)0;
                         } else {
-                            BorrowBinding* value_138 = compiler_borrow_binding(check, (uint8_t*)assignment_root->name);
-                            value_137 = value_138;
+                            BorrowBinding* value_147 = compiler_borrow_binding(check, (uint8_t*)assignment_root->name);
+                            value_146 = value_147;
                         }
-                        BorrowBinding* assignment_target = value_137;
-                        bool value_139 = (int32_t)(((ZirExprKind)(destination->kind))) == 1 && (int32_t)((int8_t)(destination->type[0])) == 42;
-                        if (value_139 && assignment_target != (BorrowBinding*)(((void *)0))) {
-                            void* value_140 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowBinding));
-                            BorrowBinding* before_storage_3 = (BorrowBinding*)(value_140);
+                        BorrowBinding* assignment_target = value_146;
+                        bool value_148 = (int32_t)(((ZirExprKind)(destination->kind))) == 1 && (int32_t)((int8_t)(destination->type[0])) == 42;
+                        if (value_148 && assignment_target != (BorrowBinding*)(((void *)0))) {
+                            void* value_149 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowBinding));
+                            BorrowBinding* before_storage_3 = (BorrowBinding*)(value_149);
                             zir_foreign_compiler_borrow__memset((void*)(before_storage_3), 0, sizeof(BorrowBinding));
-                            BorrowBinding* value_141 = &(before_storage_3[0]);
-                            (*value_141) = assignment_target[0];
-                            Origin* value_142 = &(assignment_target->origin);
-                            BorrowCheck* value_143 = check;
-                            Origin value_144 = assignment_target->origin;
-                            Origin value_145 = compiler_borrow_merge(value_143, value_144, compiler_borrow_pointer_view_origin(check, statement->expr_root));
-                            (*value_142) = value_145;
-                            BorrowPlace* value_146 = &(assignment_target->address_backing);
-                            BorrowPlace value_147 = compiler_borrow_address_backing(check, statement->expr_root, &(assignment_target->address_known));
-                            (*value_146) = value_147;
-                            if (reference_fields) {
-                                compiler_borrow_protect_owned_reference(check, assignment_target, statement->span);
-                            }
-                            bool value_148 = assignment_target->global_index >= 0 && assignment_target->address_backing.root != (BorrowBinding*)(((void *)0));
-                            if (value_148 && assignment_target->address_backing.root->global_index < 0) {
-                                BorrowPlace* value_149 = &(assignment_target->address_backing);
-                                (*value_149) = (BorrowPlace){0};
-                                int32_t* value_150 = &(assignment_target->address_known);
-                                (*value_150) = 0;
-                            }
-                            bool value_151 = assignment_target->global_index >= 0;
-                            bool value_152 = value_151;
-                            if (value_152) {
-                                BorrowBinding* value_153 = &(before_storage_3[0]);
-                                int32_t value_154 = 0;
+                            BorrowBinding* value_150 = &(before_storage_3[0]);
+                            (*value_150) = assignment_target[0];
+                            Origin* value_151 = &(assignment_target->origin);
+                            BorrowCheck* value_152 = check;
+                            Origin value_153 = assignment_target->origin;
+                            Origin value_154 = compiler_borrow_merge(value_152, value_153, compiler_borrow_pointer_view_origin(check, statement->expr_root));
+                            (*value_151) = value_154;
+                            BorrowAddresses addresses = compiler_borrow_pointer_addresses(check, statement->expr_root);
+                            if (assignment_target->global_index >= 0) {
+                                compiler_borrow_assign_global_addresses(check, assignment_target, addresses);
+                                BorrowBinding* value_155 = &(before_storage_3[0]);
+                                int32_t value_156 = 0;
                                 {
-                                    BorrowBinding* before = value_153;
+                                    BorrowBinding* before = value_155;
                                     BorrowBinding* after = assignment_target;
-                                    Origin value_156 = before->origin;
-                                    Origin value_157 = after->origin;
-                                    int32_t value_158 = 0;
+                                    if (before->addresses.places != after->addresses.places || before->addresses.opaque != after->addresses.opaque) {
+                                        value_156 = 1;
+                                        goto value_157;
+                                    }
+                                    Origin value_158 = before->origin;
+                                    Origin value_159 = after->origin;
+                                    int32_t value_160 = 0;
                                     {
-                                        Origin left = value_156;
-                                        Origin right = value_157;
+                                        Origin left = value_158;
+                                        Origin right = value_159;
                                         if (left.borrowed_pointers != right.borrowed_pointers || left.readonly_bytes != right.readonly_bytes) {
-                                            value_158 = 0;
-                                            goto value_159;
+                                            value_160 = 0;
+                                            goto value_161;
                                         }
-                                        bool value_160 = left.parameters == right.parameters && left.pointees == right.pointees && left.lent == right.lent;
-                                        bool value_161 = value_160 && left.lent_vec == right.lent_vec && left.global_vec == right.global_vec && left.depth == right.depth;
-                                        bool value_162 = value_161 && left.invalid == right.invalid && left.unknown == right.unknown && left.globals == right.globals;
-                                        int32_t value_163 = 0;
-                                        if (value_162) {
-                                            value_163 = 1;
+                                        bool value_162 = left.parameters == right.parameters && left.pointees == right.pointees && left.lent == right.lent;
+                                        bool value_163 = value_162 && left.lent_vec == right.lent_vec && left.global_vec == right.global_vec && left.depth == right.depth;
+                                        bool value_164 = value_163 && left.invalid == right.invalid && left.unknown == right.unknown && left.globals == right.globals;
+                                        int32_t value_165 = 0;
+                                        if (value_164) {
+                                            value_165 = 1;
                                         }
-                                        value_158 = value_163;
-                                    value_159: ;
+                                        value_160 = value_165;
+                                    value_161: ;
                                     }
-                                    bool value_164 = !(value_158 != 0) || before->global_backing_state != after->global_backing_state;
-                                    bool value_165 = value_164;
-                                    if (!value_165) {
-                                        BorrowPlace value_166 = before->text_backing;
-                                        BorrowPlace value_167 = after->text_backing;
-                                        int32_t value_168 = 0;
+                                    bool value_166 = !(value_160 != 0) || before->global_backing_state != after->global_backing_state;
+                                    bool value_167 = value_166;
+                                    if (!value_167) {
+                                        BorrowPlace value_168 = before->text_backing;
+                                        BorrowPlace value_169 = after->text_backing;
+                                        int32_t value_170 = 0;
                                         {
-                                            BorrowPlace left = value_166;
-                                            BorrowPlace right = value_167;
-                                            bool value_170 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
-                                            int32_t value_171 = 0;
-                                            if (value_170) {
-                                                value_171 = 1;
+                                            BorrowPlace left = value_168;
+                                            BorrowPlace right = value_169;
+                                            bool value_172 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
+                                            int32_t value_173 = 0;
+                                            if (value_172) {
+                                                value_173 = 1;
                                             }
-                                            value_168 = value_171;
+                                            value_170 = value_173;
                                         }
-                                        value_165 = !(value_168 != 0);
+                                        value_167 = !(value_170 != 0);
                                     }
-                                    bool value_172 = value_165 || before->text_backings != after->text_backings;
-                                    bool value_173 = value_172;
-                                    if (!value_173) {
-                                        BorrowPlace value_174 = before->address_backing;
-                                        BorrowPlace value_175 = after->address_backing;
-                                        int32_t value_176 = 0;
+                                    bool value_174 = value_167 || before->text_backings != after->text_backings;
+                                    bool value_175 = value_174;
+                                    if (!value_175) {
+                                        BorrowPlace value_176 = before->address_backing;
+                                        BorrowPlace value_177 = after->address_backing;
+                                        int32_t value_178 = 0;
                                         {
-                                            BorrowPlace left = value_174;
-                                            BorrowPlace right = value_175;
-                                            bool value_178 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
-                                            int32_t value_179 = 0;
-                                            if (value_178) {
-                                                value_179 = 1;
+                                            BorrowPlace left = value_176;
+                                            BorrowPlace right = value_177;
+                                            bool value_180 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
+                                            int32_t value_181 = 0;
+                                            if (value_180) {
+                                                value_181 = 1;
                                             }
-                                            value_176 = value_179;
+                                            value_178 = value_181;
                                         }
-                                        value_173 = !(value_176 != 0);
+                                        value_175 = !(value_178 != 0);
                                     }
-                                    bool value_180 = value_173 || before->address_known != after->address_known || before->view_listed != after->view_listed;
-                                    int32_t value_181 = 0;
-                                    if (value_180) {
-                                        value_181 = 1;
+                                    bool value_182 = value_175 || before->address_known != after->address_known || before->view_listed != after->view_listed;
+                                    int32_t value_183 = 0;
+                                    if (value_182) {
+                                        value_183 = 1;
                                     }
-                                    value_154 = value_181;
+                                    value_156 = value_183;
+                                value_157: ;
                                 }
-                                value_152 = (value_154 != 0);
-                            }
-                            if (value_152) {
-                                uint64_t* value_182 = &(assignment_target->changed_at);
-                                uint64_t value_183 = compiler_check_s12_types_S12Pre13(&(check->clock));
-                                (*value_182) = value_183;
+                                if (value_156 != 0) {
+                                    uint64_t* value_184 = &(assignment_target->changed_at);
+                                    uint64_t value_185 = compiler_check_s12_types_S12Pre13(&(check->clock));
+                                    (*value_184) = value_185;
+                                    int32_t* value_186 = &(check->changed);
+                                    (*value_186) = 1;
+                                }
+                            } else {
+                                BorrowPlace* value_187 = &(assignment_target->address_backing);
+                                BorrowPlace value_188 = compiler_borrow_address_backing(check, statement->expr_root, &(assignment_target->address_known));
+                                (*value_187) = value_188;
+                                if (assignment_target->addresses.global_dependency || addresses.global_dependency) {
+                                    BorrowAddresses* value_189 = &(assignment_target->addresses);
+                                    BorrowCheck* value_190 = check;
+                                    BorrowAddresses value_191 = assignment_target->addresses;
+                                    BorrowAddresses value_192 = {0};
+                                    {
+                                        BorrowCheck* check = value_190;
+                                        BorrowAddresses left = value_191;
+                                        BorrowAddresses right = addresses;
+                                        BorrowAddresses value_194 = {0};
+                                        BorrowSource* value_195 = compiler_borrow_merge_sources(check, left.places, right.places);
+                                        value_194.places = value_195;
+                                        value_194.global_dependency = left.global_dependency || right.global_dependency;
+                                        value_194.opaque = left.opaque || right.opaque;
+                                        value_192 = value_194;
+                                    }
+                                    (*value_189) = value_192;
+                                } else {
+                                    BorrowAddresses* value_196 = &(assignment_target->addresses);
+                                    (*value_196) = addresses;
+                                }
+                                if (reference_fields) {
+                                    compiler_borrow_protect_owned_reference(check, assignment_target, statement->span);
+                                }
                             }
                             zir_foreign_compiler_borrow__CompilerFree((void*)(before_storage_3));
                         }
-                        BorrowCheck* value_184 = check;
-                        uint8_t* value_185 = (uint8_t*)destination->type;
-                        int32_t value_186 = 0;
+                        BorrowCheck* value_197 = check;
+                        uint8_t* value_198 = (uint8_t*)destination->type;
+                        int32_t value_199 = 0;
                         {
-                            BorrowCheck* check = value_184;
-                            uint8_t* type = value_185;
-                            ZirModule* value_188 = check->current->module;
-                            uint8_t* value_189 = type;
-                            int32_t value_190 = 0;
+                            BorrowCheck* check = value_197;
+                            uint8_t* type = value_198;
+                            ZirModule* value_201 = check->current->module;
+                            uint8_t* value_202 = type;
+                            int32_t value_203 = 0;
                             {
-                                ZirModule* module = value_188;
-                                uint8_t* type = value_189;
-                                bool value_192 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                                int32_t value_193 = 0;
-                                if (value_192) {
-                                    value_193 = 1;
+                                ZirModule* module = value_201;
+                                uint8_t* type = value_202;
+                                bool value_205 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                                int32_t value_206 = 0;
+                                if (value_205) {
+                                    value_206 = 1;
                                 } else {
-                                    value_193 = 0;
+                                    value_206 = 0;
                                 }
-                                value_190 = value_193;
+                                value_203 = value_206;
                             }
-                            value_186 = value_190;
+                            value_199 = value_203;
                         }
-                        if (value_186 != 0) {
+                        if (value_199 != 0) {
                             BorrowBinding* target = assignment_target;
                             if (target != ((void *)0) && ((ZirExprKind)(destination->kind)) != ((ZirExprKind)(1))) {
-                                BorrowPlace value_194 = compiler_borrow_storage_place(check, statement->lhs_root, 0);
-                                target = value_194.root;
+                                BorrowPlace value_207 = compiler_borrow_storage_place(check, statement->lhs_root, 0);
+                                target = value_207.root;
                             }
-                            void* value_195 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
-                            Origin* source_storage_4 = (Origin*)(value_195);
+                            void* value_208 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
+                            Origin* source_storage_4 = (Origin*)(value_208);
                             zir_foreign_compiler_borrow__memset((void*)(source_storage_4), 0, sizeof(Origin));
-                            Origin* value_196 = &(source_storage_4[0]);
-                            Origin value_197 = compiler_borrow_expression_origin(check, statement->expr_root);
-                            (*value_196) = value_197;
-                            bool value_198 = !((source_storage_4[0]).invalid != 0) && !((source_storage_4[0]).unknown != 0) && (source_storage_4[0]).depth == 0;
-                            bool value_199 = value_198;
-                            if (value_199) {
-                                uint64_t value_200 = (source_storage_4[0]).parameters;
-                                value_199 = (value_200 == 0ULL);
+                            Origin* value_209 = &(source_storage_4[0]);
+                            Origin value_210 = compiler_borrow_expression_origin(check, statement->expr_root);
+                            (*value_209) = value_210;
+                            bool value_211 = !((source_storage_4[0]).invalid != 0) && !((source_storage_4[0]).unknown != 0) && (source_storage_4[0]).depth == 0;
+                            bool value_212 = value_211;
+                            if (value_212) {
+                                uint64_t value_213 = (source_storage_4[0]).parameters;
+                                value_212 = (value_213 == 0ULL);
                             }
-                            bool value_201 = value_199;
-                            if (value_201) {
-                                uint64_t value_202 = (source_storage_4[0]).pointees;
-                                value_201 = (value_202 == 0ULL);
+                            bool value_214 = value_212;
+                            if (value_214) {
+                                uint64_t value_215 = (source_storage_4[0]).pointees;
+                                value_214 = (value_215 == 0ULL);
                             }
-                            int32_t value_203 = 0;
-                            if (value_201) {
-                                value_203 = 1;
+                            int32_t value_216 = 0;
+                            if (value_214) {
+                                value_216 = 1;
                             }
-                            int32_t static_storage = value_203;
-                            bool value_204 = (int32_t)(((ZirExprKind)(destination->kind))) == 1;
-                            bool value_205 = value_204;
-                            if (value_205) {
-                                bool value_206 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)destination->type, (void *)0, (size_t)(0LL)) != 0;
-                                bool value_207 = value_206;
-                                if (!value_207) {
-                                    uint8_t* value_208 = (uint8_t*)destination->type;
-                                    bool value_209 = zir_foreign_compiler_borrow__strcmp(value_208, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
-                                    value_207 = !value_209;
+                            int32_t static_storage = value_216;
+                            bool value_217 = (int32_t)(((ZirExprKind)(destination->kind))) == 1;
+                            bool value_218 = value_217;
+                            if (value_218) {
+                                bool value_219 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)destination->type, (void *)0, (size_t)(0LL)) != 0;
+                                bool value_220 = value_219;
+                                if (!value_220) {
+                                    uint8_t* value_221 = (uint8_t*)destination->type;
+                                    bool value_222 = zir_foreign_compiler_borrow__strcmp(value_221, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
+                                    value_220 = !value_222;
                                 }
-                                value_205 = value_207;
+                                value_218 = value_220;
                             }
-                            int32_t value_210 = 0;
-                            if (value_205) {
-                                value_210 = 1;
+                            int32_t value_223 = 0;
+                            if (value_218) {
+                                value_223 = 1;
                             }
-                            int32_t direct_view = value_210;
-                            uint64_t value_211 = (source_storage_4[0]).pointees;
-                            int32_t value_212 = 0;
-                            if (value_211 != 0ULL && (source_storage_4[0]).depth < 1) {
-                                value_212 = 1;
+                            int32_t direct_view = value_223;
+                            uint64_t value_224 = (source_storage_4[0]).pointees;
+                            int32_t value_225 = 0;
+                            if (value_224 != 0ULL && (source_storage_4[0]).depth < 1) {
+                                value_225 = 1;
                             } else {
-                                value_212 = (source_storage_4[0]).depth;
+                                value_225 = (source_storage_4[0]).depth;
                             }
-                            int32_t source_depth = value_212;
-                            bool value_213 = !(static_storage != 0);
-                            if (value_213) {
-                                bool value_214 = target == (BorrowBinding*)(((void *)0)) || (target->captured != 0 && target->global_index < 0) || ((source_storage_4[0]).invalid != 0 && direct_view != 0);
-                                value_213 = (value_214 || source_depth > target->depth);
+                            int32_t source_depth = value_225;
+                            bool value_226 = !(static_storage != 0);
+                            if (value_226) {
+                                bool value_227 = target == (BorrowBinding*)(((void *)0)) || (target->captured != 0 && target->global_index < 0) || ((source_storage_4[0]).invalid != 0 && direct_view != 0);
+                                value_226 = (value_227 || source_depth > target->depth);
                             }
-                            if (value_213) {
-                                BorrowCheck* value_215 = check;
-                                ZirSourceSpan value_216 = statement->span;
-                                uint8_t* value_217 = (uint8_t*)destination->type;
-                                bool value_218 = zir_foreign_compiler_borrow__strcmp(value_217, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
-                                uint8_t* value_219 = (void *)0;
-                                if (!value_218) {
-                                    uint8_t* value_220 = compiler_check_types_CheckCString(StringLiteral("text view assignment may escape its backing storage"));
-                                    value_219 = value_220;
+                            if (value_226) {
+                                BorrowCheck* value_228 = check;
+                                ZirSourceSpan value_229 = statement->span;
+                                uint8_t* value_230 = (uint8_t*)destination->type;
+                                bool value_231 = zir_foreign_compiler_borrow__strcmp(value_230, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
+                                uint8_t* value_232 = (void *)0;
+                                if (!value_231) {
+                                    uint8_t* value_233 = compiler_check_types_CheckCString(StringLiteral("text view assignment may escape its backing storage"));
+                                    value_232 = value_233;
                                 } else {
-                                    bool value_221 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)destination->type, (void *)0, (size_t)(0LL)) != 0;
-                                    uint8_t* value_222 = (void *)0;
-                                    if (value_221) {
-                                        uint8_t* value_223 = compiler_check_types_CheckCString(StringLiteral("slice assignment may escape its backing storage"));
-                                        value_222 = value_223;
+                                    bool value_234 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)destination->type, (void *)0, (size_t)(0LL)) != 0;
+                                    uint8_t* value_235 = (void *)0;
+                                    if (value_234) {
+                                        uint8_t* value_236 = compiler_check_types_CheckCString(StringLiteral("slice assignment may escape its backing storage"));
+                                        value_235 = value_236;
                                     } else {
-                                        uint8_t* value_224 = compiler_check_types_CheckCString(StringLiteral("view assignment may escape its backing storage"));
-                                        value_222 = value_224;
+                                        uint8_t* value_237 = compiler_check_types_CheckCString(StringLiteral("view assignment may escape its backing storage"));
+                                        value_235 = value_237;
                                     }
-                                    value_219 = value_222;
+                                    value_232 = value_235;
                                 }
-                                compiler_borrow_reject(value_215, value_216, value_219);
+                                compiler_borrow_reject(value_228, value_229, value_232);
                             } else {
                                 if (target != (BorrowBinding*)(((void *)0)) && target->local >= 0) {
                                     compiler_borrow_accumulate(check, (Origin*)(((size_t)(function->locals) + ((size_t)(target->local) * sizeof(Origin)))), source_storage_4[0]);
-                                    BorrowSource** value_225 = &(target->text_backings);
-                                    BorrowCheck* value_226 = check;
-                                    BorrowSource* value_227 = target->text_backings;
-                                    BorrowSource* value_228 = compiler_borrow_merge_sources(value_226, value_227, compiler_borrow_text_view_backings(check, statement->expr_root));
-                                    (*value_225) = value_228;
-                                    BorrowPlace* value_229 = &(target->text_backing);
-                                    BorrowSource* value_230 = target->text_backings;
-                                    BorrowPlace value_231 = {0};
+                                    BorrowSource** value_238 = &(target->text_backings);
+                                    BorrowCheck* value_239 = check;
+                                    BorrowSource* value_240 = target->text_backings;
+                                    BorrowSource* value_241 = compiler_borrow_merge_sources(value_239, value_240, compiler_borrow_text_view_backings(check, statement->expr_root));
+                                    (*value_238) = value_241;
+                                    BorrowPlace* value_242 = &(target->text_backing);
+                                    BorrowSource* value_243 = target->text_backings;
+                                    BorrowPlace value_244 = {0};
                                     {
-                                        BorrowSource* sources = value_230;
-                                        BorrowPlace value_233 = {0};
+                                        BorrowSource* sources = value_243;
+                                        BorrowPlace value_246 = {0};
                                         if (sources == (BorrowSource*)(((void *)0))) {
-                                            value_233 = (BorrowPlace){0};
+                                            value_246 = (BorrowPlace){0};
                                         } else {
-                                            value_233 = sources->place;
+                                            value_246 = sources->place;
                                         }
-                                        value_231 = value_233;
+                                        value_244 = value_246;
                                     }
-                                    (*value_229) = value_231;
+                                    (*value_242) = value_244;
                                 } else {
                                     if (target != (BorrowBinding*)(((void *)0)) && target->global_index >= 0 && static_storage != 0) {
-                                        void* value_234 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowBinding));
-                                        BorrowBinding* before_storage_5 = (BorrowBinding*)(value_234);
+                                        void* value_247 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowBinding));
+                                        BorrowBinding* before_storage_5 = (BorrowBinding*)(value_247);
                                         zir_foreign_compiler_borrow__memset((void*)(before_storage_5), 0, sizeof(BorrowBinding));
-                                        BorrowBinding* value_235 = &(before_storage_5[0]);
-                                        (*value_235) = target[0];
-                                        void* value_236 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
-                                        Origin* before_origin_storage_6 = (Origin*)(value_236);
+                                        BorrowBinding* value_248 = &(before_storage_5[0]);
+                                        (*value_248) = target[0];
+                                        void* value_249 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
+                                        Origin* before_origin_storage_6 = (Origin*)(value_249);
                                         zir_foreign_compiler_borrow__memset((void*)(before_origin_storage_6), 0, sizeof(Origin));
-                                        Origin* value_237 = &(before_origin_storage_6[0]);
-                                        (*value_237) = check->global_origins[target->global_index];
+                                        Origin* value_250 = &(before_origin_storage_6[0]);
+                                        (*value_250) = check->global_origins[target->global_index];
                                         BorrowSource* backings = compiler_borrow_text_view_backings(check, statement->expr_root);
                                         BorrowSource* backing = backings;
                                         while (backing != ((void *)0)) {
                                             if (backing->place.root != ((void *)0) && backing->place.root->global_index < 0) {
                                                 if ((size_t)(backing->place.root) >= (size_t)(check->bindings) && (size_t)(backing->place.root) < (size_t)(check->bindings) + ((size_t)(((int32_t)((uint32_t)(fn->stmt_count) + 65u))) * sizeof(BorrowBinding))) {
-                                                    BorrowBinding** value_238 = &(function->retained_bindings);
-                                                    (*value_238) = check->bindings;
+                                                    BorrowBinding** value_251 = &(function->retained_bindings);
+                                                    (*value_251) = check->bindings;
                                                 }
                                             }
                                             backing = backing->next;
                                         }
-                                        void* value_239 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowPlace));
-                                        BorrowPlace* backing_storage_7 = (BorrowPlace*)(value_239);
+                                        void* value_252 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(BorrowPlace));
+                                        BorrowPlace* backing_storage_7 = (BorrowPlace*)(value_252);
                                         zir_foreign_compiler_borrow__memset((void*)(backing_storage_7), 0, sizeof(BorrowPlace));
-                                        BorrowPlace* value_240 = &(backing_storage_7[0]);
-                                        BorrowPlace value_241 = {0};
+                                        BorrowPlace* value_253 = &(backing_storage_7[0]);
+                                        BorrowPlace value_254 = {0};
                                         {
                                             BorrowSource* sources = backings;
-                                            BorrowPlace value_243 = {0};
+                                            BorrowPlace value_256 = {0};
                                             if (sources == (BorrowSource*)(((void *)0))) {
-                                                value_243 = (BorrowPlace){0};
+                                                value_256 = (BorrowPlace){0};
                                             } else {
-                                                value_243 = sources->place;
+                                                value_256 = sources->place;
                                             }
-                                            value_241 = value_243;
+                                            value_254 = value_256;
                                         }
-                                        (*value_240) = value_241;
+                                        (*value_253) = value_254;
                                         compiler_borrow_accumulate(check, (Origin*)(((size_t)(check->global_origins) + ((size_t)(target->global_index) * sizeof(Origin)))), source_storage_4[0]);
-                                        BorrowCheck* value_244 = check;
-                                        BorrowBinding* value_245 = target;
-                                        BorrowPlace value_246 = compiler_borrow_storage_place(check, statement->lhs_root, 0);
-                                        compiler_borrow_retain_global_loans(value_244, value_245, value_246, source_storage_4[0]);
-                                        Origin* value_247 = &(target->origin);
-                                        (*value_247) = check->global_origins[target->global_index];
+                                        BorrowCheck* value_257 = check;
+                                        BorrowBinding* value_258 = target;
+                                        BorrowPlace value_259 = compiler_borrow_storage_place(check, statement->lhs_root, 0);
+                                        compiler_borrow_retain_global_loans(value_257, value_258, value_259, source_storage_4[0]);
+                                        Origin* value_260 = &(target->origin);
+                                        (*value_260) = check->global_origins[target->global_index];
                                         if (target->origin.globals != (uint64_t*)(((void *)0))) {
                                             compiler_borrow_list_view_global(check, target->global_index);
                                         }
                                         if ((source_storage_4[0]).globals != (uint64_t*)(((void *)0))) {
-                                            bool value_248 = backings != (BorrowSource*)(((void *)0)) && backings->next == (BorrowSource*)(((void *)0));
-                                            bool value_249 = value_248 && compiler_borrow_only_global(check, source_storage_4[0], ((backing_storage_7[0]).root)->global_index) != 0;
-                                            int32_t value_250 = 0;
-                                            if (value_249) {
-                                                value_250 = 1;
+                                            bool value_261 = backings != (BorrowSource*)(((void *)0)) && backings->next == (BorrowSource*)(((void *)0));
+                                            bool value_262 = value_261 && compiler_borrow_only_global(check, source_storage_4[0], ((backing_storage_7[0]).root)->global_index) != 0;
+                                            int32_t value_263 = 0;
+                                            if (value_262) {
+                                                value_263 = 1;
                                             }
-                                            int32_t precise = value_250;
+                                            int32_t precise = value_263;
                                             if (!(precise != 0)) {
-                                                int32_t* value_251 = &(target->global_backing_state);
-                                                (*value_251) = 2;
+                                                int32_t* value_264 = &(target->global_backing_state);
+                                                (*value_264) = 2;
                                             } else {
                                                 if (target->global_backing_state == 0) {
-                                                    BorrowPlace* value_252 = &(target->text_backing);
-                                                    (*value_252) = backing_storage_7[0];
-                                                    int32_t* value_253 = &(target->global_backing_state);
-                                                    (*value_253) = 1;
+                                                    BorrowPlace* value_265 = &(target->text_backing);
+                                                    (*value_265) = backing_storage_7[0];
+                                                    int32_t* value_266 = &(target->global_backing_state);
+                                                    (*value_266) = 1;
                                                 } else {
-                                                    bool value_254 = target->global_backing_state == 1;
-                                                    bool value_255 = value_254;
-                                                    if (value_255) {
-                                                        BorrowPlace value_256 = target->text_backing;
-                                                        BorrowPlace value_257 = backing_storage_7[0];
-                                                        int32_t value_258 = 0;
+                                                    bool value_267 = target->global_backing_state == 1;
+                                                    bool value_268 = value_267;
+                                                    if (value_268) {
+                                                        BorrowPlace value_269 = target->text_backing;
+                                                        BorrowPlace value_270 = backing_storage_7[0];
+                                                        int32_t value_271 = 0;
                                                         {
-                                                            BorrowPlace left = value_256;
-                                                            BorrowPlace right = value_257;
-                                                            bool value_260 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
-                                                            int32_t value_261 = 0;
-                                                            if (value_260) {
-                                                                value_261 = 1;
+                                                            BorrowPlace left = value_269;
+                                                            BorrowPlace right = value_270;
+                                                            bool value_273 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
+                                                            int32_t value_274 = 0;
+                                                            if (value_273) {
+                                                                value_274 = 1;
                                                             }
-                                                            value_258 = value_261;
+                                                            value_271 = value_274;
                                                         }
-                                                        value_255 = !(value_258 != 0);
+                                                        value_268 = !(value_271 != 0);
                                                     }
-                                                    if (value_255) {
-                                                        int32_t* value_262 = &(target->global_backing_state);
-                                                        (*value_262) = 2;
+                                                    if (value_268) {
+                                                        int32_t* value_275 = &(target->global_backing_state);
+                                                        (*value_275) = 2;
                                                     }
                                                 }
                                             }
                                         }
-                                        BorrowSource** value_263 = &(target->text_backings);
-                                        BorrowSource* value_264 = compiler_borrow_merge_sources(check, target->text_backings, backings);
-                                        (*value_263) = value_264;
-                                        Origin value_265 = before_origin_storage_6[0];
-                                        Origin value_266 = check->global_origins[target->global_index];
-                                        int32_t value_267 = 0;
+                                        BorrowSource** value_276 = &(target->text_backings);
+                                        BorrowSource* value_277 = compiler_borrow_merge_sources(check, target->text_backings, backings);
+                                        (*value_276) = value_277;
+                                        Origin value_278 = before_origin_storage_6[0];
+                                        Origin value_279 = check->global_origins[target->global_index];
+                                        int32_t value_280 = 0;
                                         {
-                                            Origin left = value_265;
-                                            Origin right = value_266;
+                                            Origin left = value_278;
+                                            Origin right = value_279;
                                             if (left.borrowed_pointers != right.borrowed_pointers || left.readonly_bytes != right.readonly_bytes) {
-                                                value_267 = 0;
-                                                goto value_268;
+                                                value_280 = 0;
+                                                goto value_281;
                                             }
-                                            bool value_269 = left.parameters == right.parameters && left.pointees == right.pointees && left.lent == right.lent;
-                                            bool value_270 = value_269 && left.lent_vec == right.lent_vec && left.global_vec == right.global_vec && left.depth == right.depth;
-                                            bool value_271 = value_270 && left.invalid == right.invalid && left.unknown == right.unknown && left.globals == right.globals;
-                                            int32_t value_272 = 0;
-                                            if (value_271) {
-                                                value_272 = 1;
+                                            bool value_282 = left.parameters == right.parameters && left.pointees == right.pointees && left.lent == right.lent;
+                                            bool value_283 = value_282 && left.lent_vec == right.lent_vec && left.global_vec == right.global_vec && left.depth == right.depth;
+                                            bool value_284 = value_283 && left.invalid == right.invalid && left.unknown == right.unknown && left.globals == right.globals;
+                                            int32_t value_285 = 0;
+                                            if (value_284) {
+                                                value_285 = 1;
                                             }
-                                            value_267 = value_272;
-                                        value_268: ;
+                                            value_280 = value_285;
+                                        value_281: ;
                                         }
-                                        bool value_273 = !(value_267 != 0);
-                                        if (!value_273) {
-                                            BorrowBinding* value_274 = &(before_storage_5[0]);
-                                            int32_t value_275 = 0;
+                                        bool value_286 = !(value_280 != 0);
+                                        if (!value_286) {
+                                            BorrowBinding* value_287 = &(before_storage_5[0]);
+                                            int32_t value_288 = 0;
                                             {
-                                                BorrowBinding* before = value_274;
+                                                BorrowBinding* before = value_287;
                                                 BorrowBinding* after = target;
-                                                Origin value_277 = before->origin;
-                                                Origin value_278 = after->origin;
-                                                int32_t value_279 = 0;
+                                                if (before->addresses.places != after->addresses.places || before->addresses.opaque != after->addresses.opaque) {
+                                                    value_288 = 1;
+                                                    goto value_289;
+                                                }
+                                                Origin value_290 = before->origin;
+                                                Origin value_291 = after->origin;
+                                                int32_t value_292 = 0;
                                                 {
-                                                    Origin left = value_277;
-                                                    Origin right = value_278;
+                                                    Origin left = value_290;
+                                                    Origin right = value_291;
                                                     if (left.borrowed_pointers != right.borrowed_pointers || left.readonly_bytes != right.readonly_bytes) {
-                                                        value_279 = 0;
-                                                        goto value_280;
+                                                        value_292 = 0;
+                                                        goto value_293;
                                                     }
-                                                    bool value_281 = left.parameters == right.parameters && left.pointees == right.pointees && left.lent == right.lent;
-                                                    bool value_282 = value_281 && left.lent_vec == right.lent_vec && left.global_vec == right.global_vec && left.depth == right.depth;
-                                                    bool value_283 = value_282 && left.invalid == right.invalid && left.unknown == right.unknown && left.globals == right.globals;
-                                                    int32_t value_284 = 0;
-                                                    if (value_283) {
-                                                        value_284 = 1;
-                                                    }
-                                                    value_279 = value_284;
-                                                value_280: ;
-                                                }
-                                                bool value_285 = !(value_279 != 0) || before->global_backing_state != after->global_backing_state;
-                                                bool value_286 = value_285;
-                                                if (!value_286) {
-                                                    BorrowPlace value_287 = before->text_backing;
-                                                    BorrowPlace value_288 = after->text_backing;
-                                                    int32_t value_289 = 0;
-                                                    {
-                                                        BorrowPlace left = value_287;
-                                                        BorrowPlace right = value_288;
-                                                        bool value_291 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
-                                                        int32_t value_292 = 0;
-                                                        if (value_291) {
-                                                            value_292 = 1;
-                                                        }
-                                                        value_289 = value_292;
-                                                    }
-                                                    value_286 = !(value_289 != 0);
-                                                }
-                                                bool value_293 = value_286 || before->text_backings != after->text_backings;
-                                                bool value_294 = value_293;
-                                                if (!value_294) {
-                                                    BorrowPlace value_295 = before->address_backing;
-                                                    BorrowPlace value_296 = after->address_backing;
+                                                    bool value_294 = left.parameters == right.parameters && left.pointees == right.pointees && left.lent == right.lent;
+                                                    bool value_295 = value_294 && left.lent_vec == right.lent_vec && left.global_vec == right.global_vec && left.depth == right.depth;
+                                                    bool value_296 = value_295 && left.invalid == right.invalid && left.unknown == right.unknown && left.globals == right.globals;
                                                     int32_t value_297 = 0;
-                                                    {
-                                                        BorrowPlace left = value_295;
-                                                        BorrowPlace right = value_296;
-                                                        bool value_299 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
-                                                        int32_t value_300 = 0;
-                                                        if (value_299) {
-                                                            value_300 = 1;
-                                                        }
-                                                        value_297 = value_300;
+                                                    if (value_296) {
+                                                        value_297 = 1;
                                                     }
-                                                    value_294 = !(value_297 != 0);
+                                                    value_292 = value_297;
+                                                value_293: ;
                                                 }
-                                                bool value_301 = value_294 || before->address_known != after->address_known || before->view_listed != after->view_listed;
-                                                int32_t value_302 = 0;
-                                                if (value_301) {
-                                                    value_302 = 1;
+                                                bool value_298 = !(value_292 != 0) || before->global_backing_state != after->global_backing_state;
+                                                bool value_299 = value_298;
+                                                if (!value_299) {
+                                                    BorrowPlace value_300 = before->text_backing;
+                                                    BorrowPlace value_301 = after->text_backing;
+                                                    int32_t value_302 = 0;
+                                                    {
+                                                        BorrowPlace left = value_300;
+                                                        BorrowPlace right = value_301;
+                                                        bool value_304 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
+                                                        int32_t value_305 = 0;
+                                                        if (value_304) {
+                                                            value_305 = 1;
+                                                        }
+                                                        value_302 = value_305;
+                                                    }
+                                                    value_299 = !(value_302 != 0);
                                                 }
-                                                value_275 = value_302;
+                                                bool value_306 = value_299 || before->text_backings != after->text_backings;
+                                                bool value_307 = value_306;
+                                                if (!value_307) {
+                                                    BorrowPlace value_308 = before->address_backing;
+                                                    BorrowPlace value_309 = after->address_backing;
+                                                    int32_t value_310 = 0;
+                                                    {
+                                                        BorrowPlace left = value_308;
+                                                        BorrowPlace right = value_309;
+                                                        bool value_312 = left.root == right.root && compiler_borrow_same_path(left.path, right.path) != 0;
+                                                        int32_t value_313 = 0;
+                                                        if (value_312) {
+                                                            value_313 = 1;
+                                                        }
+                                                        value_310 = value_313;
+                                                    }
+                                                    value_307 = !(value_310 != 0);
+                                                }
+                                                bool value_314 = value_307 || before->address_known != after->address_known || before->view_listed != after->view_listed;
+                                                int32_t value_315 = 0;
+                                                if (value_314) {
+                                                    value_315 = 1;
+                                                }
+                                                value_288 = value_315;
+                                            value_289: ;
                                             }
-                                            value_273 = (value_275 != 0);
+                                            value_286 = (value_288 != 0);
                                         }
-                                        if (value_273) {
-                                            uint64_t* value_303 = &(target->changed_at);
-                                            uint64_t value_304 = compiler_check_s12_types_S12Pre13(&(check->clock));
-                                            (*value_303) = value_304;
+                                        if (value_286) {
+                                            uint64_t* value_316 = &(target->changed_at);
+                                            uint64_t value_317 = compiler_check_s12_types_S12Pre13(&(check->clock));
+                                            (*value_316) = value_317;
                                         }
                                         zir_foreign_compiler_borrow__CompilerFree((void*)(backing_storage_7));
                                         zir_foreign_compiler_borrow__CompilerFree((void*)(before_origin_storage_6));
@@ -7128,40 +7746,40 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                                     }
                                 }
                             }
-                            BorrowCheck* value_305 = check;
-                            uint8_t* value_306 = (uint8_t*)destination->type;
-                            int32_t value_307 = 0;
+                            BorrowCheck* value_318 = check;
+                            uint8_t* value_319 = (uint8_t*)destination->type;
+                            int32_t value_320 = 0;
                             {
-                                BorrowCheck* check = value_305;
-                                uint8_t* type = value_306;
-                                value_307 = compiler_borrow_cached_contains_text(check, check->current->module, type);
+                                BorrowCheck* check = value_318;
+                                uint8_t* type = value_319;
+                                value_320 = compiler_borrow_cached_contains_text(check, check->current->module, type);
                             }
-                            bool value_309 = value_307 != 0;
-                            if (!value_309) {
-                                ZirModule* value_310 = function->module;
-                                uint8_t* value_311 = (uint8_t*)destination->type;
-                                bool value_312 = false;
+                            bool value_322 = value_320 != 0;
+                            if (!value_322) {
+                                ZirModule* value_323 = function->module;
+                                uint8_t* value_324 = (uint8_t*)destination->type;
+                                bool value_325 = false;
                                 {
-                                    ZirModule* module = value_310;
-                                    uint8_t* type = value_311;
-                                    value_312 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+                                    ZirModule* module = value_323;
+                                    uint8_t* type = value_324;
+                                    value_325 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
                                 }
-                                value_309 = value_312;
+                                value_322 = value_325;
                             }
-                            bool value_314 = value_309 && (static_storage == 0 || source_storage_4->globals != ((void *)0)) && target != ((void *)0);
-                            if (value_314 && !(target->captured != 0 && target->global_index < 0)) {
+                            bool value_327 = value_322 && (static_storage == 0 || source_storage_4->globals != ((void *)0)) && target != ((void *)0);
+                            if (value_327 && !(target->captured != 0 && target->global_index < 0)) {
                                 int32_t first_loan = check->active_count;
-                                BorrowCheck* value_315 = check;
-                                BorrowSource* value_316 = compiler_borrow_text_view_backings(check, statement->expr_root);
-                                compiler_borrow_add_active_text_borrows(value_315, value_316, target->depth);
+                                BorrowCheck* value_328 = check;
+                                BorrowSource* value_329 = compiler_borrow_text_view_backings(check, statement->expr_root);
+                                compiler_borrow_add_active_text_borrows(value_328, value_329, target->depth);
                                 {
-                                    int32_t range_first_283 = first_loan;
-                                    int32_t range_last_283 = (int32_t)((uint32_t)(check->active_count) - 1u);
-                                    int32_t loan = range_first_283;
-                                    if (loan <= range_last_283) for (;;) {
-                                        int32_t* value_317 = &((check->active[loan]).owner_global);
-                                        (*value_317) = target->global_index;
-                                        if (loan == range_last_283) {
+                                    int32_t range_first_297 = first_loan;
+                                    int32_t range_last_297 = (int32_t)((uint32_t)(check->active_count) - 1u);
+                                    int32_t loan = range_first_297;
+                                    if (loan <= range_last_297) for (;;) {
+                                        int32_t* value_330 = &((check->active[loan]).owner_global);
+                                        (*value_330) = target->global_index;
+                                        if (loan == range_last_297) {
                                             break;
                                         }
                                         loan = (int32_t)((uint32_t)loan + 1u);
@@ -7169,28 +7787,28 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                                 }
                                 if (target->global_index >= 0) {
                                     BorrowPlace view_destination = compiler_borrow_storage_place(check, statement->lhs_root, 0);
-                                    BorrowPath* value_318 = (void *)0;
+                                    BorrowPath* value_331 = (void *)0;
                                     if (view_destination.root == target) {
-                                        value_318 = view_destination.path;
+                                        value_331 = view_destination.path;
                                     } else {
-                                        value_318 = (void *)0;
+                                        value_331 = (void *)0;
                                     }
-                                    BorrowPath* loan_path = value_318;
+                                    BorrowPath* loan_path = value_331;
                                     {
-                                        int32_t range_first_289 = first_loan;
-                                        int32_t range_last_289 = (int32_t)((uint32_t)(check->active_count) - 1u);
-                                        int32_t entry = range_first_289;
-                                        if (entry <= range_last_289) for (;;) {
+                                        int32_t range_first_303 = first_loan;
+                                        int32_t range_last_303 = (int32_t)((uint32_t)(check->active_count) - 1u);
+                                        int32_t entry = range_first_303;
+                                        if (entry <= range_last_303) for (;;) {
                                             BorrowPlace backing = (check->active[entry]).backing;
                                             if (backing.root == ((void *)0) || backing.root->global_index < 0) {
-                                                if (entry == range_last_289) {
+                                                if (entry == range_last_303) {
                                                     break;
                                                 }
                                                 entry = (int32_t)((uint32_t)entry + 1u);
                                                 continue;
                                             }
                                             compiler_borrow_retain_global_backing_loan(check, target, backing.root->global_index, loan_path);
-                                            if (entry == range_last_289) {
+                                            if (entry == range_last_303) {
                                                 break;
                                             }
                                             entry = (int32_t)((uint32_t)entry + 1u);
@@ -7201,50 +7819,50 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                             zir_foreign_compiler_borrow__CompilerFree((void*)(source_storage_4));
                         }
                     } else {
-                        bool value_319 = (int32_t)(((ZirStmtKind)(statement->kind))) == 10;
-                        bool value_320 = value_319;
-                        if (value_320) {
-                            BorrowCheck* value_321 = check;
-                            uint8_t* value_322 = (uint8_t*)(&(fn->return_type));
-                            int32_t value_323 = 0;
+                        bool value_332 = (int32_t)(((ZirStmtKind)(statement->kind))) == 10;
+                        bool value_333 = value_332;
+                        if (value_333) {
+                            BorrowCheck* value_334 = check;
+                            uint8_t* value_335 = (uint8_t*)(&(fn->return_type));
+                            int32_t value_336 = 0;
                             {
-                                BorrowCheck* check = value_321;
-                                uint8_t* type = value_322;
-                                ZirModule* value_325 = check->current->module;
-                                uint8_t* value_326 = type;
-                                int32_t value_327 = 0;
+                                BorrowCheck* check = value_334;
+                                uint8_t* type = value_335;
+                                ZirModule* value_338 = check->current->module;
+                                uint8_t* value_339 = type;
+                                int32_t value_340 = 0;
                                 {
-                                    ZirModule* module = value_325;
-                                    uint8_t* type = value_326;
-                                    bool value_329 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
-                                    int32_t value_330 = 0;
-                                    if (value_329) {
-                                        value_330 = 1;
+                                    ZirModule* module = value_338;
+                                    uint8_t* type = value_339;
+                                    bool value_342 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_VIEW, (void *)0);
+                                    int32_t value_343 = 0;
+                                    if (value_342) {
+                                        value_343 = 1;
                                     } else {
-                                        value_330 = 0;
+                                        value_343 = 0;
                                     }
-                                    value_327 = value_330;
+                                    value_340 = value_343;
                                 }
-                                value_323 = value_327;
+                                value_336 = value_340;
                             }
-                            value_320 = (value_323 != 0);
+                            value_333 = (value_336 != 0);
                         }
-                        if (value_320) {
-                            void* value_331 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
-                            Origin* source_storage_8 = (Origin*)(value_331);
+                        if (value_333) {
+                            void* value_344 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(Origin));
+                            Origin* source_storage_8 = (Origin*)(value_344);
                             zir_foreign_compiler_borrow__memset((void*)(source_storage_8), 0, sizeof(Origin));
-                            Origin* value_332 = &(source_storage_8[0]);
-                            Origin value_333 = compiler_borrow_expression_origin(check, statement->expr_root);
-                            (*value_332) = value_333;
-                            uint64_t value_334 = (source_storage_8[0]).lent;
-                            bool value_335 = value_334 == 0ULL;
-                            if (value_335) {
-                                uint64_t value_336 = (source_storage_8[0]).lent_vec;
-                                value_335 = (value_336 != 0ULL);
+                            Origin* value_345 = &(source_storage_8[0]);
+                            Origin value_346 = compiler_borrow_expression_origin(check, statement->expr_root);
+                            (*value_345) = value_346;
+                            uint64_t value_347 = (source_storage_8[0]).lent;
+                            bool value_348 = value_347 == 0ULL;
+                            if (value_348) {
+                                uint64_t value_349 = (source_storage_8[0]).lent_vec;
+                                value_348 = (value_349 != 0ULL);
                             }
-                            if (value_335 && !((source_storage_8[0]).invalid != 0) && !((source_storage_8[0]).unknown != 0) && (source_storage_8[0]).depth <= 1) {
-                                int32_t* value_337 = &((source_storage_8[0]).depth);
-                                (*value_337) = 0;
+                            if (value_348 && !((source_storage_8[0]).invalid != 0) && !((source_storage_8[0]).unknown != 0) && (source_storage_8[0]).depth <= 1) {
+                                int32_t* value_350 = &((source_storage_8[0]).depth);
+                                (*value_350) = 0;
                             }
                             if ((source_storage_8[0]).invalid != 0 || (source_storage_8[0]).unknown != 0 || (source_storage_8[0]).depth > 0) {
                                 compiler_borrow_reject_return(check, statement->span, source_storage_8[0]);
@@ -7257,8 +7875,8 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                         }
                     }
                 }
-                bool value_338 = (int32_t)(((ZirStmtKind)(statement->kind))) == 6 || (int32_t)(((ZirStmtKind)(statement->kind))) == 7;
-                if (value_338 || (int32_t)(((ZirStmtKind)(statement->kind))) == 1) {
+                bool value_351 = (int32_t)(((ZirStmtKind)(statement->kind))) == 6 || (int32_t)(((ZirStmtKind)(statement->kind))) == 7;
+                if (value_351 || (int32_t)(((ZirStmtKind)(statement->kind))) == 1) {
                     compiler_check_s12_types_S12Post2(&(check->depth));
                 }
                 compiler_check_s12_types_S12Post2(&(i));
@@ -7270,19 +7888,19 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
     if (function->retained_bindings == ((void *)0)) {
         zir_foreign_compiler_borrow__CompilerFree((void*)(check->bindings));
     }
-    BorrowBinding** value_339 = &(check->bindings);
-    (*value_339) = (void *)0;
+    BorrowBinding** value_352 = &(check->bindings);
+    (*value_352) = (void *)0;
     zir_foreign_compiler_borrow__CompilerFree((void*)(check->active));
-    ActiveTextBorrow** value_340 = &(check->active);
-    (*value_340) = (void *)0;
-    int32_t* value_341 = &(check->active_capacity);
-    (*value_341) = 0;
+    ActiveTextBorrow** value_353 = &(check->active);
+    (*value_353) = (void *)0;
+    int32_t* value_354 = &(check->active_capacity);
+    (*value_354) = 0;
     zir_foreign_compiler_borrow__CompilerFree((void*)(check->branches));
     {
         while (check->loan_proofs != ((void *)0)) {
             BorrowLoanProof* proof = check->loan_proofs;
-            BorrowLoanProof** value_342 = &(check->loan_proofs);
-            (*value_342) = proof->next;
+            BorrowLoanProof** value_355 = &(check->loan_proofs);
+            (*value_355) = proof->next;
             zir_foreign_compiler_borrow__CompilerFree((void*)(proof));
         }
     }
@@ -7462,14 +8080,20 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                             (*value_29) = 1;
                             int32_t* value_30 = &(item->parameter);
                             (*value_30) = -1;
-                            bool value_31 = compiler_borrow_pointer_index_put(&((check_storage_0[0]).global_index), (void*)(module), (void*)(item->global), global_index) != 0;
-                            if (!value_31) {
-                                int32_t* value_32 = &((check_storage_0[0]).failed);
-                                (*value_32) = 1;
+                            bool* value_31 = &(item->addresses.global_dependency);
+                            (*value_31) = (item->type.items)[0] == 42;
+                            if (item->addresses.global_dependency && ((uint8_t*)item->global->init) != ((void *)0) && item->global->init[0] != 0) {
+                                bool* value_32 = &(item->addresses.opaque);
+                                (*value_32) = true;
                             }
-                            int32_t* value_33 = &(item->global_index);
-                            int32_t value_34 = compiler_check_s12_types_S12Post2(&(global_index));
-                            (*value_33) = value_34;
+                            bool value_33 = compiler_borrow_pointer_index_put(&((check_storage_0[0]).global_index), (void*)(module), (void*)(item->global), global_index) != 0;
+                            if (!value_33) {
+                                int32_t* value_34 = &((check_storage_0[0]).failed);
+                                (*value_34) = 1;
+                            }
+                            int32_t* value_35 = &(item->global_index);
+                            int32_t value_36 = compiler_check_s12_types_S12Post2(&(global_index));
+                            (*value_35) = value_36;
                             compiler_check_s12_types_S12Post2(&(g));
                         }
                     }
@@ -7503,51 +8127,51 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                                 break;
                             }
                             BorrowFunction* function = (BorrowFunction*)(((size_t)((check_storage_0[0]).functions) + ((size_t)(index) * sizeof(BorrowFunction))));
-                            ZirModule** value_35 = &(function->module);
-                            (*value_35) = module;
-                            ZirFunction** value_36 = &(function->fn);
-                            (*value_36) = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
+                            ZirModule** value_37 = &(function->module);
+                            (*value_37) = module;
+                            ZirFunction** value_38 = &(function->fn);
+                            (*value_38) = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                             if (function->fn->is_extern != 0) {
                                 ZirParameters* parameters = zir_foreign_compiler_borrow__ParametersOf(compiler_borrow_FunctionArgs(function->fn));
                                 {
-                                    int32_t range_first_151 = 0;
-                                    int32_t range_last_151 = (int32_t)((uint32_t)(parameters->count) - 1u);
-                                    int32_t parameter = range_first_151;
-                                    if (parameter <= range_last_151) for (;;) {
-                                        ZirModule* value_37 = module;
-                                        uint8_t* value_38 = (parameters->items.items[parameter]).type;
-                                        bool value_39 = false;
+                                    int32_t range_first_155 = 0;
+                                    int32_t range_last_155 = (int32_t)((uint32_t)(parameters->count) - 1u);
+                                    int32_t parameter = range_first_155;
+                                    if (parameter <= range_last_155) for (;;) {
+                                        ZirModule* value_39 = module;
+                                        uint8_t* value_40 = (parameters->items.items[parameter]).type;
+                                        bool value_41 = false;
                                         {
-                                            ZirModule* module = value_37;
-                                            uint8_t* type = value_38;
-                                            value_39 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
+                                            ZirModule* module = value_39;
+                                            uint8_t* type = value_40;
+                                            value_41 = compiler_borrow_contains_borrow_type(module, type, BorrowTypeKind_SCOPED, (void *)0);
                                         }
-                                        if (value_39) {
-                                            ZirSourceSpan value_41 = function->fn->span;
-                                            uint8_t* value_42 = compiler_check_types_CheckCString(StringLiteral("check.capture_lifetime"));
-                                            zir_foreign_compiler_borrow__Diagnostic(value_41, value_42, compiler_check_types_CheckCString(StringLiteral("Scoped parameters require a checked nonescaping procedure body")));
-                                            int32_t* value_43 = &(check_storage_0->failed);
-                                            (*value_43) = 1;
+                                        if (value_41) {
+                                            ZirSourceSpan value_43 = function->fn->span;
+                                            uint8_t* value_44 = compiler_check_types_CheckCString(StringLiteral("check.capture_lifetime"));
+                                            zir_foreign_compiler_borrow__Diagnostic(value_43, value_44, compiler_check_types_CheckCString(StringLiteral("Scoped parameters require a checked nonescaping procedure body")));
+                                            int32_t* value_45 = &(check_storage_0->failed);
+                                            (*value_45) = 1;
                                         }
-                                        if (parameter == range_last_151) {
+                                        if (parameter == range_last_155) {
                                             break;
                                         }
                                         parameter = (int32_t)((uint32_t)parameter + 1u);
                                     }
                                 }
                             }
-                            bool value_44 = compiler_borrow_pointer_index_put(&((check_storage_0[0]).function_index), (void*)(function->fn), (void *)0, index) != 0;
-                            if (!value_44) {
-                                int32_t* value_45 = &((check_storage_0[0]).failed);
-                                (*value_45) = 1;
+                            bool value_46 = compiler_borrow_pointer_index_put(&((check_storage_0[0]).function_index), (void*)(function->fn), (void *)0, index) != 0;
+                            if (!value_46) {
+                                int32_t* value_47 = &((check_storage_0[0]).failed);
+                                (*value_47) = 1;
                             }
                             compiler_check_s12_types_S12Post2(&(index));
-                            Origin** value_46 = &(function->locals);
-                            void* value_47 = zir_foreign_compiler_borrow__CompilerCalloc((size_t)(function->fn->stmt_count) + (size_t)(64LL), (size_t)((uint64_t)(sizeof(Origin))));
-                            (*value_46) = (Origin*)(value_47);
+                            Origin** value_48 = &(function->locals);
+                            void* value_49 = zir_foreign_compiler_borrow__CompilerCalloc((size_t)(function->fn->stmt_count) + (size_t)(64LL), (size_t)((uint64_t)(sizeof(Origin))));
+                            (*value_48) = (Origin*)(value_49);
                             if (function->locals == (Origin*)(((void *)0))) {
-                                int32_t* value_48 = &((check_storage_0[0]).failed);
-                                (*value_48) = 1;
+                                int32_t* value_50 = &((check_storage_0[0]).failed);
+                                (*value_50) = 1;
                             }
                             compiler_check_s12_types_S12Post2(&(f));
                         }
@@ -7565,8 +8189,8 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
             if (!check_loop_260) {
                 break;
             }
-            int32_t* value_49 = &((((check_storage_0[0]).functions)[i]).stale);
-            (*value_49) = 1;
+            int32_t* value_51 = &((((check_storage_0[0]).functions)[i]).stale);
+            (*value_51) = 1;
             compiler_check_s12_types_S12Post2(&(i));
         }
     }
@@ -7576,8 +8200,8 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
             if (!check_loop_261) {
                 break;
             }
-            int32_t* value_50 = &((check_storage_0[0]).changed);
-            (*value_50) = 0;
+            int32_t* value_52 = &((check_storage_0[0]).changed);
+            (*value_52) = 0;
             {
                 int32_t i = 0;
                 while (true) {
@@ -7587,24 +8211,24 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                             break;
                         }
                         BorrowFunction* function = (BorrowFunction*)(((size_t)((check_storage_0[0]).functions) + ((size_t)(i) * sizeof(BorrowFunction))));
-                        bool value_51 = !(function->fn->checked != 0) || function->fn->is_extern != 0;
-                        bool value_52 = value_51;
-                        if (!value_52) {
-                            bool value_53 = compiler_borrow_inputs_changed(&(check_storage_0[0]), function) != 0;
-                            value_52 = !value_53;
+                        bool value_53 = !(function->fn->checked != 0) || function->fn->is_extern != 0;
+                        bool value_54 = value_53;
+                        if (!value_54) {
+                            bool value_55 = compiler_borrow_inputs_changed(&(check_storage_0[0]), function) != 0;
+                            value_54 = !value_55;
                         }
-                        if (value_52) {
+                        if (value_54) {
                             compiler_check_s12_types_S12Post2(&(i));
                             goto zir_loop_continue_16;
                         }
                         int32_t changed = (check_storage_0[0]).changed;
-                        int32_t* value_54 = &((check_storage_0[0]).changed);
-                        (*value_54) = 0;
-                        compiler_borrow_check_function(&(check_storage_0[0]), function);
-                        int32_t* value_55 = &(function->stale);
-                        (*value_55) = (check_storage_0[0]).changed;
                         int32_t* value_56 = &((check_storage_0[0]).changed);
-                        (*value_56) = (int32_t)((uint32_t)((*value_56)) | (uint32_t)changed);
+                        (*value_56) = 0;
+                        compiler_borrow_check_function(&(check_storage_0[0]), function);
+                        int32_t* value_57 = &(function->stale);
+                        (*value_57) = (check_storage_0[0]).changed;
+                        int32_t* value_58 = &((check_storage_0[0]).changed);
+                        (*value_58) = (int32_t)((uint32_t)((*value_58)) | (uint32_t)changed);
                         compiler_check_s12_types_S12Post2(&(i));
                     }
                     zir_loop_continue_16: ;
@@ -7620,16 +8244,16 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
             if (check_storage_0->global_loans_ready) {
                 goto zir_loop_break_15;
             }
-            bool* value_57 = &(check_storage_0->global_loans_ready);
-            (*value_57) = true;
+            bool* value_59 = &(check_storage_0->global_loans_ready);
+            (*value_59) = true;
             {
-                int32_t range_first_222 = 0;
-                int32_t range_last_222 = (int32_t)((uint32_t)(check_storage_0->count) - 1u);
-                int32_t i = range_first_222;
-                while (i <= range_last_222) {
-                    int32_t* value_58 = &((check_storage_0->functions[i]).stale);
-                    (*value_58) = 1;
-                    if (i == range_last_222) {
+                int32_t range_first_226 = 0;
+                int32_t range_last_226 = (int32_t)((uint32_t)(check_storage_0->count) - 1u);
+                int32_t i = range_first_226;
+                while (i <= range_last_226) {
+                    int32_t* value_60 = &((check_storage_0->functions[i]).stale);
+                    (*value_60) = 1;
+                    if (i == range_last_226) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
@@ -7655,13 +8279,13 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                 }
                 BorrowMutation* next = ((((check_storage_0[0]).functions)[i]).mutations)->next;
                 zir_foreign_compiler_borrow__CompilerFree((void*)((((check_storage_0[0]).functions)[i]).mutations));
-                BorrowMutation** value_59 = &((((check_storage_0[0]).functions)[i]).mutations);
-                (*value_59) = next;
+                BorrowMutation** value_61 = &((((check_storage_0[0]).functions)[i]).mutations);
+                (*value_61) = next;
             }
             while ((check_storage_0->functions[i]).returned_backings != ((void *)0)) {
                 BorrowReturnedBacking* returned = (check_storage_0->functions[i]).returned_backings;
-                BorrowReturnedBacking** value_60 = &((check_storage_0->functions[i]).returned_backings);
-                (*value_60) = returned->next;
+                BorrowReturnedBacking** value_62 = &((check_storage_0->functions[i]).returned_backings);
+                (*value_62) = returned->next;
                 zir_foreign_compiler_borrow__CompilerFree((void*)(returned));
             }
             zir_foreign_compiler_borrow__CompilerFree((void*)((((check_storage_0[0]).functions)[i]).mutation_roots));
@@ -7677,13 +8301,13 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
         }
         GlobalBits* next = ((check_storage_0[0]).global_bits)->next;
         zir_foreign_compiler_borrow__CompilerFree((void*)((check_storage_0[0]).global_bits));
-        GlobalBits** value_61 = &((check_storage_0[0]).global_bits);
-        (*value_61) = next;
+        GlobalBits** value_63 = &((check_storage_0[0]).global_bits);
+        (*value_63) = next;
     }
     while (check_storage_0->retained_loans != ((void *)0)) {
         BorrowRetainedLoan* loan = check_storage_0->retained_loans;
-        BorrowRetainedLoan** value_62 = &(check_storage_0->retained_loans);
-        (*value_62) = loan->next;
+        BorrowRetainedLoan** value_64 = &(check_storage_0->retained_loans);
+        (*value_64) = loan->next;
         zir_foreign_compiler_borrow__CompilerFree((void*)(loan->retainers.items));
         zir_foreign_compiler_borrow__CompilerFree((void*)(loan));
     }
@@ -7694,8 +8318,8 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
         }
         BorrowPath* next = ((check_storage_0[0]).paths)->next_allocation;
         zir_foreign_compiler_borrow__CompilerFree((void*)((check_storage_0[0]).paths));
-        BorrowPath** value_63 = &((check_storage_0[0]).paths);
-        (*value_63) = next;
+        BorrowPath** value_65 = &((check_storage_0[0]).paths);
+        (*value_65) = next;
     }
     while (true) {
         bool check_loop_267 = (check_storage_0[0]).sources != (BorrowSource*)(((void *)0));
@@ -7704,8 +8328,8 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
         }
         BorrowSource* next = ((check_storage_0[0]).sources)->next_allocation;
         zir_foreign_compiler_borrow__CompilerFree((void*)((check_storage_0[0]).sources));
-        BorrowSource** value_64 = &((check_storage_0[0]).sources);
-        (*value_64) = next;
+        BorrowSource** value_66 = &((check_storage_0[0]).sources);
+        (*value_66) = next;
     }
     zir_foreign_compiler_borrow__CompilerFree((void*)((check_storage_0[0]).functions));
     zir_foreign_compiler_borrow__CompilerFree((void*)((check_storage_0[0]).globals));
@@ -7715,11 +8339,11 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
     zir_foreign_compiler_borrow__CompilerFree((void*)(((check_storage_0[0]).function_index).slots));
     zir_foreign_compiler_borrow__CompilerFree((void*)(((check_storage_0[0]).global_index).slots));
     zir_foreign_compiler_borrow__CompilerFree((void*)((check_storage_0[0]).view_globals));
-    int32_t value_65 = 0;
+    int32_t value_67 = 0;
     if (!((check_storage_0[0]).failed != 0)) {
-        value_65 = 1;
+        value_67 = 1;
     }
-    int32_t cleanup_return_2 = value_65;
+    int32_t cleanup_return_2 = value_67;
     zir_foreign_compiler_borrow__CompilerFree((void*)(check_storage_0));
     return cleanup_return_2;
 }

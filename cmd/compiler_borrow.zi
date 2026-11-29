@@ -393,6 +393,7 @@ same_place :: (left: BorrowPlace, right: BorrowPlace) -> s32 {
 
 #scope_file
 global_state_differs :: (before: *BorrowBinding, after: *BorrowBinding) -> s32 {
+    if before.addresses.places != after.addresses.places || before.addresses.opaque != after.addresses.opaque { return 1 }
     return cast(s32)((((((!(same_origin((before).origin, (after).origin) != 0) || ((before).global_backing_state != (after).global_backing_state)) || !(same_place((before).text_backing, (after).text_backing) != 0)) || ((before).text_backings != (after).text_backings)) || !(same_place((before).address_backing, (after).address_backing) != 0)) || ((before).address_known != (after).address_known)) || ((before).view_listed != (after).view_listed))
 }
 
@@ -611,9 +612,11 @@ loan_roots :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, statemen
             origin := check.global_origins[global]
             if has_global(origin, frame.view) != 0 { aliases |= 1 }
             if has_global(origin, frame.backing) != 0 { aliases |= 2 }
-            if binding.address_known != 0 && binding.address_backing.root != null {
-                if binding.address_backing.root.global_index == frame.view { aliases |= 1 }
-                if binding.address_backing.root.global_index == frame.backing { aliases |= 2 }
+            target := binding.addresses.places
+            while target != null {
+                if target.place.root.global_index == frame.view { aliases |= 1 }
+                if target.place.root.global_index == frame.backing { aliases |= 2 }
+                target = target.next
             }
             // A native pointer cell does not alias every global. Its checked
             // origins and explicit addresses describe any tracked pointee.
@@ -1082,15 +1085,10 @@ add_active_vec_borrow :: (check: *BorrowCheck, index: s32, depth: s32) {
     if (((index < 0) || (cast(s32)((((fn).exprs)[index]).kind) != 5)) || !(SliceElementType((((fn).exprs)[index]).type, null, cast(usize)(0)) != 0)) {
         return
     }
-    direct_storage_0 := cast(*BorrowSource)AllocateOrExit(size_of(BorrowSource))
-    defer CompilerFree(cast(*void)direct_storage_0)
-    memset(cast(*void)direct_storage_0, 0, size_of(BorrowSource))
-    direct_storage_0[0] = .{}
     sources: *BorrowSource = null
     precise_vec: s32 = cast(s32)(!(strcmp((((fn).exprs)[index]).name, CheckCString("VecSlice")) != 0))
     if (precise_vec != 0) {
-        (direct_storage_0[0]).place = storage_place(check, (((fn).exprs)[index]).first_child, 1)
-        sources = *(direct_storage_0[0])
+        sources = storage_addresses(check, fn.exprs[index].first_child, 1).places
     } else {
         sources = text_view_backings(check, index)
     }
@@ -1358,6 +1356,120 @@ storage_place :: (check: *BorrowCheck, index: s32, follow_address: s32) -> Borro
 }
 
 #scope_file
+merge_addresses :: (check: *BorrowCheck, left: BorrowAddresses, right: BorrowAddresses) -> BorrowAddresses {
+    return .{merge_sources(check, left.places, right.places),
+        left.global_dependency || right.global_dependency, left.opaque || right.opaque}
+}
+
+#scope_file
+tracked_addresses :: (check: *BorrowCheck, index: s32, follow_address: s32) -> BorrowAddresses {
+    if index < 0 { return .{} }
+    expression := *check.current.fn.exprs[index]
+    if expression.kind == .IDENT && follow_address != 0 && expression.type[0] == #char "*" {
+        source := binding(check, expression.name)
+        if source != null && source.addresses.global_dependency { return source.addresses }
+    }
+    if expression.kind == .MEMBER || expression.kind == .POINTER_MEMBER || expression.kind == .INDEX {
+        base := tracked_addresses(check, expression.left, 1)
+        if base.global_dependency {
+            container := *check.current.fn.exprs[expression.left]
+            if container.type[0] == #char "*" &&
+            (container.kind == .MEMBER || container.kind == .POINTER_MEMBER || container.kind == .INDEX) {
+                return .{global_dependency = true, opaque = true}
+            }
+            item := base.places
+            base.places = null
+            indexed := cast(s32)(expression.kind == .INDEX)
+            field := ifx indexed != 0 then null else expression.name
+            while item != null {
+                base.places = add_source(check, base.places, append_place(check, item.place, field, indexed))
+                item = item.next
+            }
+            return base
+        }
+    }
+    if expression.kind == .UNARY {
+        op := IR.CText(*expression.op[0])
+        if op == "&" { return tracked_addresses(check, expression.right, 0) }
+        if op == "*" { return tracked_addresses(check, expression.right, 1) }
+    }
+    if expression.kind == .SLICE { return tracked_addresses(check, expression.left, 1) }
+    if expression.kind == .CAST && expression.type[0] == #char "*" && expression.right >= 0 &&
+    check.current.fn.exprs[expression.right].type[0] == #char "*" {
+        return tracked_addresses(check, expression.right, follow_address)
+    }
+    if expression.kind == .CONDITIONAL && expression.type[0] == #char "*" && follow_address != 0 {
+        return merge_addresses(check, pointer_addresses(check, expression.right), pointer_addresses(check, expression.third))
+    }
+    return .{}
+}
+
+#scope_file
+storage_addresses :: (check: *BorrowCheck, index: s32, follow_address: s32) -> BorrowAddresses {
+    result := tracked_addresses(check, index, follow_address)
+    if result.global_dependency || result.places != null { return result }
+    place := storage_place(check, index, follow_address)
+    return .{places = add_source(check, null, place), opaque = place.root == null}
+}
+
+#scope_file
+pointer_addresses :: (check: *BorrowCheck, index: s32) -> BorrowAddresses {
+    if index < 0 { return .{opaque = true} }
+    expression := *check.current.fn.exprs[index]
+    if expression.kind == .CAST && expression.right >= 0 && check.current.fn.exprs[expression.right].type[0] == #char "*" {
+        return pointer_addresses(check, expression.right)
+    }
+    if expression.kind == .CONDITIONAL {
+        return merge_addresses(check, pointer_addresses(check, expression.right), pointer_addresses(check, expression.third))
+    }
+    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "&" {
+        return storage_addresses(check, expression.right, 0)
+    }
+    if expression.kind != .IDENT { return .{opaque = true} }
+    source := binding(check, expression.name)
+    if source == null { return .{opaque = true} }
+    if source.addresses.global_dependency { return source.addresses }
+    if source.address_known != 0 { return .{places = add_source(check, null, source.address_backing)} }
+    if direct_pointer_parameter(source) != 0 { return .{places = add_source(check, null, root_place(source))} }
+    return .{opaque = true}
+}
+
+#scope_file
+inline_address_type :: (module: *IR.ZirModule, root: *u8, path: *BorrowPath, result: *u8) -> bool {
+    if path == null { copy_text(result, 128, root); return true }
+    base: [128]u8
+    if !inline_address_type(module, root, path.parent, *base[0]) || base[0] == #char "*" { return false }
+    if path.index != 0 { return ArrayElementType(*base[0], result, 128, null) != 0 }
+    record := FindType(module, *base[0], null)
+    if record == null { return false }
+    field: IR.ZirTypeField
+    cursor: usize
+    while TypeNextField(record, *cursor, *field) == 1 {
+        if strcmp(*field.name[0], path.field) != 0 { continue }
+        copy_text(result, 128, *field.type[0])
+        return true
+    }
+    return false
+}
+
+#scope_file
+assign_global_addresses :: (check: *BorrowCheck, destination: *BorrowBinding, addresses: BorrowAddresses) {
+    destination.addresses.opaque = destination.addresses.opaque || addresses.opaque
+    item := addresses.places
+    while item != null {
+        place := item.place
+        type: [128]u8
+        if place.root.global_index < 0 ||
+        !inline_address_type(place.root.module, *place.root.type.items[0], place.path, *type[0]) {
+            destination.addresses.opaque = true
+        } else {
+            destination.addresses.places = add_source(check, destination.addresses.places, place)
+        }
+        item = item.next
+    }
+}
+
+#scope_file
 join_path :: (check: *BorrowCheck, base: *BorrowPath, suffix: *BorrowPath) -> *BorrowPath {
     if (suffix == cast(*BorrowPath)((null))) {
         return base
@@ -1596,6 +1708,24 @@ check_mutation :: (check: *BorrowCheck, destination: BorrowPlace, span: IR.ZirSo
 }
 
 #scope_file
+check_storage_mutation :: (check: *BorrowCheck, index: s32, follow_address: s32, span: IR.ZirSourceSpan,
+    owned_transfer: s32 = 0) {
+    addresses := tracked_addresses(check, index, follow_address)
+    if !addresses.global_dependency && addresses.places == null {
+        destination := storage_place(check, index, follow_address)
+        if owned_transfer != 0 { record_mutation(check, destination, owned_transfer) }
+        check_mutation(check, destination, span, index)
+        return
+    }
+    item := addresses.places
+    while item != null {
+        record_mutation(check, item.place, owned_transfer)
+        check_mutation(check, item.place, span, index)
+        item = item.next
+    }
+}
+
+#scope_file
 foreign_call_visit :: (module: *IR.ZirModule, name: *u8, visited: *PointerIndex) -> s32 {
     if (module == cast(*IR.ZirModule)((null))) {
         return 0
@@ -1712,16 +1842,16 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
     if (SimdOpChecked(cast(*u8)((name))) != cast(*SimdOp)((null))) {
         op: *SimdOp = SimdOpChecked(cast(*u8)((name)))
         if ((op).shape == 14) {
-            check_mutation(check, storage_place(check, (expression).first_child, 1), (expression).span, expression.first_child)
+            check_storage_mutation(check, expression.first_child, 1, expression.span)
         }
         return
     }
     if (((((((((!(strcmp(name, CheckCString("VecPush")) != 0) || !(strcmp(name, CheckCString("VecReserve")) != 0)) || (!(strcmp(name, CheckCString("VecResize")) != 0) || !(strcmp(name, CheckCString("VecResizeBounded")) != 0))) || !(strcmp(name, CheckCString("VecPop")) != 0)) || !(strcmp(name, CheckCString("VecClear")) != 0)) || !(strcmp(name, CheckCString("VecFree")) != 0)) || !(strcmp(name, CheckCString("VecSwap")) != 0)) || !(strcmp(name, CheckCString("VecClone")) != 0)) || !(strcmp(name, CheckCString("BuilderAppend")) != 0)) || !(strcmp(name, CheckCString("BuilderFinish")) != 0)) {
         argument: s32 = (expression).first_child
-        check_mutation(check, storage_place(check, argument, 1), (expression).span, argument)
+        check_storage_mutation(check, argument, 1, expression.span)
         if (!(strcmp(name, CheckCString("VecSwap")) != 0) && (argument >= 0)) {
             other := fn.exprs[argument].next_sibling
-            check_mutation(check, storage_place(check, other, 1), (expression).span, other)
+            check_storage_mutation(check, other, 1, expression.span)
         }
         return
     }
@@ -1749,13 +1879,10 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
         {
             item: *BorrowMutation = (summary).mutations
             while check_loop_234 := (item != cast(*BorrowMutation)((null))) {
-                destination_storage_0 := cast(*BorrowPlace)AllocateOrExit(size_of(BorrowPlace))
-                defer CompilerFree(cast(*void)destination_storage_0)
-                memset(cast(*void)destination_storage_0, 0, size_of(BorrowPlace))
-                destination_storage_0[0] = .{}
+                destinations: BorrowAddresses
                 destination_expression: s32 = -1
                 if ((item).global >= 0) {
-                    (destination_storage_0[0]).root = cast(*BorrowBinding)(cast(usize)((check).globals) + cast(usize)((item).global) * size_of(BorrowBinding))
+                    destinations.places = add_source(check, null, root_place(*check.globals[item.global]))
                 } else {
                     {
                         child: s32 = (expression).first_child
@@ -1764,7 +1891,7 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
                                 if pointer_view_origin(check, child).readonly_bytes != 0 {
                                     reject(check, expression.span, CheckCString("cannot mutate borrowed string bytes through a pointer argument"))
                                 }
-                                destination_storage_0[0] = storage_place(check, child, 1)
+                                destinations = storage_addresses(check, child, 1)
                                 destination_expression = child
                                 break check_loop_235
                             }
@@ -1772,17 +1899,17 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
                         }
                     }
                 }
-                (destination_storage_0[0]).path = join_path(check, (destination_storage_0[0]).path, (item).path)
                 if item.owned_transfer != 0 && item.parameter >= 0 {
-                    root := destination_storage_0[0].root
-                    if root == null || (root.type.items[0] == #char "*" &&
-                        root.address_known == 0 && direct_pointer_parameter(root) == 0) {
-                        reject(check, expression.span,
-                            CheckCString("owned field transfer requires a record reference with a proved backing lifetime"))
-                    }
+                    require_owned_addresses(check, destinations, expression.span)
                 }
-                record_mutation(check, destination_storage_0[0], item.owned_transfer)
-                check_mutation(check, destination_storage_0[0], (expression).span, destination_expression)
+                target := destinations.places
+                while target != null {
+                    destination := target.place
+                    destination.path = join_path(check, destination.path, item.path)
+                    record_mutation(check, destination, item.owned_transfer)
+                    check_mutation(check, destination, expression.span, destination_expression)
+                    target = target.next
+                }
                 item = (item).next
             }
         }
@@ -1793,7 +1920,7 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
         while check_loop_236 := (child >= 0) {
             if !reads_byte_argument(check, expression, child) &&
             (fn.exprs[child].type[0] == #char "*" || SliceElementType(fn.exprs[child].type, null, 0) != 0) {
-                check_mutation(check, storage_place(check, child, 1), (expression).span, child)
+                check_storage_mutation(check, child, 1, expression.span)
             }
             child = (((fn).exprs)[child]).next_sibling
         }
@@ -1879,6 +2006,18 @@ pointee_parameter :: (check: *BorrowCheck, index: s32) -> s32 {
 
 #scope_file
 pointee_view_origin :: (check: *BorrowCheck, index: s32) -> Origin {
+    addresses := tracked_addresses(check, index, 1)
+    if addresses.global_dependency {
+        origin := Origin.{unknown = cast(s32)(check.global_loans_ready && addresses.opaque)}
+        item := addresses.places
+        while item != null {
+            root := item.place.root
+            owner := ifx root.local >= 0 then check.current.locals[root.local] else root.origin
+            origin = merge(check, origin, owner)
+            item = item.next
+        }
+        return origin
+    }
     source: *BorrowBinding = pointee_binding(check, index)
     if (direct_pointer_parameter(source) != 0) {
         origin_storage_0 := cast(*Origin)AllocateOrExit(size_of(Origin))
@@ -1917,6 +2056,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
         if (source == cast(*BorrowBinding)((null))) {
             return null
         }
+        if source.addresses.global_dependency { return source.addresses.places }
         if (((source).address_known != 0) && (((source).address_backing).root != cast(*BorrowBinding)((null)))) {
             return add_source(check, null, (source).address_backing)
         }
@@ -1934,6 +2074,16 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
     }
     if (((cast(s32)((expression).kind) == 8) || (cast(s32)((expression).kind) == 9)) || (cast(s32)((expression).kind) == 10)) {
         if (text_view_type(check, (expression).type) != 0) {
+            addresses := tracked_addresses(check, index, 1)
+            if addresses.global_dependency {
+                sources: *BorrowSource
+                target := addresses.places
+                while target != null {
+                    sources = merge_sources(check, sources, target.place.root.text_backings)
+                    target = target.next
+                }
+                return sources
+            }
             root: *IR.ZirExpr = destination_root(fn, index)
             source: *BorrowBinding = (ifx (root == cast(*IR.ZirExpr)((null))) then null else binding(check, (root).name))
             // A copied text descriptor borrows its bytes, not the record
@@ -2002,6 +2152,9 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
         return null
     }
     if (!(strcmp((expression).name, CheckCString("TextView")) != 0) || !(strcmp((expression).name, CheckCString("VecSlice")) != 0)) {
+        if IR.CText(expression.name) == "VecSlice" {
+            return tracked_addresses(check, expression.first_child, 1).places
+        }
         if (((expression).first_child < 0) || ((((fn).exprs)[(expression).first_child]).next_sibling >= 0)) {
             return null
         }
@@ -2010,7 +2163,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
             return sources
         }
         argument: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)((expression).first_child) * size_of(IR.ZirExpr))
-        return (ifx !(view_type(check, (argument).type) != 0) then add_source(check, null, storage_place(check, (expression).first_child, 1)) else null)
+        return (ifx !(view_type(check, (argument).type) != 0) then storage_addresses(check, expression.first_child, 1).places else null)
     }
     if (!(strcmp((expression).name, CheckCString("BuilderFinish")) != 0) || !(view_type(check, (expression).type) != 0)) {
         return null
@@ -2310,7 +2463,24 @@ readonly_pointer_destination :: (check: *BorrowCheck, index: s32) -> bool {
 }
 
 #scope_file
+address_storage_origin :: (check: *BorrowCheck, addresses: BorrowAddresses) -> Origin {
+    origin := Origin.{unknown = cast(s32)(check.global_loans_ready && (addresses.opaque || addresses.places == null))}
+    item := addresses.places
+    while item != null {
+        root := item.place.root
+        source := Origin.{depth = root.depth}
+        if root.global_index >= 0 { source.globals = global_bit(check, root.global_index) }
+        if direct_pointer_parameter(root) != 0 { source.lent = 1 << cast(u64)root.parameter }
+        origin = merge(check, origin, source)
+        item = item.next
+    }
+    return origin
+}
+
+#scope_file
 storage_origin :: (check: *BorrowCheck, index: s32) -> Origin {
+    addresses := tracked_addresses(check, index, 1)
+    if addresses.global_dependency { return address_storage_origin(check, addresses) }
     backing_storage_0 := cast(*Origin)AllocateOrExit(size_of(Origin))
     defer CompilerFree(cast(*void)backing_storage_0)
     memset(cast(*void)backing_storage_0, 0, size_of(Origin))
@@ -2364,6 +2534,9 @@ expression_origin :: (check: *BorrowCheck, index: s32) -> Origin {
         if check_choice_241 == cast(IR.ZirExprKind)((1)) {
             source: *BorrowBinding = binding(check, (expression).name)
             if ((cast(s32)(cast(s8)(((expression).type)[0])) != 91) && (strchr((expression).type, 42) != cast(*u8)((null)))) {
+                if source != null && source.addresses.global_dependency {
+                    return address_storage_origin(check, source.addresses)
+                }
                 if ((((source != cast(*BorrowBinding)((null))) && ((source).local < 0)) && (((source).origin).depth == 1)) && !(((source).origin).invalid != 0)) {
                     pointee_storage_0 := cast(*Origin)AllocateOrExit(size_of(Origin))
                     defer CompilerFree(cast(*void)pointee_storage_0)
@@ -2488,7 +2661,12 @@ expression_origin :: (check: *BorrowCheck, index: s32) -> Origin {
                     (origin_storage_6[0]).lent &= (~parameter)
                     (origin_storage_6[0]).lent_vec |= parameter
                 }
-                if ((!((origin_storage_6[0]).unknown != 0) && ((place_storage_7[0]).root != cast(*BorrowBinding)((null)))) && (((place_storage_7[0]).root).global_index >= 0)) {
+                addresses := tracked_addresses(check, expression.first_child, 1)
+                if addresses.global_dependency {
+                    origin_storage_6[0] = address_storage_origin(check, addresses)
+                }
+                if origin_storage_6[0].globals != null ||
+                (origin_storage_6[0].unknown == 0 && place_storage_7[0].root != null && place_storage_7[0].root.global_index >= 0) {
                     if ((origin_storage_6[0]).depth < (check).depth) {
                         (origin_storage_6[0]).depth = (check).depth
                     }
@@ -2543,8 +2721,25 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         return
     }
     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((((check).current).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
+    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "&" && expression.right >= 0 {
+        cell := *check.current.fn.exprs[expression.right]
+        if cell.kind == .IDENT && cell.type[0] == #char "*" {
+            target := binding(check, cell.name)
+            if target != null && target.global_index >= 0 && !target.addresses.opaque {
+                target.addresses.opaque = true
+                target.changed_at = S12Pre13(*check.clock)
+                check.changed = 1
+            }
+        }
+    }
     if (((cast(s32)((expression).kind) == 5) && !(strcmp((expression).name, CheckCString("TextView")) != 0)) && ((expression_origin(check, (expression).first_child)).unknown != 0)) {
         reject(check, (expression).span, CheckCString("text view backing lifetime cannot be proved through an opaque pointer; copy bytes into owned storage first"))
+    }
+    if expression.kind == .CALL && IR.CText(expression.name) == "VecSlice" && check.global_loans_ready {
+        addresses := tracked_addresses(check, expression.first_child, 1)
+        if addresses.global_dependency && (addresses.opaque || addresses.places == null) {
+            reject(check, expression.span, CheckCString("Vec view backing lifetime cannot be proved through an opaque pointer"))
+        }
     }
     if (((cast(s32)((expression).kind) == 16) && (strcmp((((((check).current).fn).exprs)[(expression).left]).type, CheckCString("string")) != 0)) && ((expression_origin(check, index)).invalid != 0)) {
         reject(check, (expression).span, CheckCString("slice range requires live owned backing storage"))
@@ -2575,16 +2770,21 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         if reference_owned_field(check.current.module, check.current.fn, index) != 0 {
             check_reference_owned_field(check, index)
         }
-        destination := storage_place(check, index, 1)
         check.loan_move = index
-        if vec_view_conflict(check, destination) != 0 {
-            reject(check, expression.span, CheckCString("cannot move a Vec with a live borrowed view or record reference"))
-        } else if text_backing_conflict(check, destination) != 0 {
-            reject(check, expression.span, CheckCString("moving owned storage while its text view is live"))
+        target := storage_addresses(check, index, 1).places
+        while target != null {
+            destination := target.place
+            if vec_view_conflict(check, destination) != 0 {
+                reject(check, expression.span, CheckCString("cannot move a Vec with a live borrowed view or record reference"))
+            } else if text_backing_conflict(check, destination) != 0 {
+                reject(check, expression.span, CheckCString("moving owned storage while its text view is live"))
+            } else if destination.root.global_index >= 0 {
+                check_mutation(check, destination, expression.span, index)
+            }
+            record_mutation(check, destination, reference_owned_field(check.current.module, check.current.fn, index))
+            target = target.next
         }
         check.loan_move = -1
-        record_mutation(check, destination,
-            reference_owned_field(check.current.module, check.current.fn, index))
     }
     check_ranges(check, (expression).left)
     check_ranges(check, (expression).right)
@@ -2699,13 +2899,23 @@ inputs_changed :: (check: *BorrowCheck, function: *BorrowFunction) -> s32 {
 }
 
 #scope_file
-check_reference_owned_field :: (check: *BorrowCheck, index: s32) {
-    place := storage_place(check, index, 1)
-    if place.root == null || (place.root.type.items[0] == #char "*" &&
-        place.root.address_known == 0 && direct_pointer_parameter(place.root) == 0) {
-        reject(check, check.current.fn.exprs[index].span,
-            CheckCString("owned field transfer requires a record reference with a proved backing lifetime"))
+require_owned_addresses :: (check: *BorrowCheck, addresses: BorrowAddresses, span: IR.ZirSourceSpan) {
+    if addresses.global_dependency && !check.global_loans_ready { return }
+    valid := addresses.places != null && !addresses.opaque
+    place := addresses.places
+    while valid && place != null {
+        root := place.place.root
+        valid = root.type.items[0] != #char "*" || root.address_known != 0 || direct_pointer_parameter(root) != 0
+        place = place.next
     }
+    if !valid {
+        reject(check, span, CheckCString("owned field transfer requires a record reference with a proved backing lifetime"))
+    }
+}
+
+#scope_file
+check_reference_owned_field :: (check: *BorrowCheck, index: s32) {
+    require_owned_addresses(check, storage_addresses(check, index, 1), check.current.fn.exprs[index].span)
 }
 
 // Reference-backed field transfers leave their cells empty, so aliases can
@@ -2715,18 +2925,25 @@ check_reference_owned_field :: (check: *BorrowCheck, index: s32) {
 protect_owned_reference :: (check: *BorrowCheck, reference: *BorrowBinding,
     span: IR.ZirSourceSpan) {
     if reference == null || reference.type.items[0] != #char "*" ||
-    contains_vec(check.current.module, *reference.type.items[1], 0) == 0 ||
-    reference.address_known == 0 || reference.address_backing.root == null { return }
-    backing := reference.address_backing
-    if backing.root == reference { return }
-    if backing.root.depth > reference.depth {
-        reject(check, span, CheckCString("record reference outlives its backing storage"))
-        return
+    contains_vec(check.current.module, *reference.type.items[1], 0) == 0 { return }
+    stacked: BorrowSource
+    sources := reference.addresses.places
+    if !reference.addresses.global_dependency {
+        if reference.address_known == 0 || reference.address_backing.root == null { return }
+        stacked.place = reference.address_backing
+        sources = *stacked
     }
-    source: BorrowSource
-    source.place = backing
+    item := sources
+    while item != null {
+        if item.place.root.depth > reference.depth {
+            reject(check, span, CheckCString("record reference outlives its backing storage"))
+            return
+        }
+        item = item.next
+    }
+    if sources != null && sources.place.root == reference { return }
     first := check.active_count
-    add_active_text_borrows(check, *source, reference.depth)
+    add_active_text_borrows(check, sources, reference.depth)
     for at: first..check.active_count - 1 { check.active[at].vec = 1 }
 }
 
@@ -2896,15 +3113,17 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                 }
                 if reference_owned_field(function.module, fn, statement.lhs_root) != 0 {
                     check_reference_owned_field(check, statement.lhs_root)
-                    record_mutation(check, storage_place(check, statement.lhs_root, 1), 1)
-                }
-                destination_storage_1 := cast(*BorrowPlace)AllocateOrExit(size_of(BorrowPlace))
-                defer CompilerFree(cast(*void)destination_storage_1)
-                memset(cast(*void)destination_storage_1, 0, size_of(BorrowPlace))
-                destination_storage_1[0] = storage_place(check, (statement).lhs_root, 0)
-                left: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)((statement).lhs_root) * size_of(IR.ZirExpr))
-                if !(((((destination_storage_1[0]).root != cast(*BorrowBinding)((null))) && (((destination_storage_1[0]).root).parameter >= 0)) && (cast(s32)((left).kind) == 1)) && ((cast(s32)(cast(s8)(((left).type)[0])) == 42) || (SliceElementType((left).type, null, cast(usize)(0)) != 0))) {
-                    check_mutation(check, destination_storage_1[0], (statement).span, statement.lhs_root)
+                    check_storage_mutation(check, statement.lhs_root, 1, statement.span, 1)
+                } else {
+                    left := *fn.exprs[statement.lhs_root]
+                    if left.kind != .IDENT || (left.type[0] != #char "*" && SliceElementType(left.type, null, 0) == 0) {
+                        check_storage_mutation(check, statement.lhs_root, 0, statement.span)
+                    } else {
+                        target := binding(check, left.name)
+                        if target != null && target.parameter < 0 {
+                            check_mutation(check, root_place(target), statement.span, statement.lhs_root)
+                        }
+                    }
                 }
             }
             if (cast(s32)((statement).kind) == 3) {
@@ -2927,7 +3146,10 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                 }
                 (declared).text_backing = first_source((declared).text_backings)
                 (declared).address_backing = (ifx (cast(s32)(cast(s8)(((statement).type)[0])) == 42) then address_backing(check, (statement).expr_root, *((declared).address_known)) else BorrowPlace.{})
-                if statement.type[0] == #char "*" { declared.origin = pointer_view_origin(check, statement.expr_root) }
+                if statement.type[0] == #char "*" {
+                    declared.origin = pointer_view_origin(check, statement.expr_root)
+                    declared.addresses = pointer_addresses(check, statement.expr_root)
+                }
                 if i == 0 && IR.CaptureEnvironmentBinding(fn) {
                     // The owning callable keeps this allocation alive throughout
                     // invocation. Its views remain local and cannot be returned.
@@ -2958,14 +3180,21 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                         before_storage_3[0] = (assignment_target)[0]
                         assignment_target.origin = merge(check, assignment_target.origin,
                             pointer_view_origin(check, statement.expr_root))
-                        (assignment_target).address_backing = address_backing(check, (statement).expr_root, *((assignment_target).address_known))
-                        if reference_fields { protect_owned_reference(check, assignment_target, statement.span) }
-                        if ((((assignment_target).global_index >= 0) && (((assignment_target).address_backing).root != cast(*BorrowBinding)((null)))) && ((((assignment_target).address_backing).root).global_index < 0)) {
-                            (assignment_target).address_backing = BorrowPlace.{}
-                            (assignment_target).address_known = 0
-                        }
-                        if (((assignment_target).global_index >= 0) && (global_state_differs(*(before_storage_3[0]), assignment_target) != 0)) {
-                            (assignment_target).changed_at = S12Pre13(*((check).clock))
+                        addresses := pointer_addresses(check, statement.expr_root)
+                        if assignment_target.global_index >= 0 {
+                            assign_global_addresses(check, assignment_target, addresses)
+                            if global_state_differs(*before_storage_3[0], assignment_target) != 0 {
+                                assignment_target.changed_at = S12Pre13(*check.clock)
+                                check.changed = 1
+                            }
+                        } else {
+                            assignment_target.address_backing = address_backing(check, statement.expr_root, *assignment_target.address_known)
+                            if assignment_target.addresses.global_dependency || addresses.global_dependency {
+                                assignment_target.addresses = merge_addresses(check, assignment_target.addresses, addresses)
+                            } else {
+                                assignment_target.addresses = addresses
+                            }
+                            if reference_fields { protect_owned_reference(check, assignment_target, statement.span) }
                         }
                     }
                     if (view_type(check, (destination).type) != 0) {
@@ -3180,6 +3409,10 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                             (item).local = (-1)
                             (item).captured = 1
                             (item).parameter = (-1)
+                            item.addresses.global_dependency = item.type.items[0] == #char "*"
+                            if item.addresses.global_dependency && item.global.init != null && item.global.init[0] != 0 {
+                                item.addresses.opaque = true
+                            }
                             if !(pointer_index_put(*((check_storage_0[0]).global_index), cast(*void)(module), cast(*void)((item).global), global_index) != 0) {
                                 (check_storage_0[0]).failed = 1
                             }

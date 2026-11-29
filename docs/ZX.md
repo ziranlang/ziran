@@ -8,6 +8,26 @@ The normative byte contract is
 [the executable format specification](../ASSEMBLY/zx-executable-format.md); see
 [Implementation status](IMPLEMENTATION_STATUS.md) for the remaining work.
 
+## Command entries
+
+An application's existing `main :: (argc: s32, argv: **u8)` can be the
+bundle entry, as can a function with no parameters. Both forms return void,
+bool, an integer or an integer-backed enum. For example:
+
+```sh
+zi2zx --root src --entry main:main -o app.zx src/main.zi
+zx app.zx argument
+```
+
+The compiler generates startup code for the two-argument form. It reads the
+runner's standard process argument capabilities and calls the original
+function with writable, NUL-terminated UTF-8 strings and `argv[argc] == null`.
+Argument zero is the bundle path. Each invocation owns its argument storage;
+changing the strings or the argv slots does not change the host's arguments.
+The generated entry keeps the same parameterless startup contract on the
+native backend and the instruction engine. Applications need no additional
+entry wrapper or process-module import.
+
 ## Loading libraries
 
 Build a provider with a logical name and explicit export roots. Save it as
@@ -203,7 +223,9 @@ address and indexes are raw, and each run of `allocate` gets fresh zeroed
 storage that lasts until its frame returns. Each active instance reserves a
 contiguous frame arena for its outer call. The runtime tries smaller arenas
 if the host cannot reserve the preferred 256 MiB. A frame allocation beyond
-the mapped extent traps, and the reservation is released when the call ends.
+the mapped extent traps. On 64-bit hosts the instance retains its reservation
+between calls and releases it on close; pages become resident as used. On
+32-bit hosts the reservation is released after the outer call.
 A bundle built with `--checks`
 (header flag 1 of its instructions) checks every pointer as the engine does:
 a read through a pointer into a returned frame, a use after `free`, a second
@@ -570,7 +592,7 @@ separate routes, never native fallback. Linux and Windows x86-64 executables lin
 host capabilities by name from the registered host libraries, with the C ABI
 the C target declares for them ([host capabilities](USAGE.md#host-capabilities-and-visibility));
 a capability none defines is the `assembly.gap.machine-host` gap.
-Windows host calls convert packed records to the C ABI's aligned layout,
+Windows host calls marshal naturally aligned records using the C ABI,
 including nested arrays and floating-point fields. Records of 1, 2, 4 or 8
 bytes pass and return in a general register; larger records use aligned
 argument copies and a hidden return pointer. Call frames of 4096 bytes or
@@ -580,16 +602,58 @@ The linker includes reachable code from ordinary libraries, Kryon only when
 the program imports it. A non-UI command-line program is a first-class `.zx`;
 it launches without a graphical host. Kryon UI code is portable Ziran code in
 the bundle, with rendering and input supplied through declared host
-capabilities. A portable bundle cannot contain an undeclared dependency on
-target-specific C or Go code. Host capabilities name portable typed services
+capabilities. A foreign declaration that names a unique `#program_export`
+definition in the checked program links directly to that implementation.
+The linker checks its complete parameter and result types and rejects an
+ambiguous symbol or incompatible signature. Applications need no separate
+ZX binding for functions they already export in their native build.
+C foreign declarations without a program definition retain their authored
+library and symbol in the bundle. Native execution resolves these imports through the host's
+dynamic linker; an unavailable library, symbol or ABI stops execution before
+initialization. They are distinct from host capabilities. Host capabilities name portable typed services
 and are bound independently of CPU lowering; missing host bindings and missing
 ABI veneers are different gaps and neither is repaired by the other layer.
 
 Portable scalars are the fixed-width integers, `bool`, enums, floats,
 `string`, plain records and fixed arrays, plus pointer-sized `isize` and
 `usize`, which lower as 64-bit signed and unsigned integers with
-`size_of` 8. A procedure type declared `#c_call` is native only and stays
-rejected on this target.
+`size_of` 8. A procedure type declared `#c_call` retains its C calling form.
+Linux x86-64 native execution bridges direct and indirect C calls, including
+padded records passed by value or pointer. Records and fixed arrays use
+natural field alignment and array strides. Callbacks can enter on the calling
+thread or a new native thread; each thread has its own active execution state
+while sharing the instance's globals, heap and cumulative fuel allowance.
+Variadic calls specialize the complete promoted argument list at each call
+site. These C imports require native execution; the instruction engine does
+not substitute a host binding.
+
+Authored C `free` and `realloc` calls accept native runtime builder storage.
+The allocator boundary releases or resizes those pooled blocks through their
+owning instance, preserving live-byte accounting and checked pointer lifetimes.
+Storage returned by C allocators keeps its C allocation ownership.
+
+On Linux x86-64, the host bridge installs the entry's runtime-prefix address in
+reserved R13 on every native invocation and callback. Code uses prefix-relative
+runtime offsets; it never caches a thread's TLS displacement. Packaged native
+runtimes can therefore load after other threads start without requiring static
+TLS space. This calling convention uses runtime ABI 3 and machine image 4.
+
+Native support libraries can travel as ordinary bundle assets. The reserved
+asset `ziran/native/libraries.tsv` maps each target, authored library and C
+symbol to its exact library asset. Its UTF-8 contents use tab-separated fields
+and LF line endings:
+
+```text
+ziran-native-libraries<TAB>1<LF>
+linux-x86_64-gnu<TAB>c<TAB>example_native_function<TAB>ziran/native/support.so<LF>
+```
+
+The native loader validates the complete index before initialization. It rejects
+duplicate target/library/symbol entries, missing assets and missing target
+variants. Linux loads each selected asset once per instance from an anonymous
+memory file and releases the library and file when the instance closes. A mapped
+library or symbol that cannot load is an error. Imports without a packaged
+mapping retain their authored system-library linkage.
 
 ## Component identity, state, and replacement
 

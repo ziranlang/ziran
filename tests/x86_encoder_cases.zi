@@ -20,6 +20,7 @@ R9 :: 9
 R10 :: 10
 R12 :: 12
 R13 :: 13
+R14 :: 14
 R15 :: 15
 
 VOID :: 0
@@ -429,7 +430,7 @@ Apply :: (b: *Builder, mode: Mode, owner: *X64.MachineX64Owner, limits: MachineL
         instructions = b.instructions[:], operands = b.operands[:], edges = b.edges[:],
         stack_objects = b.stack_objects[:], relocations = b.relocations[:], calls = b.calls[:],
         entry = b.entry, stage = b.stage, frames = b.frames[:], spills = b.spills[:],
-        scratch_general = 11, scratch_float = 15, checks = b.checks}
+        scratch_general = 11, scratch_float = 15, checks = b.checks, executable = true}
     if mode == .Verify { return .{diagnostic = MachineVerifyAllocated(program, limits)} }
     if mode == .Validate { return .{diagnostic = X64.MachineX64Validate(program, limits)} }
     if mode == .Measure { return X64.MachineX64Measure(program, limits) }
@@ -681,17 +682,17 @@ BuildBasics :: (b: *Builder, ids: *Ids) {
     pointer := Parameter(b, POINTER, RDI); byte := Parameter(b, U8, RSI); word := Parameter(b, U16, RDX)
     loaded := Value(b, S64); loaded_word := Value(b, S32); loaded_half := Value(b, U16); loaded_byte := Value(b, S8)
     unused Save(b, R12, -8)
-    unused Save(b, R13, -16)
+    unused Save(b, R14, -16)
     Enter(b, Blocks(b, 1))
     ids.memory[0] = Two(b, .Move, R12, pointer, RDI, pointer)
-    ids.memory[1] = Two(b, .Move, R13, pointer, RDI, pointer)
+    ids.memory[1] = Two(b, .Move, R14, pointer, RDI, pointer)
     ids.memory[2] = Two(b, .Load, RAX, loaded, R12, pointer)
-    ids.memory[3] = Two(b, .Load, RCX, loaded_word, R13, pointer)
+    ids.memory[3] = Two(b, .Load, RCX, loaded_word, R14, pointer)
     ids.memory[4] = Two(b, .Load, R8, loaded_half, RDI, pointer)
     ids.memory[5] = Two(b, .Load, R9, loaded_byte, R12, pointer)
     ids.memory[6] = Store(b, R12, pointer, RSI, byte)
     ids.memory[7] = Store(b, RDI, pointer, RSI, byte)
-    ids.memory[8] = Store(b, R13, pointer, RDX, word)
+    ids.memory[8] = Store(b, R14, pointer, RDX, word)
     ids.memory[9] = Store(b, RDI, pointer, RCX, loaded_word)
     ids.memory[10] = Store(b, RDI, pointer, RAX, loaded)
     unused Return(b, RAX, loaded)
@@ -790,6 +791,15 @@ BuildBasics :: (b: *Builder, ids: *Ids) {
 }
 
 Basics :: () -> bool {
+    // R13 is reserved by the runtime ABI, but its zero-displacement ModRM
+    // forms still belong to the raw byte encoder's coverage.
+    memory_bytes: [16]u8
+    memory_writer := Encoding.X86Writer.{output = memory_bytes[:], limit = memory_bytes.count}
+    Encoding.X86Load(*memory_writer, RCX, Encoding.X86At(R13, 0), 4, true)
+    Encoding.X86Store(*memory_writer, Encoding.X86At(R13, 0), RDX, 2)
+    if !Check(!memory_writer.failed, "reserved-base memory encoding") ||
+        !Bytes(memory_bytes[:], 0, memory_writer.at, "49 63 4d 00 66 41 89 55 00",
+            "R13 zero-displacement memory forms") { return false }
     b: Builder
     defer BuilderFree(*b)
     ids: Ids
@@ -846,8 +856,8 @@ Basics :: () -> bool {
     for index: 0..7 {
         if !Instruction(image, ids.stack_ops[index], expected_stack[index], "stack offsets") { return false }
     }
-    expected_memory: [11]string = .["49 89 fc", "49 89 fd", "49 8b 04 24", "49 63 4d 00", "44 0f b7 07",
-        "4d 0f be 0c 24", "41 88 34 24", "40 88 37", "66 41 89 55 00", "89 0f", "48 89 07"]
+    expected_memory: [11]string = .["49 89 fc", "49 89 fe", "49 8b 04 24", "49 63 0e", "44 0f b7 07",
+        "4d 0f be 0c 24", "41 88 34 24", "40 88 37", "66 41 89 16", "89 0f", "48 89 07"]
     for index: 0..10 {
         if !Instruction(image, ids.memory[index], expected_memory[index], "SIB and memory edges") { return false }
     }
@@ -944,6 +954,7 @@ Calls :: () -> bool {
     b: Builder
     defer BuilderFree(*b)
     Setup(*b)
+    b.checks = true
     callee := Begin(*b, "callee")
     ca := Parameter(*b, S64, RDI)
     Enter(*b, Blocks(*b, 1))
@@ -1066,8 +1077,8 @@ Aggregates :: () -> bool {
     encoded := Apply(*b, .Encode, *owner, limits).diagnostic
     if encoded.problem != .None { Report("aggregate encode", encoded); return false }
     image := X64.MachineX64View(*owner)
-    return Instruction(image, build_id, "40 88 7d f0 48 89 75 f1", "record build uses packed field offsets") &&
-        Instruction(image, extract_id, "48 8b 45 f1", "record extract uses the packed field offset") &&
+    return Instruction(image, build_id, "40 88 7d f0 48 89 75 f8", "record build uses aligned field offsets") &&
+        Instruction(image, extract_id, "48 8b 45 f8", "record extract uses the aligned field offset") &&
         Check(Accounted(*b, image), "aggregate image accounting")
 }
 
@@ -1545,6 +1556,6 @@ IndependentAddition :: () -> bool {
 
 main :: () -> s32 {
     if !IndependentAddition() || !IntegerFloatConversions() || !CopyArithmetic() || !EarlyReturns() || !SquareRoot() || !ConstantDivision() || !ImmediateMultiplication() || !Basics() || !Calls() || !Aggregates() || !Negatives() { return 1 }
-    print("x86 encoder: exact bytes, REX/ModRM/SIB, immediates, packed aggregates, frames, displacements, relocations, fuel, traps, pre-encoding rejection of invalid call forms and addends, no-output diagnostics and ownership local tests passed\n")
+    print("x86 encoder: exact bytes, REX/ModRM/SIB, immediates, aligned aggregates, frames, displacements, relocations, fuel, traps, pre-encoding rejection of invalid call forms and addends, no-output diagnostics and ownership local tests passed\n")
     return 0
 }

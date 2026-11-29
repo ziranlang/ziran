@@ -6,6 +6,12 @@ GO ?= go
 .DEFAULT_GOAL := all
 TARGET_MACHINE := $(shell $(CC) -dumpmachine 2>/dev/null)
 DARWIN_TARGET := $(findstring darwin,$(TARGET_MACHINE))
+# Native ZX imports may name SDK symbols in the executing tool itself.
+ifeq ($(DARWIN_TARGET),)
+NATIVE_EXPORT_FLAGS := -Wl,--export-dynamic
+else
+NATIVE_EXPORT_FLAGS := -Wl,-export_dynamic
+endif
 # Merged groups localize their shared helpers. Apple's ld -r already turns
 # hidden symbols into local ones; other object formats need objcopy.
 OBJCOPY ?= $(if $(DARWIN_TARGET),true,objcopy)
@@ -349,7 +355,7 @@ ENGINE_MODULES := binary math utf8 vec compiler_proof_kernel compiler_lowered_ir
     compiler_lowered_proven compiler_exec_serial compiler_exec_debug compiler_exec_link compiler_exec compiler_opt compiler_opt_ssa compiler_opt_rotate compiler_opt_loop compiler_opt_licm compiler_opt_induction compiler_opt_layout compiler_opt_inline compiler_opt_specialize compiler_opt_thread compiler_opt_accumulate compiler_opt_dom compiler_learning compiler_learning_policy \
     text_buffer number_text compiler_zx_wasm_types compiler_zx_wasm_fn compiler_zx_wasm_plan compiler_zx_wasm_code \
     compiler_zx_wasm_body compiler_zx_wasm_helpers compiler_zx_wasm
-# The Wasm lowering of revision-28 ZX (cmd/compiler_zx_wasm*.zi) is part of
+# The Wasm lowering of revision-30 ZX (cmd/compiler_zx_wasm*.zi) is part of
 # the engine; compiler_zx_exec_wasm.zi and zx2wasm call it under the engine's names.
 # The native loader's per-architecture veneers are zir_host_native_<arch>.c.
 HOST_EXEC_SOURCES := bootstrap/runtime/zir_exec_i386.c bootstrap/runtime/zir_host_native.c bootstrap/runtime/zir_host_native_x86_64.c \
@@ -714,7 +720,7 @@ $(BIN_DIR)/zx: $(ZX_RUNNER_SOURCES) $(BIN_DIR)/zi2c $(BUILD_DIR)/libziran.a $(BU
 	rm -rf $(ZX_RUNNER_C)
 	$(BIN_DIR)/zi2c --entry zx_runner:main $(ZIRAN_DEFINES) $(if $(ZX_WINDOW_LIBS),--define ZX_WINDOW) \
 	    --root cmd --module-path std -o $(ZX_RUNNER_C) cmd/zx_runner.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZX_RUNNER_C) -o $@ $(ZX_RUNNER_C)/*.c -Wl,--export-dynamic $(BUILD_DIR)/libziran.a \
+	$(NICE) $(CC) $(CFLAGS) -I$(ZX_RUNNER_C) -o $@ $(ZX_RUNNER_C)/*.c $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a \
 	    $(ZX_WINDOW_LIBS) $(RUNTIME_LIBS)
 
 EDIT_C := $(BUILD_DIR)/edit-c
@@ -864,18 +870,22 @@ install-go2zi: go2zi
 # (no engine defines), matching assembly-core.o's unprefixed entry points.
 ZI2ZX_C := $(BUILD_DIR)/zi2zx-c
 $(ZI2ZX_C)/.generated: cmd/zi2zx.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
+    cmd/compiler_zx_native_artifacts.zi cmd/package_artifact.zi cmd/package_common.zi \
     $(BUILD_DIR)/compiler-assembly/.generated $(GEN_ZI2C)
 	$(GEN_ZI2C) --entry zi2zx:main --root cmd --module-path std -o $(ZI2ZX_C) cmd/zi2zx.zi
 	touch $@
 $(ZI2ZX_C)/%.c: $(ZI2ZX_C)/.generated
 	@test -f $@
-$(BIN_DIR)/zi2zx: $(ZI2ZX_C)/zi2zx.c $(BUILD_DIR)/obj/assembly-core.o \
+# Driver-only package metadata support stays outside the engine/runtime object.
+ZI2ZX_SUPPORT_MODULES := compiler_zx_native_artifacts package_artifact package_common package_manifest package_process text_tools hash_map
+ZI2ZX_SUPPORT_C := $(addprefix $(ZI2ZX_C)/,$(addsuffix .c,$(ZI2ZX_SUPPORT_MODULES)))
+$(BIN_DIR)/zi2zx: $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) $(BUILD_DIR)/obj/assembly-core.o \
     $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZX_C) -I$(BUILD_DIR)/compiler-assembly -o $@ $(ZI2ZX_C)/zi2zx.c \
-	    $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZX_C) -I$(BUILD_DIR)/compiler-assembly -o $@ $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) \
+	    $(BUILD_DIR)/obj/assembly-core.o $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS) $(if $(DARWIN_TARGET),,-lcrypto)
 	chmod 755 $@
 
-# zx2wasm accepts only verified revision-28 ZX and uses the same lowerer object
+# zx2wasm accepts only verified revision-30 ZX and uses the same lowerer object
 # as the embedding Wasm tier in libziran. The driver names the engine-prefixed
 # lowering entry points directly, so it needs no engine_names.h.
 ZX2WASM_C := $(BUILD_DIR)/zx2wasm-c

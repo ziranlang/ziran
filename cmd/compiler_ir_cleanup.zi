@@ -360,6 +360,41 @@ end_block :: (fn: *IR.ZirFunction, start: s32, end: s32) -> s32 {
 }
 
 #scope_file
+CleanupLoopScope :: struct { original: s32; replacement: s32 }
+
+#scope_file
+rebase_cleanup_loops :: (fn: *IR.ZirFunction) -> s32 {
+    scopes := cast(*CleanupLoopScope)CompilerCalloc(cast(usize)fn.stmt_count + 1, size_of(CleanupLoopScope))
+    if scopes == null { return 0 }
+    defer CompilerFree(cast(*void)scopes)
+    depth: s32
+    next_id: s32 = 1
+    for i: 0..fn.stmt_count - 1 {
+        statement := *fn.stmts[i]
+        if cast(s32)statement.kind == 2 {
+            if depth == 0 { return fail(statement, ParserCString("unexpected block close")) }
+            depth -= 1
+        }
+        if statement.target_id != 0 {
+            target := depth - 1
+            while target >= 0 && scopes[target].original != statement.target_id { target -= 1 }
+            if target < 0 { return fail(statement, ParserCString("loop control requires an enclosing target")) }
+            statement.target_id = scopes[target].replacement
+        }
+        if opens_stmt(statement) != 0 {
+            scopes[depth] = .{}
+            if (cast(s32)statement.kind == 7 || cast(s32)statement.kind == 8) && statement.loop_id != 0 {
+                scopes[depth] = .{original = statement.loop_id, replacement = next_id}
+                statement.loop_id = next_id
+                next_id += 1
+            }
+            depth += 1
+        }
+    }
+    return 1
+}
+
+#scope_file
 falls_through :: (fn: *IR.ZirFunction, start: s32, end: s32) -> s32 {
     {
         i: s32 = start
@@ -661,6 +696,7 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
         if ((falls_through(fn, 0, (fn).stmt_count) != 0) && !(emit(*((buffers).out), entries, count, 0) != 0)) {
             break goto_done
         }
+        if rebase_cleanup_loops(*buffers.out) == 0 { break goto_done }
         CompilerFree(cast(*void)((fn).stmts))
         (fn).stmts = ((buffers).out).stmts
         (fn).stmt_count = ((buffers).out).stmt_count

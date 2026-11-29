@@ -1,7 +1,6 @@
 #!/usr/bin/env ziran
 // Collect strict assembly comparison receipts on Alpha's physical host.
-// Validation is measurement-free; collection never substitutes the unavailable
-// new-native ZX engine.
+// Validation is measurement-free. ZX jobs must select their execution backend.
 #import "benchmark_statistics"
 #import "std/byte_text_linux"
 #import "std/file"
@@ -215,14 +214,33 @@ ValidCellShape :: (phase: string, metric: string, unit: string) -> bool {
     return false
 }
 
-ValidSelector :: (job: *CollectJob) -> bool {
-    if job.engine == "new-native" {
-        print("assembly collector: new-native ZX is unavailable; keep that required cell missing\n")
-        return false
+ValidZxCommand :: (arguments: []string, backend: string, input: string) -> bool {
+    return arguments.count == 5 && PathName(arguments[0]) == "zi2zx" &&
+        arguments[1] == "run" && arguments[2] == "--backend" &&
+        arguments[3] == backend && arguments[4] == input
+}
+
+SetNativeCache :: (job: *CollectJob) -> bool {
+    name := "ZIRAN_NATIVE_CACHE"
+    prefix := Cat(name, "=")
+    value := ifx job.cache_directory == "-" then "off" else job.cache_directory
+    setting := Cat(prefix, value)
+    present := false
+    for entry: job.environment {
+        if entry == name || TextHasPrefix(entry, prefix) {
+            if present || entry != setting { return false }
+            present = true
+        }
     }
+    if !present { VecPush(job.environment, setting) }
+    return true
+}
+
+ValidSelector :: (job: *CollectJob) -> bool {
     expected := ""
     if job.engine == "old-portable-vm" { expected = "zx-vm" }
     else if job.engine == "new-portable" { expected = "lowered-portable" }
+    else if job.engine == "new-native" { expected = "new-native" }
     else if job.engine == "old-c-tinycc-native" {
         print("assembly collector: old C/TinyCC native has no native-only CLI proof; keep that cell missing\n")
         return false
@@ -247,21 +265,19 @@ ValidSelector :: (job: *CollectJob) -> bool {
     }
     if job.rss_tool != "-" &&
     (job.rss_tool[0] != #char "/" || !ClosureContains(job, job.rss_tool)) { return false }
-    selection := job.command[:]
-    if (job.phase == "coldcompile" || job.phase == "code-size" ||
-        job.phase == "bundle-size") && job.verification.count > 0 {
-        selection = job.verification[:]
-    }
+    builds_artifact := job.phase == "coldcompile" || job.phase == "code-size" ||
+        job.phase == "bundle-size"
+    selection := ifx builds_artifact then job.verification[:] else job.command[:]
     flags := selection[1:]
     if job.selector == "zx-vm" {
         return flags.count == 3 && flags[0] == "run" && flags[1] == "--vm" &&
             flags[2] == job.input_path
     }
-    if job.selector == "lowered-portable" {
+    if job.selector == "lowered-portable" || job.selector == "new-native" {
         expected_input := ifx job.phase == "coldcompile" ||
             job.phase == "bundle-size" then job.artifact else job.input_path
-        return PathName(selection[0]) == "zi2zx" && flags.count == 2 && flags[0] == "run" &&
-            flags[1] == expected_input
+        backend := ifx job.selector == "new-native" then "native" else "engine"
+        return ValidZxCommand(selection, backend, expected_input)
     }
     if job.selector == "direct-aot" {
         return job.artifact != "-" && selection[0] == job.artifact
@@ -309,7 +325,8 @@ ValidateJob :: (plan: *CollectPlan, job: *CollectJob) -> bool {
     }
     if job.phase == "memory" && job.rss_tool == "-" { return false }
     if job.phase != "memory" && job.rss_tool != "-" { return false }
-    return ValidSelector(job) && ToolchainIdentity(job) != ""
+    return ValidSelector(job) && (job.engine != "new-native" || SetNativeCache(job)) &&
+        ToolchainIdentity(job) != ""
 }
 
 ParseJob :: (document: *JsonDocument, node: s32, output: *CollectJob) -> bool {

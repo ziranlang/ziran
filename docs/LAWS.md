@@ -151,6 +151,20 @@ checked-pointer slot, version, lifetime, extent, and writability rules apply
 at every tier, and a compiler may omit one of those checks only when a
 verifier-visible fact proves every obligation; anything unknown keeps it.
 
+Native `#foreign` calls and `#c_call` callbacks translate pointers in both
+directions, including pointer fields of records passed by value or through a
+pointer. Aliases into managed storage keep its slot, generation, extent and
+writability. A C-returned pointer has only the minimum object extent promised
+by its declared pointee type; `*void` promises zero bytes. An access beyond
+that known prefix stops with `zx.runtime` and `problem=foreign-extent`, rather
+than inventing an allocation bound. The resolved libc `malloc`, `calloc`,
+`realloc`, `free`, `strdup` and `strndup` boundaries record their actual
+allocation extents and retire freed generations. C still owns the validity of
+its ABI and object-lifetime promises. Pointer fields are synchronized around
+calls and reentrant callbacks; retained C access to those fields must cross
+these boundaries rather than run asynchronously while Ziran uses their
+checked representation.
+
 | Tier | Boundary rule |
 | --- | --- |
 | 0, compiler-proved | Internal IR may consume a proved fact only after its verifier accepts the complete obligation. A backend optimization is not evidence by itself. |

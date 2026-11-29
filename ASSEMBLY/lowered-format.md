@@ -128,6 +128,8 @@ repeat type_count:
     s32 element
     s64 count
     s32 result
+    u32 calling           # procedure-type calling form: 0 portable, 1 C;
+                          # decoder rejects values beyond host
     list<s32> fields
     list<s32> parameters
 
@@ -153,7 +155,11 @@ repeat function_count:
     s32 result
     u32 calling
     u32 flags             # bits 0 external, 1 variadic, 2 checked instruction flags,
-                          # 3 assembly records, 4 assembly required, 5 local assembly gate
+                          # 3 assembly records, 4 assembly required, 5 local assembly gate,
+                          # 6 foreign linkage strings follow
+    if flags & 64:
+        string foreign_library    # authored #system_library target, e.g. libc
+        string foreign_symbol     # declared C symbol for that target
     if flags & 8:
         u32 variant_count # 1 through 30
         repeat variant_count:
@@ -199,6 +205,36 @@ and field values, then lets the authoritative verifier accept or reject the
 result. Enum values beyond the current declared range and flag bits outside
 the masks above are noncanonical format errors before verification.
 
+LIR schema 7 retains the per-type `calling` field and the function
+foreign-string block. A calling other than portable is valid only for
+`Function` types: the verifier accepts portable and C procedure signatures as
+values and rejects any other nonportable type calling. An external bodiless
+function with calling C is a native foreign import: the flag-6 strings name
+its authored `#system_library` target and declared C symbol, and the variadic
+flag may be set. Such a function declares only its fixed parameter prefix;
+the trailing `..any` source argument is not a parameter. The source lowerer
+specializes each used variadic signature into a fixed native import carrying
+all actual parameter types, after C default promotions (`float32` to
+`float64`, booleans and narrow integers to `s32`). Calls retain every actual
+argument, including those passed on the stack.
+
+## Value storage layout
+
+Schema 7 uses the ordinary 64-bit Ziran data model for stored records.
+Each field begins at the next multiple of its type's alignment. The record's
+alignment is the largest field alignment, and its size includes tail padding
+to that alignment. Integer and floating-point scalar alignment equals their
+byte width; booleans align to one byte, and pointers and procedure values
+occupy eight bytes with alignment eight. Arrays retain their element's
+alignment and use the complete element size, including its tail padding,
+as their stride.
+
+For example, `{tag: u8; value: s64}` has offsets 0 and 8, alignment 8 and size
+16. Engine memory operations, native instructions and C interoperation use
+these same offsets. The instruction codec still writes explicit fields in
+little-endian order; it does not serialize compiler C structs. Earlier packed
+record payloads and native cache images are rejected and must be rebuilt.
+
 ## Assembly records
 
 The enclosing function supplies the shared signature. Named operands are
@@ -239,7 +275,7 @@ element/result type match; a record cannot use either dynamic form.
 Execution rejects negative signed indices and indices greater than or equal
 to the count, including zero-sized elements and zero-length arrays. Narrow
 signed values are interpreted at their declared width. An accepted index
-selects the packed element interval; extraction copies that element, and
+selects the element interval at its aligned stride; extraction copies that element, and
 insertion copies the array before replacing the selected interval. Array
 values retain value semantics.
 
@@ -308,13 +344,13 @@ is null and the old block stays valid. Only a block's own base pointer, with
 its exact element count, may be resized or freed. The instruction is effectful
 and produces a value, so optimization keeps it and its order.
 
-Pointer-to-pointer `bitcast` preserves the address and allocation identity.
-It supports erasing a captured environment to byte-pointer state and restoring
-its concrete type before access or cleanup. The instruction engine retains
-the allocation's element type and bounds; a bitcast does not grant access to
-storage with an unrelated type. Source lowering emits this erasure only for
-checked owned-callback construction, invocation and cleanup. Ordinary source
-pointer reinterpretation remains outside portable lowering.
+Address `bitcast` round-trips pointer and procedure addresses through 64-bit
+integers. Pointer byte offsets remain byte offsets in that integer representation. Source pointer reinterpretation, address
+arithmetic through `usize` and owned callback environment erasure use this
+operation. A checked pointer keeps its allocation identity and generation;
+reinterpreting it does not extend its bounds or revive expired storage. The
+instruction engine also retains the allocation's element type when checking
+accesses.
 
 ## Current boundary
 
@@ -324,6 +360,9 @@ pointer reinterpretation remains outside portable lowering.
 - It accepts exactly the current verifier's semantic subset. In particular,
   verifier-gated schema fields remain explicitly encoded but cannot become an
   executable decoded program until verifier semantics exist.
+- Bodiless functions with calling `C` carry native foreign linkage only; they
+  bind through the enclosing ZX host interface and never become portable
+  capabilities.
 - Readers require the current format and schema versions.
 
 Run the source/saved-IR C, Go and VM regression with:

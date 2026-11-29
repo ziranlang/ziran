@@ -252,7 +252,9 @@ RecordArray :: (owner: *Machine.MachineOwner, target: Target.TargetDescription, 
     if !Lowered(owner, program, target, "record array") { return false }
     mir := Lower.MachineProgramView(owner)
     copied := false
-    for object: mir.stack_objects { if object.size == 17 { copied = true } }
+    // The record {s64, float64, bool} stores at its natural size: 8 + 8 + 1
+    // bytes rounded up to the 8-byte alignment = 24 (packed layout was 17).
+    for object: mir.stack_objects { if object.size == 24 { copied = true } }
     if copied != checks {
         print("record array snapshot storage failed: arch % checks % copied %\n", cast(s32)target.arch, checks, copied)
         return false

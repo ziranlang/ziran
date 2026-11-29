@@ -57,6 +57,7 @@ ZirExprKind :: enum s32 #c "ZIR_EXPR_" {
     OWNED_LAMBDA  // frontend-only, contextualized before saving
     JSX_CHILDREN  // frontend-only aggregate or deferred child body
     SCOPED_CLOSURE  // borrowed environment and checked invoke slot
+    TYPE_INFO
 }
 
 // Per-thread target selection, shared by the checker, parser, and host tools.
@@ -104,6 +105,7 @@ ZirImport :: struct {
     name: [ZIR_NAME_MAX]u8 #c "char"
     target: [ZIR_PATH_MAX]u8 #c "char"
     extern_symbol: [ZIR_NAME_MAX]u8 #c "char"
+    extern_library: [ZIR_PATH_MAX]u8 #c "char"  // authored native #system_library target
     declaration_module: [ZIR_NAME_MAX]u8 #c "char"  // projected foreign declaration's canonical owner
     signature: [ZIR_TEXT_MAX]u8 #c "char"
     args: [ZIR_TEXT_MAX]u8 #c "char"  // parsed extern parameters
@@ -211,6 +213,7 @@ ZirFunction :: struct {
     uses_host: s32  // direct or transitive host services or retained-state access
     extern_target: [ZIR_NAME_MAX]u8 #c "char"  // resolved #foreign library/symbol
     extern_symbol: [ZIR_NAME_MAX]u8 #c "char"  // stripped C symbol for c.* externs
+    extern_library: [ZIR_PATH_MAX]u8 #c "char"  // authored native #system_library target
     span: ZirSourceSpan
     stmts: *ZirStmt
     stmt_count: s32
@@ -381,6 +384,7 @@ ZirTypeField :: struct {
     type: [ZIR_NAME_MAX]u8 #c "char"
     go_tag: [512]u8 #c "char"  // checked #go_tag string literal; Go reflection metadata
     c_type: [ZIR_NAME_MAX]u8 #c "char"  // `#c "TYPE"`: the C header's spelling
+    note: [512]u8 #c "char"
     is_using: s32
 }
 

@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 #include "zir_string_types.h"
+#include <string.h>
 #ifndef ZIRAN_TYPE_FORWARD_HostKind
 #define ZIRAN_TYPE_FORWARD_HostKind
 typedef int32_t HostKind;
@@ -1184,6 +1185,7 @@ int32_t BundleRun(Bundle* bundle, HostBinding* bindings, size_t binding_count, i
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_HOST_API_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
 #include <stdbool.h>
 #include "zir_string_types.h"
+#include <string.h>
 static inline void compiler_host_api_StateBudgetAdd_ziran_inline(StateBudget* budget, size_t bytes);
 #define compiler_host_api_StateBudgetAdd(...) compiler_host_api_StateBudgetAdd_ziran_inline(__VA_ARGS__)
 static inline HostValue* compiler_host_api_ValueAt_ziran_inline(HostValue* values, size_t index);
@@ -1748,7 +1750,11 @@ compiler_host_api_FindCapability_ziran_inline(Bundle* bundle, uint8_t* module, u
 static inline bool
 compiler_host_api_HasResolver_ziran_inline(ZxModuleLoader* loader)
 {
-    return (void*)(loader->resolve) != ((void *)0);
+    ZxModuleResolve value_0 = loader->resolve;
+    void* value_1 = 0;
+    (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
+    memcpy(&value_1, &value_0, sizeof(value_1));
+    return value_1 != ((void *)0);
 }
 
 static inline HostBinding*
@@ -2132,7 +2138,7 @@ compiler_host_api_FindBindingIn_ziran_inline(void* context, uint8_t* module, uin
 static inline BundleInstance*
 compiler_host_api_Instantiate_ziran_inline(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps)
 {
-    BundleConsoleWrite none = (BundleConsoleWrite)(((void *)0));
+    BundleConsoleWrite none = 0;
     return compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
 }
 

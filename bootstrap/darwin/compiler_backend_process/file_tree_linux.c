@@ -1177,21 +1177,53 @@ file_tree_linux_CopyFile(String source, String target)
     if (((PathKind)(info.kind)) != PathKind_File) {
         return false;
     }
+    __type_131eebaaeb761e42 chunk = {0};
+    __type_131eebaaeb761e42* value_3 = &chunk;
+    int64_t value_5 = 65536LL;
+    bool value_6 = false;
+    if (value_5 >= 0) {
+        value_6 = value_5 <= (chunk).capacity;
+        if (!value_6) {
+            void *value_7 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_5 - (chunk).count, sizeof(*(chunk).data));
+            if (value_7 != NULL) { (chunk).data = value_7; value_6 = true; }
+        }
+        if (value_6) {
+            if (value_5 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_5 - (chunk).count) * sizeof(*(chunk).data));
+            (chunk).count = value_5;
+        }
+    }
+    if (!value_6) {
+        bool value_9 = false;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        return value_9;
+    }
     FileHandle input = OpenRead(source);
     if (!input.valid) {
-        return false;
+        bool value_10 = false;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        return value_10;
     }
     FileHandle output = OpenReplace(target);
     if (!output.valid) {
         CloseFile(input);
-        return false;
+        bool value_11 = false;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        return value_11;
     }
-    uint8_t chunk[65536] = {0};
     int64_t offset = 0LL;
     bool ok = true;
     while (true) {
-        Slice value_3 = {chunk, 65536};
-        int64_t count = ReadAt(input, value_3, offset);
+        Slice value_12 = {(chunk).data, (chunk).count};
+        int64_t count = ReadAt(input, SliceRangeAt(value_12, 0LL, chunk.count, sizeof(*(chunk).data)), offset);
         if (count < 0LL) {
             ok = false;
             break;
@@ -1199,20 +1231,25 @@ file_tree_linux_CopyFile(String source, String target)
         if (count == 0LL) {
             break;
         }
-        Slice value_4 = {chunk, 65536};
-        int64_t value_5 = WriteAt(output, SliceRangeAt(value_4, (int64_t)0LL, (int64_t)count, sizeof(uint8_t)), offset);
-        if (value_5 != count) {
+        Slice value_13 = {(chunk).data, (chunk).count};
+        int64_t value_14 = WriteAt(output, SliceRangeAt(value_13, 0LL, count, sizeof(*(chunk).data)), offset);
+        if (value_14 != count) {
             ok = false;
             break;
         }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }
     CloseFile(input);
-    bool value_6 = CloseFile(output);
-    if (!value_6) {
+    bool value_15 = CloseFile(output);
+    if (!value_15) {
         ok = false;
     }
-    return ok && file_tree_linux_SetPathMode(target, info.mode);
+    bool value_16 = ok && file_tree_linux_SetPathMode(target, info.mode);
+    free((*value_3).data);
+    (*value_3).data = NULL;
+    (*value_3).capacity = 0;
+    (*value_3).count = 0;
+    return value_16;
 }
 
 bool
@@ -1322,21 +1359,53 @@ file_tree_linux_CopyFileNew(String source, String target)
     if (((PathKind)(info.kind)) != PathKind_File) {
         return false;
     }
+    __type_131eebaaeb761e42 chunk = {0};
+    __type_131eebaaeb761e42* value_7 = &chunk;
+    int64_t value_9 = 65536LL;
+    bool value_10 = false;
+    if (value_9 >= 0) {
+        value_10 = value_9 <= (chunk).capacity;
+        if (!value_10) {
+            void *value_11 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_9 - (chunk).count, sizeof(*(chunk).data));
+            if (value_11 != NULL) { (chunk).data = value_11; value_10 = true; }
+        }
+        if (value_10) {
+            if (value_9 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_9 - (chunk).count) * sizeof(*(chunk).data));
+            (chunk).count = value_9;
+        }
+    }
+    if (!value_10) {
+        bool value_13 = false;
+        free((*value_7).data);
+        (*value_7).data = NULL;
+        (*value_7).capacity = 0;
+        (*value_7).count = 0;
+        return value_13;
+    }
     FileHandle input = OpenRead(source);
     if (!input.valid) {
-        return false;
+        bool value_14 = false;
+        free((*value_7).data);
+        (*value_7).data = NULL;
+        (*value_7).capacity = 0;
+        (*value_7).count = 0;
+        return value_14;
     }
     FileHandle output = OpenExclusivePrivate(target);
     if (!output.valid) {
         CloseFile(input);
-        return false;
+        bool value_15 = false;
+        free((*value_7).data);
+        (*value_7).data = NULL;
+        (*value_7).capacity = 0;
+        (*value_7).count = 0;
+        return value_15;
     }
-    uint8_t chunk[65536] = {0};
     int64_t offset = 0LL;
     bool ok = true;
     while (true) {
-        Slice value_7 = {chunk, 65536};
-        int64_t count = ReadAt(input, value_7, offset);
+        Slice value_16 = {(chunk).data, (chunk).count};
+        int64_t count = ReadAt(input, SliceRangeAt(value_16, 0LL, chunk.count, sizeof(*(chunk).data)), offset);
         if (count < 0LL) {
             ok = false;
             break;
@@ -1344,26 +1413,31 @@ file_tree_linux_CopyFileNew(String source, String target)
         if (count == 0LL) {
             break;
         }
-        Slice value_8 = {chunk, 65536};
-        int64_t value_9 = WriteAt(output, SliceRangeAt(value_8, (int64_t)0LL, (int64_t)count, sizeof(uint8_t)), offset);
-        if (value_9 != count) {
+        Slice value_17 = {(chunk).data, (chunk).count};
+        int64_t value_18 = WriteAt(output, SliceRangeAt(value_17, 0LL, count, sizeof(*(chunk).data)), offset);
+        if (value_18 != count) {
             ok = false;
             break;
         }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }
-    bool value_10 = CloseFile(input);
-    if (!value_10) {
+    bool value_19 = CloseFile(input);
+    if (!value_19) {
         ok = false;
     }
     if (ok && zir_foreign_file_tree_linux__ChangeFileModeRaw(output.fd, (uint32_t)(info.mode)) != 0) {
         ok = false;
     }
-    bool value_11 = CloseFile(output);
-    if (!value_11) {
+    bool value_20 = CloseFile(output);
+    if (!value_20) {
         ok = false;
     }
-    return ok;
+    bool value_21 = ok;
+    free((*value_7).data);
+    (*value_7).data = NULL;
+    (*value_7).capacity = 0;
+    (*value_7).count = 0;
+    return value_21;
 }
 
 bool
@@ -1655,9 +1729,27 @@ file_tree_linux_ReplaceFile(String path, String text)
         value_20 = 420;
     }
     int32_t mode = value_20;
-    int32_t fd = zir_foreign_file_tree_linux__OpenRaw(&(name[0]), 16778753, mode);
-    if (fd < 0) {
-        bool value_21 = false;
+    __type_131eebaaeb761e42 chunk = {0};
+    __type_131eebaaeb761e42* value_21 = &chunk;
+    int64_t value_23 = 65536LL;
+    bool value_24 = false;
+    if (value_23 >= 0) {
+        value_24 = value_23 <= (chunk).capacity;
+        if (!value_24) {
+            void *value_25 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_23 - (chunk).count, sizeof(*(chunk).data));
+            if (value_25 != NULL) { (chunk).data = value_25; value_24 = true; }
+        }
+        if (value_24) {
+            if (value_23 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_23 - (chunk).count) * sizeof(*(chunk).data));
+            (chunk).count = value_23;
+        }
+    }
+    if (!value_24) {
+        bool value_27 = false;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
         free((temporary).bytes.data);
         (temporary).bytes.data = NULL;
         (temporary).bytes.capacity = 0;
@@ -1666,28 +1758,44 @@ file_tree_linux_ReplaceFile(String path, String text)
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_21;
+        return value_27;
     }
-    uint8_t chunk[65536] = {0};
+    int32_t fd = zir_foreign_file_tree_linux__OpenRaw(&(name[0]), 16778753, mode);
+    if (fd < 0) {
+        bool value_28 = false;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
+        free((temporary).bytes.data);
+        (temporary).bytes.data = NULL;
+        (temporary).bytes.capacity = 0;
+        (temporary).bytes.count = 0;
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_28;
+    }
     int64_t written = 0LL;
     bool ok = true;
     while (ok && written < (int64_t)(text).length) {
         int64_t size = 0LL;
         while (size < 65536LL && (int64_t)((uint64_t)written + (uint64_t)size) < (int64_t)(text).length) {
-            uint8_t* value_22 = &(chunk[size]);
-            (*value_22) = (uint8_t)text.data[((int64_t)((uint64_t)written + (uint64_t)size))];
+            uint8_t* value_29 = &(ZIRAN_VEC_INDEX((chunk).data, (chunk).count, size));
+            (*value_29) = (uint8_t)text.data[((int64_t)((uint64_t)written + (uint64_t)size))];
             size = (int64_t)((uint64_t)size + UINT64_C(1));
         }
         int64_t sent = 0LL;
         while (sent < size) {
-            ptrdiff_t value_23 = zir_foreign_file_tree_linux__WriteRaw(fd, &(chunk[sent]), (size_t)(((int64_t)((uint64_t)size - (uint64_t)sent))));
-            int64_t count = (int64_t)(value_23);
-            bool value_24 = count < 0LL;
-            if (value_24) {
-                int32_t* value_25 = zir_foreign_file_tree_linux__ErrnoRaw();
-                value_24 = (*(value_25) == 4);
+            ptrdiff_t value_30 = zir_foreign_file_tree_linux__WriteRaw(fd, &(ZIRAN_VEC_INDEX((chunk).data, (chunk).count, sent)), (size_t)(((int64_t)((uint64_t)size - (uint64_t)sent))));
+            int64_t count = (int64_t)(value_30);
+            bool value_31 = count < 0LL;
+            if (value_31) {
+                int32_t* value_32 = zir_foreign_file_tree_linux__ErrnoRaw();
+                value_31 = (*(value_32) == 4);
             }
-            if (value_24) {
+            if (value_31) {
                 continue;
             }
             if (count <= 0LL) {
@@ -1713,7 +1821,11 @@ file_tree_linux_ReplaceFile(String path, String text)
     if (!ok) {
         zir_foreign_file_tree_linux__UnlinkRaw(&(name[0]));
     }
-    bool value_26 = ok;
+    bool value_33 = ok;
+    free((*value_21).data);
+    (*value_21).data = NULL;
+    (*value_21).capacity = 0;
+    (*value_21).count = 0;
     free((temporary).bytes.data);
     (temporary).bytes.data = NULL;
     (temporary).bytes.capacity = 0;
@@ -1722,7 +1834,7 @@ file_tree_linux_ReplaceFile(String path, String text)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_26;
+    return value_33;
 }
 
 int32_t

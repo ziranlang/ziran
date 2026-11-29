@@ -113,6 +113,20 @@ SizeOf :: (bundle: *ExecBundle, type: s32) -> s64 {
     return sizes[type]
 }
 
+RecordOffset :: (bundle: *ExecBundle, type: s32, field: s64) -> s64 {
+    raw_sizes := RawOf(cast(*void)*bundle.plan.type_sizes)
+    raw_aligns := RawOf(cast(*void)*bundle.plan.type_aligns)
+    sizes: []s64
+    aligns: []s64
+    size_view := cast(*RawSlice)(*sizes)
+    align_view := cast(*RawSlice)(*aligns)
+    size_view.data = raw_sizes.data
+    size_view.length = raw_sizes.count
+    align_view.data = raw_aligns.data
+    align_view.length = raw_aligns.count
+    return LIR.LirMemberOffsetCached(bundle.program, type, field, sizes, aligns)
+}
+
 ReadWord :: (bytes: *u8, count: s64) -> u64 {
     value: u64 = 0
     for at: cast(s64)0..count - 1 { value = value | (cast(u64)bytes[at] << cast(u64)(8 * at)) }
@@ -330,13 +344,13 @@ FromImage :: (hosts: *ExecHosts, node_id: s32, type: s32, image: *u8, size: s64,
         out.kind = .Record
         out.fields = fields
         out.field_count = cast(usize)node.field_count
-        offset := at
         for index: 0..node.field_count - 1 {
             field := shape.fields[index]
+            member := RecordOffset(bundle, type, cast(s64)index)
+            if member < 0 { return false }
             target := FieldValueAt(fields, cast(usize)index)
             target.name = node.field_names[index]
-            if !FromImage(hosts, node.field_nodes[index], field, image, size, offset, *target.value, depth + 1) { return false }
-            offset += SizeOf(bundle, field)
+            if !FromImage(hosts, node.field_nodes[index], field, image, size, at + member, *target.value, depth + 1) { return false }
         }
         return true
     }
@@ -414,11 +428,11 @@ NativeToImage :: (hosts: *ExecHosts, image: *ExecImage, node_id: s32, type: s32,
     }
     if node.class == NODE_RECORD {
         if shape.kind != .Record || shape.fields.count != cast(s64)node.field_count { return false }
-        offset: s64 = 0
         for index: 0..node.field_count - 1 {
             field := shape.fields[index]
+            offset := RecordOffset(bundle, type, cast(s64)index)
+            if offset < 0 { return false }
             if !NativeToImage(hosts, image, node.field_nodes[index], field, Advance(native, cast(usize)offset), at + offset, depth + 1) { return false }
-            offset += SizeOf(bundle, field)
         }
         return true
     }
@@ -474,11 +488,11 @@ ImageToNative :: (hosts: *ExecHosts, out: *ExecImage, node_id: s32, type: s32, i
     }
     if node.class == NODE_RECORD {
         if shape.kind != .Record || shape.fields.count != cast(s64)node.field_count { return false }
-        offset: s64 = 0
         for index: 0..node.field_count - 1 {
             field := shape.fields[index]
+            offset := RecordOffset(bundle, type, cast(s64)index)
+            if offset < 0 { return false }
             if !ImageToNative(hosts, out, node.field_nodes[index], field, image, size, at + offset, Advance(native, cast(usize)offset), depth + 1) { return false }
-            offset += SizeOf(bundle, field)
         }
         return true
     }
@@ -672,9 +686,10 @@ ToImage :: (hosts: *ExecHosts, image: *ExecImage, node_id: s32, type: s32, value
         if shape.kind != .Record || shape.fields.count != cast(s64)node.field_count || value.kind != .Record ||
            (value.field_count != 0 && value.fields == null) { return false }
         if hosts.match_fields_by_name == 0 && value.field_count != cast(usize)node.field_count { return false }
-        offset := at
         for index: 0..node.field_count - 1 {
             field := shape.fields[index]
+            member := RecordOffset(bundle, type, cast(s64)index)
+            if member < 0 { return false }
             given: *HostField = null
             if hosts.match_fields_by_name != 0 {
                 given = FieldNamed(value, node.field_names[index])
@@ -684,8 +699,7 @@ ToImage :: (hosts: *ExecHosts, image: *ExecImage, node_id: s32, type: s32, value
                 given = candidate
             }
             // A field the host does not give keeps the value already there.
-            if given != null && !ToImage(hosts, image, node.field_nodes[index], field, *given.value, offset, depth + 1) { return false }
-            offset += SizeOf(bundle, field)
+            if given != null && !ToImage(hosts, image, node.field_nodes[index], field, *given.value, at + member, depth + 1) { return false }
         }
         return true
     }
@@ -741,11 +755,11 @@ SameImageValue :: (bundle: *ExecBundle, node_id: s32, type: s32, left: *u8, left
     }
     if node.class == NODE_RECORD {
         if shape.kind != .Record || shape.fields.count != cast(s64)node.field_count { return false }
-        offset: s64 = 0
         for at: 0..node.field_count - 1 {
             field := shape.fields[at]
+            offset := RecordOffset(bundle, type, cast(s64)at)
+            if offset < 0 { return false }
             if !SameImageValue(bundle, node.field_nodes[at], field, left, left_size, left_at + offset, right, right_size, right_at + offset, depth + 1) { return false }
-            offset += SizeOf(bundle, field)
         }
         return true
     }

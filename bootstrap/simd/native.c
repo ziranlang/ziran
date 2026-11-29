@@ -506,6 +506,16 @@ native_NativeHelpers(void)
                 (output).data[(output).count++] = value_14;
                 value_15 = true;
             }
+            if (!value_15) {
+                free((value_14).parameters.data);
+                (value_14).parameters.data = NULL;
+                (value_14).parameters.capacity = 0;
+                (value_14).parameters.count = 0;
+                free((value_14).branches.data);
+                (value_14).branches.data = NULL;
+                (value_14).branches.capacity = 0;
+                (value_14).branches.count = 0;
+            }
             (void)value_15;
             String value_17 = model_Render(StringLiteral("return ZI_N(combine_@0)(ZI_N(load_@0)(p), ZI_N(zero_@0)());"), h.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             Helper value_18 = native_NativeHelper(StringLiteral("load_low"), t, value_17, StringLiteral(""));
@@ -517,6 +527,16 @@ native_NativeHelpers(void)
                 (output).data[(output).count++] = value_19;
                 value_20 = true;
             }
+            if (!value_20) {
+                free((value_19).parameters.data);
+                (value_19).parameters.data = NULL;
+                (value_19).parameters.capacity = 0;
+                (value_19).parameters.count = 0;
+                free((value_19).branches.data);
+                (value_19).branches.data = NULL;
+                (value_19).branches.capacity = 0;
+                (value_19).branches.count = 0;
+            }
             (void)value_20;
             String value_22 = model_Render(StringLiteral("ZI_N(store_@0)(p, ZI_N(low_@1)(a));"), h.name, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             Helper value_23 = native_NativeHelper(StringLiteral("store_low"), t, value_22, StringLiteral("void"));
@@ -527,6 +547,16 @@ native_NativeHelpers(void)
                 (output).data = value_26;
                 (output).data[(output).count++] = value_24;
                 value_25 = true;
+            }
+            if (!value_25) {
+                free((value_24).parameters.data);
+                (value_24).parameters.data = NULL;
+                (value_24).parameters.capacity = 0;
+                (value_24).parameters.count = 0;
+                free((value_24).branches.data);
+                (value_24).branches.data = NULL;
+                (value_24).branches.capacity = 0;
+                (value_24).branches.count = 0;
             }
             (void)value_25;
             if (t.is_float || t.bits == 64) {
@@ -556,6 +586,16 @@ native_NativeHelpers(void)
                     (output).data[(output).count++] = value_30;
                     value_31 = true;
                 }
+                if (!value_31) {
+                    free((value_30).parameters.data);
+                    (value_30).parameters.data = NULL;
+                    (value_30).parameters.capacity = 0;
+                    (value_30).parameters.count = 0;
+                    free((value_30).branches.data);
+                    (value_30).branches.data = NULL;
+                    (value_30).branches.capacity = 0;
+                    (value_30).branches.count = 0;
+                }
                 (void)value_31;
                 String value_33 = model_Render(StringLiteral("mul_wide_@0"), half, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
                 String value_34 = StringLiteral("return ZI_N(combine_@0)(ZI_N(@1_@2)(ZI_N(mul_wide_low_@3)(a, b)),\n        ZI_N(@1_@2)(ZI_N(mul_wide_high_@3)(a, b)));");
@@ -570,6 +610,16 @@ native_NativeHelpers(void)
                     (output).data = value_41;
                     (output).data[(output).count++] = value_39;
                     value_40 = true;
+                }
+                if (!value_40) {
+                    free((value_39).parameters.data);
+                    (value_39).parameters.data = NULL;
+                    (value_39).parameters.capacity = 0;
+                    (value_39).parameters.count = 0;
+                    free((value_39).branches.data);
+                    (value_39).branches.data = NULL;
+                    (value_39).branches.capacity = 0;
+                    (value_39).branches.count = 0;
                 }
                 (void)value_40;
             }
@@ -643,6 +693,16 @@ native_NativeHelpers(void)
                 (output).data = value_63;
                 (output).data[(output).count++] = value_61;
                 value_62 = true;
+            }
+            if (!value_62) {
+                free((value_61).parameters.data);
+                (value_61).parameters.data = NULL;
+                (value_61).parameters.capacity = 0;
+                (value_61).parameters.count = 0;
+                free((value_61).branches.data);
+                (value_61).branches.data = NULL;
+                (value_61).branches.capacity = 0;
+                (value_61).branches.count = 0;
             }
             (void)value_62;
             free((helper).parameters.data);

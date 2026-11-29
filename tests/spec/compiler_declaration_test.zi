@@ -196,7 +196,7 @@ ForeignDeclarations :: () -> bool {
     !SameForeignTarget("Close :: () #go_defer #foreign lib;", "go:io", "go:io.Close") ||
     !SameForeignTarget("Call :: () #go_variadic #foreign lib;", "go:fmt", "go:fmt.Call") ||
     !SameForeignTarget("Reader :: #type #foreign lib;", "go:strings", "go:strings.Reader") ||
-    !SameForeignTarget("Call :: () #foreign lib;", "example.org/api", "example.org/api.Call") ||
+    !SameForeignTarget("Call :: () #foreign lib;", "example.org/api", "c.Call") ||
     !SameForeignTarget("Call :: () #foreign lib;", "m", "c.Call") ||
     !SameForeignTarget("Call :: () #foreign lib;", "host_api", "") { return false }
     if ParseForeign("").present || ParseForeign("text :: \"#foreign lib\";").present ||

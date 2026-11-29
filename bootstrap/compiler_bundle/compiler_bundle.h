@@ -97,7 +97,7 @@ extern "C" {
 #define SizeLimit 4294967296
 #endif
 #ifdef ZIRAN_COMPILER_BUNDLE_H_PRIVATE
-#define ExecutableVersion 29
+#define ExecutableVersion 30
 #endif
 #ifdef ZIRAN_COMPILER_BUNDLE_H_PRIVATE
 #define ExecutableHeaderSize 64
@@ -339,7 +339,7 @@ compiler_bundle_ExecutableRequiredFeatures_ziran_inline(bool has_module_linkage)
 static inline uint32_t
 compiler_bundle_ExecutableVersionNumber_ziran_inline(void)
 {
-    return 29;
+    return 30;
 }
 #endif
 

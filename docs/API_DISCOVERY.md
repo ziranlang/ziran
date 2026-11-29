@@ -107,8 +107,9 @@ target, queries keep the portable ZX source configuration.
 
 Projects use their pinned compiler by default. `ziran api --project --locked
 --current-toolchain --target c --json` checks the locked source graph with
-the API tool beside the current launcher. This allows documentation builds
-to use the current API query options for packages with older toolchain pins.
+the API tool and standard library beside the current launcher. Other package
+sources still come from the lock. This allows documentation builds to use
+current API query options for packages with older toolchain pins.
 
 The JSON object has `schema_version: 1` and a `modules` array. Each module has
 `name`, `source`, `imports`, `constants`, `globals`, `types`, and `functions`.

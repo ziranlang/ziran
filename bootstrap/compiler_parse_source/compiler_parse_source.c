@@ -4951,7 +4951,7 @@ compiler_parse_source_parse_file_constant(uint8_t* t, uint8_t* path, int32_t lin
                                 ZirModule** value_44 = &(value->type_owner);
                                 (*value_44) = (void *)0;
                             }
-                            bool value_45 = attempt == 1 && (context[0]).resolver != (ZirCompileImportResolver)(((void *)0));
+                            bool value_45 = attempt == 1 && (context[0]).resolver != 0;
                             bool value_46 = value_45;
                             if (value_46) {
                                 ZirCompileImportResolver value_47 = (context[0]).resolver;
@@ -5613,14 +5613,14 @@ parse_module_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver
 ZirProgram*
 parse_file(uint8_t* path, uint8_t* root)
 {
-    return parse_file_with_imports(path, root, (ZirCompileImportResolver)(((void *)0)), (void *)0);
+    return parse_file_with_imports(path, root, 0, (void *)0);
 }
 
 ZirProgram*
 parse_source_text(uint8_t* path, uint8_t* source)
 {
     uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("."));
-    return zir_foreign_compiler_parse_source__ParserWithRecovery(path, value_0, source, (ZirCompileImportResolver)(((void *)0)), (void *)0, (void *)0, 0, (void *)0);
+    return zir_foreign_compiler_parse_source__ParserWithRecovery(path, value_0, source, 0, (void *)0, (void *)0, 0, (void *)0);
 }
 
 static uint8_t*
@@ -5743,8 +5743,8 @@ private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* so
     uint8_t* lowered = value_10;
     zir_foreign_compiler_parse_source__ParseRememberSource(lowered);
     ImportResolver imports = {.resolve = resolver, .context = context};
-    ZirCompileImportResolver callback = (ZirCompileImportResolver)(((void *)0));
-    if (resolver != (ZirCompileImportResolver)(((void *)0))) {
+    ZirCompileImportResolver callback = 0;
+    if (resolver != 0) {
         callback = compiler_parse_source_resolve_imports_outside_operation;
     }
     ZirProgram* program = compiler_parse_source_parse_source(path, root, lowered, callback, (void*)(&(imports)), defines, define_count, site);

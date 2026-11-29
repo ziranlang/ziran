@@ -126,11 +126,13 @@ Run `PLAN.json OUTPUT.json` instead only in the canonical checkout on Alpha's
 physical host. The collector hashes the workload and complete declared runtime
 closure before and after collection, enforces private cache/process boundaries,
 checks every sample's stdout oracle, and atomically emits raw samples. It
-supports explicit old VM, lowered portable, direct-AOT and control selectors.
-The current default ZX runtime is not native-only proof, so
-`old-c-tinycc-native` remains missing; no `new-native` ZX selector exists.
-Direct AOT is never relabeled as that engine. The exact plan schema, phase
-units, invocation, and remaining gates are in
+supports explicit old VM, lowered portable, native ZX, direct AOT and control
+selectors. For new ZX jobs, use `zi2zx run --backend engine FILE.zx` for
+`lowered-portable` or `zi2zx run --backend native FILE.zx` for `new-native`.
+Native jobs use the declared private cache directory, with the disk cache
+disabled for the immutable-artifact policy. `old-c-tinycc-native` remains
+missing because its CLI default provided no native-only selector. The exact
+plan schema, phase units, invocation, and remaining gates are in
 [`../ASSEMBLY/performance-report.md`](../ASSEMBLY/performance-report.md).
 
 ## ZX runtime comparison 2 driver

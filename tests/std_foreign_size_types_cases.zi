@@ -68,7 +68,9 @@ SizedBindings :: (test: *NativeTest, expected: *JsonDocument, path: string) -> s
             else if text == ")" || text == "]" { nested -= 1 }
             cursor += 1
         }
-        result := ifx SizedToken(source, tokens[:], close + 1) == "->" then SizedType(source, tokens[:], close + 2, foreign, false) else ""
+        result_end := close + 2
+        while result_end < foreign && !TextHasPrefix(SizedToken(source, tokens[:], result_end), "#") { result_end += 1 }
+        result := ifx SizedToken(source, tokens[:], close + 1) == "->" then SizedType(source, tokens[:], close + 2, result_end, false) else ""
         requirement := JsonFirst(expected, contract)
         while requirement >= 0 {
             position := TextDetach(JsonKey(expected, requirement)); wanted := TextDetach(JsonString(expected, requirement)); actual := ""; where := "result"

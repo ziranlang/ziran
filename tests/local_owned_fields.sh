@@ -15,6 +15,7 @@ ziran=${1:?pass the ziran command}
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 zi2zx=$(dirname -- "$ziran")/zi2zx
+library=${ZIRAN_LIB:-"$(dirname -- "$ziran")/../libziran.a"}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 cat > "$work/fields.zi" <<'ZI'
@@ -123,25 +124,60 @@ Fill :: (rounds: s64) -> s64 {
 }
 
 #program_export
-PushOwned :: (refused: bool) -> bool {
+PushOwned :: (refused: bool, count: s64) -> bool {
     entries: Vec(Bag)
-    if !VecResize(entries, 8) { return false }
+    if !VecResize(entries, count) { return false }
     entries[0].items = TextCopy("kept")
     item := Make("moved")
     if !VecPush(item.counts, 42) { return false }
     pushed := VecPush(entries, item)
     if entries[0].items.bytes.count != 4 { return false }
-    if refused { return !pushed && entries.count == 8 && entries.capacity == 8 }
-    return pushed && entries.count == 9 && entries[8].items.bytes.count == 5 && entries[8].counts[0] == 42
+    if refused { return !pushed && entries.count == count && entries.capacity == count }
+    return pushed && entries.count == count + 1 && entries[count].items.bytes.count == 5 && entries[count].counts[0] == 42
 }
 
 #program_export
-Run :: () -> s64 { return ifx PushOwned(false) then Fill(10) else -1 }
+Run :: () -> s64 { return ifx PushOwned(false, 8) then Fill(10) else -1 }
+
+RunRefused :: () -> s32 { return ifx PushOwned(true, 128) then 0 else 1 }
 
 Main :: () -> s32 { return ifx Run() == 170 then 0 else 1 }
 ZI
 "$ziran" check --root "$work" --module-path "$repo" "$work/fields.zi"
 "$ziran" ir --root "$work" --module-path "$repo" -o "$work/ir" "$work/fields.zi"
+cat > "$work/run_refused.zi" <<'ZI'
+using Link :: #import "compiler_exec_link"
+using Exec :: #import "compiler_exec"
+using Lir :: #import "compiler_lowered_ir"
+#import "std/byte_text_linux"
+#import "std/file"
+
+#program_export
+main :: (argc: s32, argv: **u8) -> s32 {
+    if argc != 2 { return 1 }
+    image, ok := ReadEntireFile(TextFromCString(argv[1]))
+    if !ok { return 2 }
+    owner: Link.ZxExecOwner
+    defer Link.ZxExecReadFree(*owner)
+    if Link.ZxExecRead(*owner, image, Lir.LirDefaultLimits()).problem != .None { return 3 }
+    plan: Exec.LirExecPlan
+    defer Exec.LirExecPlanFree(*plan)
+    if Exec.LirExecPlanBuild(Link.ZxExecReadProgram(*owner), Lir.LirDefaultLimits(), *plan).problem != .None { return 4 }
+    limits := Exec.LirExecDefaultLimits()
+    limits.value_bytes = plan.global_bytes + 10000
+    for frame: plan.functions { limits.value_bytes += frame.frame_bytes + frame.word_count * 8 }
+    instance: Exec.LirExecInstance
+    defer Exec.LirExecInstanceClose(*instance)
+    if Exec.LirExecInstanceOpen(*plan, limits, 1, *instance).problem != .None { return 5 }
+    result := Exec.LirExecRun(*instance)
+    live := Exec.LirExecHeapLive(*instance)
+    if result.problem == .None && result.value.bits == 0 && live == 0 { return 0 }
+    print("failed growth returned % with problem % and % live allocations\n", result.value.bits, result.problem, live)
+    return 6
+}
+ZI
+LDLIBS="$library" "$ziran" build --target=c --exe --entry run_refused:main --root "$work" \
+    --module-path "$repo/cmd" --module-path "$repo/std" -o "$work/runner" "$work/run_refused.zi"
 for kind in source saved; do
     root=$work; module=$work/fields.zi
     if test "$kind" = saved; then root=$work/ir; module=$work/ir/fields.zir; fi
@@ -170,8 +206,8 @@ int main(void) {
     /* (2 + 3 + 4 + 0) + (2 + 1) + (3 + 2) for each round */
     if (Fill(1000) != 17000) return 1;
     fail_grow = 1;
-    if (!PushOwned(true) || fail_grow || outstanding != 0) return 2;
-    if (!PushOwned(false) || outstanding != 0) return 3;
+    if (!PushOwned(true, 8) || fail_grow || outstanding != 0) return 2;
+    if (!PushOwned(false, 8) || outstanding != 0) return 3;
     printf("1000 rounds of local field stores: %ld allocations left\n", outstanding);
     return outstanding == 0 ? 0 : 2;
 }
@@ -190,6 +226,8 @@ C
     GO111MODULE=off go run "$work/$kind-go"/*.go
     "$ziran" bundle --entry fields:Run --root "$root" --module-path "$repo" -o "$work/$kind.zx" "$module"
     test "$("$zi2zx" run "$work/$kind.zx")" = 170
+    "$ziran" bundle --entry fields:RunRefused --root "$root" --module-path "$repo" -o "$work/refused-$kind.zx" "$module"
+    "$work/runner/run_refused" "$work/refused-$kind.zx"
 done
 cmp "$work/source-c/fields.c" "$work/saved-c/fields.c"
 

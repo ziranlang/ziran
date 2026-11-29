@@ -227,7 +227,8 @@ Constants :: (function: LirFunction, symbols: []s32) {
 
 // Rewrites CALL-INDIRECT to CALL when the address is a FUNCTION-ADDRESS of
 // the same block: the verifier ties that value's type to the target's exact
-// signature and refuses external targets, so the direct call checks out, and
+// signature. External host/C targets become HostCall; local bodies become
+// Call, so each keeps its verified calling form, and
 // both ops are effectful, so effect order stays put. The program is
 // borrowed, so RestoreDevirt puts every site back after serialization; DEAD
 // later removes the unused addresses.
@@ -248,11 +249,12 @@ Devirtualize :: (program: LirProgram, sites: []DevirtSite, budget: *LirSsaBudget
                         break
                     }
                 }
-                if target < 0 { continue }
+                if target < 0 || target >= program.functions.count { continue }
                 site := block.instructions[ii]
                 sites[changed] = .{function = cast(s32)fi, block = cast(s32)bi,
                     instruction = cast(s32)ii, symbol = site.symbol, operands = site.operands}
-                site.op = .Call
+                callee := program.functions[target]
+                site.op = ifx callee.external && (callee.calling == .Host || callee.calling == .C) then LirOp.HostCall else LirOp.Call
                 site.symbol = target
                 site.operands = site.operands[1:]
                 block.instructions[ii] = site

@@ -10,6 +10,7 @@ RecordField :: struct {
     type: string
     tag: string
     c_type: string
+    note: string
     is_using: bool
 }
 ElementType :: struct { valid: bool; element: string; capacity: s64 }
@@ -31,12 +32,12 @@ ForeignImportSupported :: (target: string, foreign: string) -> bool {
     if !TargetKnown(target) { return false }
     if foreign == "go" { return target == foreign }
     if foreign == "host" { return true }
-    if foreign == "c" { return target != "zx" }
+    if foreign == "c" { return true }
     return false
 }
 
 ProcedureTypeSupported :: (target: string, c_call: bool) -> bool {
-    return TargetKnown(target) && (!c_call || target != "zx")
+    return TargetKnown(target)
 }
 
 ScalarByteWidth :: (type: string) -> s32 {
@@ -96,19 +97,39 @@ NextField :: (body: string, at: s64, union_record: bool, name_limit: s64,
         tag := Find(type, #char "#", 0)
         if tag >= 0 {
             directive := type[tag:]
-            result.c_type = CSpelling(directive)
-            if result.c_type.count >= type_limit { return result }
-            if result.c_type.count == 0 {
-                if union_record || directive.count < 8 || directive[0:7] != "#go_tag" ||
-                !Text.SpaceByte(directive[7]) { return result }
-                literal := Trim(directive[7:])
-                if literal.count == 0 || literal.count >= tag_workspace.count { return result }
-                decoded := Text.DecodeString(literal, tag_workspace)
-                if !decoded.valid { return result }
-                for byte: tag_workspace[0:decoded.count] { if byte == 0 { return result } }
-                result.tag = literal
-            }
             type = Trim(type[0:tag])
+            while directive.count > 0 {
+                split: s64 = 0
+                while split < directive.count && !Text.SpaceByte(directive[split]) { split += 1 }
+                start := Text.SkipSpace(directive, split, false)
+                if start >= directive.count || directive[start] != #char "\"" { return result }
+                stop := start + 1
+                while stop < directive.count && directive[stop] != #char "\"" {
+                    if directive[stop] == #char "\\" { stop += 1 }
+                    stop += 1
+                }
+                if stop >= directive.count { return result }
+                stop += 1
+                literal := directive[start:stop]
+                key := directive[0:split]
+                if key == "#c" {
+                    if result.c_type.count > 0 || result.tag.count > 0 { return result }
+                    result.c_type = CSpelling(directive[0:stop])
+                    if result.c_type.count == 0 || result.c_type.count >= type_limit { return result }
+                } else {
+                    if literal.count >= tag_workspace.count { return result }
+                    decoded := Text.DecodeString(literal, tag_workspace)
+                    if !decoded.valid { return result }
+                    for byte: tag_workspace[0:decoded.count] { if byte == 0 { return result } }
+                    if key == "#go_tag" && !union_record && result.tag.count == 0 && result.c_type.count == 0 {
+                        result.tag = literal
+                    } else if key == "#note" && result.note.count == 0 {
+                        result.note = literal
+                    } else { return result }
+                }
+                if stop < directive.count && !Text.SpaceByte(directive[stop]) { return result }
+                directive = Trim(directive[stop:])
+            }
         }
         if !Identifier(name) || name.count >= name_limit ||
         type.count == 0 || type.count >= type_limit { return result }

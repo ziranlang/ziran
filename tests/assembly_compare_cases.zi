@@ -152,7 +152,7 @@ CollectionPlan :: (issue: string) -> string {
         tool = "/alpha/ziran/build/assembly-collect/app"; artifact = tool
     } else if issue == "old-native" {
         engine = "old-c-tinycc-native"; selector = "zx-tinycc-native"; tool = "/synthetic/ziran"
-    } else if issue == "new-native" {
+    } else if TextHasPrefix(issue, "new-native") {
         engine = "new-native"; selector = "new-native"
     } else if issue == "selector" { selector = "direct-aot" }
     PutText(*document, job, "receipt_id", "synthetic-new-portable")
@@ -162,36 +162,28 @@ CollectionPlan :: (issue: string) -> string {
     PutText(*document, job, "phase", "warmthroughput")
     PutText(*document, job, "metric", "throughput")
     PutText(*document, job, "unit", "ops/s")
-    command := JsonNewArray(*document)
-    JsonAppend(*document, command, JsonNewStringCopy(*document, tool))
-    if issue == "old-vm" || issue == "old-native" {
-        JsonAppend(*document, command, JsonNewStringCopy(*document, "run"))
-        if issue == "old-vm" { JsonAppend(*document, command, JsonNewStringCopy(*document, "--vm")) }
-        JsonAppend(*document, command, JsonNewStringCopy(*document, "/alpha/workload.zx"))
-    } else if issue != "direct-aot" {
-        JsonAppend(*document, command, JsonNewStringCopy(*document, "run"))
-        if issue == "retired-exec" {
-            JsonAppend(*document, command, JsonNewStringCopy(*document, "--input"))
-            JsonAppend(*document, command, JsonNewStringCopy(*document, "exec"))
+    argv_fields := string.["command", "verification"]
+    for field: argv_fields {
+        arguments := JsonNewArray(*document)
+        JsonAppend(*document, arguments, JsonNewStringCopy(*document, tool))
+        if issue != "direct-aot" {
+            JsonAppend(*document, arguments, JsonNewStringCopy(*document, "run"))
+            if issue == "old-vm" {
+                JsonAppend(*document, arguments, JsonNewStringCopy(*document, "--vm"))
+            } else if issue == "retired-exec" {
+                JsonAppend(*document, arguments, JsonNewStringCopy(*document, "--input"))
+                JsonAppend(*document, arguments, JsonNewStringCopy(*document, "exec"))
+            } else if issue != "old-native" && issue != "new-native-default" &&
+            issue != "new-portable-default" {
+                backend := "engine"
+                if engine == "new-native" || issue == "new-portable-wrong-backend" { backend = "native" }
+                JsonAppend(*document, arguments, JsonNewStringCopy(*document, "--backend"))
+                JsonAppend(*document, arguments, JsonNewStringCopy(*document, backend))
+            }
+            JsonAppend(*document, arguments, JsonNewStringCopy(*document, "/alpha/workload.zx"))
         }
-        JsonAppend(*document, command, JsonNewStringCopy(*document, "/alpha/workload.zx"))
+        JsonSet(*document, job, field, arguments)
     }
-    JsonSet(*document, job, "command", command)
-    verification := JsonNewArray(*document)
-    JsonAppend(*document, verification, JsonNewStringCopy(*document, tool))
-    if issue == "old-vm" || issue == "old-native" {
-        JsonAppend(*document, verification, JsonNewStringCopy(*document, "run"))
-        if issue == "old-vm" { JsonAppend(*document, verification, JsonNewStringCopy(*document, "--vm")) }
-        JsonAppend(*document, verification, JsonNewStringCopy(*document, "/alpha/workload.zx"))
-    } else if issue != "direct-aot" {
-        JsonAppend(*document, verification, JsonNewStringCopy(*document, "run"))
-        if issue == "retired-exec" {
-            JsonAppend(*document, verification, JsonNewStringCopy(*document, "--input"))
-            JsonAppend(*document, verification, JsonNewStringCopy(*document, "exec"))
-        }
-        JsonAppend(*document, verification, JsonNewStringCopy(*document, "/alpha/workload.zx"))
-    }
-    JsonSet(*document, job, "verification", verification)
     closure := JsonNewArray(*document)
     item := JsonNewObject(*document)
     PutText(*document, item, "path", ifx issue == "closure" then "/synthetic/other" else tool)
@@ -214,7 +206,12 @@ CollectionPlan :: (issue: string) -> string {
     JsonSet(*document, job, "timeout_ms", JsonNewInteger(*document, 1000))
     PutText(*document, job, "cache_policy", "immutable-artifact-no-engine-cache")
     PutText(*document, job, "cache_directory", "-")
-    JsonSet(*document, job, "environment", JsonNewArray(*document))
+    environment := JsonNewArray(*document)
+    if issue == "new-native-cache-conflict" {
+        JsonAppend(*document, environment,
+            JsonNewStringCopy(*document, "ZIRAN_NATIVE_CACHE=/shared/cache"))
+    }
+    JsonSet(*document, job, "environment", environment)
     PutText(*document, job, "artifact", artifact)
     PutText(*document, job, "rss_tool", "-")
     JsonAppend(*document, jobs, job)
@@ -230,8 +227,16 @@ CollectorValidation :: (test: *NativeTest) -> bool {
         "explicit old portable VM collector plan was rejected") ||
     !NativeAssert(test, Collect.ValidatePlanText(CollectionPlan("direct-aot")),
         "exact direct-AOT collector plan was rejected") ||
-    !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("new-native")),
-        "unavailable new-native engine was accepted") ||
+    !NativeAssert(test, Collect.ValidatePlanText(CollectionPlan("new-native")),
+        "explicit native ZX collector plan was rejected") ||
+    !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("new-native-default")),
+        "unqualified ZX run was accepted as native") ||
+    !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("new-portable-default")),
+        "unqualified ZX run was accepted as portable") ||
+    !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("new-portable-wrong-backend")),
+        "native ZX run was accepted as portable") ||
+    !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("new-native-cache-conflict")),
+        "native ZX run was accepted with a cache outside its declared policy") ||
     !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("retired-exec")),
         "removed standalone instruction selector was accepted") ||
     !NativeAssert(test, !Collect.ValidatePlanText(CollectionPlan("old-native")),

@@ -3,6 +3,12 @@
 #define ZIRAN_COMPILER_IR_CLEANUP_H
 
 #include <stdint.h>
+#ifdef ZIRAN_COMPILER_IR_CLEANUP_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CleanupLoopScope
+#define ZIRAN_TYPE_FORWARD_CleanupLoopScope
+typedef struct CleanupLoopScope CleanupLoopScope;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_parse_s14_types.h"
@@ -12,6 +18,13 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_COMPILER_IR_CLEANUP_H_PRIVATE
+
+struct CleanupLoopScope {
+    int32_t original;
+    int32_t replacement;
+};
 #endif
 int32_t NormalizeJaiBodies(ZirFunction* fn);
 int32_t LowerCleanup(ZirFunction* fn);

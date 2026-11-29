@@ -68,7 +68,7 @@ NativeCacheKey :: (bundle_digest: []u8, target: TargetDescription, cpu: u64, bui
     format := NativeCacheFormat
     for byte: format { value: u8 = byte; ShaAdd(cast(*void)*hash, *value, 1) }
     HashWord(*hash, cast(u64)MachineImageVersion)
-    HashWord(*hash, cast(u64)MachineRuntimeABI.Revision1)
+    HashWord(*hash, cast(u64)MachineRuntimeABI.Revision3)
     HashWord(*hash, cast(u64)target.arch)
     HashWord(*hash, cast(u64)target.os)
     HashWord(*hash, cast(u64)target.abi)
@@ -116,7 +116,8 @@ NativeCacheEncode :: (key: NativeCacheDigest, image: MachineImage, globals: []Na
     for relocation: image.relocations {
         ok = PutWord(*payload, cast(u64)relocation.section) && PutWord(*payload, cast(u64)relocation.offset) &&
             PutWord(*payload, cast(u64)relocation.width) && PutWord(*payload, cast(u64)relocation.kind) &&
-            PutWord(*payload, cast(u64)relocation.symbol) && PutWord(*payload, cast(u64)relocation.addend)
+            PutWord(*payload, cast(u64)relocation.symbol) && PutWord(*payload, cast(u64)relocation.addend) &&
+            PutWord(*payload, ifx relocation.native_abi then cast(u64)1 else cast(u64)0)
         if !ok { return false }
     }
     ok = PutWord(*payload, cast(u64)image.entry) && PutWord(*payload, image.required_features) &&
@@ -235,7 +236,7 @@ DecodePayload :: (payload: []u8, owner: *NativeCacheOwner) -> bool {
     arch := TakeWord(*reader)
     os := TakeWord(*reader)
     runtime := TakeS32(*reader)
-    if reader.failed || version != MachineImageVersion || runtime != cast(s32)MachineRuntimeABI.Revision1 ||
+    if reader.failed || version != MachineImageVersion || runtime != cast(s32)MachineRuntimeABI.Revision3 ||
         arch > cast(u64)TargetArch.Wasm32 || os > cast(u64)TargetOS.Wasi { return false }
     described := TargetDescribe(cast(TargetArch)arch, cast(TargetOS)os)
     if described.problem != .None || !TargetMachineLoweringSupported(described.target) { return false }
@@ -249,7 +250,7 @@ DecodePayload :: (payload: []u8, owner: *NativeCacheOwner) -> bool {
     initializers := TakeCount(*reader, 8)
     if reader.failed || !VecResize(image.initializers, initializers) { return false }
     for index: cast(s64)0..initializers - 1 { image.initializers[index] = TakeS32(*reader) }
-    relocations := TakeCount(*reader, 48)
+    relocations := TakeCount(*reader, 56)
     if reader.failed || !VecResize(image.relocations, relocations) { return false }
     for index: cast(s64)0..relocations - 1 {
         relocation: MachineRelocation
@@ -259,6 +260,9 @@ DecodePayload :: (payload: []u8, owner: *NativeCacheOwner) -> bool {
         kind := TakeS32(*reader)
         relocation.symbol = TakeS32(*reader)
         relocation.addend = cast(s64)TakeWord(*reader)
+        native_abi := TakeWord(*reader)
+        if native_abi > 1 { return false }
+        relocation.native_abi = native_abi != 0
         if reader.failed || section < 0 || section > cast(s32)MachineSectionKind.Data ||
             kind < 0 || kind > cast(s32)MachineRelocationKind.RuntimeHelper { return false }
         relocation.section = cast(MachineSectionKind)section
@@ -268,7 +272,7 @@ DecodePayload :: (payload: []u8, owner: *NativeCacheOwner) -> bool {
     view: MachineImage
     view.version = version
     view.target = described.target
-    view.runtime_abi = .Revision1
+    view.runtime_abi = .Revision3
     view.entry = TakeS32(*reader)
     view.required_features = TakeWord(*reader)
     view.stack_alignment = TakeS32(*reader)

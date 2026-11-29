@@ -89,6 +89,13 @@ main :: () -&gt; s32 {
 </code></pre>
 <p>Records have no methods: write <code>Area(rect)</code>, not <code>rect.Area()</code>. Field
 defaults are not supported; every field starts at zero.</p>
+<p>Use <code>type_info</code> to read a type's compile-time properties. Record fields can
+carry a string annotation for compile-time consumers.</p>
+<pre><code class="language-zi">Measurement :: struct { value: s32 #note &quot;milliseconds&quot;; }
+UNIT :: #run type_info(Measurement).fields[0].note;
+#assert type_info(Measurement).field_count == 1;
+#assert type_info(Measurement).fields[0].has_note;
+</code></pre>
 <p>A non-void pointer supports an explicit bounded view, <code>data[lo:hi]</code> or
 <code>data[:hi]</code>. The upper bound is required; the result borrows the original
 storage without copying it. Native callers must supply a valid allocation

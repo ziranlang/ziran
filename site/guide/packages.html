@@ -745,6 +745,34 @@ verified against its own output paths, artifact name and the same platform.
 Cycles are rejected; repeated prerequisites on separate edges retain their
 static link order. <code>env</code> also selects <code>PKG_CONFIG</code> and its environment. No
 metadata or option is evaluated by a shell.</p>
+<p>Executable ZX can carry the reachable foreign support from these same profiles:</p>
+<pre><code class="language-sh">ziran bundle --project --native-artifact provider:native \
+  --native-platform linux-x86_64-gnu --entry app:main -o build/app.zx src/app.tsx
+</code></pre>
+<p>Repeat <code>--native-artifact</code> for independently selected recipes. The normal project
+resolver builds the recipes and passes their verified descriptors to the compiler;
+standalone <code>zi2zx</code> accepts absolute <code>artifact.tsv</code> paths. Native packaging currently
+supports Linux and Android ELF targets. Select a matching <code>CC</code> for cross builds.
+It requires <code>nm</code>, the target C linker and any declared <code>pkg-config</code> packages.
+Web-only profile rows are rejected for native output. Source and saved checked
+IR use the same reachable foreign imports; there is no per-application bridge.</p>
+<p>The linker roots only imported C symbols found in the selected archives, avoiding
+whole-archive copies of unrelated native code. Reached imports supplied by declared
+shared libraries use the exact files selected by the target linker, including
+versioned libraries and <code>pkg-config</code> search paths. The support library retains
+those shared dependencies. A validated profile unused by the reachable program
+adds no native assets.</p>
+<p>The resulting library and exact library/symbol mappings are ordinary bundle
+assets. The native loader resolves indexed imports from those bytes, rejects
+invalid or mismatched mappings before initialization and releases library resources
+with the program instance. Native artifacts do not make a target-specific bundle
+executable on another platform.</p>
+<p><code>--current-toolchain</code> also applies to <code>ziran pkg artifact</code>. Providers and recursive
+artifact requests use the selected compiler and runtime. Their identity includes
+the selected binaries and SDK implementation, scripts and working bytes. The
+SDK's top-level <code>TODO.md</code> and <code>DONE.md</code> task notes do not affect this identity;
+actual toolchain mutation during a provider prevents publication. Dirty
+application dependency graphs still follow the nonreuse rule below.</p>
 <p>Use <code>link_flags(include_archives=False)</code> when ordinary imports already
 compile this provider's source into the host. It omits only the current
 provider's archives; its flags and prerequisite foreign archives remain.

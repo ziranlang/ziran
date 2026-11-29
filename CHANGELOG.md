@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+- Run ordinary `main(argc, argv)` entries directly in ZX with writable,
+  null-terminated arguments. Native Linux executable-path queries identify the
+  application bundle, including when it is compiled and run from source.
+- Give each emitted deferred-cleanup loop its own identity, preserving named
+  break and continue targets when cleanup is copied across multiple exits.
+- Link checked program exports to their foreign declarations and retain native
+  C library and symbol names. Linux x86-64 bridges variadic and indirect calls,
+  callbacks from native threads, naturally aligned records and checked C pointers.
+  Pointer-type interning avoids repeated full-table scans for large applications.
+  Bridge authored C `free` and `realloc` calls for runtime builder storage,
+  preserving heap accounting and checked pointer lifetimes. Checked
+  `TextFromCString` measures foreign C strings through libc `strlen`, so later
+  reads stay within the measured extent.
+  Carry declared native artifacts as verified bundle assets through
+  `--native-artifact` and `--native-platform`, with selective archive linking,
+  per-target library/symbol mappings and instance-scoped loading. Preserve
+  zero-sized record fields in native address calculation.
+  Install each native entry's runtime state in a reserved register so packaged
+  runtimes load after threads start without consuming static TLS space.
+  ZX revision 30, lowered schema 7, machine image 4 and runtime ABI 3 require
+  fresh bundles and native cache images.
+
+- Keep native dependency libraries selective when a root module shares their
+  basename. SDK extensions can use `--project --current-toolchain` with source
+  checking, IR, API queries, builds, bundles and execution to select the
+  embedding compiler and standard library while preserving locked dependencies
+  and project pins.
+
 - Expire unused compiler parse entries after seven days and trim the parse
   cache toward a configurable 8 GiB disk budget.
 
@@ -47,6 +75,25 @@
   Recover captured array-view loops, returned aggregate literals and arrays
   inside record fields. Restore typed enum flags, staged callback and record-field
   conditions, contextual float branches and guarded nested range bounds.
+  Restore ordered indexed comparisons and mutations, captured string slices,
+  typed negative constants, interned scalar tables and signed zero. Recover
+  empty array views and short-circuit reads of unaliased locals, and preserve
+  explicit discards separately from generated unused-variable guards.
+  Recover exporter-owned host_api bridges as checked foreign declarations,
+  preserving opaque byte pointers, floating argument conversions, reserved field
+  spellings and host writes through bounded recursive views.
+  Recover checked Vec specializations, scalar growth, indexed reads and bounded
+  views while preserving conditional mutations and complete implicit cleanup guards.
+  Recover recursive vector ownership through records and fixed arrays, swaps,
+  clear/free, checked Get/Pop options, fallible cloning and owned text builders.
+  Preserve allocation recovery and exact Go staging through those roundtrips.
+  Recover canonical TextView patterns for borrowed bytes and owned Text while
+  retaining byte lengths, ownership and capture/evaluation order, including
+  UTF-8 validation, binary decoding, path cleaning and owned formatting.
+
+- Export checked native object/function pointer conversions through typed,
+  equal-width representation copies in C, preserving dynamic symbol loading
+  and callback data without nonstandard C99 pointer casts.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

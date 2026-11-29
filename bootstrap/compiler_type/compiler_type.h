@@ -3,7 +3,7 @@
 #define ZIRAN_COMPILER_TYPE_H
 
 #include <stdbool.h>
-#include "zir_string_types.h"
+#include "zir_string.h"
 #include "zir_slice.h"
 #ifndef ZIRAN_TYPE_FORWARD_RecordField
 #define ZIRAN_TYPE_FORWARD_RecordField
@@ -38,6 +38,7 @@ struct RecordField {
     String type;
     String tag;
     String c_type;
+    String note;
     bool is_using;
 };
 
@@ -90,10 +91,25 @@ bool compiler_type_GoTypeTarget(String target);
 
 /* Small procedures other modules inline; compiler_type.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_TYPE_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
-#include <stdint.h>
 #include <stdbool.h>
+#include "zir_string.h"
+static inline bool compiler_type_ProcedureTypeSupported_ziran_inline(String target, bool c_call);
+#define compiler_type_ProcedureTypeSupported(...) compiler_type_ProcedureTypeSupported_ziran_inline(__VA_ARGS__)
 static inline VectorSpelling* compiler_type_VectorForBlocks_ziran_inline(VectorSpelling* vector, int32_t blocks);
 #define compiler_type_VectorForBlocks(...) compiler_type_VectorForBlocks_ziran_inline(__VA_ARGS__)
+
+static inline bool
+compiler_type_ProcedureTypeSupported_ziran_inline(String target, bool c_call)
+{
+    (void)c_call;
+    String value_0 = target;
+    bool value_1 = false;
+    {
+        String target = value_0;
+        value_1 = StringEqual(target, StringLiteral("c")) || StringEqual(target, StringLiteral("go")) || StringEqual(target, StringLiteral("zx"));
+    }
+    return value_1;
+}
 
 static inline VectorSpelling*
 compiler_type_VectorForBlocks_ziran_inline(VectorSpelling* vector, int32_t blocks)

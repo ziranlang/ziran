@@ -90,8 +90,8 @@ Describe :: (arch: TargetArch, os: TargetOS) -> TargetResult {
         target.float_registers = 16
         target.vector_registers = 16
         target.float_vector_overlap = true
-        target.allocatable_general = 0xffcf
-        target.reserved_general = 0x30
+        target.allocatable_general = 0xdfcf
+        target.reserved_general = 0x2030
         target.allocatable_float = 0xffff
         target.allocatable_vector = 0xffff
         target.feature_mask = TargetFeatureBit(.Sse2)

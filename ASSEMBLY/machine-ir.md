@@ -111,33 +111,35 @@ registers and all sixteen XMM registers. Division fixes the dividend and result 
 clobbers RDX; shift counts use RCX. The lowerer obtains all of these from `compiler_abi.zi`
 queries for the described target rather than naming x86-64 registers itself.
 
-The general allocatable mask is `0xffcf`; bits 4 and 5 are excluded by the `0x30` reserved
-mask, so RSP and RBP can never be assigned as ordinary virtual register locations. Float and
+The general allocatable mask is `0xdfcf`; bits 4, 5 and 13 are excluded by the
+`0x2030` reserved mask. RSP and RBP hold the stack, and R13 carries the native
+entry's runtime-prefix address across calls. The host entry bridge installs R13
+for every invocation, including callbacks on other threads. Native images carry
+prefix-relative offsets rather than a thread's TLS displacement. Float and
 vector registers are separate logical classes but share the same physical XMM bank
 (`float_vector_overlap = true`). Allocation must therefore treat a live float and vector
 assignment to the same physical number as interference.
 
-Aggregate sizes use Ziran's packed internal layout. Aggregate arguments/results are
-represented through stack objects and are deliberately distinct from the external System V
-aggregate classification rules. C, System, and Host calling forms, including external
-aggregate ABI, varargs, and callbacks, are rejected explicitly; they are not silently
-treated as internal calls.
+Aggregate sizes and member offsets use the lowered format's natural alignment,
+including record tail padding and complete array strides. Aggregate values are
+represented through stack objects. Their internal passing convention is distinct
+from the target C ABI's register classification and hidden result rules.
 
 ### Supported call forms
 
-Machine IR describes the whole internal call shape: float arguments carry their XMM
-constraints, a seventh integer or any aggregate argument is counted in
-`stack_argument_bytes`, and allocation lays out the outgoing area. The implemented native
-call ABI is narrower. A call may pass at most six arguments, each a general-class value in
-its ABI register in order, and may return nothing or a general-class value in RAX.
-`MachineVerifyAllocated` rejects every other call with `Unsupported` at the first offending
-argument or result operand, or at the call when it reserves stack argument bytes: float and
-vector arguments and results, aggregate arguments, arguments beyond the sixth, and any
-outgoing stack bytes. The check runs before an encoder starts, so no unsupported call
-reaches encoding or another engine. Incoming stack parameters of a function that is not
-called natively remain representable and are verified against the parameter order. The full
-SysV argument/result classification, including float and stack passing, is later work,
-tracked in `plans/open-work.md`; it is not partially implemented.
+Machine IR carries independent general and floating-point argument register
+sequences, plus an aligned outgoing stack area for aggregates and scalar overflow
+arguments. General and floating-point scalar results use the target's result
+registers; internal aggregate results use a hidden result address.
+`MachineVerifyAllocated` validates the physical registers, stack objects and
+outgoing extent before an encoder starts. Unsupported operand classes produce a
+named gap rather than reaching encoding.
+
+Linux x86-64 native foreign calls use explicit C ABI veneers. Those veneers
+classify padded aggregate values, pass overflow arguments on the stack and set
+the floating-point register count for variadic calls. Procedure values and
+callbacks use the matching reverse bridge. Host capabilities retain their own
+typed interface; an unimplemented target ABI is rejected explicitly.
 
 ## Described targets versus executable targets
 

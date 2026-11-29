@@ -376,8 +376,22 @@ procedures from imports declared before the condition. Earlier <code>#run</code>
 can participate when those procedures and imports are already available.
 Imported type layouts can also be used in <code>size_of</code> conditions.
 <code>#assert</code> must resolve in the Ziran frontend; native backends do not defer its
-condition to the C preprocessor.
-Statement and declaration branches use Jai <code>#if</code>, <code>else #if</code>, and <code>else</code>.
+condition to the C preprocessor.</p>
+<p><code>type_info(Type)</code> selects compile-time facts about a visible concrete type.
+<code>.name</code> and <code>.kind</code> return strings. <code>.size</code> and <code>.align</code> return the checked
+layout in bytes when a layout is defined. For structs and unions,
+<code>.field_count</code> counts the declared fields and <code>.fields[N]</code> selects a field
+in declaration order using a zero-based decimal index. Select <code>.name</code>,
+<code>.type</code>, <code>.has_note</code>, or <code>.note</code> on that field. A field can have one
+<code>#note "text"</code> annotation after its declared type. The annotation stays
+with the field in checked <code>.zir</code>, including on generic record instances.
+Reading <code>.note</code> requires an annotation. <code>.has_note</code> also distinguishes an
+explicit empty note from an unannotated field.</p>
+<p>The frontend folds each selected property into an ordinary scalar or string
+literal. The query uses the current module's type visibility and works in
+<code>#run</code>, <code>#assert</code>, and checked procedure bodies. The type itself need only be
+emitted if a runtime declaration also uses it.</p>
+<p>Statement and declaration branches use Jai <code>#if</code>, <code>else #if</code>, and <code>else</code>.
 Conditions must be compile-time constants;
 the frontend removes unselected branches before checking or writing IR.
 Conditions in unreachable nested arms and arms after a selected branch are

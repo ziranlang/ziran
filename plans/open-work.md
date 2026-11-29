@@ -28,6 +28,15 @@ line when the work lands. Keep detail in the referenced plan.
   k-nucleotide and print-heavy kernels, and the Alpha timing of the elision
   remain. Detail: plans/2026-11-15-native-speed.md, measured against
   `bench/results/` receipts.
+- Checked native indirect C calls: a `#c_call` procedure value called under
+  `--checks` (`LowerCall` indirect `native_abi` in
+  `cmd/compiler_machine_lower.zi`, the x86-64 local bridge) passes pointer
+  arguments as tokens and returns raw pointers, skipping the conversion
+  `NativeForeignInvoke` gives direct `#foreign` calls. Checked Shovey traps
+  in Kryon `SoftwareGlDriver` (`glGetString` from `SDL_GL_GetProcAddress`);
+  plain bundles are unaffected. Route checked indirect C calls through the
+  same foreign boundary on x86-64, AArch64 and ARMv7; test with a checked
+  bundle calling a C function pointer that takes and returns pointers.
 - Explicit gaps kept as named diagnostics: resizable-collection ownership,
   reentrant callbacks, general native string and arbitrary-host instructions
   (ASSEMBLY/gap-policy.md).

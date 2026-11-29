@@ -969,7 +969,7 @@ compiler_parse_declaration_add_default_helpers_with_buffers(ZirProgram* program,
                                 }
                                 zir_loop_break_4: ;
                             }
-                            if (resolver != (ZirCompileImportResolver)(((void *)0)) && !(imports_resolved != 0)) {
+                            if (resolver != 0 && !(imports_resolved != 0)) {
                                 ZirCompileImportResolver value_17 = resolver;
                                 bool value_18 = value_17(resolver_context, program, module, source_path, root, (void *)0) != 0;
                                 if (!value_18) {
@@ -2155,6 +2155,9 @@ private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_
         }
         ZirExternKind* value_36 = &(imp->extern_kind);
         (*value_36) = extern_kind;
+        if (extern_kind == ((ZirExternKind)(3))) {
+            zir_foreign_compiler_parse_declaration__copy_text((uint8_t*)(&(imp->extern_library)), (size_t)(1024LL), library_target);
+        }
         int32_t* value_37 = &(imp->go_results);
         int32_t value_38 = 0;
         if (declaration.go_results) {

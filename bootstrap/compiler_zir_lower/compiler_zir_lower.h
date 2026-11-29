@@ -115,6 +115,10 @@ typedef struct AssemblyFunction AssemblyFunction;
 #define ZIRAN_TYPE_FORWARD_AssemblyExportRoot
 typedef struct AssemblyExportRoot AssemblyExportRoot;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_AssemblyImportLink
+#define ZIRAN_TYPE_FORWARD_AssemblyImportLink
+typedef struct AssemblyImportLink AssemblyImportLink;
+#endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_781c45d78de52aa8
 #define ZIRAN_CONCRETE_FORWARD___type_781c45d78de52aa8
 typedef struct __type_781c45d78de52aa8 __type_781c45d78de52aa8;
@@ -134,6 +138,14 @@ typedef struct __type_59c3ac6bb10569cc __type_59c3ac6bb10569cc;
 #ifndef ZIRAN_CONCRETE_FORWARD___type_67a48de9397a3f1c
 #define ZIRAN_CONCRETE_FORWARD___type_67a48de9397a3f1c
 typedef struct __type_67a48de9397a3f1c __type_67a48de9397a3f1c;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_35dae8e244a1e4ec
+#define ZIRAN_CONCRETE_FORWARD___type_35dae8e244a1e4ec
+typedef struct __type_35dae8e244a1e4ec __type_35dae8e244a1e4ec;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ad6d28651331367f
+#define ZIRAN_CONCRETE_FORWARD___type_ad6d28651331367f
+typedef struct __type_ad6d28651331367f __type_ad6d28651331367f;
 #endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_84d45d230427ff25
 #define ZIRAN_CONCRETE_FORWARD___type_84d45d230427ff25
@@ -739,6 +751,7 @@ struct __type_4729534061a4e3aa {
 #endif
 
 struct AssemblyFunction {
+    bool native_callsite;
     ZirModule* module;
     ZirFunction* source;
     uint8_t* dispatch_type;
@@ -762,6 +775,11 @@ struct AssemblyFunction {
 struct AssemblyExportRoot {
     ZirModule* module;
     ZirFunction* function;
+};
+
+struct AssemblyImportLink {
+    ZirImport* import;
+    int32_t function;
 };
 #ifndef ZIRAN_CONCRETE___type_781c45d78de52aa8
 #define ZIRAN_CONCRETE___type_781c45d78de52aa8
@@ -808,6 +826,24 @@ struct __type_67a48de9397a3f1c {
     int32_t capacity;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_35dae8e244a1e4ec
+#define ZIRAN_CONCRETE___type_35dae8e244a1e4ec
+
+struct __type_35dae8e244a1e4ec {
+    AssemblyExportRoot* data;
+    int32_t count;
+    int32_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ad6d28651331367f
+#define ZIRAN_CONCRETE___type_ad6d28651331367f
+
+struct __type_ad6d28651331367f {
+    AssemblyImportLink* data;
+    int32_t count;
+    int32_t capacity;
+};
+#endif
 #ifndef ZIRAN_CONCRETE___type_84d45d230427ff25
 #define ZIRAN_CONCRETE___type_84d45d230427ff25
 
@@ -844,12 +880,18 @@ struct AssemblyProgram {
     __type_781c45d78de52aa8 sources;
     __type_05087b0903b6d41a constants;
     __type_501281b5d4ea2fa3 globals;
+    int32_t* global_index;
+    int32_t global_index_capacity;
     __type_59c3ac6bb10569cc origins;
     __type_67a48de9397a3f1c functions;
+    __type_35dae8e244a1e4ec native_exports;
+    bool exports_indexed;
+    __type_ad6d28651331367f import_links;
     __type_a268808db406c613 initializers;
     __type_a268808db406c613 constant_initializers;
     __type_84d45d230427ff25 probes;
     __type_d46e199831b1046a types;
+    __type_a268808db406c613 pointer_types;
     __type_d77643bc17475164 type_names;
     size_t bytes;
     int64_t work;
@@ -947,6 +989,7 @@ struct InterfaceText {
 #ifdef ZIRAN_COMPILER_ZIR_LOWER_H_PRIVATE
 
 struct InterfaceNode {
+    int32_t native_type;
     ZirModule* module;
     uint8_t* spelling;
     int32_t id;

@@ -29,6 +29,17 @@ ziran run
 `build` selects an output target; `run` checks and executes `main`.
 Project manifests and locks select the toolchain and dependencies for all
 source languages. See [native TypeScript](NATIVE_TYPESCRIPT.md) for its subset.
+
+Native extensions that must share the current embedding runtime can explicitly
+use `ziran build --project --current-toolchain --target=c -o build/host src/host.zi`.
+The same option works with source `check`, `ir`, `api`, `bundle` and `run`, and
+with every `build` target, so a current-runtime ZX build can use
+`ziran bundle --project --current-toolchain --entry main:main -o build/app.zx src/main.zi`.
+This selects the current compiler and its standard library while preserving
+the locked application dependencies. Compile and link that output against the
+same toolchain's headers and runtime. Ordinary application builds use their
+pinned toolchain; this option does not rewrite the project or lock.
+
 The backend drivers share the frontend and checked IR. `make install-user`
 installs those tools. The standalone `go2zi` tool converts a Go package into
 editable `.zi` source.

@@ -328,22 +328,32 @@ TypeKind :: (kind: LirTypeKind) -> MachineTypeKind {
     return .Invalid
 }
 
-CopyTypes :: (state: *LowerState) -> bool {
+CopyTypeLayouts :: (state: *LowerState) -> bool {
+    sizes: Vec(s64)
+    aligns: Vec(s64)
+    defer VecFree(sizes)
+    defer VecFree(aligns)
+    if !VecResizeBounded(sizes, state.lir.types.count, state.limits.bytes) ||
+        !VecResizeBounded(aligns, state.lir.types.count, state.limits.bytes) { return Fail(state, .Allocation) }
+    for index: cast(s64)0..state.lir.types.count - 1 { sizes[index] = -1; aligns[index] = -1 }
     for type_id: cast(s64)0..state.lir.types.count - 1 {
         if !Spend(state, 1) { return false }
         source := state.lir.types[type_id]
         kind := TypeKind(source.kind)
         class := MachineAbiClass(state.lir, cast(s32)type_id)
         if source.kind == .Void { class = .Stack }
-        size := MachineAbiTypeSize(state.lir, cast(s32)type_id)
-        if kind == .Invalid || class == .Invalid || size < 0 { return Fail(state, .Unsupported) }
+        size := LirTypeSizeCached(state.lir, cast(s32)type_id, sizes[:], aligns[:], 0)
+        alignment := LirTypeAlignCached(state.lir, cast(s32)type_id, sizes[:], aligns[:], 0)
+        if kind == .Invalid || class == .Invalid || size < 0 || alignment < 0 || alignment > 2147483647 {
+            return Fail(state, .Unsupported)
+        }
         fields_begin := cast(s32)state.owner.type_ids.count
         for field: source.fields { if !AddTypeId(state, field) { return false } }
         parameters_begin := cast(s32)state.owner.type_ids.count
         for parameter: source.parameters { if !AddTypeId(state, parameter) { return false } }
         type := MachineType.{.kind = kind, .class = class, .bits = source.bits,
             .is_signed = source.is_signed, .native_width = source.native_width,
-            .size = size, .alignment = Alignment(size),
+            .size = size, .alignment = cast(s32)alignment,
             .element = ifx source.kind == .Array || source.kind == .Pointer then source.element else MachineNoId,
             .count = source.count, .fields_begin = fields_begin,
             .fields_count = cast(s32)source.fields.count,
@@ -352,6 +362,11 @@ CopyTypes :: (state: *LowerState) -> bool {
             .result = ifx source.kind == .Function then source.result else MachineNoId}
         if AddType(state, type) != type_id { return false }
     }
+    return true
+}
+
+CopyTypes :: (state: *LowerState) -> bool {
+    if !CopyTypeLayouts(state) { return false }
     for source: state.lir.constants {
         if !Spend(state, 1) { return false }
         begin := AddData(state, source.bytes)
@@ -457,11 +472,10 @@ CreateVirtuals :: (state: *LowerState, function_id: s32) -> bool {
         object := state.owner.stack_objects[child]
         object.placed_in = parent - function.stack_begin + 1
         object.placed_at = plan.place_at[value_id]
-        // Records are packed, so a member can start at an offset that is not
-        // a multiple of its own alignment (a float64 after a byte); the object
-        // keeps only the alignment that offset has. Every offset the planner
-        // gives is a MemberAt layout offset, so this matches the unplaced
-        // member read out of the parent.
+        // Members sit at their natural alignment inside the record (the
+        // planner gives MemberAt layout offsets), so a placed member keeps
+        // the alignment its type already has; the loop only degrades it if a
+        // future offset ever breaks that.
         while object.alignment > 1 && object.placed_at % cast(s64)object.alignment != 0 { object.alignment = object.alignment / 2 }
         state.owner.stack_objects[child] = object
     }
@@ -630,8 +644,10 @@ LowerAddress :: (state: *LowerState, function: *MachineFunction,
     operand := SymbolOperand(state, kind, source.symbol)
     if operand == MachineNoId { return false }
     instruction_id := FinishInstruction(state, instruction)
+    native_abi := source.op == .FunctionAddress &&
+        state.lir.types[state.lir.functions[function.lir_function].values[source.result]].calling == .C
     return instruction_id != MachineNoId && AddRelocation(state, .{instruction = instruction_id,
-        operand = operand, kind = relocation_kind, symbol = source.symbol})
+        operand = operand, kind = relocation_kind, symbol = source.symbol, native_abi = native_abi})
 }
 
 // A flags virtual for an instruction whose sequence changes the flags.
@@ -1085,6 +1101,7 @@ LowerCall :: (state: *LowerState, function: *MachineFunction, source: LirInstruc
     }
     argument_offset: s32
     parameter_types: []s32
+    native_abi := false
     if indirect {
         callable := GlobalVirtual(state, function, source.operands[0])
         fixed := MachineAbiIndirectCallRegister(state.target)
@@ -1092,6 +1109,7 @@ LowerCall :: (state: *LowerState, function: *MachineFunction, source: LirInstruc
         if VirtualOperand(state, callable, .Use, fixed) == MachineNoId { return false }
         signature := state.lir.types[state.lir.functions[function.lir_function].values[source.operands[0]]]
         if signature.kind != .Function { return Fail(state, .Unsupported) }
+        native_abi = signature.calling == .C
         parameter_types = signature.parameters
         argument_offset = 1
     } else {
@@ -1137,7 +1155,8 @@ LowerCall :: (state: *LowerState, function: *MachineFunction, source: LirInstruc
         result_operand = result_operand, stack_argument_bytes = stack_bytes,
         clobber_general = MachineAbiCallGeneralClobbers(state.target),
         clobber_float = MachineAbiCallFloatClobbers(state.target),
-        clobber_vector = MachineAbiCallFloatClobbers(state.target), indirect = indirect})
+        clobber_vector = MachineAbiCallFloatClobbers(state.target), indirect = indirect,
+        native_abi = native_abi})
     if call_id == MachineNoId { return false }
     instruction.call = call_id
     instruction_id = FinishInstruction(state, instruction)
@@ -2148,6 +2167,24 @@ MachineFree :: (owner: *MachineOwner) {
 MachineProgramView :: (owner: *MachineOwner) -> MachineProgram {
     if owner == null || !owner.valid { return .{version = MachineVersion, entry = MachineNoId} }
     return owner.program
+}
+
+MachineForeignTypes :: (owner: *MachineOwner, program: LirProgram,
+    target: TargetDescription, limits: MachineLimits) -> MachineResult {
+    state := LowerState.{owner = owner, lir = program, target = target,
+        limits = limits, diagnostic = EmptyDiagnostic(), remaining = limits.work}
+    if owner == null { state.problem = .Owner; return Result(state) }
+    MachineFree(owner)
+    if !TargetValid(target) { state.problem = .Target; return Result(state) }
+    if limits.work < 0 || limits.bytes < 0 { state.problem = .Limit; return Result(state) }
+    if !CopyTypeLayouts(*state) {
+        result := Result(state)
+        MachineFree(owner)
+        return result
+    }
+    Finalize(*state)
+    owner.valid = true
+    return Result(state)
 }
 
 MachineLower :: (owner: *MachineOwner, program: LirProgram, target: TargetDescription,

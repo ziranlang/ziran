@@ -202,6 +202,7 @@ enum {
     ZIR_EXPR_OWNED_LAMBDA = 20,
     ZIR_EXPR_JSX_CHILDREN = 21,
     ZIR_EXPR_SCOPED_CLOSURE = 22,
+    ZIR_EXPR_TYPE_INFO = 23,
 };
 
 struct ZirTargetFacts {
@@ -246,6 +247,7 @@ struct ZirImport {
     char name[128];
     char target[1024];
     char extern_symbol[128];
+    char extern_library[1024];
     char declaration_module[128];
     char signature[4096];
     char args[4096];
@@ -354,6 +356,7 @@ struct ZirFunction {
     int32_t uses_host;
     char extern_target[128];
     char extern_symbol[128];
+    char extern_library[1024];
     ZirSourceSpan span;
     ZirStmt* stmts;
     int32_t stmt_count;
@@ -507,6 +510,7 @@ struct ZirTypeField {
     char type[128];
     char go_tag[512];
     char c_type[128];
+    char note[512];
     int32_t is_using;
 };
 

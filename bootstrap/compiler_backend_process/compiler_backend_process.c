@@ -27,7 +27,7 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-__type_9f828aa1372cb21a zir_g_ebee27c61794d0ae = {0};
+__type_9f828aa1372cb21a zir_g_c34287dd490587d8 = {0};
 
 int32_t
 compiler_backend_process_WorkerLimit(void)
@@ -934,18 +934,14 @@ compiler_backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __t
                 while (loop_cursor_67 < loop_count_67) {
                     int64_t loop_index_67 = loop_cursor_67;
                     MapOwner row = ((MapOwner *)(loop_view_67).data)[loop_index_67];
-                    bool matches = StringEqual(row.module, module);
-                    bool value_18 = !matches && (int64_t)(module).length > (int64_t)((uint64_t)((int64_t)(row.owner).length) + UINT64_C(2));
-                    bool value_19 = value_18 && StringEqual(StringRangeAt(module, (int64_t)0LL, (int64_t)(int64_t)(row.owner).length), row.owner);
-                    bool value_20 = value_19 && StringEqual(StringRangeAt(module, (int64_t)(int64_t)(row.owner).length, (int64_t)((int64_t)((uint64_t)((int64_t)(row.owner).length) + UINT64_C(2)))), StringLiteral("__"));
-                    bool value_21 = value_20;
-                    if (value_21) {
-                        String value_22 = StringRangeAt(module, (int64_t)((int64_t)((uint64_t)((int64_t)(row.owner).length) + UINT64_C(2))), (int64_t)(int64_t)(module).length);
-                        value_21 = (StringEqual(value_22, row.module));
+                    bool value_18 = (int64_t)(module).length > (int64_t)((uint64_t)((int64_t)(row.owner).length) + UINT64_C(2)) && StringEqual(StringRangeAt(module, (int64_t)0LL, (int64_t)(int64_t)(row.owner).length), row.owner);
+                    bool value_19 = value_18 && StringEqual(StringRangeAt(module, (int64_t)(int64_t)(row.owner).length, (int64_t)((int64_t)((uint64_t)((int64_t)(row.owner).length) + UINT64_C(2)))), StringLiteral("__"));
+                    bool value_20 = value_19;
+                    if (value_20) {
+                        String value_21 = StringRangeAt(module, (int64_t)((int64_t)((uint64_t)((int64_t)(row.owner).length) + UINT64_C(2))), (int64_t)(int64_t)(module).length);
+                        value_20 = (StringEqual(value_21, row.module));
                     }
-                    if (value_21) {
-                        matches = true;
-                    }
+                    bool matches = value_20;
                     if (!matches) {
                         loop_cursor_67 = (int64_t)((uint64_t)loop_cursor_67 + UINT64_C(1));
                         continue;
@@ -953,14 +949,14 @@ compiler_backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __t
                     bool seen = false;
                     if (credited_count > 0) {
                         {
-                            int32_t range_first_77 = 0;
-                            int32_t range_last_77 = (int32_t)((uint32_t)credited_count - 1u);
-                            int32_t seen_at = range_first_77;
-                            if (seen_at <= range_last_77) for (;;) {
+                            int32_t range_first_74 = 0;
+                            int32_t range_last_74 = (int32_t)((uint32_t)credited_count - 1u);
+                            int32_t seen_at = range_first_74;
+                            if (seen_at <= range_last_74) for (;;) {
                                 if (StringEqual((credited)[seen_at], row.owner)) {
                                     seen = true;
                                 }
-                                if (seen_at == range_last_77) {
+                                if (seen_at == range_last_74) {
                                     break;
                                 }
                                 seen_at = (int32_t)((uint32_t)seen_at + 1u);
@@ -972,41 +968,41 @@ compiler_backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __t
                         continue;
                     }
                     if (credited_count < 64) {
-                        String* value_23 = &(credited[credited_count]);
-                        (*value_23) = row.owner;
+                        String* value_22 = &(credited[credited_count]);
+                        (*value_22) = row.owner;
                         credited_count = (int32_t)((uint32_t)credited_count + 1u);
                     }
                     {
-                        Slice value_24 = {(links).data, (links).count};
-                        Slice value_25 = SliceRangeAt(value_24, 0LL, links.count, sizeof(*(links).data));
-                        Slice loop_view_90 = value_25;
-                        int64_t loop_count_90 = (int64_t)(loop_view_90).length;
-                        int64_t loop_cursor_90 = 0LL;
-                        while (loop_cursor_90 < loop_count_90) {
-                            int64_t loop_index_90 = loop_cursor_90;
-                            MapLink map_link = ((MapLink *)(loop_view_90).data)[loop_index_90];
+                        Slice value_23 = {(links).data, (links).count};
+                        Slice value_24 = SliceRangeAt(value_23, 0LL, links.count, sizeof(*(links).data));
+                        Slice loop_view_87 = value_24;
+                        int64_t loop_count_87 = (int64_t)(loop_view_87).length;
+                        int64_t loop_cursor_87 = 0LL;
+                        while (loop_cursor_87 < loop_count_87) {
+                            int64_t loop_index_87 = loop_cursor_87;
+                            MapLink map_link = ((MapLink *)(loop_view_87).data)[loop_index_87];
                             if (!StringEqual(map_link.owner, row.owner)) {
-                                loop_cursor_90 = (int64_t)((uint64_t)loop_cursor_90 + UINT64_C(1));
+                                loop_cursor_87 = (int64_t)((uint64_t)loop_cursor_87 + UINT64_C(1));
                                 continue;
                             }
                             uint8_t* flag = compiler_backend_process_LinkFlag(map_link.library);
-                            bool value_26 = flag == ((void *)0);
-                            bool value_27 = value_26;
-                            if (!value_27) {
-                                uint8_t* value_28 = flag;
-                                bool value_29 = false;
-                                void *value_30 = ZirVecGrow((void *)((*(tail))).data, &((*(tail))).capacity, ((*(tail))).count, sizeof(*((*(tail))).data));
-                                if (value_30 != NULL) {
-                                    ((*(tail))).data = value_30;
-                                    ((*(tail))).data[((*(tail))).count++] = value_28;
-                                    value_29 = true;
+                            bool value_25 = flag == ((void *)0);
+                            bool value_26 = value_25;
+                            if (!value_26) {
+                                uint8_t* value_27 = flag;
+                                bool value_28 = false;
+                                void *value_29 = ZirVecGrow((void *)((*(tail))).data, &((*(tail))).capacity, ((*(tail))).count, sizeof(*((*(tail))).data));
+                                if (value_29 != NULL) {
+                                    ((*(tail))).data = value_29;
+                                    ((*(tail))).data[((*(tail))).count++] = value_27;
+                                    value_28 = true;
                                 }
-                                value_27 = !value_29;
+                                value_26 = !value_28;
                             }
-                            if (value_27) {
+                            if (value_26) {
                                 ok = false;
                             }
-                            loop_cursor_90 = (int64_t)((uint64_t)loop_cursor_90 + UINT64_C(1));
+                            loop_cursor_87 = (int64_t)((uint64_t)loop_cursor_87 + UINT64_C(1));
                         }
                     }
                     loop_cursor_67 = (int64_t)((uint64_t)loop_cursor_67 + UINT64_C(1));
@@ -1027,7 +1023,7 @@ compiler_backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __t
     links.capacity = 0;
     links.count = 0;
     zir_foreign_compiler_backend_process__FreeRaw((void*)(memory));
-    bool value_31 = ok;
+    bool value_30 = ok;
     free((*value_6).data);
     (*value_6).data = NULL;
     (*value_6).capacity = 0;
@@ -1036,7 +1032,7 @@ compiler_backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __t
     (*value_5).data = NULL;
     (*value_5).capacity = 0;
     (*value_5).count = 0;
-    return value_31;
+    return value_30;
 }
 
 bool
@@ -3104,8 +3100,8 @@ compiler_backend_process_ProfileEnd(String phase, uint64_t started)
 uint8_t*
 compiler_backend_process_ProfileName(String name)
 {
-    for (int64_t it_index = 0LL; it_index < zir_g_ebee27c61794d0ae.count; it_index++) {
-        String value = (zir_g_ebee27c61794d0ae).data[it_index];
+    for (int64_t it_index = 0LL; it_index < zir_g_c34287dd490587d8.count; it_index++) {
+        String value = (zir_g_c34287dd490587d8).data[it_index];
         if (StringEqual(value, name)) {
             OwnedText* descriptor = (OwnedText*)(&(value));
             return descriptor->data;
@@ -3118,10 +3114,10 @@ compiler_backend_process_ProfileName(String name)
     String owned = compiler_backend_process_CText(pointer);
     String value_0 = owned;
     bool value_1 = false;
-    void *value_2 = ZirVecGrow((void *)(zir_g_ebee27c61794d0ae).data, &(zir_g_ebee27c61794d0ae).capacity, (zir_g_ebee27c61794d0ae).count, sizeof(*(zir_g_ebee27c61794d0ae).data));
+    void *value_2 = ZirVecGrow((void *)(zir_g_c34287dd490587d8).data, &(zir_g_c34287dd490587d8).capacity, (zir_g_c34287dd490587d8).count, sizeof(*(zir_g_c34287dd490587d8).data));
     if (value_2 != NULL) {
-        (zir_g_ebee27c61794d0ae).data = value_2;
-        (zir_g_ebee27c61794d0ae).data[(zir_g_ebee27c61794d0ae).count++] = value_0;
+        (zir_g_c34287dd490587d8).data = value_2;
+        (zir_g_c34287dd490587d8).data[(zir_g_c34287dd490587d8).count++] = value_0;
         value_1 = true;
     }
     if (!value_1) {

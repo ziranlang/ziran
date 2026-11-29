@@ -339,6 +339,8 @@ Types :: (state: *State, program: LirProgram) -> bool {
         if type.native_width || type.kind == .Vector || type.kind == .Capability { return Fail(state, .Unsupported) }
         if type.kind != .Record && type.fields.count != 0 || type.kind != .Function && type.parameters.count != 0 ||
             type.kind != .Array && type.count != 0 || type.kind != .Integer && type.is_signed { return Fail(state, .Type) }
+        if type.kind != .Function && type.calling != .Portable ||
+            type.kind == .Function && type.calling != .Portable && type.calling != .C { return Fail(state, .Calling) }
         if type.kind == .Integer {
             if type.bits != 8 && type.bits != 16 && type.bits != 32 && type.bits != 64 { return Fail(state, .Type) }
         } else if type.kind == .Float {
@@ -369,11 +371,13 @@ Types :: (state: *State, program: LirProgram) -> bool {
     stack: Vec(s32)
     next: Vec(s64)
     sizes: Vec(s64)
-    if !Charge(state, program.types.count, 32) { return false }
+    aligns: Vec(s64)
+    if !Charge(state, program.types.count, 40) { return false }
     if !VecResizeBounded(colors, program.types.count, program.types.count) ||
         !VecResizeBounded(stack, program.types.count, program.types.count) ||
         !VecResizeBounded(next, program.types.count, program.types.count) ||
-        !VecResizeBounded(sizes, program.types.count, program.types.count) { return Fail(state, .Allocation) }
+        !VecResizeBounded(sizes, program.types.count, program.types.count) ||
+        !VecResizeBounded(aligns, program.types.count, program.types.count) { return Fail(state, .Allocation) }
     for root: cast(s32)0..cast(s32)program.types.count - 1 {
         if colors[root] == 2 { continue }
         depth: s64 = 0
@@ -392,20 +396,33 @@ Types :: (state: *State, program: LirProgram) -> bool {
                 continue
             }
             size: s64 = 1
-            if type.kind == .Integer || type.kind == .Float { size = type.bits / 8 }
+            align: s64 = 1
+            if type.kind == .Void { size = 0 }
+            if type.kind == .Integer || type.kind == .Float { size = type.bits / 8; align = size }
+            if type.kind == .Pointer || type.kind == .Function { size = 8; align = 8 }
             if type.kind == .Array {
                 if type.count != 0 && sizes[type.element] > state.limits.bytes / type.count { return Fail(state, .Limit) }
                 size = sizes[type.element] * type.count
+                align = aligns[type.element]
             }
             if type.kind == .Record {
                 size = 0
                 for field: type.fields {
                     if !Spend(state, 1) { return false }
+                    field_align := aligns[field]
+                    if field_align > align { align = field_align }
+                    padding := (field_align - size % field_align) % field_align
+                    if padding > state.limits.bytes - size { return Fail(state, .Limit) }
+                    size += padding
                     if sizes[field] > state.limits.bytes - size { return Fail(state, .Limit) }
                     size += sizes[field]
                 }
+                padding := (align - size % align) % align
+                if padding > state.limits.bytes - size { return Fail(state, .Limit) }
+                size += padding
             }
             sizes[id] = size
+            aligns[id] = align
             colors[id] = 2
             depth -= 1
         }
@@ -480,18 +497,22 @@ Declarations :: (state: *State, program: LirProgram) -> bool {
         if !Spend(state, 1) { return false }
         if !Id(function.module, program.modules.count) || !Id(function.result, program.types.count) ||
             !Optional(function.origin, program.origins.count) { return Fail(state, .Function) }
-        if function.variadic { return Fail(state, .Unsupported) }
+        native := function.external && function.calling == .C
+        if function.variadic && !native { return Fail(state, .Unsupported) }
+        if native {
+            if !Text(state, function.foreign_library) || !Text(state, function.foreign_symbol) { return false }
+        } else if function.foreign_library.count != 0 || function.foreign_symbol.count != 0 { return Fail(state, .Calling) }
         if function.external {
-            // Host capabilities are bodiless typed signatures supplied by the embedder.
-            if function.calling != .Host { return Fail(state, .Unsupported) }
+            // Foreign procedures and host capabilities are bodiless typed signatures.
+            if function.calling != .Host && !native { return Fail(state, .Unsupported) }
             if function.blocks.count != 0 || function.values.count != 0 || function.entry != LirNoId { return Fail(state, .Function) }
-            if program.types[function.result].kind != .Void && shapes[function.result] == 0 {
+            if !native && program.types[function.result].kind != .Void && shapes[function.result] == 0 {
                 return Fail(state, .Unsupported)
             }
             for parameter_index: cast(s64)0..function.parameters.count - 1 {
                 if !Spend(state, 1) { return false }
                 parameter := function.parameters[parameter_index]
-                if (!Id(parameter, program.types.count) || shapes[parameter] == 0) &&
+                if !native && (!Id(parameter, program.types.count) || shapes[parameter] == 0) &&
                     !PlatformWritePointer(program, function, parameter_index) { return Fail(state, .Unsupported) }
             }
         } else if function.calling != .Portable { return Fail(state, .Unsupported) }
@@ -622,7 +643,7 @@ Opcode :: (state: *State, program: LirProgram, function: LirFunction, instructio
     if op == .FunctionAddress {
         if operand_count != 0 || !Id(instruction.symbol, program.functions.count) || result == LirNoId { return Fail(state, .Calling) }
         target := program.functions[instruction.symbol]
-        if target.external { return Fail(state, .Calling) }
+        if target.external && target.calling != .C { return Fail(state, .Calling) }
         return Signature(state, program.types[result], target.parameters, target.result)
     }
     if op == .Allocate {
@@ -668,10 +689,13 @@ Opcode :: (state: *State, program: LirProgram, function: LirFunction, instructio
         numeric := Numeric(source_type) && Numeric(result_type)
         boolean_integer := source_type.kind == .Bool && result_type.kind == .Integer ||
             source_type.kind == .Integer && result_type.kind == .Bool
-        pointer := source_type.kind == .Pointer && result_type.kind == .Pointer
+        source_address := source_type.kind == .Pointer || source_type.kind == .Function
+        result_address := result_type.kind == .Pointer || result_type.kind == .Function
+        address_bits := source_address && (result_address || result_type.kind == .Integer && result_type.bits == 64) ||
+            result_address && source_type.kind == .Integer && source_type.bits == 64
         if !numeric && !(op == .Convert && boolean_integer) &&
-           !(op == .Bitcast && pointer) { return Fail(state, .Operand) }
-        if op == .Bitcast && program.types[first_type].bits != program.types[result].bits { return Fail(state, .Operand) }
+           !(op == .Bitcast && address_bits) { return Fail(state, .Operand) }
+        if op == .Bitcast && !address_bits && source_type.bits != result_type.bits { return Fail(state, .Operand) }
         return true
     }
     if op == .Aggregate {
@@ -769,18 +793,20 @@ Opcode :: (state: *State, program: LirProgram, function: LirFunction, instructio
         parameters: []s32
         returns: s32 = LirNoId
         skip: s64 = 0
+        variadic := false
         if op == .Call || op == .HostCall {
             if !Id(instruction.symbol, program.functions.count) ||
                 program.functions[instruction.symbol].external != (op == .HostCall) { return Fail(state, .Calling) }
             parameters = program.functions[instruction.symbol].parameters
             returns = program.functions[instruction.symbol].result
+            variadic = program.functions[instruction.symbol].variadic
         } else {
             if operand_count < 1 || program.types[first_type].kind != .Function { return Fail(state, .Calling) }
             parameters = program.types[first_type].parameters
             returns = program.types[first_type].result
             skip = 1
         }
-        if operand_count - skip != parameters.count { return Fail(state, .Calling) }
+        if operand_count - skip < parameters.count || !variadic && operand_count - skip != parameters.count { return Fail(state, .Calling) }
         if program.types[returns].kind == .Void {
             if result != LirNoId { return Fail(state, .Result) }
         } else if result != returns { return Fail(state, .Result) }

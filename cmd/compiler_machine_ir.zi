@@ -184,6 +184,7 @@ MachineCall :: struct {
     clobber_float: u64
     clobber_vector: u64
     indirect: bool
+    native_abi: bool
 }
 
 MachineGlobal :: struct {
@@ -441,6 +442,18 @@ MachineRelocationIndexBuild :: (index: *MachineRelocationIndex, program: Machine
 MachineRelocationIndexFree :: (index: *MachineRelocationIndex) {
     VecFree(index.first)
     VecFree(index.next)
+}
+
+MachineRelocationNativeABI :: (program: MachineProgram, index: *MachineRelocationIndex,
+    instruction: s32, operand: s32) -> bool {
+    if instruction < 0 || instruction >= index.first.count { return false }
+    at := index.first[instruction]
+    while at != MachineNoId {
+        source := program.relocations[at]
+        if source.operand == operand && source.kind == .FunctionAddress { return source.native_abi }
+        at = index.next[at]
+    }
+    return false
 }
 
 // Whether a relocation of KIND is the symbol reference CALL's instruction

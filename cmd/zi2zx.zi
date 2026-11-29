@@ -1,4 +1,4 @@
-// zi2zx - Ziran source to revision-29 executable ZX, the portable ZX viewer
+// zi2zx - Ziran source to revision-30 executable ZX, the portable ZX viewer
 // (`--emit lir|linkage`) and `run`. The frontend, checker, linker and the
 // lowering/engine assembly set keep their C entry points; this file holds the
 // command decisions, the library linkage text and the run preflight.
@@ -14,6 +14,8 @@ ExecLink :: #import "compiler_exec_link"
 Host :: #import "compiler_host_api"
 BundleMod :: #import "compiler_bundle"
 Check :: #import "compiler_check_types"
+NativeArtifacts :: #import "compiler_zx_native_artifacts"
+using Vectors :: #import "std/vec"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -57,7 +59,8 @@ ZxAssetsCollectRaw :: (assets: *BundleMod.ZxAssets, spec: *u8) -> s32 #foreign c
 ZxAssetsFreeRaw :: (assets: *BundleMod.ZxAssets) #foreign compiler "ZxAssetsFree";
 RunBundleRaw :: (bundle: *void, path: *u8, roots: **u8, root_count: usize,
                  images: *ZxRun.ZxRunModuleImage, image_count: usize,
-                 options: *RunOptions, result: *s64, has_result: *s32) -> s32 #foreign compiler "ZxExecRunBundle";
+                 options: *RunOptions, arguments: **u8, argument_count: usize,
+                 result: *s64, has_result: *s32) -> s32 #foreign compiler "ZxExecRunBundle";
 ClearError :: () #foreign compiler "ZiranCommandClearError";
 LastError :: () -> s32 #foreign compiler "ZiranCommandLastError";
 ErrorText :: (error: s32) -> *u8 #foreign compiler "ZiranCommandErrorText";
@@ -97,7 +100,7 @@ NoSpan :: () -> IR.ZirSourceSpan {
 
 Usage :: () {
     Diagnostic(NoSpan(), CStr("command.arguments"),
-            CStr("usage: zi2zx [--module-path DIR] [--define NAME] [--asset-dir NAME=DIR] [--retain module:function] [--bind module:function=module:function] [--bind-host module] --root DIR --entry module:function [--target zx|wasm] [--opt] [--debug] [--checks] [--thorough|--quickest] [--emit zx|lir|opt-report] -o FILE file.zi|file.ts|file.tsx|file.zir ...\n       zi2zx --library NAME --export module:function [--export module:function ...] [ZX build options] -o FILE file.zi|file.ts|file.tsx|file.zir ...\n       ZX module options: [--require-module INTERFACE=NAME] [--import module:function=INTERFACE:EXPORT]\n       zi2zx [--emit zx|lir|linkage] -o FILE file.zx\n       zi2zx run [--backend native|engine] [--module-root DIR | --module-image NAME=SHA256=FILE]... file.zx\n       zi2zx run [--backend native|engine] [--module-root DIR]... [ZX build options] [--root DIR] [--entry module:function] file.zi ...\nrun defaults to native code on Linux x86-64 and on AArch64 and ARMv7 under Linux or Android.\nOther hosts default to the portable instruction engine. A backend that cannot run a bundle\nreports an error before initialization. An incompatible target-only bundle is rejected.\n"))
+            CStr("usage: zi2zx [--module-path DIR] [--define NAME] [--asset-dir NAME=DIR] [--native-artifact FILE --native-platform OS-ARCH-ABI] [--retain module:function] [--bind module:function=module:function] [--bind-host module] --root DIR --entry module:function [--target zx|wasm] [--opt] [--debug] [--checks] [--thorough|--quickest] [--emit zx|lir|opt-report] -o FILE file.zi|file.ts|file.tsx|file.zir ...\n       zi2zx --library NAME --export module:function [--export module:function ...] [ZX build options] -o FILE file.zi|file.ts|file.tsx|file.zir ...\n       ZX module options: [--require-module INTERFACE=NAME] [--import module:function=INTERFACE:EXPORT]\n       zi2zx [--emit zx|lir|linkage] -o FILE file.zx\n       zi2zx run [--backend native|engine] [--module-root DIR | --module-image NAME=SHA256=FILE]... file.zx [-- ARGUMENT...]\n       zi2zx run [--backend native|engine] [--module-root DIR]... [ZX build options] [--root DIR] [--entry module:function] file.zi ... [-- ARGUMENT...]\nrun defaults to native code on Linux x86-64 and on AArch64 and ARMv7 under Linux or Android.\nOther hosts default to the portable instruction engine. A backend that cannot run a bundle\nreports an error before initialization. An incompatible target-only bundle is rejected.\n"))
 }
 
 RunOptions :: struct { backend: s32; max_steps: s32; unbounded: s32 }
@@ -385,7 +388,7 @@ OptReport :: (stream: *void, result: *Opt.LirOptResult) -> s32 {
     return ifx ferror(stream) != 0 then 0 else 1
 }
 
-/* `zi2zx` writes revision-29 executable ZX to its -o file. `zi2zx run FILE.zi`
+/* `zi2zx` writes revision-30 executable ZX to its -o file. `zi2zx run FILE.zi`
  * writes it to INTO instead, with FILE's folder as the default root and its
  * main as the default entry. */
 BuildTo :: (argc: s32, argv: **u8, into: *void) -> s32 {
@@ -406,6 +409,8 @@ BuildTo :: (argc: s32, argv: **u8, into: *void) -> s32 {
     merged: IR.ZirProgram = .{}
     link: ZxRun.ZxModuleBuild = .{}
     linkage: *u8 = null
+    native_artifacts: Vec(string)
+    native_platform := ""
     assets: BundleMod.ZxAssets = .{}
     views: *BundleMod.Asset = null
     bytes: *u8 = null
@@ -501,6 +506,12 @@ BuildTo :: (argc: s32, argv: **u8, into: *void) -> s32 {
                            CStr("cannot bundle assets: %s"), argv[cast(usize)index])
                 return result
             }
+        } else if strcmp(argument, CStr("--native-artifact")) == 0 && index + 1 < argc {
+            index += 1
+            if !VecPush(native_artifacts, IR.CText(argv[cast(usize)index])) { return result }
+        } else if strcmp(argument, CStr("--native-platform")) == 0 && index + 1 < argc && native_platform.count == 0 {
+            index += 1
+            native_platform = IR.CText(argv[cast(usize)index])
         } else if strcmp(argument, CStr("--bind")) == 0 && index + 1 < argc && binding_count < 64 {
             index += 1
             bindings[cast(usize)binding_count] = argv[cast(usize)index]
@@ -586,7 +597,7 @@ BuildTo :: (argc: s32, argv: **u8, into: *void) -> s32 {
         strcmp(emit, CStr("opt-report")) == 0
     target_ok := strcmp(compile_target, CStr("zx")) == 0 || strcmp(compile_target, CStr("wasm")) == 0
     into_ok := into == null || (strcmp(emit, CStr("zx")) == 0 && optimize == 0)
-    entry_ok := library != null || CLI.SplitEntry(entry, *entry_module[0], *entry_function[0]) != 0
+    entry_ok := library != null || (entry != null && CLI.SplitEntry(entry, *entry_module[0], *entry_function[0]) != 0)
     if root == null || (output == null) == (into == null) || first_file < 0 || !emit_ok || !target_ok ||
        (strcmp(emit, CStr("opt-report")) == 0 && optimize == 0) || !into_ok || !entry_ok {
         Usage()
@@ -622,6 +633,16 @@ BuildTo :: (argc: s32, argv: **u8, into: *void) -> s32 {
     if PrepareModuleLink(*merged, library, records, record_count, *link, *linkage) == 0 {
         return result
     }
+    listing := strcmp(emit, CStr("lir")) == 0
+    reporting := strcmp(emit, CStr("opt-report")) == 0
+    if (native_artifacts.count > 0 || native_platform.count > 0) &&
+        (listing || reporting || strcmp(compile_target, CStr("zx")) != 0) {
+        Diagnostic(NoSpan(), CStr("zx.native-artifact"), CStr("native artifact packaging requires executable ZX output"))
+        return result
+    }
+    level := ifx listing || reporting then optimize else 1
+    if ZxRun.LowerBuild(*merged, *entry_module[0], *entry_function[0], *link, level, *lower) == 0 { return result }
+    if !NativeArtifacts.Build(ZxRun.LowerView(*lower), native_artifacts[:], native_platform, *assets) { return result }
     /* The assets as the writer takes them, borrowing their bytes. */
     views = cast(*BundleMod.Asset)calloc(assets.count + 1, size_of(BundleMod.Asset))
     if views == null { return result }
@@ -634,15 +655,9 @@ BuildTo :: (argc: s32, argv: **u8, into: *void) -> s32 {
     }
     asset_slice := SliceOf(views, cast(s64)assets.count)
     size: usize = 0
-    listing := strcmp(emit, CStr("lir")) == 0
-    reporting := strcmp(emit, CStr("opt-report")) == 0
     if !listing && !reporting {
-        bytes = ZxRun.ExecBuild(*merged, *entry_module[0], *entry_function[0], *link,
-                                asset_slice, debug, *size)
+        bytes = ZxRun.Encode(*lower, *link, asset_slice, debug, *size)
         if bytes == null { return result }
-    } else if ZxRun.LowerBuild(*merged, *entry_module[0], *entry_function[0], *link,
-                               optimize, *lower) == 0 {
-        return result
     }
     if into != null { target = into }
     else if strcmp(output, CStr("-")) == 0 { target = StandardOutput() }
@@ -802,7 +817,8 @@ OpenSource :: (argc: s32, argv: **u8) -> *Host.Bundle {
         if size > 0 { data = cast(*u8)malloc(cast(usize)size) }
         rewind(memory)
         if data != null && fread(cast(*void)data, 1, cast(usize)size, memory) == cast(usize)size {
-            bundle = Host.BundleOpenBytes(data, cast(usize)size)
+            keep: Host.BundleImageRelease = cast(Host.BundleImageRelease)null
+            bundle = Host.OpenBundle(data, cast(usize)size, argv[0], keep, null, false)
         }
         free(cast(*void)data)
     }
@@ -853,6 +869,7 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
     bundle: *Host.Bundle = null
     status: s32 = 1
     dispatch_host: s32 = 0
+    separator: s32 = 0
     debug_engine: s32 = 0
     heap_report: s32 = 0
     explicit_backend: bool = false
@@ -864,7 +881,12 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
     limits := Exec.LirExecDefaultLimits()
     while argc > 0 && strncmp(argv[0], CStr("--"), 2) == 0 {
         argument := argv[0]
-        if strcmp(argument, CStr("--host-dispatch")) == 0 {
+        if strcmp(argument, CStr("--")) == 0 {
+            separator = 1
+            argc -= 1
+            argv = cast(**u8)(cast(usize)argv + size_of(*u8))
+            break
+        } else if strcmp(argument, CStr("--host-dispatch")) == 0 {
             dispatch_host = 1
         } else if strcmp(argument, CStr("--backend")) == 0 && argc > 1 {
             if strcmp(argv[1], CStr("native")) == 0 { backend = Host.POLICY_NATIVE }
@@ -922,13 +944,41 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
         argc -= 1
         argv = cast(**u8)(cast(usize)argv + size_of(*u8))
     }
-    source: s32 = 0
-    i: s32 = 0
-    while i < argc {
-        source |= IsSource(argv[cast(usize)i])
-        i += 1
+    files: s32 = ifx separator != 0 then 1 else argc
+    if separator == 0 {
+        i: s32 = 0
+        while i < argc {
+            if strcmp(argv[cast(usize)i], CStr("--")) == 0 {
+                j: s32 = i
+                while j < argc - 1 {
+                    argv[cast(usize)j] = argv[cast(usize)(j + 1)]
+                    j += 1
+                }
+                argc -= 1
+                separator = 1
+                files = i
+                break
+            }
+            i += 1
+        }
     }
-    if source == 0 && argc != 1 { Usage(); return status }
+    source: s32 = 0
+    if separator == 0 {
+        i: s32 = 0
+        while i < argc {
+            source |= IsSource(argv[cast(usize)i])
+            i += 1
+        }
+        if source == 0 && argc != 1 { Usage(); return status }
+    } else {
+        if argc < 1 || files < 1 || files > argc { Usage(); return status }
+        i: s32 = 0
+        while i < files {
+            source |= IsSource(argv[cast(usize)i])
+            i += 1
+        }
+        if source == 0 && files != 1 { Usage(); return status }
+    }
     if explicit_backend && backend == Host.POLICY_NATIVE {
         if debug_engine != 0 || (fuel_given && (limits.fuel < 1 || limits.fuel > 2147483647)) {
             Diagnostic(NoSpan(), CStr("zx.native-limits"),
@@ -944,18 +994,29 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
         return status
     }
     if debug_engine != 0 {
-        if source != 0 || dispatch_host != 0 || root_count != 0 { Usage(); return status }
+        if source != 0 || dispatch_host != 0 || root_count != 0 ||
+           (separator != 0 && argc != 1) { Usage(); return status }
         status = RunDebugImage(argv[0], limits, heap_report)
         free(cast(*void)roots)
         free(cast(*void)images)
         return status
     }
-    if source != 0 { bundle = OpenSource(argc, argv) }
+    if source != 0 { bundle = OpenSource(files, argv) }
     else { bundle = Host.BundleOpen(argv[0]) }
     if bundle == null {
         free(cast(*void)roots)
         free(cast(*void)images)
         return status
+    }
+    if source != 0 && files > 1 {
+        j: s32 = 1
+        i: s32 = files
+        while i < argc {
+            argv[cast(usize)j] = argv[cast(usize)i]
+            j += 1
+            i += 1
+        }
+        argc = j
     }
     /* Discover the platform provider before running application code. */
     if dispatch_host != 0 && source == 0 && Host.ZxModuleProgramHasExternalHosts(bundle) != 0 {
@@ -982,7 +1043,7 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
     path: *u8 = null
     if source == 0 { path = argv[0] }
     ok := RunBundleRaw(cast(*void)bundle, path, roots, root_count, images, image_count,
-                       *options, *result_value, *has_result)
+                       *options, argv, cast(usize)argc, *result_value, *has_result)
     if ok != 0 && has_result != 0 {
         if Host.BundleEntryReturnType(bundle)[0] == #char "u" {
             unused printf(CStr("%llu\n"), result_value)

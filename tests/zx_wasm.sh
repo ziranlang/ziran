@@ -1,7 +1,7 @@
 #!/bin/sh
 # check-cost: 120
 set -eu
-# Wasm modules lowered from verified revision-28 ZX must agree
+# Wasm modules lowered from verified revision-30 ZX must agree
 # with the instruction engine. Node or the native Wasmtime CLI runs the
 # emitted modules; ZIRAN_WASM_ENGINE=wasmtime selects Wasmtime for every check.
 ziran=${1:?pass the ziran command}
@@ -128,7 +128,7 @@ WebAssembly.instantiate(fs.readFileSync(process.argv[2]), imports).then(({instan
 JS
 cmp "$work/print-vm.txt" "$work/print-wasm.txt"
 
-# Revision-28 ZX lowers to wasm with the interpreter's typed host ABI:
+# Revision-30 ZX lowers to wasm with the interpreter's typed host ABI:
 # canonical bits for scalars of any arity and void results, host images for
 # strings, records and slices, result images the module keeps, and changed
 # slice elements copied back. The same ZX gives the same module bytes.
@@ -314,7 +314,7 @@ test "$unbounded" = 99000 || {
 }
 
 # The bundle Wasm tier in a WebAssembly host: libziran built by emcc with
-# the instruction engine, whose web provider lowers each revision-28 bundle
+# the instruction engine, whose web provider lowers each revision-30 bundle
 # through the engine's Wasm lowering and translates its host calls and module state to
 # HostValue bindings. The Wasm instances and engine instances must agree.
 # Skipped without emcc.
@@ -563,7 +563,7 @@ engine tree 7 cycle failed'
         cat "$work/tier.err"
         exit 1
     }
-    echo 'zx-wasm-test: revision-28 bundles ran on the bundle Wasm tier: typed host calls, recursive host types, independent instances and moved state'
+    echo 'zx-wasm-test: revision-30 bundles ran on the bundle Wasm tier: typed host calls, recursive host types, independent instances and moved state'
 else
     echo 'zx-wasm-test: no emcc; skipping the bundle Wasm tier'
 fi
@@ -851,4 +851,4 @@ test "$(run_engine scalar "$work/simd_path.wasm" 1000000)" = 40
     -o "$work/simd_path.zx" "$work/simd_path.zi"
 test "$("$ziran" run "$work/simd_path.zx")" = 40
 
-echo 'Wasm modules from revision-28 ZX agree with the instruction engine and trap on spent budgets'
+echo 'Wasm modules from revision-30 ZX agree with the instruction engine and trap on spent budgets'

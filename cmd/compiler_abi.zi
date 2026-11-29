@@ -27,32 +27,11 @@ AbiClass :: (program: LirProgram, type_id: s32) -> MachineRegisterClass {
 }
 
 AbiSize :: (program: LirProgram, type_id: s32, depth: s32) -> s64 {
-    if depth > 256 || type_id < 0 || type_id >= program.types.count { return -1 }
-    type := program.types[type_id]
-    if type.kind == .Void { return 0 }
-    if type.kind == .Bool { return 1 }
-    if type.kind == .Integer || type.kind == .Float {
-        if type.bits <= 0 || type.bits > 64 { return -1 }
-        return (type.bits + 7) / 8
-    }
-    if type.kind == .Pointer || type.kind == .Function { return 8 }
-    if type.kind == .Array {
-        element := AbiSize(program, type.element, depth + 1)
-        if element < 0 || type.count < 0 || type.count > 9223372036854775807 / ifx element > 0 then element else 1 {
-            return -1
-        }
-        return element * type.count
-    }
-    if type.kind == .Record {
-        size: s64
-        for field: type.fields {
-            part := AbiSize(program, field, depth + 1)
-            if part < 0 || size > 9223372036854775807 - part { return -1 }
-            size += part
-        }
-        return size
-    }
-    return -1
+    return LirTypeSize(program, type_id, depth)
+}
+
+AbiAlign :: (program: LirProgram, type_id: s32, depth: s32) -> s64 {
+    return LirTypeAlign(program, type_id, depth)
 }
 
 #scope_export
@@ -66,6 +45,10 @@ MachineAbiClass :: (program: LirProgram, type_id: s32) -> MachineRegisterClass {
 
 MachineAbiTypeSize :: (program: LirProgram, type_id: s32) -> s64 {
     return AbiSize(program, type_id, 0)
+}
+
+MachineAbiTypeAlign :: (program: LirProgram, type_id: s32) -> s64 {
+    return AbiAlign(program, type_id, 0)
 }
 
 MachineAbiArgumentRegister :: (target: TargetDescription, class: MachineRegisterClass,
@@ -214,6 +197,11 @@ MachineAbiScratchRegister :: (target: TargetDescription) -> s32 {
     if !TargetMachineLoweringSupported(target) { return -1 }
     if target.arch == .ArmV7 { return 1 }
     return 11
+}
+
+MachineAbiRuntimeRegister :: (target: TargetDescription) -> s32 {
+    if target.arch != .X86_64 || !TargetMachineLoweringSupported(target) { return -1 }
+    return cast(s32)X64Register.R13
 }
 
 // The callee-saved register a looping x86-64 function keeps its step budget

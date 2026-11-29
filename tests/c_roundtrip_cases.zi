@@ -148,7 +148,13 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
         }
         start := ifx fixture.entry == "" then entry else CheckConcat(fixture.name, CheckConcat(":", fixture.entry))
         c_first := string.[zi2c, "--root", root, "--module-path", standard, "--entry", start, "--exe", "-o", before, input]
-        unused NativeRun(test, c_first[:])
+        if fixture.companion == "" { unused NativeRun(test, c_first[:]) }
+        else {
+            companion := CheckPath(root, "companion.zi")
+            unused NativeWrite(test, companion, fixture.companion)
+            sources := string.[companion]
+            CExportGroup(test, c_first[:], sources[:])
+        }
     }
     dialect := ifx fixture.handwritten == "" then "c11" else "c99"
     convert := string.[converter, "--clang", clang, "--ziran", test.ziran, "--std", standard, "--c-standard", dialect, "-o", recovered, before]
@@ -368,6 +374,29 @@ Values :: (first: s32, second: s32) -> [2]s32 {
 main :: () -> s32 {
     values := Values(17, 25)
     return values[0] + values[1]
+}
+ZIRAN
+        },
+        .{name = "array_units", code = 42, public_symbol = "Update", companion = #string ZIRAN
+#program_export "Update"
+Update :: (increment: s32, values: [2]s32) -> [2]s32 {
+    if increment < 0 { return s32.[values[0], values[1]] }
+    return s32.[values[0] + increment, values[1]]
+}
+
+#program_export "Score"
+Score :: (values: [2]s32) -> s32 {
+    return values[0] + values[1]
+}
+ZIRAN
+        , ziran_source = #string ZIRAN
+Source :: #import "companion"
+
+main :: () -> s32 {
+    values := s32.[12, 25]
+    original := Source.Update(-1, values)
+    updated := Source.Update(5, values)
+    return Source.Score(updated) + original[0] - values[0]
 }
 ZIRAN
         },

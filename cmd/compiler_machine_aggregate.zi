@@ -804,24 +804,11 @@ Split :: (context: *Context) -> bool {
 PlaceWork :: 64
 
 
-// The offset of member MEMBER in a value of LIR type TYPE, or -1. Records are
-// packed in declaration order, as the encoders lay them out.
+// The offset of member MEMBER in a value of LIR type TYPE, or -1. Records
+// place every member at its natural alignment in declaration order, the one
+// layout LirMemberOffset defines and every consumer shares.
 MemberAt :: (context: *Context, type: s32, member: s64) -> s64 {
-    shape := context.program.types[type]
-    if shape.kind == .Array {
-        if member < 0 || member >= shape.count || shape.element < 0 { return -1 }
-        size := context.sizes[shape.element]
-        return ifx size >= 0 then member * size else -1
-    }
-    if shape.kind != .Record || member < 0 || member >= cast(s64)shape.fields.count { return -1 }
-    at: s64 = 0
-    for field, index: shape.fields {
-        if cast(s64)index == member { return at }
-        size := context.sizes[field]
-        if size < 0 { return -1 }
-        at += size
-    }
-    return -1
+    return LirMemberOffset(context.program, type, member)
 }
 
 // What MemberAt costs for a value of LIR type TYPE.
@@ -1009,17 +996,8 @@ Place :: (context: *Context) -> bool {
             parent := plan.slot[result]
             if instruction.op == .Aggregate {
                 if !Spend(context, instruction.operands.count + 1) { return false }
-                shape := context.program.types[TypeOf(context, result)]
-                at: s64 = 0
                 for value, member: instruction.operands {
-                    offset := at
-                    if shape.kind == .Array {
-                        size := ifx shape.element >= 0 then context.sizes[shape.element] else -1
-                        offset = ifx size >= 0 then cast(s64)member * size else -1
-                    } else if cast(s64)member < cast(s64)shape.fields.count {
-                        size := context.sizes[shape.fields[member]]
-                        at = ifx size >= 0 && at >= 0 then at + size else -1
-                    } else { offset = -1 }
+                    offset := LirMemberOffset(context.program, TypeOf(context, result), cast(s64)member)
                     if !Aggregate(context, value) { continue }
                     unused TryPlace(context, home, cast(s32)item, value, offset, parent)
                 }

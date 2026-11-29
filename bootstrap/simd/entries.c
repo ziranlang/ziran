@@ -51,6 +51,16 @@ entries_Entries(void)
                                 (output).data[(output).count++] = value_6;
                                 value_7 = true;
                             }
+                            if (!value_7) {
+                                free((value_6).parameters.data);
+                                (value_6).parameters.data = NULL;
+                                (value_6).parameters.capacity = 0;
+                                (value_6).parameters.count = 0;
+                                free((value_6).branches.data);
+                                (value_6).branches.data = NULL;
+                                (value_6).branches.capacity = 0;
+                                (value_6).branches.count = 0;
+                            }
                             (void)value_7;
                         }
                     } else if (StringEqual(op, StringLiteral("reinterpret")) || StringEqual(op, StringLiteral("convert"))) {
@@ -67,6 +77,16 @@ entries_Entries(void)
                                         (output).data[(output).count++] = value_10;
                                         value_11 = true;
                                     }
+                                    if (!value_11) {
+                                        free((value_10).parameters.data);
+                                        (value_10).parameters.data = NULL;
+                                        (value_10).parameters.capacity = 0;
+                                        (value_10).parameters.count = 0;
+                                        free((value_10).branches.data);
+                                        (value_10).branches.data = NULL;
+                                        (value_10).branches.capacity = 0;
+                                        (value_10).branches.count = 0;
+                                    }
                                     (void)value_11;
                                 }
                             } else if (r.lanes == t.lanes && r.bits == t.bits && r.is_float != t.is_float) {
@@ -78,6 +98,16 @@ entries_Entries(void)
                                     (output).data = value_16;
                                     (output).data[(output).count++] = value_14;
                                     value_15 = true;
+                                }
+                                if (!value_15) {
+                                    free((value_14).parameters.data);
+                                    (value_14).parameters.data = NULL;
+                                    (value_14).parameters.capacity = 0;
+                                    (value_14).parameters.count = 0;
+                                    free((value_14).branches.data);
+                                    (value_14).branches.data = NULL;
+                                    (value_14).branches.capacity = 0;
+                                    (value_14).branches.count = 0;
                                 }
                                 (void)value_15;
                             }
@@ -96,6 +126,16 @@ entries_Entries(void)
                                     (output).data[(output).count++] = value_18;
                                     value_19 = true;
                                 }
+                                if (!value_19) {
+                                    free((value_18).parameters.data);
+                                    (value_18).parameters.data = NULL;
+                                    (value_18).parameters.capacity = 0;
+                                    (value_18).parameters.count = 0;
+                                    free((value_18).branches.data);
+                                    (value_18).branches.data = NULL;
+                                    (value_18).branches.capacity = 0;
+                                    (value_18).branches.count = 0;
+                                }
                                 (void)value_19;
                             }
                         }
@@ -108,6 +148,16 @@ entries_Entries(void)
                             (output).data = value_24;
                             (output).data[(output).count++] = value_22;
                             value_23 = true;
+                        }
+                        if (!value_23) {
+                            free((value_22).parameters.data);
+                            (value_22).parameters.data = NULL;
+                            (value_22).parameters.capacity = 0;
+                            (value_22).parameters.count = 0;
+                            free((value_22).branches.data);
+                            (value_22).branches.data = NULL;
+                            (value_22).branches.capacity = 0;
+                            (value_22).branches.count = 0;
                         }
                         (void)value_23;
                     }

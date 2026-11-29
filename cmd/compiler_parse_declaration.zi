@@ -1094,6 +1094,9 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
             unreachable
         }
         (imp).extern_kind = extern_kind
+        if extern_kind == .C {
+            copy_text(cast(*u8)(*((imp).extern_library)), cast(usize)IR.ZIR_PATH_MAX, library_target)
+        }
         (imp).go_results = cast(s32)((declaration).go_results)
         (imp).go_field = cast(s32)((declaration).go_field)
         (imp).go_defer = cast(s32)((declaration).go_defer)

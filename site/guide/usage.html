@@ -25,8 +25,17 @@ ziran run
 <p><code>check</code> validates sources and imports; <code>ir</code> saves checked <code>.zir</code> modules;
 <code>build</code> selects an output target; <code>run</code> checks and executes <code>main</code>.
 Project manifests and locks select the toolchain and dependencies for all
-source languages. See <a href="native-typescript.html">native TypeScript</a> for its subset.
-The backend drivers share the frontend and checked IR. <code>make install-user</code>
+source languages. See <a href="native-typescript.html">native TypeScript</a> for its subset.</p>
+<p>Native extensions that must share the current embedding runtime can explicitly
+use <code>ziran build --project --current-toolchain --target=c -o build/host src/host.zi</code>.
+The same option works with source <code>check</code>, <code>ir</code>, <code>api</code>, <code>bundle</code> and <code>run</code>, and
+with every <code>build</code> target, so a current-runtime ZX build can use
+<code>ziran bundle --project --current-toolchain --entry main:main -o build/app.zx src/main.zi</code>.
+This selects the current compiler and its standard library while preserving
+the locked application dependencies. Compile and link that output against the
+same toolchain's headers and runtime. Ordinary application builds use their
+pinned toolchain; this option does not rewrite the project or lock.</p>
+<p>The backend drivers share the frontend and checked IR. <code>make install-user</code>
 installs those tools. The standalone <code>go2zi</code> tool converts a Go package into
 editable <code>.zi</code> source.
 <code>ziran fmt</code> formats Ziran source. <code>ziran guide</code> prints a short reference from the

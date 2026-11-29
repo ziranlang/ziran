@@ -1,4 +1,5 @@
 #import "package_common"
+Paths :: #import "file_tree_linux"
 #import "package_manifest"
 #import "package_lock"
 #import "package_source"
@@ -392,7 +393,8 @@ PkgAddExports :: (builder: *PkgBuilder, locked: *PkgLock,
     return true
 }
 
-PkgWriteMap :: (root: string, locked: *PkgLock, current: *PkgManifest, root_id: string = "root") -> string {
+PkgWriteMap :: (root: string, locked: *PkgLock, current: *PkgManifest,
+    root_id: string = "root", standard_directory: string = "") -> string {
     root = PkgCanonical(root)
     if root == "" { return "" }
     PkgNameModules(locked)
@@ -442,12 +444,19 @@ PkgWriteMap :: (root: string, locked: *PkgLock, current: *PkgManifest, root_id: 
     }
     standard: *PkgManifest = PkgNewManifest()
     if standard == null { return "" }
+    standard_root := locked.tool_path
     standard.roots[0] = "std"
     standard.root_count = 1
-    if !PkgScanModules(locked.tool_path, standard, *graph.sets[locked.count + 1]) {
+    if standard_directory != "" {
+        standard_directory = PkgCanonical(standard_directory)
+        if standard_directory == "" { return "" }
+        standard_root = Paths.PathParent(standard_directory)
+        standard.roots[0] = Paths.PathName(standard_directory)
+    }
+    if !PkgScanModules(standard_root, standard, *graph.sets[locked.count + 1]) {
         return ""
     }
-    PkgAppendModuleSet(*builder, "std", locked.tool_path,
+    PkgAppendModuleSet(*builder, "std", standard_root,
         *graph.sets[locked.count + 1])
     if !PkgAddExports(*builder, locked, graph, -1, current, root, root_id) { return "" }
     index = 0

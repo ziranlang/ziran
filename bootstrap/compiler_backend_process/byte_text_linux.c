@@ -30,13 +30,7 @@ TextFromCString(uint8_t* value)
     if (value == ((void *)0)) {
         return StringLiteral("");
     }
-    uint64_t length = 0ULL;
-    while (value[length] != 0) {
-        if (length >= 9223372036854775807ULL) {
-            return StringLiteral("");
-        }
-        length = (uint64_t)((uint64_t)length + UINT64_C(1));
-    }
+    size_t length = zir_foreign_byte_text_linux__CStringLengthRaw(value);
     uint8_t* value_0 = value;
     int64_t value_1 = 0LL;
     int64_t value_2 = (int64_t)(length);

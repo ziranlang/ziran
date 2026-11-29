@@ -128,32 +128,10 @@ Spend :: (state: *ProvenState, count: s64) -> bool {
     return true
 }
 
-// Packed layout, as every backend lays LIR values out in memory.
+// Natural storage layout, the one layout contract every backend and the
+// engine share, so proven rooms match the bytes programs occupy.
 TypeSize :: (program: LirProgram, type_id: s32, depth: s32) -> s64 {
-    if depth > 256 || type_id < 0 || type_id >= program.types.count { return -1 }
-    type := program.types[type_id]
-    if type.kind == .Void { return 0 }
-    if type.kind == .Bool { return 1 }
-    if type.kind == .Integer || type.kind == .Float {
-        if type.bits <= 0 || type.bits > 64 { return -1 }
-        return (type.bits + 7) / 8
-    }
-    if type.kind == .Pointer || type.kind == .Function { return 8 }
-    if type.kind == .Array {
-        element := TypeSize(program, type.element, depth + 1)
-        if element < 0 || type.count < 0 || element > 0 && type.count > Infinite / element { return -1 }
-        return element * type.count
-    }
-    if type.kind == .Record {
-        size: s64
-        for field: type.fields {
-            part := TypeSize(program, field, depth + 1)
-            if part < 0 || size > Infinite - part { return -1 }
-            size += part
-        }
-        return size
-    }
-    return -1
+    return IR.LirTypeSize(program, type_id, depth)
 }
 
 PointeeSize :: (program: LirProgram, type_id: s32) -> s64 {
@@ -250,12 +228,8 @@ PointerStep :: (program: LirProgram, function: LirFunction, definition: []s64,
     target := program.types[target_id]
     if source.op == .FieldAddress && source.operands.count == 1 {
         if target.kind != .Record || source.immediate >= cast(u64)target.fields.count { return Unknown() }
-        offset: s64
-        for at: cast(s64)0..cast(s64)source.immediate - 1 {
-            part := TypeSize(program, target.fields[at], 0)
-            if part < 0 { return Unknown() }
-            offset += part
-        }
+        offset := IR.LirMemberOffset(program, target_id, cast(s64)source.immediate)
+        if offset < 0 { return Unknown() }
         return Advance(base, offset, 1)
     }
     if source.op != .ElementAddress || source.operands.count < 2 || source.operands.count > 4 { return Unknown() }

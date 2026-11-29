@@ -306,6 +306,35 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         else { return PkgFail("build target must be c, go, wasm, or zx") }
     }
     if executable.count == 0 { return PkgFail("unknown Ziran command") }
+    if PkgHasArgument(arguments, "--native-artifact") || PkgHasArgument(arguments, "--native-platform") {
+        if executable != "zi2zx" || wasm_build || zx_inspect {
+            return PkgFail("native artifact bundling requires a ZX source build or run")
+        }
+        platform := ""
+        for at: 0..cast(s64)arguments.count - 1 {
+            if arguments[at] == "--native-platform" {
+                if platform.count != 0 || at + 1 >= arguments.count { return PkgFail("expected one --native-platform OS-ARCH-ABI") }
+                platform = arguments[at + 1]
+            }
+        }
+        if !PkgArtifactTarget(platform) { return PkgFail("native artifacts require --native-platform OS-ARCH-ABI") }
+        for at: 0..cast(s64)arguments.count - 1 {
+            if arguments[at] != "--native-artifact" { continue }
+            if at + 1 >= arguments.count { return PkgFail("--native-artifact needs PACKAGE:ARTIFACT or an absolute descriptor") }
+            selected := arguments[at + 1]
+            if selected.count > 0 && selected[0] == #char "/" { continue }
+            colon := PkgArtifactOptionColon(selected)
+            if !project || colon == 0 || colon >= selected.count - 1 {
+                return PkgFail("named native artifacts require a project and PACKAGE:ARTIFACT")
+            }
+            empty: [0]string
+            descriptor := ""
+            if PkgBuildArtifactResolved(root, selected[:colon], selected[colon + 1:], platform,
+                locked, current, launcher, empty[:], current_toolchain, *descriptor) != 0 { return 2 }
+            arguments[at + 1] = descriptor
+        }
+    }
+
     tool_directory: string = PkgLauncherDirectory(launcher)
     if project && !current_toolchain { tool_directory = PkgToolDirectory(launcher, locked.tool_path, executable) }
     if tool_directory.count == 0 { return PkgFail("cannot find Ziran binaries") }
@@ -326,9 +355,14 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     }
     if project {
         if current_toolchain {
-            if !PathExists(binary) { return PkgFail("cannot find zi-api beside the current Ziran launcher") }
+            if !PathExists(binary) { return PkgFail(PkgJoin("cannot find the current toolchain binary: ", executable)) }
         } else if !PkgEnsureToolBinary(locked.tool_path, binary) { return 2 }
-        values[0] = PkgWriteMap(root, locked, current)
+        standard_directory := ""
+        if current_toolchain {
+            standard_directory = PkgStdDirectory(launcher)
+            if standard_directory == "" { return PkgFail("cannot find the current toolchain standard library; set ZIRAN_STD") }
+        }
+        values[0] = PkgWriteMap(root, locked, current, "root", standard_directory)
         if values[0].count == 0 {
             if pkg_failure_reported { return 2 }
             return PkgFail("cannot build project import map")
@@ -697,7 +731,9 @@ PkgRunSelectedTool :: (root: string, locked: *PkgLock, current: *PkgManifest,
 
 PkgRunSelectedToolOptions :: (root: string, locked: *PkgLock, current: *PkgManifest,
     selected: s32, alias: string, arguments: []string, extra_names: []string,
-    extra_values: []string, options: string) -> s32 {
+    extra_values: []string, options: string, toolchain: string = "") -> s32 {
+    tool_path := locked.tool_path
+    if toolchain.count > 0 { tool_path = toolchain }
     item: *PkgLocked = *locked.packages[selected]
     relative: string = PkgJoin("", item.manifest.project_tool)
     if relative.count == 0 || relative[0] == cast(u8)47 {
@@ -717,7 +753,7 @@ PkgRunSelectedToolOptions :: (root: string, locked: *PkgLock, current: *PkgManif
     make_args[3] = "-C"
     make_args[4] = item.path
     make_args[5] = relative
-    make_args[6] = PkgJoin("ZIRAN_DIR=", locked.tool_path)
+    make_args[6] = PkgJoin("ZIRAN_DIR=", tool_path)
     make_args[7] = "-j1"
     empty: [0]string
     if PkgRunToStderr(make_args[:], "") != 0 {
@@ -736,7 +772,7 @@ PkgRunSelectedToolOptions :: (root: string, locked: *PkgLock, current: *PkgManif
     values[0] = root
     values[1] = item.path
     values[2] = item.id
-    values[3] = locked.tool_path
+    values[3] = tool_path
     values[4] = options
     values[5] = current.name
     values[6] = current.entry
@@ -937,19 +973,19 @@ PkgUsage :: (command: string) -> string {
     if command == "tool" { return "usage: ziran tool PACKAGE COMMAND [ARGS]\n" }
     if command == "install" { return "usage: ziran install [--prefix DIR] [--locked] [--offline]\n" }
     if command == "check" {
-        return "usage: ziran check [--project] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran check [--project [--current-toolchain]] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "ir" {
-        return "usage: ziran ir [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran ir [--project [--current-toolchain]] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "build" {
-        return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--root DIR] [--module-path DIR] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n"
+        return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--project [--current-toolchain]] [--root DIR] [--module-path DIR] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n"
     }
     if command == "bundle" {
-        return "usage: ziran bundle --entry module:function [--zx-lock FILE] [--thorough|--quickest] [--root DIR] [--module-path DIR] [--bind CALLER:CAPABILITY=PROVIDER:FUNCTION] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n       ziran bundle --library NAME --export module:function [--thorough|--quickest] [--require-module IFACE=NAME] [--import CALLER:FUNCTION=IFACE:EXPORT] [--root DIR] [--module-path DIR] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran bundle --entry module:function [--project [--current-toolchain]] [--zx-lock FILE] [--thorough|--quickest] [--root DIR] [--module-path DIR] [--bind CALLER:CAPABILITY=PROVIDER:FUNCTION] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n       ziran bundle --library NAME --export module:function [--project [--current-toolchain]] [--thorough|--quickest] [--require-module IFACE=NAME] [--import CALLER:FUNCTION=IFACE:EXPORT] [--root DIR] [--module-path DIR] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "run" {
-        return "usage: ziran run [--zx-lock FILE] [--offline] FILE.zx | ziran run [--target=c [--no-cache] [--thorough|--quickest]] [--root DIR] [--entry module:function] [FILE.zi|FILE.ts|FILE.tsx [-- ARGS]]; in a project: ziran run [-- ARGS]\n"
+        return "usage: ziran run [--zx-lock FILE] [--offline] FILE.zx | ziran run [--project [--current-toolchain]] [--target=c [--no-cache] [--thorough|--quickest]] [--root DIR] [--entry module:function] [FILE.zi|FILE.ts|FILE.tsx [-- ARGS]]; in a project: ziran run [-- ARGS]\n"
     }
     if command == "fmt" { return "usage: ziran fmt [--check] FILE.zi ...\n" }
     if command == "test" {
@@ -1089,7 +1125,7 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
     if arguments.count == 0 || arguments[0] == "help" ||
        arguments[0] == "--help" || arguments[0] == "-h" {
         PkgPrint("usage: ziran version|guide|std|features|capabilities|explain|learn|api|new|init|lock|update|fetch|add|pkg|tool|install|check|test|serve|ir|build|bundle|run|fmt|inspect|compile-commands ...\n", false)
-        PkgPrint("project commands: --project [--locked] [--offline]\n", false)
+        PkgPrint("project commands: --project [--locked] [--offline]; source check/ir/api/build/bundle/run: --current-toolchain\n", false)
         PkgPrint("in a project, run, build, check, and install without a file work on its program\n", false)
         PkgPrint("scripts: ziran FILE.zi|FILE.ts|FILE.tsx [ARGS] | ziran run --target=c [--no-cache] FILE.zi|FILE.ts|FILE.tsx -- ARGS\n", false)
         PkgPrint("new to Ziran? run ziran guide\n", false)
@@ -1185,9 +1221,15 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
         return PkgResolveZxLock(launcher, root, refresh, false)
     }
     project: bool = PkgHasArgument(flags, "--project") || implied
-    current_toolchain: bool = PkgHasArgument(flags, "--current-toolchain")
-    if current_toolchain && (command != "api" || !project) {
-        return PkgFail("--current-toolchain requires ziran api --project")
+    artifact_command := command == "pkg" && flags.count > 1 && flags[1] == "artifact"
+    source_command := command == "api" || command == "check" || command == "ir" ||
+        command == "build" || command == "bundle" || command == "run"
+    current_toolchain: bool = PkgHasArgument(flags, "--current-toolchain") ||
+        (PkgGetenv("ZIRAN_ARTIFACT_CURRENT_TOOLCHAIN") == "1" &&
+         ((project && source_command) || artifact_command))
+    if current_toolchain && ((!project && !artifact_command) ||
+        (!source_command && !artifact_command)) {
+        return PkgFail("--current-toolchain requires a project source command or pkg artifact")
     }
     locked_mode: bool = PkgHasArgument(flags, "--locked")
     offline: bool = PkgHasArgument(flags, "--offline")
@@ -1329,7 +1371,7 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
             return PkgFail("artifact selection needs PACKAGE:ARTIFACT")
         }
         return PkgBuildArtifactResolved(root, selection[0:colon], selection[colon + 1:],
-            filtered[3], locked, current, launcher, overrides[0:option_count])
+            filtered[3], locked, current, launcher, overrides[0:option_count], current_toolchain)
     }
     if command == "pkg" && count >= 1 && filtered[0] == "list" {
         if count > 2 { return PkgFail("usage: ziran pkg list [PACKAGE]") }
@@ -1475,11 +1517,15 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
         if search.count != search_count { return 2 }
         searches: s64 = 0
         if project {
-            binary = PkgJoin3(PkgToolDirectory(launcher, locked.tool_path, compiler), "/", compiler)
-            if !PkgEnsureToolBinary(locked.tool_path, binary) { return 2 }
+            if !current_toolchain {
+                binary = PkgJoin3(PkgToolDirectory(launcher, locked.tool_path, compiler), "/", compiler)
+                if !PkgEnsureToolBinary(locked.tool_path, binary) { return 2 }
+            } else if !PathExists(binary) { return PkgFail("cannot find the current zi2c") }
             program_root = PkgJoin3(root, "/", current.roots[0])
             if !PkgHasSource(flags[1:]) { program_file = PkgJoin3(root, "/", current.entry) }
-            map = PkgWriteMap(root, locked, current)
+            selected_std := ""
+            if current_toolchain { selected_std = PkgStdDirectory(launcher) }
+            map = PkgWriteMap(root, locked, current, "root", selected_std)
             if map.count == 0 {
                 if pkg_failure_reported { return 2 }
                 return PkgFail("cannot build project import map")
@@ -1495,11 +1541,7 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
             libraries = PkgNativeLibraries(current)
             links_file = PkgWriteLinksFile(root, locked)
         }
-        standard := PkgGetenv("ZIRAN_STD")
-        if standard.count == 0 {
-            standard = PkgJoin(ParentDirectory(binary), "/../../std")
-            if !DirectoryExists(standard) { standard = PkgJoin(ParentDirectory(binary), "/../../../std") }
-        }
+        standard := PkgStdDirectory(binary)
         if DirectoryExists(standard) {
             search[searches] = standard; searches += 1
         }
@@ -1529,22 +1571,6 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
     }
     return PkgDispatch(command, filtered[0:count], project, root, locked,
         current, launcher, empty[:], empty[:], current_toolchain)
-}
-
-// Native platform and ABI are independent of the compiler's c/go backend.
-PkgArtifactTarget :: (target: string) -> bool {
-    if !PkgPackageName(target) || target[0] == cast(u8)45 ||
-        target[target.count - 1] == cast(u8)45 { return false }
-    parts: s32 = 0
-    previous: u8 = 0
-    for ch: target {
-        if ch == cast(u8)45 {
-            if previous == ch { return false }
-            parts += 1
-        }
-        previous = ch
-    }
-    return parts >= 2
 }
 
 // Fingerprint working bytes independently of HEAD and the shared index.
@@ -1610,7 +1636,7 @@ PkgArtifactPathContent :: (full: string) -> string {
     return digest
 }
 
-PkgArtifactContent :: (path: string) -> string {
+PkgArtifactContent :: (path: string, toolchain_inputs: bool = false) -> string {
     args := string.["git", "-C", path, "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
     run: Process.ProcessRun
     if !Process.RunProcess(.{arguments = args[:], capture_output = true}, *run) || run.code != 0 { return "" }
@@ -1624,11 +1650,12 @@ PkgArtifactContent :: (path: string) -> string {
     }
     if start != run.output.count { return "" }
     Sorting.SortText(names[:])
-    state := PkgDigest("ziran-working-content-v2")
+    state := PkgDigest(ifx toolchain_inputs then "ziran-toolchain-working-content-v1" else "ziran-working-content-v2")
     previous := ""
     for name: names {
         if name == previous { continue }
         previous = name
+        if toolchain_inputs && (name == "TODO.md" || name == "DONE.md") { continue }
         full := PkgJoin3(path, "/", name)
         info := PathStatus(full, false)
         if info.kind == .Missing { continue }
@@ -1649,7 +1676,7 @@ PkgArtifactGraphKey :: (locked: *PkgLock, state: *string, reusable: *bool) -> bo
             PkgArtifactMix(state, locked.packages[i].id)
             PkgArtifactMix(state, locked.packages[i].commit)
         }
-        content := PkgArtifactContent(path)
+        content := PkgArtifactContent(path, i == -1)
         if content == "" { PkgFail("cannot fingerprint artifact dependency working content"); return false }
         PkgArtifactMix(state, content)
         args: [6]string = .["git", "-C", path, "status", "--porcelain", "--untracked-files=all"]
@@ -1692,9 +1719,45 @@ PkgArtifactOptions :: (root: string, locked: *PkgLock, selected: s32,
     return PkgResolveOptionsWithOverrides(root, alias, locked.packages[selected].path, values[0:count])
 }
 
+PkgArtifactToolchainKey :: (toolchain: string, launcher: string,
+    current_toolchain: bool) -> string {
+    state := PkgDigest("ziran-artifact-toolchain-v2")
+    launcher_hash := "absent"
+    if PathExists(launcher) {
+        launcher_hash = PkgArtifactHashFile(launcher)
+        if launcher_hash.count == 0 { PkgFail("cannot identify artifact launcher"); return "" }
+    }
+    PkgArtifactMix(*state, launcher_hash)
+    binaries := string.["ziran", "zi2c", "zi2zir", "zi2zx", "zi2go", "zx2native", "zx2wasm", "zx"]
+    for binary: binaries {
+        PkgArtifactMix(*state, binary)
+        path := PkgJoin3(toolchain, "/build/bin/", binary)
+        digest := "absent"
+        if PathExists(path) {
+            digest = PkgArtifactHashFile(path)
+            if digest.count == 0 { PkgFail("cannot identify artifact compiler"); return "" }
+        }
+        PkgArtifactMix(*state, digest)
+    }
+    runtime := PkgJoin(toolchain, "/build/libziran.a")
+    if PathExists(runtime) {
+        digest := PkgArtifactHashFile(runtime)
+        if digest.count == 0 { PkgFail("cannot identify artifact runtime"); return "" }
+        PkgArtifactMix(*state, digest)
+    }
+    if current_toolchain {
+        content := PkgArtifactContent(toolchain, true)
+        if content.count == 0 { PkgFail("cannot fingerprint selected artifact toolchain"); return "" }
+        PkgArtifactMix(*state, content)
+
+    }
+    return state
+}
+
 PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
     selected: s32, alias: string, artifact: string, target: string,
-    launcher: string, stack: []string, depth: s32, overrides: []string, validate: bool) -> string {
+    launcher: string, toolchain: string, current_toolchain: bool,
+    stack: []string, depth: s32, overrides: []string, validate: bool) -> string {
     if selected < 0 || selected >= locked.count { PkgFail("artifact package is not locked"); return "" }
     item: *PkgLocked = *locked.packages[selected]
     identity := PkgJoin3(item.id, ":", artifact)
@@ -1719,7 +1782,8 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
             }
             if child < 0 { PkgFail("artifact package is not locked"); return "" }
             if PkgArtifactVisit(root, locked, current, child, PkgArtifactAlias(locked, child, alias),
-                request[colon + 1:], target, launcher, stack, depth + 1, overrides, true).count == 0 { return "" }
+                request[colon + 1:], target, launcher, toolchain, current_toolchain,
+                stack, depth + 1, overrides, true).count == 0 { return "" }
         }
         return options
     }
@@ -1730,9 +1794,9 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
     reusable := true
     if !PkgArtifactGraphKey(locked, *state, *reusable) { return "" }
     graph_before := state
-    PkgArtifactMix(*state, PkgArtifactHashFile(launcher))
-    compiler := PkgJoin(locked.tool_path, "/build/bin/zi2c")
-    if PathExists(compiler) { PkgArtifactMix(*state, PkgArtifactHashFile(compiler)) }
+    tool_identity := PkgArtifactToolchainKey(toolchain, launcher, current_toolchain)
+    if tool_identity.count == 0 { return "" }
+    PkgArtifactMix(*state, tool_identity)
     cc := PkgGetenv("CC")
     if cc.count == 0 { cc = "cc" }
     cc_args: [2]string = .[cc, "--version"]
@@ -1776,7 +1840,8 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
             if child >= 0 { child_alias = PkgArtifactAlias(locked, child, dependency) }
         }
         descriptor := PkgArtifactVisit(root, locked, current, child, child_alias,
-            request[colon + 1:], target, launcher, stack, depth + 1, overrides, false)
+            request[colon + 1:], target, launcher, toolchain, current_toolchain,
+            stack, depth + 1, overrides, false)
         if descriptor.count == 0 { return "" }
         PkgArtifactMix(*state, PkgArtifactHashFile(descriptor))
         PkgArtifactMix(*state, descriptor)
@@ -1793,10 +1858,10 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
     if transaction.hit { return PkgJoin(transaction.directory, "/artifact.tsv") }
     dependency_file := PkgJoin(transaction.stage, "/dependencies.tsv")
     if !PkgWrite(dependency_file, dependencies) { PkgArtifactRemove(transaction.stage); return "" }
-    names: [5]string = .["ZIRAN_ARTIFACT_OUTPUT", "ZIRAN_ARTIFACT_TARGET", "ZIRAN_ARTIFACT_DEPENDENCIES", "MAKEFLAGS", "CMAKE_BUILD_PARALLEL_LEVEL"]
-    values: [5]string = .[transaction.stage, target, dependency_file, "-j1", "1"]
+    names: [6]string = .["ZIRAN_ARTIFACT_OUTPUT", "ZIRAN_ARTIFACT_TARGET", "ZIRAN_ARTIFACT_DEPENDENCIES", "MAKEFLAGS", "CMAKE_BUILD_PARALLEL_LEVEL", "ZIRAN_ARTIFACT_CURRENT_TOOLCHAIN"]
+    values: [6]string = .[transaction.stage, target, dependency_file, "-j1", "1", ifx current_toolchain then "1" else "0"]
     args: [6]string = .["artifact", artifact, "--platform", target, "--output", transaction.stage]
-    code := PkgRunSelectedToolOptions(root, locked, current, selected, alias, args[:], names[:], values[:], options)
+    code := PkgRunSelectedToolOptions(root, locked, current, selected, alias, args[:], names[:], values[:], options, toolchain)
     // Refuse publication if recipe inputs changed while the provider ran,
     // and say that this, not the provider, is why nothing was published.
     changed := ""
@@ -1814,6 +1879,10 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
     if !PkgArtifactGraphKey(locked, *graph_after, *after_reusable) {
         unused PkgArtifactFinish(*transaction, *recipe, 2)
         return ""
+    }
+    if PkgArtifactToolchainKey(toolchain, launcher, current_toolchain) != tool_identity {
+        code = 2
+        changed = "selected toolchain"
     }
     if recipe_hash != PkgArtifactHashFile(PkgJoin(item.path, "/ziran.toml")) {
         code = 2
@@ -1834,7 +1903,8 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
 }
 
 PkgBuildArtifactResolved :: (project: string, package: string, artifact: string,
-    target: string, locked: *PkgLock, current: *PkgManifest, launcher: string, overrides: []string) -> s32 {
+    target: string, locked: *PkgLock, current: *PkgManifest, launcher: string,
+    overrides: []string, current_toolchain: bool = false, output: *string = null) -> s32 {
     if !PkgArtifactTarget(target) { return PkgFail("artifact --platform needs an explicit OS-ARCH-ABI target") }
     if overrides.count > 256 { return PkgFail("too many artifact options") }
     for i: 0..cast(s64)overrides.count - 1 {
@@ -1866,13 +1936,24 @@ PkgBuildArtifactResolved :: (project: string, package: string, artifact: string,
     selected := PkgSelect(locked, package)
     if selected < 0 { return PkgFail("artifact package is not locked") }
     alias := PkgArtifactAlias(locked, selected, package)
+    toolchain := locked.tool_path
+    if current_toolchain {
+        standard := PkgStdDirectory(launcher)
+        if standard.count == 0 { return PkgFail("cannot locate selected artifact toolchain standard library") }
+        toolchain = PkgLauncherDirectory(standard)
+        if !PathExists(PkgJoin(toolchain, "/Makefile")) ||
+            PkgCanonical(PkgJoin(toolchain, "/build/bin/ziran")) != PkgCanonical(launcher) {
+            return PkgFail("artifact --current-toolchain requires a source toolchain's build/bin/ziran")
+        }
+    }
     stack: [64]string
     if PkgArtifactVisit(project, locked, current, selected, alias, artifact, target,
-        launcher, stack[:], 0, overrides, true).count == 0 { return 2 }
+        launcher, toolchain, current_toolchain, stack[:], 0, overrides, true).count == 0 { return 2 }
     descriptor := PkgArtifactVisit(project, locked, current, PkgSelect(locked, package),
-        alias, artifact, target, launcher, stack[:], 0, overrides, false)
+        alias, artifact, target, launcher, toolchain, current_toolchain, stack[:], 0, overrides, false)
     if descriptor.count == 0 { return 2 }
-    PkgPrint(PkgJoin(descriptor, "\n"), false)
+    if output != null { <<output = descriptor }
+    else { PkgPrint(PkgJoin(descriptor, "\n"), false) }
     return 0
 }
 
@@ -1889,6 +1970,12 @@ PkgBuildArtifactWithOptions :: (project: string, package: string, artifact: stri
     current := PkgNewManifest()
     if !PkgReadLock(PkgJoin(project, "/ziran.lock"), locked) { return PkgFail("cannot read ziran.lock; run ziran lock") }
     if !PkgCheckoutGraph(project, locked, false, false, current) { return PkgFail("cannot resolve artifact package graph") }
+    current_toolchain := PkgGetenv("ZIRAN_ARTIFACT_CURRENT_TOOLCHAIN") == "1"
+    toolchain := locked.tool_path
+    if current_toolchain {
+        toolchain = PkgGetenv("ZIRAN_TOOLCHAIN_ROOT")
+        if toolchain.count == 0 { return PkgFail("selected artifact toolchain root is missing") }
+    }
     return PkgBuildArtifactResolved(project, package, artifact, target, locked,
-        current, PkgJoin(locked.tool_path, "/build/bin/ziran"), overrides)
+        current, PkgJoin(toolchain, "/build/bin/ziran"), overrides, current_toolchain)
 }

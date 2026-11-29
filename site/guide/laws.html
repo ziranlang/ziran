@@ -179,6 +179,19 @@ much input validation a boundary needs. In a <code>--checks</code> build the
 checked-pointer slot, version, lifetime, extent, and writability rules apply
 at every tier, and a compiler may omit one of those checks only when a
 verifier-visible fact proves every obligation; anything unknown keeps it.</p>
+<p>Native <code>#foreign</code> calls and <code>#c_call</code> callbacks translate pointers in both
+directions, including pointer fields of records passed by value or through a
+pointer. Aliases into managed storage keep its slot, generation, extent and
+writability. A C-returned pointer has only the minimum object extent promised
+by its declared pointee type; <code>*void</code> promises zero bytes. An access beyond
+that known prefix stops with <code>zx.runtime</code> and <code>problem=foreign-extent</code>, rather
+than inventing an allocation bound. The resolved libc <code>malloc</code>, <code>calloc</code>,
+<code>realloc</code>, <code>free</code>, <code>strdup</code> and <code>strndup</code> boundaries record their actual
+allocation extents and retire freed generations. C still owns the validity of
+its ABI and object-lifetime promises. Pointer fields are synchronized around
+calls and reentrant callbacks; retained C access to those fields must cross
+these boundaries rather than run asynchronously while Ziran uses their
+checked representation.</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -279,6 +292,14 @@ serialization, and executable backends remain trusted code. This is not a
 machine-checked proof of the whole compiler. Independent C and Lean
 interpreters exhaustively check generated accepted claims at a small width;
 integration tests cover runtime boundaries and tampering.</p>
+<p>The Lean model also proves laws for finite sequences of any length using
+induction on the empty and cons cases. Modular summation respects concatenation
+and permutations. A reference insertion sort orders every pair of output
+elements according to the selected signed or unsigned word order, preserves
+the input multiset including duplicates, and preserves the modular sum.
+<code>make proof-model</code> checks these results alongside the scalar model. The Ziran
+certificate kernel remains scalar, and <code>std/sort.zi</code> uses a separate heapsort
+implementation.</p>
 <p>With the toolchain pinned in <code>proofs/lean-toolchain</code>, run:</p>
 <pre><code class="language-sh">make proof-model LEAN=/path/to/lean-4.34.1/bin/lean
 make check

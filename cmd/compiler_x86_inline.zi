@@ -554,7 +554,52 @@ Condition :: (suffix: string) -> s32 {
 
 // The fuel check can sit between a compare and its branch, so preserve
 // flags on the continuing path. A trap never returns to the template.
-Meter :: (writer: *X86Writer, framed: bool) -> X86InlineFuelSite {
+MeterShared :: (writer: *X86Writer) {
+    X86Load(writer, X86R11, X86At(X86R11, 72), 8, false)
+    X86MoveImmediate(writer, X86R10, cast(u64)-1)
+    X86Byte(writer, 0xf0)
+    X86Encode(writer, 0, true, 0x0fc1, 2, X86R10, X86At(X86R11, 64))
+    X86CompareImmediate(writer, X86R10, 1)
+}
+
+Meter :: (writer: *X86Writer, framed: bool, thread_context: bool, shared_fuel: bool) -> X86InlineFuelSite {
+    if thread_context {
+        X86Byte(writer, 0x9c)
+        X86Push(writer, X86R11)
+        X86Push(writer, X86R10)
+        X86Load(writer, X86R11, X86RipRelocated(), 8, false)
+        counter := writer.at - 4
+        X86Lea(writer, X86R11, X86Indexed(X86R13, X86R11, 0))
+        X86SubtractImmediate(writer, X86At(X86R11, 0), 1)
+        if shared_fuel {
+            measured := X86Writer.{limit = writer.limit}
+            MeterShared(*measured)
+            X86JumpCondition32(writer, X86Below, writer.at + 6 + measured.at + 2)
+            MeterShared(writer)
+        }
+        X86JumpCondition8(writer, ifx shared_fuel then X86GreaterEqual else X86AboveEqual,
+            ifx framed then cast(s64)17 else 21)
+        X86Byte(writer, 65)
+        X86Byte(writer, 90)
+        X86Byte(writer, 65)
+        X86Byte(writer, 91)
+        X86Byte(writer, 0x9d)
+        if !framed {
+            X86Push(writer, X86Rbp)
+            X86Move(writer, X86Rbp, X86Rsp)
+        }
+        X86MoveImmediate32(writer, X86Rdi, 0xffff0004)
+        X86Byte(writer, 0xe8)
+        trap := writer.at
+        X86Little(writer, 0, 4)
+        X86Undefined(writer)
+        X86Byte(writer, 65)
+        X86Byte(writer, 90)
+        X86Byte(writer, 65)
+        X86Byte(writer, 91)
+        X86Byte(writer, 0x9d)
+        return .{counter = counter, trap = trap}
+    }
     X86Byte(writer, 0x9c) // pushfq
     X86SubtractImmediate(writer, X86RipRelocated(), 1)
     counter := writer.at - 5
@@ -625,7 +670,7 @@ RawAddress :: (argument: Argument) -> bool {
 // rel32 offsets. Only local targets participate in this pass.
 Template :: (writer: *X86Writer, plan: *Plan, variant: LirAssemblyVariant, baseline: u64,
     labels: []AsmLabel, label_count: *s64, bad: *s64, measure: bool,
-    framed: bool, fuel: *Vec(X86InlineFuelSite)) -> bool {
+    framed: bool, fuel: *Vec(X86InlineFuelSite), thread_context: bool, shared_fuel: bool) -> bool {
     text := variant.template
     begin: s64
     after_jump := false
@@ -699,7 +744,7 @@ Template :: (writer: *X86Writer, plan: *Plan, variant: LirAssemblyVariant, basel
         }
         if name[0] == #char "j" {
             if fuel != null {
-                site := Meter(writer, framed)
+                site := Meter(writer, framed, thread_context, shared_fuel)
                 if !measure && !VecPush(<<fuel, site) { return false }
             }
             condition := ifx name == "jmp" then -1 else Condition(name[1:name.count])
@@ -804,7 +849,7 @@ Inputs :: (writer: *X86Writer, plan: *Plan, variant: LirAssemblyVariant, frame: 
 // address. The executable's function symbol still owns the resulting bytes.
 X86InlineBody :: (writer: *X86Writer, lir: LirProgram, function: LirFunction,
     variant: LirAssemblyVariant, target: TargetDescription, bad: *s64, fuel: *Vec(X86InlineFuelSite),
-    unwind: *X86InlineFrame) -> bool {
+    unwind: *X86InlineFrame, thread_context: bool = false, shared_fuel: bool = false) -> bool {
     plan: Plan
     <<bad = 0
     column: s32
@@ -851,12 +896,12 @@ X86InlineBody :: (writer: *X86Writer, lir: LirProgram, function: LirFunction,
     }
     unwind.body = writer.at
     Inputs(writer, *plan, variant, frame)
-    if fuel != null && !VecPush(<<fuel, Meter(writer, frame > 0)) { return false }
+    if fuel != null && !VecPush(<<fuel, Meter(writer, frame > 0, thread_context, shared_fuel)) { return false }
     labels: [256]AsmLabel
     label_count: s64
     measured := X86Writer.{at = writer.at, limit = writer.limit}
-    if !Template(*measured, *plan, variant, target.feature_mask, labels[:], *label_count, bad, true, frame > 0, fuel) ||
-        !Template(writer, *plan, variant, target.feature_mask, labels[:], *label_count, bad, false, frame > 0, fuel) || measured.at != writer.at {
+    if !Template(*measured, *plan, variant, target.feature_mask, labels[:], *label_count, bad, true, frame > 0, fuel, thread_context, shared_fuel) ||
+        !Template(writer, *plan, variant, target.feature_mask, labels[:], *label_count, bad, false, frame > 0, fuel, thread_context, shared_fuel) || measured.at != writer.at {
         return false
     }
     if plan.aggregate {

@@ -1,4 +1,4 @@
-// Verified revision-29 executable ZX to one wasm32 module: the module-wide
+// Verified revision-30 executable ZX to one wasm32 module: the module-wide
 // lowering state, wasm byte encoding, the layout of LIR types in linear
 // memory, procedure signatures, host-call shapes and the static data region.
 //
@@ -169,6 +169,7 @@ Lower :: struct {
     // inside its fixed array skips its bounds check.
     proven: LirProvenOwner
     sizes: Vec(s64)
+    aligns: Vec(s64)
     global_address: Vec(u32)
     host_kind: Vec(u8)
     // Suspendable lowering: which procedures can reach a host capability,
@@ -280,25 +281,8 @@ TypeAt :: (lower: *Lower, type: s32) -> *LirType {
 TypeSizeAt :: (lower: *Lower, type: s32, depth: s64) -> s64 {
     if !TypeValid(lower, type) || depth > 256 { return -1 }
     if lower.sizes[type] >= 0 { return lower.sizes[type] }
-    value := TypeAt(lower, type)
-    size: s64 = -1
-    if value.kind == .Void { size = 0 }
-    else if value.kind == .Bool { size = 1 }
-    else if value.kind == .Integer || value.kind == .Float { size = value.bits / 8 }
-    else if value.kind == .Pointer || value.kind == .Function { size = 8 }
-    else if value.kind == .Array {
-        element := TypeSizeAt(lower, value.element, depth + 1)
-        if element >= 0 && value.count >= 0 && (element == 0 || value.count <= IMAGE_LIMIT / element) {
-            size = element * value.count
-        }
-    } else if value.kind == .Record {
-        size = 0
-        for field: value.fields {
-            width := TypeSizeAt(lower, field, depth + 1)
-            if width < 0 || size > IMAGE_LIMIT - width { size = -1; break }
-            size += width
-        }
-    }
+    size := LIR.LirTypeSizeCached(<<lower.program, type, lower.sizes[:], lower.aligns[:], depth)
+    if size > IMAGE_LIMIT { size = -1 }
     lower.sizes[type] = size
     return size
 }

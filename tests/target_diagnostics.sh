@@ -43,7 +43,7 @@ for form in source saved; do
         "$ziran" check "--target=$target" --root "$root" "$root/plain.$extension"
         for fixture in go_api go_type c_api c_callback; do
             case "$fixture:$target" in
-                go_*:go|c_api:c|c_api:go|c_callback:c|c_callback:go)
+                go_*:go|c_api:c|c_api:go|c_api:zx|c_callback:c|c_callback:go|c_callback:zx)
                     "$ziran" check "--target=$target" --root "$root" "$root/$fixture.$extension"
                     continue ;;
             esac

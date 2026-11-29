@@ -2700,36 +2700,29 @@ compiler_declaration_ResolveForeignTarget(ForeignDeclaration declaration, String
         compiler_declaration_Put(output, &(result.count), method.receiver);
         compiler_declaration_Put(output, &(result.count), StringLiteral(")."));
         compiler_declaration_Put(output, &(result.count), method.method);
+    } else if (go) {
+        compiler_declaration_Put(output, &(result.count), library);
+        compiler_declaration_Put(output, &(result.count), StringLiteral("."));
+        compiler_declaration_Put(output, &(result.count), declaration.symbol);
     } else {
-        bool value_4 = go;
-        if (!value_4) {
-            int64_t value_5 = compiler_declaration_Find(library, StringLiteral("/"));
-            value_4 = (value_5 >= 0LL);
-        }
-        if (value_4) {
-            compiler_declaration_Put(output, &(result.count), library);
-            compiler_declaration_Put(output, &(result.count), StringLiteral("."));
-            compiler_declaration_Put(output, &(result.count), declaration.symbol);
-        } else {
-            compiler_declaration_Put(output, &(result.count), StringLiteral("c."));
-            compiler_declaration_Put(output, &(result.count), declaration.symbol);
-        }
+        compiler_declaration_Put(output, &(result.count), StringLiteral("c."));
+        compiler_declaration_Put(output, &(result.count), declaration.symbol);
     }
     if (((DeclarationError)(result.error)) != DeclarationError_None) {
         return result;
     }
     if (declaration.go_results && !go) {
-        DeclarationError* value_6 = &(result.error);
-        (*value_6) = DeclarationError_ForeignGoResults;
+        DeclarationError* value_4 = &(result.error);
+        (*value_4) = DeclarationError_ForeignGoResults;
     } else if (declaration.go_field && !go) {
-        DeclarationError* value_7 = &(result.error);
-        (*value_7) = DeclarationError_ForeignGoField;
+        DeclarationError* value_5 = &(result.error);
+        (*value_5) = DeclarationError_ForeignGoField;
     } else if (declaration.go_defer && !go) {
-        DeclarationError* value_8 = &(result.error);
-        (*value_8) = DeclarationError_ForeignGoDefer;
+        DeclarationError* value_6 = &(result.error);
+        (*value_6) = DeclarationError_ForeignGoDefer;
     } else if (declaration.go_variadic && !go) {
-        DeclarationError* value_9 = &(result.error);
-        (*value_9) = DeclarationError_ForeignGoVariadic;
+        DeclarationError* value_7 = &(result.error);
+        (*value_7) = DeclarationError_ForeignGoVariadic;
     }
     return result;
 }

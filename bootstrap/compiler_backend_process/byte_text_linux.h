@@ -26,6 +26,11 @@ struct ByteDescriptor {
     uint8_t* data;
     int64_t length;
 };
+#ifdef __APPLE__
+size_t zir_foreign_byte_text_linux__CStringLengthRaw(uint8_t* value) __asm__("_strlen");
+#else
+size_t zir_foreign_byte_text_linux__CStringLengthRaw(uint8_t* value) __asm__("strlen");
+#endif
 String TextFromBytes(Slice buffer);
 Slice BytesFromPointer(uint8_t* data, uint64_t count);
 String TextFromCString(uint8_t* value);

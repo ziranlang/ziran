@@ -312,7 +312,7 @@ MachineImageContract :: (target: Target.TargetDescription) -> bool {
         section = .Code, offset = 4, width = 4, instruction = 0, operand = 0,
         kind = .FunctionCall, symbol = 0}]
     image := Image.MachineImage.{.version = Image.MachineImageVersion, .target = target,
-        .runtime_abi = .Revision1, .code = .{bytes = code[:], alignment = 16},
+        .runtime_abi = .Revision3, .code = .{bytes = code[:], alignment = 16},
         .constants = .{bytes = constants[:], alignment = 4},
         .data = .{bytes = data[:], alignment = 8}, .function_offsets = functions[:],
         .global_offsets = globals[:], .constant_offsets = constant_offsets[:],
@@ -347,7 +347,7 @@ main :: () -> s32 {
     if !PlaceCases.MachinePlaceCases() { return 1 }
     target := Target.TargetLinuxX64()
     if !Check(Target.TargetValid(target), "Linux x86-64 target is valid") ||
-        !Check(target.allocatable_general == 0xffcf && target.reserved_general == 0x30,
+        !Check(target.allocatable_general == 0xdfcf && target.reserved_general == 0x2030,
             "x86-64 allocation and reserved masks are explicit") ||
         !Check(target.float_vector_overlap, "x86-64 float/vector bank overlap is explicit") { return 1 }
     maintained: [6]Target.TargetResult = .[

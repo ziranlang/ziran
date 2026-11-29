@@ -965,7 +965,7 @@ ResolveForeignTarget :: (declaration: ForeignDeclaration, library: string,
         Put(output, *result.count, method.receiver)
         Put(output, *result.count, ").")
         Put(output, *result.count, method.method)
-    } else if go || Find(library, "/") >= 0 {
+    } else if go {
         Put(output, *result.count, library)
         Put(output, *result.count, ".")
         Put(output, *result.count, declaration.symbol)

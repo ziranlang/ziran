@@ -24,14 +24,13 @@ BytesFromPointer :: (data: *u8, count: u64) -> []u8 {
     return data[0:cast(s64)count]
 }
 
+libc :: #system_library "c";
+CStringLengthRaw :: (value: *u8) -> usize #reads #foreign libc "strlen";
+
 // The returned string borrows the C buffer and retains its lifetime.
 #program_export
 TextFromCString :: (value: *u8) -> string {
     if value == null { return "" }
-    length: u64 = 0
-    while value[length] != cast(u8)0 {
-        if length >= cast(u64)9223372036854775807 { return "" }
-        length += 1
-    }
+    length := CStringLengthRaw(value)
     return TextView(value[0:cast(s64)length])
 }

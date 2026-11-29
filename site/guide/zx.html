@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Ziran portable bundle (`.zx`): the Ziran guide, rendered from docs/ZX.md."><title>Ziran portable bundle (`.zx`) · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/zx"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Ziran portable bundle (`.zx`)</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/ZX.md">docs/ZX.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#loading-libraries">Loading libraries</a><a href="#running-bundles">Running bundles</a><a href="#learning">Learning</a><a href="#writing-bundles">Writing bundles</a><a href="#embedding">Embedding</a><a href="#target-contract">Target contract</a><a href="#component-identity-state-and-replacement">Component identity, state, and replacement</a><a href="#webassembly-execution-tier">WebAssembly execution tier</a><a href="#embedded-files-and-application-hosts">Embedded files and application hosts</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#command-entries">Command entries</a><a href="#loading-libraries">Loading libraries</a><a href="#running-bundles">Running bundles</a><a href="#learning">Learning</a><a href="#writing-bundles">Writing bundles</a><a href="#embedding">Embedding</a><a href="#target-contract">Target contract</a><a href="#component-identity-state-and-replacement">Component identity, state, and replacement</a><a href="#webassembly-execution-tier">WebAssembly execution tier</a><a href="#embedded-files-and-application-hosts">Embedded files and application hosts</a></aside><div class="article-body">
 <section class="prose"><p>The file roles are <code>.zi</code> for source, <code>.zir</code> for checked intermediate modules,
 and <code>.zx</code> for portable applications and libraries. The portable tool is <code>zi2zx</code>,
 and its target name is <code>zx</code>. Revision-29 executable ZX contains verified
@@ -11,6 +11,21 @@ lowered instructions, assets and the names its embedder sees.
 The normative byte contract is
 <a href="https://github.com/ziranlang/ziran/blob/master/ASSEMBLY/zx-executable-format.md">the executable format specification</a>; see
 <a href="implementation-status.html">Implementation status</a> for the remaining work.</p>
+<h2 id="command-entries">Command entries</h2>
+<p>An application's existing <code>main :: (argc: s32, argv: **u8)</code> can be the
+bundle entry, as can a function with no parameters. Both forms return void,
+bool, an integer or an integer-backed enum. For example:</p>
+<pre><code class="language-sh">zi2zx --root src --entry main:main -o app.zx src/main.zi
+zx app.zx argument
+</code></pre>
+<p>The compiler generates startup code for the two-argument form. It reads the
+runner's standard process argument capabilities and calls the original
+function with writable, NUL-terminated UTF-8 strings and <code>argv[argc] == null</code>.
+Argument zero is the bundle path. Each invocation owns its argument storage;
+changing the strings or the argv slots does not change the host's arguments.
+The generated entry keeps the same parameterless startup contract on the
+native backend and the instruction engine. Applications need no additional
+entry wrapper or process-module import.</p>
 <h2 id="loading-libraries">Loading libraries</h2>
 <p>Build a provider with a logical name and explicit export roots. Save it as
 <code>LOGICAL_NAME.zx</code> beneath a module root. This example exports <code>counter:Add</code>,
@@ -176,7 +191,9 @@ address and indexes are raw, and each run of <code>allocate</code> gets fresh ze
 storage that lasts until its frame returns. Each active instance reserves a
 contiguous frame arena for its outer call. The runtime tries smaller arenas
 if the host cannot reserve the preferred 256 MiB. A frame allocation beyond
-the mapped extent traps, and the reservation is released when the call ends.
+the mapped extent traps. On 64-bit hosts the instance retains its reservation
+between calls and releases it on close; pages become resident as used. On
+32-bit hosts the reservation is released after the outer call.
 A bundle built with <code>--checks</code>
 (header flag 1 of its instructions) checks every pointer as the engine does:
 a read through a pointer into a returned frame, a use after <code>free</code>, a second
@@ -520,7 +537,7 @@ separate routes, never native fallback. Linux and Windows x86-64 executables lin
 host capabilities by name from the registered host libraries, with the C ABI
 the C target declares for them (<a href="usage.html#host-capabilities-and-visibility">host capabilities</a>);
 a capability none defines is the <code>assembly.gap.machine-host</code> gap.
-Windows host calls convert packed records to the C ABI's aligned layout,
+Windows host calls marshal naturally aligned records using the C ABI,
 including nested arrays and floating-point fields. Records of 1, 2, 4 or 8
 bytes pass and return in a general register; larger records use aligned
 argument copies and a hidden return pointer. Call frames of 4096 bytes or
@@ -529,15 +546,51 @@ larger, empty records and top-level array/vector arguments remain ABI gaps.</p>
 the program imports it. A non-UI command-line program is a first-class <code>.zx</code>;
 it launches without a graphical host. Kryon UI code is portable Ziran code in
 the bundle, with rendering and input supplied through declared host
-capabilities. A portable bundle cannot contain an undeclared dependency on
-target-specific C or Go code. Host capabilities name portable typed services
+capabilities. A foreign declaration that names a unique <code>#program_export</code>
+definition in the checked program links directly to that implementation.
+The linker checks its complete parameter and result types and rejects an
+ambiguous symbol or incompatible signature. Applications need no separate
+ZX binding for functions they already export in their native build.
+C foreign declarations without a program definition retain their authored
+library and symbol in the bundle. Native execution resolves these imports through the host's
+dynamic linker; an unavailable library, symbol or ABI stops execution before
+initialization. They are distinct from host capabilities. Host capabilities name portable typed services
 and are bound independently of CPU lowering; missing host bindings and missing
 ABI veneers are different gaps and neither is repaired by the other layer.</p>
 <p>Portable scalars are the fixed-width integers, <code>bool</code>, enums, floats,
 <code>string</code>, plain records and fixed arrays, plus pointer-sized <code>isize</code> and
 <code>usize</code>, which lower as 64-bit signed and unsigned integers with
-<code>size_of</code> 8. A procedure type declared <code>#c_call</code> is native only and stays
-rejected on this target.</p>
+<code>size_of</code> 8. A procedure type declared <code>#c_call</code> retains its C calling form.
+Linux x86-64 native execution bridges direct and indirect C calls, including
+padded records passed by value or pointer. Records and fixed arrays use
+natural field alignment and array strides. Callbacks can enter on the calling
+thread or a new native thread; each thread has its own active execution state
+while sharing the instance's globals, heap and cumulative fuel allowance.
+Variadic calls specialize the complete promoted argument list at each call
+site. These C imports require native execution; the instruction engine does
+not substitute a host binding.</p>
+<p>Authored C <code>free</code> and <code>realloc</code> calls accept native runtime builder storage.
+The allocator boundary releases or resizes those pooled blocks through their
+owning instance, preserving live-byte accounting and checked pointer lifetimes.
+Storage returned by C allocators keeps its C allocation ownership.</p>
+<p>On Linux x86-64, the host bridge installs the entry's runtime-prefix address in
+reserved R13 on every native invocation and callback. Code uses prefix-relative
+runtime offsets; it never caches a thread's TLS displacement. Packaged native
+runtimes can therefore load after other threads start without requiring static
+TLS space. This calling convention uses runtime ABI 3 and machine image 4.</p>
+<p>Native support libraries can travel as ordinary bundle assets. The reserved
+asset <code>ziran/native/libraries.tsv</code> maps each target, authored library and C
+symbol to its exact library asset. Its UTF-8 contents use tab-separated fields
+and LF line endings:</p>
+<pre><code class="language-text">ziran-native-libraries&lt;TAB&gt;1&lt;LF&gt;
+linux-x86_64-gnu&lt;TAB&gt;c&lt;TAB&gt;example_native_function&lt;TAB&gt;ziran/native/support.so&lt;LF&gt;
+</code></pre>
+<p>The native loader validates the complete index before initialization. It rejects
+duplicate target/library/symbol entries, missing assets and missing target
+variants. Linux loads each selected asset once per instance from an anonymous
+memory file and releases the library and file when the instance closes. A mapped
+library or symbol that cannot load is an error. Imports without a packaged
+mapping retain their authored system-library linkage.</p>
 <h2 id="component-identity-state-and-replacement">Component identity, state, and replacement</h2>
 <p>A component is an ordinary <code>.zx</code> entry plus its declared host capabilities;
 Ziran has no UI- or application-specific component names. <code>BundleCodeIdentity</code>

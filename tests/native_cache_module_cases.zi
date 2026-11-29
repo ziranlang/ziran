@@ -282,7 +282,7 @@ ArmImages :: () -> bool {
     for arch: Target.TargetArch.[.ArmV7, .AArch64] {
         target := Target.TargetDescribe(arch, .Android).target
         relocations := ifx arch == .ArmV7 then helpers[:] else no_relocations[:]
-        image := Image.MachineImage.{version = Image.MachineImageVersion, target = target, runtime_abi = .Revision1,
+        image := Image.MachineImage.{version = Image.MachineImageVersion, target = target, runtime_abi = .Revision3,
             code = .{bytes = code[:], alignment = 8}, constants = .{alignment = 8}, data = .{bytes = data[:], alignment = 8},
             function_offsets = functions[:], relocations = relocations, stack_alignment = 16, stack_bytes = 16,
             stack_limit_offset = -1, trap_symbols = 1}

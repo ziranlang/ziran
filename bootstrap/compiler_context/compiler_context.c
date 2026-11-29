@@ -219,7 +219,7 @@ compiler_context_destroy_context(CompilerContext* context_local)
             }
             Storage* slot = (Storage*)(((size_t)((Storage*)(&(context_local->storage.items))) + ((size_t)(i) * sizeof(Storage))));
             if (slot->value != ((void *)0)) {
-                if (slot->destroy != (S15Callback0)(((void *)0))) {
+                if (slot->destroy != 0) {
                     S15Callback0 value_3 = slot->destroy;
                     value_3(slot->value);
                 }

@@ -5,7 +5,7 @@ Expr :: #import "compiler_parse"
 Check :: #import "compiler_check_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 71
+ZIR_FORMAT_VERSION :: 72
 
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
@@ -358,7 +358,8 @@ describe_import_fields :: (input: *void, output: *Field) -> usize {
     output[20] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
     output[21] = serial_field(input, cast(*void)*record.declaration_module, size_of(type_of(record.declaration_module)), .String)
     output[22] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
-    return 23
+    output[23] = serial_field(input, cast(*void)*record.extern_library, size_of(type_of(record.extern_library)), .String)
+    return 24
 }
 
 
@@ -447,7 +448,8 @@ describe_function_fields :: (input: *void, output: *Field) -> usize {
     output[30] = serial_field(input, cast(*void)*record.capture_environment, size_of(type_of(record.capture_environment)), .String)
     output[31] = serial_field(input, cast(*void)*record.is_native_arrow, size_of(type_of(record.is_native_arrow)), .Integer)
     output[32] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
-    return 33
+    output[33] = serial_field(input, cast(*void)*record.extern_library, size_of(type_of(record.extern_library)), .String)
+    return 34
 }
 
 

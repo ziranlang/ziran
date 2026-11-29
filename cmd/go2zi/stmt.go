@@ -145,7 +145,11 @@ func (c *converter) zeroValue(e ast.Expr, t types.Type) bool {
 	switch x := ast.Unparen(e).(type) {
 	case *ast.Ident:
 		_, slice := t.Underlying().(*types.Slice)
-		return slice && c.object(x) == types.Universe.Lookup("nil")
+		if slice && c.object(x) == types.Universe.Lookup("nil") {
+			return true
+		}
+		basic, scalar := t.Underlying().(*types.Basic)
+		return scalar && basic.Kind() == types.Bool && c.object(x) == types.Universe.Lookup("false")
 	case *ast.CompositeLit:
 		_, record := t.Underlying().(*types.Struct)
 		return record && len(x.Elts) == 0 && types.Identical(c.info.TypeOf(x), t)
@@ -278,6 +282,15 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				i += count - 1
 				continue
 			}
+			if text, count := c.compoundTemporary(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
+				i += count - 1
+				continue
+			}
+			if count := c.inlineArgumentTemporaries(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if i+2 < len(stmts) && c.shortCircuitTemporary(stmts[i], stmts[i+1], stmts[i+2]) {
 				i++
 				continue
@@ -306,6 +319,11 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 			if c.inlineReturnTemporary(stmts[i], stmts[i+1]) {
 				continue
 			}
+			if text, ok := c.negatedReturnTemporary(stmts[i], stmts[i+1]); ok {
+				writeLine(out, depth, "return "+text+";")
+				i++
+				continue
+			}
 			if c.inlineValueTemporary(stmts[i], stmts[i+1]) {
 				continue
 			}
@@ -328,6 +346,26 @@ func generatedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
 		return nil, nil
 	}
 	return spec.Names[0], spec.Values[0]
+}
+
+func (c *converter) negatedReturnTemporary(first, second ast.Stmt) (string, bool) {
+	value, initial := generatedValue(first)
+	if value == nil || c.uses[c.object(value)] != 1 || !types.Identical(c.object(value).Type(), c.resultType) {
+		return "", false
+	}
+	ret, ok := second.(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return "", false
+	}
+	operation, ok := ast.Unparen(ret.Results[0]).(*ast.BinaryExpr)
+	if !ok || operation.Op != token.SUB || !sameExpr(c, operation.Y, value) {
+		return "", false
+	}
+	zero, constant := intValue(c, operation.X)
+	if !constant || zero != 0 {
+		return "", false
+	}
+	return "-(" + c.exprAs(initial, c.resultType) + ")", true
 }
 
 func (c *converter) stagedMutation(first, middle, last ast.Stmt) (string, bool) {

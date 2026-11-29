@@ -36,6 +36,10 @@
   preserving exact Go output for binary decoding and square-root programs.
   Recover named loop exits, continues and while conditions, including captured
   inclusive bounds and collection loops, without changing range steps.
+  Recover staged compound assignments with aliasing and recursive RHS calls,
+  preserving captured destinations, scalar defaults and integer literal spelling.
+  Restore ordered staged arguments, recursive return negation and negative
+  literal range bounds without moving calls across earlier variable reads.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

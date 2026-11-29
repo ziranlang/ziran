@@ -48,6 +48,14 @@ func (c *converter) expr(exp ast.Expr) string {
 				return text
 			}
 		}
+		// Contextual typing can give an integer token a floating-point value.
+		// Keep the integer spelling so the exporter retains default initializers
+		// and explicit scalar literals exactly.
+		if e.Kind == token.INT {
+			if integer := constant.ToInt(value); integer.Kind() == constant.Int {
+				return integer.ExactString()
+			}
+		}
 		if text := constText(value); text != "" {
 			return text
 		}
@@ -58,6 +66,9 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return "(" + left + " " + e.Op.String() + " " + right + ")"
 	case *ast.UnaryExpr:
+		if literal, ok := ast.Unparen(e.X).(*ast.BasicLit); ok && e.Op == token.SUB && literal.Kind == token.INT {
+			return "-" + c.expr(literal)
+		}
 		op := e.Op.String()
 		if e.Op == token.XOR {
 			op = "~"

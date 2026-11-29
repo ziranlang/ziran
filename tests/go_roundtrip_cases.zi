@@ -159,6 +159,22 @@ main :: (argc: s32, argv: **u8) -> s32 {
     sqrt_sources := string.[CheckPath(spec, "std_math_sqrt.zi")]
     RoundtripCase(*test, spec, sqrt_sources[:], "generic_result_math_sqrt", "main", "std_math_sqrt:main")
     if test.failed { return 1 }
+    address_sources := string.[CheckPath(spec, "assembly_local_addresses.zi")]
+    RoundtripCase(*test, spec, address_sources[:], "compound_address_order", "main", "assembly_local_addresses:Answer")
+    if test.failed { return 1 }
+    shared_sources := string.[CheckPath(spec, "zx_lowered_shared.zi")]
+    RoundtripCase(*test, spec, shared_sources[:], "compound_shared_scalars", "main", "zx_lowered_shared:main")
+    if test.failed { return 1 }
+    scalar_sources := string.[CheckPath(spec, "assembly_scalar.zi")]
+    scalar_probe := "package ziran\nimport \"testing\"\nfunc TestScalar(t *testing.T) { if AssemblyScalar_Twice(-3) != -6 || AssemblyScalar_Answer() != 42 { t.Fatal(\"recursive scalar result\") } }\n"
+    RoundtripCase(*test, spec, scalar_sources[:], "recursive_scalar_negation", "ziran", "", scalar_probe)
+    if test.failed { return 1 }
+    range_sources := string.[CheckPath(spec, "native_range_latch.zi")]
+    RoundtripCase(*test, spec, range_sources[:], "staged_range_arguments", "main", "native_range_latch:main")
+    if test.failed { return 1 }
+    case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
+    RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
+    if test.failed { return 1 }
     result_root := CheckPath(test.work, "generic_result_source")
     result_source := CheckPath(result_root, "result_use.zi")
     unused NativeWrite(*test, result_source, #string ZI
@@ -223,6 +239,7 @@ ZI
     numeric_source := CheckPath(numeric_root, "numeric.zi")
     unused NativeWrite(*test, numeric_source, #string ZI
 Step :: (count: *s32) -> s32 { <<count += 1; return <<count; }
+Pack :: (first: u8, second: u8, seen: s32) -> s32 { return cast(s32)first * 100 + cast(s32)second * 10 + seen; }
 #program_export
 UnsignedCast :: (value: float64) -> u32 { return cast(u32)(value); }
 main :: () -> s32 {
@@ -238,6 +255,9 @@ main :: () -> s32 {
     print("% % % % % % %\n", cast(s32)(a), cast(s64)(b), cast(u64)(5) << shift,
         cast(s32)(3) << narrow, choice, count, sqrt(square))
     if count != 5 || choice != 3 { return 1 }
+    ordered := Pack(cast(u8)Step(*count), cast(u8)Step(*count), count)
+    preserved := Pack(cast(u8)count, cast(u8)Step(*count), count)
+    if ordered != 677 || preserved != 788 || count != 8 { return 2 }
     return 0
 }
 ZI

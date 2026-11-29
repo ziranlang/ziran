@@ -324,14 +324,8 @@
               "laws": {}
             },
             "go": {
-              "exit_code": 1,
-              "laws": {},
-              "diagnostics": [
-                {
-                  "capability": "procedures.c-call",
-                  "target": "go"
-                }
-              ]
+              "exit_code": 0,
+              "laws": {}
             },
             "zx": {
               "exit_code": 1,

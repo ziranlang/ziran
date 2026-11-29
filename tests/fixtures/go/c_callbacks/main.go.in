@@ -1,0 +1,4 @@
+package main
+func main() {
+    if result := Callback_Run(); result != 0 { panic(result) }
+}

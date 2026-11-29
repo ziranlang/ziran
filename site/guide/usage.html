@@ -1602,6 +1602,20 @@ continue to call those packages directly. C ABI calls need <code>CGO_ENABLED=1</
 and a C compiler. <code>LDFLAGS</code> and <code>LDLIBS</code> are preserved in the cgo preamble.
 Slice, record and variadic C ABI parameters are rejected on Go; modules
 can wrap those APIs with scalar and pointer declarations.</p>
+<p>Go supports native <code>#c_call</code> procedure values through cgo trampolines. A
+noncapturing Ziran procedure can be assigned to a callback, stored in a
+record or global, and passed to C; C may call it from a native worker thread.
+Callbacks returned by C keep their native address and can be called from
+Ziran. Repeated conversions of one procedure retain the same address.
+Callback parameters and results follow the same scalar and pointer ABI
+limits as other C foreign calls. Ordinary procedure values retain Go's
+native function representation.</p>
+<p>C callbacks require <code>CGO_ENABLED=1</code>. A build without cgo can retain callback
+types, but constructing or invoking a native callback panics; an initialized
+global callback therefore requires cgo at program startup. C code must follow
+Go's pointer-passing and retention rules. Use Go's signal facilities for
+asynchronous signals: a cgo trampoline cannot turn a Go procedure into an
+async-signal-safe native handler.</p>
 <p>Go can also bind a C header directly with <code>go:C/&lt;relative-header&gt;</code>. The header
 supplies the function declarations and native type layout; generated adapters
 do not redeclare its ABI. For example:</p>

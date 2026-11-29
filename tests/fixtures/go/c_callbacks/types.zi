@@ -1,0 +1,5 @@
+Visit :: #type (value: s32) -> s32 #c_call;
+Notify :: #type (value: *s32) #c_call;
+Once :: #type () #c_call;
+Transform :: #type (value: float64, yes: bool) -> float64 #c_call;
+Pointer :: #type (value: *s32) -> *s32 #c_call;

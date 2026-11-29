@@ -1,0 +1,27 @@
+#include <stdint.h>
+#include <pthread.h>
+typedef int32_t (*visit)(int32_t);
+int32_t callback_call(visit fn, int32_t value) { return fn(value); }
+int32_t plus_two(int32_t value) { return value + 2; }
+visit callback_get(void) { return plus_two; }
+visit callback_pass(visit fn) { return fn; }
+void callback_notify(void (*fn)(int32_t *), int32_t *value) { fn(value); }
+struct thread_input { visit fn; int32_t value; int32_t result; };
+static void *thread_main(void *arg) {
+    struct thread_input *data = arg;
+    data->result = data->fn(data->value);
+    return 0;
+}
+int32_t callback_thread(visit fn, int32_t value) {
+    struct thread_input data = {fn, value, 0};
+    pthread_t thread;
+    if (pthread_create(&thread, 0, thread_main, &data)) return -1;
+    if (pthread_join(thread, 0)) return -1;
+    return data.result;
+}
+
+#include <stdbool.h>
+void callback_once(void (*fn)(void)) { fn(); }
+double callback_transform(double (*fn)(double, bool), double value, bool yes) { return fn(value, yes); }
+int32_t *callback_pointer(int32_t *(*fn)(int32_t *), int32_t *value) { return fn(value); }
+int32_t *callback_value(void) { static int32_t value = 42; return &value; }

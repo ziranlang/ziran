@@ -68,7 +68,7 @@ compiler_type_ProcedureTypeSupported(String target, bool c_call)
         String target = value_0;
         value_1 = StringEqual(target, StringLiteral("c")) || StringEqual(target, StringLiteral("go")) || StringEqual(target, StringLiteral("zx"));
     }
-    return value_1 && (!c_call || (!StringEqual(target, StringLiteral("go")) && !StringEqual(target, StringLiteral("zx"))));
+    return value_1 && (!c_call || !StringEqual(target, StringLiteral("zx")));
 }
 
 int32_t

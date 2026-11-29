@@ -138,7 +138,7 @@ test "$before" = "$(cksum "$work/seeds/compiler_a/a.c")"
 printf '/* fake a generation=0 */\n' > "$work/seeds/compiler_a/a.c"
 mkdir -p "$work/seeds.next/compiler_a"
 printf 'garbage\n' > "$work/seeds.next/compiler_a/a.c"
-expect_ok publish run update --check-command true
+expect_ok publish run update --check-command "test \"\$BOOTSTRAP_ROOT\" = \"$work/scratch/stage1\" && grep -q generation=1 \"\$BOOTSTRAP_ROOT/compiler_a/a.c\" && grep -q generation=0 \"$work/seeds/compiler_a/a.c\""
 test ! -e "$work/seeds.next"
 grep -q 'generation=1' "$work/seeds/compiler_a/a.c"
 cmp "$work/seeds/compiler_a/a.h" "$work/scratch/stage1/compiler_a/a.h"

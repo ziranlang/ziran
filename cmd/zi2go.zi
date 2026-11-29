@@ -17,8 +17,8 @@ Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compile
 SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 DiagnosticEnsureFailureReported :: (status: s32, command: *u8) -> s32 #foreign compiler "DiagnosticEnsureFailureReported";
-ProgramsLoad :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
-                 inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoad";
+ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
+                            defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
 CheckCanonical :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";
 CheckCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 #foreign compiler "CheckTargetCapabilities";
@@ -43,10 +43,11 @@ fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fp
 fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
 fclose :: (file: *void) -> s32 #foreign libc "fclose";
 free :: (memory: *void) #foreign libc "free";
+calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 
 Usage :: () {
     span: IR.ZirSourceSpan = .{}
-    Diagnostic(span, CStr("command.arguments"), CStr("usage: zi2go [--no-main] [--prune-stale] [--exe] [--minify] [--checks] [--thorough|--quickest] [--pkg NAME] [--entry module:function] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] [--module-path DIR] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ..."))
+    Diagnostic(span, CStr("command.arguments"), CStr("usage: zi2go [--no-main] [--prune-stale] [--exe] [--minify] [--checks] [--thorough|--quickest] [--pkg NAME] [--entry module:function] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] [--module-path DIR] [--define NAME[=VALUE]] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ..."))
 }
 
 EntryReturnSupported :: (function: *IR.ZirFunction) -> s32 {
@@ -150,6 +151,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
     module_paths := CLI.CommandModulePaths(argc)
     if module_paths == null { return 1 }
     module_path_count: s32 = 0
+    defines := cast(**u8)calloc(cast(usize)argc, size_of(*u8))
+    if defines == null { DiagnosticOutOfMemory(); return 1 }
+    defer { free(cast(*void)defines) }
+    define_count: s32 = 0
     bindings: [64]*u8
     binding_count: s32 = 0
     host_modules: [16]*u8
@@ -158,9 +163,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
 
     SetFormatArguments(argc, argv)
     CLI.CommandLowerPriority()
-    options: [16]CLI.CommandOption = .{
+    options: [17]CLI.CommandOption = .{
         .{name = CStr("--root"), value = *root},
         .{name = CStr("--module-path"), value = module_paths, count = *module_path_count, capacity = argc},
+        .{name = CStr("--define"), value = defines, count = *define_count, capacity = argc, valid = CLI.ValidDefine},
         .{name = CStr("--target-os"), value = *target_os_name},
         .{name = CStr("--target-cpu"), value = *target_cpu_name},
         .{name = CStr("-o"), value = *out_dir},
@@ -201,7 +207,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     }
     previous_context = CompilerContextSelect(command_context)
     inputs := cast(**u8)(cast(usize)argv + cast(usize)first_file * size_of(*u8))
-    if ProgramsLoad(*set, root, module_paths, module_path_count, inputs, argc - first_file) == 0 {
+    if ProgramsLoadWithDefines(*set, root, module_paths, module_path_count,
+                              defines, define_count, inputs, argc - first_file) == 0 {
         return 1
     }
     if checks != 0 { CLI.CommandEnableChecks(*set) }

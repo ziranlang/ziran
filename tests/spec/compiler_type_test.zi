@@ -104,7 +104,7 @@ Targets :: () -> bool {
         Types.ForeignImportSupported(target, "go") != (target == "go") ||
         Types.ForeignImportSupported(target, "unknown") ||
         !Types.ProcedureTypeSupported(target, false) ||
-        Types.ProcedureTypeSupported(target, true) != (target != "go" && target != "zx") { return false }
+        Types.ProcedureTypeSupported(target, true) != (target != "zx") { return false }
     }
     if Types.ScalarByteWidth("s8") != 1 || Types.ScalarByteWidth("bool") != 1 ||
        Types.ScalarByteWidth("u16") != 2 || Types.ScalarByteWidth("float32") != 4 ||

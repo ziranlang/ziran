@@ -9,6 +9,8 @@ Asm :: #import "compiler_go_asm"
 GoDestroyBuffer :: #type (p0: *void) #c_call;
 GoResolveTarget :: #type (p0: *void, p1: *u8, p2: *u8, p3: usize) #c_call;
 GoAssemblyBlockEmitter :: #type (p0: *void, p1: *IR.ZirModule, p2: *IR.ZirFunction, p3: s32, p4: *void) -> s32 #c_call;
+GoGlobalSlotVisitor :: #type (module: *IR.ZirModule, global: *IR.ZirGlobal, index: s32,
+                              owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8, context: *void) #c_call;
 GoGlobalRewrite :: #type (p0: *IR.ZirModule, p1: *u8, p2: *u8, p3: usize, p4: *void) -> s32 #c_call;
 GoGlobalFieldRewrite :: #type (p0: *IR.ZirType, p1: *u8, p2: *u8, p3: usize, p4: *void) #c_call;
 GoEnumStorage :: struct {
@@ -27,6 +29,8 @@ ZirGoGlobalFunction :: struct {
     guard: [256]u8
     module: *IR.ZirModule
     declaration: *IR.ZirFunction
+    callback_module: *IR.ZirModule
+    callback_emitted: s32
 }
 
 GoTestModules :: struct {
@@ -149,6 +153,10 @@ ZirParameters :: struct {
 #scope_file
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
+VisitGlobalSlots :: (module: *IR.ZirModule, global: *IR.ZirGlobal,
+                     visitor: GoGlobalSlotVisitor, context: *void) #foreign compiler "VisitGlobalSlots";
+GoCallbackName :: (module: *IR.ZirModule, name: *u8, out: *u8, size: usize) #foreign compiler "GoCallbackName";
+
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayTypeAlias :: (value: *u8) -> s32 #foreign compiler "ArrayTypeAlias";
 BitBuiltin :: (checked_name: *u8) -> s32 #foreign compiler "BitBuiltin";
@@ -443,6 +451,8 @@ go_build_global_functions :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_c
                             snprintf(*(((ctx.g_functions)[ctx.g_function_count]).go)[0], size_of([512]u8), CStr("%s_%s"), *(guard)[0], *(fname)[0])
                             ((ctx.g_functions)[ctx.g_function_count]).module = m
                             ((ctx.g_functions)[ctx.g_function_count]).declaration = fn
+                            ((ctx.g_functions)[ctx.g_function_count]).callback_module = null
+                            ((ctx.g_functions)[ctx.g_function_count]).callback_emitted = 0
                             ctx.g_function_count += 1
                             fi += 1
                         }
@@ -2116,7 +2126,353 @@ synthetic_type_emitted :: (ctx: *GoLowerState, programs: **IR.ZirProgram, progra
     return 0
 }
 
+// A #c_call value holds one native function address, including addresses
+// returned by C or loaded with dlsym. Ordinary Go functions never masquerade
+// as C pointers: each checked function conversion gets a static cgo entry.
+go_callback_slot :: (module: *IR.ZirModule, source: *u8, owner: **IR.ZirModule) -> *IR.ZirType {
+    slot := CFindType(module, source, owner)
+    if slot == null || slot.is_procedure_type == 0 || slot.is_c_call == 0 {
+        return null
+    }
+    return slot
+}
+
+
+go_module_declares_callbacks :: (module: *IR.ZirModule) -> bool {
+    for index: 0..module.type_count - 1 {
+        if module.types[index].is_c_call != 0 { return true }
+    }
+    return false
+}
+
+go_module_has_callbacks :: (module: *IR.ZirModule) -> bool {
+    if go_module_declares_callbacks(module) { return true }
+    for index: 0..module.function_count - 1 {
+        function := *module.functions[index]
+        for expression: 0..function.expr_count - 1 {
+            value := *function.exprs[expression]
+            if value.is_function_value != 0 && go_callback_slot(module, value.type, null) != null {
+                return true
+            }
+        }
+    }
+    found: bool = false
+    for index: 0..module.global_count - 1 {
+        VisitGlobalSlots(module, *module.globals[index], go_find_global_callback, cast(*void)*found)
+        if found { return true }
+    }
+    return false
+}
+
+go_find_global_callback :: (module: *IR.ZirModule, global: *IR.ZirGlobal, index: s32,
+                            owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8, context: *void) {
+    if slot.is_c_call != 0 { <<cast(*bool)context = true }
+}
+
+go_callback_typedef :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule,
+                        source: *u8, depth: s32 = 0) {
+    owner: *IR.ZirModule = null
+    slot := go_callback_slot(module, source, *owner)
+    if slot == null { return }
+    if depth > 64 {
+        Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cyclic C callback signature"))
+        exit(1)
+    }
+    parameters := ParametersOf(*slot.body[0])
+    for index: 0..parameters.count - 1 {
+        go_callback_typedef(ctx, out, owner, parameters.items[index].type, depth + 1)
+    }
+    go_callback_typedef(ctx, out, owner, *slot.procedure_return_type[0], depth + 1)
+    native: [256]u8
+    NativeTypeName(owner, slot, *native[0], 256)
+    fprintf(out, CStr("#ifndef ZIR_C_CALLBACK_%s\n#define ZIR_C_CALLBACK_%s\n"), *native[0], *native[0])
+    saved_scope := ctx.type_scope
+    ctx.type_scope = owner
+    result: [256]u8
+    go_c_type(ctx, *slot.procedure_return_type[0], 0, *result[0], 256, slot.span)
+    fprintf(out, CStr("typedef %s (*zirC_%s_type)("), *result[0], *native[0])
+    for index: 0..parameters.count - 1 {
+        parameter: [256]u8
+        go_c_type(ctx, parameters.items[index].type, 0, *parameter[0], 256, slot.span)
+        fprintf(out, CStr("%s%s"), ifx index > 0 then CStr(", ") else CStr(""), *parameter[0])
+    }
+    fprintf(out, CStr("%s);\n#endif\n"), ifx parameters.count == 0 then CStr("void") else CStr(""))
+    ctx.type_scope = saved_scope
+}
+
+go_callback_typedefs :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
+    for index: 0..module.type_count - 1 {
+        go_callback_typedef(ctx, out, module, *module.types[index].name[0])
+    }
+    for index: 0..ctx.g_extern_count - 1 {
+        binding := *ctx.g_externs[index]
+        if binding.direct_c == 0 { continue }
+        go_callback_typedef(ctx, out, module, *binding.ret[0])
+        for argument: 0..binding.pcount - 1 {
+            go_callback_typedef(ctx, out, module, binding.parameters.items[argument].type)
+        }
+    }
+    for index: 0..module.function_count - 1 {
+        function := *module.functions[index]
+        for expression: 0..function.expr_count - 1 {
+            value := *function.exprs[expression]
+            if value.is_function_value != 0 {
+                go_callback_typedef(ctx, out, module, value.type)
+            }
+        }
+    }
+    go_global_callbacks(ctx, out, module, 1, -1)
+}
+
+go_callback_trampoline :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule,
+                            owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8,
+                            wrapper: *u8, enabled: s32, declarations: bool) {
+    // One native entry per target preserves function-address identity across
+    // assignments, modules and differently named compatible callback types.
+    target_index := go_global_function_index(ctx, module, name, strlen(name))
+    if target_index < 0 {
+        Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
+        exit(1)
+    }
+    target := *ctx.g_functions[target_index]
+    if target.callback_module == null { target.callback_module = module }
+    flag: s32 = ifx declarations then 1 else ifx enabled != 0 then 2 else 4
+    if target.callback_module != module || (target.callback_emitted & flag) != 0 { return }
+    target.callback_emitted |= flag
+    saved_scope := ctx.type_scope
+    defer { ctx.type_scope = saved_scope }
+    ctx.type_scope = owner
+    if declarations {
+        result: [256]u8
+        go_c_type(ctx, *slot.procedure_return_type[0], 0, *result[0], 256, slot.span)
+        fprintf(out, CStr("extern %s %s_export("), *result[0], wrapper)
+        go_callback_c_parameters(ctx, out, slot, ParametersOf(*slot.body[0]), false)
+        fprintf(out, CStr(");\nstatic inline void *%s_get(void) { return (void *)&%s_export; }\n"), wrapper, wrapper)
+        return
+    }
+    fprintf(out, CStr("func %s_address() unsafe.Pointer {\n"), wrapper)
+    if enabled == 0 {
+        fputs(CStr("\tpanic(\"C callbacks require cgo\")\n}\n\n"), out)
+        return
+    }
+    fprintf(out, CStr("\treturn C.%s_get()\n}\n\n//export %s_export\nfunc %s_export("),
+            wrapper, wrapper, wrapper)
+    parameters := ParametersOf(*slot.body[0])
+    go_callback_go_parameters(ctx, out, slot, parameters, true, false)
+    result: [256]u8
+    go_c_type(ctx, *slot.procedure_return_type[0], 1, *result[0], 256, slot.span)
+    fprintf(out, CStr(") %s {\n\t"), ifx strcmp(*slot.procedure_return_type[0], CStr("void")) != 0 then *result[0] else CStr(""))
+    if strcmp(*slot.procedure_return_type[0], CStr("void")) != 0 { fputs(CStr("result := "), out) }
+    call: [1024]u8
+    resolved: [1024]u8
+    snprintf(*call[0], 1024, CStr("%s()"), name)
+    ctx.type_scope = module
+    tx_expr(ctx, module, *call[0], *resolved[0], 1024)
+    resolved_length := strlen(*resolved[0])
+    if resolved_length < 2 || strcmp(cast(*u8)(cast(usize)*resolved[0] + resolved_length - 2), CStr("()")) != 0 {
+        Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target"))
+        exit(1)
+    }
+    resolved[resolved_length - 2] = 0
+    fprintf(out, CStr("%s("), *resolved[0])
+    ctx.type_scope = owner
+    for argument: 0..parameters.count - 1 {
+        if argument > 0 { fputs(CStr(", "), out) }
+        go_callback_convert_argument(ctx, out, parameters.items[argument].type, cast(s32)argument, false, slot.span)
+    }
+    fputs(CStr(")\n"), out)
+    go_callback_return(ctx, out, slot, true)
+    fputs(CStr("}\n\n"), out)
+}
+
+GoGlobalCallbackOutput :: struct {
+    state: *GoLowerState
+    out: *void
+    enabled: s32
+    stage: s32 // -1: typedefs, 0: C declarations, 1: Go definitions
+}
+
+go_emit_global_callback :: (module: *IR.ZirModule, global: *IR.ZirGlobal, index: s32,
+                            owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8, context: *void) {
+    if slot.is_c_call == 0 { return }
+    output := cast(*GoGlobalCallbackOutput)context
+    if output.stage == -1 {
+        go_callback_typedef(output.state, output.out, owner, *slot.name[0])
+        return
+    }
+    wrapper: [512]u8
+    GoCallbackName(module, name, *wrapper[0], 512)
+    go_callback_trampoline(output.state, output.out, module, owner, slot, name, *wrapper[0],
+                           output.enabled, output.stage == 0)
+}
+
+go_global_callbacks :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, enabled: s32, stage: s32) {
+    output := GoGlobalCallbackOutput.{ctx, out, enabled, stage}
+    for index: 0..module.global_count - 1 {
+        VisitGlobalSlots(module, *module.globals[index], go_emit_global_callback, cast(*void)*output)
+    }
+}
+
+
+go_callback_c_parameters :: (ctx: *GoLowerState, out: *void, slot: *IR.ZirType,
+                            parameters: *ZirParameters, leading: bool) {
+    for index: 0..parameters.count - 1 {
+        parameter: [256]u8
+        go_c_type(ctx, parameters.items[index].type, 0, *parameter[0], 256, slot.span)
+        fprintf(out, CStr("%s%s a%d"), ifx leading || index > 0 then CStr(", ") else CStr(""),
+                *parameter[0], index)
+    }
+    if !leading && parameters.count == 0 { fputs(CStr("void"), out) }
+}
+
+go_callback_go_parameters :: (ctx: *GoLowerState, out: *void, slot: *IR.ZirType,
+                             parameters: *ZirParameters, cgo: bool, leading: bool) {
+    for index: 0..parameters.count - 1 {
+        parameter: [256]u8
+        if cgo {
+            go_c_type(ctx, parameters.items[index].type, 1, *parameter[0], 256, slot.span)
+        } else {
+            require_go_type(ctx, parameters.items[index].type, *parameter[0], 256, slot.span)
+        }
+        fprintf(out, CStr("%sa%d %s"), ifx leading || index > 0 then CStr(", ") else CStr(""),
+                index, *parameter[0])
+    }
+}
+
+go_callback_convert_argument :: (ctx: *GoLowerState, out: *void, source: *u8,
+                                 index: s32, cgo: bool, span: IR.ZirSourceSpan) {
+    parameter: [256]u8
+    if cgo { go_c_type(ctx, source, 1, *parameter[0], 256, span) }
+    else { require_go_type(ctx, source, *parameter[0], 256, span) }
+    pointer := source[0] == #char "*" || go_callback_slot(ctx.type_scope, source, null) != null
+    fprintf(out, CStr("(%s)(%sa%d%s)"), *parameter[0], ifx pointer then CStr("unsafe.Pointer(") else CStr(""),
+            index, ifx pointer then CStr(")") else CStr(""))
+}
+
+go_callback_return :: (ctx: *GoLowerState, out: *void, slot: *IR.ZirType, cgo: bool) {
+    source := *slot.procedure_return_type[0]
+    if strcmp(source, CStr("void")) == 0 { return }
+    result: [256]u8
+    if cgo { go_c_type(ctx, source, 1, *result[0], 256, slot.span) }
+    else { require_go_type(ctx, source, *result[0], 256, slot.span) }
+    pointer := source[0] == #char "*" || go_callback_slot(ctx.type_scope, source, null) != null
+    fprintf(out, CStr("\treturn (%s)(%sresult%s)\n"), *result[0],
+            ifx pointer then CStr("unsafe.Pointer(") else CStr(""), ifx pointer then CStr(")") else CStr(""))
+}
+
+emit_go_callbacks :: (ctx: *GoLowerState, module: *IR.ZirModule, path: *u8, package: *u8) -> s32 {
+    if !go_module_has_callbacks(module) { return 0 }
+    saved_scope := ctx.type_scope
+    defer { ctx.type_scope = saved_scope }
+    for enabled: cast(s32)0..1 {
+        companion: [1024]u8
+        length := strlen(path)
+        if length < 3 || length + 24 >= 1024 { return 1 }
+        snprintf(*companion[0], 1024, CStr("%.*s.callbacks.%scgo.go"), cast(s32)(length - 3), path,
+                 ifx enabled != 0 then CStr("") else CStr("no"))
+        GeneratedOutputRecord(*companion[0])
+        out := fopen(*companion[0], CStr("wb"))
+        if out == null { return 1 }
+        fprintf(out, CStr("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build %scgo\n\npackage %s\n\n"),
+                *module.source_path[0], ifx enabled != 0 then CStr("") else CStr("!"), package)
+        if enabled != 0 {
+            fputs(CStr("/*\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n"), out)
+            go_callback_typedefs(ctx, out, module)
+            // The C invoker preserves raw function addresses, including values
+            // returned by a foreign function or loaded from a native library.
+            for index: 0..module.type_count - 1 {
+                slot := *module.types[index]
+                if slot.is_c_call == 0 { continue }
+                ctx.type_scope = module
+                native: [256]u8
+                result: [256]u8
+                NativeTypeName(module, slot, *native[0], 256)
+                go_c_type(ctx, *slot.procedure_return_type[0], 0, *result[0], 256, slot.span)
+                parameters := ParametersOf(*slot.body[0])
+                fprintf(out, CStr("static inline %s zirC_%s_call(void *address"), *result[0], *native[0])
+                go_callback_c_parameters(ctx, out, slot, parameters, true)
+                fprintf(out, CStr(") { %s((zirC_%s_type)address)("),
+                        ifx strcmp(*slot.procedure_return_type[0], CStr("void")) != 0 then CStr("return ") else CStr(""), *native[0])
+                for argument: 0..parameters.count - 1 {
+                    fprintf(out, CStr("%sa%d"), ifx argument > 0 then CStr(", ") else CStr(""), argument)
+                }
+                fputs(CStr("); }\n"), out)
+            }
+            for index: 0..module.function_count - 1 {
+                function := *module.functions[index]
+                for expression: 0..function.expr_count - 1 {
+                    value := *function.exprs[expression]
+                    if value.is_function_value == 0 { continue }
+                    owner: *IR.ZirModule = null
+                    slot := go_callback_slot(module, value.type, *owner)
+                    if slot == null { continue }
+                    ctx.type_scope = owner
+                    wrapper: [512]u8
+                    GoCallbackName(module, value.name, *wrapper[0], 512)
+                    go_callback_trampoline(ctx, out, module, owner, slot, value.name, *wrapper[0], enabled, true)
+                }
+            }
+            go_global_callbacks(ctx, out, module, enabled, 0)
+            fputs(CStr("*/\nimport \"C\"\nimport \"unsafe\"\n\nvar _ unsafe.Pointer\n\n"), out)
+        }
+        if enabled == 0 { fputs(CStr("import \"unsafe\"\n\nvar _ unsafe.Pointer\n\n"), out) }
+        for index: 0..module.type_count - 1 {
+            slot := *module.types[index]
+            if slot.is_c_call == 0 { continue }
+            ctx.type_scope = module
+            native: [256]u8
+            result: [256]u8
+            NativeTypeName(module, slot, *native[0], 256)
+            require_go_type(ctx, *slot.procedure_return_type[0], *result[0], 256, slot.span)
+            parameters := ParametersOf(*slot.body[0])
+            fprintf(out, CStr("func zirC_%s_invoke(callback %s"), *native[0], *native[0])
+            go_callback_go_parameters(ctx, out, slot, parameters, false, true)
+            fprintf(out, CStr(") %s {\n"), *result[0])
+            if enabled == 0 {
+                fputs(CStr("\tpanic(\"C callbacks require cgo\")\n}\n\n"), out)
+                continue
+            }
+            fputs(CStr("\tif callback == nil { panic(\"C callback is nil\") }\n\t"), out)
+            if strcmp(*slot.procedure_return_type[0], CStr("void")) != 0 { fputs(CStr("result := "), out) }
+            fprintf(out, CStr("C.zirC_%s_call(unsafe.Pointer(callback)"), *native[0])
+            for argument: 0..parameters.count - 1 {
+                fputs(CStr(", "), out)
+                go_callback_convert_argument(ctx, out, parameters.items[argument].type, cast(s32)argument, true, slot.span)
+            }
+            fputs(CStr(")\n"), out)
+            go_callback_return(ctx, out, slot, false)
+            fputs(CStr("}\n\n"), out)
+        }
+        for index: 0..module.function_count - 1 {
+            function := *module.functions[index]
+            for expression: 0..function.expr_count - 1 {
+                value := *function.exprs[expression]
+                if value.is_function_value == 0 { continue }
+                owner: *IR.ZirModule = null
+                slot := go_callback_slot(module, value.type, *owner)
+                if slot == null { continue }
+                ctx.type_scope = owner
+                wrapper: [512]u8
+                GoCallbackName(module, value.name, *wrapper[0], 512)
+                go_callback_trampoline(ctx, out, module, owner, slot, value.name, *wrapper[0], enabled, false)
+            }
+        }
+        go_global_callbacks(ctx, out, module, enabled, 1)
+        failed := ferror(out) != 0
+        if fclose(out) != 0 || failed { return 1 }
+    }
+    return 0
+}
+
 go_c_type :: (ctx: *GoLowerState, source: *u8, cgo: s32, out: *u8, size: usize, span: IR.ZirSourceSpan) {
+    owner: *IR.ZirModule = null
+    callback := go_callback_slot(ctx.type_scope, source, *owner)
+    if callback != null {
+        native: [256]u8
+        NativeTypeName(owner, callback, *native[0], 256)
+        snprintf(out, size, CStr("%szirC_%s_type"), ifx cgo != 0 then CStr("C.") else CStr(""), *native[0])
+        return
+    }
     scalars: [17]GoCScalar = .{.{source = CStr("s8"), c = CStr("int8_t")}, .{source = CStr("u8"), c = CStr("uint8_t")}, .{source = CStr("s16"), c = CStr("int16_t")}, .{source = CStr("u16"), c = CStr("uint16_t")}, .{source = CStr("s32"), c = CStr("int32_t")}, .{source = CStr("u32"), c = CStr("uint32_t")}, .{source = CStr("s64"), c = CStr("int64_t")}, .{source = CStr("u64"), c = CStr("uint64_t")}, .{source = CStr("integer"), c = CStr("int64_t")}, .{source = CStr("usize"), c = CStr("size_t")}, .{source = CStr("isize"), c = CStr("ptrdiff_t")}, .{source = CStr("float32"), c = CStr("float")}, .{source = CStr("float64"), c = CStr("double")}, .{source = CStr("bool"), c = CStr("bool")}, .{source = CStr("char"), c = CStr("char")}, .{source = CStr("void"), c = CStr("void")}, .{source = cast(*u8)(null), c = cast(*u8)(null)}}
     depth: s32 = 0
     while true {
@@ -2239,6 +2595,7 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
         return
     }
     fputs(CStr("/*\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n"), out)
+    go_callback_typedefs(ctx, out, module)
     headers: *GoCHeaders = cast(*GoCHeaders)(AllocateOrExit(size_of(GoCHeaders)))
     memset(cast(*void)(headers), 0, size_of(GoCHeaders))
     {
@@ -3094,7 +3451,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                         import_count += 1
                         snprintf(*(((buffers).imports)[post69])[0], size_of([1288]u8), CStr("\"strconv\""))
                     }
-                    if ((((owned_unsafe != 0) || (pointer_index != 0)) || (ctx.g_union_unsafe != 0)) || ((go_has_c_foreigns(ctx) != 0) && !((header_module != 0)))) {
+                    if ((((owned_unsafe != 0) || (pointer_index != 0) || go_module_declares_callbacks(m)) || (ctx.g_union_unsafe != 0)) || ((go_has_c_foreigns(ctx) != 0) && !((header_module != 0)))) {
                         post70: s32 = import_count
                         import_count += 1
                         snprintf(*(((buffers).imports)[post70])[0], size_of([1288]u8), CStr("\"unsafe\""))
@@ -3412,8 +3769,9 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             }
                             if ((t).is_procedure_type != 0) {
                                 if ((t).is_c_call != 0) {
-                                    Diagnostic((t).span, CStr("zir_go.type"), CStr("#c_call procedure types require the native C target"))
-                                    exit(1)
+                                    fprintf(f, CStr("type %s unsafe.Pointer\n\n"), *native[0])
+                                    i += 1
+                                    continue
                                 }
                                 EmitSlotType(f, t, cast(s32)(Native.ZirTarget.ZIR_GO), resolve_slot_type, cast(*void)ctx)
                                 i += 1
@@ -3712,6 +4070,10 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                         return 1
                     }
                     if (emit_go_c_header_implementation(ctx, progs, pi, mi, m, *((buffers).path)[0], pkg) != 0) {
+                        GoAssemblyClose(assembly)
+                        return 1
+                    }
+                    if emit_go_callbacks(ctx, m, *buffers.path[0], pkg) != 0 {
                         GoAssemblyClose(assembly)
                         return 1
                     }

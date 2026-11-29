@@ -43,7 +43,7 @@ for form in source saved; do
         "$ziran" check "--target=$target" --root "$root" "$root/plain.$extension"
         for fixture in go_api go_type c_api c_callback; do
             case "$fixture:$target" in
-                go_*:go|c_api:c|c_api:go|c_callback:c)
+                go_*:go|c_api:c|c_api:go|c_callback:c|c_callback:go)
                     "$ziran" check "--target=$target" --root "$root" "$root/$fixture.$extension"
                     continue ;;
             esac
@@ -61,19 +61,9 @@ for form in source saved; do
             esac
             "$ziran" run --target=c --root "$repo/tests" "$repo/tests/json_assertions.zi" -- target-unsupported "$diagnostics" "$target" "$capability"
         done
-        if [ "$target" = go ]; then
-            output=$work/$form-callback-output
-            if "$ziran" build --target=go --diagnostics=json --root "$root" \
-                -o "$output" "$root/plain.$extension" "$root/c_callback.$extension" \
-                > "$work/stdout" 2> "$work/callback.jsonl"; then
-                echo 'Go emitted an unsupported C callback type' >&2
-                exit 1
-            fi
-            test ! -d "$output" || test -z "$(find "$output" -type f -print -quit)"
-        fi
         # Preflight all inputs before emitting even the first valid module.
         if [ "$target" != zx ]; then
-            fixture=c_callback
+            fixture=aggregate_union
             if [ "$target" = c ]; then fixture=go_type; fi
             output=$work/$form-$target-output
             if "$ziran" build "--target=$target" --diagnostics=json --root "$root" \

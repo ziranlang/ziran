@@ -72,7 +72,7 @@ automatic ownership or runtime checking of arbitrary pointer aliases.
 
 `target_preflight` reports the common foreign identity/import, native callback
 ABI, and Go/portable scalar-union checks available through
-`ziran check --target=...` and builds. Go and `.zx` reject `#c_call`
+`ziran check --target=...` and builds. The `.zx` target rejects `#c_call`
 procedure types with a `procedures.c-call` capability diagnostic before
 native output is emitted. The target's lowerer and verifier still enforce
 its other limits.

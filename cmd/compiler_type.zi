@@ -36,7 +36,7 @@ ForeignImportSupported :: (target: string, foreign: string) -> bool {
 }
 
 ProcedureTypeSupported :: (target: string, c_call: bool) -> bool {
-    return TargetKnown(target) && (!c_call || (target != "go" && target != "zx"))
+    return TargetKnown(target) && (!c_call || target != "zx")
 }
 
 ScalarByteWidth :: (type: string) -> s32 {

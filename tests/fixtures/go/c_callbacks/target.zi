@@ -1,0 +1,6 @@
+#import "types"
+Answer :: (value: s32) -> s32 { return value + 1 }
+Increment :: (value: *s32) { <<value += 1 }
+Make :: () -> Visit { return Answer }
+#program_export
+Invoke :: () -> s32 { callback: Visit = Answer; return callback(41) }

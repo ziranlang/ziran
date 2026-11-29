@@ -23,6 +23,12 @@ typedef struct GlobalLiteralEmit GlobalLiteralEmit;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_GlobalSlotOutput
+#define ZIRAN_TYPE_FORWARD_GlobalSlotOutput
+typedef struct GlobalSlotOutput GlobalSlotOutput;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_PrintRun
 #define ZIRAN_TYPE_FORWARD_PrintRun
 typedef struct PrintRun PrintRun;
@@ -32,6 +38,18 @@ typedef struct PrintRun PrintRun;
 #define ZIRAN_TYPE_FORWARD_ZirModule
 typedef struct ZirModule ZirModule;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirGlobal
+#define ZIRAN_TYPE_FORWARD_ZirGlobal
+typedef struct ZirGlobal ZirGlobal;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirType
+#define ZIRAN_TYPE_FORWARD_ZirType
+typedef struct ZirType ZirType;
+#endif
+#ifndef ZIRAN_CALLABLE_ZirGlobalSlotVisitor
+#define ZIRAN_CALLABLE_ZirGlobalSlotVisitor
+typedef void (*ZirGlobalSlotVisitor)(ZirModule*, ZirGlobal*, int32_t, ZirModule*, ZirType*, uint8_t*, void*);
+#endif
 #ifndef ZIRAN_CALLABLE_ZirGlobalScalarRewrite
 #define ZIRAN_CALLABLE_ZirGlobalScalarRewrite
 typedef int32_t (*ZirGlobalScalarRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t, void*);
@@ -39,10 +57,6 @@ typedef int32_t (*ZirGlobalScalarRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t
 #ifndef ZIRAN_CALLABLE_ZirGlobalTypeRewrite
 #define ZIRAN_CALLABLE_ZirGlobalTypeRewrite
 typedef int32_t (*ZirGlobalTypeRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t, void*);
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ZirType
-#define ZIRAN_TYPE_FORWARD_ZirType
-typedef struct ZirType ZirType;
 #endif
 #ifndef ZIRAN_CALLABLE_ZirGlobalFieldRewrite
 #define ZIRAN_CALLABLE_ZirGlobalFieldRewrite
@@ -89,6 +103,15 @@ struct GlobalLiteralEmit {
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
 
+struct GlobalSlotOutput {
+    void* out;
+    ZirTarget target;
+    ZirResolveTarget resolver;
+    void* context;
+};
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
+
 struct PrintRun {
     uint8_t format[4096];
     size_t format_length;
@@ -98,8 +121,10 @@ struct PrintRun {
     int32_t values;
 };
 #endif
+void GoCallbackName(ZirModule* module, uint8_t* name, uint8_t* out, size_t size);
 int32_t EmitGlobalInitializer(ZirModule* module, ZirGlobal* global, ZirTarget target, ZirGlobalScalarRewrite scalar, ZirGlobalTypeRewrite type_name, ZirGlobalFieldRewrite field_name, void* context, uint8_t* out, size_t size);
 uint8_t* EmitGlobalInitializerText(ZirModule* module, ZirGlobal* global, ZirTarget target, ZirGlobalScalarRewrite scalar, ZirGlobalTypeRewrite type_name, ZirGlobalFieldRewrite field_name, void* context, int32_t* status);
+void VisitGlobalSlots(ZirModule* module, ZirGlobal* global, ZirGlobalSlotVisitor visitor, void* context);
 void EmitGlobalSlotWrappers(void* out, ZirModule* module, ZirGlobal* global, ZirTarget target, ZirResolveTarget resolver, void* context);
 int32_t zir_emit_call_can_change(Emitter* e, int32_t index);
 void zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* out, size_t size);

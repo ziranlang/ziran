@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Support scalar and pointer `#c_call` callbacks on Go through native cgo
+  trampolines, preserving function addresses across imports and global
+  initializers. Cover native worker threads and checked IR, and forward
+  repeatable `--define` options through zi2go. Bootstrap updates validate
+  candidate seeds before publishing, allowing compiler-module changes to
+  pass their seed comparison without replacing unverified seeds.
+
 - Keep C output and header includes relative to the output directory when a
   directly loaded source retains an absolute file identity.
 

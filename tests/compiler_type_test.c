@@ -229,7 +229,7 @@ int main(void)
     foreign_symbols();
     assert(compiler_type_ProcedureTypeSupported(text("c"), true));
     assert(!compiler_type_ProcedureTypeSupported(text("cpp"), true));
-    assert(!compiler_type_ProcedureTypeSupported(text("go"), true));
+    assert(compiler_type_ProcedureTypeSupported(text("go"), true));
     assert(compiler_type_ProcedureTypeSupported(text("go"), false));
     assert(!compiler_type_ProcedureTypeSupported(text("zx"), true));
     assert(!compiler_type_ProcedureTypeSupported((String){0}, false));

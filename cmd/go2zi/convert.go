@@ -24,16 +24,17 @@ type binding struct {
 }
 
 type module struct {
-	file          *ast.File
-	source, guard string
-	generated     bool
-	imports       map[*module]string
-	libraries     map[string]string
-	nativeTypes   map[string]types.Object
-	externs       []string
-	stdlib        map[string]bool
-	moduleImports []string
-	body          bytes.Buffer
+	file           *ast.File
+	source, guard  string
+	generated      bool
+	imports        map[*module]string
+	libraries      map[string]string
+	nativeTypes    map[string]types.Object
+	externs        []string
+	stdlib         map[string]bool
+	moduleImports  []string
+	startupImports []*module
+	body           bytes.Buffer
 }
 
 type enumMember struct {
@@ -50,6 +51,7 @@ type converter struct {
 	usedNames  map[string]int
 	uses       map[types.Object]int
 	tables     map[types.Object]*ast.CompositeLit
+	startups   map[types.Object]ast.Expr
 	skipped    map[ast.Node]bool
 	enums      map[types.Object][]enumMember
 	fields     map[*types.Var]string
@@ -379,6 +381,9 @@ func (c *converter) index(entryName string) error {
 	}
 	c.recoverRecordNames()
 	c.indexResults()
+	if err := c.indexStartups(); err != nil {
+		return err
+	}
 	for _, f := range c.files {
 		if m := c.modules[f]; m != nil && m.generated {
 			c.indexMapOptions(f)
@@ -644,6 +649,19 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		}
 		var out bytes.Buffer
 		var imports []string
+		// Startup edges precede imports discovered from expression traversal;
+		// otherwise two independent initializers could execute in a new order.
+		for _, other := range m.startupImports {
+			target, err := filepath.Rel(filepath.Dir(m.source), other.source)
+			if err != nil {
+				return nil, result, err
+			}
+			target = filepath.ToSlash(target)
+			if !strings.HasPrefix(target, "../") {
+				target = "./" + target
+			}
+			out.WriteString(c.fresh("GoStartup_") + " :: #import, file " + quote(target) + ";\n")
+		}
 		for _, name := range m.moduleImports {
 			out.WriteString("#import " + quote(name) + "\n")
 		}

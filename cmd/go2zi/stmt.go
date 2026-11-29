@@ -134,7 +134,9 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 			typ = c.typename(obj.Type(), id)
 		}
 		text := name + ": " + typ
-		if len(s.Values) > 0 && (!c.active.generated || !c.zeroValue(s.Values[i], obj.Type())) {
+		if initial := c.startups[obj]; initial != nil {
+			text += " = " + c.exprAs(initial, obj.Type())
+		} else if len(s.Values) > 0 && (!c.active.generated || !c.zeroValue(s.Values[i], obj.Type())) {
 			text += " = " + c.exprAs(s.Values[i], obj.Type())
 		}
 		writeLine(out, depth, text+";")

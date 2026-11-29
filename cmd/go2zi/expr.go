@@ -81,7 +81,7 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return op + "(" + c.expr(e.X) + ")"
 	case *ast.StarExpr:
-		return "<<(" + c.expr(e.X) + ")"
+		return "(" + c.expr(e.X) + ").*"
 	case *ast.IndexExpr:
 		if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Map); ok {
 			if c.info.Types[e].HasOk() && c.info.Types[e].Type != nil {

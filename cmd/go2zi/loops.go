@@ -142,6 +142,78 @@ func rangeDefinition(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
 	return nil, nil
 }
 
+// A collection over an array view captures its storage once, then keeps a
+// bounded view, count and cursor. Recover the whole checked loop: removing
+// only its outer slice would lose the snapshot emitted for the loop operand.
+func (c *converter) capturedCollection(block *ast.BlockStmt, out io.Writer, depth int) bool {
+	if len(block.List) != 5 {
+		return false
+	}
+	storage, operand := rangeDefinition(block.List[0])
+	view, bounds := rangeDefinition(block.List[1])
+	count, length := rangeDefinition(block.List[2])
+	cursor, initial := rangeDefinition(block.List[3])
+	if storage == nil || view == nil || count == nil || cursor == nil ||
+		!strings.HasPrefix(storage.Name, "value_") || !strings.HasPrefix(view.Name, "loop_view_") {
+		return false
+	}
+	suffix := strings.TrimPrefix(view.Name, "loop_view_")
+	if count.Name != "loop_count_"+suffix || cursor.Name != "loop_cursor_"+suffix ||
+		c.uses[c.object(storage)] != 3 || c.uses[c.object(view)] != 2 ||
+		c.uses[c.object(count)] != 1 || c.uses[c.object(cursor)] != 3 {
+		return false
+	}
+	outer, ok := ast.Unparen(operand).(*ast.SliceExpr)
+	if !ok || outer.Slice3 || outer.Low != nil || outer.High != nil {
+		return false
+	}
+	arrayView, ok := ast.Unparen(outer.X).(*ast.SliceExpr)
+	if !ok || !arrayView.Slice3 {
+		return false
+	}
+	array, ok := c.info.TypeOf(arrayView.X).Underlying().(*types.Array)
+	low, lowOK := intValue(c, arrayView.Low)
+	high, highOK := intValue(c, arrayView.High)
+	max, maxOK := intValue(c, arrayView.Max)
+	if !ok || !lowOK || !highOK || !maxOK || low != 0 || high != array.Len() || max != high {
+		return false
+	}
+	bounded, ok := ast.Unparen(bounds).(*ast.SliceExpr)
+	if !ok || !bounded.Slice3 || !sameExpr(c, bounded.X, storage) ||
+		!sameExpr(c, bounded.High, bounded.Max) || !c.collectionBound(storage, bounded.High) {
+		return false
+	}
+	zero, zeroOK := intValue(c, bounded.Low)
+	start, startOK := intValue(c, initial)
+	if !zeroOK || zero != 0 || !startOK || start != 0 || !c.collectionBound(view, length) {
+		return false
+	}
+	loop, ok := block.List[4].(*ast.ForStmt)
+	if !ok || loop.Init != nil || loop.Post != nil || len(loop.Body.List) < 3 {
+		return false
+	}
+	condition, ok := ast.Unparen(loop.Cond).(*ast.BinaryExpr)
+	if !ok || condition.Op != token.LSS || !sameExpr(c, condition.X, cursor) || !sameExpr(c, condition.Y, count) {
+		return false
+	}
+	body := loop.Body.List
+	index, indexValue := rangeDefinition(body[0])
+	item, itemValue := rangeDefinition(body[1])
+	if index == nil || index.Name != "loop_index_"+suffix || c.uses[c.object(index)] != 1 ||
+		!sameExpr(c, indexValue, cursor) || item == nil || !c.rangeStep(body[len(body)-1], cursor) {
+		return false
+	}
+	access, ok := ast.Unparen(itemValue).(*ast.IndexExpr)
+	if !ok || !sameExpr(c, access.X, view) || !sameExpr(c, access.Index, index) {
+		return false
+	}
+	defer c.enterLoop(nil)()
+	writeLine(out, depth, c.loopPrefix(loop.For)+"for "+c.expr(item)+": "+c.expr(arrayView)+" {")
+	c.block(body[2:len(body)-1], out, depth+1, nil)
+	writeLine(out, depth, "}")
+	return true
+}
+
 func (c *converter) rangeExit(stmt ast.Stmt, r checkedRange, label *ast.Ident) bool {
 	guard, ok := stmt.(*ast.IfStmt)
 	if !ok || guard.Init != nil || guard.Else != nil || len(guard.Body.List) != 1 {
@@ -164,7 +236,7 @@ func (c *converter) rangeStep(stmt ast.Stmt, cursor *ast.Ident) bool {
 // The exporter captures computed inclusive bounds once and guards the final
 // increment against overflow. A labeled continue carries the same guard/step.
 func (c *converter) capturedNamedRange(block *ast.BlockStmt, out io.Writer, depth int) bool {
-	if len(block.List) != 4 {
+	if len(block.List) != 4 && len(block.List) != 5 {
 		return false
 	}
 	first, low := rangeDefinition(block.List[0])
@@ -175,7 +247,16 @@ func (c *converter) capturedNamedRange(block *ast.BlockStmt, out io.Writer, dept
 		strings.HasPrefix(cursor.Name, "range_cursor_") || !sameExpr(c, initial, first) || c.uses[c.object(first)] != 1 {
 		return false
 	}
-	statement := block.List[3]
+	loopIndex := 3
+	if len(block.List) == 5 {
+		guard, ok := block.List[3].(*ast.AssignStmt)
+		if !ok || guard.Tok != token.ASSIGN || len(guard.Lhs) != 1 || len(guard.Rhs) != 1 ||
+			ident(guard.Lhs[0]) == nil || ident(guard.Lhs[0]).Name != "_" || !sameExpr(c, guard.Rhs[0], cursor) {
+			return false
+		}
+		loopIndex++
+	}
+	statement := block.List[loopIndex]
 	var label *ast.Ident
 	if labeled, ok := statement.(*ast.LabeledStmt); ok {
 		label = labeled.Label
@@ -218,7 +299,7 @@ func (c *converter) capturedNamedRange(block *ast.BlockStmt, out io.Writer, dept
 	lowText := c.expr(low)
 	// Go's typed bound declarations supply context to otherwise bare
 	// constants. A Ziran range infers that context from its bound expressions.
-	if c.info.Types[low].Value != nil && !types.Identical(c.object(cursor).Type(), types.Typ[types.Int64]) {
+	if c.info.Types[low].Value != nil {
 		lowText = "cast(" + c.typename(c.object(cursor).Type(), low) + ")(" + lowText + ")"
 	}
 	writeLine(out, depth, c.loopPrefix(loop.For)+"for "+name+": "+lowText+".."+c.expr(high)+" {")

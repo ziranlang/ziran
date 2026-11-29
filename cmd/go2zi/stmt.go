@@ -44,7 +44,11 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					line(name + " :: " + c.signatureType(sig, s) + ";")
 				} else if members := c.enums[obj]; len(members) > 0 {
 					base := c.typename(c.info.TypeOf(s.Type), s.Type)
-					line(name + " :: enum " + base + " {")
+					kind := "enum"
+					if c.enumFlags[obj] {
+						kind = "enum_flags"
+					}
+					line(name + " :: " + kind + " " + base + " {")
 					for _, member := range members {
 						writeLine(out, depth+1, member.name+" :: "+member.value+";")
 					}
@@ -314,6 +318,13 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				continue
 			}
 			if text, count := c.arrayTemporary(stmts[i:]); count > 0 {
+				if text != "" {
+					writeLine(out, depth, text+";")
+				}
+				i += count - 1
+				continue
+			}
+			if text, count := c.recordReturnTemporary(stmts[i:]); count > 0 {
 				writeLine(out, depth, text+";")
 				i += count - 1
 				continue
@@ -455,6 +466,9 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 	line := func(text string) { writeLine(out, depth, text) }
 	switch s := stmt.(type) {
 	case *ast.BlockStmt:
+		if c.active.generated && c.capturedCollection(s, out, depth) {
+			return
+		}
 		if c.active.generated && c.capturedNamedRange(s, out, depth) {
 			return
 		}
@@ -927,9 +941,93 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 		}
 		values[i] = assign.Rhs[0]
 	}
-	def, ok := stmts[len(values)+1].(*ast.AssignStmt)
-	if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || !sameExpr(c, def.Rhs[0], spec.Names[0]) {
+	prefix := ""
+	if ret, ok := stmts[len(values)+1].(*ast.ReturnStmt); ok && len(ret.Results) == 1 && sameExpr(c, ret.Results[0], spec.Names[0]) {
+		prefix = "return "
+	} else {
+		def, ok := stmts[len(values)+1].(*ast.AssignStmt)
+		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || !sameExpr(c, def.Rhs[0], spec.Names[0]) {
+			if c.firstStatementRead(obj, stmts[len(values)+1]) {
+				c.bindings[obj] = binding{name: c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]"}
+				return "", len(values) + 1
+			}
+			return "", 0
+		}
+		prefix = c.expr(def.Lhs[0]) + " := "
+	}
+	return prefix + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]", len(values) + 2
+}
+
+// Record literals with array-valued fields are emitted through a fresh zeroed
+// destination. Only consume a complete, single-use construction and its return;
+// field writes and staged field values must occur in their original order.
+func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
+	value, zero := generatedValue(stmts[0])
+	if value == nil {
 		return "", 0
 	}
-	return c.expr(def.Lhs[0]) + " := " + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]", len(values) + 2
+	obj := c.object(value)
+	record, ok := obj.Type().Underlying().(*types.Struct)
+	if !ok || record.NumFields() == 0 || c.uses[obj] != record.NumFields()+1 || !c.zeroValue(zero, obj.Type()) {
+		return "", 0
+	}
+	seen := make(map[*types.Var]bool)
+	var members []*types.Var
+	var values []ast.Expr
+	index := 1
+	for len(members) < record.NumFields() {
+		if index >= len(stmts) {
+			return "", 0
+		}
+		var staged *ast.Ident
+		var initial ast.Expr
+		if staged, initial = generatedValue(stmts[index]); staged != nil {
+			if c.uses[c.object(staged)] != 1 {
+				return "", 0
+			}
+			index++
+		}
+		if index >= len(stmts) {
+			return "", 0
+		}
+		assign, ok := stmts[index].(*ast.AssignStmt)
+		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+			return "", 0
+		}
+		field, ok := ast.Unparen(assign.Lhs[0]).(*ast.SelectorExpr)
+		if !ok || !sameExpr(c, field.X, value) {
+			return "", 0
+		}
+		selection := c.info.Selections[field]
+		if selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
+			return "", 0
+		}
+		member, ok := selection.Obj().(*types.Var)
+		if !ok || seen[member] {
+			return "", 0
+		}
+		seen[member] = true
+		rhs := assign.Rhs[0]
+		if staged != nil {
+			if !sameExpr(c, rhs, staged) || !types.Identical(c.object(staged).Type(), member.Type()) {
+				return "", 0
+			}
+			rhs = initial
+		}
+		members = append(members, member)
+		values = append(values, rhs)
+		index++
+	}
+	if index >= len(stmts) {
+		return "", 0
+	}
+	ret, ok := stmts[index].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 || !sameExpr(c, ret.Results[0], value) {
+		return "", 0
+	}
+	fields := make([]string, len(members))
+	for i, member := range members {
+		fields[i] = c.field(member) + " = " + c.expr(values[i])
+	}
+	return "return " + c.typename(obj.Type(), value) + ".{" + strings.Join(fields, ", ") + "}", index + 1
 }

@@ -44,6 +44,9 @@
   validated module startup guards as checked global initializers.
   Start Go modules through import roots so dependency order takes precedence
   over Go filename order, retaining a checked startup graph for reconstruction.
+  Recover captured array-view loops, returned aggregate literals and arrays
+  inside record fields. Restore typed enum flags, staged callback and record-field
+  conditions, contextual float branches and guarded nested range bounds.
 
 - Keep Go-backed ZIP and zlib stream buffers pinned until compression or
   extraction finishes, including PNG encoding for desktop tray icons.

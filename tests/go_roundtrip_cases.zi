@@ -172,6 +172,33 @@ main :: (argc: s32, argv: **u8) -> s32 {
     range_sources := string.[CheckPath(spec, "native_range_latch.zi")]
     RoundtripCase(*test, spec, range_sources[:], "staged_range_arguments", "main", "native_range_latch:main")
     if test.failed { return 1 }
+    field_sources := string.[CheckPath(spec, "native_large_global_fields.zi")]
+    RoundtripCase(*test, spec, field_sources[:], "bounded_array_record_views", "main", "native_large_global_fields:main", "", "", true)
+    if test.failed { return 1 }
+    storage_sources := string.[CheckPath(spec, "vm_return_storage_test.zi")]
+    storage_probe := "package ziran\nimport \"testing\"\nfunc TestReturnStorage(t *testing.T) { if VmReturnStorageTest_Answer() != 42 { t.Fatal(\"returned aggregate storage\") } }\n"
+    RoundtripCase(*test, spec, storage_sources[:], "returned_aggregate_storage", "ziran", "", storage_probe)
+    if test.failed { return 1 }
+    flag_sources := string.[CheckPath(spec, "vm_u64_enums_test.zi")]
+    RoundtripCase(*test, spec, flag_sources[:], "unsigned_enum_flags", "main", "vm_u64_enums_test:main", "", "", true)
+    if test.failed { return 1 }
+    local_sources := string.[CheckPath(spec, "vm_local_reads_test.zi")]
+    RoundtripCase(*test, spec, local_sources[:], "local_scalar_record_reads", "main", "vm_local_reads_test:main", "", "", true)
+    if test.failed { return 1 }
+    compact_sources := string.[CheckPath(spec, "compact_branches.zi")]
+    RoundtripCase(*test, spec, compact_sources[:], "nested_range_guards", "main", "compact_branches:main", "", "", true)
+    if test.failed { return 1 }
+    teacher_sources := string.[CheckPath(spec, "teacher_integer_idioms.zi")]
+    RoundtripCase(*test, spec, teacher_sources[:], "captured_constant_range_bounds", "main", "teacher_integer_idioms:main", "", "", true)
+    if test.failed { return 1 }
+    civil_sources := string.[CheckPath(spec, "date_parse_test.zi")]
+    civil_probe := "package ziran\nimport \"testing\"\nfunc TestCivil(t *testing.T) { if DateParseTest_Check() != 0 { t.Fatal(\"date parsing and civil bounds\") } }\n"
+    RoundtripCase(*test, spec, civil_sources[:], "short_circuit_record_fields", "ziran", "", civil_probe)
+    if test.failed { return 1 }
+    feature_sources := string.[CheckPath(spec, "zx_lowered_features.zi")]
+    feature_host := "package main\nfunc main() { if ZxLoweredFeatures_Main() != 42 { panic(\"callback and float branches\") } }\n"
+    RoundtripCase(*test, spec, feature_sources[:], "callback_conditions_and_float_context", "main", "", "", feature_host)
+    if test.failed { return 1 }
     case_sources := string.[CheckPath(spec, "zx_lowered_cases.zi")]
     RoundtripCase(*test, spec, case_sources[:], "negative_range_compounds", "main", "zx_lowered_cases:main")
     if test.failed { return 1 }

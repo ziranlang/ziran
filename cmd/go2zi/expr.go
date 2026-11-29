@@ -205,6 +205,9 @@ func sameExpr(c *converter, a, b ast.Expr) bool {
 	case *ast.SelectorExpr:
 		right, ok := b.(*ast.SelectorExpr)
 		return ok && c.object(left.Sel) == c.object(right.Sel) && sameExpr(c, left.X, right.X)
+	case *ast.IndexExpr:
+		right, ok := b.(*ast.IndexExpr)
+		return ok && sameExpr(c, left.X, right.X) && sameExpr(c, left.Index, right.Index)
 	case *ast.StarExpr:
 		right, ok := b.(*ast.StarExpr)
 		return ok && sameExpr(c, left.X, right.X)
@@ -330,6 +333,11 @@ func (c *converter) call(e *ast.CallExpr) string {
 	}
 	if e.Ellipsis.IsValid() {
 		return c.fail(e, "variadic slice expansion is unsupported")
+	}
+	if c.active.generated && c.info.TypeOf(e.Fun) == types.Typ[types.String] && len(e.Args) == 1 {
+		if view, ok := ast.Unparen(e.Args[0]).(*ast.SliceExpr); ok && c.vectorData(view.X) != nil {
+			return c.fail(e, "owned text conversion requires its complete builder finish and reset lowering")
+		}
 	}
 	if c.info.Types[e.Fun].IsType() {
 		if text, ok := c.checkedIntegerCast(e); ok {

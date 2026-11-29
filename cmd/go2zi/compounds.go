@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 	"strings"
 )
 
@@ -107,4 +108,68 @@ func (c *converter) compoundTemporary(stmts []ast.Stmt) (string, int) {
 		return "", 0
 	}
 	return c.expr(target) + " " + operation.Op.String() + "= " + c.exprAs(rhs, typ), start + 3
+}
+
+// Keep a captured destination and its complete aggregate construction together.
+// Leaving the address as a source local would make unrelated member calls see
+// an escaped parent, changing the exporter's staging decisions.
+func (c *converter) destinationTemporary(stmts []ast.Stmt) (string, int) {
+	if len(stmts) < 4 {
+		return "", 0
+	}
+	def, ok := stmts[0].(*ast.AssignStmt)
+	if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 {
+		return "", 0
+	}
+	pointer := ident(def.Lhs[0])
+	address, ok := ast.Unparen(def.Rhs[0]).(*ast.UnaryExpr)
+	if pointer == nil || !strings.HasPrefix(pointer.Name, "value_") || c.uses[c.object(pointer)] != 1 || !ok || address.Op != token.AND {
+		return "", 0
+	}
+	saved := maps.Clone(c.bindings)
+	matched := false
+	defer func() {
+		if !matched {
+			c.bindings = saved
+		}
+	}()
+	// A synthetic identifier destination is used only to validate the RHS's
+	// first read. The real captured store is validated again by mutation.
+	readContext := func(stmt ast.Stmt) *ast.AssignStmt {
+		store, ok := stmt.(*ast.AssignStmt)
+		if !ok || store.Tok != token.ASSIGN || len(store.Lhs) != 1 || len(store.Rhs) != 1 {
+			return nil
+		}
+		lhs, ok := ast.Unparen(store.Lhs[0]).(*ast.StarExpr)
+		if !ok || !sameExpr(c, lhs.X, pointer) {
+			return nil
+		}
+		return &ast.AssignStmt{Lhs: []ast.Expr{pointer}, Tok: token.ASSIGN, Rhs: store.Rhs}
+	}
+	count := 0
+	if context := readContext(stmts[3]); context != nil && c.conditionalTemporary(stmts[1], stmts[2], context) {
+		count = 4
+	} else {
+		// arrayTemporary needs the following store to consume its fresh array.
+		// Its use count and every ordered element assignment remain mandatory.
+		for i := 3; i < len(stmts); i++ {
+			if context := readContext(stmts[i]); context != nil {
+				sequence := append([]ast.Stmt(nil), stmts[1:i]...)
+				sequence = append(sequence, context)
+				if _, consumed := c.arrayTemporary(sequence); consumed == i-1 {
+					count = i + 1
+				}
+				break
+			}
+		}
+	}
+	if count == 0 {
+		return "", 0
+	}
+	text, ok := c.mutation(stmts[0], stmts[count-1])
+	if !ok {
+		return "", 0
+	}
+	matched = true
+	return text, count
 }

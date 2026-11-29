@@ -29,6 +29,9 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 				if _, recovered := c.vectors[obj]; recovered {
 					continue
 				}
+				if _, recovered := c.vectorOptions[obj]; recovered {
+					continue
+				}
 				if _, recovered := c.results[obj]; recovered {
 					continue
 				}
@@ -115,6 +118,14 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 		obj := c.object(id)
 		if c.tables[obj] != nil {
 			continue
+		}
+		if c.active.generated && kind == token.VAR && strings.HasPrefix(id.Name, "value_") {
+			if named, ok := types.Unalias(obj.Type()).(*types.Named); ok {
+				if _, checked := c.vectorOptions[named.Obj()]; checked {
+					c.fail(id, "checked vector lookup requires its complete bounds and result lowering")
+					return
+				}
+			}
 		}
 		name := c.ref(obj)
 		if kind == token.CONST {
@@ -294,6 +305,37 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 	}
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if text, count := c.ownedDiscard(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
+				i += count - 1
+				continue
+			}
+			if text, count := c.vectorSwap(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
+				i += count - 1
+				continue
+			}
+			if count := c.ownedMoveTemporary(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
+			if text, count := c.vectorOperation(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
+				i += count - 1
+				continue
+			}
+			if count := c.vectorLookup(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
+			if count := c.vectorClone(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
+			if count := c.builderTemporary(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if count := c.vectorTemporary(stmts[i:]); count > 0 {
 				i += count - 1
 				continue
@@ -306,6 +348,11 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				continue
 			}
 			if count := c.mapTemporary(stmts[i:], out, depth); count > 0 {
+				i += count - 1
+				continue
+			}
+			if text, count := c.destinationTemporary(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
 				i += count - 1
 				continue
 			}

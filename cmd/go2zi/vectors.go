@@ -10,7 +10,6 @@ import (
 	"go/types"
 	"hash/fnv"
 	"path"
-	"strings"
 )
 
 type vectorRecord struct {
@@ -25,7 +24,7 @@ func (c *converter) indexVectors() {
 	c.vectors = make(map[types.Object]vectorRecord)
 	var owner *module
 	for _, m := range c.modules {
-		if m.generated && path.Base(m.source) == "vec.zi" && len(m.file.Decls) == 0 {
+		if m.generated && path.Base(m.source) == "vec.zi" {
 			if owner != nil {
 				return
 			}
@@ -34,6 +33,11 @@ func (c *converter) indexVectors() {
 	}
 	if owner == nil {
 		return
+	}
+	for _, binding := range c.bindings {
+		if binding.module == owner && binding.name == "Vec" {
+			return
+		}
 	}
 	for _, f := range c.files {
 		m := c.modules[f]
@@ -99,12 +103,21 @@ func (c *converter) vectorName(vector vectorRecord) string {
 	return name + "(" + c.typename(vector.elem, vector.node) + ")"
 }
 func (c *converter) restoreVectorTemplates() {
+	restored := make(map[*module]bool)
 	for _, vector := range c.vectors {
-		if strings.TrimSpace(vector.owner.body.String()) == "" {
+		if !restored[vector.owner] {
 			vector.owner.body.WriteString("Vec :: struct($T: Type) { data: *T; count: s64; capacity: s64; }\n")
+			restored[vector.owner] = true
+		}
+	}
+	for _, option := range c.vectorOptions {
+		if !restored[option.owner] {
+			option.owner.body.WriteString("Option :: struct($T: Type) { has_value: bool; value: T; }\n")
+			restored[option.owner] = true
 		}
 	}
 }
+
 func (c *converter) vectorType(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 	if !ok {
@@ -152,16 +165,12 @@ func (c *converter) vectorTemplate(stmts []ast.Stmt, source string) bool {
 	valid := true
 	for _, stmt := range stmts {
 		ast.Inspect(stmt, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
+			id, ok := n.(*ast.Ident)
 			if !ok {
 				return true
 			}
-			id := ident(call.Fun)
-			if id == nil {
-				return true
-			}
 			switch id.Name {
-			case "make", "copy", "append", "len", "cap", "int64":
+			case "make", "copy", "append", "len", "cap", "int64", "recover", "bool", "nil", "true", "false":
 				if c.object(id) != types.Universe.Lookup(id.Name) {
 					valid = false
 				}
@@ -173,38 +182,52 @@ func (c *converter) vectorTemplate(stmts []ast.Stmt, source string) bool {
 }
 
 func (c *converter) vectorTemporary(stmts []ast.Stmt) int {
-	if len(c.vectors) == 0 || len(stmts) < 7 {
+	if len(c.vectors) == 0 || len(stmts) < 6 {
 		return 0
 	}
 	item, initial := generatedValue(stmts[0])
 	result, zero := generatedValue(stmts[1])
-	if item == nil || result == nil || ident(zero) == nil || c.object(ident(zero)) != types.Universe.Lookup("false") {
+	if item == nil || result == nil || ident(zero) == nil || c.object(ident(zero)) != types.Universe.Lookup("false") || c.object(result).Type() != types.Typ[types.Bool] {
 		return 0
 	}
-	if c.object(result).Type() != types.Typ[types.Bool] || c.uses[c.object(item)] != 1 || c.uses[c.object(result)] != 2 {
+	start, ok := stmts[2].(*ast.AssignStmt)
+	if !ok || start.Tok != token.ASSIGN || len(start.Lhs) != 1 || len(start.Rhs) != 1 || !sameExpr(c, start.Lhs[0], result) {
 		return 0
 	}
-	grow, ok := stmts[2].(*ast.IfStmt)
-	if !ok || grow.Init != nil || grow.Else != nil || len(grow.Body.List) != 7 {
-		return 0
-	}
-	condition, ok := grow.Cond.(*ast.BinaryExpr)
-	if !ok || condition.Op != token.GEQ {
+	condition, ok := start.Rhs[0].(*ast.BinaryExpr)
+	if !ok || condition.Op != token.LSS {
 		return 0
 	}
 	count, ok := condition.X.(*ast.SelectorExpr)
-	if !ok || count.Sel.Name != "Count" || !c.vectorType(c.info.TypeOf(count.X)) {
+	if !ok || count.Sel.Name != "Count" || !c.vectorType(c.info.TypeOf(count.X)) || !c.addressableVectorOwner(count.X) {
 		return 0
 	}
 	owner := count.X
-	if !c.addressableVectorOwner(owner) {
+	vector := c.vectors[types.Unalias(c.info.TypeOf(owner)).(*types.Named).Obj()]
+	if !types.Identical(vector.elem, c.object(item).Type()) {
 		return 0
 	}
-	capacity, ok := grow.Body.List[0].(*ast.AssignStmt)
+	grow, ok := stmts[3].(*ast.IfStmt)
+	if !ok || len(grow.Body.List) != 1 {
+		return 0
+	}
+	assign, ok := grow.Body.List[0].(*ast.AssignStmt)
+	if !ok || len(assign.Rhs) != 1 {
+		return 0
+	}
+	call, ok := assign.Rhs[0].(*ast.CallExpr)
+	if !ok {
+		return 0
+	}
+	closure, ok := call.Fun.(*ast.FuncLit)
+	if !ok || len(closure.Body.List) != 10 {
+		return 0
+	}
+	capacity, ok := closure.Body.List[2].(*ast.AssignStmt)
 	if !ok || len(capacity.Lhs) != 1 || ident(capacity.Lhs[0]) == nil {
 		return 0
 	}
-	grown, ok := grow.Body.List[3].(*ast.AssignStmt)
+	grown, ok := closure.Body.List[5].(*ast.AssignStmt)
 	if !ok || len(grown.Lhs) != 1 || len(grown.Rhs) != 1 || ident(grown.Lhs[0]) == nil {
 		return 0
 	}
@@ -213,27 +236,48 @@ func (c *converter) vectorTemporary(stmts []ast.Stmt) int {
 		return 0
 	}
 	v, k, g := sourceNode(c.fset, owner), ident(capacity.Lhs[0]).Name, ident(grown.Lhs[0]).Name
-	template := fmt.Sprintf(`if %[1]s.Count >= %[1]s.Capacity {
-%[2]s := %[1]s.Capacity
-if %[2]s < 1 { %[2]s = 8 }
-for %[2]s < %[1]s.Count + 1 {
-if %[2]s > 4611686018427387903 { %[2]s = %[1]s.Count + 1; break }
-%[2]s *= 2
+	template := fmt.Sprintf(`%[6]s = %[1]s.Count < %[1]s.Capacity
+if !%[6]s {
+ %[6]s = func() (ok bool) {
+  defer func() { if recover() != nil { ok = false } }()
+  if %[1]s.Count == 9223372036854775807 { return false }
+  %[2]s := %[1]s.Capacity
+  if %[2]s < 1 { %[2]s = 8 }
+  for %[2]s < %[1]s.Count + 1 {
+   if %[2]s > 4611686018427387903 { %[2]s = %[1]s.Count + 1; break }
+   %[2]s *= 2
+  }
+  %[3]s := make(%[4]s, %[1]s.Count, %[2]s)
+  copy(%[3]s, %[1]s.Data[:%[1]s.Count])
+  %[1]s.Data = %[3]s
+  %[1]s.Capacity = %[2]s
+  return true
+ }()
 }
-%[3]s := make(%[4]s, %[1]s.Count, %[2]s)
-copy(%[3]s, %[1]s.Data[:%[1]s.Count])
-%[1]s.Data = %[3]s
-%[1]s.Capacity = %[2]s
-}
-%[1]s.Data = append(%[1]s.Data[:%[1]s.Count], %[5]s)
-%[1]s.Count = int64(len(%[1]s.Data))
-%[6]s = true`, v, k, g, sourceNode(c.fset, makeCall.Args[0]), item.Name, result.Name)
-	if !c.vectorTemplate(stmts[2:6], template) || !c.firstStatementRead(c.object(result), stmts[6]) {
+if %[6]s {
+ %[1]s.Data = append(%[1]s.Data[:%[1]s.Count], %[5]s)
+ %[1]s.Count = int64(len(%[1]s.Data))
+}`, v, k, g, sourceNode(c.fset, makeCall.Args[0]), item.Name, result.Name)
+	if !c.vectorTemplate(stmts[2:5], template) {
 		return 0
 	}
-	text := "VecPush(" + c.expr(owner) + ", " + c.exprAs(initial, c.object(item).Type()) + ")"
-	c.bindings[c.object(result)] = binding{name: text}
-	return 6
+	consumed := 5
+	if c.containsOwned(vector.elem) {
+		failure, ok := stmts[5].(*ast.IfStmt)
+		if !ok || failure.Init != nil || failure.Else != nil {
+			return 0
+		}
+		negation, ok := failure.Cond.(*ast.UnaryExpr)
+		if !ok || negation.Op != token.NOT || !sameExpr(c, negation.X, result) || c.ownedSequence(vector.elem, item, failure.Body.List, false) != len(failure.Body.List) || len(failure.Body.List) == 0 {
+			return 0
+		}
+		consumed++
+	}
+	if len(stmts) <= consumed || c.uses[c.object(item)] != c.objectReads(c.object(item), stmts[2:consumed]) || c.uses[c.object(result)] != c.objectReads(c.object(result), stmts[2:consumed])+1 || !c.firstStatementRead(c.object(result), stmts[consumed]) {
+		return 0
+	}
+	c.bindings[c.object(result)] = binding{name: "VecPush(" + c.expr(owner) + ", " + c.exprAs(initial, c.object(item).Type()) + ")"}
+	return consumed
 }
 
 func (c *converter) addressableVectorOwner(e ast.Expr) bool {
@@ -247,6 +291,12 @@ func (c *converter) addressableVectorOwner(e ast.Expr) bool {
 		return !pointer
 	case *ast.SelectorExpr:
 		return c.addressableVectorOwner(e.X)
+	case *ast.IndexExpr:
+		// A statically valid fixed-array index cannot panic or move ahead of
+		// an effectful pushed value. Dynamic indices need receiver staging.
+		array, ok := c.info.TypeOf(e.X).Underlying().(*types.Array)
+		index, constant := intValue(c, e.Index)
+		return ok && constant && index >= 0 && index < array.Len() && c.addressableVectorOwner(e.X)
 	case *ast.StarExpr:
 		// A pointer read before an effectful value expression could observe
 		// different storage. Recover its receiver capture separately first.
@@ -330,45 +380,81 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 					}
 				}
 			}
-			if !adjacent && !parameter {
-				continue
+			if adjacent || parameter {
+				pointers[c.object(id)] = &cleanup{decl: stmt}
 			}
-			pointers[c.object(id)] = &cleanup{decl: stmt}
 		}
 		return true
 	})
+	// A cleanup group must cover the complete owned root and belong to a tail
+	// consisting only of complete groups followed by return/break/continue/end.
+	groupAt := func(stmts []ast.Stmt) (ast.Expr, int, *cleanup) {
+		place := c.ownedPlace(stmts)
+		if place == nil {
+			return nil, 0, nil
+		}
+		root := storageRoot(place)
+		var entry *cleanup
+		switch root := root.(type) {
+		case *ast.StarExpr:
+			if id := ident(root.X); id != nil {
+				entry = pointers[c.object(id)]
+			}
+			if entry == nil {
+				return nil, 0, nil
+			}
+		case *ast.Ident:
+			obj, ok := c.object(root).(*types.Var)
+			if !ok || obj.Parent() == nil || obj.Parent() == c.pkg.Scope() || c.vectorType(obj.Type()) {
+				return nil, 0, nil
+			}
+		default:
+			return nil, 0, nil
+		}
+		typ := c.info.TypeOf(root)
+		count := c.ownedSequence(typ, root, stmts, false)
+		return root, count, entry
+	}
 	ast.Inspect(body, func(n ast.Node) bool {
 		block, ok := n.(*ast.BlockStmt)
 		if !ok {
 			return true
 		}
-		for i := 0; i+2 < len(block.List); i++ {
-			owner := c.vectorDrop(block.List[i:])
-			if owner == nil {
+		for i := 0; i < len(block.List); i++ {
+			root, count, entry := groupAt(block.List[i:])
+			if count == 0 {
 				continue
 			}
-			pointer, ok := ast.Unparen(owner).(*ast.StarExpr)
-			if !ok || ident(pointer.X) == nil {
-				continue
-			}
-			entry := pointers[c.object(ident(pointer.X))]
-			if entry == nil {
-				continue
-			}
-			end := i + 3
-			for end+2 < len(block.List) && c.vectorDrop(block.List[end:]) != nil {
-				end += 3
+			end := i + count
+			for end < len(block.List) {
+				_, next, _ := groupAt(block.List[end:])
+				if next == 0 {
+					break
+				}
+				end += next
 			}
 			if end < len(block.List) {
-				switch block.List[end].(type) {
-				case *ast.ReturnStmt, *ast.BranchStmt:
+				switch exit := block.List[end].(type) {
+				case *ast.ReturnStmt:
+				case *ast.BranchStmt:
+					if exit.Tok != token.BREAK && exit.Tok != token.CONTINUE {
+						continue
+					}
 				default:
 					continue
 				}
 			}
-			entry.groups = append(entry.groups, block.List[i:i+3])
-			entry.uses += 3
-			i += 2
+			group := block.List[i : i+count]
+			if entry != nil {
+				entry.groups = append(entry.groups, group)
+				pointer := ast.Unparen(root).(*ast.StarExpr)
+				entry.uses += c.objectReads(c.object(ident(pointer.X)), group)
+			} else {
+				for _, stmt := range group {
+					c.vectorSkipped[stmt] = true
+				}
+			}
+			i += count - 1
 		}
 		return true
 	})

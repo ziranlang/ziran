@@ -56,6 +56,7 @@ type converter struct {
 	autoUnused    map[*ast.AssignStmt]bool
 	hostCalls     map[types.Object]*hostBridge
 	vectors       map[types.Object]vectorRecord
+	vectorOptions map[types.Object]vectorOption
 	vectorSkipped map[ast.Stmt]bool
 	startups      map[types.Object]ast.Expr
 	skipped       map[ast.Node]bool
@@ -227,6 +228,9 @@ func importComments(f *ast.File) []string {
 }
 
 func (c *converter) ref(obj types.Object) string {
+	if option, ok := c.vectorOptions[obj]; ok {
+		return c.vectorOptionName(option)
+	}
 	if vector, ok := c.vectors[obj]; ok {
 		return c.vectorName(vector)
 	}
@@ -409,6 +413,7 @@ func (c *converter) index(entryName string) error {
 	c.recoverRecordNames()
 	c.indexResults()
 	c.indexVectors()
+	c.indexVectorOptions()
 	if err := c.indexStartups(); err != nil {
 		return err
 	}

@@ -371,6 +371,8 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
         Fresh(e, *grown[0])
         Fresh(e, *index[0])
         if e.target == .ZIR_GO {
+            capacity: [IR.ZIR_NAME_MAX]u8
+            Fresh(e, *capacity[0])
             EmitIndent(e); fprintf(e.out, CStr("%s = func() (ok bool) {\n"), *result_name[0])
             e.indent += 1
             EmitIndent(e); fputs(CStr("defer func() { if recover() != nil { ok = false } }()\n"), e.out)
@@ -388,12 +390,30 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
             EmitIndent(e); fprintf(e.out, CStr("if uint64(%s) > uint64(^uint(0) >> 1) { return false }\n"), *requested[0])
             EmitIndent(e); fprintf(e.out, CStr("if unsafe.Sizeof(%s) != 0 && uint64(%s) > uint64(^uint(0) >> 1)/uint64(unsafe.Sizeof(%s)) { return false }\n"),
                                    *item_name[0], *requested[0], *item_name[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s := make([]%s, %s.Count, int(%s))\n"),
-                                   *grown[0], *mapped[0], *buffers.vector[0], *requested[0])
+            // Grow with the shared runtime policy: start at 8 and double to
+            // the request, capping a bounded reserve at its maximum so the
+            // reserved capacity matches the C target exactly.
+            EmitIndent(e); fprintf(e.out, CStr("if %s > %s.Capacity {\n"), *requested[0], *buffers.vector[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("%s := %s.Capacity\n"), *capacity[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("if %s < 1 { %s = 8 }\n"), *capacity[0], *capacity[0])
+            EmitIndent(e); fprintf(e.out, CStr("for %s < %s {\n"), *capacity[0], *requested[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("if %s > 4611686018427387903 { %s = %s; break }\n"), *capacity[0], *capacity[0], *requested[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s *= 2\n"), *capacity[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
+            if bounded {
+                EmitIndent(e); fprintf(e.out, CStr("if %s > %s { %s = %s }\n"), *capacity[0], *maximum[0], *capacity[0], *maximum[0])
+            }
+            EmitIndent(e); fprintf(e.out, CStr("%s := make([]%s, %s.Count, %s)\n"),
+                                   *grown[0], *mapped[0], *buffers.vector[0], *capacity[0])
             EmitIndent(e); fprintf(e.out, CStr("copy(%s, %s.Data[:%s.Count])\n"),
                                    *grown[0], *buffers.vector[0], *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Data = %s\n"), *buffers.vector[0], *grown[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = %s\n"), *buffers.vector[0], *requested[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = %s\n"), *buffers.vector[0], *capacity[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
             e.indent -= 1
             EmitIndent(e); fputs(CStr("}\n"), e.out)
             if resize {
@@ -476,10 +496,38 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
         Fresh(e, *result_name[0])
         Declare(e, *result_name[0], CStr("bool"), CStr("false"))
         if e.target == .ZIR_GO {
+            go_grown: [IR.ZIR_NAME_MAX]u8
+            capacity: [IR.ZIR_NAME_MAX]u8
+            Fresh(e, *go_grown[0])
+            Fresh(e, *capacity[0])
+            scalar := CTargetType(*element[0], .ZIR_GO)
+            if scalar != null { copy_text(*mapped[0], IR.ZIR_NAME_MAX * 2, scalar) }
+            else { e.resolve(e.context, *element[0], *mapped[0], IR.ZIR_NAME_MAX * 2) }
+            // Push with the shared runtime growth policy: start at 8 and
+            // double one need ahead, so the capacity matches the C target.
+            EmitIndent(e); fprintf(e.out, CStr("if %s.Count >= %s.Capacity {\n"),
+                                   *buffers.vector[0], *buffers.vector[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("%s := %s.Capacity\n"), *capacity[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("if %s < 1 { %s = 8 }\n"), *capacity[0], *capacity[0])
+            EmitIndent(e); fprintf(e.out, CStr("for %s < %s.Count + 1 {\n"), *capacity[0], *buffers.vector[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("if %s > 4611686018427387903 { %s = %s.Count + 1; break }\n"),
+                                   *capacity[0], *capacity[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s *= 2\n"), *capacity[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
+            EmitIndent(e); fprintf(e.out, CStr("%s := make([]%s, %s.Count, %s)\n"),
+                                   *go_grown[0], *mapped[0], *buffers.vector[0], *capacity[0])
+            EmitIndent(e); fprintf(e.out, CStr("copy(%s, %s.Data[:%s.Count])\n"),
+                                   *go_grown[0], *buffers.vector[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s.Data = %s\n"), *buffers.vector[0], *go_grown[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = %s\n"), *buffers.vector[0], *capacity[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
             EmitIndent(e); fprintf(e.out, CStr("%s.Data = append(%s.Data[:%s.Count], %s)\n"),
                                    *buffers.vector[0], *buffers.vector[0], *buffers.vector[0], *item_name[0])
             EmitIndent(e); fprintf(e.out, CStr("%s.Count = int64(len(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = int64(cap(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
             EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
         } else {
             grown: [IR.ZIR_NAME_MAX]u8
@@ -560,11 +608,54 @@ EmitVecCallWithBuffers :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize
         Fresh(e, *result_name[0])
         Declare(e, *result_name[0], CStr("bool"), CStr("false"))
         if e.target == .ZIR_GO {
-            EmitIndent(e); fprintf(e.out, CStr("%s.Data = append(%s.Data, %s.Data...)\n"),
-                                   *buffers.vector[0], *buffers.vector[0], *buffers.source[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s.Count = int64(len(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
-            EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = int64(cap(%s.Data))\n"), *buffers.vector[0], *buffers.vector[0])
+            capacity: [IR.ZIR_NAME_MAX]u8
+            front: [IR.ZIR_NAME_MAX]u8
+            Fresh(e, *grown[0])
+            Fresh(e, *capacity[0])
+            Fresh(e, *front[0])
+            scalar := CTargetType(*element[0], .ZIR_GO)
+            if scalar != null { copy_text(*mapped[0], IR.ZIR_NAME_MAX * 2, scalar) }
+            else { e.resolve(e.context, *element[0], *mapped[0], IR.ZIR_NAME_MAX * 2) }
+            // Mirror the C target: reserve with the shared doubling policy,
+            // then replace the contents with a copy of the source.
+            EmitIndent(e); fprintf(e.out, CStr("if %s.Count > 0 {\n"), *buffers.source[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("if %s.Count + %s.Count > %s.Capacity || %s.Count > int64(len(%s.Data)) {\n"),
+                                   *buffers.vector[0], *buffers.source[0], *buffers.vector[0],
+                                   *buffers.source[0], *buffers.vector[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("%s := %s.Capacity\n"), *capacity[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("if %s < 1 { %s = 8 }\n"), *capacity[0], *capacity[0])
+            EmitIndent(e); fprintf(e.out, CStr("for %s < %s.Count + %s.Count {\n"),
+                                   *capacity[0], *buffers.vector[0], *buffers.source[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("if %s > 4611686018427387903 { %s = %s.Count + %s.Count; break }\n"),
+                                   *capacity[0], *capacity[0], *buffers.vector[0], *buffers.source[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s *= 2\n"), *capacity[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
+            EmitIndent(e); fprintf(e.out, CStr("%s := int64(len(%s.Data))\n"), *front[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("if %s < %s.Count { %s = %s.Count }\n"),
+                                   *front[0], *buffers.source[0], *front[0], *buffers.source[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s := make([]%s, %s, %s)\n"),
+                                   *grown[0], *mapped[0], *front[0], *capacity[0])
+            EmitIndent(e); fprintf(e.out, CStr("copy(%s, %s.Data[:%s.Count])\n"),
+                                   *grown[0], *buffers.vector[0], *buffers.vector[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s.Data = %s\n"), *buffers.vector[0], *grown[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s.Capacity = %s\n"), *buffers.vector[0], *capacity[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
+            EmitIndent(e); fprintf(e.out, CStr("copy(%s.Data[:%s.Count], %s.Data[:%s.Count])\n"),
+                                   *buffers.vector[0], *buffers.source[0], *buffers.source[0], *buffers.source[0])
+            EmitIndent(e); fprintf(e.out, CStr("%s.Count = %s.Count\n"), *buffers.vector[0], *buffers.source[0])
             EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
+            EmitIndent(e); fprintf(e.out, CStr("if %s.Count == 0 {\n"), *buffers.source[0])
+            e.indent += 1
+            EmitIndent(e); fprintf(e.out, CStr("%s = true\n"), *result_name[0])
+            e.indent -= 1
+            EmitIndent(e); fputs(CStr("}\n"), e.out)
         } else {
             Fresh(e, *grown[0])
             EmitIndent(e); fprintf(e.out, CStr("if ((%s).count > 0) {\n"), *buffers.source[0])
@@ -2277,7 +2368,16 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                     e.pure = 1
                 }
                 pure = ifx left_pure != 0 && e.pure != 0 then 1 else 0
-                if slot_compare && operand_slot.is_c_call == 0 && e.target == .ZIR_C {
+                if slot_compare && operand_slot.is_c_call == 0 && e.target == .ZIR_GO {
+                    native: [IR.ZIR_NAME_MAX * 2]u8
+                    e.resolve(e.context, operand_type, *native[0], IR.ZIR_NAME_MAX * 2)
+                    // A native Go func value points at its code/environment
+                    // pair. Copying it preserves identity, including captures.
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX,
+                                         CStr("func(a, b %s) bool { return *(*unsafe.Pointer)(unsafe.Pointer(&a)) %s *(*unsafe.Pointer)(unsafe.Pointer(&b)) }(%s, %s)"),
+                                         *native[0], *expr.op[0], *buffers.a[0], *buffers.b[0]), IR.ZIR_TEXT_MAX)
+                    atom = 0
+                } else if slot_compare && operand_slot.is_c_call == 0 && e.target == .ZIR_C {
                     if strcmp(*expr.op[0], CStr("==")) == 0 {
                         CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX,
                                              CStr("(%s.call == %s.call && %s.context == %s.context)"),
@@ -2348,7 +2448,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
     } else if expr.kind == .CAST {
         declared_type := type
         operand_type := e.fn.exprs[expr.right].type
-        if CEnumType(e.module, type) != 0 && strcmp(CCanonical(operand_type), type) == 0 {
+        if e.target != .ZIR_GO && CEnumType(e.module, type) != 0 && strcmp(CCanonical(operand_type), type) == 0 {
             EmitExpr(e, expr.right, operand_type, out, size)
             return
         }
@@ -2378,6 +2478,21 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
             e.indent -= 1
             EmitIndent(e); fputs(CStr("}\n"), e.out)
             copy_text(*buffers.result[0], IR.ZIR_TEXT_MAX, *temp[0])
+        } else if e.target == .ZIR_GO && CCanonical(operand_type)[0] == #char "*" &&
+                  (CWidth(type) != 0 || strcmp(type, CStr("usize")) == 0 || strcmp(type, CStr("isize")) == 0) {
+            native: [IR.ZIR_NAME_MAX]u8
+            e.resolve(e.context, type, *native[0], IR.ZIR_NAME_MAX)
+            CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX,
+                                 CStr("%s(uintptr(unsafe.Pointer(%s)))"), *native[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
+        } else if e.target == .ZIR_GO && (strcmp(type, CStr("usize")) == 0 || strcmp(type, CStr("isize")) == 0) &&
+                  (CWidth(CCanonical(operand_type)) != 0 || strcmp(operand_type, CStr("usize")) == 0 || strcmp(operand_type, CStr("isize")) == 0) {
+            native := CTargetType(type, .ZIR_GO)
+            // A function parameter makes an explicit cast a runtime
+            // conversion, preserving Zi's integer wrapping for constants.
+            from := CTargetType(CCanonical(operand_type), .ZIR_GO)
+            CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX,
+                                 CStr("func(value %s) %s { return %s(value) }(%s)"),
+                                 from, native, native, *buffers.a[0]), IR.ZIR_TEXT_MAX)
         } else if CWidth(type) != 0 {
             if CCanonical(e.fn.exprs[expr.right].type)[0] == #char "f" {
                 if e.target == .ZIR_GO {

@@ -651,6 +651,10 @@ CopyProgram :: (source: *IR.ZirProgram) -> *IR.ZirProgram {
 LinkNative :: (program: *IR.ZirProgram, entry_module: *u8, entry_function: *u8, native: s32) -> *IR.ZirProgram {
     optimized := CopyProgram(program)
     if optimized == null { return null }
+    if native == 2 && !BindNativeGoExports(optimized) {
+        ProgramFree(optimized)
+        return null
+    }
     for m: 0..optimized.module_count - 1 {
         module := ModuleAt(optimized, m)
         for f: 0..module.function_count - 1 {
@@ -687,6 +691,33 @@ LinkNative :: (program: *IR.ZirProgram, entry_module: *u8, entry_function: *u8, 
         return null
     }
     return linked
+}
+
+// Native C links authored exports by their ABI symbol. Go keeps calls to
+// those same implementations inside Go instead of making a cgo round trip.
+BindNativeGoExports :: (program: *IR.ZirProgram) -> bool {
+    for m: 0..program.module_count - 1 {
+        module := ModuleAt(program, m)
+        for i: 0..module.import_count - 1 {
+            imported := ImportAt(module, i)
+            if imported.kind != .EXTERN ||
+               (imported.extern_kind != .C && imported.extern_kind != .HOST) ||
+               BoundToZiran(*imported.target[0]) { continue }
+            symbol := ifx imported.extern_symbol[0] != 0 then *imported.extern_symbol[0] else *imported.name[0]
+            for p: 0..program.module_count - 1 {
+                provider := ModuleAt(program, p)
+                for f: 0..provider.function_count - 1 {
+                    function := FunctionAt(provider, f)
+                    if function.exported == 0 || function.is_extern != 0 { continue }
+                    provided := ifx function.export_symbol[0] != 0 then *function.export_symbol[0] else *function.name[0]
+                    if !Same(provided, symbol) { continue }
+                    if !HostProviderMatches(module, imported, provider, function) { return false }
+                    BindImport(imported, *provider.name[0], *function.name[0])
+                }
+            }
+        }
+    }
+    return true
 }
 
 ProgramContext :: (program: *IR.ZirProgram) -> *u8 { return ifx program != null then program.context else null }

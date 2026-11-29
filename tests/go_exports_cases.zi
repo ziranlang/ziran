@@ -6,12 +6,12 @@
 #import "std/environment_linux"
 
 GoCCallbacks :: (go: *GoCase) {
-    GoSources(go, "fixture.c types.zi target.zi callback.zi globals.zi")
+    GoSources(go, "fixture.c types.zi target.zi callback.zi globals.zi entry.zi settings_android.zi settings_values.zi")
     compiler := EnvironmentText("CC")
     archiver := EnvironmentText("AR")
     GoRun(go, CheckConcat(ifx compiler == "" then "cc" else compiler, " -pthread -c $work/fixture.c -o $work/fixture.o"))
     GoRun(go, CheckConcat(ifx archiver == "" then "ar" else archiver, " rcs $work/libfixture.a $work/fixture.o"))
-    GoRun(go, "$ziran ir --define CALLBACK_FIXTURE --root $work -o $work/ir $work/callback.zi $work/globals.zi")
+    GoRun(go, "$ziran ir --define CALLBACK_FIXTURE --root $work -o $work/ir $work/callback.zi $work/globals.zi $work/entry.zi")
     for form: go_forms {
         GoForm(go, form, "callback")
         GoRun(go, "'LDLIBS=-L$work -lfixture -lpthread' $ziran build --target=go --define CALLBACK_FIXTURE --no-main --pkg main --root $root -o $out $file")
@@ -23,6 +23,8 @@ GoCCallbacks :: (go: *GoCase) {
         GoRun(go, "CGO_ENABLED=1 GOEXPERIMENT=cgocheck2 GO111MODULE=off go run -race .", "$work/$form-entry")
         GoRun(go, "$ziran build --target=go --exe --pkg main --entry globals:Run --root $root -o $work/$form-global $root/globals$ext")
         GoRun(go, "CGO_ENABLED=1 GOEXPERIMENT=cgocheck2 GO111MODULE=off go run -race .", "$work/$form-global")
+        GoRun(go, "$ziran build --target=go --exe --pkg main --entry entry:Run --root $root -o $work/$form-argv $root/entry$ext")
+        GoRun(go, "CGO_ENABLED=0 GO111MODULE=off go run . first second", "$work/$form-argv")
     }
     GoSame(go, "types.go types.callbacks.cgo.go types.callbacks.nocgo.go callback.go callback.callbacks.cgo.go callback.callbacks.nocgo.go target.go target.callbacks.cgo.go target.callbacks.nocgo.go")
     GoPassed(go, "Go C callbacks: native addresses, imported targets, pointer ABI and foreign threads: passed")

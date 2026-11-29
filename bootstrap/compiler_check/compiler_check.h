@@ -49,6 +49,9 @@ int32_t TypeLayout(ZirModule* module, uint8_t* type, size_t* size, size_t* align
 void private_check_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* detail);
 void private_check_type_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* subject, uint8_t* expected, uint8_t* actual, ZirSourceSpan declaration);
 void private_check_signature_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* name);
+uint8_t* private_check_nearest_record_field(ZirType* record, uint8_t* name, uint8_t* out, size_t size);
+uint8_t* private_check_nearest_parameter_name(CheckArray4096_u8* parts, int32_t count, uint8_t* name, uint8_t* out, size_t size);
+void private_check_error_suggested(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* detail, uint8_t* suggested);
 int32_t private_check_bind_varargs_call(Checker* c, ZirExpr* call, CheckArray4096_u8* parts, int32_t fixed, uint8_t* display_name);
 int32_t private_check_bind_call_arguments(Checker* c, ZirExpr* call, CheckArray4096_u8* parts, int32_t expected, uint8_t* display_name, uint8_t* default_args);
 uint8_t* private_check_import_type_alias(ZirModule* module, ZirModule* owner);

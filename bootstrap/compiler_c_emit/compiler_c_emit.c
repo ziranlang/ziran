@@ -4265,13 +4265,57 @@ NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, Zi
     uint8_t readable[128] = {0};
     compiler_c_emit_ReadableFunctionName(module, fn, &(readable[0]), 128);
     zir_foreign_compiler_c_emit__camel_ident(&(readable[0]), &(name[0]), 256);
-    String value_0 = StringLiteral("%s_%s");
-    uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+        int32_t range_first_7 = 0;
+        int32_t range_last_7 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t i = range_first_7;
+        if (i <= range_last_7) for (;;) {
+            ZirFunction* other = &(module->functions[i]);
+            if (other == fn || other->is_extern != 0 || other->is_template != 0) {
+                if (i == range_last_7) {
+                    break;
+                }
+                i = (int32_t)((uint32_t)i + 1u);
+                continue;
+            }
+            uint8_t source[128] = {0};
+            uint8_t candidate[256] = {0};
+            compiler_c_emit_ReadableFunctionName(module, other, &(source[0]), 128);
+            zir_foreign_compiler_c_emit__camel_ident(&(source[0]), &(candidate[0]), 256);
+            if (zir_foreign_compiler_c_emit__strcmp(&(candidate[0]), &(name[0])) == 0) {
+                uint64_t value_0 = 0;
+                {
+                    value_0 = 14695981039346656037ULL;
+                }
+                uint64_t hash = compiler_c_emit_NativeHashText(value_0, &(fn->name[0]));
+                uint8_t* value_2 = out;
+                size_t value_3 = size;
+                String value_4 = StringLiteral("%s_%s__%016llx");
+                uint8_t* value_5 = (void *)0;
+                {
+                    String s = value_4;
+                    value_5 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                }
+                int32_t value_7 = zir_foreign_compiler_c_emit__snprintf(value_2, value_3, value_5, &(guard[0]), &(name[0]), hash);
+                compiler_c_emit_CheckFormat(value_7, size);
+                return;
+            }
+            if (i == range_last_7) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
     }
-    compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(out, size, value_1, &(guard[0]), &(name[0])), size);
+    uint8_t* value_8 = out;
+    size_t value_9 = size;
+    String value_10 = StringLiteral("%s_%s");
+    uint8_t* value_11 = (void *)0;
+    {
+        String s = value_10;
+        value_11 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+    }
+    int32_t value_13 = zir_foreign_compiler_c_emit__snprintf(value_8, value_9, value_11, &(guard[0]), &(name[0]));
+    compiler_c_emit_CheckFormat(value_13, size);
 }
 
 void
@@ -5146,31 +5190,27 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
                     value_12 = field_type;
                 }
                 uint8_t* backing = value_12;
-                void* value_13 = TargetTypeZiran((void*)(backing), (ZirTarget)(1));
-                uint8_t* go_type = (uint8_t*)(value_13);
-                if (go_type == ((void *)0) && enumeration != ((void *)0) && enumeration->is_enum != 0) {
-                    go_type = field_type;
-                }
-                if (go_type != ((void *)0)) {
-                    uint8_t* value_14 = next;
-                    String value_15 = StringLiteral("*(*%s)(unsafe.Pointer(&%s.data[0]))");
-                    uint8_t* value_16 = (void *)0;
+                uint8_t go_type[256] = {0};
+                if (NativeGoType(scope, backing, &(go_type[0]), (size_t)(256)) != 0) {
+                    uint8_t* value_13 = next;
+                    String value_14 = StringLiteral("*(*%s)(unsafe.Pointer(&%s.data[0]))");
+                    uint8_t* value_15 = (void *)0;
                     {
-                        String s = value_15;
-                        value_16 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                        String s = value_14;
+                        value_15 = ((compiler_c_emit_StaticText*)(&(s)))->data;
                     }
-                    compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(value_14, 4096, value_16, go_type, result), 4096);
+                    compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(value_13, 4096, value_15, &(go_type[0]), result), 4096);
                     zir_foreign_compiler_c_emit__copy_text(result, 4096, next);
                     if (dot == ((void *)0)) {
                         break;
                     }
-                    uint8_t* value_18 = (void *)0;
+                    uint8_t* value_17 = (void *)0;
                     {
                         uint8_t* p = dot;
                         size_t n = 1;
-                        value_18 = (uint8_t*)(((size_t)(p) + n));
+                        value_17 = (uint8_t*)(((size_t)(p) + n));
                     }
-                    part = value_18;
+                    part = value_17;
                     continue;
                 }
             }
@@ -5181,99 +5221,99 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
             TargetFieldName(record, target, &(name[0]), &(mapped[0]), 128);
         }
         uint8_t* base = zir_foreign_compiler_c_emit__skip_ws(&(current_type[0]));
-        bool value_20 = result[0] != 0;
-        bool value_21 = value_20;
-        if (value_21) {
-            uint8_t value_22 = result[0];
-            bool value_23 = false;
+        bool value_19 = result[0] != 0;
+        bool value_20 = value_19;
+        if (value_20) {
+            uint8_t value_21 = result[0];
+            bool value_22 = false;
             {
-                uint8_t c = value_22;
-                value_23 = c >= 48 && c <= 57;
+                uint8_t c = value_21;
+                value_22 = c >= 48 && c <= 57;
             }
-            value_21 = !value_23;
+            value_20 = !value_22;
         }
-        bool chain = value_21;
+        bool chain = value_20;
         uint8_t* c = result;
         while (c[0] != 0 && chain) {
-            bool value_25 = zir_foreign_compiler_c_emit__is_ident_char((int32_t)(c[0])) != 0;
-            bool value_26 = value_25 || c[0] == 46 || (c[0] == 45 && c[1] == 62);
-            bool value_27 = value_26;
-            if (!value_27) {
-                bool value_28 = c[0] == 62 && (size_t)(c) > (size_t)(result);
-                bool value_29 = value_28;
-                if (value_29) {
-                    uint8_t* value_30 = (void *)0;
+            bool value_24 = zir_foreign_compiler_c_emit__is_ident_char((int32_t)(c[0])) != 0;
+            bool value_25 = value_24 || c[0] == 46 || (c[0] == 45 && c[1] == 62);
+            bool value_26 = value_25;
+            if (!value_26) {
+                bool value_27 = c[0] == 62 && (size_t)(c) > (size_t)(result);
+                bool value_28 = value_27;
+                if (value_28) {
+                    uint8_t* value_29 = (void *)0;
                     {
                         uint8_t* p = c;
                         size_t n = 1;
-                        value_30 = (uint8_t*)(((size_t)(p) - n));
+                        value_29 = (uint8_t*)(((size_t)(p) - n));
                     }
-                    value_29 = (value_30[0] == 45);
+                    value_28 = (value_29[0] == 45);
                 }
-                value_27 = value_29;
+                value_26 = value_28;
             }
-            chain = value_27;
-            uint8_t* value_32 = (void *)0;
+            chain = value_26;
+            uint8_t* value_31 = (void *)0;
             {
                 uint8_t* p = c;
                 size_t n = 1;
-                value_32 = (uint8_t*)(((size_t)(p) + n));
+                value_31 = (uint8_t*)(((size_t)(p) + n));
             }
-            c = value_32;
+            c = value_31;
         }
-        uint8_t* value_34 = (void *)0;
+        uint8_t* value_33 = (void *)0;
         if (target != ((ZirTarget)(1)) && base[0] == 42) {
-            String value_35 = StringLiteral("->");
-            uint8_t* value_36 = (void *)0;
+            String value_34 = StringLiteral("->");
+            uint8_t* value_35 = (void *)0;
             {
-                String s = value_35;
-                value_36 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_34;
+                value_35 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            value_34 = value_36;
+            value_33 = value_35;
         } else {
-            String value_38 = StringLiteral(".");
-            uint8_t* value_39 = (void *)0;
+            String value_37 = StringLiteral(".");
+            uint8_t* value_38 = (void *)0;
             {
-                String s = value_38;
-                value_39 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_37;
+                value_38 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            value_34 = value_39;
+            value_33 = value_38;
         }
-        uint8_t* sep = value_34;
-        uint8_t* value_41 = (void *)0;
+        uint8_t* sep = value_33;
+        uint8_t* value_40 = (void *)0;
         if (chain) {
-            String value_42 = StringLiteral("%s%s%s");
-            uint8_t* value_43 = (void *)0;
+            String value_41 = StringLiteral("%s%s%s");
+            uint8_t* value_42 = (void *)0;
             {
-                String s = value_42;
-                value_43 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_41;
+                value_42 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            value_41 = value_43;
+            value_40 = value_42;
         } else {
-            String value_45 = StringLiteral("(%s)%s%s");
-            uint8_t* value_46 = (void *)0;
+            String value_44 = StringLiteral("(%s)%s%s");
+            uint8_t* value_45 = (void *)0;
             {
-                String s = value_45;
-                value_46 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_44;
+                value_45 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            value_41 = value_46;
+            value_40 = value_45;
         }
-        uint8_t* fmt = value_41;
+        uint8_t* fmt = value_40;
         compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(next, 4096, fmt, result, sep, &(mapped[0])), 4096);
         zir_foreign_compiler_c_emit__copy_text(result, 4096, next);
         ZirTypeField spelled = {0};
-        bool value_48 = dot == ((void *)0) && read != 0 && target == ((ZirTarget)(0));
-        if (value_48 && zir_emit_spelled_pointer_field(record, &(name[0]), &(spelled)) != 0) {
+        bool value_47 = dot == ((void *)0) && read != 0 && target == ((ZirTarget)(0));
+        if (value_47 && zir_emit_spelled_pointer_field(record, &(name[0]), &(spelled)) != 0) {
             uint8_t native[128] = {0};
             zir_emit_slot_type_at_use(&(spelled.type[0]), target, zir_emit_resolve_type_at_use, (void*)(scope), &(native[0]), 128);
-            uint8_t* value_49 = next;
-            String value_50 = StringLiteral("((%s)%s)");
-            uint8_t* value_51 = (void *)0;
+            uint8_t* value_48 = next;
+            String value_49 = StringLiteral("((%s)%s)");
+            uint8_t* value_50 = (void *)0;
             {
-                String s = value_50;
-                value_51 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_49;
+                value_50 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(value_49, 4096, value_51, &(native[0]), result), 4096);
+            compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(value_48, 4096, value_50, &(native[0]), result), 4096);
             zir_foreign_compiler_c_emit__copy_text(result, 4096, next);
         }
         if (dot == ((void *)0)) {
@@ -5283,8 +5323,8 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
         ZirTypeField field = {0};
         bool found = false;
         while (true) {
-            bool value_53 = record != ((void *)0);
-            if (!(value_53 && zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1)) { break; }
+            bool value_52 = record != ((void *)0);
+            if (!(value_52 && zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1)) { break; }
             if (zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), &(name[0])) == 0) {
                 zir_foreign_compiler_c_emit__copy_text(&(current_type[0]), 128, &(field.type[0]));
                 found = true;
@@ -5292,29 +5332,29 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
             }
         }
         if (!found) {
-            ZirSourceSpan value_54 = module->span;
-            String value_55 = StringLiteral("emit.expression");
-            uint8_t* value_56 = (void *)0;
+            ZirSourceSpan value_53 = module->span;
+            String value_54 = StringLiteral("emit.expression");
+            uint8_t* value_55 = (void *)0;
             {
-                String s = value_55;
-                value_56 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_54;
+                value_55 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            String value_58 = StringLiteral("invalid checked record field path");
-            uint8_t* value_59 = (void *)0;
+            String value_57 = StringLiteral("invalid checked record field path");
+            uint8_t* value_58 = (void *)0;
             {
-                String s = value_58;
-                value_59 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_57;
+                value_58 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit__Diagnostic(value_54, value_56, value_59);
+            zir_foreign_compiler_c_emit__Diagnostic(value_53, value_55, value_58);
             zir_foreign_compiler_c_emit__exit(1);
         }
-        uint8_t* value_61 = (void *)0;
+        uint8_t* value_60 = (void *)0;
         {
             uint8_t* p = dot;
             size_t n = 1;
-            value_61 = (uint8_t*)(((size_t)(p) + n));
+            value_60 = (uint8_t*)(((size_t)(p) + n));
         }
-        part = value_61;
+        part = value_60;
     }
     zir_foreign_compiler_c_emit__copy_text(out, size, result);
     {

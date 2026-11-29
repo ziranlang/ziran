@@ -341,6 +341,9 @@ KeptDeclarationsMention :: (module: *IR.ZirModule, keep_types: *u8, keep_defines
 
 UsesConstantName :: (program: *IR.ZirProgram, keep: **u8, uses: *GlobalUses, module: *IR.ZirModule, keep_types: *u8,
                      keep_defines: *u8, name: *u8) -> bool {
+    for l: 0..module.law_count - 1 {
+        if MentionsIdentifier(*LawAt(module, l).payload[0], name) { return true }
+    }
     retained := keep[ModuleIndex(program, module)]
     for f: 0..module.function_count - 1 {
         if retained[f] == 0 { continue }
@@ -370,6 +373,9 @@ UsesImportedConstant :: (uses: *GlobalUses, module: *IR.ZirModule, keep: *u8, ke
         constant := DefineAt(dependency, d)
         if dependency_defines[d] == 0 || constant.is_public == 0 { continue }
         name := *constant.name[0]
+        for l: 0..module.law_count - 1 {
+            if MentionsIdentifier(*LawAt(module, l).payload[0], name) { return true }
+        }
         for f: 0..module.function_count - 1 {
             if keep[f] == 0 { continue }
             function := FunctionAt(module, f)

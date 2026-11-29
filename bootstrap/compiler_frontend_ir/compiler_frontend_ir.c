@@ -7246,7 +7246,7 @@ ScalarByteWidth(uint8_t* type)
 }
 
 int32_t
-UnionScalarFields(ZirModule* module, ZirType* record)
+UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native)
 {
     if (record == (ZirType*)(((void *)0)) || !(record->is_union != 0)) {
         return 0;
@@ -7277,6 +7277,9 @@ UnionScalarFields(ZirModule* module, ZirType* record)
             value_5 = (uint8_t*)(&(field.type));
         }
         uint8_t* backing = value_5;
+        if (native != 0 && (backing[0] == 42 || (enumeration != ((void *)0) && enumeration->is_procedure_type != 0 && enumeration->is_c_call != 0))) {
+            continue;
+        }
         if (ScalarByteWidth(backing) == (size_t)(0LL)) {
             return 0;
         }

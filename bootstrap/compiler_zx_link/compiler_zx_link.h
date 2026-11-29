@@ -552,6 +552,7 @@ void compiler_zx_link_ClearModuleCopy(ZirModule* to, ZirModule* from, uint8_t* c
 bool compiler_zx_link_CopyModule(ZirModule* to, ZirModule* from, uint8_t* context);
 ZirProgram* compiler_zx_link_CopyProgram(ZirProgram* source);
 ZirProgram* compiler_zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function, int32_t native);
+bool compiler_zx_link_BindNativeGoExports(ZirProgram* program);
 uint8_t* compiler_zx_link_ProgramContext(ZirProgram* program);
 ZirProgram* CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function);
 ZirProgram* NativeLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function);

@@ -3241,8 +3241,8 @@ ScalarByteWidth :: (type: *u8) -> usize {
 
 
 #scope_export
-#program_export "UnionScalarFields"
-UnionScalarFields :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 {
+#program_export "UnionFieldsSupported"
+UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32) -> s32 {
     if ((record == cast(*IR.ZirType)((null))) || !((record).is_union != 0)) {
         return 0
     }
@@ -3252,6 +3252,10 @@ UnionScalarFields :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 {
     while check_loop_80 := ((ParserSet0(*(status), TypeNextField(record, *(cursor), *(field)))) == 1) {
         enumeration: *IR.ZirType = FindType(module, cast(*u8)(*((field).type)), null)
         backing: *u8 = (ifx ((enumeration != cast(*IR.ZirType)((null))) && ((enumeration).is_enum != 0)) then cast(*u8)(*((enumeration).enum_backing)) else cast(*u8)(*((field).type)))
+        if native != 0 && (backing[0] == #char "*" ||
+            enumeration != null && enumeration.is_procedure_type != 0 && enumeration.is_c_call != 0) {
+            continue
+        }
         if (ScalarByteWidth(backing) == cast(usize)(0)) {
             return 0
         }

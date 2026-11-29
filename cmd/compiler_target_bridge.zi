@@ -10,7 +10,7 @@ libc :: #system_library "libc";
 
 CompilerTargetFactsAddress :: () -> *IR.ZirTargetFacts #foreign compiler "CompilerTargetFactsAddress";
 CompilerTargetOptionsAddress :: () -> *u8 #foreign compiler "CompilerTargetOptionsAddress";
-UnionScalarFields :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "UnionScalarFields";
+UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32) -> s32 #foreign compiler "UnionFieldsSupported";
 DiagnosticTarget :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8,
                      format: *u8, arguments: ..any) #foreign compiler "DiagnosticTarget";
 DiagnosticDetailed :: (span: IR.ZirSourceSpan, code: *u8, details: *Check.DiagnosticDetails,
@@ -108,13 +108,13 @@ CheckTargetCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 {
                 return 0
             }
             if record.is_union != 0 && record.is_record_template == 0 &&
-               (selected == "zx" || selected == "go") && UnionScalarFields(module, record) == 0 {
+               (selected == "zx" || selected == "go") && UnionFieldsSupported(module, record, cast(s32)(selected == "go")) == 0 {
                 if selected == "zx" {
                     DiagnosticTarget(record.span, ParserCString("zx.union"), target, ParserCString("unions.scalar"),
                                      ParserCString("portable unions support scalar fields only: %s"), name)
                 } else {
                     DiagnosticTarget(record.span, ParserCString("zir_go.union"), target, ParserCString("unions.scalar"),
-                                     ParserCString("Go unions support scalar fields only: %s"), name)
+                                     ParserCString("Go unions support scalar, pointer and C procedure fields only: %s"), name)
                 }
                 return 0
             }

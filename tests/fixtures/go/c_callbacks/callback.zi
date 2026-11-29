@@ -11,6 +11,15 @@ OnceCall :: (callback: Once) #foreign libc "callback_once";
 TransformCall :: (callback: Transform, value: float64, yes: bool) -> float64 #foreign libc "callback_transform";
 PointerCall :: (callback: Pointer, value: *s32) -> *s32 #foreign libc "callback_pointer";
 NativeValue :: () -> *s32 #foreign libc "callback_value";
+PointerEcho :: (value: *s32) -> *s32 #foreign libc "callback_echo";
+Reset :: (request: s32, values: ..any) -> s32 #foreign libc "callback_reset";
+Mixed :: (request: s32, values: ..any) -> s32 #foreign libc "callback_variadic";
+AllocateBytes :: (count: usize) -> *u8 #foreign libc "malloc";
+ReleaseBytes :: (bytes: *u8) #foreign libc "free";
+CopyBytes :: (destination: *u8, source: *u8, count: usize) -> *void #foreign libc "memcpy";
+NativeConfig :: struct { scale: u32; enabled: bool; bias: s64 }
+NativeInput :: struct { value: *s32; count: usize }
+RecordCall :: (config: NativeConfig, input: NativeInput, values: ..any) -> s32 #foreign libc "callback_record";
 Identity :: (value: *s32) -> *s32 { return value }
 Scale :: (value: float64, yes: bool) -> float64 { return ifx yes then value * 2 else 0 }
 Observe :: () { observed += 1 }
@@ -21,6 +30,10 @@ Run :: () -> s32 {
     if callback == null { return 1 }
     same: Visit = Answer
     if callback != same || callback != Make() { return 12 }
+    slot: VisitSlot
+    slot.primary = callback
+    copied := slot
+    if size_of(VisitSlot) != size_of(*void) || copied.alternate(41) != 42 { return 13 }
     if Call(callback, 41) != 42 { return 2 }
     if Thread(callback, 41) != 42 { return 3 }
     if callback(41) != 42 { return 4 }
@@ -42,5 +55,19 @@ Run :: () -> s32 {
     native_value := NativeValue()
     if PointerCall(pointer, native_value) != native_value || pointer(native_value) != native_value { return 10 }
     if FixtureDefined == 0 { return 11 }
+    if Reset(41) != 42 { return 14 }
+    if Mixed(1, cast(s8)7, cast(float32)2.5, callback, NativeValue()) != 42 { return 16 }
+    if Mixed(2, cast(s8)7, cast(float32)2.5, callback, NativeValue()) != 42 { return 17 }
+    if RecordCall(NativeConfig.{scale = 2, enabled = true, bias = 2},
+        NativeInput.{value = *value, count = 1}) != 86 { return 15 }
+    if RecordCall(NativeConfig.{scale = 2, enabled = true, bias = 2},
+        NativeInput.{value = *value, count = 1}, 1, 2.5) != 86 { return 18 }
+    native_copy := AllocateBytes(size_of(s32))
+    if native_copy == null { return 19 }
+    defer ReleaseBytes(native_copy)
+    unused CopyBytes(native_copy, cast(*u8)*value, size_of(s32))
+    if (cast(*s32)native_copy)[0] != 42 { return 20 }
+    if PointerEcho(*value) != *value ||
+        PointerEchoVoid(cast(*void)*value) != cast(*void)*value { return 21 }
     return 0
 }

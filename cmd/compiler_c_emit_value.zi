@@ -412,6 +412,9 @@ Declare :: (e: *Emitter, name: *u8, type: *u8, value: *u8) {
     val := value
     if val != null { val = Bare(val, plain, IR.ZIR_TEXT_MAX) }
     if val == null || val[0] == 0 || NumericLiteral(val) { short_form = 0 }
+    // Go enum constants are untyped; := would otherwise infer int instead
+    // of the checked nominal enum, including generated cleanup temporaries.
+    if e.target == .ZIR_GO && CEnumType(e.module, type) != 0 { short_form = 0 }
     if ArrayElementType(type, null, 0, null) != 0 {
         e.short_declaration = short_form
     } else {
@@ -1574,7 +1577,15 @@ ScalarLiteral :: (type_in: *u8, text: *u8, target: Native.ZirTarget, span: IR.Zi
     type := CCanonical(type_in)
     e.target = target
     if type[0] == 0 { return 0 }
+    if type[0] == #char "*" && strcmp(text, CStr("null")) == 0 {
+        copy_text(out, size, ifx target == .ZIR_GO then CStr("nil") else CStr("NULL"))
+        return 1
+    }
     if strcmp(type, CStr("bool")) == 0 {
+        if target == .ZIR_GO && (strcmp(text, CStr("0")) == 0 || strcmp(text, CStr("1")) == 0) {
+            copy_text(out, size, ifx text[0] == #char "0" then CStr("false") else CStr("true"))
+            return 1
+        }
         if strcmp(text, CStr("true")) == 0 || strcmp(text, CStr("false")) == 0 {
             copy_text(out, size, text)
             return 1

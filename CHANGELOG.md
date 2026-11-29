@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- Keep authored C-symbol and host imports inside Go when their checked program exports
+  match. Support process arguments and native pointer/callback unions, remove
+  the Go function-table limit, and retain constants used by linked laws.
+  Lower flat by-value C record arguments through field adapters and permit
+  typed C variadic calls with native argument promotions. Size foreign binding
+  storage from the checked module instead of silently dropping imports, and
+  adapt standard C calls through their actual header declarations. Keep cgo
+  entry names separate for compatible pointer bindings in different modules.
+  Preserve enum casts, native procedure identity, pointer integer conversions
+  and constant global initializers. Disambiguate Go function names and avoid
+  Go's implicit platform filtering of Ziran module filenames.
+- Add native Go process startup, polling, waiting and cancellation through
+  Ziran's Go bindings, with one reaping goroutine per child.
+- Match C vector growth in Go while keeping generated temporary names separate
+  from authored variables, and preserve bounded reserve and clone behavior.
+
 - Support scalar and pointer `#c_call` callbacks on Go through native cgo
   trampolines, preserving function addresses across imports and global
   initializers. Cover native worker threads and checked IR, and forward

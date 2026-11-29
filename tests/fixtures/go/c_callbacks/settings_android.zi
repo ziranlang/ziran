@@ -1,0 +1,2 @@
+using Values :: #import "settings_values"
+Answer :: () -> s32 { return ANSWER }

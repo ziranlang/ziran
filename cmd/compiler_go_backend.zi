@@ -56,6 +56,9 @@ ZirGoExtern :: struct {
     go_variadic: s32
     direct_ziran: s32
     direct_c: s32
+    c_variadic: s32
+    c_fixed_count: s32
+    c_declaration: [256]u8
     c_header: [1024]u8
     c_symbol: [256]u8
     provider_go: [512]u8
@@ -158,6 +161,7 @@ VisitGlobalSlots :: (module: *IR.ZirModule, global: *IR.ZirGlobal,
 GoCallbackName :: (module: *IR.ZirModule, name: *u8, out: *u8, size: usize) #foreign compiler "GoCallbackName";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ArrayTypeAlias :: (value: *u8) -> s32 #foreign compiler "ArrayTypeAlias";
 BitBuiltin :: (checked_name: *u8) -> s32 #foreign compiler "BitBuiltin";
 CompilerContextScratch :: (key: *void, destroy: GoDestroyBuffer) -> *void #foreign compiler "CompilerContextScratch";
@@ -195,6 +199,7 @@ ModuleStartupDependencies :: (module: *IR.ZirModule, count: *s32) -> **IR.ZirMod
 NativeConstantOwner :: (module: *IR.ZirModule, name: *u8) -> *IR.ZirModule #foreign compiler "NativeConstantOwner";
 NativeEnumMemberName :: (owner: *IR.ZirModule, type: *IR.ZirType, member: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeEnumMemberName";
 NativeGoModuleIdentity :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule, file_stem: *u8, file_size: usize, guard: *u8, guard_size: usize) #foreign compiler "NativeGoModuleIdentity";
+NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeGoFunctionName";
 NativeGoType :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeGoType";
 NativeTypeAtUse :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeTypeAtUse";
 NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usize) #foreign compiler "NativeTypeName";
@@ -203,11 +208,13 @@ ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
 ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
+ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
 CResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
 SameMapType :: (a_owner: *IR.ZirModule, a: *IR.ZirType, b_owner: *IR.ZirModule, b: *IR.ZirType) -> s32 #foreign compiler "SameMapType";
 ScalarByteWidth :: (type: *u8) -> usize #foreign compiler "ScalarByteWidth";
 ScalarLiteral :: (type: *u8, text: *u8, target: s32, span: IR.ZirSourceSpan, out: *u8, size: usize) -> s32 #foreign compiler "ScalarLiteral";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
+CWidth :: (type: *u8) -> s32 #foreign compiler "zir_emit_width";
 SliceElementType :: (type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "SliceElementType";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 TargetBindingName :: (fn: *IR.ZirFunction, target: s32, name: *u8, out: *u8, size: usize) #foreign compiler "TargetBindingName";
@@ -227,7 +234,7 @@ fopen :: (__filename: *u8, __modes: *u8) -> *void #foreign libc "fopen";
 fprintf :: (__stream: *void, __format: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 fputc :: (__c: s32, __stream: *void) -> s32 #foreign libc "fputc";
 fputs :: (__s: *u8, __stream: *void) -> s32 #foreign libc "fputs";
-free :: (__ptr: *void) #foreign libc "free";
+free :: (__ptr: *void) #foreign compiler "CompilerFree";
 fwrite :: (__ptr: *void, __size: usize, __n: usize, __s: *void) -> usize #foreign libc "fwrite";
 getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
 go_field_ident :: (s: *u8, dst: *u8, dst_size: usize) #foreign compiler "go_field_ident";
@@ -263,9 +270,10 @@ GoLowerState :: struct {
     g_enum_count: s32
     g_enums: *ZirGoEnum
     g_extern_count: s32
-    g_externs: [64]ZirGoExtern
+    g_externs: *ZirGoExtern
+    g_extern_capacity: s32
     g_function_count: s32
-    g_functions: [4096]ZirGoGlobalFunction
+    g_functions: *ZirGoGlobalFunction
     g_guard: [256]u8
     g_union_unsafe: s32
     type_scope: *IR.ZirModule
@@ -422,6 +430,13 @@ go_bound_provider :: (ctx: *GoLowerState, module: *u8, function: *u8) -> *u8 {
 
 go_build_global_functions :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count: s32) {
     ctx.g_function_count = 0
+    capacity: usize = 0
+    for p: 0..prog_count - 1 {
+        for m: 0..progs[p].module_count - 1 {
+            capacity += cast(usize)progs[p].modules[m].function_count
+        }
+    }
+    ctx.g_functions = cast(*ZirGoGlobalFunction)AllocateOrExit(capacity * size_of(ZirGoGlobalFunction))
     {
         pi: s32 = 0
         while true {
@@ -441,14 +456,13 @@ go_build_global_functions :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_c
                             if !((fi < (m).function_count)) { break }
                             fn: *IR.ZirFunction = *(((m).functions)[fi])
                             fname: [256]u8
-                            if ((((fn).is_extern != 0) || ((fn).is_template != 0)) || (ctx.g_function_count >= 4096)) {
+                            if ((fn).is_extern != 0) || ((fn).is_template != 0) {
                                 fi += 1
                                 continue
                             }
-                            camel_ident(*((fn).name)[0], *(fname)[0], size_of([256]u8))
                             snprintf(*(((ctx.g_functions)[ctx.g_function_count]).source)[0], size_of([256]u8), CStr("%s"), *((fn).name)[0])
                             snprintf(*(((ctx.g_functions)[ctx.g_function_count]).guard)[0], size_of([256]u8), CStr("%s"), *(guard)[0])
-                            snprintf(*(((ctx.g_functions)[ctx.g_function_count]).go)[0], size_of([512]u8), CStr("%s_%s"), *(guard)[0], *(fname)[0])
+                            NativeGoFunctionName(progs, prog_count, m, fn, *ctx.g_functions[ctx.g_function_count].go[0], 512)
                             ((ctx.g_functions)[ctx.g_function_count]).module = m
                             ((ctx.g_functions)[ctx.g_function_count]).declaration = fn
                             ((ctx.g_functions)[ctx.g_function_count]).callback_module = null
@@ -463,6 +477,17 @@ go_build_global_functions :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_c
             pi += 1
         }
     }
+}
+
+go_function_name :: (ctx: *GoLowerState, module: *IR.ZirModule, fn: *IR.ZirFunction) -> *u8 {
+    for i: cast(s32)0..ctx.g_function_count - 1 {
+        if ctx.g_functions[i].module == module && ctx.g_functions[i].declaration == fn {
+            return *ctx.g_functions[i].go[0]
+        }
+    }
+    Diagnostic(fn.span, CStr("zir_go.body"), CStr("missing checked Go function name: %s"), *fn.name[0])
+    exit(1)
+    return null
 }
 
 go_validate_exports :: (ctx: *GoLowerState, programs: **IR.ZirProgram, count: s32) -> s32 {
@@ -820,14 +845,19 @@ extern_direct_go_target :: (ctx: *GoLowerState, target: *u8, import_path: *u8, i
 
 add_extern :: (ctx: *GoLowerState, source: *u8, args: *u8, ret: *u8, target: *u8, provider_symbol: *u8, go_results: s32, go_field: s32, go_defer: s32, go_variadic: s32, span: IR.ZirSourceSpan) {
     ex: *ZirGoExtern
-    if ((go_extern_index(ctx, source, strlen(source)) >= 0) || (ctx.g_extern_count >= 64)) {
+    if go_extern_index(ctx, source, strlen(source)) >= 0 {
         return
+    }
+    if ctx.g_extern_count >= ctx.g_extern_capacity {
+        Diagnostic(span, CStr("zir_go.import"), CStr("Go foreign binding storage exhausted"))
+        exit(1)
     }
     post6: s32 = ctx.g_extern_count
     ctx.g_extern_count += 1
     ex = *((ctx.g_externs)[post6])
     memset(cast(*void)(ex), 0, size_of(ZirGoExtern))
     snprintf(*((ex).source)[0], size_of([256]u8), CStr("%s"), source)
+    copy_text(*ex.c_declaration[0], cast(usize)ex.c_declaration.count, source)
     snprintf(*((ex).ret)[0], size_of([256]u8), CStr("%s"), ret)
     (ex).go_results = go_results
     (ex).go_field = go_field
@@ -849,6 +879,11 @@ add_extern :: (ctx: *GoLowerState, source: *u8, args: *u8, ret: *u8, target: *u8
     }
     if ((target != cast(*u8)(null)) && !((strncmp(target, CStr("c."), cast(usize)(2)) != 0))) {
         (ex).direct_c = 1
+        if ex.pcount > 0 && strcmp(ex.parameters.items[ex.pcount - 1].type, CStr("..any")) == 0 {
+            ex.c_variadic = 1
+            ex.pcount -= 1
+            ex.c_fixed_count = ex.pcount
+        }
         snprintf(*((ex).c_symbol)[0], size_of([256]u8), CStr("%s"), (ifx ((provider_symbol != null) && ((provider_symbol)[0] != 0)) then provider_symbol else cast(*u8)(cast(usize)(target) + cast(usize)(2) * size_of(u8))))
     } else {
         if ((target != cast(*u8)(null)) && (strncmp(target, CStr("ziran:"), cast(usize)(6)) == 0)) {
@@ -1180,9 +1215,89 @@ parse_enum :: (ctx: *GoLowerState, owner: *IR.ZirModule, t: *IR.ZirType) {
     }
 }
 
+// cgo requires a fixed signature. Specialize each checked variadic call using
+// its argument types, then let a C wrapper apply the native default promotions.
+// Names are deterministic because module setup runs again for companion files.
+go_specialize_c_variadics :: (ctx: *GoLowerState, module: *IR.ZirModule) {
+    args := cast(*u8)AllocateOrExit(32768)
+    defer free(cast(*void)args)
+    originals := ctx.g_extern_count
+    for b: 0..originals - 1 {
+        binding := *ctx.g_externs[b]
+        if binding.c_variadic == 0 { continue }
+        for f: 0..module.function_count - 1 {
+            function := *module.functions[f]
+            for e: 0..function.expr_count - 1 {
+                expression := *function.exprs[e]
+                if expression.kind != .CALL { continue }
+                name: [256]u8
+                length := snprintf(*name[0], cast(usize)name.count, CStr("%s__zir_cvar_%d_%d"), *binding.source[0], f, e)
+                if length < 0 || cast(usize)length >= cast(usize)name.count {
+                    Diagnostic(expression.span, CStr("zir_go.import"), CStr("C variadic adapter name exceeds limit"))
+                    exit(1)
+                }
+                if strcmp(expression.name, *binding.source[0]) != 0 && strcmp(expression.name, *name[0]) != 0 { continue }
+                count: s32 = 0
+                child := expression.first_child
+                while child >= 0 {
+                    count += 1
+                    child = function.exprs[child].next_sibling
+                }
+                if count == binding.pcount { continue }
+                used: usize = 0
+                for ordinal: 0..count - 1 {
+                    type: *u8 = null
+                    if ordinal < binding.pcount {
+                        type = binding.parameters.items[ordinal].type
+                    } else {
+                        child = expression.first_child
+                        while child >= 0 {
+                            if function.exprs[child].argument_index == ordinal {
+                                type = function.exprs[child].type
+                                break
+                            }
+                            child = function.exprs[child].next_sibling
+                        }
+                    }
+                    if type == null {
+                        Diagnostic(expression.span, CStr("zir_go.import"), CStr("missing checked C variadic argument"))
+                        exit(1)
+                    }
+                    if strcmp(type, CStr("null")) == 0 { type = CStr("*void") }
+                    if strcmp(type, CStr("integer")) == 0 { type = CStr("s64") }
+                    if strcmp(type, CStr("real")) == 0 { type = CStr("float64") }
+                    length = snprintf(cast(*u8)(cast(usize)args + used), 32768 - used,
+                        CStr("%sa%d: %s"), ifx ordinal != 0 then CStr(", ") else CStr(""), ordinal, type)
+                    if length < 0 || cast(usize)length >= 32768 - used {
+                        Diagnostic(expression.span, CStr("zir_go.import"), CStr("C variadic signature exceeds limit"))
+                        exit(1)
+                    }
+                    used += cast(usize)length
+                }
+                variant := *ctx.g_externs[ctx.g_extern_count]
+                ctx.g_extern_count += 1
+                variant.* = binding.*
+                copy_text(*variant.source[0], cast(usize)variant.source.count, *name[0])
+                variant.parameters = ParametersOf(*args[0])
+                variant.pcount = count
+                expression.name = KeepText(*name[0])
+            }
+        }
+    }
+}
+
 go_set_module :: (ctx: *GoLowerState, m: *IR.ZirModule, guard: *u8) {
     snprintf(*(ctx.g_guard)[0], size_of([256]u8), CStr("%s"), guard)
     ctx.g_extern_count = 0
+    free(cast(*void)ctx.g_externs)
+    capacity := m.import_count + m.function_count + 1
+    for f: 0..m.function_count - 1 {
+        for e: 0..m.functions[f].expr_count - 1 {
+            if m.functions[f].exprs[e].kind == .CALL { capacity += 1 }
+        }
+    }
+    ctx.g_extern_capacity = capacity
+    ctx.g_externs = cast(*ZirGoExtern)AllocateOrExit(cast(usize)capacity * size_of(ZirGoExtern))
     clear_enum_context(ctx)
     if ((m).type_count > 0) {
         ctx.g_enums = cast(*ZirGoEnum)(AllocateOrExit((cast(usize)((m).type_count) * size_of(ZirGoEnum))))
@@ -1224,12 +1339,33 @@ go_set_module :: (ctx: *GoLowerState, m: *IR.ZirModule, guard: *u8) {
             i += 1
         }
     }
+    go_specialize_c_variadics(ctx, m)
 }
 
 conv_arg :: (ctx: *GoLowerState, source_type: *u8, expr: *u8) -> *u8 {
     go_type_name: *u8 = cast(*u8)(TargetTypeZiran(cast(*void)(source_type), cast(s32)(Native.ZirTarget.ZIR_GO)))
-    if ((((go_type_name != cast(*u8)(null)) && ((go_type_name)[0] != 0)) && (strcmp(go_type_name, CStr("string")) != 0)) && (strcmp(go_type_name, CStr("bool")) != 0)) {
-        snprintf(*(ctx.conv_arg_buffer)[0], size_of([8192]u8), CStr("%s(%s)"), go_type_name, expr)
+    if (((((go_type_name != cast(*u8)(null)) && ((go_type_name)[0] != 0)) && (strcmp(go_type_name, CStr("string")) != 0)) && (strcmp(go_type_name, CStr("bool")) != 0))) {
+        // Go rejects a negative constant cast to an unsigned type; a negative
+        // integer literal wraps through subtraction, matching the C emitter's
+        // two's-complement conversion.
+        digits: *u8 = null
+        if ((expr)[0] == #char "-") {
+            cursor := cast(*u8)(cast(usize)(expr) + size_of(u8))
+            while ((cursor)[0] == #char " " || (cursor)[0] == #char "\t") { cursor = cast(*u8)(cast(usize)(cursor) + size_of(u8)) }
+            if (isdigit(cast(s32)((cursor)[0])) != 0) {
+                probe := cursor
+                while (isdigit(cast(s32)((probe)[0])) != 0) { probe = cast(*u8)(cast(usize)(probe) + size_of(u8)) }
+                while ((probe)[0] == #char " " || (probe)[0] == #char "\t") { probe = cast(*u8)(cast(usize)(probe) + size_of(u8)) }
+                if (probe)[0] == 0 { digits = cursor }
+            }
+        }
+        unsigned := strcmp(go_type_name, CStr("u8")) == 0 || strcmp(go_type_name, CStr("u16")) == 0 ||
+            strcmp(go_type_name, CStr("u32")) == 0 || strcmp(go_type_name, CStr("u64")) == 0
+        if digits != null && unsigned {
+            snprintf(*(ctx.conv_arg_buffer)[0], size_of([8192]u8), CStr("%s(0) - %s(%s)"), go_type_name, go_type_name, digits)
+        } else {
+            snprintf(*(ctx.conv_arg_buffer)[0], size_of([8192]u8), CStr("%s(%s)"), go_type_name, expr)
+        }
     } else {
         snprintf(*(ctx.conv_arg_buffer)[0], size_of([8192]u8), CStr("%s"), expr)
     }
@@ -1451,6 +1587,31 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                 continue
             }
             if ((((q)[0] == #char ".") && ((isalpha(cast(s32)((q)[1])) != 0) || ((q)[1] == #char "_"))) && (go_local_name_for(ctx, *(ident)[0]) == cast(*u8)(null))) {
+                qualified_end := q
+                while qualified_end[0] == #char "." && is_ident_char(cast(s32)qualified_end[1]) != 0 {
+                    qualified_end = cast(*u8)(cast(usize)qualified_end + 1)
+                    while is_ident_char(cast(s32)qualified_end[0]) != 0 { qualified_end = cast(*u8)(cast(usize)qualified_end + 1) }
+                }
+                qualified: [1024]u8
+                qualified_length := cast(usize)qualified_end - cast(usize)p
+                if qualified_length < 1024 {
+                    memcpy(cast(*void)*qualified[0], cast(*void)p, qualified_length)
+                    qualified[qualified_length] = 0
+                    definition: *IR.ZirDefine = null
+                    owner: *IR.ZirModule = null
+                    if ResolveDefine(m, *qualified[0], *definition, *owner, null) == 1 && definition != null {
+                        TargetDefineName(owner, cast(s32)Native.ZirTarget.ZIR_GO, *definition.name[0], *buffers.mapped[0], 512)
+                        target_length := strlen(*buffers.mapped[0])
+                        if dn + target_length >= dst_size {
+                            Diagnostic(definition.span, CStr("zir_go.global"), CStr("constant target name exceeds output limit"))
+                            exit(1)
+                        }
+                        memcpy(cast(*void)(cast(*u8)(cast(usize)dst + dn)), cast(*void)*buffers.mapped[0], target_length)
+                        dn += target_length
+                        p = qualified_end
+                        continue
+                    }
+                }
                 enum_owner: *IR.ZirModule = cast(*IR.ZirModule)(null)
                 enumeration: *IR.ZirType = CFindType(m, *(ident)[0], *(enum_owner))
                 member: *u8 = cast(*u8)(cast(usize)(q) + cast(usize)(1) * size_of(u8))
@@ -1653,9 +1814,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
             if ((fni >= 0) && ((skip_ws(q))[0] == #char "(")) {
                 fl: usize
                 {
-                    local: [256]u8
-                    camel_ident(*((((m).functions)[fni]).name)[0], *(local)[0], size_of([256]u8))
-                    snprintf(*((buffers).fname)[0], size_of([512]u8), CStr("%s_%s"), *(ctx.g_guard)[0], *(local)[0])
+                    copy_text(*buffers.fname[0], 512, go_function_name(ctx, m, *m.functions[fni]))
                 }
                 fl = strlen(*((buffers).fname)[0])
                 if (((dn + fl) + cast(usize)(16)) < dst_size) {
@@ -1793,14 +1952,14 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
     ret: [256]u8
     saved_local_count: s32 = ctx.zir_go_local_count
     ctx.zir_go_local_count = 0
-    camel_ident(*((fn).name)[0], *((buffers).fname)[0], size_of([512]u8))
+    copy_text(*buffers.fname[0], 512, go_function_name(ctx, m, fn))
     {
         parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
         if ((fn).inlining == 2) {
             fputs(CStr("//go:noinline\n"), f)
         }
         fputs(CStr("func "), f)
-        fprintf(f, CStr("%s_%s("), guard, *((buffers).fname)[0])
+        fprintf(f, CStr("%s("), *((buffers).fname)[0])
         {
             i: s32 = 0
             while true {
@@ -1848,7 +2007,7 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
                 i += 1
             }
         }
-        fprintf(f, CStr(")%s%s {\n    %s%s_%s("), (ifx ((ret)[0] != 0) then CStr(" ") else CStr("")), *(ret)[0], (ifx ((ret)[0] != 0) then CStr("return ") else CStr("")), guard, *((buffers).fname)[0])
+        fprintf(f, CStr(")%s%s {\n    %s%s("), (ifx ((ret)[0] != 0) then CStr(" ") else CStr("")), *(ret)[0], (ifx ((ret)[0] != 0) then CStr("return ") else CStr("")), *((buffers).fname)[0])
         {
             i: s32 = 0
             while true {
@@ -1880,9 +2039,8 @@ emit_go_method :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, fn: *I
     }
     parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
     receiver_type: [256]u8
-    function_name: [256]u8
+    function_name := go_function_name(ctx, module, fn)
     require_go_type(ctx, (((parameters).items)[0]).type, *(receiver_type)[0], size_of([256]u8), (fn).span)
-    camel_ident(*((fn).name)[0], *(function_name)[0], size_of([256]u8))
     fprintf(out, CStr("func (receiver %s) %s("), *(receiver_type)[0], *((fn).go_method)[0])
     {
         i: s32 = 1
@@ -1930,7 +2088,7 @@ emit_go_method :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, fn: *I
             fputs(CStr("return "), out)
         }
     }
-    fprintf(out, CStr("%s_%s(receiver"), guard, *(function_name)[0])
+    fprintf(out, CStr("%s(receiver"), function_name)
     {
         i: s32 = 1
         while true {
@@ -2464,6 +2622,47 @@ emit_go_callbacks :: (ctx: *GoLowerState, module: *IR.ZirModule, path: *u8, pack
     return 0
 }
 
+go_c_record :: (ctx: *GoLowerState, source: *u8) -> *IR.ZirType {
+    if source[0] == #char "*" { return null }
+    record := CFindType(ctx.type_scope, source, null)
+    if record == null || record.is_enum != 0 || record.is_procedure_type != 0 ||
+        record.is_union != 0 || record.is_map != 0 || record.foreign_target[0] != 0 {
+        return null
+    }
+    return record
+}
+
+go_c_record_binding :: (binding: *ZirGoExtern, parameter: s32) -> *u8 {
+    if binding.c_variadic != 0 && parameter < binding.c_fixed_count {
+        return *binding.c_declaration[0]
+    }
+    return *binding.source[0]
+}
+
+// cgo includes the C runtime headers itself. Use their real declarations and
+// a typed wrapper instead of redeclaring void/const/char pointers as byte pointers.
+go_c_standard_symbol :: (binding: *ZirGoExtern) -> bool {
+    symbols := string.[
+        "abort", "exit", "_Exit", "malloc", "calloc", "realloc", "free",
+        "getenv", "setenv", "unsetenv", "putenv", "system", "qsort", "bsearch",
+        "abs", "labs", "llabs", "atoi", "atol", "atoll", "strtol", "strtoll",
+        "strtoul", "strtoull", "strtod", "strtof", "strtold", "rand", "srand",
+        "memcpy", "memmove", "memset", "memcmp", "memchr", "strlen", "strcmp",
+        "strncmp", "strcpy", "strncpy", "strcat", "strncat", "strchr", "strrchr",
+        "strstr", "strdup", "strndup", "strpbrk", "strspn", "strcspn", "strtok",
+        "strtok_r", "strerror", "printf", "fprintf", "sprintf", "snprintf",
+        "fopen", "freopen", "fclose", "fread", "fwrite", "fflush", "fseek",
+        "ftell", "fseeko", "ftello", "rewind", "remove", "rename", "renameat",
+        "renameat2", "fgetc",
+        "getc", "getchar", "fputc", "putc", "putchar", "fgets", "fputs", "puts",
+        "feof", "ferror", "clearerr", "fileno", "fdopen", "popen", "pclose",
+        "getline", "getdelim", "perror", "sscanf", "fscanf", "scanf"]
+    for symbol: symbols {
+        if IR.CText(*binding.c_symbol[0]) == symbol { return true }
+    }
+    return false
+}
+
 go_c_type :: (ctx: *GoLowerState, source: *u8, cgo: s32, out: *u8, size: usize, span: IR.ZirSourceSpan) {
     owner: *IR.ZirModule = null
     callback := go_callback_slot(ctx.type_scope, source, *owner)
@@ -2472,6 +2671,10 @@ go_c_type :: (ctx: *GoLowerState, source: *u8, cgo: s32, out: *u8, size: usize, 
         NativeTypeName(owner, callback, *native[0], 256)
         snprintf(out, size, CStr("%szirC_%s_type"), ifx cgo != 0 then CStr("C.") else CStr(""), *native[0])
         return
+    }
+    enumeration := CFindType(ctx.type_scope, source, null)
+    if enumeration != null && enumeration.is_enum != 0 {
+        source = *enumeration.enum_backing[0]
     }
     scalars: [17]GoCScalar = .{.{source = CStr("s8"), c = CStr("int8_t")}, .{source = CStr("u8"), c = CStr("uint8_t")}, .{source = CStr("s16"), c = CStr("int16_t")}, .{source = CStr("u16"), c = CStr("uint16_t")}, .{source = CStr("s32"), c = CStr("int32_t")}, .{source = CStr("u32"), c = CStr("uint32_t")}, .{source = CStr("s64"), c = CStr("int64_t")}, .{source = CStr("u64"), c = CStr("uint64_t")}, .{source = CStr("integer"), c = CStr("int64_t")}, .{source = CStr("usize"), c = CStr("size_t")}, .{source = CStr("isize"), c = CStr("ptrdiff_t")}, .{source = CStr("float32"), c = CStr("float")}, .{source = CStr("float64"), c = CStr("double")}, .{source = CStr("bool"), c = CStr("bool")}, .{source = CStr("char"), c = CStr("char")}, .{source = CStr("void"), c = CStr("void")}, .{source = cast(*u8)(null), c = cast(*u8)(null)}}
     depth: s32 = 0
@@ -2497,6 +2700,10 @@ go_c_type :: (ctx: *GoLowerState, source: *u8, cgo: s32, out: *u8, size: usize, 
         package: [1024]u8
         if (((type != null) && (GoForeignCallParts(*((type).foreign_target)[0], *(package)[0], size_of([1024]u8), cast(*u8)(null), cast(usize)(0), *(native_c_type)[0], size_of([256]u8)) != 0)) && (GoCHeader(*(package)[0], cast(*u8)(null), cast(usize)(0)) != 0)) {
             base = *(native_c_type)[0]
+        } else if type != null && type.is_procedure_type == 0 {
+            // A pointer to an authored record crosses the ABI as an address;
+            // its fields stay typed on the Go side.
+            base = CStr("void")
         }
     }
     if (base == cast(*u8)(null)) {
@@ -2594,7 +2801,7 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
     if (!((go_has_c_foreigns(ctx) != 0)) && !((go_module_has_headers(ctx, module) != 0))) {
         return
     }
-    fputs(CStr("/*\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n"), out)
+    fputs(CStr("/*\n#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdio.h>\n#define ZIR_C_STRINGIFY_(x) #x\n#define ZIR_C_STRINGIFY(x) ZIR_C_STRINGIFY_(x)\n#define ZIR_C_ASM_NAME(symbol) ZIR_C_STRINGIFY(__USER_LABEL_PREFIX__) symbol\n"), out)
     go_callback_typedefs(ctx, out, module)
     headers: *GoCHeaders = cast(*GoCHeaders)(AllocateOrExit(size_of(GoCHeaders)))
     memset(cast(*void)(headers), 0, size_of(GoCHeaders))
@@ -2656,18 +2863,98 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                 }
             }
             type: [256]u8
+            // Flatten record arguments at the cgo boundary. C reconstructs each
+            // by-value ABI record, so Go pointers never travel inside a copied
+            // Go struct passed to cgo.
+            for p: 0..binding.pcount - 1 {
+                record := go_c_record(ctx, binding.parameters.items[p].type)
+                if record == null { continue }
+                name := go_c_record_binding(binding, p)
+                if strcmp(name, *binding.source[0]) != 0 { continue }
+                fprintf(out, CStr("typedef struct {\n"))
+                offset: usize = 0
+                field: IR.ZirTypeField
+                index: s32 = 0
+                while TypeNextField(record, *offset, *field) == 1 {
+                    go_c_type(ctx, *field.type[0], 0, *type[0], cast(usize)type.count, record.span)
+                    fprintf(out, CStr("    %s f%d;\n"), *type[0], index)
+                    index += 1
+                }
+                fprintf(out, CStr("} zirArg_%s_%s_%d;\n"), *ctx.g_guard[0], name, p)
+            }
             go_c_type(ctx, *((binding).ret)[0], 0, *(type)[0], size_of([256]u8), (module).span)
-            fprintf(out, CStr("extern %s %s("), *(type)[0], *((binding).c_symbol)[0])
+            if !go_c_standard_symbol(binding) {
+            fprintf(out, CStr("extern %s zirNative_%s_%s("), *(type)[0], *ctx.g_guard[0], *binding.source[0])
             {
                 p: s32 = 0
                 while true {
-                    if !((p < (binding).pcount)) { break }
-                    go_c_type(ctx, ((((binding).parameters).items)[p]).type, 0, *(type)[0], size_of([256]u8), (module).span)
+                    if p >= (ifx binding.c_variadic != 0 then binding.c_fixed_count else binding.pcount) { break }
+                    if go_c_record(ctx, binding.parameters.items[p].type) != null {
+                        snprintf(*type[0], cast(usize)type.count, CStr("zirArg_%s_%s_%d"), *ctx.g_guard[0], go_c_record_binding(binding, p), p)
+                    } else {
+                        go_c_type(ctx, binding.parameters.items[p].type, 0, *type[0], cast(usize)type.count, module.span)
+                    }
                     fprintf(out, CStr("%s%s"), (ifx (p != 0) then CStr(", ") else CStr("")), *(type)[0])
                     p += 1
                 }
             }
-            fprintf(out, CStr("%s);\n"), (ifx ((binding).pcount != 0) then CStr("") else CStr("void")))
+            fprintf(out, CStr("%s) __asm__(ZIR_C_ASM_NAME(\"%s\"));\n"), ifx binding.c_variadic != 0 then CStr(", ...") else (ifx binding.pcount != 0 then CStr("") else CStr("void")), *binding.c_symbol[0])
+            }
+            // cgo shares C names across all files in a Go package. Give each
+            // checked binding its own entry even when modules describe the
+            // same native pointer with different compatible pointee types.
+            {
+                go_c_type(ctx, *binding.ret[0], 0, *type[0], cast(usize)type.count, module.span)
+                fprintf(out, CStr("static %s zirCall_%s_%s("), *type[0], *ctx.g_guard[0], *binding.source[0])
+                count: s32 = 0
+                for p: 0..binding.pcount - 1 {
+                    record := go_c_record(ctx, binding.parameters.items[p].type)
+                    if record == null {
+                        go_c_type(ctx, binding.parameters.items[p].type, 0, *type[0], cast(usize)type.count, module.span)
+                        fprintf(out, CStr("%s%s a%d"), ifx count != 0 then CStr(", ") else CStr(""), *type[0], p)
+                        count += 1
+                        continue
+                    }
+                    offset: usize = 0
+                    field: IR.ZirTypeField
+                    index: s32 = 0
+                    while TypeNextField(record, *offset, *field) == 1 {
+                        go_c_type(ctx, *field.type[0], 0, *type[0], cast(usize)type.count, record.span)
+                        fprintf(out, CStr("%s%s a%d_%d"), ifx count != 0 then CStr(", ") else CStr(""), *type[0], p, index)
+                        count += 1
+                        index += 1
+                    }
+                }
+                if count == 0 { fputs(CStr("void"), out) }
+                if strcmp(*binding.ret[0], CStr("void")) != 0 {
+                    go_c_type(ctx, *binding.ret[0], 0, *type[0], cast(usize)type.count, module.span)
+                    fprintf(out, CStr(") { return (%s)"), *type[0])
+                } else {
+                    fputs(CStr(") { "), out)
+                }
+                if go_c_standard_symbol(binding) {
+                    fprintf(out, CStr("%s("), *binding.c_symbol[0])
+                } else {
+                    fprintf(out, CStr("zirNative_%s_%s("), *ctx.g_guard[0], *binding.source[0])
+                }
+                for p: 0..binding.pcount - 1 {
+                    record := go_c_record(ctx, binding.parameters.items[p].type)
+                    if record == null {
+                        fprintf(out, CStr("%sa%d"), ifx p != 0 then CStr(", ") else CStr(""), p)
+                        continue
+                    }
+                    fprintf(out, CStr("%s(zirArg_%s_%s_%d){"), ifx p != 0 then CStr(", ") else CStr(""), *ctx.g_guard[0], go_c_record_binding(binding, p), p)
+                    offset: usize = 0
+                    field: IR.ZirTypeField
+                    index: s32 = 0
+                    while TypeNextField(record, *offset, *field) == 1 {
+                        fprintf(out, CStr("%sa%d_%d"), ifx index != 0 then CStr(", ") else CStr(""), p, index)
+                        index += 1
+                    }
+                    fputs(CStr("}"), out)
+                }
+                fputs(CStr("); }\n"), out)
+            }
             i += 1
         }
     }
@@ -2732,13 +3019,34 @@ emit_go_c_adapters :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
             if (strcmp(*((binding).ret)[0], CStr("void")) != 0) {
                 fputs(CStr("result := "), out)
             }
-            fprintf(out, CStr("C.%s("), *((binding).c_symbol)[0])
+            if binding.c_header[0] == 0 {
+                fprintf(out, CStr("C.zirCall_%s_%s("), *ctx.g_guard[0], *binding.source[0])
+            } else {
+                fprintf(out, CStr("C.%s("), *binding.c_symbol[0])
+            }
             {
+                count: s32 = 0
                 p: s32 = 0
                 while true {
                     if !((p < (binding).pcount)) { break }
+                    record := go_c_record(ctx, binding.parameters.items[p].type)
+                    if record != null && binding.c_header[0] == 0 {
+                        offset: usize = 0
+                        field: IR.ZirTypeField
+                        while TypeNextField(record, *offset, *field) == 1 {
+                            go_c_type(ctx, *field.type[0], 1, *type[0], cast(usize)type.count, record.span)
+                            field_name: [256]u8
+                            go_field_ident(*field.name[0], *field_name[0], cast(usize)field_name.count)
+                            pointer := field.type[0] == #char "*"
+                            fprintf(out, CStr("%s(%s)(%sa%d.%s%s)"), ifx count != 0 then CStr(", ") else CStr(""), *type[0], ifx pointer then CStr("unsafe.Pointer(") else CStr(""), p, *field_name[0], ifx pointer then CStr(")") else CStr(""))
+                            count += 1
+                        }
+                        p += 1
+                        continue
+                    }
                     go_c_type(ctx, ((((binding).parameters).items)[p]).type, 1, *(type)[0], size_of([256]u8), (module).span)
-                    fprintf(out, CStr("%s(%s)(%sa%d%s)"), (ifx (p != 0) then CStr(", ") else CStr("")), *(type)[0], (ifx ((((((binding).parameters).items)[p]).type)[0] == #char "*") then CStr("unsafe.Pointer(") else CStr("")), p, (ifx ((((((binding).parameters).items)[p]).type)[0] == #char "*") then CStr(")") else CStr("")))
+                    fprintf(out, CStr("%s(%s)(%sa%d%s)"), (ifx (count != 0) then CStr(", ") else CStr("")), *(type)[0], (ifx ((((((binding).parameters).items)[p]).type)[0] == #char "*") then CStr("unsafe.Pointer(") else CStr("")), p, (ifx ((((((binding).parameters).items)[p]).type)[0] == #char "*") then CStr(")") else CStr("")))
+                    count += 1
                     p += 1
                 }
             }
@@ -3265,7 +3573,25 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                     stem_length: usize = strlen(*((buffers).stem)[0])
                     test_stem: s32 = cast(s32)(((stem_length >= cast(usize)(5)) && !((strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(*((buffers).stem)[0]) + cast(usize)(stem_length) * size_of(u8))) - cast(usize)(5) * size_of(u8)), CStr("_test")) != 0))))
                     native_test: s32 = go_module_is_native_test(ctx, m)
-                    snprintf(*((buffers).path)[0], size_of([1024]u8), CStr("%s/%s%s.go"), out_dir, *((buffers).stem)[0], (ifx (test_stem != 0) then (ifx (native_test != 0) then CStr("") else CStr("_ziran")) else (ifx (native_test != 0) then CStr("_test") else CStr(""))))
+                    // Zi has already selected TARGET branches. A source name
+                    // ending in a Go platform suffix must not hide its output.
+                    platform_suffix := false
+                    suffix := strrchr(*buffers.stem[0], #char "_")
+                    if suffix != null {
+                        platforms: [37]string = .["aix", "android", "darwin", "dragonfly", "freebsd", "hurd", "illumos", "ios", "js", "linux", "netbsd", "openbsd", "plan9", "solaris", "wasip1", "windows", "zos", "386", "amd64", "amd64p32", "arm", "arm64", "loong64", "mips", "mipsle", "mips64", "mips64le", "mips64p32", "mips64p32le", "ppc", "ppc64", "ppc64le", "riscv", "riscv64", "s390", "s390x", "wasm"]
+                        for platform: platforms {
+                            if strcmp(cast(*u8)(cast(usize)suffix + 1), CStr(platform)) == 0 { platform_suffix = true }
+                        }
+                    }
+                    extension := CStr("")
+                    if native_test != 0 {
+                        if test_stem == 0 { extension = CStr("_test") }
+                    } else if test_stem != 0 {
+                        extension = CStr("_ziran")
+                    } else if platform_suffix {
+                        extension = CStr("_ziran")
+                    }
+                    snprintf(*buffers.path[0], 1024, CStr("%s/%s%s.go"), out_dir, *buffers.stem[0], extension)
                     mkdir_parent(ctx, *((buffers).path)[0])
                     f = TextStreamOpen(*(stream), *(text), *(length))
                     {
@@ -3326,6 +3652,21 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                 while true {
                                     if !((ei < (fn).expr_count)) { break }
                                     expr: *IR.ZirExpr = *(((fn).exprs)[ei])
+                                    if expr.kind == .CAST && expr.right >= 0 && fn.exprs[expr.right].type[0] == #char "*" &&
+                                       (CWidth(expr.type) != 0 || IR.CText(expr.type) == "usize" || IR.CText(expr.type) == "isize") {
+                                        pointer_index = 1
+                                        break
+                                    }
+                                    if expr.kind == .BINARY && expr.left >= 0 && expr.right >= 0 &&
+                                       (IR.CText(*expr.op[0]) == "==" || IR.CText(*expr.op[0]) == "!=") {
+                                        left_slot := CFindType(m, fn.exprs[expr.left].type, null)
+                                        right_slot := CFindType(m, fn.exprs[expr.right].type, null)
+                                        if left_slot != null && left_slot.is_procedure_type != 0 && left_slot.is_c_call == 0 &&
+                                           right_slot != null && right_slot.is_procedure_type != 0 && right_slot.is_c_call == 0 {
+                                            pointer_index = 1
+                                            break
+                                        }
+                                    }
                                     if expr.kind == .SLICE && expr.left >= 0 && fn.exprs[expr.left].type[0] == #char "*" {
                                         pointer_index = 1
                                         break
@@ -3744,8 +4085,12 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                         backing = *((enumeration).enum_backing)[0]
                                     }
                                     width: usize = scalar_byte_width(ctx, backing)
+                                    if backing[0] == #char "*" ||
+                                        enumeration != null && enumeration.is_procedure_type != 0 && enumeration.is_c_call != 0 {
+                                        width = size_of(*void)
+                                    }
                                     if (width == cast(usize)(0)) {
-                                        Diagnostic((t).span, CStr("zir_go.union"), CStr("Go unions support scalar fields only: %s"), *((field).name)[0])
+                                        Diagnostic((t).span, CStr("zir_go.union"), CStr("Go unions support scalar, pointer and C procedure fields only: %s"), *((field).name)[0])
                                         exit(1)
                                     }
                                     if (width > size) {
@@ -3927,7 +4272,12 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                 continue
                             }
                             compound_text: *u8 = cast(*u8)(null)
-                            if !((ScalarLiteral(*((g).type)[0], (g).init, cast(s32)(Native.ZirTarget.ZIR_GO), (g).span, *((buffers).ginit)[0], size_of([8192]u8)) != 0)) {
+                            value := g.init
+                            checked_literal: *u8 = null
+                            if EvaluateCompileLiteral(m, value, g.span, 0, *checked_literal, null) != 0 && checked_literal != null {
+                                value = checked_literal
+                            }
+                            if !((ScalarLiteral(*((g).type)[0], value, cast(s32)(Native.ZirTarget.ZIR_GO), (g).span, *((buffers).ginit)[0], size_of([8192]u8)) != 0)) {
                                 compound: s32 = 0
                                 rewrite: GlobalRewrite = .{state = ctx, global = g}
                                 compound_text = EmitGlobalInitializerText(m, g, cast(s32)(Native.ZirTarget.ZIR_GO), rewrite_global_scalar, rewrite_global_type, rewrite_global_field, cast(*void)(*rewrite), *(compound))
@@ -3936,7 +4286,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                     exit(1)
                                 }
                                 if (compound == 0) {
-                                    tx_expr(ctx, m, (g).init, *((buffers).ginit)[0], size_of([8192]u8))
+                                    tx_expr(ctx, m, value, *((buffers).ginit)[0], size_of([8192]u8))
                                 }
                             }
                             ginit: *u8 = (ifx (compound_text != cast(*u8)(null)) then compound_text else *((buffers).ginit)[0])
@@ -3996,9 +4346,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             while true {
                                 if !((i < (m).function_count)) { break }
                                 if ((((m).functions)[i]).is_global_initializer != 0) {
-                                    name: [256]u8
-                                    camel_ident(*((((m).functions)[i]).name)[0], *(name)[0], size_of([256]u8))
-                                    fprintf(f, CStr("\t%s_%s()\n"), *(guard)[0], *(name)[0])
+                                    fprintf(f, CStr("\t%s()\n"), go_function_name(ctx, m, *m.functions[i]))
                                 }
                                 i += 1
                             }
@@ -4130,6 +4478,10 @@ LowerInState :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count: s32, ro
     }
     profile_started: u64 = ProfileStart()
     returned: s32 = go_lower_with_buffers(ctx, progs, prog_count, root, out_dir, pkg, no_main, buffers)
+    free(cast(*void)ctx.g_functions)
+    ctx.g_functions = null
+    free(cast(*void)ctx.g_externs)
+    ctx.g_externs = null
     clear_enum_context(ctx)
     ProfileEnd(CStr("emit.go"), profile_started)
     if !((CompilerScratchPut(scratch_hint, cast(*void)(buffers)) != 0)) {

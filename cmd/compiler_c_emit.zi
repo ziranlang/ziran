@@ -1616,6 +1616,21 @@ NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirM
     readable: [IR.ZIR_NAME_MAX]u8
     ReadableFunctionName(module, fn, *readable[0], IR.ZIR_NAME_MAX)
     camel_ident(*readable[0], *name[0], 256)
+    // Zi names are case-sensitive; Pascal spelling can merge distinct names.
+    // Use the source name to disambiguate every member of a collision group.
+    for i: cast(s32)0..module.function_count - 1 {
+        other := *module.functions[i]
+        if other == fn || other.is_extern != 0 || other.is_template != 0 { continue }
+        source: [IR.ZIR_NAME_MAX]u8
+        candidate: [256]u8
+        ReadableFunctionName(module, other, *source[0], IR.ZIR_NAME_MAX)
+        camel_ident(*source[0], *candidate[0], 256)
+        if strcmp(*candidate[0], *name[0]) == 0 {
+            hash := NativeHashText(FnvOffset(), *fn.name[0])
+            CheckFormat(snprintf(out, size, CStr("%s_%s__%016llx"), *guard[0], *name[0], hash), size)
+            return
+        }
+    }
     CheckFormat(snprintf(out, size, CStr("%s_%s"), *guard[0], *name[0]), size)
 }
 
@@ -1901,12 +1916,9 @@ EmitFieldPath :: (module: *IR.ZirModule, target: Native.ZirTarget, base_type: *u
             if field_type != null {
                 enumeration := CFindType(scope, field_type, null)
                 backing := ifx enumeration != null && enumeration.is_enum != 0 then *enumeration.enum_backing[0] else field_type
-                go_type := cast(*u8)Native.TargetType(cast(*void)backing, .ZIR_GO)
-                if go_type == null && enumeration != null && enumeration.is_enum != 0 {
-                    go_type = field_type
-                }
-                if go_type != null {
-                    CheckFormat(snprintf(next, IR.ZIR_TEXT_MAX, CStr("*(*%s)(unsafe.Pointer(&%s.data[0]))"), go_type, result), IR.ZIR_TEXT_MAX)
+                go_type: [IR.ZIR_NAME_MAX * 2]u8
+                if NativeGoType(scope, backing, *go_type[0], cast(usize)go_type.count) != 0 {
+                    CheckFormat(snprintf(next, IR.ZIR_TEXT_MAX, CStr("*(*%s)(unsafe.Pointer(&%s.data[0]))"), *go_type[0], result), IR.ZIR_TEXT_MAX)
                     copy_text(result, IR.ZIR_TEXT_MAX, next)
                     if dot == null { break }
                     part = PtrAdd(dot, 1)

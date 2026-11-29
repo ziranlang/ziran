@@ -1,5 +1,15 @@
 #import "thread"
-#import "timer_linux"
+#if TARGET == .GO {
+    clock :: #system_library "go:time";
+    Duration :: #type #foreign clock "Duration";
+    Sleep :: (duration: Duration) #foreign clock "Sleep";
+    SleepMilliseconds :: (milliseconds: s64) -> bool {
+        Sleep(cast(Duration)(milliseconds * 1000000))
+        return true
+    }
+} else {
+    #import "timer_linux"
+}
 
 first: Thread;
 second: Thread;

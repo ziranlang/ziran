@@ -27,6 +27,10 @@ double callback_transform(double (*fn)(double, bool), double value, bool yes) { 
 int32_t *callback_pointer(int32_t *(*fn)(int32_t *), int32_t *value) { return fn(value); }
 int32_t *callback_value(void) { static int32_t value = 42; return &value; }
 void *callback_echo(void *value) { return value; }
+int32_t callback_open_state(uint8_t *label, void **handle) {
+    if (handle) *handle = callback_value();
+    return label ? label[0] : 0;
+}
 int32_t callback_reset(int32_t request, ...) { return request + 1; }
 int32_t callback_variadic(int32_t request, ...) {
     va_list values;

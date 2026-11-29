@@ -7,6 +7,11 @@
 // ThreadFinished or ThreadWait reports the end. Once it has, everything the
 // procedure wrote is visible to the thread that asked, and the record can
 // start another procedure.
+#if TARGET == .GO {
+    using Platform :: #import "thread_go"
+}
+
+#if TARGET != .GO {
 libc :: #system_library "libc";
 
 ThreadProcedure :: #type (argument: *void) #c_call;
@@ -136,4 +141,5 @@ ThreadWait :: (thread: *Thread) {
     unused PosixThreadJoin(thread.handle, null)
     unused PosixMutexDestroy(ThreadLock(thread))
     thread.running = false
+}
 }

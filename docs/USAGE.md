@@ -1336,6 +1336,11 @@ interruptible sleeps; it does not expose wall-clock time.
 starting thread can poll for completion without waiting, which suits a frame
 loop with a request in flight; it builds on pthreads, including Android's
 and Windows winpthreads.
+On the Go target, `std/thread` and `std/thread_linux` select `std/thread_go`:
+ordinary Ziran procedures run as goroutines with native Go synchronization,
+without cgo. Completion polling stays nonblocking and consumes a job only
+after its notification returns. Worker state remains in Go-owned storage
+even when the host embeds the small `Thread` record in native memory.
 `ThreadStart` also accepts an optional `ThreadNotification` containing a
 `procedure` and its `argument`.
 The worker calls that notification once after publishing completion, allowing
@@ -1821,6 +1826,10 @@ noncapturing Ziran procedure can be assigned to a callback, stored in a
 record or global, and passed to C; C may call it from a native worker thread.
 Callbacks returned by C keep their native address and can be called from
 Ziran. Repeated conversions of one procedure retain the same address.
+Calling a Go-defined callback from Go invokes its original procedure directly;
+its C address remains available for native callers. Typed pointer arguments
+retain their pointee type across native calls, including nil output pointers,
+without disabling cgo's checks for unpinned nested Go pointers.
 Callback parameters and results accept scalars and pointers. Ordinary procedure
 values retain Go's native function representation; equality compares their
 native function value identity, including the captured environment.

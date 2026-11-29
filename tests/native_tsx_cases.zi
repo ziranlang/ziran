@@ -13,7 +13,7 @@ TSX_DOMAIN :: #string ZI
 #load "private_b.zi";
 using Vectors :: #import "std/vec"
 using Callables :: #import "std/callable"
-Composition :: #import "scope_component";
+Composition :: #import, file "scope_component.tsx";
 starts: s32;
 Seed :: () -> s32 { starts += 1; return 42 }
 seeded: s32 = Seed();
@@ -148,11 +148,11 @@ ZI
 
 TSX_APP :: #string TSX
 import * as Domain from "domain";
-import * as OtherAlias from "domain";
+import * as OtherAlias from "./domain.zi";
 import * as GlobalState from "global_state";
 import * as Facade from "generic_facade";
 import * as GenericProps from "generic_props";
-import { Scope } from "scope_component";
+import { Scope } from "./scope_component.tsx";
 import { Vec } from "std/vec";
 import { Option as Maybe } from "std/option";
 import * as OptionNamespace from "std/option";
@@ -533,7 +533,8 @@ TsxProject :: (test: *NativeTest) -> bool {
         !NativeWrite(test, CheckPath(project, "src/generic_props.ts"), TSX_GENERIC_PROPS) ||
         !NativeWrite(test, CheckPath(project, "src/scope_component.tsx"), TSX_SCOPE) ||
         !NativeWrite(test, CheckPath(project, "src/logic.ts"), logic) ||
-        !NativeWrite(test, CheckPath(project, "src/label.tsx"), "export interface Props { value: number; } export function Label(props: Props): number { return props.value; }\n") { return false }
+        !NativeWrite(test, CheckPath(project, "src/nested/domain.zi"), "LabelValue :: (value: float64) -> float64 { return value }\n") ||
+        !NativeWrite(test, CheckPath(project, "src/label.tsx"), "import { LabelValue } from \"./nested/domain.zi\";\nexport interface Props { value: number; } export function Label(props: Props): number { return LabelValue(props.value); }\n") { return false }
     lock := string.["lock", "--offline"]; unused PackageCommand(test, project, lock[:])
     check := string.["check", "--project", "--offline"]; unused PackageCommand(test, project, check[:])
     build := string.["build", "--offline"]; unused PackageCommand(test, project, build[:])

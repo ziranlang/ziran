@@ -328,7 +328,7 @@ compiler_declaration_ErrorText(DeclarationError error)
         return StringLiteral("#import, file requires a quoted path and ';'");
     }
     if (error == DeclarationError_ImportFilePath) {
-        return StringLiteral("#import, file requires a relative .zi path");
+        return StringLiteral("#import, file requires a relative .zi, .ts, or .tsx path");
     }
     if (error == DeclarationError_ImportFileName) {
         return StringLiteral("#import, file path needs an identifier filename");
@@ -1110,6 +1110,7 @@ compiler_declaration_ImportDeclaration(String source, int64_t name_limit, int64_
         String* value_45 = &(result.path);
         (*value_45) = result.target;
         bool valid = (int64_t)(result.path).length > 0LL && (uint8_t)result.path.data[0] != 47;
+        int64_t extension = 0LL;
         if (((ImportMode)(result.mode)) == ImportMode_Directory) {
             bool value_46 = valid;
             if (value_46) {
@@ -1118,130 +1119,150 @@ compiler_declaration_ImportDeclaration(String source, int64_t name_limit, int64_
             }
             valid = value_46 && (uint8_t)result.path.data[((int64_t)((uint64_t)((int64_t)(result.path).length) - UINT64_C(1)))] != 47;
         } else {
-            bool value_48 = valid && (int64_t)(result.path).length >= 4LL;
+            int64_t size = (int64_t)(result.path).length;
+            bool value_48 = size > 4LL;
             if (value_48) {
                 String value_49 = result.path;
-                bool value_50 = StringEqual(StringRangeAt(value_49, (int64_t)((int64_t)((uint64_t)((int64_t)(result.path).length) - UINT64_C(3))), (int64_t)value_49.length), StringLiteral(".zi"));
+                bool value_50 = StringEqual(StringRangeAt(value_49, (int64_t)((int64_t)((uint64_t)size - UINT64_C(4))), (int64_t)value_49.length), StringLiteral(".tsx"));
                 value_48 = value_50;
             }
-            valid = value_48;
+            if (value_48) {
+                extension = 4LL;
+            } else {
+                bool value_51 = size > 3LL;
+                if (value_51) {
+                    String value_52 = result.path;
+                    bool value_53 = StringEqual(StringRangeAt(value_52, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)value_52.length), StringLiteral(".zi"));
+                    bool value_54 = value_53;
+                    if (!value_54) {
+                        String value_55 = result.path;
+                        bool value_56 = StringEqual(StringRangeAt(value_55, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)value_55.length), StringLiteral(".ts"));
+                        value_54 = value_56;
+                    }
+                    value_51 = value_54;
+                }
+                if (value_51) {
+                    extension = 3LL;
+                }
+            }
+            valid = valid && extension != 0LL;
         }
         if (!valid) {
-            DeclarationError* value_51 = &(result.error);
-            (*value_51) = DeclarationError_ImportFilePath;
+            DeclarationError* value_57 = &(result.error);
+            (*value_57) = DeclarationError_ImportFilePath;
             if (((ImportMode)(result.mode)) == ImportMode_Directory) {
-                DeclarationError* value_52 = &(result.error);
-                (*value_52) = DeclarationError_ImportDirPath;
+                DeclarationError* value_58 = &(result.error);
+                (*value_58) = DeclarationError_ImportDirPath;
             }
             return result;
         }
         String stem = compiler_declaration_Basename(result.path);
         if (((ImportMode)(result.mode)) == ImportMode_File) {
-            stem = StringRangeAt(stem, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(stem).length) - UINT64_C(3))));
+            stem = StringRangeAt(stem, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(stem).length) - (uint64_t)extension)));
         }
-        bool value_53 = (int64_t)(stem).length >= name_limit;
-        if (!value_53) {
-            bool value_54 = compiler_source_IdentifierText(stem, false);
-            value_53 = !value_54;
+        bool value_59 = (int64_t)(stem).length >= name_limit;
+        if (!value_59) {
+            bool value_60 = compiler_source_IdentifierText(stem, false);
+            value_59 = !value_60;
         }
-        if (value_53) {
-            DeclarationError* value_55 = &(result.error);
-            (*value_55) = DeclarationError_ImportFileName;
+        if (value_59) {
+            DeclarationError* value_61 = &(result.error);
+            (*value_61) = DeclarationError_ImportFileName;
             if (((ImportMode)(result.mode)) == ImportMode_Directory) {
-                DeclarationError* value_56 = &(result.error);
-                (*value_56) = DeclarationError_ImportDirName;
+                DeclarationError* value_62 = &(result.error);
+                (*value_62) = DeclarationError_ImportDirName;
             }
             return result;
         }
         if (!result.named) {
-            String* value_57 = &(result.name);
-            (*value_57) = stem;
+            String* value_63 = &(result.name);
+            (*value_63) = stem;
         }
-        String* value_58 = &(result.target);
-        (*value_58) = stem;
+        String* value_64 = &(result.target);
+        (*value_64) = stem;
     } else {
-        String* value_59 = &(result.name);
-        (*value_59) = compiler_declaration_SymbolBeforeColons(body, name_limit);
-        bool* value_60 = &(result.named);
-        (*value_60) = (int64_t)(result.name).length > 0LL;
+        String* value_65 = &(result.name);
+        (*value_65) = compiler_declaration_SymbolBeforeColons(body, name_limit);
+        bool* value_66 = &(result.named);
+        (*value_66) = (int64_t)(result.name).length > 0LL;
         if (!result.named) {
-            String* value_61 = &(result.name);
-            (*value_61) = compiler_declaration_Basename(result.target);
+            String* value_67 = &(result.name);
+            (*value_67) = compiler_declaration_Basename(result.target);
             if ((int64_t)(result.name).length >= name_limit) {
-                DeclarationError* value_62 = &(result.error);
-                (*value_62) = DeclarationError_ImportAliasLimit;
+                DeclarationError* value_68 = &(result.error);
+                (*value_68) = DeclarationError_ImportAliasLimit;
                 return result;
             }
         }
         String rest = StringRangeAt(source, (int64_t)((int64_t)((uint64_t)directive + (uint64_t)(quoted.end))), (int64_t)source.length);
-        String value_63 = rest;
-        int64_t value_64 = compiler_text_SkipSpace(rest, 0LL, true);
-        rest = StringRangeAt(value_63, (int64_t)value_64, (int64_t)value_63.length);
+        String value_69 = rest;
+        int64_t value_70 = compiler_text_SkipSpace(rest, 0LL, true);
+        rest = StringRangeAt(value_69, (int64_t)value_70, (int64_t)value_69.length);
         if ((int64_t)(rest).length > 0LL && (uint8_t)rest.data[0] == 40) {
             int64_t close = compiler_source_ClosingParenthesis(rest);
             String after = StringLiteral("");
             if (close >= 0LL) {
-                String value_65 = StringRangeAt(rest, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)rest.length);
-                String value_66 = StringView(NULL, 0);
+                String value_71 = StringRangeAt(rest, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)rest.length);
+                String value_72 = StringView(NULL, 0);
                 {
-                    String source = value_65;
+                    String source = value_71;
                     SourceRange range = compiler_text_TrimRange(source);
-                    value_66 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+                    value_72 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
                 }
-                after = value_66;
+                after = value_72;
             }
-            bool value_68 = close < 0LL;
-            if (!value_68) {
-                String value_69 = StringRangeAt(rest, (int64_t)1LL, (int64_t)close);
-                String value_70 = StringView(NULL, 0);
+            bool value_74 = close < 0LL;
+            if (!value_74) {
+                String value_75 = StringRangeAt(rest, (int64_t)1LL, (int64_t)close);
+                String value_76 = StringView(NULL, 0);
                 {
-                    String source = value_69;
+                    String source = value_75;
                     SourceRange range = compiler_text_TrimRange(source);
-                    value_70 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+                    value_76 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
                 }
-                int64_t value_72 = (int64_t)(value_70).length;
-                value_68 = (value_72 == 0LL);
+                int64_t value_78 = (int64_t)(value_76).length;
+                value_74 = (value_78 == 0LL);
             }
-            if (value_68 || (!StringEqual(after, StringLiteral("")) && !StringEqual(after, StringLiteral(";")))) {
-                DeclarationError* value_73 = &(result.error);
-                (*value_73) = DeclarationError_ImportParameterList;
+            if (value_74 || (!StringEqual(after, StringLiteral("")) && !StringEqual(after, StringLiteral(";")))) {
+                DeclarationError* value_79 = &(result.error);
+                (*value_79) = DeclarationError_ImportParameterList;
                 return result;
             }
-            bool* value_74 = &(result.parameterized);
-            (*value_74) = true;
-            String* value_75 = &(result.parameters);
-            (*value_75) = StringRangeAt(rest, (int64_t)1LL, (int64_t)close);
-            DeclarationError* value_76 = &(result.error);
-            (*value_76) = (DeclarationError)(compiler_declaration_ParameterListError(result.parameters, false, name_limit));
+            bool* value_80 = &(result.parameterized);
+            (*value_80) = true;
+            String* value_81 = &(result.parameters);
+            (*value_81) = StringRangeAt(rest, (int64_t)1LL, (int64_t)close);
+            DeclarationError* value_82 = &(result.error);
+            (*value_82) = (DeclarationError)(compiler_declaration_ParameterListError(result.parameters, false, name_limit));
             if (((DeclarationError)(result.error)) != DeclarationError_None) {
                 return result;
             }
         }
     }
-    bool value_77 = result.named;
-    if (value_77) {
-        String value_78 = result.name;
-        bool value_79 = compiler_source_IdentifierText(StringRangeAt(value_78, (int64_t)0LL, (int64_t)1LL), false);
-        value_77 = !value_79;
+    bool value_83 = result.named;
+    if (value_83) {
+        String value_84 = result.name;
+        bool value_85 = compiler_source_IdentifierText(StringRangeAt(value_84, (int64_t)0LL, (int64_t)1LL), false);
+        value_83 = !value_85;
     }
-    if (value_77) {
-        DeclarationError* value_80 = &(result.error);
-        (*value_80) = DeclarationError_ImportAlias;
+    if (value_83) {
+        DeclarationError* value_86 = &(result.error);
+        (*value_86) = DeclarationError_ImportAlias;
         return result;
     }
     int64_t start = 0LL;
     while (start <= (int64_t)(result.target).length) {
-        String value_81 = result.target;
-        int64_t slash = compiler_declaration_Find(StringRangeAt(value_81, (int64_t)start, (int64_t)value_81.length), StringLiteral("/"));
+        String value_87 = result.target;
+        int64_t slash = compiler_declaration_Find(StringRangeAt(value_87, (int64_t)start, (int64_t)value_87.length), StringLiteral("/"));
         int64_t finish = (int64_t)(result.target).length;
         if (slash >= 0LL) {
             finish = (int64_t)((uint64_t)start + (uint64_t)slash);
         }
-        String value_82 = result.target;
-        bool value_83 = compiler_source_IdentifierText(StringRangeAt(value_82, (int64_t)start, (int64_t)finish), false);
-        if (!value_83) {
-            DeclarationError* value_84 = &(result.error);
-            (*value_84) = DeclarationError_ImportTarget;
+        String value_88 = result.target;
+        bool value_89 = compiler_source_IdentifierText(StringRangeAt(value_88, (int64_t)start, (int64_t)finish), false);
+        if (!value_89) {
+            DeclarationError* value_90 = &(result.error);
+            (*value_90) = DeclarationError_ImportTarget;
             return result;
         }
         if (slash < 0LL) {
@@ -1250,8 +1271,8 @@ compiler_declaration_ImportDeclaration(String source, int64_t name_limit, int64_
         start = (int64_t)((uint64_t)finish + UINT64_C(1));
     }
     if (result.using_import && !result.named) {
-        DeclarationError* value_85 = &(result.error);
-        (*value_85) = DeclarationError_ImportUsing;
+        DeclarationError* value_91 = &(result.error);
+        (*value_91) = DeclarationError_ImportUsing;
     }
     return result;
 }

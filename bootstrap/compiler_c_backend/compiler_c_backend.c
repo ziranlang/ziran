@@ -1063,6 +1063,62 @@ compiler_c_backend_StemFromSource(uint8_t* src, uint8_t* dst, size_t dst_size)
     (*value_34) = 0;
 }
 
+void
+compiler_c_backend_ModuleFileStem(ZirModule* module, ZirCModuleSyms* restab, int32_t count, uint8_t* dst, size_t size)
+{
+    compiler_c_backend_StemFromSource(&(module->source_path[0]), dst, size);
+    String value_0 = StringLiteral("root__source_");
+    uint8_t* value_1 = (void *)0;
+    {
+        String s = value_0;
+        value_1 = ((compiler_c_backend_StaticText*)(&(s)))->data;
+    }
+    if (zir_foreign_compiler_c_backend__strncmp(&(module->name[0]), value_1, 13) != 0) {
+        return;
+    }
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)count - 1u);
+        int32_t i = range_first_4;
+        if (i <= range_last_4) for (;;) {
+            ZirCModuleSyms* other = &(restab[i]);
+            if (((ZirModule*)other->module) == module) {
+                if (i == range_last_4) {
+                    break;
+                }
+                i = (int32_t)((uint32_t)i + 1u);
+                continue;
+            }
+            uint8_t* stem = &(other->module_stem[0]);
+            while (stem[0] == 47) {
+                uint8_t* value_3 = (void *)0;
+                {
+                    uint8_t* base = stem;
+                    size_t offset = 1;
+                    value_3 = (uint8_t*)(((size_t)(base) + offset));
+                }
+                stem = value_3;
+            }
+            if (zir_foreign_compiler_c_backend__strcmp(dst, stem) == 0) {
+                uint8_t* value_5 = dst;
+                size_t value_6 = size;
+                String value_7 = StringLiteral("%s");
+                uint8_t* value_8 = (void *)0;
+                {
+                    String s = value_7;
+                    value_8 = ((compiler_c_backend_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_compiler_c_backend__snprintf(value_5, value_6, value_8, &(module->name[0]));
+                return;
+            }
+            if (i == range_last_4) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+}
+
 static void
 compiler_c_backend_SplitArrayType(uint8_t* type, uint8_t* base, size_t base_size, uint8_t* suffix, size_t suffix_size)
 {
@@ -7857,7 +7913,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     int32_t targets = 0;
     uint8_t init_name[128] = {0};
     zir_foreign_compiler_c_backend__NativeCModuleInitName(m, &(init_name[0]), 128);
-    compiler_c_backend_StemFromSource(&(m->source_path[0]), &(buffers->stem[0]), 512);
+    compiler_c_backend_ModuleFileStem(m, restab, restab_count, &(buffers->stem[0]), 512);
     zir_foreign_compiler_c_backend__NativeHeaderGuard(&(buffers->stem[0]), &(buffers->guard[0]), 600);
     String value_0 = StringLiteral("%s/%s.h");
     uint8_t* value_1 = (void *)0;
@@ -8019,7 +8075,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             if (i <= range_last_61) for (;;) {
                 uint8_t use = (uses->items[i]).use;
                 uint8_t stem[1024] = {0};
-                compiler_c_backend_StemFromSource(&(((((ZirModule*)(uses->items[i]).module))->source_path)[0]), &(stem[0]), 1024);
+                compiler_c_backend_ModuleFileStem((ZirModule*)(((ZirModule*)(uses->items[i]).module)), restab, restab_count, &(stem[0]), 1024);
                 if (use == 2) {
                     void* value_39 = h;
                     String value_40 = StringLiteral("#ifdef %s_PRIVATE\n");
@@ -8879,7 +8935,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     continue;
                 }
                 uint8_t stem[1024] = {0};
-                compiler_c_backend_StemFromSource((uint8_t*)(&(imp->resolved_module->source_path[0])), &(stem[0]), 1024);
+                compiler_c_backend_ModuleFileStem((ZirModule*)(((ZirModule*)imp->resolved_module)), restab, restab_count, &(stem[0]), 1024);
                 void* value_284 = c;
                 String value_285 = StringLiteral("#include \"%s.h\"\n");
                 uint8_t* value_286 = (void *)0;

@@ -135,16 +135,26 @@ ResolveImports :: (programs: **IR.ZirProgram, count: s32) -> bool {
                 if import.kind != IR.ZirImportKind.OPEN && import.kind != IR.ZirImportKind.MODULE { continue }
                 target := IR.BufferText(import.target[:])
                 if !ModuleName(target) { return Fail(import.span, "check.import", "invalid Jai module name: ", target) }
+                name_match: *IR.ZirModule = null
+                stem_match: *IR.ZirModule = null
+                ambiguous_stem := false
                 for q: 0..count - 1 {
                     for n: 0..programs[q].module_count - 1 {
                         candidate := *programs[q].modules[n]
-                        if target != IR.BufferText(candidate.name[:]) && target != Stem(IR.BufferText(candidate.source_path[:])) { continue }
-                        if import.resolved_module != null && import.resolved_module != candidate {
-                            return Fail(import.span, "check.import", "ambiguous Ziran import: ", target)
+                        // The loader resolves project imports to checked module identities.
+                        if target == IR.BufferText(candidate.name[:]) {
+                            if name_match != null && name_match != candidate {
+                                return Fail(import.span, "check.import", "ambiguous Ziran import: ", target)
+                            }
+                            name_match = candidate
+                        } else if target == Stem(IR.BufferText(candidate.source_path[:])) {
+                            ambiguous_stem = ambiguous_stem || (stem_match != null && stem_match != candidate)
+                            stem_match = candidate
                         }
-                        import.resolved_module = candidate
                     }
                 }
+                if name_match == null && ambiguous_stem { return Fail(import.span, "check.import", "ambiguous Ziran import: ", target) }
+                import.resolved_module = ifx name_match != null then name_match else stem_match
                 if import.resolved_module == null { return Fail(import.span, "check.import", "unresolved Jai module: ", target) }
             }
         }

@@ -219,7 +219,7 @@ ErrorText :: (error: DeclarationError) -> string {
     if error == .ImportDirPath { return "#import, dir requires a relative directory path" }
     if error == .ImportDirName { return "#import, dir path needs an identifier directory name" }
     if error == .ImportFileSyntax { return "#import, file requires a quoted path and ';'" }
-    if error == .ImportFilePath { return "#import, file requires a relative .zi path" }
+    if error == .ImportFilePath { return "#import, file requires a relative .zi, .ts, or .tsx path" }
     if error == .ImportFileName { return "#import, file path needs an identifier filename" }
     if error == .ImportAlias { return "import alias must start with a letter or underscore" }
     if error == .ImportAliasLimit { return "import name exceeds the 127-byte limit; give it an explicit alias" }
@@ -536,16 +536,25 @@ ImportDeclaration :: (source: string, name_limit: s64, path_limit: s64) -> Modul
         result.named = result.name.count > 0
         result.path = result.target
         valid := result.path.count > 0 && result.path[0] != #char "/"
+        extension: s64 = 0
         if result.mode == .Directory {
             valid = valid && Find(result.path, "\\") < 0 && result.path[result.path.count - 1] != #char "/"
-        } else { valid = valid && result.path.count >= 4 && result.path[result.path.count - 3:] == ".zi" }
+        } else {
+            size := result.path.count
+            if size > 4 && result.path[size - 4:] == ".tsx" {
+                extension = 4
+            } else if size > 3 && (result.path[size - 3:] == ".zi" || result.path[size - 3:] == ".ts") {
+                extension = 3
+            }
+            valid = valid && extension != 0
+        }
         if !valid {
             result.error = .ImportFilePath
             if result.mode == .Directory { result.error = .ImportDirPath }
             return result
         }
         stem := Basename(result.path)
-        if result.mode == .File { stem = stem[0:stem.count - 3] }
+        if result.mode == .File { stem = stem[0:stem.count - extension] }
         if stem.count >= name_limit || !Source.IdentifierText(stem, false) {
             result.error = .ImportFileName
             if result.mode == .Directory { result.error = .ImportDirName }

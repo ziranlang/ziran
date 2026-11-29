@@ -12035,28 +12035,64 @@ compiler_tsx_Import(Parser* p, bool collect)
     target = StringRangeAt(target, (int64_t)1LL, (int64_t)((int64_t)((uint64_t)((int64_t)(target).length) - UINT64_C(1))));
     compiler_tsx_Advance(p);
     if (collect) {
-        compiler_services_AddImport(p->module, (ZirImportKind)(2), name, target, StringLiteral(""), span);
+        String signature = StringLiteral("");
+        bool value_139 = (int64_t)(target).length >= 2LL && StringEqual(StringRangeAt(target, (int64_t)0LL, (int64_t)2LL), StringLiteral("./"));
+        if (value_139 || ((int64_t)(target).length >= 3LL && StringEqual(StringRangeAt(target, (int64_t)0LL, (int64_t)3LL), StringLiteral("../")))) {
+            int64_t size = (int64_t)(target).length;
+            bool value_140 = size > 4LL && StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(4))), (int64_t)target.length), StringLiteral(".tsx"));
+            bool value_141 = !value_140;
+            if (value_141) {
+                bool value_142 = size > 3LL;
+                if (value_142) {
+                    bool value_143 = StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)target.length), StringLiteral(".zi"));
+                    bool value_144 = value_143 || StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)target.length), StringLiteral(".ts"));
+                    value_142 = value_144;
+                }
+                value_141 = !value_142;
+            }
+            if (value_141) {
+                Parser* value_145 = p;
+                String value_146 = StringLiteral("relative import requires a .zi, .ts, or .tsx path");
+                {
+                    Parser* p = value_145;
+                    String message = value_146;
+                    if (!p->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    }
+                    bool* value_148 = &(p->failed);
+                    (*value_148) = true;
+                }
+                free((*value_0).data);
+                (*value_0).data = NULL;
+                (*value_0).capacity = 0;
+                (*value_0).count = 0;
+                return;
+            }
+            signature = compiler_tsx_Join(StringLiteral("file:"), target, StringLiteral(""));
+            target = name;
+        }
+        compiler_services_AddImport(p->module, (ZirImportKind)(2), name, target, signature, span);
         for (int64_t it_index = 0LL; it_index < mappings.count; it_index++) {
             ImportedName mapping = (mappings).data[it_index];
             {
-                Slice value_139 = {(p->imports).data, (p->imports).count};
-                Slice loop_view_47 = SliceRangeAt(value_139, 0LL, p->imports.count, sizeof(*(p->imports).data));
-                int64_t loop_count_47 = (int64_t)(loop_view_47).length;
-                int64_t loop_cursor_47 = 0LL;
-                while (loop_cursor_47 < loop_count_47) {
-                    int64_t loop_index_47 = loop_cursor_47;
-                    ImportedName existing = ((ImportedName *)(loop_view_47).data)[loop_index_47];
+                Slice value_149 = {(p->imports).data, (p->imports).count};
+                Slice loop_view_57 = SliceRangeAt(value_149, 0LL, p->imports.count, sizeof(*(p->imports).data));
+                int64_t loop_count_57 = (int64_t)(loop_view_57).length;
+                int64_t loop_cursor_57 = 0LL;
+                while (loop_cursor_57 < loop_count_57) {
+                    int64_t loop_index_57 = loop_cursor_57;
+                    ImportedName existing = ((ImportedName *)(loop_view_57).data)[loop_index_57];
                     if (StringEqual(existing.alias, mapping.alias)) {
-                        Parser* value_140 = p;
-                        String value_141 = StringLiteral("duplicate named import");
+                        Parser* value_150 = p;
+                        String value_151 = StringLiteral("duplicate named import");
                         {
-                            Parser* p = value_140;
-                            String message = value_141;
+                            Parser* p = value_150;
+                            String message = value_151;
                             if (!p->failed) {
                                 compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
                             }
-                            bool* value_143 = &(p->failed);
-                            (*value_143) = true;
+                            bool* value_153 = &(p->failed);
+                            (*value_153) = true;
                         }
                         free((*value_0).data);
                         (*value_0).data = NULL;
@@ -12064,28 +12100,28 @@ compiler_tsx_Import(Parser* p, bool collect)
                         (*value_0).count = 0;
                         return;
                     }
-                    loop_cursor_47 = (int64_t)((uint64_t)loop_cursor_47 + UINT64_C(1));
+                    loop_cursor_57 = (int64_t)((uint64_t)loop_cursor_57 + UINT64_C(1));
                 }
             }
-            ImportedName value_144 = mapping;
-            bool value_145 = false;
-            void *value_146 = ZirVecGrow((void *)(p->imports).data, &(p->imports).capacity, (p->imports).count, sizeof(*(p->imports).data));
-            if (value_146 != NULL) {
-                (p->imports).data = value_146;
-                (p->imports).data[(p->imports).count++] = value_144;
-                value_145 = true;
+            ImportedName value_154 = mapping;
+            bool value_155 = false;
+            void *value_156 = ZirVecGrow((void *)(p->imports).data, &(p->imports).capacity, (p->imports).count, sizeof(*(p->imports).data));
+            if (value_156 != NULL) {
+                (p->imports).data = value_156;
+                (p->imports).data[(p->imports).count++] = value_154;
+                value_155 = true;
             }
-            if (!value_145) {
-                Parser* value_147 = p;
-                String value_148 = StringLiteral("cannot allocate import binding");
+            if (!value_155) {
+                Parser* value_157 = p;
+                String value_158 = StringLiteral("cannot allocate import binding");
                 {
-                    Parser* p = value_147;
-                    String message = value_148;
+                    Parser* p = value_157;
+                    String message = value_158;
                     if (!p->failed) {
                         compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
                     }
-                    bool* value_150 = &(p->failed);
-                    (*value_150) = true;
+                    bool* value_160 = &(p->failed);
+                    (*value_160) = true;
                 }
                 free((*value_0).data);
                 (*value_0).data = NULL;
@@ -12095,28 +12131,28 @@ compiler_tsx_Import(Parser* p, bool collect)
             }
         }
     }
-    Parser* value_151 = p;
-    String value_152 = StringLiteral(";");
-    bool value_153 = false;
+    Parser* value_161 = p;
+    String value_162 = StringLiteral(";");
+    bool value_163 = false;
     {
-        Parser* p = value_151;
-        String text = value_152;
-        Parser* value_155 = p;
-        String value_156 = StringView(NULL, 0);
+        Parser* p = value_161;
+        String text = value_162;
+        Parser* value_165 = p;
+        String value_166 = StringView(NULL, 0);
         {
-            Parser* p = value_155;
-            String value_158 = p->source;
-            value_156 = StringRangeAt(value_158, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* p = value_165;
+            String value_168 = p->source;
+            value_166 = StringRangeAt(value_168, (int64_t)p->token.begin, (int64_t)p->token.end);
         }
-        if (!StringEqual(value_156, text)) {
-            value_153 = false;
-            goto value_154;
+        if (!StringEqual(value_166, text)) {
+            value_163 = false;
+            goto value_164;
         }
         compiler_tsx_Advance(p);
-        value_153 = true;
-    value_154: ;
+        value_163 = true;
+    value_164: ;
     }
-    (void)value_153;
+    (void)value_163;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;

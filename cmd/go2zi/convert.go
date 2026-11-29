@@ -169,17 +169,17 @@ func (c *converter) importAlias(other *module) string {
 	}
 	if slices.Contains(c.active.moduleImports, strings.TrimSuffix(other.source, ".zi")) {
 		// An open import can lose the Go object's identity after module
-		// prefixes are removed. Qualify the module whenever a local
-		// declaration has the same recovered name as one of its exports.
-		local := make(map[string]bool)
+		// prefixes are removed. Qualify a module when its declarations
+		// collide with this module or another open import.
+		visible := make(map[string]bool)
 		for _, b := range c.bindings {
-			if b.module == c.active {
-				local[b.name] = true
+			if b.module == c.active || (b.module != nil && b.module != other && slices.Contains(c.active.moduleImports, strings.TrimSuffix(b.module.source, ".zi"))) {
+				visible[b.name] = true
 			}
 		}
 		conflict := false
 		for _, b := range c.bindings {
-			if b.module == other && local[b.name] {
+			if b.module == other && visible[b.name] {
 				conflict = true
 				break
 			}

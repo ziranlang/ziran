@@ -27,6 +27,12 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 				}
 				obj := c.object(s.Name)
 				name := c.ref(obj)
+				if elem := c.mapOptions[obj]; elem != nil {
+					c.active.stdlib["option"] = true
+					line(name + " :: Option(" + c.typename(elem, s) + ");")
+					line("")
+					continue
+				}
 				if c.aliasDeclaration(s, out, depth) {
 					line("")
 					continue
@@ -186,6 +192,10 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	if adapter.export != "" {
 		writeLine(out, 0, "#program_export "+quote(adapter.export))
+	} else if c.active.generated && c.entry != nil {
+		// The Go input already exposes this definition. Retain it even when
+		// the recovered executable entry does not call it.
+		writeLine(out, 0, "#program_export")
 	}
 	start := c.ref(obj) + " :: (" + strings.Join(params, ", ") + ")"
 	if sig.Results().Len() == 1 {
@@ -221,7 +231,7 @@ func (c *converter) floatHelper(d *ast.FuncDecl) bool {
 	if err := format.Node(&out, c.fset, d); err != nil {
 		return false
 	}
-	return out.String() == `func formatFloat(value float64, bits int) string {
+	if out.String() != `func formatFloat(value float64, bits int) string {
 	switch {
 	case math.IsNaN(value):
 		return "nan"
@@ -231,12 +241,44 @@ func (c *converter) floatHelper(d *ast.FuncDecl) bool {
 		return "-inf"
 	}
 	return strconv.FormatFloat(value, 'f', -1, bits)
-}`
+}` {
+		return false
+	}
+	sig := c.object(d.Name).Type().(*types.Signature)
+	if !types.Identical(sig.Params().At(0).Type(), types.Typ[types.Float64]) ||
+		!types.Identical(sig.Params().At(1).Type(), types.Typ[types.Int]) ||
+		!types.Identical(sig.Results().At(0).Type(), types.Typ[types.String]) {
+		return false
+	}
+	valid := true
+	ast.Inspect(d.Body, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			pkg, name := c.symbol(call.Fun)
+			if !(pkg == "math" && (name == "IsNaN" || name == "IsInf")) &&
+				!(pkg == "strconv" && name == "FormatFloat") {
+				valid = false
+			}
+		}
+		return valid
+	})
+	return valid
 }
 
 func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if count := c.mapTemporary(stmts[i:], out, depth); count > 0 {
+				i += count - 1
+				continue
+			}
+			if i+2 < len(stmts) && c.shortCircuitTemporary(stmts[i], stmts[i+1], stmts[i+2]) {
+				i++
+				continue
+			}
+			if i+2 < len(stmts) && c.conditionalTemporary(stmts[i], stmts[i+1], stmts[i+2]) {
+				i++
+				continue
+			}
 			if i+2 < len(stmts) {
 				if text, ok := c.stagedMutation(stmts[i], stmts[i+1], stmts[i+2]); ok {
 					writeLine(out, depth, text+";")
@@ -306,49 +348,12 @@ func (c *converter) inlineValueTemporary(first, second ast.Stmt) bool {
 	if _, array := c.object(value).Type().Underlying().(*types.Array); array {
 		return false
 	}
-	var next ast.Expr
-	switch s := second.(type) {
-	case *ast.ReturnStmt:
-		if len(s.Results) == 1 {
-			next = s.Results[0]
-		}
-	case *ast.IfStmt:
-		if s.Init == nil {
-			next = s.Cond
-		}
-	case *ast.DeclStmt:
-		_, next = generatedValue(s)
-	}
-	var firstRead func(ast.Expr) bool
-	firstRead = func(exp ast.Expr) bool {
-		if exp == nil {
+	if !c.firstStatementRead(c.object(value), second) {
+		// A plain scalar read can cross arguments that cannot write anything.
+		// An effectful initializer still has to be the very first evaluation.
+		if ident(init) == nil || !c.argumentRead(c.object(value), second) {
 			return false
 		}
-		switch e := ast.Unparen(exp).(type) {
-		case *ast.Ident:
-			return c.object(e) == c.object(value)
-		case *ast.UnaryExpr:
-			return e.Op != token.AND && firstRead(e.X)
-		case *ast.StarExpr:
-			return firstRead(e.X)
-		case *ast.SelectorExpr:
-			return firstRead(e.X)
-		case *ast.IndexExpr:
-			return firstRead(e.X)
-		case *ast.SliceExpr:
-			return firstRead(e.X)
-		case *ast.BinaryExpr:
-			return firstRead(e.X)
-		case *ast.CallExpr:
-			if c.info.Types[e.Fun].IsType() && len(e.Args) == 1 {
-				return firstRead(e.Args[0])
-			}
-			return firstRead(e.Fun)
-		}
-		return false
-	}
-	if !firstRead(next) {
-		return false
 	}
 	c.bindings[c.object(value)] = binding{name: c.exprAs(init, c.object(value).Type())}
 	return true
@@ -553,6 +558,11 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 	}
 	lhs, rhs := s.Lhs[0], s.Rhs[0]
 	if id := ident(lhs); id != nil && id.Name == "_" {
+		if value := ident(rhs); c.active.generated && value != nil {
+			if obj, ok := c.object(value).(*types.Var); ok && obj.Parent() != c.pkg.Scope() {
+				return // A local read has no effect; the emitter owns unused guards.
+			}
+		}
 		writeLine(out, depth, "unused "+c.expr(rhs)+";")
 		return
 	}
@@ -617,6 +627,14 @@ func (c *converter) forStatement(s *ast.ForStmt, out io.Writer, depth int) {
 		c.forStatement(&clone, out, depth+1)
 		writeLine(out, depth, "}")
 		return
+	}
+	if c.active.generated && s.Cond == nil && s.Post == nil {
+		if condition, count := c.loopCondition(s.Body.List); count > 0 {
+			writeLine(out, depth, "while "+condition+" {")
+			c.block(s.Body.List[count:], out, depth+1, nil)
+			writeLine(out, depth, "}")
+			return
+		}
 	}
 	cond := "true"
 	if s.Cond != nil {

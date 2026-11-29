@@ -1,0 +1,251 @@
+package main
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+	"maps"
+)
+
+// Recover the emitter's boolean staging without moving the right operand out
+// of its conditional branch. Object identity and use counts rule out mutable
+// user variables which merely happen to have a generated-looking name.
+func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
+	value, initial := generatedValue(first)
+	if value == nil {
+		return false
+	}
+	obj := c.object(value)
+	if c.uses[obj] != 3 || !types.Identical(obj.Type(), types.Typ[types.Bool]) || !c.firstStatementRead(obj, next) {
+		return false
+	}
+	branch, ok := second.(*ast.IfStmt)
+	if !ok || branch.Init != nil || branch.Else != nil {
+		return false
+	}
+	condition := ast.Unparen(branch.Cond)
+	op := " && "
+	if negation, ok := condition.(*ast.UnaryExpr); ok && negation.Op == token.NOT {
+		op = " || "
+		condition = ast.Unparen(negation.X)
+	}
+	if id := ident(condition); id == nil || c.object(id) != obj {
+		return false
+	}
+	body := branch.Body.List
+	if len(body) < 1 || len(body) > 2 {
+		return false
+	}
+	assign, ok := body[len(body)-1].(*ast.AssignStmt)
+	if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+		return false
+	}
+	if id := ident(assign.Lhs[0]); id == nil || c.object(id) != obj {
+		return false
+	}
+	rhs := assign.Rhs[0]
+	if len(body) == 2 {
+		capture, expression := generatedValue(body[0])
+		if capture == nil || c.uses[c.object(capture)] != 1 {
+			return false
+		}
+		read := ast.Unparen(rhs)
+		if negation, ok := read.(*ast.UnaryExpr); ok && negation.Op == token.NOT {
+			read = ast.Unparen(negation.X)
+		}
+		if id := ident(read); id == nil || c.object(id) != c.object(capture) {
+			return false
+		}
+		c.bindings[c.object(capture)] = binding{name: c.exprAs(expression, c.object(capture).Type())}
+	}
+	left, right := c.exprAs(initial, obj.Type()), c.exprAs(rhs, obj.Type())
+	c.bindings[obj] = binding{name: "(" + left + op + right + ")"}
+	return true
+}
+
+// A condition with staged calls is emitted as an unconditional Go loop whose
+// first operation exits when the condition is false. Restore that condition
+// before translating the body, so it is evaluated on every iteration.
+func (c *converter) loopCondition(body []ast.Stmt) (string, int) {
+	previous := maps.Clone(c.bindings)
+	matched := false
+	defer func() {
+		if !matched {
+			c.bindings = previous
+		}
+	}()
+	for i := 0; i < len(body); i++ {
+		if guard, ok := body[i].(*ast.IfStmt); ok && guard.Init == nil && guard.Else == nil && len(guard.Body.List) == 1 {
+			negation, ok := ast.Unparen(guard.Cond).(*ast.UnaryExpr)
+			branch, exits := guard.Body.List[0].(*ast.BranchStmt)
+			if ok && negation.Op == token.NOT && exits && branch.Tok == token.BREAK && branch.Label == nil {
+				matched = true
+				return c.expr(negation.X), i + 1
+			}
+		}
+		if i+2 < len(body) && c.shortCircuitTemporary(body[i], body[i+1], body[i+2]) {
+			i++
+			continue
+		}
+		if i+1 < len(body) && c.inlineValueTemporary(body[i], body[i+1]) {
+			continue
+		}
+		return "", 0
+	}
+	return "", 0
+}
+
+func (c *converter) firstStatementRead(obj types.Object, stmt ast.Stmt) bool {
+	var next ast.Expr
+	switch s := stmt.(type) {
+	case *ast.ReturnStmt:
+		if len(s.Results) == 1 {
+			next = s.Results[0]
+		}
+	case *ast.IfStmt:
+		if s.Init == nil {
+			next = s.Cond
+		}
+	case *ast.DeclStmt:
+		_, next = generatedValue(s)
+	case *ast.AssignStmt:
+		if len(s.Lhs) == 1 && len(s.Rhs) == 1 && ident(s.Lhs[0]) != nil {
+			next = s.Rhs[0]
+		}
+	}
+	return c.firstRead(obj, next)
+}
+
+func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
+	if exp == nil {
+		return false
+	}
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.Ident:
+		return c.object(e) == obj
+	case *ast.UnaryExpr:
+		return e.Op != token.AND && c.firstRead(obj, e.X)
+	case *ast.StarExpr:
+		return c.firstRead(obj, e.X)
+	case *ast.SelectorExpr:
+		return c.firstRead(obj, e.X)
+	case *ast.IndexExpr:
+		return c.firstRead(obj, e.X)
+	case *ast.SliceExpr:
+		return c.firstRead(obj, e.X)
+	case *ast.BinaryExpr:
+		return c.firstRead(obj, e.X)
+	case *ast.CallExpr:
+		if c.info.Types[e.Fun].IsType() && len(e.Args) == 1 {
+			return c.firstRead(obj, e.Args[0])
+		}
+		return c.firstRead(obj, e.Fun)
+	}
+	return false
+}
+
+func (c *converter) argumentRead(obj types.Object, stmt ast.Stmt) bool {
+	call := oneCall(stmt)
+	if call == nil {
+		return false
+	}
+	_, function := c.callTarget(call).(*types.Func)
+	pkg, _ := c.symbol(call.Fun)
+	if !function && pkg == "" {
+		return false
+	}
+	for _, arg := range call.Args {
+		if c.firstRead(obj, arg) {
+			return true
+		}
+		if !c.effectFree(arg) {
+			return false
+		}
+	}
+	return false
+}
+
+// This permits checks which panic, but no writes, callbacks, channel receives,
+// or arbitrary calls. It is used only to move an otherwise effectless read.
+func (c *converter) effectFree(exp ast.Expr) bool {
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.Ident, *ast.BasicLit:
+		return true
+	case *ast.UnaryExpr:
+		return e.Op != token.ARROW && c.effectFree(e.X)
+	case *ast.BinaryExpr:
+		return c.effectFree(e.X) && c.effectFree(e.Y)
+	case *ast.CallExpr:
+		if !c.info.Types[e.Fun].IsType() {
+			callee := c.callTarget(e)
+			if callee == nil || !c.helpers[callee] || (callee.Name() != "floatToInt" && callee.Name() != "shiftCount") {
+				return false
+			}
+		}
+		for _, arg := range e.Args {
+			if !c.effectFree(arg) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
+	value, initial := generatedValue(first)
+	if value == nil {
+		return false
+	}
+	obj := c.object(value)
+	zero := c.info.Types[initial].Value
+	if c.uses[obj] != 3 || zero == nil || (zero.Kind() != constant.Int && zero.Kind() != constant.Float) || constant.Sign(zero) != 0 || !c.firstStatementRead(obj, next) {
+		return false
+	}
+	branch, ok := second.(*ast.IfStmt)
+	if !ok || branch.Init != nil {
+		return false
+	}
+	other, ok := branch.Else.(*ast.BlockStmt)
+	if !ok {
+		return false
+	}
+	// Check both branches before publishing any temporary substitutions.
+	type capture struct {
+		object types.Object
+		value  ast.Expr
+	}
+	var captures []capture
+	branchValue := func(body []ast.Stmt) ast.Expr {
+		if len(body) < 1 || len(body) > 2 {
+			return nil
+		}
+		assign, ok := body[len(body)-1].(*ast.AssignStmt)
+		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+			return nil
+		}
+		if id := ident(assign.Lhs[0]); id == nil || c.object(id) != obj {
+			return nil
+		}
+		if len(body) == 2 {
+			id, exp := generatedValue(body[0])
+			if id == nil || c.uses[c.object(id)] != 1 || !c.firstRead(c.object(id), assign.Rhs[0]) {
+				return nil
+			}
+			captures = append(captures, capture{c.object(id), exp})
+		}
+		return assign.Rhs[0]
+	}
+	yes, no := branchValue(branch.Body.List), branchValue(other.List)
+	if yes == nil || no == nil {
+		return false
+	}
+	for _, capture := range captures {
+		c.bindings[capture.object] = binding{name: c.exprAs(capture.value, capture.object.Type())}
+	}
+	condition := c.expr(branch.Cond)
+	a, b := c.exprAs(yes, obj.Type()), c.exprAs(no, obj.Type())
+	c.bindings[obj] = binding{name: "(ifx " + condition + " then " + a + " else " + b + ")"}
+	return true
+}

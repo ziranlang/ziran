@@ -52,7 +52,7 @@ func (c *converter) expr(exp ast.Expr) string {
 			return text
 		}
 	case *ast.BinaryExpr:
-		left, right := c.expr(e.X), c.expr(e.Y)
+		left, right := c.expr(e.X), c.expr(c.checkedShift(e))
 		if e.Op == token.AND_NOT {
 			return "(" + left + " & ~(" + right + "))"
 		}
@@ -263,10 +263,16 @@ func (c *converter) args(values []ast.Expr) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.intrinsicCall(e); ok {
+		return text
+	}
 	if e.Ellipsis.IsValid() {
 		return c.fail(e, "variadic slice expansion is unsupported")
 	}
 	if c.info.Types[e.Fun].IsType() {
+		if text, ok := c.checkedIntegerCast(e); ok {
+			return text
+		}
 		if c.active.generated && len(e.Args) == 1 && c.info.Types[e.Args[0]].Value == nil &&
 			types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0])) {
 			return c.expr(e.Args[0])
@@ -432,6 +438,11 @@ func (c *converter) foreignCall(e *ast.CallExpr, pkg, symbol string) string {
 }
 
 func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
+	if call, ok := ast.Unparen(exp).(*ast.CallExpr); ok {
+		if text, ok := c.intrinsicCall(call); ok {
+			return text
+		}
+	}
 	if expected != nil {
 		if call, ok := ast.Unparen(exp).(*ast.CallExpr); ok {
 			if pkg, symbol := c.foreignSymbol(call.Fun); pkg != "" {
@@ -444,12 +455,12 @@ func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
 
 func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected types.Type) string {
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
-	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 {
+	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 || len(e.Args) != sig.Params().Len() {
 		return c.fail(e, "Go call %s.%s needs checked variadic, generic, or multiple-result bindings", pkg, symbol)
 	}
 	var params []string
 	for i := 0; i < sig.Params().Len(); i++ {
-		params = append(params, c.typename(sig.Params().At(i).Type(), e))
+		params = append(params, c.typename(c.nativeArgumentType(e.Args[i], sig.Params().At(i).Type()), e))
 	}
 	result := ""
 	if sig.Results().Len() == 1 {
@@ -464,7 +475,7 @@ func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected 
 
 func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
-	if !ok || e.Ellipsis.IsValid() || sig.TypeParams().Len() != 0 || sig.Variadic() && attrs != "" {
+	if !ok || e.Ellipsis.IsValid() || sig.TypeParams().Len() != 0 {
 		return c.fail(e, "Go call %s.%s needs a typed variadic or generic binding", pkg, symbol)
 	}
 	var params []string
@@ -479,9 +490,26 @@ func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string)
 		} else {
 			t = sig.Params().At(fixed).Type().(*types.Slice).Elem()
 		}
+		t = c.nativeArgumentType(e.Args[i], t)
 		params = append(params, c.typename(t, e))
 	}
 	return c.foreign(pkg, symbol, nil, params, "", attrs) + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+}
+
+// Go accepts concrete implementations at interface parameters. Preserve the
+// checked argument type at a Ziran foreign boundary: separate opaque native
+// declarations do not themselves imply Go interface assignability.
+func (c *converter) nativeArgumentType(arg ast.Expr, expected types.Type) types.Type {
+	if _, ok := expected.Underlying().(*types.Interface); ok {
+		actual := c.info.TypeOf(arg)
+		if basic, ok := actual.(*types.Basic); ok && basic.Info()&types.IsUntyped != 0 {
+			return expected
+		}
+		if actual != nil && types.AssignableTo(actual, expected) {
+			return actual
+		}
+	}
+	return expected
 }
 
 func (c *converter) skippedObject(obj types.Object) bool {

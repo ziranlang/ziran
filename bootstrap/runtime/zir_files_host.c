@@ -9,11 +9,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <time.h>
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
+#include <sys/file.h>
 #include <unistd.h>
 #endif
 #if defined(__APPLE__)
@@ -162,6 +164,72 @@ const char *CompilerDirectoryNext(void *directory)
 int CompilerDirectoryCloseStatus(void *directory) { return closedir(directory); }
 
 void CompilerDirectoryClose(void *directory) { (void)CompilerDirectoryCloseStatus(directory); }
+
+void *CompilerDirectoryTryLock(const char *path)
+{
+#ifdef _WIN32
+    (void)path;
+    return NULL;
+#else
+    int descriptor = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if(descriptor < 0) return NULL;
+    struct stat info;
+    if(fstat(descriptor, &info) == 0 && info.st_uid == geteuid() &&
+       flock(descriptor, LOCK_EX | LOCK_NB) == 0) {
+        DIR *directory = fdopendir(descriptor);
+        if(directory) return directory;
+    }
+    close(descriptor);
+    return NULL;
+#endif
+}
+
+void CompilerDirectoryRewind(void *directory) { rewinddir(directory); }
+
+int CompilerDirectoryFileUsage(void *directory, const char *name, int64_t *accessed,
+                               int64_t *modified, uint64_t *bytes)
+{
+#ifdef _WIN32
+    (void)directory; (void)name; (void)accessed; (void)modified; (void)bytes;
+    return 0;
+#else
+    struct stat info;
+    if(fstatat(dirfd(directory), name, &info, AT_SYMLINK_NOFOLLOW) != 0 ||
+       !S_ISREG(info.st_mode) || info.st_uid != geteuid()) return 0;
+    *accessed = (int64_t)info.st_atime;
+    *modified = (int64_t)info.st_mtime;
+    *bytes = info.st_blocks > 0 ? (uint64_t)info.st_blocks * 512 : 0;
+    return 1;
+#endif
+}
+
+int CompilerDirectoryUnlink(void *directory, const char *name)
+{
+#ifdef _WIN32
+    (void)directory; (void)name;
+    return 0;
+#else
+    return unlinkat(dirfd(directory), name, 0) == 0;
+#endif
+}
+
+void CompilerDirectoryTouch(void *directory, const char *name)
+{
+#ifdef _WIN32
+    (void)directory; (void)name;
+#else
+    int marker = openat(dirfd(directory), name,
+                        O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0600);
+    if(marker >= 0) {
+        struct stat info;
+        if(fstat(marker, &info) == 0 && S_ISREG(info.st_mode) && info.st_uid == geteuid())
+            (void)futimens(marker, NULL);
+        close(marker);
+    }
+#endif
+}
+
+int64_t CompilerWallSeconds(void) { return (int64_t)time(NULL); }
 
 static int entry_kind(const struct stat *info)
 {

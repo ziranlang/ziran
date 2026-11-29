@@ -243,6 +243,13 @@ void *CompilerDirectoryOpen(const char *path);
 const char *CompilerDirectoryNext(void *directory);
 int CompilerDirectoryCloseStatus(void *directory);
 void CompilerDirectoryClose(void *directory);
+void *CompilerDirectoryTryLock(const char *path);
+void CompilerDirectoryRewind(void *directory);
+int CompilerDirectoryFileUsage(void *directory, const char *name, int64_t *accessed,
+                               int64_t *modified, uint64_t *bytes);
+int CompilerDirectoryUnlink(void *directory, const char *name);
+void CompilerDirectoryTouch(void *directory, const char *name);
+int64_t CompilerWallSeconds(void);
 int CompilerPathEntryKind(const char *path);
 int CompilerPathEntryKindNoLinks(const char *path);
 int CompilerPathIsRegular(const char *path);

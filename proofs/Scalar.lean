@@ -160,4 +160,79 @@ theorem rewrite_sound {a b : α} (h : a = b) (predicate : α → Prop) (proof : 
 #print axioms theorem_sound
 #print axioms rewrite_sound
 
+namespace Sequence
+
+def sum : List (BitVec w) → BitVec w
+  | [] => 0
+  | x :: xs => x + sum xs
+
+theorem sum_append (xs ys : List (BitVec w)) : sum (xs ++ ys) = sum xs + sum ys := by
+  induction xs with
+  | nil => simp [sum]
+  | cons x xs ih => simp [sum, ih, BitVec.add_assoc]
+
+theorem sum_perm {xs ys : List (BitVec w)} (permutation : List.Perm xs ys) :
+    sum xs = sum ys := by
+  induction permutation with
+  | nil => rfl
+  | cons _ _ ih => simp only [sum, ih]
+  | swap x y xs => simp only [sum, ← BitVec.add_assoc, BitVec.add_comm x y]
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+def ordered (signed : Bool) (x y : BitVec w) : Prop := orderValue signed x ≤ orderValue signed y
+
+def insert (signed : Bool) (x : BitVec w) : List (BitVec w) → List (BitVec w)
+  | [] => [x]
+  | y :: ys => if orderValue signed x ≤ orderValue signed y then x :: y :: ys else y :: insert signed x ys
+
+theorem insert_perm (signed : Bool) (x : BitVec w) (xs : List (BitVec w)) :
+    List.Perm (insert signed x xs) (x :: xs) := by
+  induction xs with
+  | nil => exact .refl _
+  | cons y ys ih =>
+      by_cases first : orderValue signed x ≤ orderValue signed y
+      · simp [insert, first]
+      · simp only [insert, ite_eq_right first]
+        exact (ih.cons y).trans (.swap x y ys)
+
+theorem insert_ordered (signed : Bool) (x : BitVec w) {xs : List (BitVec w)}
+    (sorted : xs.Pairwise (ordered signed)) : (insert signed x xs).Pairwise (ordered signed) := by
+  induction xs with
+  | nil => simp [insert]
+  | cons y ys ih =>
+      obtain ⟨minimum, rest⟩ := List.pairwise_cons.mp sorted
+      by_cases first : orderValue signed x ≤ orderValue signed y
+      · simp only [insert, ite_eq_left first]
+        refine List.pairwise_cons.mpr ⟨?_, sorted⟩
+        intro z member
+        rcases List.mem_cons.mp member with rfl | member
+        · exact first
+        · exact Int.le_trans first (minimum z member)
+      · simp only [insert, ite_eq_right first]
+        refine List.pairwise_cons.mpr ⟨?_, ih rest⟩
+        intro z member
+        rcases List.mem_cons.mp ((insert_perm signed x ys).mem_iff.mp member) with rfl | member
+        · exact Int.le_of_lt (Int.not_le.mp first)
+        · exact minimum z member
+
+def sort (signed : Bool) : List (BitVec w) → List (BitVec w)
+  | [] => []
+  | x :: xs => insert signed x (sort signed xs)
+
+theorem sort_correct (signed : Bool) (xs : List (BitVec w)) :
+    (sort signed xs).Pairwise (ordered signed) ∧ List.Perm (sort signed xs) xs := by
+  induction xs with
+  | nil => exact ⟨.nil, .nil⟩
+  | cons x xs ih =>
+      exact ⟨insert_ordered signed x ih.1, (insert_perm signed x (sort signed xs)).trans (ih.2.cons x)⟩
+
+theorem sort_preserves_sum (signed : Bool) (xs : List (BitVec w)) : sum (sort signed xs) = sum xs :=
+  sum_perm (sort_correct signed xs).2
+
+#print axioms sum_append
+#print axioms sort_correct
+#print axioms sort_preserves_sum
+
+end Sequence
+
 end Ziran

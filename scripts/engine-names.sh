@@ -8,9 +8,10 @@
 # usage: engine-names.sh DIR MODULE...
 set -eu
 dir=$1
+prefix=${ZIRAN_ENGINE_PREFIX:-ziran_engine_}
 shift
 for module in "$@"; do
-    awk -v module="$module" '
+    awk -v module="$module" -v prefix="$prefix" '
         /^#define [A-Za-z_][A-Za-z0-9_]*\(\.\.\.\) [A-Za-z_][A-Za-z0-9_]*_ziran_inline\(/ {
             inline[substr($2, 1, index($2, "(") - 1)] = 1
             next
@@ -29,7 +30,7 @@ for module in "$@"; do
             for (i = 1; i <= names; i++) {
                 name = order[i]
                 if (name in inline) printf "#ifdef ZIRAN_ENGINE_SOURCE_%s\n", module
-                printf "#define %s ziran_engine_%s\n", name, name
+                printf "#define %s %s%s\n", name, prefix, name
                 if (name in inline) print "#endif"
             }
         }

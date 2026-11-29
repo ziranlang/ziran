@@ -77,7 +77,7 @@ CheckProgram :: struct {
     compiler: string
 }
 
-check_programs: [73]CheckProgram = .[
+check_programs: [75]CheckProgram = .[
     .{name = "json_conformance", source = "json_cases.zi", cost = 8},
     .{name = "simd_string", source = "simd_string_cases.zi", cost = 5},
     .{name = "module_parameters_cases.zi", cost = 2},
@@ -150,6 +150,8 @@ check_programs: [73]CheckProgram = .[
     .{name = "packages", source = "packages_cases.zi", cost = 290},
     .{name = "transport_view", source = "transport_view_cases.zi"},
     .{name = "spec_selftest", source = "spec_selftest_cases.zi"},
+    .{name = "generic_multiple_results", source = "generic_multiple_results_cases.zi"},
+    .{name = "proofs", source = "proofs_cases.zi"},
 ];
 
 FindCheckProgram :: (name: string) -> CheckProgram {

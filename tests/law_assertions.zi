@@ -21,19 +21,6 @@ LawTestStatuses :: (test: *NativeTest, file: string, expected: []string, status:
     return !test.failed
 }
 
-LawTestProofs :: (test: *NativeTest) -> bool {
-    lines := TextLines(TextTrimEnd(NativeRead(test, CheckPath(test.work, "source.json"))))
-    if !NativeAssert(test, !test.failed && lines.count == 8, "wrong proof law count") { return false }
-    for line: lines {
-        document: JsonDocument
-        if !NativeAssert(test, JsonRead(*document, line), "malformed proof law result") { return false }
-        evidence := JsonMember(*document, document.root, "evidence")
-        if !NativeAssert(test, CheckField(*document, document.root, "status") == "proved" && CheckField(*document, evidence, "method") == "kernel" && CheckInteger(*document, evidence, "cases_checked") == 0,
-            "proof law was not established by the kernel without enumeration") { return false }
-    }
-    return true
-}
-
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "law-assertions-")
@@ -41,8 +28,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeCleanup(*test)
     if !NativeAssert(*test, argc == 4, "pass a law assertion mode") { return 1 }
     mode := TextFromCString(argv[3]); valid := false
-    if mode == "proofs" { valid = LawTestProofs(*test) }
-    else if mode == "cases" {
+    if mode == "cases" {
         lines := TextLines(TextTrimEnd(NativeRead(*test, CheckPath(test.work, "laws.json")))); output: Vec(u8); valid = !test.failed
         for line: lines {
             document: JsonDocument

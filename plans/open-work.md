@@ -49,12 +49,9 @@ line when the work lands. Keep detail in the referenced plan.
   arguments and results stay named gaps, ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Proof-carried bounds elision under `--checks`: dominance-scoped view and
-  heap facts and the multi-variable order closure live in
-  `cmd/compiler_lowered_proven.zi`; route the closure through
-  `ProofKernel::DecideOrder` once `compiler_proof_kernel` is in the assembly
-  module lists (Makefile, assembly.mk), and let native code consume heap
-  roots, which `LirProvenCovers` only reports. A count-bounded loop
+- Proof-carried bounds elision under `--checks`: let native code consume
+  the heap roots that `LirProvenCovers` only reports in
+  `cmd/compiler_lowered_proven.zi`. A count-bounded loop
   (`for i: 0..v.count - 1 { v[i] }`) still keeps its check: the offset edge
   `count - 1 < count` needs a finite count interval, which a Vec count, a
   global or a loop-carried value lacks; only an explicit `if i < count`

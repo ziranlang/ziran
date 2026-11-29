@@ -40,6 +40,7 @@
 // uses and every address step is well typed. A backend drops a check only when
 // a fact covers everything that check enforces; the native machine verifier
 // re-derives the pointer facts it relies on from machine IR.
+using ProofKernel :: #import "compiler_proof_kernel"
 using IR :: #import "compiler_lowered_ir"
 using Vectors :: #import "std/vec"
 
@@ -502,6 +503,7 @@ Flow :: struct {
     same_compare: Vec(s32)
     parameter_index: Vec(s64)
     extract: Vec(s32)
+    order: Vec(ProofKernel.ProofKernel)
     guard_changed: bool
     changed: bool
     narrowing: bool
@@ -515,6 +517,7 @@ FlowFree :: (flow: *Flow) {
     VecFree(flow.previous_low); VecFree(flow.previous_high)
     VecFree(flow.top_low); VecFree(flow.top_high)
     VecFree(flow.in_low); VecFree(flow.in_high); VecFree(flow.work_low); VecFree(flow.work_high)
+    VecFree(flow.order)
     VecFree(flow.edge_guard_count); VecFree(flow.edge_guard)
     VecFree(flow.same); VecFree(flow.same_compare); VecFree(flow.parameter_index); VecFree(flow.extract)
 }
@@ -601,6 +604,7 @@ FlowInit :: (state: *ProvenState, program: LirProgram, function: LirFunction, fl
         !Sized(state, *flow.in_low, flow.values) || !Sized(state, *flow.in_high, flow.values) ||
         !Sized(state, *flow.work_low, flow.values) || !Sized(state, *flow.work_high, flow.values) { return false }
     if flow.edges <= GuardEdges && GuardsWanted(function) {
+        if !VecResizeBounded(flow.order, 1, state.maximum_bytes / size_of(ProofKernel.ProofKernel)) { return Fail(state, .Allocation) }
         if !Sized(state, *flow.edge_guard_count, flow.edges) ||
             !GuardsSized(state, *flow.edge_guard, flow.edges * GuardLimit) ||
             !Sized32(state, *flow.same, flow.values) || !Sized32(state, *flow.same_compare, flow.values) ||
@@ -1093,7 +1097,6 @@ OrderGraph :: struct {
     kinds: [OrderNodes]u8
     count: s64
     edges: [1024]u8
-    best: [OrderNodes]u8
 }
 
 OrderNode :: (graph: *OrderGraph, kind: u8, key: s64) -> s64 {
@@ -1125,33 +1128,38 @@ OrderValue :: (program: LirProgram, function: LirFunction, definition: []s64, fl
     return OrderNode(graph, 0, root)
 }
 
-// How FROM stands to TO along the strongest path: 0 unknown, 1 below,
-// 2 at or below.
-OrderReach :: (state: *ProvenState, graph: *OrderGraph, from: s64, to: s64) -> u8 {
-    if from < 0 || to < 0 || from >= graph.count || to >= graph.count { return 0 }
-    if from == to { return 2 }
-    if !Spend(state, graph.count * graph.count * graph.count + 1) { return 0 }
-    for at: cast(s64)0..graph.count - 1 { graph.best[at] = 0 }
-    // The empty path is at or below; a path is below as soon as one of its
-    // edges is, so j <= i < count places j below count.
-    graph.best[from] = 2
-    for round: cast(s64)0..graph.count - 1 {
-        changed := false
-        for left: cast(s64)0..graph.count - 1 {
-            if graph.best[left] == 0 { continue }
-            for right: cast(s64)0..graph.count - 1 {
-                kind := graph.edges[left * OrderNodes + right]
-                if kind == 0 { continue }
-                candidate := ifx kind < graph.best[left] then kind else graph.best[left]
-                if graph.best[right] == 0 || candidate < graph.best[right] {
-                    graph.best[right] = candidate
-                    changed = true
-                }
-            }
-        }
-        if !changed { break }
+OrderReach :: (state: *ProvenState, kernel: *ProofKernel.ProofKernel, graph: *OrderGraph, from: s64, to: s64, strict: bool) -> bool {
+    if from < 0 || to < 0 || from >= graph.count || to >= graph.count { return false }
+    ProofKernel.Init(kernel)
+    budget := ifx state.remaining < ProofKernel.ProofBudget then cast(s32)state.remaining else ProofKernel.ProofBudget
+    kernel.budget = budget
+    type := ProofKernel.TypeAdd(kernel, .{width = 64})
+    terms: [OrderNodes]s32
+    for at: cast(s64)0..graph.count - 1 {
+        op: ProofKernel.ProofOp = ifx graph.kinds[at] == 1 then .Const else .Var
+        terms[at] = ProofKernel.Node(kernel, op, type, -1, -1, -1, cast(u64)graph.keys[at])
     }
-    return graph.best[to]
+    for left: cast(s64)0..graph.count - 1 {
+        for right: cast(s64)0..graph.count - 1 {
+            kind := graph.edges[left * OrderNodes + right]
+            if kind == 0 || graph.kinds[left] == 1 && graph.kinds[right] == 1 { continue }
+            if kernel.fact_count >= ProofKernel.ProofFacts { kernel.exhausted = true; break }
+            op: ProofKernel.ProofOp = ifx kind == 1 then .Lt else .Le
+            term := ProofKernel.Node(kernel, op, 0, terms[left], terms[right], -1, 0)
+            if term < 0 { break }
+            kernel.facts[kernel.fact_count] = .{term = term, truth = true}
+            kernel.fact_count += 1
+        }
+        if kernel.exhausted { break }
+    }
+    op: ProofKernel.ProofOp = ifx strict then .Lt else .Le
+    goal := ProofKernel.Node(kernel, op, 0, terms[from], terms[to], -1, 0)
+    proven := false
+    if goal >= 0 && !kernel.exhausted { proven = ProofKernel.DecideOrder(kernel, goal, false).truth == 1 }
+    used := cast(s64)budget - kernel.budget
+    if used > state.remaining { used = state.remaining }
+    if !Spend(state, used) { return false }
+    return proven && !kernel.exhausted
 }
 
 // The graph in force at a use: every guard, every interval endpoint and
@@ -1211,7 +1219,7 @@ IndexGuarded :: (state: *ProvenState, program: LirProgram, function: LirFunction
     zero := OrderNode(*graph, 1, 0)
     from := OrderValue(program, function, definition, flow, *graph, index)
     to := OrderValue(program, function, definition, flow, *graph, count)
-    return OrderReach(state, *graph, zero, from) != 0 && OrderReach(state, *graph, from, to) == 1
+    return OrderReach(state, *flow.order[0], *graph, zero, from, false) && OrderReach(state, *flow.order[0], *graph, from, to, true)
 }
 
 // Whether the guards in force prove INDEX non-negative and strictly below
@@ -1223,7 +1231,7 @@ ConstantGuarded :: (state: *ProvenState, program: LirProgram, function: LirFunct
     zero := OrderNode(*graph, 1, 0)
     from := OrderValue(program, function, definition, flow, *graph, index)
     to := OrderNode(*graph, 1, bound)
-    return OrderReach(state, *graph, zero, from) != 0 && OrderReach(state, *graph, from, to) == 1
+    return OrderReach(state, *flow.order[0], *graph, zero, from, false) && OrderReach(state, *flow.order[0], *graph, from, to, true)
 }
 
 // Marks an index proven inside its array at SOURCE: by its interval, or by

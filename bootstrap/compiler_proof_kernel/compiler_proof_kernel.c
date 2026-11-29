@@ -34,7 +34,6 @@ static bool compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomi
 static int32_t compiler_proof_kernel_OrderId(ProofKernel* k, Order* o, int32_t id, bool ring) ZIRAN_MAYBE_UNUSED;
 static void compiler_proof_kernel_Edge(Order* o, int32_t a, int32_t b, uint8_t strength) ZIRAN_MAYBE_UNUSED;
 static void compiler_proof_kernel_OrderFact(ProofKernel* k, Order* o, int32_t id, bool truth, bool ring) ZIRAN_MAYBE_UNUSED;
-static OrderResult compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_proof_kernel_Truth(ProofKernel* k, int32_t id, bool ring, bool order, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_proof_kernel_Reduce(ProofKernel* k, int32_t id, bool ring, bool order, int32_t depth, int32_t* split) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_proof_kernel_Atom(ProofKernel* k, int32_t id, bool ring, bool order, int32_t depth) ZIRAN_MAYBE_UNUSED;
@@ -599,7 +598,7 @@ compiler_proof_kernel_OrderFact(ProofKernel* k, Order* o, int32_t id, bool truth
     }
 }
 
-static OrderResult
+OrderResult
 compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
 {
     Order o = {0};
@@ -836,6 +835,9 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
     } else if (backward == 2) {
         int32_t* value_34 = &(result.truth);
         (*value_34) = 0;
+    }
+    if (k->exhausted) {
+        return (OrderResult){.truth = -1};
     }
     return result;
 }

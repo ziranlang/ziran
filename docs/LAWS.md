@@ -192,6 +192,15 @@ machine-checked proof of the whole compiler. Independent C and Lean
 interpreters exhaustively check generated accepted claims at a small width;
 integration tests cover runtime boundaries and tampering.
 
+The Lean model also proves laws for finite sequences of any length using
+induction on the empty and cons cases. Modular summation respects concatenation
+and permutations. A reference insertion sort orders every pair of output
+elements according to the selected signed or unsigned word order, preserves
+the input multiset including duplicates, and preserves the modular sum.
+`make proof-model` checks these results alongside the scalar model. The Ziran
+certificate kernel remains scalar, and `std/sort.zi` uses a separate heapsort
+implementation.
+
 With the toolchain pinned in `proofs/lean-toolchain`, run:
 
 ```sh

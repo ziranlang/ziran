@@ -105,7 +105,5 @@ intra-command incremental elaboration, and remote artifact caches.
 
 ## Proof and semantics
 
-- Law-model induction over arbitrary sequences and sorting (docs/LAWS.md,
-  proofs/); test with `make proof-model` on the pinned toolchain.
 - Defined allocation-failure behavior for owned operations (docs/OWNED_VALUES.md);
   extend the owned-field tests.

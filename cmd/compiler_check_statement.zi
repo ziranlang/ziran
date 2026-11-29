@@ -1671,7 +1671,11 @@ validate_loop_targets :: (c: *Checker, fn: *IR.ZirFunction) -> s32 {
             st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(i) * size_of(IR.ZirStmt))
             if (cast(s32)((st).kind) == 2) {
                 if (depth == 0) {
-                    error(c, (st).span, CheckCString("unexpected block close"), CheckCString(""))
+                    close_detail_storage := cast(*CheckArray1024_u8)(AllocateOrExit(size_of(CheckArray1024_u8)))
+                    defer CompilerFree(cast(*void)close_detail_storage)
+                    memset(cast(*void)close_detail_storage, 0, size_of(CheckArray1024_u8))
+                    snprintf(cast(*u8)(*((close_detail_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), CheckCString("this } closes a block that was never opened; check the { } pairs in %s"), cast(*u8)(*((fn).name)))
+                    error(c, (st).span, CheckCString("unexpected block close"), cast(*u8)(*((close_detail_storage[0]).items)))
                     ok = 0
                     break check_loop_171
                 }
@@ -1719,7 +1723,11 @@ validate_loop_targets :: (c: *Checker, fn: *IR.ZirFunction) -> s32 {
         }
     }
     if ((ok != 0) && (depth != 0)) {
-        error(c, (fn).span, CheckCString("unclosed block in function"), cast(*u8)(*((fn).name)))
+        open_detail_storage := cast(*CheckArray1024_u8)(AllocateOrExit(size_of(CheckArray1024_u8)))
+        defer CompilerFree(cast(*void)open_detail_storage)
+        memset(cast(*void)open_detail_storage, 0, size_of(CheckArray1024_u8))
+        snprintf(cast(*u8)(*((open_detail_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), CheckCString("%s; add the missing }"), cast(*u8)(*((fn).name)))
+        error(c, (fn).span, CheckCString("unclosed block in function"), cast(*u8)(*((open_detail_storage[0]).items)))
         ok = 0
     }
     CompilerFree(cast(*void)(scopes))

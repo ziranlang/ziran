@@ -15,7 +15,12 @@ does not create another host capability. This metadata is part of format 70.
 
 Named and default arguments retain source evaluation order and their checked
 parameter indices.
-Generic declarations retain template and specialization identities.
+Generic declarations retain template and specialization identities. Unbound
+`type_info` queries remain structured expressions in generic templates;
+consumers substitute the bound type and fold each query during specialization.
+Concrete procedures contain ordinary literals or metadata-array indexing.
+The reader validates the query property and its optional field-index reference.
+These retained generic reflection expressions use format 74.
 Owned callables retain their erased ABI, concrete environment construction,
 invoke and cleanup procedure values, and invocation-local borrow provenance.
 Consumers recheck capture types and provenance along with ordinary moves.

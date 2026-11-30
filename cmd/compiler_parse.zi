@@ -384,19 +384,23 @@ ParseTypeInfo :: (p: *Parser, start: s64) -> s32 {
     if p.token.kind != Scan.TokenKind.Ident || type.count == 0 { p.failed = true; return -1 }
     Advance(p)
     selector: [8]u8
+    field_index: s32 = -1
     if key == "field_count" { key = "count" }
     else if key == "fields" {
         Expect(p, "[")
         ordinal: s64
         number := Token(p)
         if number.count == 0 { p.failed = true; return -1 }
+        literal := Following(p, 1) == "]"
         for digit: number {
             if digit < #char "0" || digit > #char "9" || ordinal > 409 {
-                Services.Fatal(SpanAt(p, start), "parse.type_info", "type_info fields require a decimal field index")
+                literal = false
+                break
             }
             ordinal = ordinal * 10 + cast(s64)(digit - #char "0")
         }
-        Advance(p)
+        if literal { Advance(p) }
+        else { field_index = ParseBinary(p, 1) }
         Expect(p, "]")
         Expect(p, ".")
         member := Token(p)
@@ -408,12 +412,12 @@ ParseTypeInfo :: (p: *Parser, start: s64) -> s32 {
             Services.Fatal(SpanAt(p, start), "parse.type_info", "type_info field properties are name, type, note, and has_note")
         }
         Advance(p)
-        digits := Decimal(selector[1:], ordinal)
+        digits := ifx literal then Decimal(selector[1:], ordinal) else cast(s64)0
         key = TextView(selector[0:digits + 1])
     } else if key != "name" && key != "kind" && key != "size" && key != "align" {
         Services.Fatal(SpanAt(p, start), "parse.type_info", "unknown type_info property")
     }
-    return Node(p, IR.ZirExprKind.TYPE_INFO, start, type, key, -1, -1)
+    return Node(p, IR.ZirExprKind.TYPE_INFO, start, type, key, -1, field_index)
 }
 
 ParsePrefix :: (p: *Parser) -> s32 {

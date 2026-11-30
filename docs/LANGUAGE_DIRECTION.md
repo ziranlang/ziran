@@ -402,17 +402,21 @@ condition to the C preprocessor.
 `.name` and `.kind` return strings. `.size` and `.align` return the checked
 layout in bytes when a layout is defined. For structs and unions,
 `.field_count` counts the declared fields and `.fields[N]` selects a field
-in declaration order using a zero-based decimal index. Select `.name`,
+in declaration order using a zero-based integer expression. Select `.name`,
 `.type`, `.has_note`, or `.note` on that field. A field can have one
 `#note "text"` annotation after its declared type. The annotation stays
 with the field in checked `.zir`, including on generic record instances.
 Reading `.note` requires an annotation. `.has_note` also distinguishes an
 explicit empty note from an unannotated field.
 
-The frontend folds each selected property into an ordinary scalar or string
-literal. The query uses the current module's type visibility and works in
-`#run`, `#assert`, and checked procedure bodies. The type itself need only be
-emitted if a runtime declaration also uses it.
+The frontend folds a constant selection into an ordinary scalar or string
+literal. A runtime field index selects from a generated fixed array of the
+requested property; ordinary indexing checks apply. Runtime `.note` access
+requires every field to carry an annotation. The query uses the current
+module's type visibility and works in `#run`, `#assert`, and checked procedure
+bodies, including after generic type specialization. Saved `.zir` retains
+unbound generic queries and folds them when specialized. The type itself need
+only be emitted if a runtime declaration also uses it.
 
 A polymorphic procedure can use `#modify (predicate)` between its result
 list and body. After binding the type parameters, the checker evaluates the
@@ -476,7 +480,9 @@ current module and may nest. `#import, string "...";` and a raw `#string`
 body compile embedded source as a module. The named form
 `Alias :: #import, string "...";` exposes declarations through `Alias.Name`.
 `#insert NAME;` splices a compile-time string constant into the current module
-instead, at file scope, checked like the rest of the file. A module's leading
+instead, at file scope, checked like the rest of the file. A compile-time
+procedure that builds this string can use ordinary range and collection
+loops, including reverse iteration, `break`, and `continue`. A module's leading
 `#module_parameters(NAME := value)` declares constants that each
 `#import "module"(NAME = value)` binds; one program binds a module once.
 `#import, file` loads `.zi` source only. C headers are outside the Ziran

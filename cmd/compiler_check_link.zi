@@ -514,7 +514,7 @@ rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *
                     size_of(S12Array8192_u8), expression.span, 0) == 0 { return 0 }
                 fn.exprs[e].slot_type = KeepName(expanded)
             }
-            if expression.kind != .CAST && expression.kind != .COMPOUND && expression.kind != .SIZE_OF { continue }
+            if expression.kind != .CAST && expression.kind != .COMPOUND && expression.kind != .SIZE_OF && expression.kind != .TYPE_INFO { continue }
             if expression.name == null || expression.name[0] == 0 { continue }
             if rewrite_type_applications(module, expression.name, expanded,
                 size_of(S12Array8192_u8), expression.span, 0) == 0 { return 0 }
@@ -1162,7 +1162,7 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                     }
                     (expression).type = KeepName(cast(*u8)(*((type_storage_1[0]).items)))
                     (expression).slot_type = KeepName(cast(*u8)(*((slot_type_storage_2[0]).items)))
-                    if ((((cast(s32)((expression).kind) == 11) || (cast(s32)((expression).kind) == 12)) || (cast(s32)((expression).kind) == 13)) || (cast(s32)((expression).kind) == 5)) {
+                    if expression.kind == .CAST || expression.kind == .COMPOUND || expression.kind == .SIZE_OF || expression.kind == .TYPE_INFO || expression.kind == .CALL {
                         name_storage_3 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
                         defer CompilerFree(cast(*void)name_storage_3)
                         memset(cast(*void)name_storage_3, 0, size_of(S12Array128_u8))

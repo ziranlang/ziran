@@ -69,6 +69,7 @@ ZirGoExtern :: struct {
     c_declaration: [256]u8
     c_header: [1024]u8
     c_symbol: [256]u8
+    c_library: [IR.ZIR_PATH_MAX]u8
     provider_go: [512]u8
 }
 
@@ -853,7 +854,7 @@ extern_direct_go_target :: (ctx: *GoLowerState, target: *u8, import_path: *u8, i
     return cast(s32)(((import_path)[0] != 0))
 }
 
-add_extern :: (ctx: *GoLowerState, source: *u8, args: *u8, ret: *u8, target: *u8, provider_symbol: *u8, go_results: s32, go_field: s32, go_defer: s32, go_variadic: s32, span: IR.ZirSourceSpan) {
+add_extern :: (ctx: *GoLowerState, source: *u8, args: *u8, ret: *u8, target: *u8, provider_symbol: *u8, go_results: s32, go_field: s32, go_defer: s32, go_variadic: s32, span: IR.ZirSourceSpan, library: *u8) {
     ex: *ZirGoExtern
     if go_extern_index(ctx, source, strlen(source)) >= 0 {
         return
@@ -868,6 +869,7 @@ add_extern :: (ctx: *GoLowerState, source: *u8, args: *u8, ret: *u8, target: *u8
     memset(cast(*void)(ex), 0, size_of(ZirGoExtern))
     snprintf(*((ex).source)[0], size_of([256]u8), CStr("%s"), source)
     copy_text(*ex.c_declaration[0], cast(usize)ex.c_declaration.count, source)
+    copy_text(*ex.c_library[0], cast(usize)ex.c_library.count, library)
     snprintf(*((ex).ret)[0], size_of([256]u8), CStr("%s"), ret)
     (ex).go_results = go_results
     (ex).go_field = go_field
@@ -1040,7 +1042,7 @@ go_uses_caller_location :: (ctx: *GoLowerState, programs: **IR.ZirProgram, count
 
 parse_extern_import_with_buffers :: (ctx: *GoLowerState, imp: *IR.ZirImport, buffers: *ParseExternImportBuffers) {
     if ((((imp).args)[0] != 0) || (((imp).return_type)[0] != 0)) {
-        add_extern(ctx, *((imp).name)[0], *((imp).args)[0], (ifx (((imp).return_type)[0] != 0) then *((imp).return_type)[0] else CStr("void")), *((imp).target)[0], *((imp).extern_symbol)[0], (imp).go_results, (imp).go_field, (imp).go_defer, (imp).go_variadic, (imp).span)
+        add_extern(ctx, *((imp).name)[0], *((imp).args)[0], (ifx (((imp).return_type)[0] != 0) then *((imp).return_type)[0] else CStr("void")), *((imp).target)[0], *((imp).extern_symbol)[0], (imp).go_results, (imp).go_field, (imp).go_defer, (imp).go_variadic, (imp).span, *imp.extern_library[0])
         return
     }
     ret: [256]u8
@@ -1097,7 +1099,7 @@ parse_extern_import_with_buffers :: (ctx: *GoLowerState, imp: *IR.ZirImport, buf
             }
         }
     }
-    add_extern(ctx, *((imp).name)[0], *((buffers).args)[0], *(ret)[0], *((buffers).target)[0], *((imp).extern_symbol)[0], (imp).go_results, (imp).go_field, (imp).go_defer, (imp).go_variadic, (imp).span)
+    add_extern(ctx, *((imp).name)[0], *((buffers).args)[0], *(ret)[0], *((buffers).target)[0], *((imp).extern_symbol)[0], (imp).go_results, (imp).go_field, (imp).go_defer, (imp).go_variadic, (imp).span, *imp.extern_library[0])
 }
 
 parse_extern_import :: (ctx: *GoLowerState, imp: *IR.ZirImport) {
@@ -1332,9 +1334,9 @@ go_set_module :: (ctx: *GoLowerState, m: *IR.ZirModule, guard: *u8) {
                 continue
             }
             if (((fn).extern_target)[0] != 0) {
-                add_extern(ctx, *((fn).name)[0], FunctionArgs(fn), *((fn).return_type)[0], *((fn).extern_target)[0], CStr(""), 0, 0, 0, 0, (fn).span)
+                add_extern(ctx, *((fn).name)[0], FunctionArgs(fn), *((fn).return_type)[0], *((fn).extern_target)[0], CStr(""), 0, 0, 0, 0, (fn).span, *fn.extern_library[0])
             } else {
-                add_extern(ctx, *((fn).name)[0], FunctionArgs(fn), *((fn).return_type)[0], CStr(""), CStr(""), 0, 0, 0, 0, (fn).span)
+                add_extern(ctx, *((fn).name)[0], FunctionArgs(fn), *((fn).return_type)[0], CStr(""), CStr(""), 0, 0, 0, 0, (fn).span, *fn.extern_library[0])
             }
             i += 1
         }
@@ -2966,6 +2968,16 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                 }
                 fprintf(out, CStr("} zirArg_%s_%s_%d;\n"), *ctx.g_guard[0], name, p)
             }
+            fprintf(out, CStr("#define ZIR_C_LIBRARY_%s_%s \""), *ctx.g_guard[0], *binding.source[0])
+            for byte: IR.CText(*binding.c_library[0]) {
+                if byte >= 32 && byte < 127 && byte != #char "\"" && byte != #char "\\" &&
+                   byte != #char "*" && byte != #char "/" {
+                    fputc(cast(s32)byte, out)
+                } else {
+                    fprintf(out, CStr("\\%03o"), cast(u32)byte)
+                }
+            }
+            fputs(CStr("\"\n"), out)
             go_c_type(ctx, *((binding).ret)[0], 0, *(type)[0], size_of([256]u8), (module).span)
             if !go_c_standard_symbol(binding) {
             fprintf(out, CStr("extern %s zirNative_%s_%s("), *(type)[0], *ctx.g_guard[0], *binding.source[0])

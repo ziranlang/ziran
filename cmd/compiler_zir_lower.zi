@@ -2836,6 +2836,7 @@ Compound :: (program: *AssemblyProgram, function: *AssemblyFunction,
         function.literal_at = outer_at
         function.literal_type = outer_type
         initialized = Convert(program, function, initialized, member_type, initializer.span)
+        if initialized < 0 || program.failed != 0 { return -1 }
         operands := cast(*s32)Allocate(program, 2, size_of(s32))
         if operands == null { return -1 }
         operands[0] = value
@@ -6323,6 +6324,18 @@ ExpressionValue :: (program: *AssemblyProgram, function: *AssemblyFunction,
         return Fail(program, expression.span, "only local scalar bindings are lowered in identifier expressions")
     }
     if expression.kind == ZirExprKind.CAST {
+        if function.initializes != 0 && IR.CText(expression.type).count == 0 {
+            type = Type(program, function, expression.name, expression.span)
+            if program.failed != 0 { return -1 }
+            kind := TypeAt(program, type).kind
+            if kind == LirTypeKind.Integer || kind == LirTypeKind.Bool {
+                folded: s64 = 0
+                if EvaluateCompileExpression(function.module, expression.text, expression.span, 0, *folded) == 0 {
+                    return Fail(program, expression.span, "global initializer cast is not a compile-time integer")
+                }
+                return Constant(program, function, type, cast(u64)folded, expression.span)
+            }
+        }
         value := Expression(program, function, expression.right, depth + 1)
         // The checked invocation prelude restores its erased capture with
         // the same pointer bitcast as an ordinary pointer reinterpretation.

@@ -23,6 +23,8 @@ CCase :: struct {
     arguments: []string
     pipeline: bool
     public_symbol: string
+    cgo: bool
+    engine_import: string
 }
 
 CPipelineTools :: struct { c2go: string; go2c: string; go2zi: string }
@@ -38,8 +40,14 @@ CCompile :: (test: *NativeTest, source: string, binary: string, standard: string
     unused NativeRun(test, arguments[:])
 }
 
-CGoCompile :: (test: *NativeTest, source: string, output: string) {
-    command := string.["go", "build", "-p", "2", "-o", output, "."]
+CGoCompile :: (test: *NativeTest, source: string, output: string, cgo: bool = false) {
+    command: Vec(string)
+    if cgo {
+        unused VecPush(command, "env")
+        unused VecPush(command, "CGO_ENABLED=1")
+    }
+    words := string.["go", "build", "-p", "2", "-o", output, "."]
+    for word: words { unused VecPush(command, word) }
     unused NativeRun(test, command[:], source)
 }
 
@@ -96,7 +104,7 @@ GoToC :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, source: string
 }
 
 CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, converter: string, clang: string, workspace: string,
-    source: string, expected: NativeCommand, arguments: []string, go_entry: string = "") {
+    source: string, expected: NativeCommand, arguments: []string, go_entry: string = "", cgo: bool = false) {
     c_source := CheckPath(workspace, "pipeline-c")
     go_source := CheckPath(workspace, "pipeline-go")
     c_binary := CheckPath(workspace, "pipeline-c-bin")
@@ -110,7 +118,7 @@ CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, conver
     } else {
         CToGo(test, tools, clang, converter, source, go_source)
     }
-    CGoCompile(test, go_source, go_binary)
+    CGoCompile(test, go_source, go_binary, cgo)
     go_run := string.[go_binary]
     CVerify(test, "C to Go pipeline behavior differs", go_run[:], expected, arguments)
     if go_entry != "" {
@@ -120,7 +128,7 @@ CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, conver
         GoToC(test, tools, zi2c, go_source, c_source)
         CCompile(test, c_source, c_binary)
         CToGo(test, tools, clang, converter, c_source, final_source)
-        CGoCompile(test, final_source, final_binary)
+        CGoCompile(test, final_source, final_binary, cgo)
     }
     c_run := string.[c_binary]
     CVerify(test, "Go to C pipeline behavior differs", c_run[:], expected, arguments)
@@ -191,7 +199,7 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
     go_export := string.[zi2go, "--root", recovered, "--module-path", standard, "--pkg", "main", "--exe", "--entry", entry, "-o", go_output]
     CExportGroup(test, go_export[:], sources[:])
     go_binary := CheckPath(go_output, "program")
-    CGoCompile(test, go_output, go_binary)
+    CGoCompile(test, go_output, go_binary, fixture.cgo)
     zx_export := string.[zi2zx, "--root", recovered, "--module-path", standard, "--entry", entry, "-o", bundle]
     CExportGroup(test, zx_export[:], sources[:])
     c_original := string.[c_program]
@@ -215,12 +223,20 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
         engine.code = 0
         engine.output = CheckConcat(expected.output, CheckConcat(NativeSigned(cast(s64)fixture.code), "\n"))
     }
-    CVerify(test, "ZX engine behavior differs", zx_run[:], engine, fixture.arguments, true)
+    if fixture.engine_import == "" { CVerify(test, "ZX engine behavior differs", zx_run[:], engine, fixture.arguments, true) }
+    else {
+        rejected := string.[zi2zx, "run", "--diagnostics=json", "--backend", "engine", bundle]
+        diagnostic := NativeInvoke(test, rejected[:])
+        unused NativeAssert(test, diagnostic.code != 0 && diagnostic.output == "" &&
+            TextContains(diagnostic.error, "zx.native-import.engine") && TextContains(diagnostic.error, fixture.engine_import), diagnostic.error)
+        native_import := string.[zi2zx, "run", "--backend", "native", bundle]
+        CVerify(test, "native C import behavior differs", native_import[:], engine, fixture.arguments, true)
+    }
     native_build := string.[zx2native, "-o", machine, bundle]
     unused NativeRun(test, native_build[:])
     native_run := string.[machine]
     CVerify(test, "native behavior differs", native_run[:], expected, fixture.arguments)
-    if fixture.pipeline && !test.failed { CPipelineCase(test, tools, zi2c, converter, clang, workspace, before, expected, fixture.arguments) }
+    if fixture.pipeline && !test.failed { CPipelineCase(test, tools, zi2c, converter, clang, workspace, before, expected, fixture.arguments, "", fixture.cgo) }
     if !test.failed { print("c roundtrip %\n", fixture.name) }
 }
 
@@ -382,6 +398,9 @@ C
         .{name = "format_argument", source = "#include <stdio.h>\nint main(void) { printf(\"%ld\", 42); }\n", code = "c2zi.format.argument-type", line = 2},
         .{name = "format_width", source = "#include <stdio.h>\nint main(void) { char out[8] = {0}; return snprintf(out, sizeof(out), \"%*d\", 1L, 2); }\n", code = "c2zi.format.argument-type", line = 2},
         .{name = "foreign_signature", source = "int abs(double);\nint main(void) { return abs(-42.0); }\n", code = "c2zi.foreign.signature", line = 1},
+        .{name = "foreign_alias_signature", source = "int value(double) __asm__(\"abs\");\nint main(void) { return value(-42.0); }\n", code = "c2zi.foreign.signature", line = 1},
+        .{name = "foreign_alias_unknown", source = "int abs(int) __asm__(\"unknown_symbol\");\nint main(void) { return abs(-42); }\n", code = "c2zi.function.external", line = 1},
+        .{name = "foreign_alias_format", source = "int value(const char *, ...) __asm__(\"printf\");\nint main(void) { return value(\"%ld\", 42); }\n", code = "c2zi.format.argument-type", line = 2},
         .{name = "bit_field", source = "#include \"fixture.h\"\nint main(void) { return 0; }\n",
             header = "struct Layout {\n    unsigned int bits : 3;\n};\n", code = "c2zi.record.field", line = 2},
         .{name = "legacy_print", source = #string C
@@ -443,12 +462,62 @@ int main(void) {
 }
 C
         },
+        .{name = "libc_abs", code = 42, cgo = true, pipeline = true, engine_import = "libc:abs", handwritten = "#include <stdlib.h>\nint main(void) { return abs(-42); }\n"},
+        .{name = "libm_pow", code = 42, cgo = true, pipeline = true, engine_import = "m:pow", expected_stdout = "42\n", handwritten = #string C
+#include <math.h>
+#include <stdio.h>
+int main(void) {
+    double value = pow(2.0, 5.0) + fabs(-10.0);
+    printf("%.0f\n", value);
+    return (int)value;
+}
+C
+        },
+        .{name = "libc_snprintf", code = 42, cgo = true, pipeline = true, engine_import = "libc:snprintf", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    char output[16] = {0};
+    int count = snprintf(output, sizeof(output), "%02d %.1f", 7, 1.5);
+    return count == 6 && output[0] == '0' && output[5] == '5' ? 42 : 1;
+}
+C
+        },
+        .{name = "libc_printf", code = 42, cgo = true, pipeline = true, engine_import = "libc:printf", expected_stdout = "2a 1.5\nend\n", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    int count = printf("%x %.1f\n", 42u, 1.5);
+    puts("end");
+    return count == 7 ? 42 : 1;
+}
+C
+        },
+        .{name = "libc_exit_status", code = 1, cgo = true, pipeline = true, engine_import = "libc:printf", expected_stdout = "1..0\n",
+            handwritten = "#include <stdio.h>\nint main(void) { printf(\"1..%d\\n\", 0); return 1; }\n"},
         .{name = "string_decay", code = 42, handwritten = #string C
 static const char *text = "a\0b";
 static const char *message(void) { return "*value"; }
 int main(void) {
     const char *value = message();
     return text[2] == 'b' && text[3] == 0 && value[0] == '*' ? 42 : 1;
+}
+C
+        },
+        .{name = "function_pointers", code = 42, pipeline = true, cgo = true, handwritten = #string C
+typedef int (*BinOp)(int, int);
+
+static int add(int a, int b) { return a + b; }
+static int mul(int a, int b) { return a * b; }
+
+static int apply(BinOp op, int a, int b) { return op(a, b); }
+
+int main(void) {
+    BinOp table[2] = { add, mul };
+    BinOp direct = add;
+    int a = apply(table[0], 20, 2);
+    int b = apply(table[1], 3, 4);
+    int c = direct(1, 1);
+    int d = apply(mul, 2, 3);
+    return a + b + c + d;
 }
 C
         },
@@ -553,9 +622,12 @@ ZIRAN
         .{name = "native_operand_order_test", directory = "tests/spec", returns_value = true},
         .{name = "native_large_global_fields", directory = "tests/spec", returns_value = true},
         .{name = "char_array", code = 42, handwritten = #string C
+signed char narrowed[2] = {(signed char)255, (signed char)128};
+unsigned char wrapped[1] = {(unsigned char)256};
 int head(const unsigned char *data) { return *data; }
 
 int main(void) {
+    if (narrowed[0] != -1 || narrowed[1] != -128 || wrapped[0] != 0) return 1;
     unsigned char data[4] = "\x20\x80";
     signed char exact[1] = "\xff";
     int first = head(data);

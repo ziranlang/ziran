@@ -81,11 +81,15 @@ CMember :: (c: *CTranslation, node: s32, key: string) -> s32 {
     return Json.JsonMember(c.tree, node, key)
 }
 
-CField :: (c: *CTranslation, node: s32, key: string) -> string {
-    member := CMember(c, node, key)
-    if Json.JsonKindOf(c.tree, member) != .String { return "" }
-    entry := *c.tree.nodes[member]
+CJsonString :: (tree: *Json.JsonDocument, node: s32) -> string {
+    if Json.JsonKindOf(tree, node) != .String { return "" }
+    entry := *tree.nodes[node]
+    if entry.owned_text.count > 0 { return TextView(entry.owned_text[:]) }
     return entry.text
+}
+
+CField :: (c: *CTranslation, node: s32, key: string) -> string {
+    return CJsonString(c.tree, CMember(c, node, key))
 }
 
 CFlag :: (c: *CTranslation, node: s32, key: string) -> bool {

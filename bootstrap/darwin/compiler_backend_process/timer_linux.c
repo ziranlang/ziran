@@ -79,17 +79,17 @@ SleepMilliseconds(int64_t milliseconds)
     int64_t value_1 = milliseconds;
     timer_linux_ClockValue value_2 = {0};
     {
-        int64_t milliseconds = value_1;
-        timer_linux_ClockValue value = {0};
-        if (milliseconds < 0LL) {
-            value_2 = value;
+        int64_t value_4 = value_1;
+        timer_linux_ClockValue value_5 = {0};
+        if (value_4 < 0LL) {
+            value_2 = value_5;
             goto value_3;
         }
-        ptrdiff_t* value_4 = &(value.seconds);
-        (*value_4) = (ptrdiff_t)((milliseconds / 1000LL));
-        ptrdiff_t* value_5 = &(value.nanoseconds);
-        (*value_5) = (ptrdiff_t)(((int64_t)((uint64_t)((milliseconds % 1000LL)) * UINT64_C(1000000))));
-        value_2 = value;
+        ptrdiff_t* value_6 = &(value_5.seconds);
+        (*value_6) = (ptrdiff_t)((value_4 / 1000LL));
+        ptrdiff_t* value_7 = &(value_5.nanoseconds);
+        (*value_7) = (ptrdiff_t)(((int64_t)((uint64_t)((value_4 % 1000LL)) * UINT64_C(1000000))));
+        value_2 = value_5;
     value_3: ;
     }
     (*value_0) = value_2;
@@ -101,8 +101,8 @@ SleepMilliseconds(int64_t milliseconds)
         if (status != 4) {
             return false;
         }
-        timer_linux_ClockValue* value_6 = &(request[0]);
-        (*value_6) = (remaining)[0];
+        timer_linux_ClockValue* value_8 = &(request[0]);
+        (*value_8) = (remaining)[0];
     }
     return true;
 }

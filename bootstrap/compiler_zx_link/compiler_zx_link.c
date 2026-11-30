@@ -33,213 +33,213 @@ compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
     int32_t value_1 = index;
     ZirExpr* value_2 = (void *)0;
     {
-        ZirFunction* fn = value_0;
-        int32_t index = value_1;
-        value_2 = &(fn->exprs[index]);
+        ZirFunction* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = &(value_4->exprs[value_5]);
     }
     ZirExpr* expr = value_2;
     if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
-        uint8_t* value_4 = (uint8_t*)expr->name;
-        String value_5 = StringLiteral("true");
-        uint8_t* value_6 = (void *)0;
+        uint8_t* value_6 = (uint8_t*)expr->name;
+        String value_7 = StringLiteral("true");
+        uint8_t* value_8 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_10 = value_7;
+            value_8 = ((StaticText*)(&(value_10)))->data;
         }
-        if (compiler_zx_link_Same(value_4, value_6)) {
+        if (compiler_zx_link_Same(value_6, value_8)) {
             return 1;
         }
-        uint8_t* value_8 = (uint8_t*)expr->name;
-        String value_9 = StringLiteral("false");
-        uint8_t* value_10 = (void *)0;
+        uint8_t* value_11 = (uint8_t*)expr->name;
+        String value_12 = StringLiteral("false");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_9;
-            value_10 = ((StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        if (compiler_zx_link_Same(value_8, value_10)) {
+        if (compiler_zx_link_Same(value_11, value_13)) {
             return 0;
         }
     }
     uint8_t* op = &(expr->op[0]);
-    bool value_12 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
-    bool value_13 = value_12;
-    if (value_13) {
-        uint8_t* value_14 = op;
-        String value_15 = StringLiteral("!");
-        uint8_t* value_16 = (void *)0;
+    bool value_16 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
+    bool value_17 = value_16;
+    if (value_17) {
+        uint8_t* value_18 = op;
+        String value_19 = StringLiteral("!");
+        uint8_t* value_20 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((StaticText*)(&(s)))->data;
+            String value_22 = value_19;
+            value_20 = ((StaticText*)(&(value_22)))->data;
         }
-        bool value_18 = compiler_zx_link_Same(value_14, value_16);
-        value_13 = value_18;
+        bool value_23 = compiler_zx_link_Same(value_18, value_20);
+        value_17 = value_23;
     }
-    if (value_13) {
+    if (value_17) {
         int32_t value = compiler_zx_link_ConstantBool(fn, expr->right, (int32_t)((uint32_t)depth + 1u));
         if (value < 0) {
             return -1;
         }
-        int32_t value_19 = 0;
+        int32_t value_24 = 0;
         if (value == 0) {
-            value_19 = 1;
+            value_24 = 1;
         } else {
-            value_19 = 0;
+            value_24 = 0;
         }
-        return value_19;
+        return value_24;
     }
-    bool value_20 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
-    bool value_21 = value_20;
-    if (value_21) {
-        uint8_t* value_22 = op;
-        String value_23 = StringLiteral("&&");
-        uint8_t* value_24 = (void *)0;
+    bool value_25 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_26 = value_25;
+    if (value_26) {
+        uint8_t* value_27 = op;
+        String value_28 = StringLiteral("&&");
+        uint8_t* value_29 = (void *)0;
         {
-            String s = value_23;
-            value_24 = ((StaticText*)(&(s)))->data;
+            String value_31 = value_28;
+            value_29 = ((StaticText*)(&(value_31)))->data;
         }
-        bool value_26 = compiler_zx_link_Same(value_22, value_24);
-        bool value_27 = value_26;
-        if (!value_27) {
-            uint8_t* value_28 = op;
-            String value_29 = StringLiteral("||");
-            uint8_t* value_30 = (void *)0;
+        bool value_32 = compiler_zx_link_Same(value_27, value_29);
+        bool value_33 = value_32;
+        if (!value_33) {
+            uint8_t* value_34 = op;
+            String value_35 = StringLiteral("||");
+            uint8_t* value_36 = (void *)0;
             {
-                String s = value_29;
-                value_30 = ((StaticText*)(&(s)))->data;
+                String value_38 = value_35;
+                value_36 = ((StaticText*)(&(value_38)))->data;
             }
-            bool value_32 = compiler_zx_link_Same(value_28, value_30);
-            value_27 = value_32;
+            bool value_39 = compiler_zx_link_Same(value_34, value_36);
+            value_33 = value_39;
         }
-        value_21 = value_27;
+        value_26 = value_33;
     }
-    if (value_21) {
+    if (value_26) {
         int32_t left = compiler_zx_link_ConstantBool(fn, expr->left, (int32_t)((uint32_t)depth + 1u));
         if (left < 0) {
             return -1;
         }
-        uint8_t* value_33 = op;
-        String value_34 = StringLiteral("&&");
-        uint8_t* value_35 = (void *)0;
+        uint8_t* value_40 = op;
+        String value_41 = StringLiteral("&&");
+        uint8_t* value_42 = (void *)0;
         {
-            String s = value_34;
-            value_35 = ((StaticText*)(&(s)))->data;
+            String value_44 = value_41;
+            value_42 = ((StaticText*)(&(value_44)))->data;
         }
-        bool value_37 = compiler_zx_link_Same(value_33, value_35);
-        if (value_37 && left == 0) {
+        bool value_45 = compiler_zx_link_Same(value_40, value_42);
+        if (value_45 && left == 0) {
             return 0;
         }
-        uint8_t* value_38 = op;
-        String value_39 = StringLiteral("||");
-        uint8_t* value_40 = (void *)0;
+        uint8_t* value_46 = op;
+        String value_47 = StringLiteral("||");
+        uint8_t* value_48 = (void *)0;
         {
-            String s = value_39;
-            value_40 = ((StaticText*)(&(s)))->data;
+            String value_50 = value_47;
+            value_48 = ((StaticText*)(&(value_50)))->data;
         }
-        bool value_42 = compiler_zx_link_Same(value_38, value_40);
-        if (value_42 && left != 0) {
+        bool value_51 = compiler_zx_link_Same(value_46, value_48);
+        if (value_51 && left != 0) {
             return 1;
         }
         return compiler_zx_link_ConstantBool(fn, expr->right, (int32_t)((uint32_t)depth + 1u));
     }
-    bool value_43 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
-    bool value_44 = value_43;
-    if (value_44) {
-        uint8_t* value_45 = op;
-        String value_46 = StringLiteral("==");
-        uint8_t* value_47 = (void *)0;
+    bool value_52 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_53 = value_52;
+    if (value_53) {
+        uint8_t* value_54 = op;
+        String value_55 = StringLiteral("==");
+        uint8_t* value_56 = (void *)0;
         {
-            String s = value_46;
-            value_47 = ((StaticText*)(&(s)))->data;
+            String value_58 = value_55;
+            value_56 = ((StaticText*)(&(value_58)))->data;
         }
-        bool value_49 = compiler_zx_link_Same(value_45, value_47);
-        bool value_50 = value_49;
-        if (!value_50) {
-            uint8_t* value_51 = op;
-            String value_52 = StringLiteral("!=");
-            uint8_t* value_53 = (void *)0;
+        bool value_59 = compiler_zx_link_Same(value_54, value_56);
+        bool value_60 = value_59;
+        if (!value_60) {
+            uint8_t* value_61 = op;
+            String value_62 = StringLiteral("!=");
+            uint8_t* value_63 = (void *)0;
             {
-                String s = value_52;
-                value_53 = ((StaticText*)(&(s)))->data;
+                String value_65 = value_62;
+                value_63 = ((StaticText*)(&(value_65)))->data;
             }
-            bool value_55 = compiler_zx_link_Same(value_51, value_53);
-            value_50 = value_55;
+            bool value_66 = compiler_zx_link_Same(value_61, value_63);
+            value_60 = value_66;
         }
-        value_44 = value_50;
+        value_53 = value_60;
     }
-    if (value_44) {
-        ZirFunction* value_56 = fn;
-        int32_t value_57 = expr->left;
-        ZirExpr* value_58 = (void *)0;
+    if (value_53) {
+        ZirFunction* value_67 = fn;
+        int32_t value_68 = expr->left;
+        ZirExpr* value_69 = (void *)0;
         {
-            ZirFunction* fn = value_56;
-            int32_t index = value_57;
-            value_58 = &(fn->exprs[index]);
+            ZirFunction* value_71 = value_67;
+            int32_t value_72 = value_68;
+            value_69 = &(value_71->exprs[value_72]);
         }
-        ZirExpr* left = value_58;
-        ZirFunction* value_60 = fn;
-        int32_t value_61 = expr->right;
-        ZirExpr* value_62 = (void *)0;
+        ZirExpr* left = value_69;
+        ZirFunction* value_73 = fn;
+        int32_t value_74 = expr->right;
+        ZirExpr* value_75 = (void *)0;
         {
-            ZirFunction* fn = value_60;
-            int32_t index = value_61;
-            value_62 = &(fn->exprs[index]);
+            ZirFunction* value_77 = value_73;
+            int32_t value_78 = value_74;
+            value_75 = &(value_77->exprs[value_78]);
         }
-        ZirExpr* right = value_62;
-        bool value_64 = ((ZirExprKind)(left->kind)) == ((ZirExprKind)(1)) && ((ZirExprKind)(right->kind)) == ((ZirExprKind)(1));
-        bool value_65 = value_64;
-        bool value_66 = value_65;
-        if (value_66) {
-            uint8_t* value_67 = (uint8_t*)left->name;
-            String value_68 = StringLiteral("null");
-            uint8_t* value_69 = (void *)0;
+        ZirExpr* right = value_75;
+        bool value_79 = ((ZirExprKind)(left->kind)) == ((ZirExprKind)(1)) && ((ZirExprKind)(right->kind)) == ((ZirExprKind)(1));
+        bool value_80 = value_79;
+        bool value_81 = value_80;
+        if (value_81) {
+            uint8_t* value_82 = (uint8_t*)left->name;
+            String value_83 = StringLiteral("null");
+            uint8_t* value_84 = (void *)0;
             {
-                String s = value_68;
-                value_69 = ((StaticText*)(&(s)))->data;
+                String value_86 = value_83;
+                value_84 = ((StaticText*)(&(value_86)))->data;
             }
-            bool value_71 = compiler_zx_link_Same(value_67, value_69);
-            value_66 = value_71;
+            bool value_87 = compiler_zx_link_Same(value_82, value_84);
+            value_81 = value_87;
         }
-        bool value_72 = value_66;
-        bool value_73 = value_72;
-        if (value_73) {
-            uint8_t* value_74 = (uint8_t*)right->name;
-            String value_75 = StringLiteral("null");
-            uint8_t* value_76 = (void *)0;
+        bool value_88 = value_81;
+        bool value_89 = value_88;
+        if (value_89) {
+            uint8_t* value_90 = (uint8_t*)right->name;
+            String value_91 = StringLiteral("null");
+            uint8_t* value_92 = (void *)0;
             {
-                String s = value_75;
-                value_76 = ((StaticText*)(&(s)))->data;
+                String value_94 = value_91;
+                value_92 = ((StaticText*)(&(value_94)))->data;
             }
-            bool value_78 = compiler_zx_link_Same(value_74, value_76);
-            value_73 = value_78;
+            bool value_95 = compiler_zx_link_Same(value_90, value_92);
+            value_89 = value_95;
         }
-        if (value_73) {
-            uint8_t* value_79 = op;
-            String value_80 = StringLiteral("==");
-            uint8_t* value_81 = (void *)0;
+        if (value_89) {
+            uint8_t* value_96 = op;
+            String value_97 = StringLiteral("==");
+            uint8_t* value_98 = (void *)0;
             {
-                String s = value_80;
-                value_81 = ((StaticText*)(&(s)))->data;
+                String value_100 = value_97;
+                value_98 = ((StaticText*)(&(value_100)))->data;
             }
-            bool value_83 = compiler_zx_link_Same(value_79, value_81);
-            int32_t value_84 = 0;
-            if (value_83) {
-                value_84 = 1;
+            bool value_101 = compiler_zx_link_Same(value_96, value_98);
+            int32_t value_102 = 0;
+            if (value_101) {
+                value_102 = 1;
             } else {
-                value_84 = 0;
+                value_102 = 0;
             }
-            return value_84;
+            return value_102;
         }
     }
     if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(14))) {
         int32_t condition = compiler_zx_link_ConstantBool(fn, expr->left, (int32_t)((uint32_t)depth + 1u));
         if (condition >= 0) {
-            int32_t value_85 = 0;
+            int32_t value_103 = 0;
             if (condition != 0) {
-                value_85 = expr->right;
+                value_103 = expr->right;
             } else {
-                value_85 = expr->third;
+                value_103 = expr->third;
             }
-            return compiler_zx_link_ConstantBool(fn, value_85, (int32_t)((uint32_t)depth + 1u));
+            return compiler_zx_link_ConstantBool(fn, value_103, (int32_t)((uint32_t)depth + 1u));
         }
     }
     return -1;
@@ -257,9 +257,9 @@ compiler_zx_link_StatementClose(ZirFunction* fn, int32_t begin, int32_t end)
             ZirFunction* value_0 = fn;
             ZirStmt* value_1 = (void *)0;
             {
-                ZirFunction* fn = value_0;
-                int32_t index = i;
-                value_1 = &(fn->stmts[index]);
+                ZirFunction* value_3 = value_0;
+                int32_t value_4 = i;
+                value_1 = &(value_3->stmts[value_4]);
             }
             ZirStmt* statement = value_1;
             ZirStmtKind kind = (ZirStmtKind)(statement->kind);
@@ -289,15 +289,15 @@ compiler_zx_link_AppendStatement(ZirFunction* to, ZirStmt* statement)
     int32_t value_0 = to->stmt_count;
     ZirStmt* value_1 = (void *)0;
     {
-        ZirFunction* fn = to;
-        int32_t index = value_0;
-        value_1 = &(fn->stmts[index]);
+        ZirFunction* value_3 = to;
+        int32_t value_4 = value_0;
+        value_1 = &(value_3->stmts[value_4]);
     }
     ZirStmt* slot = value_1;
-    ZirStmt* value_3 = &((*(slot)));
-    (*value_3) = *(statement);
-    int32_t* value_4 = &(to->stmt_count);
-    (*value_4) = (int32_t)((uint32_t)((*value_4)) + 1u);
+    ZirStmt* value_5 = &((*(slot)));
+    (*value_5) = *(statement);
+    int32_t* value_6 = &(to->stmt_count);
+    (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
     return true;
 }
 
@@ -317,9 +317,9 @@ compiler_zx_link_CopyLiveBranches(ZirFunction* from, ZirFunction* to, int32_t be
     while (true) {
         ZirStmt* value_0 = (void *)0;
         {
-            ZirFunction* fn = from;
-            int32_t index = branch;
-            value_0 = &(fn->stmts[index]);
+            ZirFunction* value_2 = from;
+            int32_t value_3 = branch;
+            value_0 = &(value_2->stmts[value_3]);
         }
         ZirStmt* head = value_0;
         int32_t close = compiler_zx_link_StatementClose(from, branch, end);
@@ -334,91 +334,91 @@ compiler_zx_link_CopyLiveBranches(ZirFunction* from, ZirFunction* to, int32_t be
             bool branch_stops = false;
             ZirStmt live = *(head);
             if (known == 1 && !unknown) {
-                ZirStmtKind* value_2 = &(live.kind);
-                (*value_2) = (ZirStmtKind)(1);
-                int32_t* value_3 = &(live.expr_root);
-                (*value_3) = -1;
-                int32_t* value_4 = &(live.is_else);
-                (*value_4) = 0;
+                ZirStmtKind* value_4 = &(live.kind);
+                (*value_4) = (ZirStmtKind)(1);
+                int32_t* value_5 = &(live.expr_root);
+                (*value_5) = -1;
+                int32_t* value_6 = &(live.is_else);
+                (*value_6) = 0;
             } else {
-                int32_t* value_5 = &(live.is_else);
-                int32_t value_6 = 0;
+                int32_t* value_7 = &(live.is_else);
+                int32_t value_8 = 0;
                 if (unknown) {
-                    value_6 = 1;
+                    value_8 = 1;
                 } else {
-                    value_6 = 0;
+                    value_8 = 0;
                 }
-                (*value_5) = value_6;
+                (*value_7) = value_8;
                 if (known == 1) {
-                    int32_t* value_7 = &(live.expr_root);
-                    (*value_7) = -1;
+                    int32_t* value_9 = &(live.expr_root);
+                    (*value_9) = -1;
                 }
             }
-            ZirFunction* value_8 = to;
-            ZirStmt* value_9 = &(live);
-            bool value_10 = false;
+            ZirFunction* value_10 = to;
+            ZirStmt* value_11 = &(live);
+            bool value_12 = false;
             {
-                ZirFunction* to = value_8;
-                ZirStmt* statement = value_9;
-                if (to->stmt_count >= to->stmt_cap) {
-                    value_10 = false;
-                    goto value_11;
+                ZirFunction* value_14 = value_10;
+                ZirStmt* value_15 = value_11;
+                if (value_14->stmt_count >= value_14->stmt_cap) {
+                    value_12 = false;
+                    goto value_13;
                 }
-                int32_t value_12 = to->stmt_count;
-                ZirStmt* value_13 = (void *)0;
+                int32_t value_16 = value_14->stmt_count;
+                ZirStmt* value_17 = (void *)0;
                 {
-                    ZirFunction* fn = to;
-                    int32_t index = value_12;
-                    value_13 = &(fn->stmts[index]);
+                    ZirFunction* value_19 = value_14;
+                    int32_t value_20 = value_16;
+                    value_17 = &(value_19->stmts[value_20]);
                 }
-                ZirStmt* slot = value_13;
-                ZirStmt* value_15 = &((*(slot)));
-                (*value_15) = *(statement);
-                int32_t* value_16 = &(to->stmt_count);
-                (*value_16) = (int32_t)((uint32_t)((*value_16)) + 1u);
-                value_10 = true;
-            value_11: ;
+                ZirStmt* value_21 = value_17;
+                ZirStmt* value_22 = &((*(value_21)));
+                (*value_22) = *(value_15);
+                int32_t* value_23 = &(value_14->stmt_count);
+                (*value_23) = (int32_t)((uint32_t)((*value_23)) + 1u);
+                value_12 = true;
+            value_13: ;
             }
-            bool value_17 = !value_10;
-            if (!value_17) {
-                bool value_18 = compiler_zx_link_CopyLiveSequence(from, to, (int32_t)((uint32_t)branch + 1u), close, (int32_t)((uint32_t)depth + 1u), &(branch_stops));
-                value_17 = !value_18;
+            bool value_24 = !value_12;
+            if (!value_24) {
+                bool value_25 = compiler_zx_link_CopyLiveSequence(from, to, (int32_t)((uint32_t)branch + 1u), close, (int32_t)((uint32_t)depth + 1u), &(branch_stops));
+                value_24 = !value_25;
             }
-            bool value_19 = value_17;
-            if (!value_19) {
-                ZirFunction* value_20 = to;
-                ZirStmt* value_21 = (void *)0;
+            bool value_26 = value_24;
+            if (!value_26) {
+                ZirFunction* value_27 = to;
+                ZirStmt* value_28 = (void *)0;
                 {
-                    ZirFunction* fn = from;
-                    int32_t index = close;
-                    value_21 = &(fn->stmts[index]);
+                    ZirFunction* value_30 = from;
+                    int32_t value_31 = close;
+                    value_28 = &(value_30->stmts[value_31]);
                 }
-                bool value_23 = false;
+                bool value_32 = false;
                 {
-                    ZirFunction* to = value_20;
-                    ZirStmt* statement = value_21;
-                    if (to->stmt_count >= to->stmt_cap) {
-                        value_23 = false;
-                        goto value_24;
+                    ZirFunction* value_34 = value_27;
+                    ZirStmt* value_35 = value_28;
+                    if (value_34->stmt_count >= value_34->stmt_cap) {
+                        value_32 = false;
+                        goto value_33;
                     }
-                    int32_t value_25 = to->stmt_count;
-                    ZirStmt* value_26 = (void *)0;
+                    int32_t value_36 = value_34->stmt_count;
+                    ZirStmt* value_37 = (void *)0;
                     {
-                        ZirFunction* fn = to;
-                        int32_t index = value_25;
-                        value_26 = &(fn->stmts[index]);
+                        ZirFunction* value_39 = value_34;
+                        int32_t value_40 = value_36;
+                        value_37 = &(value_39->stmts[value_40]);
                     }
-                    ZirStmt* slot = value_26;
-                    ZirStmt* value_28 = &((*(slot)));
-                    (*value_28) = *(statement);
-                    int32_t* value_29 = &(to->stmt_count);
-                    (*value_29) = (int32_t)((uint32_t)((*value_29)) + 1u);
-                    value_23 = true;
-                value_24: ;
+                    ZirStmt* value_41 = value_37;
+                    ZirStmt* value_42 = &((*(value_41)));
+                    (*value_42) = *(value_35);
+                    int32_t* value_43 = &(value_34->stmt_count);
+                    (*value_43) = (int32_t)((uint32_t)((*value_43)) + 1u);
+                    value_32 = true;
+                value_33: ;
                 }
-                value_19 = !value_23;
+                value_26 = !value_32;
             }
-            if (value_19) {
+            if (value_26) {
                 return false;
             }
             all_branches_stop = all_branches_stop && branch_stops;
@@ -432,21 +432,21 @@ compiler_zx_link_CopyLiveBranches(ZirFunction* from, ZirFunction* to, int32_t be
         if (branch >= end) {
             break;
         }
-        ZirStmt* value_30 = (void *)0;
+        ZirStmt* value_44 = (void *)0;
         {
-            ZirFunction* fn = from;
-            int32_t index = branch;
-            value_30 = &(fn->stmts[index]);
+            ZirFunction* value_46 = from;
+            int32_t value_47 = branch;
+            value_44 = &(value_46->stmts[value_47]);
         }
-        ZirStmt* following = value_30;
+        ZirStmt* following = value_44;
         if (((ZirStmtKind)(following->kind)) != ((ZirStmtKind)(6)) || following->is_else == 0) {
             break;
         }
     }
-    int32_t* value_32 = &((*(next)));
-    (*value_32) = branch;
-    bool* value_33 = &((*(stops)));
-    (*value_33) = chosen && all_branches_stop;
+    int32_t* value_48 = &((*(next)));
+    (*value_48) = branch;
+    bool* value_49 = &((*(stops)));
+    (*value_49) = chosen && all_branches_stop;
     return true;
 }
 
@@ -458,40 +458,40 @@ compiler_zx_link_CopyLiveSequence(ZirFunction* from, ZirFunction* to, int32_t be
         String value_1 = StringLiteral("zx.statement");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
-        String value_4 = StringLiteral("%s nests blocks deeper than %d levels");
-        uint8_t* value_5 = (void *)0;
+        String value_5 = StringLiteral("%s nests blocks deeper than %d levels");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_0, value_2, value_5, &(from->name[0]), 128LL);
+        zir_foreign_compiler_zx_link__Diagnostic(value_0, value_2, value_6, &(from->name[0]), 128LL);
         return false;
     }
-    bool* value_7 = &((*(stops)));
-    (*value_7) = false;
+    bool* value_9 = &((*(stops)));
+    (*value_9) = false;
     int32_t i = begin;
     while (i < end) {
-        ZirStmt* value_8 = (void *)0;
+        ZirStmt* value_10 = (void *)0;
         {
-            ZirFunction* fn = from;
-            int32_t index = i;
-            value_8 = &(fn->stmts[index]);
+            ZirFunction* value_12 = from;
+            int32_t value_13 = i;
+            value_10 = &(value_12->stmts[value_13]);
         }
-        ZirStmt* statement = value_8;
+        ZirStmt* statement = value_10;
         if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(6)) && statement->is_else == 0) {
             int32_t next = 0;
             bool chain_stops = false;
-            bool value_10 = compiler_zx_link_CopyLiveBranches(from, to, i, end, depth, &(next), &(chain_stops));
-            if (!value_10) {
+            bool value_14 = compiler_zx_link_CopyLiveBranches(from, to, i, end, depth, &(next), &(chain_stops));
+            if (!value_14) {
                 return false;
             }
             i = next;
             if (chain_stops) {
-                bool* value_11 = &((*(stops)));
-                (*value_11) = true;
+                bool* value_15 = &((*(stops)));
+                (*value_15) = true;
                 break;
             }
             continue;
@@ -501,122 +501,123 @@ compiler_zx_link_CopyLiveSequence(ZirFunction* from, ZirFunction* to, int32_t be
             if (close < 0) {
                 return false;
             }
-            bool value_12 = ((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(7));
-            if (value_12 || compiler_zx_link_ConstantBool(from, statement->expr_root, 0) != 0) {
+            bool value_16 = ((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(7));
+            if (value_16 || compiler_zx_link_ConstantBool(from, statement->expr_root, 0) != 0) {
                 bool body_stops = false;
-                ZirFunction* value_13 = to;
-                ZirStmt* value_14 = statement;
-                bool value_15 = false;
+                ZirFunction* value_17 = to;
+                ZirStmt* value_18 = statement;
+                bool value_19 = false;
                 {
-                    ZirFunction* to = value_13;
-                    ZirStmt* statement = value_14;
-                    if (to->stmt_count >= to->stmt_cap) {
-                        value_15 = false;
-                        goto value_16;
+                    ZirFunction* value_21 = value_17;
+                    ZirStmt* value_22 = value_18;
+                    if (value_21->stmt_count >= value_21->stmt_cap) {
+                        value_19 = false;
+                        goto value_20;
                     }
-                    int32_t value_17 = to->stmt_count;
-                    ZirStmt* value_18 = (void *)0;
+                    int32_t value_23 = value_21->stmt_count;
+                    ZirStmt* value_24 = (void *)0;
                     {
-                        ZirFunction* fn = to;
-                        int32_t index = value_17;
-                        value_18 = &(fn->stmts[index]);
+                        ZirFunction* value_26 = value_21;
+                        int32_t value_27 = value_23;
+                        value_24 = &(value_26->stmts[value_27]);
                     }
-                    ZirStmt* slot = value_18;
-                    ZirStmt* value_20 = &((*(slot)));
-                    (*value_20) = *(statement);
-                    int32_t* value_21 = &(to->stmt_count);
-                    (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
-                    value_15 = true;
-                value_16: ;
+                    ZirStmt* value_28 = value_24;
+                    ZirStmt* value_29 = &((*(value_28)));
+                    (*value_29) = *(value_22);
+                    int32_t* value_30 = &(value_21->stmt_count);
+                    (*value_30) = (int32_t)((uint32_t)((*value_30)) + 1u);
+                    value_19 = true;
+                value_20: ;
                 }
-                bool value_22 = !value_15;
-                if (!value_22) {
-                    bool value_23 = compiler_zx_link_CopyLiveSequence(from, to, (int32_t)((uint32_t)i + 1u), close, (int32_t)((uint32_t)depth + 1u), &(body_stops));
-                    value_22 = !value_23;
+                bool value_31 = !value_19;
+                if (!value_31) {
+                    bool value_32 = compiler_zx_link_CopyLiveSequence(from, to, (int32_t)((uint32_t)i + 1u), close, (int32_t)((uint32_t)depth + 1u), &(body_stops));
+                    value_31 = !value_32;
                 }
-                bool value_24 = value_22;
-                if (!value_24) {
-                    ZirFunction* value_25 = to;
-                    ZirStmt* value_26 = (void *)0;
+                bool value_33 = value_31;
+                if (!value_33) {
+                    ZirFunction* value_34 = to;
+                    ZirStmt* value_35 = (void *)0;
                     {
-                        ZirFunction* fn = from;
-                        int32_t index = close;
-                        value_26 = &(fn->stmts[index]);
+                        ZirFunction* value_37 = from;
+                        int32_t value_38 = close;
+                        value_35 = &(value_37->stmts[value_38]);
                     }
-                    bool value_28 = false;
+                    bool value_39 = false;
                     {
-                        ZirFunction* to = value_25;
-                        ZirStmt* statement = value_26;
-                        if (to->stmt_count >= to->stmt_cap) {
-                            value_28 = false;
-                            goto value_29;
+                        ZirFunction* value_41 = value_34;
+                        ZirStmt* value_42 = value_35;
+                        if (value_41->stmt_count >= value_41->stmt_cap) {
+                            value_39 = false;
+                            goto value_40;
                         }
-                        int32_t value_30 = to->stmt_count;
-                        ZirStmt* value_31 = (void *)0;
+                        int32_t value_43 = value_41->stmt_count;
+                        ZirStmt* value_44 = (void *)0;
                         {
-                            ZirFunction* fn = to;
-                            int32_t index = value_30;
-                            value_31 = &(fn->stmts[index]);
+                            ZirFunction* value_46 = value_41;
+                            int32_t value_47 = value_43;
+                            value_44 = &(value_46->stmts[value_47]);
                         }
-                        ZirStmt* slot = value_31;
-                        ZirStmt* value_33 = &((*(slot)));
-                        (*value_33) = *(statement);
-                        int32_t* value_34 = &(to->stmt_count);
-                        (*value_34) = (int32_t)((uint32_t)((*value_34)) + 1u);
-                        value_28 = true;
-                    value_29: ;
+                        ZirStmt* value_48 = value_44;
+                        ZirStmt* value_49 = &((*(value_48)));
+                        (*value_49) = *(value_42);
+                        int32_t* value_50 = &(value_41->stmt_count);
+                        (*value_50) = (int32_t)((uint32_t)((*value_50)) + 1u);
+                        value_39 = true;
+                    value_40: ;
                     }
-                    value_24 = !value_28;
+                    value_33 = !value_39;
                 }
-                if (value_24) {
+                if (value_33) {
                     return false;
                 }
                 if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1)) && body_stops) {
-                    bool* value_35 = &((*(stops)));
-                    (*value_35) = true;
+                    bool* value_51 = &((*(stops)));
+                    (*value_51) = true;
                     break;
                 }
             }
             i = (int32_t)((uint32_t)close + 1u);
             continue;
         }
-        ZirFunction* value_36 = to;
-        ZirStmt* value_37 = statement;
-        bool value_38 = false;
+        ZirFunction* value_52 = to;
+        ZirStmt* value_53 = statement;
+        bool value_54 = false;
         {
-            ZirFunction* to = value_36;
-            ZirStmt* statement = value_37;
-            if (to->stmt_count >= to->stmt_cap) {
-                value_38 = false;
-                goto value_39;
+            ZirFunction* value_56 = value_52;
+            ZirStmt* value_57 = value_53;
+            if (value_56->stmt_count >= value_56->stmt_cap) {
+                value_54 = false;
+                goto value_55;
             }
-            int32_t value_40 = to->stmt_count;
-            ZirStmt* value_41 = (void *)0;
+            int32_t value_58 = value_56->stmt_count;
+            ZirStmt* value_59 = (void *)0;
             {
-                ZirFunction* fn = to;
-                int32_t index = value_40;
-                value_41 = &(fn->stmts[index]);
+                ZirFunction* value_61 = value_56;
+                int32_t value_62 = value_58;
+                value_59 = &(value_61->stmts[value_62]);
             }
-            ZirStmt* slot = value_41;
-            ZirStmt* value_43 = &((*(slot)));
-            (*value_43) = *(statement);
-            int32_t* value_44 = &(to->stmt_count);
-            (*value_44) = (int32_t)((uint32_t)((*value_44)) + 1u);
-            value_38 = true;
-        value_39: ;
+            ZirStmt* value_63 = value_59;
+            ZirStmt* value_64 = &((*(value_63)));
+            (*value_64) = *(value_57);
+            int32_t* value_65 = &(value_56->stmt_count);
+            (*value_65) = (int32_t)((uint32_t)((*value_65)) + 1u);
+            value_54 = true;
+        value_55: ;
         }
-        if (!value_38) {
+        if (!value_54) {
             return false;
         }
-        ZirStmtKind value_45 = (ZirStmtKind)((ZirStmtKind)(statement->kind));
-        bool value_46 = false;
+        ZirStmtKind value_66 = (ZirStmtKind)((ZirStmtKind)(statement->kind));
+        bool value_67 = false;
         {
-            ZirStmtKind kind = (ZirStmtKind)(value_45);
-            value_46 = kind == ((ZirStmtKind)(10)) || kind == ((ZirStmtKind)(15)) || kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(12));
+            ZirStmtKind value_69 = (ZirStmtKind)(value_66);
+            bool value_70 = value_69 == ((ZirStmtKind)(10)) || value_69 == ((ZirStmtKind)(15)) || value_69 == ((ZirStmtKind)(11));
+            value_67 = value_70 || value_69 == ((ZirStmtKind)(12));
         }
-        if (value_46) {
-            bool* value_48 = &((*(stops)));
-            (*value_48) = true;
+        if (value_67) {
+            bool* value_71 = &((*(stops)));
+            (*value_71) = true;
             break;
         }
         i = (int32_t)((uint32_t)i + 1u);
@@ -638,206 +639,206 @@ compiler_zx_link_CopyLiveExpression(ZirFunction* from, ZirFunction* to, int32_t*
     }
     ZirExpr* value_0 = (void *)0;
     {
-        ZirFunction* fn = from;
-        int32_t index = source;
-        value_0 = &(fn->exprs[index]);
+        ZirFunction* value_2 = from;
+        int32_t value_3 = source;
+        value_0 = &(value_2->exprs[value_3]);
     }
     ZirExpr* expr = value_0;
     if (fold_constants && ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(14))) {
         int32_t known = compiler_zx_link_ConstantBool(from, expr->left, 0);
         if (known >= 0) {
-            int32_t value_2 = 0;
+            int32_t value_4 = 0;
             if (known != 0) {
-                value_2 = expr->right;
+                value_4 = expr->right;
             } else {
-                value_2 = expr->third;
+                value_4 = expr->third;
             }
-            int32_t selected = value_2;
+            int32_t selected = value_4;
             int32_t result = compiler_zx_link_CopyLiveExpression(from, to, mapping, selected, (int32_t)((uint32_t)depth + 1u), fold_constants);
             if (result >= 0) {
-                ZirExpr* value_3 = (void *)0;
+                ZirExpr* value_5 = (void *)0;
                 {
-                    ZirFunction* fn = to;
-                    int32_t index = result;
-                    value_3 = &(fn->exprs[index]);
+                    ZirFunction* value_7 = to;
+                    int32_t value_8 = result;
+                    value_5 = &(value_7->exprs[value_8]);
                 }
-                ZirExpr* arm = value_3;
-                int32_t* value_5 = &(arm->argument_index);
-                (*value_5) = expr->argument_index;
-                const char ** value_6 = &(arm->argument_name);
-                (*value_6) = (const char *)(((uint8_t*)expr->argument_name));
-                uint8_t* value_7 = (uint8_t*)arm->type;
-                String value_8 = StringLiteral("integer");
-                uint8_t* value_9 = (void *)0;
+                ZirExpr* arm = value_5;
+                int32_t* value_9 = &(arm->argument_index);
+                (*value_9) = expr->argument_index;
+                const char ** value_10 = &(arm->argument_name);
+                (*value_10) = (const char *)(((uint8_t*)expr->argument_name));
+                uint8_t* value_11 = (uint8_t*)arm->type;
+                String value_12 = StringLiteral("integer");
+                uint8_t* value_13 = (void *)0;
                 {
-                    String s = value_8;
-                    value_9 = ((StaticText*)(&(s)))->data;
+                    String value_15 = value_12;
+                    value_13 = ((StaticText*)(&(value_15)))->data;
                 }
-                bool value_11 = compiler_zx_link_Same(value_7, value_9);
-                bool value_12 = value_11;
-                if (!value_12) {
-                    uint8_t* value_13 = (uint8_t*)arm->type;
-                    String value_14 = StringLiteral("real");
-                    uint8_t* value_15 = (void *)0;
+                bool value_16 = compiler_zx_link_Same(value_11, value_13);
+                bool value_17 = value_16;
+                if (!value_17) {
+                    uint8_t* value_18 = (uint8_t*)arm->type;
+                    String value_19 = StringLiteral("real");
+                    uint8_t* value_20 = (void *)0;
                     {
-                        String s = value_14;
-                        value_15 = ((StaticText*)(&(s)))->data;
+                        String value_22 = value_19;
+                        value_20 = ((StaticText*)(&(value_22)))->data;
                     }
-                    bool value_17 = compiler_zx_link_Same(value_13, value_15);
-                    value_12 = value_17;
+                    bool value_23 = compiler_zx_link_Same(value_18, value_20);
+                    value_17 = value_23;
                 }
-                bool arm_numeric = value_12;
-                uint8_t* value_18 = (uint8_t*)expr->type;
-                String value_19 = StringLiteral("integer");
-                uint8_t* value_20 = (void *)0;
+                bool arm_numeric = value_17;
+                uint8_t* value_24 = (uint8_t*)expr->type;
+                String value_25 = StringLiteral("integer");
+                uint8_t* value_26 = (void *)0;
                 {
-                    String s = value_19;
-                    value_20 = ((StaticText*)(&(s)))->data;
+                    String value_28 = value_25;
+                    value_26 = ((StaticText*)(&(value_28)))->data;
                 }
-                bool value_22 = compiler_zx_link_Same(value_18, value_20);
-                bool value_23 = value_22;
-                if (!value_23) {
-                    uint8_t* value_24 = (uint8_t*)expr->type;
-                    String value_25 = StringLiteral("real");
-                    uint8_t* value_26 = (void *)0;
+                bool value_29 = compiler_zx_link_Same(value_24, value_26);
+                bool value_30 = value_29;
+                if (!value_30) {
+                    uint8_t* value_31 = (uint8_t*)expr->type;
+                    String value_32 = StringLiteral("real");
+                    uint8_t* value_33 = (void *)0;
                     {
-                        String s = value_25;
-                        value_26 = ((StaticText*)(&(s)))->data;
+                        String value_35 = value_32;
+                        value_33 = ((StaticText*)(&(value_35)))->data;
                     }
-                    bool value_28 = compiler_zx_link_Same(value_24, value_26);
-                    value_23 = value_28;
+                    bool value_36 = compiler_zx_link_Same(value_31, value_33);
+                    value_30 = value_36;
                 }
-                bool own_numeric = value_23;
+                bool own_numeric = value_30;
                 if (expr->argument_index >= 0 && arm_numeric && !own_numeric) {
-                    const char ** value_29 = &(arm->type);
-                    uint8_t* value_30 = zir_foreign_compiler_zx_link__KeepName((uint8_t*)expr->type);
-                    (*value_29) = (const char *)(value_30);
+                    const char ** value_37 = &(arm->type);
+                    uint8_t* value_38 = zir_foreign_compiler_zx_link__KeepName((uint8_t*)expr->type);
+                    (*value_37) = (const char *)(value_38);
                 }
             }
-            int32_t* value_31 = &(mapping[source]);
-            (*value_31) = result;
+            int32_t* value_39 = &(mapping[source]);
+            (*value_39) = result;
             return result;
         }
     }
     uint8_t* op = &(expr->op[0]);
-    bool value_32 = fold_constants && ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
-    bool value_33 = value_32;
-    if (value_33) {
-        uint8_t* value_34 = op;
-        String value_35 = StringLiteral("&&");
-        uint8_t* value_36 = (void *)0;
+    bool value_40 = fold_constants && ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_41 = value_40;
+    if (value_41) {
+        uint8_t* value_42 = op;
+        String value_43 = StringLiteral("&&");
+        uint8_t* value_44 = (void *)0;
         {
-            String s = value_35;
-            value_36 = ((StaticText*)(&(s)))->data;
+            String value_46 = value_43;
+            value_44 = ((StaticText*)(&(value_46)))->data;
         }
-        bool value_38 = compiler_zx_link_Same(value_34, value_36);
-        bool value_39 = value_38;
-        if (!value_39) {
-            uint8_t* value_40 = op;
-            String value_41 = StringLiteral("||");
-            uint8_t* value_42 = (void *)0;
+        bool value_47 = compiler_zx_link_Same(value_42, value_44);
+        bool value_48 = value_47;
+        if (!value_48) {
+            uint8_t* value_49 = op;
+            String value_50 = StringLiteral("||");
+            uint8_t* value_51 = (void *)0;
             {
-                String s = value_41;
-                value_42 = ((StaticText*)(&(s)))->data;
+                String value_53 = value_50;
+                value_51 = ((StaticText*)(&(value_53)))->data;
             }
-            bool value_44 = compiler_zx_link_Same(value_40, value_42);
-            value_39 = value_44;
+            bool value_54 = compiler_zx_link_Same(value_49, value_51);
+            value_48 = value_54;
         }
-        value_33 = value_39;
+        value_41 = value_48;
     }
-    if (value_33) {
+    if (value_41) {
         int32_t left = compiler_zx_link_ConstantBool(from, expr->left, 0);
         if (left >= 0) {
-            uint8_t* value_45 = op;
-            String value_46 = StringLiteral("&&");
-            uint8_t* value_47 = (void *)0;
+            uint8_t* value_55 = op;
+            String value_56 = StringLiteral("&&");
+            uint8_t* value_57 = (void *)0;
             {
-                String s = value_46;
-                value_47 = ((StaticText*)(&(s)))->data;
+                String value_59 = value_56;
+                value_57 = ((StaticText*)(&(value_59)))->data;
             }
-            bool value_49 = compiler_zx_link_Same(value_45, value_47);
-            bool value_50 = value_49 && left != 0;
-            bool value_51 = value_50;
-            if (!value_51) {
-                uint8_t* value_52 = op;
-                String value_53 = StringLiteral("||");
-                uint8_t* value_54 = (void *)0;
+            bool value_60 = compiler_zx_link_Same(value_55, value_57);
+            bool value_61 = value_60 && left != 0;
+            bool value_62 = value_61;
+            if (!value_62) {
+                uint8_t* value_63 = op;
+                String value_64 = StringLiteral("||");
+                uint8_t* value_65 = (void *)0;
                 {
-                    String s = value_53;
-                    value_54 = ((StaticText*)(&(s)))->data;
+                    String value_67 = value_64;
+                    value_65 = ((StaticText*)(&(value_67)))->data;
                 }
-                bool value_56 = compiler_zx_link_Same(value_52, value_54);
-                value_51 = (value_56 && left == 0);
+                bool value_68 = compiler_zx_link_Same(value_63, value_65);
+                value_62 = (value_68 && left == 0);
             }
-            if (value_51) {
+            if (value_62) {
                 int32_t result = compiler_zx_link_CopyLiveExpression(from, to, mapping, expr->right, (int32_t)((uint32_t)depth + 1u), fold_constants);
                 if (result >= 0) {
-                    ZirExpr* value_57 = (void *)0;
+                    ZirExpr* value_69 = (void *)0;
                     {
-                        ZirFunction* fn = to;
-                        int32_t index = result;
-                        value_57 = &(fn->exprs[index]);
+                        ZirFunction* value_71 = to;
+                        int32_t value_72 = result;
+                        value_69 = &(value_71->exprs[value_72]);
                     }
-                    ZirExpr* kept = value_57;
-                    int32_t* value_59 = &(kept->argument_index);
-                    (*value_59) = expr->argument_index;
-                    const char ** value_60 = &(kept->argument_name);
-                    (*value_60) = (const char *)(((uint8_t*)expr->argument_name));
+                    ZirExpr* kept = value_69;
+                    int32_t* value_73 = &(kept->argument_index);
+                    (*value_73) = expr->argument_index;
+                    const char ** value_74 = &(kept->argument_name);
+                    (*value_74) = (const char *)(((uint8_t*)expr->argument_name));
                 }
-                int32_t* value_61 = &(mapping[source]);
-                (*value_61) = result;
+                int32_t* value_75 = &(mapping[source]);
+                (*value_75) = result;
                 return result;
             }
             int32_t result = to->expr_count;
-            int32_t* value_62 = &(to->expr_count);
-            (*value_62) = (int32_t)((uint32_t)((*value_62)) + 1u);
+            int32_t* value_76 = &(to->expr_count);
+            (*value_76) = (int32_t)((uint32_t)((*value_76)) + 1u);
             if (result >= to->expr_cap) {
                 return -2;
             }
-            ZirExpr* value_63 = (void *)0;
+            ZirExpr* value_77 = (void *)0;
             {
-                ZirFunction* fn = to;
-                int32_t index = result;
-                value_63 = &(fn->exprs[index]);
+                ZirFunction* value_79 = to;
+                int32_t value_80 = result;
+                value_77 = &(value_79->exprs[value_80]);
             }
-            ZirExpr* constant = value_63;
-            ZirExpr* value_65 = &((*(constant)));
-            (*value_65) = *(expr);
-            ZirExprKind* value_66 = &(constant->kind);
-            (*value_66) = (ZirExprKind)(1);
-            const char ** value_67 = &(constant->name);
-            uint8_t* value_68 = (void *)0;
+            ZirExpr* constant = value_77;
+            ZirExpr* value_81 = &((*(constant)));
+            (*value_81) = *(expr);
+            ZirExprKind* value_82 = &(constant->kind);
+            (*value_82) = (ZirExprKind)(1);
+            const char ** value_83 = &(constant->name);
+            uint8_t* value_84 = (void *)0;
             if (left != 0) {
-                String value_69 = StringLiteral("true");
-                uint8_t* value_70 = (void *)0;
+                String value_85 = StringLiteral("true");
+                uint8_t* value_86 = (void *)0;
                 {
-                    String s = value_69;
-                    value_70 = ((StaticText*)(&(s)))->data;
+                    String value_88 = value_85;
+                    value_86 = ((StaticText*)(&(value_88)))->data;
                 }
-                value_68 = value_70;
+                value_84 = value_86;
             } else {
-                String value_72 = StringLiteral("false");
-                uint8_t* value_73 = (void *)0;
+                String value_89 = StringLiteral("false");
+                uint8_t* value_90 = (void *)0;
                 {
-                    String s = value_72;
-                    value_73 = ((StaticText*)(&(s)))->data;
+                    String value_92 = value_89;
+                    value_90 = ((StaticText*)(&(value_92)))->data;
                 }
-                value_68 = value_73;
+                value_84 = value_90;
             }
-            uint8_t* value_75 = zir_foreign_compiler_zx_link__KeepName(value_68);
-            (*value_67) = (const char *)(value_75);
-            int32_t* value_76 = &(constant->left);
-            (*value_76) = -1;
-            int32_t* value_77 = &(constant->right);
-            (*value_77) = -1;
-            int32_t* value_78 = &(constant->third);
-            (*value_78) = -1;
-            int32_t* value_79 = &(constant->first_child);
-            (*value_79) = -1;
-            int32_t* value_80 = &(constant->next_sibling);
-            (*value_80) = -1;
-            int32_t* value_81 = &(mapping[source]);
-            (*value_81) = result;
+            uint8_t* value_93 = zir_foreign_compiler_zx_link__KeepName(value_84);
+            (*value_83) = (const char *)(value_93);
+            int32_t* value_94 = &(constant->left);
+            (*value_94) = -1;
+            int32_t* value_95 = &(constant->right);
+            (*value_95) = -1;
+            int32_t* value_96 = &(constant->third);
+            (*value_96) = -1;
+            int32_t* value_97 = &(constant->first_child);
+            (*value_97) = -1;
+            int32_t* value_98 = &(constant->next_sibling);
+            (*value_98) = -1;
+            int32_t* value_99 = &(mapping[source]);
+            (*value_99) = result;
             return result;
         }
     }
@@ -865,62 +866,62 @@ compiler_zx_link_CopyLiveExpression(ZirFunction* from, ZirFunction* to, int32_t*
             first_child = copied;
         }
         if (last_child >= 0) {
-            ZirExpr* value_82 = (void *)0;
+            ZirExpr* value_100 = (void *)0;
             {
-                ZirFunction* fn = to;
-                int32_t index = last_child;
-                value_82 = &(fn->exprs[index]);
+                ZirFunction* value_102 = to;
+                int32_t value_103 = last_child;
+                value_100 = &(value_102->exprs[value_103]);
             }
-            ZirExpr* previous = value_82;
-            int32_t* value_84 = &(previous->next_sibling);
-            (*value_84) = copied;
+            ZirExpr* previous = value_100;
+            int32_t* value_104 = &(previous->next_sibling);
+            (*value_104) = copied;
         }
-        ZirExpr* value_85 = (void *)0;
+        ZirExpr* value_105 = (void *)0;
         {
-            ZirFunction* fn = to;
-            int32_t index = copied;
-            value_85 = &(fn->exprs[index]);
+            ZirFunction* value_107 = to;
+            int32_t value_108 = copied;
+            value_105 = &(value_107->exprs[value_108]);
         }
-        ZirExpr* current = value_85;
-        int32_t* value_87 = &(current->next_sibling);
-        (*value_87) = -1;
+        ZirExpr* current = value_105;
+        int32_t* value_109 = &(current->next_sibling);
+        (*value_109) = -1;
         last_child = copied;
-        ZirExpr* value_88 = (void *)0;
+        ZirExpr* value_110 = (void *)0;
         {
-            ZirFunction* fn = from;
-            int32_t index = child;
-            value_88 = &(fn->exprs[index]);
+            ZirFunction* value_112 = from;
+            int32_t value_113 = child;
+            value_110 = &(value_112->exprs[value_113]);
         }
-        ZirExpr* sibling = value_88;
+        ZirExpr* sibling = value_110;
         child = sibling->next_sibling;
     }
     int32_t result = to->expr_count;
-    int32_t* value_90 = &(to->expr_count);
-    (*value_90) = (int32_t)((uint32_t)((*value_90)) + 1u);
+    int32_t* value_114 = &(to->expr_count);
+    (*value_114) = (int32_t)((uint32_t)((*value_114)) + 1u);
     if (result >= to->expr_cap) {
         return -2;
     }
-    ZirExpr* value_91 = (void *)0;
+    ZirExpr* value_115 = (void *)0;
     {
-        ZirFunction* fn = to;
-        int32_t index = result;
-        value_91 = &(fn->exprs[index]);
+        ZirFunction* value_117 = to;
+        int32_t value_118 = result;
+        value_115 = &(value_117->exprs[value_118]);
     }
-    ZirExpr* copy = value_91;
-    ZirExpr* value_93 = &((*(copy)));
-    (*value_93) = *(expr);
-    int32_t* value_94 = &(mapping[source]);
-    (*value_94) = result;
-    int32_t* value_95 = &(copy->left);
-    (*value_95) = copied_left;
-    int32_t* value_96 = &(copy->right);
-    (*value_96) = copied_right;
-    int32_t* value_97 = &(copy->third);
-    (*value_97) = copied_third;
-    int32_t* value_98 = &(copy->first_child);
-    (*value_98) = first_child;
-    int32_t* value_99 = &(copy->next_sibling);
-    (*value_99) = -1;
+    ZirExpr* copy = value_115;
+    ZirExpr* value_119 = &((*(copy)));
+    (*value_119) = *(expr);
+    int32_t* value_120 = &(mapping[source]);
+    (*value_120) = result;
+    int32_t* value_121 = &(copy->left);
+    (*value_121) = copied_left;
+    int32_t* value_122 = &(copy->right);
+    (*value_122) = copied_right;
+    int32_t* value_123 = &(copy->third);
+    (*value_123) = copied_third;
+    int32_t* value_124 = &(copy->first_child);
+    (*value_124) = first_child;
+    int32_t* value_125 = &(copy->next_sibling);
+    (*value_125) = -1;
     return result;
 }
 
@@ -939,46 +940,46 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
     int32_t value_5 = original->stmt_count;
     size_t value_6 = 0;
     {
-        int32_t count = value_5;
-        size_t value_8 = 0;
-        if (count > 0) {
-            value_8 = (size_t)(count);
+        int32_t value_8 = value_5;
+        size_t value_9 = 0;
+        if (value_8 > 0) {
+            value_9 = (size_t)(value_8);
         } else {
-            value_8 = 1;
+            value_9 = 1;
         }
-        value_6 = value_8;
+        value_6 = value_9;
     }
-    uint8_t* value_9 = zir_foreign_compiler_zx_link__calloc(value_6, sizeof(ZirStmt));
-    (*value_4) = (ZirStmt*)(value_9);
-    ZirExpr** value_10 = &(output->exprs);
-    int32_t value_11 = original->expr_count;
-    size_t value_12 = 0;
+    uint8_t* value_10 = zir_foreign_compiler_zx_link__calloc(value_6, sizeof(ZirStmt));
+    (*value_4) = (ZirStmt*)(value_10);
+    ZirExpr** value_11 = &(output->exprs);
+    int32_t value_12 = original->expr_count;
+    size_t value_13 = 0;
     {
-        int32_t count = value_11;
-        size_t value_14 = 0;
-        if (count > 0) {
-            value_14 = (size_t)(count);
+        int32_t value_15 = value_12;
+        size_t value_16 = 0;
+        if (value_15 > 0) {
+            value_16 = (size_t)(value_15);
         } else {
-            value_14 = 1;
+            value_16 = 1;
         }
-        value_12 = value_14;
+        value_13 = value_16;
     }
-    uint8_t* value_15 = zir_foreign_compiler_zx_link__calloc(value_12, sizeof(ZirExpr));
-    (*value_10) = (ZirExpr*)(value_15);
-    int32_t value_16 = original->expr_count;
-    size_t value_17 = 0;
+    uint8_t* value_17 = zir_foreign_compiler_zx_link__calloc(value_13, sizeof(ZirExpr));
+    (*value_11) = (ZirExpr*)(value_17);
+    int32_t value_18 = original->expr_count;
+    size_t value_19 = 0;
     {
-        int32_t count = value_16;
-        size_t value_19 = 0;
-        if (count > 0) {
-            value_19 = (size_t)(count);
+        int32_t value_21 = value_18;
+        size_t value_22 = 0;
+        if (value_21 > 0) {
+            value_22 = (size_t)(value_21);
         } else {
-            value_19 = 1;
+            value_22 = 1;
         }
-        value_17 = value_19;
+        value_19 = value_22;
     }
-    uint8_t* value_20 = zir_foreign_compiler_zx_link__malloc(value_17 * sizeof(int32_t));
-    int32_t* mapping = (int32_t*)(value_20);
+    uint8_t* value_23 = zir_foreign_compiler_zx_link__malloc(value_19 * sizeof(int32_t));
+    int32_t* mapping = (int32_t*)(value_23);
     if (output->stmts == ((void *)0) || output->exprs == ((void *)0) || mapping == ((void *)0)) {
         zir_foreign_compiler_zx_link__free((uint8_t*)(output->stmts));
         zir_foreign_compiler_zx_link__free((uint8_t*)(output->exprs));
@@ -990,21 +991,21 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
         }
         return cleanup_return_0;
     }
-    int32_t* value_21 = &(output->stmt_count);
-    (*value_21) = 0;
-    int32_t* value_22 = &(output->expr_count);
-    (*value_22) = 0;
-    int32_t* value_23 = &(output->stmt_cap);
-    (*value_23) = original->stmt_count;
-    int32_t* value_24 = &(output->expr_cap);
-    (*value_24) = original->expr_count;
+    int32_t* value_24 = &(output->stmt_count);
+    (*value_24) = 0;
+    int32_t* value_25 = &(output->expr_count);
+    (*value_25) = 0;
+    int32_t* value_26 = &(output->stmt_cap);
+    (*value_26) = original->stmt_count;
+    int32_t* value_27 = &(output->expr_cap);
+    (*value_27) = original->expr_count;
     {
         int32_t range_first_22 = 0;
         int32_t range_last_22 = (int32_t)((uint32_t)(original->expr_count) - 1u);
         int32_t i = range_first_22;
         if (i <= range_last_22) for (;;) {
-            int32_t* value_25 = &(mapping[i]);
-            (*value_25) = -1;
+            int32_t* value_28 = &(mapping[i]);
+            (*value_28) = -1;
             if (i == range_last_22) {
                 break;
             }
@@ -1021,37 +1022,37 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
             int32_t range_last_31 = (int32_t)((uint32_t)(original->stmt_count) - 1u);
             int32_t s = range_first_31;
             if (s <= range_last_31) for (;;) {
-                ZirFunction* value_26 = output;
-                ZirStmt* value_27 = (void *)0;
+                ZirFunction* value_29 = output;
+                ZirStmt* value_30 = (void *)0;
                 {
-                    ZirFunction* fn = original;
-                    int32_t index = s;
-                    value_27 = &(fn->stmts[index]);
+                    ZirFunction* value_32 = original;
+                    int32_t value_33 = s;
+                    value_30 = &(value_32->stmts[value_33]);
                 }
-                bool value_29 = false;
+                bool value_34 = false;
                 {
-                    ZirFunction* to = value_26;
-                    ZirStmt* statement = value_27;
-                    if (to->stmt_count >= to->stmt_cap) {
-                        value_29 = false;
-                        goto value_30;
+                    ZirFunction* value_36 = value_29;
+                    ZirStmt* value_37 = value_30;
+                    if (value_36->stmt_count >= value_36->stmt_cap) {
+                        value_34 = false;
+                        goto value_35;
                     }
-                    int32_t value_31 = to->stmt_count;
-                    ZirStmt* value_32 = (void *)0;
+                    int32_t value_38 = value_36->stmt_count;
+                    ZirStmt* value_39 = (void *)0;
                     {
-                        ZirFunction* fn = to;
-                        int32_t index = value_31;
-                        value_32 = &(fn->stmts[index]);
+                        ZirFunction* value_41 = value_36;
+                        int32_t value_42 = value_38;
+                        value_39 = &(value_41->stmts[value_42]);
                     }
-                    ZirStmt* slot = value_32;
-                    ZirStmt* value_34 = &((*(slot)));
-                    (*value_34) = *(statement);
-                    int32_t* value_35 = &(to->stmt_count);
-                    (*value_35) = (int32_t)((uint32_t)((*value_35)) + 1u);
-                    value_29 = true;
-                value_30: ;
+                    ZirStmt* value_43 = value_39;
+                    ZirStmt* value_44 = &((*(value_43)));
+                    (*value_44) = *(value_37);
+                    int32_t* value_45 = &(value_36->stmt_count);
+                    (*value_45) = (int32_t)((uint32_t)((*value_45)) + 1u);
+                    value_34 = true;
+                value_35: ;
                 }
-                if (!value_29) {
+                if (!value_34) {
                     ok = false;
                     break;
                 }
@@ -1070,19 +1071,19 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
             if (!ok) {
                 break;
             }
-            ZirStmt* value_36 = (void *)0;
+            ZirStmt* value_46 = (void *)0;
             {
-                ZirFunction* fn = output;
-                int32_t index = s;
-                value_36 = &(fn->stmts[index]);
+                ZirFunction* value_48 = output;
+                int32_t value_49 = s;
+                value_46 = &(value_48->stmts[value_49]);
             }
-            ZirStmt* statement = value_36;
-            int32_t* value_38 = &(statement->expr_root);
-            int32_t value_39 = compiler_zx_link_CopyLiveExpression(original, output, mapping, statement->expr_root, 0, fold_constants);
-            (*value_38) = value_39;
-            int32_t* value_40 = &(statement->lhs_root);
-            int32_t value_41 = compiler_zx_link_CopyLiveExpression(original, output, mapping, statement->lhs_root, 0, fold_constants);
-            (*value_40) = value_41;
+            ZirStmt* statement = value_46;
+            int32_t* value_50 = &(statement->expr_root);
+            int32_t value_51 = compiler_zx_link_CopyLiveExpression(original, output, mapping, statement->expr_root, 0, fold_constants);
+            (*value_50) = value_51;
+            int32_t* value_52 = &(statement->lhs_root);
+            int32_t value_53 = compiler_zx_link_CopyLiveExpression(original, output, mapping, statement->lhs_root, 0, fold_constants);
+            (*value_52) = value_53;
             ok = statement->expr_root >= -1 && statement->lhs_root >= -1;
             if (s == range_last_38) {
                 break;
@@ -1103,8 +1104,8 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
     }
     zir_foreign_compiler_zx_link__free((uint8_t*)(original->stmts));
     zir_foreign_compiler_zx_link__free((uint8_t*)(original->exprs));
-    ZirFunction* value_42 = &((*(fn)));
-    (*value_42) = *(output);
+    ZirFunction* value_54 = &((*(fn)));
+    (*value_54) = *(output);
     bool cleanup_return_2 = true;
     {
         zir_foreign_compiler_zx_link__free((uint8_t*)(original));
@@ -1148,33 +1149,33 @@ compiler_zx_link_LawNamesImport(ZirModule* module, ZirImport* imported)
             ZirModule* value_0 = module;
             ZirLaw* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = l;
-                value_1 = &(module->laws[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = l;
+                value_1 = &(value_3->laws[value_4]);
             }
             ZirLaw* law = value_1;
             uint8_t* kind = &(law->kind[0]);
-            uint8_t* value_3 = kind;
-            String value_4 = StringLiteral("effect");
-            uint8_t* value_5 = (void *)0;
+            uint8_t* value_5 = kind;
+            String value_6 = StringLiteral("effect");
+            uint8_t* value_7 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((StaticText*)(&(s)))->data;
+                String value_9 = value_6;
+                value_7 = ((StaticText*)(&(value_9)))->data;
             }
-            bool value_7 = compiler_zx_link_Same(value_3, value_5);
-            bool value_8 = value_7;
-            if (!value_8) {
-                uint8_t* value_9 = kind;
-                String value_10 = StringLiteral("abi");
-                uint8_t* value_11 = (void *)0;
+            bool value_10 = compiler_zx_link_Same(value_5, value_7);
+            bool value_11 = value_10;
+            if (!value_11) {
+                uint8_t* value_12 = kind;
+                String value_13 = StringLiteral("abi");
+                uint8_t* value_14 = (void *)0;
                 {
-                    String s = value_10;
-                    value_11 = ((StaticText*)(&(s)))->data;
+                    String value_16 = value_13;
+                    value_14 = ((StaticText*)(&(value_16)))->data;
                 }
-                bool value_13 = compiler_zx_link_Same(value_9, value_11);
-                value_8 = value_13;
+                bool value_17 = compiler_zx_link_Same(value_12, value_14);
+                value_11 = value_17;
             }
-            if (value_8 && compiler_zx_link_Same(&(law->payload[0]), &(imported->name[0]))) {
+            if (value_11 && compiler_zx_link_Same(&(law->payload[0]), &(imported->name[0]))) {
                 return true;
             }
             if (l == range_last_0) {
@@ -1222,9 +1223,9 @@ compiler_zx_link_RecordName(uint8_t* type)
     while (at[0] == 42 || at[0] == 32) {
         uint8_t* value_0 = (void *)0;
         {
-            uint8_t* p = at;
-            size_t n = 1;
-            value_0 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_2 = at;
+            size_t value_3 = 1;
+            value_0 = (uint8_t*)(((size_t)(value_2) + value_3));
         }
         at = value_0;
     }
@@ -1278,9 +1279,9 @@ compiler_zx_link_MarkMemberField(ZirModule* module, uint8_t* record_type, uint8_
     } else {
         size_t value_2 = 0;
         {
-            uint8_t* from = field_name;
-            uint8_t* to = dot;
-            value_2 = (size_t)(to) - (size_t)(from);
+            uint8_t* value_4 = field_name;
+            uint8_t* value_5 = dot;
+            value_2 = (size_t)(value_5) - (size_t)(value_4);
         }
         value_0 = value_2;
     }
@@ -1289,21 +1290,21 @@ compiler_zx_link_MarkMemberField(ZirModule* module, uint8_t* record_type, uint8_
     ZirTypeField field = {0};
     int32_t index = 0;
     while (true) {
-        bool value_4 = index < use->count;
-        if (!(value_4 && zir_foreign_compiler_zx_link__TypeNextField(type, &(offset), &(field)) == 1)) { break; }
-        bool value_5 = zir_foreign_compiler_zx_link__strlen(&(field.name[0])) == name_length;
-        if (value_5 && zir_foreign_compiler_zx_link__strncmp(&(field.name[0]), field_name, name_length) == 0) {
-            uint8_t* value_6 = &(use->fields[index]);
-            (*value_6) = 1;
+        bool value_6 = index < use->count;
+        if (!(value_6 && zir_foreign_compiler_zx_link__TypeNextField(type, &(offset), &(field)) == 1)) { break; }
+        bool value_7 = zir_foreign_compiler_zx_link__strlen(&(field.name[0])) == name_length;
+        if (value_7 && zir_foreign_compiler_zx_link__strncmp(&(field.name[0]), field_name, name_length) == 0) {
+            uint8_t* value_8 = &(use->fields[index]);
+            (*value_8) = 1;
             if (dot != ((void *)0) && field.is_using != 0) {
-                ZirModule* value_7 = owner;
-                uint8_t* value_8 = (void *)0;
+                ZirModule* value_9 = owner;
+                uint8_t* value_10 = (void *)0;
                 {
-                    uint8_t* p = dot;
-                    size_t n = 1;
-                    value_8 = (uint8_t*)(((size_t)(p) + n));
+                    uint8_t* value_12 = dot;
+                    size_t value_13 = 1;
+                    value_10 = (uint8_t*)(((size_t)(value_12) + value_13));
                 }
-                compiler_zx_link_MarkMemberField(value_7, &(field.type[0]), value_8, uses);
+                compiler_zx_link_MarkMemberField(value_9, &(field.type[0]), value_10, uses);
             }
             return;
         }
@@ -1331,20 +1332,20 @@ compiler_zx_link_MarkSignatureFields(ZirModule* module, uint8_t* args, uint8_t* 
             size_t value_0 = (size_t)(i) * 4096;
             uint8_t* value_1 = (void *)0;
             {
-                uint8_t* p = parts;
-                size_t n = value_0;
-                value_1 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_3 = parts;
+                size_t value_4 = value_0;
+                value_1 = (uint8_t*)(((size_t)(value_3) + value_4));
             }
             uint8_t* part = value_1;
             uint8_t* colon = zir_foreign_compiler_zx_link__strchr(part, 58);
             if (colon != ((void *)0)) {
-                uint8_t* value_3 = (void *)0;
+                uint8_t* value_5 = (void *)0;
                 {
-                    uint8_t* p = colon;
-                    size_t n = 1;
-                    value_3 = (uint8_t*)(((size_t)(p) + n));
+                    uint8_t* value_7 = colon;
+                    size_t value_8 = 1;
+                    value_5 = (uint8_t*)(((size_t)(value_7) + value_8));
                 }
-                compiler_zx_link_MarkAllFields(module, value_3, uses);
+                compiler_zx_link_MarkAllFields(module, value_5, uses);
             }
             if (i == range_last_9) {
                 break;
@@ -1363,50 +1364,50 @@ compiler_zx_link_LawSubject(ZirLaw* law, uint8_t* name)
     String value_1 = StringLiteral("==");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     uint8_t* op = zir_foreign_compiler_zx_link__strstr(value_0, value_2);
     if (op == ((void *)0)) {
-        uint8_t* value_4 = payload;
-        String value_5 = StringLiteral(">=");
-        uint8_t* value_6 = (void *)0;
+        uint8_t* value_5 = payload;
+        String value_6 = StringLiteral(">=");
+        uint8_t* value_7 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_9 = value_6;
+            value_7 = ((StaticText*)(&(value_9)))->data;
         }
-        op = zir_foreign_compiler_zx_link__strstr(value_4, value_6);
+        op = zir_foreign_compiler_zx_link__strstr(value_5, value_7);
     }
     if (op == ((void *)0)) {
-        uint8_t* value_8 = payload;
-        String value_9 = StringLiteral("<=");
-        uint8_t* value_10 = (void *)0;
+        uint8_t* value_10 = payload;
+        String value_11 = StringLiteral("<=");
+        uint8_t* value_12 = (void *)0;
         {
-            String s = value_9;
-            value_10 = ((StaticText*)(&(s)))->data;
+            String value_14 = value_11;
+            value_12 = ((StaticText*)(&(value_14)))->data;
         }
-        op = zir_foreign_compiler_zx_link__strstr(value_8, value_10);
+        op = zir_foreign_compiler_zx_link__strstr(value_10, value_12);
     }
-    size_t value_12 = 0;
+    size_t value_15 = 0;
     if (op != ((void *)0)) {
-        size_t value_13 = 0;
+        size_t value_16 = 0;
         {
-            uint8_t* from = payload;
-            uint8_t* to = op;
-            value_13 = (size_t)(to) - (size_t)(from);
+            uint8_t* value_18 = payload;
+            uint8_t* value_19 = op;
+            value_16 = (size_t)(value_19) - (size_t)(value_18);
         }
-        value_12 = value_13;
+        value_15 = value_16;
     } else {
-        size_t value_15 = zir_foreign_compiler_zx_link__strlen(payload);
-        value_12 = value_15;
+        size_t value_20 = zir_foreign_compiler_zx_link__strlen(payload);
+        value_15 = value_20;
     }
-    size_t length = value_12;
+    size_t length = value_15;
     if (length == 0 || length >= 128) {
         return false;
     }
     zir_foreign_compiler_zx_link__memcpy(name, payload, length);
-    uint8_t* value_16 = &(name[length]);
-    (*value_16) = 0;
+    uint8_t* value_21 = &(name[length]);
+    (*value_21) = 0;
     zir_foreign_compiler_zx_link__trim_in_place(name);
     return true;
 }
@@ -1423,9 +1424,9 @@ compiler_zx_link_StartFieldUses(ZirProgram* program, FieldUses* uses, ZirModule*
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             {
@@ -1433,33 +1434,33 @@ compiler_zx_link_StartFieldUses(ZirProgram* program, FieldUses* uses, ZirModule*
                 int32_t range_last_3 = (int32_t)((uint32_t)(module->type_count) - 1u);
                 int32_t t = range_first_3;
                 if (t <= range_last_3) for (;;) {
-                    ZirModule* value_3 = module;
-                    ZirType* value_4 = (void *)0;
+                    ZirModule* value_5 = module;
+                    ZirType* value_6 = (void *)0;
                     {
-                        ZirModule* module = value_3;
-                        int32_t index = t;
-                        value_4 = &(module->types[index]);
+                        ZirModule* value_8 = value_5;
+                        int32_t value_9 = t;
+                        value_6 = &(value_8->types[value_9]);
                     }
-                    ZirType* type = value_4;
+                    ZirType* type = value_6;
                     FieldUse* use = &(uses->items[next]);
-                    ZirModule** value_6 = &(owners[next]);
-                    (*value_6) = module;
+                    ZirModule** value_10 = &(owners[next]);
+                    (*value_10) = module;
                     next = (int32_t)((uint32_t)next + 1u);
-                    bool value_7 = type->is_enum != 0 || type->is_union != 0 || type->is_procedure_type != 0 || type->is_extern != 0;
-                    if (value_7 || type->is_record_template != 0 || type->is_map != 0) {
+                    bool value_11 = type->is_enum != 0 || type->is_union != 0 || type->is_procedure_type != 0 || type->is_extern != 0;
+                    if (value_11 || type->is_record_template != 0 || type->is_map != 0) {
                         if (t == range_last_3) {
                             break;
                         }
                         t = (int32_t)((uint32_t)t + 1u);
                         continue;
                     }
-                    ZirType** value_8 = &(use->type);
-                    (*value_8) = type;
+                    ZirType** value_12 = &(use->type);
+                    (*value_12) = type;
                     size_t offset = 0;
                     ZirTypeField field = {0};
                     while (zir_foreign_compiler_zx_link__TypeNextField(type, &(offset), &(field)) == 1) {
-                        int32_t* value_9 = &(use->count);
-                        (*value_9) = (int32_t)((uint32_t)((*value_9)) + 1u);
+                        int32_t* value_13 = &(use->count);
+                        (*value_13) = (int32_t)((uint32_t)((*value_13)) + 1u);
                     }
                     if (type->is_synthetic_application != 0) {
                         {
@@ -1468,12 +1469,12 @@ compiler_zx_link_StartFieldUses(ZirProgram* program, FieldUses* uses, ZirModule*
                             int32_t earlier = range_first_18;
                             if (earlier <= range_last_18) for (;;) {
                                 FieldUse* previous = &(uses->items[earlier]);
-                                bool value_10 = previous->type != ((void *)0) && previous->shared == 0;
-                                if (value_10 && zir_foreign_compiler_zx_link__same_type_application(owners[earlier], previous->type, module, type) != 0) {
-                                    uint8_t** value_11 = &(use->fields);
-                                    (*value_11) = previous->fields;
-                                    int32_t* value_12 = &(use->shared);
-                                    (*value_12) = 1;
+                                bool value_14 = previous->type != ((void *)0) && previous->shared == 0;
+                                if (value_14 && zir_foreign_compiler_zx_link__same_type_application(owners[earlier], previous->type, module, type) != 0) {
+                                    uint8_t** value_15 = &(use->fields);
+                                    (*value_15) = previous->fields;
+                                    int32_t* value_16 = &(use->shared);
+                                    (*value_16) = 1;
                                     break;
                                 }
                                 if (earlier == range_last_18) {
@@ -1484,9 +1485,9 @@ compiler_zx_link_StartFieldUses(ZirProgram* program, FieldUses* uses, ZirModule*
                         }
                     }
                     if (use->count > 0 && use->shared == 0) {
-                        uint8_t** value_13 = &(use->fields);
-                        uint8_t* value_14 = zir_foreign_compiler_zx_link__calloc((size_t)(use->count), 1);
-                        (*value_13) = value_14;
+                        uint8_t** value_17 = &(use->fields);
+                        uint8_t* value_18 = zir_foreign_compiler_zx_link__calloc((size_t)(use->count), 1);
+                        (*value_17) = value_18;
                         if (use->fields == ((void *)0)) {
                             return false;
                         }
@@ -1517,13 +1518,13 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
             ZirModule* value_0 = module;
             ZirType* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = t;
-                value_1 = &(module->types[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = t;
+                value_1 = &(value_3->types[value_4]);
             }
             ZirType* type = value_1;
-            bool value_3 = type->is_owned_callable != 0 || type->is_scoped_callable != 0;
-            if (value_3 || zir_foreign_compiler_zx_link__VecElementType(module, &(type->name[0]), (void *)0, 0) != 0) {
+            bool value_5 = type->is_owned_callable != 0 || type->is_scoped_callable != 0;
+            if (value_5 || zir_foreign_compiler_zx_link__VecElementType(module, &(type->name[0]), (void *)0, 0) != 0) {
                 compiler_zx_link_MarkAllFields(module, &(type->name[0]), uses);
             }
             if (t == range_last_0) {
@@ -1537,14 +1538,14 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
         int32_t range_last_6 = (int32_t)((uint32_t)(module->type_count) - 1u);
         int32_t t = range_first_6;
         if (t <= range_last_6) for (;;) {
-            ZirModule* value_4 = module;
-            ZirType* value_5 = (void *)0;
+            ZirModule* value_6 = module;
+            ZirType* value_7 = (void *)0;
             {
-                ZirModule* module = value_4;
-                int32_t index = t;
-                value_5 = &(module->types[index]);
+                ZirModule* value_9 = value_6;
+                int32_t value_10 = t;
+                value_7 = &(value_9->types[value_10]);
             }
-            ZirType* type = value_5;
+            ZirType* type = value_7;
             if (type->is_procedure_type != 0 && type->is_c_call != 0) {
                 compiler_zx_link_MarkSignatureFields(module, &(type->body[0]), &(type->procedure_return_type[0]), uses);
             }
@@ -1559,14 +1560,14 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
         int32_t range_last_12 = (int32_t)((uint32_t)(module->import_count) - 1u);
         int32_t i = range_first_12;
         if (i <= range_last_12) for (;;) {
-            ZirModule* value_7 = module;
-            ZirImport* value_8 = (void *)0;
+            ZirModule* value_11 = module;
+            ZirImport* value_12 = (void *)0;
             {
-                ZirModule* module = value_7;
-                int32_t index = i;
-                value_8 = &(module->imports[index]);
+                ZirModule* value_14 = value_11;
+                int32_t value_15 = i;
+                value_12 = &(value_14->imports[value_15]);
             }
-            ZirImport* imported = value_8;
+            ZirImport* imported = value_12;
             if (((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3))) {
                 compiler_zx_link_MarkSignatureFields(module, &(imported->args[0]), &(imported->return_type[0]), uses);
             }
@@ -1581,14 +1582,14 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
         int32_t range_last_18 = (int32_t)((uint32_t)(module->global_count) - 1u);
         int32_t g = range_first_18;
         if (g <= range_last_18) for (;;) {
-            ZirModule* value_10 = module;
-            ZirGlobal* value_11 = (void *)0;
+            ZirModule* value_16 = module;
+            ZirGlobal* value_17 = (void *)0;
             {
-                ZirModule* module = value_10;
-                int32_t index = g;
-                value_11 = &(module->globals[index]);
+                ZirModule* value_19 = value_16;
+                int32_t value_20 = g;
+                value_17 = &(value_19->globals[value_20]);
             }
-            ZirGlobal* global = value_11;
+            ZirGlobal* global = value_17;
             if (global->init[0] != 0) {
                 compiler_zx_link_MarkAllFields(module, &(global->type[0]), uses);
             }
@@ -1603,37 +1604,37 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
         int32_t range_last_24 = (int32_t)((uint32_t)(module->law_count) - 1u);
         int32_t l = range_first_24;
         if (l <= range_last_24) for (;;) {
-            ZirModule* value_13 = module;
-            ZirLaw* value_14 = (void *)0;
+            ZirModule* value_21 = module;
+            ZirLaw* value_22 = (void *)0;
             {
-                ZirModule* module = value_13;
-                int32_t index = l;
-                value_14 = &(module->laws[index]);
+                ZirModule* value_24 = value_21;
+                int32_t value_25 = l;
+                value_22 = &(value_24->laws[value_25]);
             }
-            ZirLaw* law = value_14;
+            ZirLaw* law = value_22;
             uint8_t* kind = &(law->kind[0]);
             uint8_t name[128] = {0};
-            uint8_t* value_16 = kind;
-            String value_17 = StringLiteral("size");
-            uint8_t* value_18 = (void *)0;
+            uint8_t* value_26 = kind;
+            String value_27 = StringLiteral("size");
+            uint8_t* value_28 = (void *)0;
             {
-                String s = value_17;
-                value_18 = ((StaticText*)(&(s)))->data;
+                String value_30 = value_27;
+                value_28 = ((StaticText*)(&(value_30)))->data;
             }
-            bool value_20 = compiler_zx_link_Same(value_16, value_18);
-            bool value_21 = value_20;
-            if (!value_21) {
-                uint8_t* value_22 = kind;
-                String value_23 = StringLiteral("type");
-                uint8_t* value_24 = (void *)0;
+            bool value_31 = compiler_zx_link_Same(value_26, value_28);
+            bool value_32 = value_31;
+            if (!value_32) {
+                uint8_t* value_33 = kind;
+                String value_34 = StringLiteral("type");
+                uint8_t* value_35 = (void *)0;
                 {
-                    String s = value_23;
-                    value_24 = ((StaticText*)(&(s)))->data;
+                    String value_37 = value_34;
+                    value_35 = ((StaticText*)(&(value_37)))->data;
                 }
-                bool value_26 = compiler_zx_link_Same(value_22, value_24);
-                value_21 = value_26;
+                bool value_38 = compiler_zx_link_Same(value_33, value_35);
+                value_32 = value_38;
             }
-            if (value_21 && compiler_zx_link_LawSubject(law, &(name[0]))) {
+            if (value_32 && compiler_zx_link_LawSubject(law, &(name[0]))) {
                 compiler_zx_link_MarkAllFields(module, &(name[0]), uses);
             }
             if (l == range_last_24) {
@@ -1647,104 +1648,104 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
         int32_t range_last_32 = (int32_t)((uint32_t)(module->function_count) - 1u);
         int32_t f = range_first_32;
         if (f <= range_last_32) for (;;) {
-            ZirModule* value_27 = module;
-            ZirFunction* value_28 = (void *)0;
+            ZirModule* value_39 = module;
+            ZirFunction* value_40 = (void *)0;
             {
-                ZirModule* module = value_27;
-                int32_t index = f;
-                value_28 = &(module->functions[index]);
+                ZirModule* value_42 = value_39;
+                int32_t value_43 = f;
+                value_40 = &(value_42->functions[value_43]);
             }
-            ZirFunction* fn = value_28;
-            bool value_30 = compiler_zx_link_Same(&(module->name[0]), entry_module);
-            if (value_30 && compiler_zx_link_Same(&(fn->name[0]), entry_function)) {
-                ZirModule* value_31 = module;
-                ZirFunction* value_32 = fn;
-                uint8_t* value_33 = (void *)0;
+            ZirFunction* fn = value_40;
+            bool value_44 = compiler_zx_link_Same(&(module->name[0]), entry_module);
+            if (value_44 && compiler_zx_link_Same(&(fn->name[0]), entry_function)) {
+                ZirModule* value_45 = module;
+                ZirFunction* value_46 = fn;
+                uint8_t* value_47 = (void *)0;
                 {
-                    ZirFunction* fn = value_32;
-                    uint8_t* value_35 = (void *)0;
-                    if (((uint8_t*)fn->args_text) != ((void *)0)) {
-                        value_35 = (uint8_t*)fn->args_text;
+                    ZirFunction* value_49 = value_46;
+                    uint8_t* value_50 = (void *)0;
+                    if (((uint8_t*)value_49->args_text) != ((void *)0)) {
+                        value_50 = (uint8_t*)value_49->args_text;
                     } else {
-                        String value_36 = StringLiteral("");
-                        uint8_t* value_37 = (void *)0;
+                        String value_51 = StringLiteral("");
+                        uint8_t* value_52 = (void *)0;
                         {
-                            String s = value_36;
-                            value_37 = ((StaticText*)(&(s)))->data;
+                            String value_54 = value_51;
+                            value_52 = ((StaticText*)(&(value_54)))->data;
                         }
-                        value_35 = value_37;
+                        value_50 = value_52;
                     }
-                    value_33 = value_35;
+                    value_47 = value_50;
                 }
-                compiler_zx_link_MarkSignatureFields(value_31, value_33, &(fn->return_type[0]), uses);
+                compiler_zx_link_MarkSignatureFields(value_45, value_47, &(fn->return_type[0]), uses);
             }
             {
                 int32_t range_first_37 = 0;
                 int32_t range_last_37 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
                 int32_t e = range_first_37;
                 if (e <= range_last_37) for (;;) {
-                    ZirFunction* value_39 = fn;
-                    ZirExpr* value_40 = (void *)0;
+                    ZirFunction* value_55 = fn;
+                    ZirExpr* value_56 = (void *)0;
                     {
-                        ZirFunction* fn = value_39;
-                        int32_t index = e;
-                        value_40 = &(fn->exprs[index]);
+                        ZirFunction* value_58 = value_55;
+                        int32_t value_59 = e;
+                        value_56 = &(value_58->exprs[value_59]);
                     }
-                    ZirExpr* expr = value_40;
-                    bool value_42 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9));
-                    if (value_42 && expr->left >= 0 && expr->left < fn->expr_count) {
-                        ZirFunction* value_43 = fn;
-                        int32_t value_44 = expr->left;
-                        ZirExpr* value_45 = (void *)0;
+                    ZirExpr* expr = value_56;
+                    bool value_60 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9));
+                    if (value_60 && expr->left >= 0 && expr->left < fn->expr_count) {
+                        ZirFunction* value_61 = fn;
+                        int32_t value_62 = expr->left;
+                        ZirExpr* value_63 = (void *)0;
                         {
-                            ZirFunction* fn = value_43;
-                            int32_t index = value_44;
-                            value_45 = &(fn->exprs[index]);
+                            ZirFunction* value_65 = value_61;
+                            int32_t value_66 = value_62;
+                            value_63 = &(value_65->exprs[value_66]);
                         }
-                        ZirExpr* record = value_45;
+                        ZirExpr* record = value_63;
                         compiler_zx_link_MarkMemberField(module, (uint8_t*)record->type, (uint8_t*)expr->name, uses);
                     } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(12))) {
                         compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->name, uses);
                     } else {
-                        bool value_47 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(5));
-                        bool value_48 = value_47;
-                        if (value_48) {
-                            uint8_t* value_49 = (uint8_t*)expr->name;
-                            String value_50 = StringLiteral("VecPop");
-                            uint8_t* value_51 = (void *)0;
+                        bool value_67 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(5));
+                        bool value_68 = value_67;
+                        if (value_68) {
+                            uint8_t* value_69 = (uint8_t*)expr->name;
+                            String value_70 = StringLiteral("VecPop");
+                            uint8_t* value_71 = (void *)0;
                             {
-                                String s = value_50;
-                                value_51 = ((StaticText*)(&(s)))->data;
+                                String value_73 = value_70;
+                                value_71 = ((StaticText*)(&(value_73)))->data;
                             }
-                            bool value_53 = compiler_zx_link_Same(value_49, value_51);
-                            bool value_54 = value_53;
-                            if (!value_54) {
-                                uint8_t* value_55 = (uint8_t*)expr->name;
-                                String value_56 = StringLiteral("VecGet");
-                                uint8_t* value_57 = (void *)0;
+                            bool value_74 = compiler_zx_link_Same(value_69, value_71);
+                            bool value_75 = value_74;
+                            if (!value_75) {
+                                uint8_t* value_76 = (uint8_t*)expr->name;
+                                String value_77 = StringLiteral("VecGet");
+                                uint8_t* value_78 = (void *)0;
                                 {
-                                    String s = value_56;
-                                    value_57 = ((StaticText*)(&(s)))->data;
+                                    String value_80 = value_77;
+                                    value_78 = ((StaticText*)(&(value_80)))->data;
                                 }
-                                bool value_59 = compiler_zx_link_Same(value_55, value_57);
-                                value_54 = value_59;
+                                bool value_81 = compiler_zx_link_Same(value_76, value_78);
+                                value_75 = value_81;
                             }
-                            value_48 = value_54;
+                            value_68 = value_75;
                         }
-                        if (value_48) {
+                        if (value_68) {
                             compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->type, uses);
                         } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(13)) && expr->name[0] != 0) {
                             compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->name, uses);
                         } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11)) && expr->right >= 0 && expr->right < fn->expr_count) {
-                            ZirFunction* value_60 = fn;
-                            int32_t value_61 = expr->right;
-                            ZirExpr* value_62 = (void *)0;
+                            ZirFunction* value_82 = fn;
+                            int32_t value_83 = expr->right;
+                            ZirExpr* value_84 = (void *)0;
                             {
-                                ZirFunction* fn = value_60;
-                                int32_t index = value_61;
-                                value_62 = &(fn->exprs[index]);
+                                ZirFunction* value_86 = value_82;
+                                int32_t value_87 = value_83;
+                                value_84 = &(value_86->exprs[value_87]);
                             }
-                            ZirExpr* operand = value_62;
+                            ZirExpr* operand = value_84;
                             if (expr->type[0] == 42 || operand->type[0] == 42) {
                                 compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->type, uses);
                                 compiler_zx_link_MarkAllFields(module, (uint8_t*)operand->type, uses);
@@ -1781,53 +1782,53 @@ compiler_zx_link_RewriteRecordBody(FieldUse* use, uint8_t* body, size_t size)
                 String value_2 = StringLiteral("using ");
                 uint8_t* value_3 = (void *)0;
                 {
-                    String s = value_2;
-                    value_3 = ((StaticText*)(&(s)))->data;
+                    String value_5 = value_2;
+                    value_3 = ((StaticText*)(&(value_5)))->data;
                 }
                 value_1 = value_3;
             } else {
-                String value_5 = StringLiteral("");
-                uint8_t* value_6 = (void *)0;
+                String value_6 = StringLiteral("");
+                uint8_t* value_7 = (void *)0;
                 {
-                    String s = value_5;
-                    value_6 = ((StaticText*)(&(s)))->data;
+                    String value_9 = value_6;
+                    value_7 = ((StaticText*)(&(value_9)))->data;
                 }
-                value_1 = value_6;
+                value_1 = value_7;
             }
             uint8_t* prefix = value_1;
-            uint8_t* value_8 = (void *)0;
+            uint8_t* value_10 = (void *)0;
             if ((field.note)[0] != 0) {
-                String value_9 = StringLiteral(" #note ");
-                uint8_t* value_10 = (void *)0;
+                String value_11 = StringLiteral(" #note ");
+                uint8_t* value_12 = (void *)0;
                 {
-                    String s = value_9;
-                    value_10 = ((StaticText*)(&(s)))->data;
+                    String value_14 = value_11;
+                    value_12 = ((StaticText*)(&(value_14)))->data;
                 }
-                value_8 = value_10;
+                value_10 = value_12;
             } else {
-                String value_12 = StringLiteral("");
-                uint8_t* value_13 = (void *)0;
+                String value_15 = StringLiteral("");
+                uint8_t* value_16 = (void *)0;
                 {
-                    String s = value_12;
-                    value_13 = ((StaticText*)(&(s)))->data;
+                    String value_18 = value_15;
+                    value_16 = ((StaticText*)(&(value_18)))->data;
                 }
-                value_8 = value_13;
+                value_10 = value_16;
             }
-            uint8_t* note = value_8;
-            uint8_t* value_15 = (void *)0;
-            {
-                uint8_t* p = body;
-                size_t n = length;
-                value_15 = (uint8_t*)(((size_t)(p) + n));
-            }
-            size_t value_17 = size - length;
-            String value_18 = StringLiteral("%s%s: %s%s%s\n");
+            uint8_t* note = value_10;
             uint8_t* value_19 = (void *)0;
             {
-                String s = value_18;
-                value_19 = ((StaticText*)(&(s)))->data;
+                uint8_t* value_21 = body;
+                size_t value_22 = length;
+                value_19 = (uint8_t*)(((size_t)(value_21) + value_22));
             }
-            int32_t written = zir_foreign_compiler_zx_link__snprintf(value_15, value_17, value_19, prefix, &(field.name[0]), &(field.type[0]), note, &(field.note[0]));
+            size_t value_23 = size - length;
+            String value_24 = StringLiteral("%s%s: %s%s%s\n");
+            uint8_t* value_25 = (void *)0;
+            {
+                String value_27 = value_24;
+                value_25 = ((StaticText*)(&(value_27)))->data;
+            }
+            int32_t written = zir_foreign_compiler_zx_link__snprintf(value_19, value_23, value_25, prefix, &(field.name[0]), &(field.type[0]), note, &(field.note[0]));
             if (written < 0 || (size_t)(written) >= size - length) {
                 return false;
             }
@@ -1836,14 +1837,14 @@ compiler_zx_link_RewriteRecordBody(FieldUse* use, uint8_t* body, size_t size)
         index = (int32_t)((uint32_t)index + 1u);
     }
     if (length == 0) {
-        uint8_t* value_21 = body;
-        String value_22 = StringLiteral("_unused: u8\n");
-        uint8_t* value_23 = (void *)0;
+        uint8_t* value_28 = body;
+        String value_29 = StringLiteral("_unused: u8\n");
+        uint8_t* value_30 = (void *)0;
         {
-            String s = value_22;
-            value_23 = ((StaticText*)(&(s)))->data;
+            String value_32 = value_29;
+            value_30 = ((StaticText*)(&(value_32)))->data;
         }
-        zir_foreign_compiler_zx_link__strcpy(value_21, value_23);
+        zir_foreign_compiler_zx_link__strcpy(value_28, value_30);
     }
     zir_foreign_compiler_zx_link__strcpy(&(use->type->body[0]), body);
     return true;
@@ -1885,9 +1886,9 @@ compiler_zx_link_PruneRecordFields(ZirProgram* program, uint8_t* entry_module, u
             ZirProgram* value_3 = program;
             ZirModule* value_4 = (void *)0;
             {
-                ZirProgram* program = value_3;
-                int32_t index = m;
-                value_4 = &(program->modules[index]);
+                ZirProgram* value_6 = value_3;
+                int32_t value_7 = m;
+                value_4 = &(value_6->modules[value_7]);
             }
             (*value_1) = (int32_t)((uint32_t)value_2 + (uint32_t)(value_4->type_count));
             if (m == range_last_2) {
@@ -1896,45 +1897,45 @@ compiler_zx_link_PruneRecordFields(ZirProgram* program, uint8_t* entry_module, u
             m = (int32_t)((uint32_t)m + 1u);
         }
     }
-    FieldUse** value_6 = &(uses.items);
-    int32_t value_7 = uses.count;
-    size_t value_8 = 0;
+    FieldUse** value_8 = &(uses.items);
+    int32_t value_9 = uses.count;
+    size_t value_10 = 0;
     {
-        int32_t count = value_7;
-        size_t value_10 = 0;
-        if (count > 0) {
-            value_10 = (size_t)(count);
+        int32_t value_12 = value_9;
+        size_t value_13 = 0;
+        if (value_12 > 0) {
+            value_13 = (size_t)(value_12);
         } else {
-            value_10 = 1;
+            value_13 = 1;
         }
-        value_8 = value_10;
+        value_10 = value_13;
     }
-    uint8_t* value_11 = zir_foreign_compiler_zx_link__calloc(value_8, sizeof(FieldUse));
-    (*value_6) = (FieldUse*)(value_11);
+    uint8_t* value_14 = zir_foreign_compiler_zx_link__calloc(value_10, sizeof(FieldUse));
+    (*value_8) = (FieldUse*)(value_14);
     if (uses.items == ((void *)0)) {
         return false;
     }
-    int32_t value_12 = uses.count;
-    size_t value_13 = 0;
+    int32_t value_15 = uses.count;
+    size_t value_16 = 0;
     {
-        int32_t count = value_12;
-        size_t value_15 = 0;
-        if (count > 0) {
-            value_15 = (size_t)(count);
+        int32_t value_18 = value_15;
+        size_t value_19 = 0;
+        if (value_18 > 0) {
+            value_19 = (size_t)(value_18);
         } else {
-            value_15 = 1;
+            value_19 = 1;
         }
-        value_13 = value_15;
+        value_16 = value_19;
     }
-    uint8_t* value_16 = zir_foreign_compiler_zx_link__calloc(value_13, sizeof(void *));
-    ZirModule** owners = (ZirModule**)(value_16);
+    uint8_t* value_20 = zir_foreign_compiler_zx_link__calloc(value_16, sizeof(void *));
+    ZirModule** owners = (ZirModule**)(value_20);
     if (owners == ((void *)0)) {
         zir_foreign_compiler_zx_link__free((uint8_t*)(uses.items));
         return false;
     }
     size_t body_size = 4096 * 2;
-    uint8_t* value_17 = zir_foreign_compiler_zx_link__AllocateOrExit(body_size);
-    uint8_t* body = (uint8_t*)(value_17);
+    uint8_t* value_21 = zir_foreign_compiler_zx_link__AllocateOrExit(body_size);
+    uint8_t* body = (uint8_t*)(value_21);
     bool ok = compiler_zx_link_StartFieldUses(program, &(uses), owners);
     if (ok) {
         {
@@ -1942,14 +1943,14 @@ compiler_zx_link_PruneRecordFields(ZirProgram* program, uint8_t* entry_module, u
             int32_t range_last_18 = (int32_t)((uint32_t)(program->module_count) - 1u);
             int32_t m = range_first_18;
             if (m <= range_last_18) for (;;) {
-                ZirProgram* value_18 = program;
-                ZirModule* value_19 = (void *)0;
+                ZirProgram* value_22 = program;
+                ZirModule* value_23 = (void *)0;
                 {
-                    ZirProgram* program = value_18;
-                    int32_t index = m;
-                    value_19 = &(program->modules[index]);
+                    ZirProgram* value_25 = value_22;
+                    int32_t value_26 = m;
+                    value_23 = &(value_25->modules[value_26]);
                 }
-                compiler_zx_link_MarkModuleFields(value_19, entry_module, entry_function, &(uses));
+                compiler_zx_link_MarkModuleFields(value_23, entry_module, entry_function, &(uses));
                 if (m == range_last_18) {
                     break;
                 }
@@ -1969,8 +1970,8 @@ compiler_zx_link_PruneRecordFields(ZirProgram* program, uint8_t* entry_module, u
                     i = (int32_t)((uint32_t)i + 1u);
                     continue;
                 }
-                bool value_21 = compiler_zx_link_RewriteRecordBody(use, body, body_size);
-                if (!value_21) {
+                bool value_27 = compiler_zx_link_RewriteRecordBody(use, body, body_size);
+                if (!value_27) {
                     ok = false;
                     break;
                 }
@@ -2017,15 +2018,15 @@ compiler_zx_link_MarkSlotDestination(ZirModule* module, ZirFunction* function, i
     }
     ZirExpr* value_0 = (void *)0;
     {
-        ZirFunction* fn = function;
-        int32_t index = root;
-        value_0 = &(fn->exprs[index]);
+        ZirFunction* value_2 = function;
+        int32_t value_3 = root;
+        value_0 = &(value_2->exprs[value_3]);
     }
     ZirExpr* expression = value_0;
     int64_t index = compiler_zx_link_SlotReference(module, expression, slots);
     if (index >= 0LL) {
-        bool* value_2 = &((((UnwrittenSlot *)(slots).data)[index]).mutable);
-        (*value_2) = true;
+        bool* value_4 = &((((UnwrittenSlot *)(slots).data)[index]).mutable);
+        (*value_4) = true;
     }
     compiler_zx_link_MarkSlotDestination(module, function, expression->left, slots, (int32_t)((uint32_t)depth + 1u));
     compiler_zx_link_MarkSlotDestination(module, function, expression->right, slots, (int32_t)((uint32_t)depth + 1u));
@@ -2045,9 +2046,9 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
             ZirProgram* value_1 = program;
             ZirModule* value_2 = (void *)0;
             {
-                ZirProgram* program = value_1;
-                int32_t index = m;
-                value_2 = &(program->modules[index]);
+                ZirProgram* value_4 = value_1;
+                int32_t value_5 = m;
+                value_2 = &(value_4->modules[value_5]);
             }
             ZirModule* module = value_2;
             {
@@ -2055,47 +2056,47 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                 int32_t range_last_3 = (int32_t)((uint32_t)(module->global_count) - 1u);
                 int32_t g = range_first_3;
                 if (g <= range_last_3) for (;;) {
-                    ZirModule* value_4 = module;
-                    ZirGlobal* value_5 = (void *)0;
+                    ZirModule* value_6 = module;
+                    ZirGlobal* value_7 = (void *)0;
                     {
-                        ZirModule* module = value_4;
-                        int32_t index = g;
-                        value_5 = &(module->globals[index]);
+                        ZirModule* value_9 = value_6;
+                        int32_t value_10 = g;
+                        value_7 = &(value_9->globals[value_10]);
                     }
-                    ZirGlobal* global = value_5;
-                    String value_7 = StringLiteral("bool");
-                    uint8_t* value_8 = (void *)0;
+                    ZirGlobal* global = value_7;
+                    String value_11 = StringLiteral("bool");
+                    uint8_t* value_12 = (void *)0;
                     {
-                        String s = value_7;
-                        value_8 = ((StaticText*)(&(s)))->data;
+                        String value_14 = value_11;
+                        value_12 = ((StaticText*)(&(value_14)))->data;
                     }
-                    bool boolean = compiler_zx_link_Same(&(global->type[0]), value_8);
-                    bool value_10 = ((uint8_t*)global->init) == ((void *)0) || global->init[0] == 0;
-                    bool value_11 = value_10;
-                    if (!value_11) {
-                        uint8_t* value_12 = (uint8_t*)global->init;
-                        uint8_t* value_13 = (void *)0;
+                    bool boolean = compiler_zx_link_Same(&(global->type[0]), value_12);
+                    bool value_15 = ((uint8_t*)global->init) == ((void *)0) || global->init[0] == 0;
+                    bool value_16 = value_15;
+                    if (!value_16) {
+                        uint8_t* value_17 = (uint8_t*)global->init;
+                        uint8_t* value_18 = (void *)0;
                         if (boolean) {
-                            String value_14 = StringLiteral("false");
-                            uint8_t* value_15 = (void *)0;
+                            String value_19 = StringLiteral("false");
+                            uint8_t* value_20 = (void *)0;
                             {
-                                String s = value_14;
-                                value_15 = ((StaticText*)(&(s)))->data;
+                                String value_22 = value_19;
+                                value_20 = ((StaticText*)(&(value_22)))->data;
                             }
-                            value_13 = value_15;
+                            value_18 = value_20;
                         } else {
-                            String value_17 = StringLiteral("null");
-                            uint8_t* value_18 = (void *)0;
+                            String value_23 = StringLiteral("null");
+                            uint8_t* value_24 = (void *)0;
                             {
-                                String s = value_17;
-                                value_18 = ((StaticText*)(&(s)))->data;
+                                String value_26 = value_23;
+                                value_24 = ((StaticText*)(&(value_26)))->data;
                             }
-                            value_13 = value_18;
+                            value_18 = value_24;
                         }
-                        bool value_20 = compiler_zx_link_Same(value_12, value_13);
-                        value_11 = value_20;
+                        bool value_27 = compiler_zx_link_Same(value_17, value_18);
+                        value_16 = value_27;
                     }
-                    bool zero = value_11;
+                    bool zero = value_16;
                     if (!zero) {
                         if (g == range_last_3) {
                             break;
@@ -2105,26 +2106,26 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                     }
                     ZirType* type = zir_foreign_compiler_zx_link__FindType(module, &(global->type[0]), (void *)0);
                     if (boolean || (type != ((void *)0) && type->is_procedure_type != 0)) {
-                        UnwrittenSlot value_21 = (UnwrittenSlot){.owner = module, .global = global, .boolean = boolean};
-                        bool value_22 = false;
-                        void *value_23 = ZirVecGrow((void *)(slots).data, &(slots).capacity, (slots).count, sizeof(*(slots).data));
-                        if (value_23 != NULL) {
-                            (slots).data = value_23;
-                            (slots).data[(slots).count++] = value_21;
-                            value_22 = true;
+                        UnwrittenSlot value_28 = (UnwrittenSlot){.owner = module, .global = global, .boolean = boolean};
+                        bool value_29 = false;
+                        void *value_30 = ZirVecGrow((void *)(slots).data, &(slots).capacity, (slots).count, sizeof(*(slots).data));
+                        if (value_30 != NULL) {
+                            (slots).data = value_30;
+                            (slots).data[(slots).count++] = value_28;
+                            value_29 = true;
                         }
-                        if (!value_22) {
+                        if (!value_29) {
                             bool cleanup_return_0 = false;
                             free((slots).data);
                             (slots).data = NULL;
                             slots.capacity = 0;
                             slots.count = 0;
-                            bool value_24 = cleanup_return_0;
+                            bool value_31 = cleanup_return_0;
                             free((*value_0).data);
                             (*value_0).data = NULL;
                             (*value_0).capacity = 0;
                             (*value_0).count = 0;
-                            return value_24;
+                            return value_31;
                         }
                     }
                     if (g == range_last_3) {
@@ -2145,39 +2146,39 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
         (slots).data = NULL;
         slots.capacity = 0;
         slots.count = 0;
-        bool value_25 = cleanup_return_1;
+        bool value_32 = cleanup_return_1;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_25;
+        return value_32;
     }
     {
         int32_t range_first_25 = 0;
         int32_t range_last_25 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_25;
         if (m <= range_last_25) for (;;) {
-            ZirProgram* value_26 = program;
-            ZirModule* value_27 = (void *)0;
+            ZirProgram* value_33 = program;
+            ZirModule* value_34 = (void *)0;
             {
-                ZirProgram* program = value_26;
-                int32_t index = m;
-                value_27 = &(program->modules[index]);
+                ZirProgram* value_36 = value_33;
+                int32_t value_37 = m;
+                value_34 = &(value_36->modules[value_37]);
             }
-            ZirModule* module = value_27;
+            ZirModule* module = value_34;
             {
                 int32_t range_first_27 = 0;
                 int32_t range_last_27 = (int32_t)((uint32_t)(module->global_count) - 1u);
                 int32_t g = range_first_27;
                 if (g <= range_last_27) for (;;) {
-                    ZirModule* value_29 = module;
-                    ZirGlobal* value_30 = (void *)0;
+                    ZirModule* value_38 = module;
+                    ZirGlobal* value_39 = (void *)0;
                     {
-                        ZirModule* module = value_29;
-                        int32_t index = g;
-                        value_30 = &(module->globals[index]);
+                        ZirModule* value_41 = value_38;
+                        int32_t value_42 = g;
+                        value_39 = &(value_41->globals[value_42]);
                     }
-                    ZirGlobal* global = value_30;
+                    ZirGlobal* global = value_39;
                     if (((uint8_t*)global->init) == ((void *)0)) {
                         if (g == range_last_27) {
                             break;
@@ -2191,8 +2192,8 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                         int64_t index = range_first_32;
                         if (index <= range_last_32) for (;;) {
                             if (compiler_zx_link_MentionsIdentifier((uint8_t*)global->init, &(((((slots).data[index]).global)->name)[0]))) {
-                                bool* value_32 = &((ZIRAN_VEC_INDEX((slots).data, (slots).count, index)).mutable);
-                                (*value_32) = true;
+                                bool* value_43 = &((ZIRAN_VEC_INDEX((slots).data, (slots).count, index)).mutable);
+                                (*value_43) = true;
                             }
                             if (index == range_last_32) {
                                 break;
@@ -2211,58 +2212,58 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                 int32_t range_last_38 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_38;
                 if (f <= range_last_38) for (;;) {
-                    ZirModule* value_33 = module;
-                    ZirFunction* value_34 = (void *)0;
+                    ZirModule* value_44 = module;
+                    ZirFunction* value_45 = (void *)0;
                     {
-                        ZirModule* module = value_33;
-                        int32_t index = f;
-                        value_34 = &(module->functions[index]);
+                        ZirModule* value_47 = value_44;
+                        int32_t value_48 = f;
+                        value_45 = &(value_47->functions[value_48]);
                     }
-                    ZirFunction* function = value_34;
+                    ZirFunction* function = value_45;
                     if (((uint8_t*)function->assembly_text) != ((void *)0) && function->assembly_text[0] != 0) {
                         bool cleanup_return_2 = false;
                         free((slots).data);
                         (slots).data = NULL;
                         slots.capacity = 0;
                         slots.count = 0;
-                        bool value_36 = cleanup_return_2;
+                        bool value_49 = cleanup_return_2;
                         free((*value_0).data);
                         (*value_0).data = NULL;
                         (*value_0).capacity = 0;
                         (*value_0).count = 0;
-                        return value_36;
+                        return value_49;
                     }
                     {
                         int32_t range_first_45 = 0;
                         int32_t range_last_45 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
                         int32_t st = range_first_45;
                         if (st <= range_last_45) for (;;) {
-                            ZirStmt* value_37 = (void *)0;
+                            ZirStmt* value_50 = (void *)0;
                             {
-                                ZirFunction* fn = function;
-                                int32_t index = st;
-                                value_37 = &(fn->stmts[index]);
+                                ZirFunction* value_52 = function;
+                                int32_t value_53 = st;
+                                value_50 = &(value_52->stmts[value_53]);
                             }
-                            ZirStmt* statement = value_37;
-                            bool value_39 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)statement->names.assembly_text) != ((void *)0);
-                            if (value_39 && statement->names.assembly_text[0] != 0) {
+                            ZirStmt* statement = value_50;
+                            bool value_54 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)statement->names.assembly_text) != ((void *)0);
+                            if (value_54 && statement->names.assembly_text[0] != 0) {
                                 bool cleanup_return_3 = false;
                                 free((slots).data);
                                 (slots).data = NULL;
                                 slots.capacity = 0;
                                 slots.count = 0;
-                                bool value_40 = cleanup_return_3;
+                                bool value_55 = cleanup_return_3;
                                 free((*value_0).data);
                                 (*value_0).data = NULL;
                                 (*value_0).capacity = 0;
                                 (*value_0).count = 0;
-                                return value_40;
+                                return value_55;
                             }
-                            ZirModule* value_41 = module;
-                            ZirFunction* value_42 = function;
-                            int32_t value_43 = statement->lhs_root;
-                            Slice value_44 = {(slots).data, (slots).count};
-                            compiler_zx_link_MarkSlotDestination(value_41, value_42, value_43, SliceRangeAt(value_44, 0LL, slots.count, sizeof(*(slots).data)), 0);
+                            ZirModule* value_56 = module;
+                            ZirFunction* value_57 = function;
+                            int32_t value_58 = statement->lhs_root;
+                            Slice value_59 = {(slots).data, (slots).count};
+                            compiler_zx_link_MarkSlotDestination(value_56, value_57, value_58, SliceRangeAt(value_59, 0LL, slots.count, sizeof(*(slots).data)), 0);
                             if (st == range_last_45) {
                                 break;
                             }
@@ -2274,31 +2275,31 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                         int32_t range_last_54 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                         int32_t e = range_first_54;
                         if (e <= range_last_54) for (;;) {
-                            ZirExpr* value_45 = (void *)0;
+                            ZirExpr* value_60 = (void *)0;
                             {
-                                ZirFunction* fn = function;
-                                int32_t index = e;
-                                value_45 = &(fn->exprs[index]);
+                                ZirFunction* value_62 = function;
+                                int32_t value_63 = e;
+                                value_60 = &(value_62->exprs[value_63]);
                             }
-                            ZirExpr* expression = value_45;
-                            bool value_47 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
-                            bool value_48 = value_47;
-                            if (value_48) {
-                                String value_49 = StringLiteral("&");
-                                uint8_t* value_50 = (void *)0;
+                            ZirExpr* expression = value_60;
+                            bool value_64 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+                            bool value_65 = value_64;
+                            if (value_65) {
+                                String value_66 = StringLiteral("&");
+                                uint8_t* value_67 = (void *)0;
                                 {
-                                    String s = value_49;
-                                    value_50 = ((StaticText*)(&(s)))->data;
+                                    String value_69 = value_66;
+                                    value_67 = ((StaticText*)(&(value_69)))->data;
                                 }
-                                bool value_52 = compiler_zx_link_Same(&(expression->op[0]), value_50);
-                                value_48 = value_52;
+                                bool value_70 = compiler_zx_link_Same(&(expression->op[0]), value_67);
+                                value_65 = value_70;
                             }
-                            if (value_48) {
-                                ZirModule* value_53 = module;
-                                ZirFunction* value_54 = function;
-                                int32_t value_55 = expression->right;
-                                Slice value_56 = {(slots).data, (slots).count};
-                                compiler_zx_link_MarkSlotDestination(value_53, value_54, value_55, SliceRangeAt(value_56, 0LL, slots.count, sizeof(*(slots).data)), 0);
+                            if (value_65) {
+                                ZirModule* value_71 = module;
+                                ZirFunction* value_72 = function;
+                                int32_t value_73 = expression->right;
+                                Slice value_74 = {(slots).data, (slots).count};
+                                compiler_zx_link_MarkSlotDestination(value_71, value_72, value_73, SliceRangeAt(value_74, 0LL, slots.count, sizeof(*(slots).data)), 0);
                             }
                             if (e == range_last_54) {
                                 break;
@@ -2324,57 +2325,57 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
         int32_t range_last_63 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_63;
         if (m <= range_last_63) for (;;) {
-            ZirProgram* value_57 = program;
-            ZirModule* value_58 = (void *)0;
+            ZirProgram* value_75 = program;
+            ZirModule* value_76 = (void *)0;
             {
-                ZirProgram* program = value_57;
-                int32_t index = m;
-                value_58 = &(program->modules[index]);
+                ZirProgram* value_78 = value_75;
+                int32_t value_79 = m;
+                value_76 = &(value_78->modules[value_79]);
             }
-            ZirModule* module = value_58;
+            ZirModule* module = value_76;
             {
                 int32_t range_first_65 = 0;
                 int32_t range_last_65 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_65;
                 if (f <= range_last_65) for (;;) {
-                    ZirModule* value_60 = module;
-                    ZirFunction* value_61 = (void *)0;
+                    ZirModule* value_80 = module;
+                    ZirFunction* value_81 = (void *)0;
                     {
-                        ZirModule* module = value_60;
-                        int32_t index = f;
-                        value_61 = &(module->functions[index]);
+                        ZirModule* value_83 = value_80;
+                        int32_t value_84 = f;
+                        value_81 = &(value_83->functions[value_84]);
                     }
-                    ZirFunction* function = value_61;
+                    ZirFunction* function = value_81;
                     {
                         int32_t range_first_67 = 0;
                         int32_t range_last_67 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                         int32_t e = range_first_67;
                         if (e <= range_last_67) for (;;) {
-                            ZirExpr* value_63 = (void *)0;
+                            ZirExpr* value_85 = (void *)0;
                             {
-                                ZirFunction* fn = function;
-                                int32_t index = e;
-                                value_63 = &(fn->exprs[index]);
+                                ZirFunction* value_87 = function;
+                                int32_t value_88 = e;
+                                value_85 = &(value_87->exprs[value_88]);
                             }
-                            ZirExpr* expression = value_63;
-                            ZirModule* value_65 = module;
-                            ZirExpr* value_66 = expression;
-                            Slice value_67 = {(slots).data, (slots).count};
-                            int64_t direct = compiler_zx_link_SlotReference(value_65, value_66, SliceRangeAt(value_67, 0LL, slots.count, sizeof(*(slots).data)));
+                            ZirExpr* expression = value_85;
+                            ZirModule* value_89 = module;
+                            ZirExpr* value_90 = expression;
+                            Slice value_91 = {(slots).data, (slots).count};
+                            int64_t direct = compiler_zx_link_SlotReference(value_89, value_90, SliceRangeAt(value_91, 0LL, slots.count, sizeof(*(slots).data)));
                             if (direct >= 0LL && ((slots).data[direct]).boolean && !((slots).data[direct]).mutable) {
-                                const char ** value_68 = &(expression->name);
-                                String value_69 = StringLiteral("false");
-                                uint8_t* value_70 = (void *)0;
+                                const char ** value_92 = &(expression->name);
+                                String value_93 = StringLiteral("false");
+                                uint8_t* value_94 = (void *)0;
                                 {
-                                    String s = value_69;
-                                    value_70 = ((StaticText*)(&(s)))->data;
+                                    String value_96 = value_93;
+                                    value_94 = ((StaticText*)(&(value_96)))->data;
                                 }
-                                uint8_t* value_72 = zir_foreign_compiler_zx_link__KeepName(value_70);
-                                (*value_68) = (const char *)(value_72);
-                                const char ** value_73 = &(expression->text);
-                                (*value_73) = (const char *)(((uint8_t*)expression->name));
-                                int32_t* value_74 = &(expression->is_global_value);
-                                (*value_74) = 0;
+                                uint8_t* value_97 = zir_foreign_compiler_zx_link__KeepName(value_94);
+                                (*value_92) = (const char *)(value_97);
+                                const char ** value_98 = &(expression->text);
+                                (*value_98) = (const char *)(((uint8_t*)expression->name));
+                                int32_t* value_99 = &(expression->is_global_value);
+                                (*value_99) = 0;
                                 changed = true;
                                 if (e == range_last_67) {
                                     break;
@@ -2382,90 +2383,90 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                                 e = (int32_t)((uint32_t)e + 1u);
                                 continue;
                             }
-                            bool value_75 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(6));
-                            bool value_76 = value_75;
-                            if (!value_76) {
-                                String value_77 = StringLiteral("==");
-                                uint8_t* value_78 = (void *)0;
+                            bool value_100 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(6));
+                            bool value_101 = value_100;
+                            if (!value_101) {
+                                String value_102 = StringLiteral("==");
+                                uint8_t* value_103 = (void *)0;
                                 {
-                                    String s = value_77;
-                                    value_78 = ((StaticText*)(&(s)))->data;
+                                    String value_105 = value_102;
+                                    value_103 = ((StaticText*)(&(value_105)))->data;
                                 }
-                                bool value_80 = compiler_zx_link_Same(&(expression->op[0]), value_78);
-                                bool value_81 = !value_80;
-                                if (value_81) {
-                                    String value_82 = StringLiteral("!=");
-                                    uint8_t* value_83 = (void *)0;
+                                bool value_106 = compiler_zx_link_Same(&(expression->op[0]), value_103);
+                                bool value_107 = !value_106;
+                                if (value_107) {
+                                    String value_108 = StringLiteral("!=");
+                                    uint8_t* value_109 = (void *)0;
                                     {
-                                        String s = value_82;
-                                        value_83 = ((StaticText*)(&(s)))->data;
+                                        String value_111 = value_108;
+                                        value_109 = ((StaticText*)(&(value_111)))->data;
                                     }
-                                    bool value_85 = compiler_zx_link_Same(&(expression->op[0]), value_83);
-                                    value_81 = !value_85;
+                                    bool value_112 = compiler_zx_link_Same(&(expression->op[0]), value_109);
+                                    value_107 = !value_112;
                                 }
-                                value_76 = value_81;
+                                value_101 = value_107;
                             }
-                            if (value_76) {
+                            if (value_101) {
                                 if (e == range_last_67) {
                                     break;
                                 }
                                 e = (int32_t)((uint32_t)e + 1u);
                                 continue;
                             }
-                            int32_t value_86 = expression->left;
-                            ZirExpr* value_87 = (void *)0;
+                            int32_t value_113 = expression->left;
+                            ZirExpr* value_114 = (void *)0;
                             {
-                                ZirFunction* fn = function;
-                                int32_t index = value_86;
-                                value_87 = &(fn->exprs[index]);
+                                ZirFunction* value_116 = function;
+                                int32_t value_117 = value_113;
+                                value_114 = &(value_116->exprs[value_117]);
                             }
-                            ZirExpr* left = value_87;
-                            int32_t value_89 = expression->right;
-                            ZirExpr* value_90 = (void *)0;
+                            ZirExpr* left = value_114;
+                            int32_t value_118 = expression->right;
+                            ZirExpr* value_119 = (void *)0;
                             {
-                                ZirFunction* fn = function;
-                                int32_t index = value_89;
-                                value_90 = &(fn->exprs[index]);
+                                ZirFunction* value_121 = function;
+                                int32_t value_122 = value_118;
+                                value_119 = &(value_121->exprs[value_122]);
                             }
-                            ZirExpr* right = value_90;
+                            ZirExpr* right = value_119;
                             int64_t index = -1LL;
-                            bool value_92 = ((ZirExprKind)(left->kind)) == ((ZirExprKind)(1));
-                            bool value_93 = value_92;
-                            if (value_93) {
-                                uint8_t* value_94 = (uint8_t*)left->name;
-                                String value_95 = StringLiteral("null");
-                                uint8_t* value_96 = (void *)0;
+                            bool value_123 = ((ZirExprKind)(left->kind)) == ((ZirExprKind)(1));
+                            bool value_124 = value_123;
+                            if (value_124) {
+                                uint8_t* value_125 = (uint8_t*)left->name;
+                                String value_126 = StringLiteral("null");
+                                uint8_t* value_127 = (void *)0;
                                 {
-                                    String s = value_95;
-                                    value_96 = ((StaticText*)(&(s)))->data;
+                                    String value_129 = value_126;
+                                    value_127 = ((StaticText*)(&(value_129)))->data;
                                 }
-                                bool value_98 = compiler_zx_link_Same(value_94, value_96);
-                                value_93 = value_98;
+                                bool value_130 = compiler_zx_link_Same(value_125, value_127);
+                                value_124 = value_130;
                             }
-                            if (value_93) {
-                                ZirModule* value_99 = module;
-                                ZirExpr* value_100 = right;
-                                Slice value_101 = {(slots).data, (slots).count};
-                                index = compiler_zx_link_SlotReference(value_99, value_100, SliceRangeAt(value_101, 0LL, slots.count, sizeof(*(slots).data)));
+                            if (value_124) {
+                                ZirModule* value_131 = module;
+                                ZirExpr* value_132 = right;
+                                Slice value_133 = {(slots).data, (slots).count};
+                                index = compiler_zx_link_SlotReference(value_131, value_132, SliceRangeAt(value_133, 0LL, slots.count, sizeof(*(slots).data)));
                             }
-                            bool value_102 = ((ZirExprKind)(right->kind)) == ((ZirExprKind)(1));
-                            bool value_103 = value_102;
-                            if (value_103) {
-                                uint8_t* value_104 = (uint8_t*)right->name;
-                                String value_105 = StringLiteral("null");
-                                uint8_t* value_106 = (void *)0;
+                            bool value_134 = ((ZirExprKind)(right->kind)) == ((ZirExprKind)(1));
+                            bool value_135 = value_134;
+                            if (value_135) {
+                                uint8_t* value_136 = (uint8_t*)right->name;
+                                String value_137 = StringLiteral("null");
+                                uint8_t* value_138 = (void *)0;
                                 {
-                                    String s = value_105;
-                                    value_106 = ((StaticText*)(&(s)))->data;
+                                    String value_140 = value_137;
+                                    value_138 = ((StaticText*)(&(value_140)))->data;
                                 }
-                                bool value_108 = compiler_zx_link_Same(value_104, value_106);
-                                value_103 = value_108;
+                                bool value_141 = compiler_zx_link_Same(value_136, value_138);
+                                value_135 = value_141;
                             }
-                            if (value_103) {
-                                ZirModule* value_109 = module;
-                                ZirExpr* value_110 = left;
-                                Slice value_111 = {(slots).data, (slots).count};
-                                index = compiler_zx_link_SlotReference(value_109, value_110, SliceRangeAt(value_111, 0LL, slots.count, sizeof(*(slots).data)));
+                            if (value_135) {
+                                ZirModule* value_142 = module;
+                                ZirExpr* value_143 = left;
+                                Slice value_144 = {(slots).data, (slots).count};
+                                index = compiler_zx_link_SlotReference(value_142, value_143, SliceRangeAt(value_144, 0LL, slots.count, sizeof(*(slots).data)));
                             }
                             if (index < 0LL || ((slots).data[index]).mutable) {
                                 if (e == range_last_67) {
@@ -2474,50 +2475,50 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                                 e = (int32_t)((uint32_t)e + 1u);
                                 continue;
                             }
-                            String value_112 = StringLiteral("==");
-                            uint8_t* value_113 = (void *)0;
+                            String value_145 = StringLiteral("==");
+                            uint8_t* value_146 = (void *)0;
                             {
-                                String s = value_112;
-                                value_113 = ((StaticText*)(&(s)))->data;
+                                String value_148 = value_145;
+                                value_146 = ((StaticText*)(&(value_148)))->data;
                             }
-                            bool equal = compiler_zx_link_Same(&(expression->op[0]), value_113);
-                            ZirExprKind* value_115 = &(expression->kind);
-                            (*value_115) = (ZirExprKind)(1);
-                            const char ** value_116 = &(expression->name);
-                            uint8_t* value_117 = (void *)0;
+                            bool equal = compiler_zx_link_Same(&(expression->op[0]), value_146);
+                            ZirExprKind* value_149 = &(expression->kind);
+                            (*value_149) = (ZirExprKind)(1);
+                            const char ** value_150 = &(expression->name);
+                            uint8_t* value_151 = (void *)0;
                             if (equal) {
-                                String value_118 = StringLiteral("true");
-                                uint8_t* value_119 = (void *)0;
+                                String value_152 = StringLiteral("true");
+                                uint8_t* value_153 = (void *)0;
                                 {
-                                    String s = value_118;
-                                    value_119 = ((StaticText*)(&(s)))->data;
+                                    String value_155 = value_152;
+                                    value_153 = ((StaticText*)(&(value_155)))->data;
                                 }
-                                value_117 = value_119;
+                                value_151 = value_153;
                             } else {
-                                String value_121 = StringLiteral("false");
-                                uint8_t* value_122 = (void *)0;
+                                String value_156 = StringLiteral("false");
+                                uint8_t* value_157 = (void *)0;
                                 {
-                                    String s = value_121;
-                                    value_122 = ((StaticText*)(&(s)))->data;
+                                    String value_159 = value_156;
+                                    value_157 = ((StaticText*)(&(value_159)))->data;
                                 }
-                                value_117 = value_122;
+                                value_151 = value_157;
                             }
-                            uint8_t* value_124 = zir_foreign_compiler_zx_link__KeepName(value_117);
-                            (*value_116) = (const char *)(value_124);
-                            const char ** value_125 = &(expression->text);
-                            (*value_125) = (const char *)(((uint8_t*)expression->name));
-                            int32_t* value_126 = &(expression->left);
-                            (*value_126) = -1;
-                            int32_t* value_127 = &(expression->right);
-                            (*value_127) = -1;
-                            int32_t* value_128 = &(expression->third);
-                            (*value_128) = -1;
-                            int32_t* value_129 = &(expression->first_child);
-                            (*value_129) = -1;
-                            uint8_t* value_130 = &(expression->op[0]);
-                            (*value_130) = 0;
-                            int32_t* value_131 = &(expression->is_global_value);
-                            (*value_131) = 0;
+                            uint8_t* value_160 = zir_foreign_compiler_zx_link__KeepName(value_151);
+                            (*value_150) = (const char *)(value_160);
+                            const char ** value_161 = &(expression->text);
+                            (*value_161) = (const char *)(((uint8_t*)expression->name));
+                            int32_t* value_162 = &(expression->left);
+                            (*value_162) = -1;
+                            int32_t* value_163 = &(expression->right);
+                            (*value_163) = -1;
+                            int32_t* value_164 = &(expression->third);
+                            (*value_164) = -1;
+                            int32_t* value_165 = &(expression->first_child);
+                            (*value_165) = -1;
+                            uint8_t* value_166 = &(expression->op[0]);
+                            (*value_166) = 0;
+                            int32_t* value_167 = &(expression->is_global_value);
+                            (*value_167) = 0;
                             changed = true;
                             if (e == range_last_67) {
                                 break;
@@ -2542,12 +2543,12 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
     (slots).data = NULL;
     slots.capacity = 0;
     slots.count = 0;
-    bool value_132 = cleanup_return_4;
+    bool value_168 = cleanup_return_4;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_132;
+    return value_168;
 }
 
 bool
@@ -2561,43 +2562,43 @@ compiler_zx_link_SafeDiscard(ZirFunction* function, int32_t root, int32_t depth)
     }
     ZirExpr* value_0 = (void *)0;
     {
-        ZirFunction* fn = function;
-        int32_t index = root;
-        value_0 = &(fn->exprs[index]);
+        ZirFunction* value_2 = function;
+        int32_t value_3 = root;
+        value_0 = &(value_2->exprs[value_3]);
     }
     ZirExpr* expression = value_0;
     ZirExprKind kind = (ZirExprKind)(expression->kind);
-    bool value_2 = kind != ((ZirExprKind)(1)) && kind != ((ZirExprKind)(2)) && kind != ((ZirExprKind)(3)) && kind != ((ZirExprKind)(4));
-    if (value_2 && kind != ((ZirExprKind)(8)) && kind != ((ZirExprKind)(12)) && kind != ((ZirExprKind)(15))) {
+    bool value_4 = kind != ((ZirExprKind)(1)) && kind != ((ZirExprKind)(2)) && kind != ((ZirExprKind)(3)) && kind != ((ZirExprKind)(4));
+    if (value_4 && kind != ((ZirExprKind)(8)) && kind != ((ZirExprKind)(12)) && kind != ((ZirExprKind)(15))) {
         return false;
     }
-    bool value_3 = compiler_zx_link_SafeDiscard(function, expression->left, (int32_t)((uint32_t)depth + 1u));
-    bool value_4 = !value_3;
-    if (!value_4) {
-        bool value_5 = compiler_zx_link_SafeDiscard(function, expression->right, (int32_t)((uint32_t)depth + 1u));
-        value_4 = !value_5;
-    }
-    bool value_6 = value_4;
+    bool value_5 = compiler_zx_link_SafeDiscard(function, expression->left, (int32_t)((uint32_t)depth + 1u));
+    bool value_6 = !value_5;
     if (!value_6) {
-        bool value_7 = compiler_zx_link_SafeDiscard(function, expression->third, (int32_t)((uint32_t)depth + 1u));
+        bool value_7 = compiler_zx_link_SafeDiscard(function, expression->right, (int32_t)((uint32_t)depth + 1u));
         value_6 = !value_7;
     }
-    if (value_6) {
+    bool value_8 = value_6;
+    if (!value_8) {
+        bool value_9 = compiler_zx_link_SafeDiscard(function, expression->third, (int32_t)((uint32_t)depth + 1u));
+        value_8 = !value_9;
+    }
+    if (value_8) {
         return false;
     }
     int32_t child = expression->first_child;
     while (child >= 0) {
-        bool value_8 = compiler_zx_link_SafeDiscard(function, child, (int32_t)((uint32_t)depth + 1u));
-        if (!value_8) {
+        bool value_10 = compiler_zx_link_SafeDiscard(function, child, (int32_t)((uint32_t)depth + 1u));
+        if (!value_10) {
             return false;
         }
-        ZirExpr* value_9 = (void *)0;
+        ZirExpr* value_11 = (void *)0;
         {
-            ZirFunction* fn = function;
-            int32_t index = child;
-            value_9 = &(fn->exprs[index]);
+            ZirFunction* value_13 = function;
+            int32_t value_14 = child;
+            value_11 = &(value_13->exprs[value_14]);
         }
-        child = value_9->next_sibling;
+        child = value_11->next_sibling;
     }
     return true;
 }
@@ -2617,9 +2618,9 @@ compiler_zx_link_LiteralResult(ZirFunction* function, ZirExpr** result)
         if (st <= range_last_4) for (;;) {
             ZirStmt* value_1 = (void *)0;
             {
-                ZirFunction* fn = function;
-                int32_t index = st;
-                value_1 = &(fn->stmts[index]);
+                ZirFunction* value_3 = function;
+                int32_t value_4 = st;
+                value_1 = &(value_3->stmts[value_4]);
             }
             ZirStmt* statement = value_1;
             if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(2))) {
@@ -2636,8 +2637,8 @@ compiler_zx_link_LiteralResult(ZirFunction* function, ZirExpr** result)
                 st = (int32_t)((uint32_t)st + 1u);
                 continue;
             }
-            bool value_3 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(14));
-            if (value_3 && compiler_zx_link_SafeDiscard(function, statement->expr_root, 0)) {
+            bool value_5 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(14));
+            if (value_5 && compiler_zx_link_SafeDiscard(function, statement->expr_root, 0)) {
                 if (st == range_last_4) {
                     break;
                 }
@@ -2650,62 +2651,62 @@ compiler_zx_link_LiteralResult(ZirFunction* function, ZirExpr** result)
             if (statement->expr_root < 0) {
                 return true;
             }
-            int32_t value_4 = statement->expr_root;
-            ZirExpr* value_5 = (void *)0;
+            int32_t value_6 = statement->expr_root;
+            ZirExpr* value_7 = (void *)0;
             {
-                ZirFunction* fn = function;
-                int32_t index = value_4;
-                value_5 = &(fn->exprs[index]);
+                ZirFunction* value_9 = function;
+                int32_t value_10 = value_6;
+                value_7 = &(value_9->exprs[value_10]);
             }
-            ZirExpr* value = value_5;
-            bool value_7 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(2)) || ((ZirExprKind)(value->kind)) == ((ZirExprKind)(3));
-            bool value_8 = value_7;
-            bool value_9 = value_8;
-            if (!value_9) {
-                bool value_10 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(1));
-                bool value_11 = value_10;
-                if (value_11) {
-                    uint8_t* value_12 = (uint8_t*)value->name;
-                    String value_13 = StringLiteral("true");
-                    uint8_t* value_14 = (void *)0;
+            ZirExpr* value = value_7;
+            bool value_11 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(2)) || ((ZirExprKind)(value->kind)) == ((ZirExprKind)(3));
+            bool value_12 = value_11;
+            bool value_13 = value_12;
+            if (!value_13) {
+                bool value_14 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(1));
+                bool value_15 = value_14;
+                if (value_15) {
+                    uint8_t* value_16 = (uint8_t*)value->name;
+                    String value_17 = StringLiteral("true");
+                    uint8_t* value_18 = (void *)0;
                     {
-                        String s = value_13;
-                        value_14 = ((StaticText*)(&(s)))->data;
+                        String value_20 = value_17;
+                        value_18 = ((StaticText*)(&(value_20)))->data;
                     }
-                    bool value_16 = compiler_zx_link_Same(value_12, value_14);
-                    bool value_17 = value_16;
-                    if (!value_17) {
-                        uint8_t* value_18 = (uint8_t*)value->name;
-                        String value_19 = StringLiteral("false");
-                        uint8_t* value_20 = (void *)0;
+                    bool value_21 = compiler_zx_link_Same(value_16, value_18);
+                    bool value_22 = value_21;
+                    if (!value_22) {
+                        uint8_t* value_23 = (uint8_t*)value->name;
+                        String value_24 = StringLiteral("false");
+                        uint8_t* value_25 = (void *)0;
                         {
-                            String s = value_19;
-                            value_20 = ((StaticText*)(&(s)))->data;
+                            String value_27 = value_24;
+                            value_25 = ((StaticText*)(&(value_27)))->data;
                         }
-                        bool value_22 = compiler_zx_link_Same(value_18, value_20);
-                        value_17 = value_22;
+                        bool value_28 = compiler_zx_link_Same(value_23, value_25);
+                        value_22 = value_28;
                     }
-                    value_11 = value_17;
+                    value_15 = value_22;
                 }
-                value_9 = value_11;
+                value_13 = value_15;
             }
-            bool literal = value_9;
+            bool literal = value_13;
             if (!literal) {
                 return false;
             }
-            ZirExpr** value_23 = &((*(result)));
-            (*value_23) = value;
+            ZirExpr** value_29 = &((*(result)));
+            (*value_29) = value;
             return true;
         }
     }
-    String value_24 = StringLiteral("void");
-    uint8_t* value_25 = (void *)0;
+    String value_30 = StringLiteral("void");
+    uint8_t* value_31 = (void *)0;
     {
-        String s = value_24;
-        value_25 = ((StaticText*)(&(s)))->data;
+        String value_33 = value_30;
+        value_31 = ((StaticText*)(&(value_33)))->data;
     }
-    bool value_27 = compiler_zx_link_Same(&(function->return_type[0]), value_25);
-    return value_27 || (function->return_type)[0] == 0;
+    bool value_34 = compiler_zx_link_Same(&(function->return_type[0]), value_31);
+    return value_34 || (function->return_type)[0] == 0;
 }
 
 bool
@@ -2720,9 +2721,9 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             {
@@ -2730,26 +2731,26 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                 int32_t range_last_3 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_3;
                 if (f <= range_last_3) for (;;) {
-                    ZirModule* value_3 = module;
-                    ZirFunction* value_4 = (void *)0;
+                    ZirModule* value_5 = module;
+                    ZirFunction* value_6 = (void *)0;
                     {
-                        ZirModule* module = value_3;
-                        int32_t index = f;
-                        value_4 = &(module->functions[index]);
+                        ZirModule* value_8 = value_5;
+                        int32_t value_9 = f;
+                        value_6 = &(value_8->functions[value_9]);
                     }
-                    ZirFunction* function = value_4;
+                    ZirFunction* function = value_6;
                     {
                         int32_t range_first_5 = 0;
                         int32_t range_last_5 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                         int32_t e = range_first_5;
                         if (e <= range_last_5) for (;;) {
-                            ZirExpr* value_6 = (void *)0;
+                            ZirExpr* value_10 = (void *)0;
                             {
-                                ZirFunction* fn = function;
-                                int32_t index = e;
-                                value_6 = &(fn->exprs[index]);
+                                ZirFunction* value_12 = function;
+                                int32_t value_13 = e;
+                                value_10 = &(value_12->exprs[value_13]);
                             }
-                            ZirExpr* call = value_6;
+                            ZirExpr* call = value_10;
                             if (((ZirExprKind)(call->kind)) != ((ZirExprKind)(5)) || call->slot_type[0] != 0) {
                                 if (e == range_last_5) {
                                     break;
@@ -2759,8 +2760,8 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                             }
                             ZirModule* owner = (void *)0;
                             ZirFunction* callee = (void *)0;
-                            bool value_8 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)call->name, &(owner), &(callee)) != 1;
-                            if (value_8 || callee == function) {
+                            bool value_14 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)call->name, &(owner), &(callee)) != 1;
+                            if (value_14 || callee == function) {
                                 if (e == range_last_5) {
                                     break;
                                 }
@@ -2768,8 +2769,8 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                                 continue;
                             }
                             ZirExpr* value = (void *)0;
-                            bool value_9 = compiler_zx_link_LiteralResult(callee, &(value));
-                            if (!value_9) {
+                            bool value_15 = compiler_zx_link_LiteralResult(callee, &(value));
+                            if (!value_15) {
                                 if (e == range_last_5) {
                                     break;
                                 }
@@ -2779,18 +2780,18 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                             bool safe = true;
                             int32_t child = call->first_child;
                             while (child >= 0) {
-                                bool value_10 = compiler_zx_link_SafeDiscard(function, child, 0);
-                                if (!value_10) {
+                                bool value_16 = compiler_zx_link_SafeDiscard(function, child, 0);
+                                if (!value_16) {
                                     safe = false;
                                     break;
                                 }
-                                ZirExpr* value_11 = (void *)0;
+                                ZirExpr* value_17 = (void *)0;
                                 {
-                                    ZirFunction* fn = function;
-                                    int32_t index = child;
-                                    value_11 = &(fn->exprs[index]);
+                                    ZirFunction* value_19 = function;
+                                    int32_t value_20 = child;
+                                    value_17 = &(value_19->exprs[value_20]);
                                 }
-                                child = value_11->next_sibling;
+                                child = value_17->next_sibling;
                             }
                             if (!safe) {
                                 if (e == range_last_5) {
@@ -2806,18 +2807,18 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                                     int32_t range_last_33 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
                                     int32_t st = range_first_33;
                                     if (st <= range_last_33) for (;;) {
-                                        ZirStmt* value_13 = (void *)0;
+                                        ZirStmt* value_21 = (void *)0;
                                         {
-                                            ZirFunction* fn = function;
-                                            int32_t index = st;
-                                            value_13 = &(fn->stmts[index]);
+                                            ZirFunction* value_23 = function;
+                                            int32_t value_24 = st;
+                                            value_21 = &(value_23->stmts[value_24]);
                                         }
-                                        ZirStmt* statement = value_13;
+                                        ZirStmt* statement = value_21;
                                         if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(5)) && statement->expr_root == e) {
-                                            ZirStmtKind* value_15 = &(statement->kind);
-                                            (*value_15) = (ZirStmtKind)(14);
-                                            int32_t* value_16 = &(statement->expr_root);
-                                            (*value_16) = -1;
+                                            ZirStmtKind* value_25 = &(statement->kind);
+                                            (*value_25) = (ZirStmtKind)(14);
+                                            int32_t* value_26 = &(statement->expr_root);
+                                            (*value_26) = -1;
                                             found = true;
                                         }
                                         if (st == range_last_33) {
@@ -2834,32 +2835,32 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                                     continue;
                                 }
                             } else {
-                                ZirExprKind* value_17 = &(call->kind);
-                                (*value_17) = (ZirExprKind)(value->kind);
-                                const char ** value_18 = &(call->name);
-                                (*value_18) = (const char *)(((uint8_t*)value->name));
-                                const char ** value_19 = &(call->text);
-                                (*value_19) = (const char *)(((uint8_t*)value->text));
-                                int32_t* value_20 = &(call->is_global_value);
-                                (*value_20) = 0;
-                                int32_t* value_21 = &(call->is_function_value);
-                                (*value_21) = 0;
-                                const char ** value_22 = &(call->slot_type);
-                                String value_23 = StringLiteral("");
-                                uint8_t* value_24 = (void *)0;
+                                ZirExprKind* value_27 = &(call->kind);
+                                (*value_27) = (ZirExprKind)(value->kind);
+                                const char ** value_28 = &(call->name);
+                                (*value_28) = (const char *)(((uint8_t*)value->name));
+                                const char ** value_29 = &(call->text);
+                                (*value_29) = (const char *)(((uint8_t*)value->text));
+                                int32_t* value_30 = &(call->is_global_value);
+                                (*value_30) = 0;
+                                int32_t* value_31 = &(call->is_function_value);
+                                (*value_31) = 0;
+                                const char ** value_32 = &(call->slot_type);
+                                String value_33 = StringLiteral("");
+                                uint8_t* value_34 = (void *)0;
                                 {
-                                    String s = value_23;
-                                    value_24 = ((StaticText*)(&(s)))->data;
+                                    String value_36 = value_33;
+                                    value_34 = ((StaticText*)(&(value_36)))->data;
                                 }
-                                (*value_22) = (const char *)(value_24);
-                                int32_t* value_26 = &(call->left);
-                                (*value_26) = -1;
-                                int32_t* value_27 = &(call->right);
-                                (*value_27) = -1;
-                                int32_t* value_28 = &(call->third);
-                                (*value_28) = -1;
-                                int32_t* value_29 = &(call->first_child);
-                                (*value_29) = -1;
+                                (*value_32) = (const char *)(value_34);
+                                int32_t* value_37 = &(call->left);
+                                (*value_37) = -1;
+                                int32_t* value_38 = &(call->right);
+                                (*value_38) = -1;
+                                int32_t* value_39 = &(call->third);
+                                (*value_39) = -1;
+                                int32_t* value_40 = &(call->first_child);
+                                (*value_40) = -1;
                             }
                             changed = true;
                             if (e == range_last_5) {
@@ -2925,9 +2926,9 @@ compiler_zx_link_ModuleIndex(ZirProgram* program, ZirModule* module)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             if (module == value_1) {
                 return m;
@@ -2966,20 +2967,20 @@ compiler_zx_link_KeepFunction(ZirProgram* program, ZirModule* owner, ZirFunction
         if (f <= range_last_4) for (;;) {
             ZirFunction* value_0 = (void *)0;
             {
-                ZirModule* module = owner;
-                int32_t index = f;
-                value_0 = &(module->functions[index]);
+                ZirModule* value_2 = owner;
+                int32_t value_3 = f;
+                value_0 = &(value_2->functions[value_3]);
             }
             if (function == value_0) {
-                uint8_t* value_2 = &(keep[m][f]);
-                int32_t* value_3 = changed;
+                uint8_t* value_4 = &(keep[m][f]);
+                int32_t* value_5 = changed;
                 {
-                    uint8_t* flag = value_2;
-                    int32_t* changed = value_3;
-                    if (flag[0] == 0) {
-                        compiler_zx_link_KeepFlag(flag);
-                        int32_t* value_5 = &((*(changed)));
-                        (*value_5) = 1;
+                    uint8_t* value_7 = value_4;
+                    int32_t* value_8 = value_5;
+                    if (value_7[0] == 0) {
+                        compiler_zx_link_KeepFlag(value_7);
+                        int32_t* value_9 = &((*(value_8)));
+                        (*value_9) = 1;
                     }
                 }
                 return true;
@@ -3000,9 +3001,9 @@ compiler_zx_link_KeepHostProvider(ZirProgram* program, ZirImport* imported, uint
     uint8_t* value_0 = &(imported->target[0]);
     uint8_t* value_1 = (void *)0;
     {
-        uint8_t* p = value_0;
-        size_t n = 6;
-        value_1 = (uint8_t*)(((size_t)(p) + n));
+        uint8_t* value_3 = value_0;
+        size_t value_4 = 6;
+        value_1 = (uint8_t*)(((size_t)(value_3) + value_4));
     }
     uint8_t* provider_name = value_1;
     {
@@ -3010,16 +3011,16 @@ compiler_zx_link_KeepHostProvider(ZirProgram* program, ZirImport* imported, uint
         int32_t range_last_2 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_2;
         if (m <= range_last_2) for (;;) {
-            ZirProgram* value_3 = program;
-            ZirModule* value_4 = (void *)0;
+            ZirProgram* value_5 = program;
+            ZirModule* value_6 = (void *)0;
             {
-                ZirProgram* program = value_3;
-                int32_t index = m;
-                value_4 = &(program->modules[index]);
+                ZirProgram* value_8 = value_5;
+                int32_t value_9 = m;
+                value_6 = &(value_8->modules[value_9]);
             }
-            ZirModule* provider = value_4;
-            bool value_6 = compiler_zx_link_Same(&(provider->name[0]), provider_name);
-            if (!value_6) {
+            ZirModule* provider = value_6;
+            bool value_10 = compiler_zx_link_Same(&(provider->name[0]), provider_name);
+            if (!value_10) {
                 if (m == range_last_2) {
                     break;
                 }
@@ -3031,25 +3032,25 @@ compiler_zx_link_KeepHostProvider(ZirProgram* program, ZirImport* imported, uint
                 int32_t range_last_7 = (int32_t)((uint32_t)(provider->function_count) - 1u);
                 int32_t f = range_first_7;
                 if (f <= range_last_7) for (;;) {
-                    ZirFunction* value_7 = (void *)0;
+                    ZirFunction* value_11 = (void *)0;
                     {
-                        ZirModule* module = provider;
-                        int32_t index = f;
-                        value_7 = &(module->functions[index]);
+                        ZirModule* value_13 = provider;
+                        int32_t value_14 = f;
+                        value_11 = &(value_13->functions[value_14]);
                     }
-                    ZirFunction* implementation = value_7;
-                    bool value_9 = compiler_zx_link_Same(&(implementation->name[0]), &(imported->extern_symbol[0]));
-                    if (value_9 && compiler_ir_HostProviderVisible(implementation)) {
+                    ZirFunction* implementation = value_11;
+                    bool value_15 = compiler_zx_link_Same(&(implementation->name[0]), &(imported->extern_symbol[0]));
+                    if (value_15 && compiler_ir_HostProviderVisible(implementation)) {
                         found = (int32_t)((uint32_t)found + 1u);
-                        uint8_t* value_10 = &(keep[m][f]);
-                        int32_t* value_11 = changed;
+                        uint8_t* value_16 = &(keep[m][f]);
+                        int32_t* value_17 = changed;
                         {
-                            uint8_t* flag = value_10;
-                            int32_t* changed = value_11;
-                            if (flag[0] == 0) {
-                                compiler_zx_link_KeepFlag(flag);
-                                int32_t* value_13 = &((*(changed)));
-                                (*value_13) = 1;
+                            uint8_t* value_19 = value_16;
+                            int32_t* value_20 = value_17;
+                            if (value_19[0] == 0) {
+                                compiler_zx_link_KeepFlag(value_19);
+                                int32_t* value_21 = &((*(value_20)));
+                                (*value_21) = 1;
                             }
                         }
                     }
@@ -3082,21 +3083,21 @@ compiler_zx_link_MarkTypePointer(ZirProgram* program, ZirModule* owner, ZirType*
         if (t <= range_last_4) for (;;) {
             ZirType* value_0 = (void *)0;
             {
-                ZirModule* module = owner;
-                int32_t index = t;
-                value_0 = &(module->types[index]);
+                ZirModule* value_2 = owner;
+                int32_t value_3 = t;
+                value_0 = &(value_2->types[value_3]);
             }
             if (type == value_0) {
-                uint8_t* value_2 = &(keep_types[m][t]);
-                int32_t* value_3 = changed;
+                uint8_t* value_4 = &(keep_types[m][t]);
+                int32_t* value_5 = changed;
                 {
-                    uint8_t* flag = value_2;
-                    int32_t* changed = value_3;
-                    if (flag[0] == 0) {
-                        uint8_t* value_5 = &(flag[0]);
-                        (*value_5) = 1;
-                        int32_t* value_6 = &((*(changed)));
-                        (*value_6) = 1;
+                    uint8_t* value_7 = value_4;
+                    int32_t* value_8 = value_5;
+                    if (value_7[0] == 0) {
+                        uint8_t* value_9 = &(value_7[0]);
+                        (*value_9) = 1;
+                        int32_t* value_10 = &((*(value_8)));
+                        (*value_10) = 1;
                     }
                 }
                 return true;
@@ -3118,9 +3119,9 @@ compiler_zx_link_MarkType(ZirProgram* program, ZirModule* scope, uint8_t* name, 
     while (spelled[0] == 42) {
         uint8_t* value_0 = (void *)0;
         {
-            uint8_t* p = spelled;
-            size_t n = 1;
-            value_0 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_2 = spelled;
+            size_t value_3 = 1;
+            value_0 = (uint8_t*)(((size_t)(value_2) + value_3));
         }
         spelled = value_0;
     }
@@ -3132,12 +3133,12 @@ compiler_zx_link_MarkType(ZirProgram* program, ZirModule* scope, uint8_t* name, 
     }
     ZirModule* owner = (void *)0;
     ZirType* type = zir_foreign_compiler_zx_link__FindType(scope, spelled, &(owner));
-    bool value_2 = type != ((void *)0);
-    if (value_2 && type == zir_foreign_compiler_zx_link__BuiltinType(spelled)) {
+    bool value_4 = type != ((void *)0);
+    if (value_4 && type == zir_foreign_compiler_zx_link__BuiltinType(spelled)) {
         return true;
     }
-    bool value_3 = type == ((void *)0);
-    return value_3 || compiler_zx_link_MarkTypePointer(program, owner, type, keep_types, changed);
+    bool value_5 = type == ((void *)0);
+    return value_5 || compiler_zx_link_MarkTypePointer(program, owner, type, keep_types, changed);
 }
 
 bool
@@ -3148,30 +3149,30 @@ compiler_zx_link_GoRejectsType(ZirModule* scope, uint8_t* name)
     while (spelled[0] == 32 || spelled[0] == 42) {
         uint8_t* value_0 = (void *)0;
         {
-            uint8_t* p = spelled;
-            size_t n = 1;
-            value_0 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_2 = spelled;
+            size_t value_3 = 1;
+            value_0 = (uint8_t*)(((size_t)(value_2) + value_3));
         }
         spelled = value_0;
     }
-    bool value_2 = zir_foreign_compiler_zx_link__SliceElementType(spelled, &(element[0]), 128) != 0;
-    if (value_2 || zir_foreign_compiler_zx_link__ArrayElementType(spelled, &(element[0]), 128, (void *)0) != 0) {
+    bool value_4 = zir_foreign_compiler_zx_link__SliceElementType(spelled, &(element[0]), 128) != 0;
+    if (value_4 || zir_foreign_compiler_zx_link__ArrayElementType(spelled, &(element[0]), 128, (void *)0) != 0) {
         return compiler_zx_link_GoRejectsType(scope, &(element[0]));
     }
     ZirType* type = zir_foreign_compiler_zx_link__FindType(scope, spelled, (void *)0);
-    bool value_3 = type != ((void *)0) && type->is_procedure_type != 0;
-    bool value_4 = value_3;
-    if (value_4) {
-        String value_5 = StringLiteral("go");
-        uint8_t* value_6 = (void *)0;
+    bool value_5 = type != ((void *)0) && type->is_procedure_type != 0;
+    bool value_6 = value_5;
+    if (value_6) {
+        String value_7 = StringLiteral("go");
+        uint8_t* value_8 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_10 = value_7;
+            value_8 = ((StaticText*)(&(value_10)))->data;
         }
-        bool value_8 = zir_foreign_compiler_zx_link__TargetProcedureTypeSupported(value_6, type->is_c_call) == 0;
-        value_4 = value_8;
+        bool value_11 = zir_foreign_compiler_zx_link__TargetProcedureTypeSupported(value_8, type->is_c_call) == 0;
+        value_6 = value_11;
     }
-    return value_4;
+    return value_6;
 }
 
 bool
@@ -3182,20 +3183,20 @@ compiler_zx_link_GoExportRoot(ZirModule* module, ZirFunction* function)
     }
     uint8_t* value_0 = (void *)0;
     {
-        ZirFunction* fn = function;
-        uint8_t* value_2 = (void *)0;
-        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-            value_2 = (uint8_t*)fn->args_text;
+        ZirFunction* value_2 = function;
+        uint8_t* value_3 = (void *)0;
+        if (((uint8_t*)value_2->args_text) != ((void *)0)) {
+            value_3 = (uint8_t*)value_2->args_text;
         } else {
-            String value_3 = StringLiteral("");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_2 = value_4;
+            value_3 = value_5;
         }
-        value_0 = value_2;
+        value_0 = value_3;
     }
     Parameters* parameters = zir_foreign_compiler_zx_link__ParametersOf(value_0);
     {
@@ -3203,14 +3204,14 @@ compiler_zx_link_GoExportRoot(ZirModule* module, ZirFunction* function)
         int32_t range_last_4 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t p = range_first_4;
         if (p <= range_last_4) for (;;) {
-            Parameters* value_6 = parameters;
-            Parameter* value_7 = (void *)0;
+            Parameters* value_8 = parameters;
+            Parameter* value_9 = (void *)0;
             {
-                Parameters* parameters = value_6;
-                int32_t index = p;
-                value_7 = (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
+                Parameters* value_11 = value_8;
+                int32_t value_12 = p;
+                value_9 = (Parameter*)(((size_t)(&(value_11->items[0])) + ((size_t)(value_12) * sizeof(Parameter))));
             }
-            Parameter* parameter = value_7;
+            Parameter* parameter = value_9;
             if (compiler_zx_link_GoRejectsType(module, parameter->type)) {
                 return false;
             }
@@ -3220,8 +3221,8 @@ compiler_zx_link_GoExportRoot(ZirModule* module, ZirFunction* function)
             p = (int32_t)((uint32_t)p + 1u);
         }
     }
-    bool value_9 = compiler_zx_link_GoRejectsType(module, &(function->return_type[0]));
-    return !value_9;
+    bool value_13 = compiler_zx_link_GoRejectsType(module, &(function->return_type[0]));
+    return !value_13;
 }
 
 bool
@@ -3229,20 +3230,20 @@ compiler_zx_link_MarkParameters(ZirProgram* program, ZirModule* module, ZirFunct
 {
     uint8_t* value_0 = (void *)0;
     {
-        ZirFunction* fn = function;
-        uint8_t* value_2 = (void *)0;
-        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-            value_2 = (uint8_t*)fn->args_text;
+        ZirFunction* value_2 = function;
+        uint8_t* value_3 = (void *)0;
+        if (((uint8_t*)value_2->args_text) != ((void *)0)) {
+            value_3 = (uint8_t*)value_2->args_text;
         } else {
-            String value_3 = StringLiteral("");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_2 = value_4;
+            value_3 = value_5;
         }
-        value_0 = value_2;
+        value_0 = value_3;
     }
     uint8_t* cursor = value_0;
     while (cursor[0] != 0) {
@@ -3250,58 +3251,58 @@ compiler_zx_link_MarkParameters(ZirProgram* program, ZirModule* module, ZirFunct
         if (colon == ((void *)0)) {
             return false;
         }
-        uint8_t* value_6 = (void *)0;
+        uint8_t* value_8 = (void *)0;
         {
-            uint8_t* p = colon;
-            size_t n = 1;
-            value_6 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_10 = colon;
+            size_t value_11 = 1;
+            value_8 = (uint8_t*)(((size_t)(value_10) + value_11));
         }
-        cursor = value_6;
+        cursor = value_8;
         while (true) {
-            uint8_t value_8 = cursor[0];
-            bool value_9 = false;
+            uint8_t value_12 = cursor[0];
+            bool value_13 = false;
             {
-                uint8_t c = value_8;
-                value_9 = c == 32 || (c >= 9 && c <= 13);
+                uint8_t value_15 = value_12;
+                value_13 = value_15 == 32 || (value_15 >= 9 && value_15 <= 13);
             }
-            if (!value_9) { break; }
-            uint8_t* value_11 = (void *)0;
+            if (!value_13) { break; }
+            uint8_t* value_16 = (void *)0;
             {
-                uint8_t* p = cursor;
-                size_t n = 1;
-                value_11 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_18 = cursor;
+                size_t value_19 = 1;
+                value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
             }
-            cursor = value_11;
+            cursor = value_16;
         }
         uint8_t type[128] = {0};
         size_t length = 0;
         while (cursor[0] == 42 && length + 1 < 128) {
-            uint8_t* value_13 = &(type[length]);
-            (*value_13) = cursor[0];
+            uint8_t* value_20 = &(type[length]);
+            (*value_20) = cursor[0];
             length = length + 1;
-            uint8_t* value_14 = (void *)0;
+            uint8_t* value_21 = (void *)0;
             {
-                uint8_t* p = cursor;
-                size_t n = 1;
-                value_14 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_23 = cursor;
+                size_t value_24 = 1;
+                value_21 = (uint8_t*)(((size_t)(value_23) + value_24));
             }
-            cursor = value_14;
+            cursor = value_21;
         }
         if (cursor[0] == 91) {
             while (true) {
                 if (length + 1 >= 128) {
                     return false;
                 }
-                uint8_t* value_16 = &(type[length]);
-                (*value_16) = cursor[0];
+                uint8_t* value_25 = &(type[length]);
+                (*value_25) = cursor[0];
                 length = length + 1;
-                uint8_t* value_17 = (void *)0;
+                uint8_t* value_26 = (void *)0;
                 {
-                    uint8_t* p = cursor;
-                    size_t n = 1;
-                    value_17 = (uint8_t*)(((size_t)(p) + n));
+                    uint8_t* value_28 = cursor;
+                    size_t value_29 = 1;
+                    value_26 = (uint8_t*)(((size_t)(value_28) + value_29));
                 }
-                cursor = value_17;
+                cursor = value_26;
                 if (cursor[0] == 0 || (type)[(length - 1)] == 93) {
                     break;
                 }
@@ -3311,61 +3312,59 @@ compiler_zx_link_MarkParameters(ZirProgram* program, ZirModule* module, ZirFunct
             }
         }
         while (true) {
-            uint8_t value_19 = cursor[0];
-            bool value_20 = false;
+            uint8_t value_30 = cursor[0];
+            bool value_31 = false;
             {
-                uint8_t c = value_19;
-                uint8_t value_22 = c;
-                bool value_23 = false;
+                uint8_t value_33 = value_30;
+                bool value_34 = false;
                 {
-                    uint8_t c = value_22;
-                    value_23 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+                    uint8_t value_36 = value_33;
+                    value_34 = (value_36 >= 97 && value_36 <= 122) || (value_36 >= 65 && value_36 <= 90);
                 }
-                bool value_25 = value_23;
-                if (!value_25) {
-                    uint8_t value_26 = c;
-                    bool value_27 = false;
+                bool value_37 = value_34;
+                if (!value_37) {
+                    bool value_38 = false;
                     {
-                        uint8_t c = value_26;
-                        value_27 = c >= 48 && c <= 57;
+                        uint8_t value_40 = value_33;
+                        value_38 = value_40 >= 48 && value_40 <= 57;
                     }
-                    value_25 = value_27;
+                    value_37 = value_38;
                 }
-                value_20 = value_25;
+                value_31 = value_37;
             }
-            if (!((value_20 || cursor[0] == 95 || cursor[0] == 46) && length + 1 < 128)) { break; }
-            uint8_t* value_29 = &(type[length]);
-            (*value_29) = cursor[0];
+            if (!((value_31 || cursor[0] == 95 || cursor[0] == 46) && length + 1 < 128)) { break; }
+            uint8_t* value_41 = &(type[length]);
+            (*value_41) = cursor[0];
             length = length + 1;
-            uint8_t* value_30 = (void *)0;
+            uint8_t* value_42 = (void *)0;
             {
-                uint8_t* p = cursor;
-                size_t n = 1;
-                value_30 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_44 = cursor;
+                size_t value_45 = 1;
+                value_42 = (uint8_t*)(((size_t)(value_44) + value_45));
             }
-            cursor = value_30;
+            cursor = value_42;
         }
-        uint8_t* value_32 = &(type[length]);
-        (*value_32) = 0;
-        bool value_33 = length == 0;
-        if (!value_33) {
-            bool value_34 = compiler_zx_link_MarkType(program, module, &(type[0]), keep_types, changed);
-            value_33 = !value_34;
+        uint8_t* value_46 = &(type[length]);
+        (*value_46) = 0;
+        bool value_47 = length == 0;
+        if (!value_47) {
+            bool value_48 = compiler_zx_link_MarkType(program, module, &(type[0]), keep_types, changed);
+            value_47 = !value_48;
         }
-        if (value_33) {
+        if (value_47) {
             return false;
         }
         cursor = zir_foreign_compiler_zx_link__strchr(cursor, 44);
         if (cursor == ((void *)0)) {
             break;
         }
-        uint8_t* value_35 = (void *)0;
+        uint8_t* value_49 = (void *)0;
         {
-            uint8_t* p = cursor;
-            size_t n = 1;
-            value_35 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_51 = cursor;
+            size_t value_52 = 1;
+            value_49 = (uint8_t*)(((size_t)(value_51) + value_52));
         }
-        cursor = value_35;
+        cursor = value_49;
     }
     return true;
 }
@@ -3396,18 +3395,18 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
         if (e <= range_last_4) for (;;) {
             ZirExpr* value_1 = (void *)0;
             {
-                ZirFunction* fn = graph;
-                int32_t index = e;
-                value_1 = &(fn->exprs[index]);
+                ZirFunction* value_3 = graph;
+                int32_t value_4 = e;
+                value_1 = &(value_3->exprs[value_4]);
             }
             ZirExpr* expr = value_1;
-            bool value_3 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
-            bool value_4 = value_3;
-            if (value_4) {
-                bool value_5 = compiler_zx_link_MarkType(program, scope, (uint8_t*)expr->name, keep_types, &(changed));
-                value_4 = !value_5;
+            bool value_5 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
+            bool value_6 = value_5;
+            if (value_6) {
+                bool value_7 = compiler_zx_link_MarkType(program, scope, (uint8_t*)expr->name, keep_types, &(changed));
+                value_6 = !value_7;
             }
-            if (value_4) {
+            if (value_6) {
                 return false;
             }
             if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(5))) {
@@ -3420,14 +3419,14 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
             uint8_t name[128] = {0};
             zir_foreign_compiler_zx_link__copy_text(&(name[0]), 128, (uint8_t*)expr->name);
             if ((name)[0] == 0 && expr->left >= 0 && expr->left < graph->expr_count) {
-                int32_t value_6 = expr->left;
-                ZirExpr* value_7 = (void *)0;
+                int32_t value_8 = expr->left;
+                ZirExpr* value_9 = (void *)0;
                 {
-                    ZirFunction* fn = graph;
-                    int32_t index = value_6;
-                    value_7 = &(fn->exprs[index]);
+                    ZirFunction* value_11 = graph;
+                    int32_t value_12 = value_8;
+                    value_9 = &(value_11->exprs[value_12]);
                 }
-                ZirExpr* member = value_7;
+                ZirExpr* member = value_9;
                 if (((ZirExprKind)(member->kind)) != ((ZirExprKind)(8)) || member->left < 0 || member->left >= graph->expr_count) {
                     if (e == range_last_4) {
                         break;
@@ -3435,14 +3434,14 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
                     e = (int32_t)((uint32_t)e + 1u);
                     continue;
                 }
-                int32_t value_9 = member->left;
-                ZirExpr* value_10 = (void *)0;
+                int32_t value_13 = member->left;
+                ZirExpr* value_14 = (void *)0;
                 {
-                    ZirFunction* fn = graph;
-                    int32_t index = value_9;
-                    value_10 = &(fn->exprs[index]);
+                    ZirFunction* value_16 = graph;
+                    int32_t value_17 = value_13;
+                    value_14 = &(value_16->exprs[value_17]);
                 }
-                ZirExpr* base = value_10;
+                ZirExpr* base = value_14;
                 if (((ZirExprKind)(base->kind)) != ((ZirExprKind)(1))) {
                     if (e == range_last_4) {
                         break;
@@ -3450,13 +3449,13 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
                     e = (int32_t)((uint32_t)e + 1u);
                     continue;
                 }
-                String value_12 = StringLiteral("%s.%s");
-                uint8_t* value_13 = (void *)0;
+                String value_18 = StringLiteral("%s.%s");
+                uint8_t* value_19 = (void *)0;
                 {
-                    String s = value_12;
-                    value_13 = ((StaticText*)(&(s)))->data;
+                    String value_21 = value_18;
+                    value_19 = ((StaticText*)(&(value_21)))->data;
                 }
-                if (zir_foreign_compiler_zx_link__snprintf(&(name[0]), 128, value_13, (uint8_t*)base->name, (uint8_t*)member->name) >= 128) {
+                if (zir_foreign_compiler_zx_link__snprintf(&(name[0]), 128, value_19, (uint8_t*)base->name, (uint8_t*)member->name) >= 128) {
                     if (e == range_last_4) {
                         break;
                     }
@@ -3480,24 +3479,22 @@ compiler_zx_link_IsWordByte(uint8_t c)
     uint8_t value_0 = c;
     bool value_1 = false;
     {
-        uint8_t c = value_0;
-        uint8_t value_3 = c;
+        uint8_t value_3 = value_0;
         bool value_4 = false;
         {
-            uint8_t c = value_3;
-            value_4 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+            uint8_t value_6 = value_3;
+            value_4 = (value_6 >= 97 && value_6 <= 122) || (value_6 >= 65 && value_6 <= 90);
         }
-        bool value_6 = value_4;
-        if (!value_6) {
-            uint8_t value_7 = c;
+        bool value_7 = value_4;
+        if (!value_7) {
             bool value_8 = false;
             {
-                uint8_t c = value_7;
-                value_8 = c >= 48 && c <= 57;
+                uint8_t value_10 = value_3;
+                value_8 = value_10 >= 48 && value_10 <= 57;
             }
-            value_6 = value_8;
+            value_7 = value_8;
         }
-        value_1 = value_6;
+        value_1 = value_7;
     }
     return value_1 || c == 95;
 }
@@ -3512,60 +3509,58 @@ compiler_zx_link_MentionsIdentifier(uint8_t* text, uint8_t* name)
         if (match != text) {
             uint8_t* value_0 = (void *)0;
             {
-                uint8_t* p = match;
-                size_t n = 1;
-                value_0 = (uint8_t*)(((size_t)(p) - n));
+                uint8_t* value_2 = match;
+                size_t value_3 = 1;
+                value_0 = (uint8_t*)(((size_t)(value_2) - value_3));
             }
             uint8_t* previous = value_0;
             before = previous[0];
         }
         uint8_t after = match[length];
-        bool value_2 = before == 0;
-        if (!value_2) {
-            bool value_3 = false;
+        bool value_4 = before == 0;
+        if (!value_4) {
+            bool value_5 = false;
             {
-                uint8_t c = before;
-                uint8_t value_5 = c;
-                bool value_6 = false;
+                uint8_t value_7 = before;
+                bool value_8 = false;
                 {
-                    uint8_t c = value_5;
-                    bool value_8 = compiler_zx_link_IsAlpha(c);
-                    value_6 = value_8 || compiler_zx_link_IsDigit(c);
+                    uint8_t value_10 = value_7;
+                    bool value_11 = compiler_zx_link_IsAlpha(value_10);
+                    value_8 = value_11 || compiler_zx_link_IsDigit(value_10);
                 }
-                value_3 = value_6 || c == 95;
+                value_5 = value_8 || value_7 == 95;
             }
-            value_2 = !value_3;
+            value_4 = !value_5;
         }
-        bool value_9 = value_2;
-        if (value_9) {
-            bool value_10 = after == 0;
-            if (!value_10) {
-                bool value_11 = false;
+        bool value_12 = value_4;
+        if (value_12) {
+            bool value_13 = after == 0;
+            if (!value_13) {
+                bool value_14 = false;
                 {
-                    uint8_t c = after;
-                    uint8_t value_13 = c;
-                    bool value_14 = false;
+                    uint8_t value_16 = after;
+                    bool value_17 = false;
                     {
-                        uint8_t c = value_13;
-                        bool value_16 = compiler_zx_link_IsAlpha(c);
-                        value_14 = value_16 || compiler_zx_link_IsDigit(c);
+                        uint8_t value_19 = value_16;
+                        bool value_20 = compiler_zx_link_IsAlpha(value_19);
+                        value_17 = value_20 || compiler_zx_link_IsDigit(value_19);
                     }
-                    value_11 = value_14 || c == 95;
+                    value_14 = value_17 || value_16 == 95;
                 }
-                value_10 = !value_11;
+                value_13 = !value_14;
             }
-            value_9 = value_10;
+            value_12 = value_13;
         }
-        if (value_9) {
+        if (value_12) {
             return true;
         }
-        uint8_t* value_17 = (void *)0;
+        uint8_t* value_21 = (void *)0;
         {
-            uint8_t* p = match;
-            size_t n = 1;
-            value_17 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_23 = match;
+            size_t value_24 = 1;
+            value_21 = (uint8_t*)(((size_t)(value_23) + value_24));
         }
-        match = zir_foreign_compiler_zx_link__strstr(value_17, name);
+        match = zir_foreign_compiler_zx_link__strstr(value_21, name);
     }
     return false;
 }
@@ -3643,41 +3638,41 @@ compiler_zx_link_GlobalUsesStart(GlobalUses* uses, ZirProgram* program, uint8_t*
             ZirProgram* value_6 = program;
             ZirModule* value_7 = (void *)0;
             {
-                ZirProgram* program = value_6;
-                int32_t index = m;
-                value_7 = &(program->modules[index]);
+                ZirProgram* value_9 = value_6;
+                int32_t value_10 = m;
+                value_7 = &(value_9->modules[value_10]);
             }
             ZirModule* module = value_7;
-            uint8_t** value_9 = &(uses->read[m]);
-            int32_t value_10 = module->function_count;
-            size_t value_11 = 0;
+            uint8_t** value_11 = &(uses->read[m]);
+            int32_t value_12 = module->function_count;
+            size_t value_13 = 0;
             {
-                int32_t count = value_10;
-                size_t value_13 = 0;
-                if (count > 0) {
-                    value_13 = (size_t)(count);
+                int32_t value_15 = value_12;
+                size_t value_16 = 0;
+                if (value_15 > 0) {
+                    value_16 = (size_t)(value_15);
                 } else {
-                    value_13 = 1;
+                    value_16 = 1;
                 }
-                value_11 = value_13;
+                value_13 = value_16;
             }
-            uint8_t* value_14 = zir_foreign_compiler_zx_link__calloc(value_11, 1);
-            (*value_9) = value_14;
-            uint8_t** value_15 = &(uses->used[m]);
-            int32_t value_16 = module->global_count;
-            size_t value_17 = 0;
+            uint8_t* value_17 = zir_foreign_compiler_zx_link__calloc(value_13, 1);
+            (*value_11) = value_17;
+            uint8_t** value_18 = &(uses->used[m]);
+            int32_t value_19 = module->global_count;
+            size_t value_20 = 0;
             {
-                int32_t count = value_16;
-                size_t value_19 = 0;
-                if (count > 0) {
-                    value_19 = (size_t)(count);
+                int32_t value_22 = value_19;
+                size_t value_23 = 0;
+                if (value_22 > 0) {
+                    value_23 = (size_t)(value_22);
                 } else {
-                    value_19 = 1;
+                    value_23 = 1;
                 }
-                value_17 = value_19;
+                value_20 = value_23;
             }
-            uint8_t* value_20 = zir_foreign_compiler_zx_link__calloc(value_17, 1);
-            (*value_15) = value_20;
+            uint8_t* value_24 = zir_foreign_compiler_zx_link__calloc(value_20, 1);
+            (*value_18) = value_24;
             if (uses->read[m] == ((void *)0) || uses->used[m] == ((void *)0)) {
                 return false;
             }
@@ -3688,20 +3683,20 @@ compiler_zx_link_GlobalUsesStart(GlobalUses* uses, ZirProgram* program, uint8_t*
             m = (int32_t)((uint32_t)m + 1u);
         }
     }
-    uint8_t*** value_21 = &(uses->names);
-    size_t value_22 = 0;
+    uint8_t*** value_25 = &(uses->names);
+    size_t value_26 = 0;
     {
-        int32_t count = globals;
-        size_t value_24 = 0;
-        if (count > 0) {
-            value_24 = (size_t)(count);
+        int32_t value_28 = globals;
+        size_t value_29 = 0;
+        if (value_28 > 0) {
+            value_29 = (size_t)(value_28);
         } else {
-            value_24 = 1;
+            value_29 = 1;
         }
-        value_22 = value_24;
+        value_26 = value_29;
     }
-    uint8_t* value_25 = zir_foreign_compiler_zx_link__calloc(value_22, sizeof(void *));
-    (*value_21) = (uint8_t**)(value_25);
+    uint8_t* value_30 = zir_foreign_compiler_zx_link__calloc(value_26, sizeof(void *));
+    (*value_25) = (uint8_t**)(value_30);
     if (uses->names == ((void *)0)) {
         return false;
     }
@@ -3710,31 +3705,31 @@ compiler_zx_link_GlobalUsesStart(GlobalUses* uses, ZirProgram* program, uint8_t*
         int32_t range_last_22 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_22;
         if (m <= range_last_22) for (;;) {
-            ZirProgram* value_26 = program;
-            ZirModule* value_27 = (void *)0;
+            ZirProgram* value_31 = program;
+            ZirModule* value_32 = (void *)0;
             {
-                ZirProgram* program = value_26;
-                int32_t index = m;
-                value_27 = &(program->modules[index]);
+                ZirProgram* value_34 = value_31;
+                int32_t value_35 = m;
+                value_32 = &(value_34->modules[value_35]);
             }
-            ZirModule* module = value_27;
+            ZirModule* module = value_32;
             {
                 int32_t range_first_24 = 0;
                 int32_t range_last_24 = (int32_t)((uint32_t)(module->global_count) - 1u);
                 int32_t g = range_first_24;
                 if (g <= range_last_24) for (;;) {
-                    ZirModule* value_29 = module;
-                    ZirGlobal* value_30 = (void *)0;
+                    ZirModule* value_36 = module;
+                    ZirGlobal* value_37 = (void *)0;
                     {
-                        ZirModule* module = value_29;
-                        int32_t index = g;
-                        value_30 = &(module->globals[index]);
+                        ZirModule* value_39 = value_36;
+                        int32_t value_40 = g;
+                        value_37 = &(value_39->globals[value_40]);
                     }
-                    ZirGlobal* global = value_30;
-                    uint8_t** value_32 = &(uses->names[uses->name_count]);
-                    (*value_32) = &(global->name[0]);
-                    int32_t* value_33 = &(uses->name_count);
-                    (*value_33) = (int32_t)((uint32_t)((*value_33)) + 1u);
+                    ZirGlobal* global = value_37;
+                    uint8_t** value_41 = &(uses->names[uses->name_count]);
+                    (*value_41) = &(global->name[0]);
+                    int32_t* value_42 = &(uses->name_count);
+                    (*value_42) = (int32_t)((uint32_t)((*value_42)) + 1u);
                     if (g == range_last_24) {
                         break;
                     }
@@ -3765,15 +3760,15 @@ compiler_zx_link_GlobalIndexIn(ZirProgram* program, ZirModule* owner, ZirGlobal*
         if (g <= range_last_4) for (;;) {
             ZirGlobal* value_0 = (void *)0;
             {
-                ZirModule* module = owner;
-                int32_t index = g;
-                value_0 = &(module->globals[index]);
+                ZirModule* value_2 = owner;
+                int32_t value_3 = g;
+                value_0 = &(value_2->globals[value_3]);
             }
             if (global == value_0) {
-                int32_t* value_2 = &((*(module_index)));
-                (*value_2) = m;
-                int32_t* value_3 = &((*(global_index)));
-                (*value_3) = g;
+                int32_t* value_4 = &((*(module_index)));
+                (*value_4) = m;
+                int32_t* value_5 = &((*(global_index)));
+                (*value_5) = g;
                 return true;
             }
             if (g == range_last_4) {
@@ -3796,9 +3791,9 @@ compiler_zx_link_ReadFunctionGlobals(GlobalUses* uses, ZirModule* module, ZirFun
         if (e <= range_last_1) for (;;) {
             ZirExpr* value_0 = (void *)0;
             {
-                ZirFunction* fn = function;
-                int32_t index = e;
-                value_0 = &(fn->exprs[index]);
+                ZirFunction* value_2 = function;
+                int32_t value_3 = e;
+                value_0 = &(value_2->exprs[value_3]);
             }
             ZirExpr* expression = value_0;
             bool named_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] != 0 && expression->name[0] != 0;
@@ -3813,16 +3808,16 @@ compiler_zx_link_ReadFunctionGlobals(GlobalUses* uses, ZirModule* module, ZirFun
             if (symbol == ((void *)0)) {
                 symbol = (uint8_t*)expression->name;
             } else {
-                uint8_t* value_2 = (void *)0;
+                uint8_t* value_4 = (void *)0;
                 {
-                    uint8_t* p = symbol;
-                    size_t n = 1;
-                    value_2 = (uint8_t*)(((size_t)(p) + n));
+                    uint8_t* value_6 = symbol;
+                    size_t value_7 = 1;
+                    value_4 = (uint8_t*)(((size_t)(value_6) + value_7));
                 }
-                symbol = value_2;
+                symbol = value_4;
             }
-            uint8_t* value_4 = zir_foreign_compiler_zx_link__bsearch((uint8_t*)(&(symbol)), (uint8_t*)(uses->names), (size_t)(uses->name_count), sizeof(void *), compiler_zx_link_CompareNames);
-            if (value_4 == ((void *)0)) {
+            uint8_t* value_8 = zir_foreign_compiler_zx_link__bsearch((uint8_t*)(&(symbol)), (uint8_t*)(uses->names), (size_t)(uses->name_count), sizeof(void *), compiler_zx_link_CompareNames);
+            if (value_8 == ((void *)0)) {
                 if (e == range_last_1) {
                     break;
                 }
@@ -3833,11 +3828,11 @@ compiler_zx_link_ReadFunctionGlobals(GlobalUses* uses, ZirModule* module, ZirFun
             ZirGlobal* global = (void *)0;
             int32_t m = 0;
             int32_t g = 0;
-            uint8_t* value_5 = (uint8_t*)expression->name;
-            bool value_6 = zir_foreign_compiler_zx_link__ResolveGlobalAt(module, value_5, zir_foreign_compiler_zx_link__SpanPath(expression->span), &(owner), &(global)) == 1;
-            if (value_6 && compiler_zx_link_GlobalIndexIn(program, owner, global, &(m), &(g))) {
-                uint8_t* value_7 = &(uses->used[m][g]);
-                (*value_7) = 1;
+            uint8_t* value_9 = (uint8_t*)expression->name;
+            bool value_10 = zir_foreign_compiler_zx_link__ResolveGlobalAt(module, value_9, zir_foreign_compiler_zx_link__SpanPath(expression->span), &(owner), &(global)) == 1;
+            if (value_10 && compiler_zx_link_GlobalIndexIn(program, owner, global, &(m), &(g))) {
+                uint8_t* value_11 = &(uses->used[m][g]);
+                (*value_11) = 1;
             }
             if (e == range_last_1) {
                 break;
@@ -3871,9 +3866,9 @@ compiler_zx_link_GlobalUsesRead(GlobalUses* uses)
             ZirProgram* value_4 = program;
             ZirModule* value_5 = (void *)0;
             {
-                ZirProgram* program = value_4;
-                int32_t index = m;
-                value_5 = &(program->modules[index]);
+                ZirProgram* value_7 = value_4;
+                int32_t value_8 = m;
+                value_5 = &(value_7->modules[value_8]);
             }
             ZirModule* module = value_5;
             {
@@ -3888,16 +3883,16 @@ compiler_zx_link_GlobalUsesRead(GlobalUses* uses)
                         f = (int32_t)((uint32_t)f + 1u);
                         continue;
                     }
-                    uint8_t* value_7 = &(uses->read[m][f]);
-                    (*value_7) = 1;
-                    ZirModule* value_8 = module;
-                    ZirFunction* value_9 = (void *)0;
+                    uint8_t* value_9 = &(uses->read[m][f]);
+                    (*value_9) = 1;
+                    ZirModule* value_10 = module;
+                    ZirFunction* value_11 = (void *)0;
                     {
-                        ZirModule* module = value_8;
-                        int32_t index = f;
-                        value_9 = &(module->functions[index]);
+                        ZirModule* value_13 = value_10;
+                        int32_t value_14 = f;
+                        value_11 = &(value_13->functions[value_14]);
                     }
-                    compiler_zx_link_ReadFunctionGlobals(uses, module, value_9);
+                    compiler_zx_link_ReadFunctionGlobals(uses, module, value_11);
                     if (f == range_last_8) {
                         break;
                     }
@@ -3936,41 +3931,41 @@ compiler_zx_link_UsedGlobalMentions(GlobalUses* uses, ZirModule* module, uint8_t
             ZirModule* value_0 = module;
             ZirGlobal* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = g;
-                value_1 = &(module->globals[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = g;
+                value_1 = &(value_3->globals[value_4]);
             }
             ZirGlobal* global = value_1;
-            GlobalUses* value_3 = uses;
-            ZirGlobal* value_4 = global;
-            bool value_5 = false;
+            GlobalUses* value_5 = uses;
+            ZirGlobal* value_6 = global;
+            bool value_7 = false;
             {
-                GlobalUses* uses = value_3;
-                ZirModule* owner = module;
-                ZirGlobal* global = value_4;
-                compiler_zx_link_GlobalUsesRead(uses);
-                int32_t m = 0;
-                int32_t g = 0;
-                bool value_7 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                if (!value_7) {
-                    value_5 = false;
-                    goto value_6;
+                GlobalUses* value_9 = value_5;
+                ZirModule* value_10 = module;
+                ZirGlobal* value_11 = value_6;
+                compiler_zx_link_GlobalUsesRead(value_9);
+                int32_t value_12 = 0;
+                int32_t value_13 = 0;
+                bool value_14 = compiler_zx_link_GlobalIndexIn(value_9->program, value_10, value_11, &(value_12), &(value_13));
+                if (!value_14) {
+                    value_7 = false;
+                    goto value_8;
                 }
-                value_5 = uses->used[m][g] != 0;
-            value_6: ;
+                value_7 = value_9->used[value_12][value_13] != 0;
+            value_8: ;
             }
-            bool value_8 = value_5;
-            if (value_8) {
-                bool value_9 = compiler_zx_link_MentionsIdentifier(&(global->type[0]), name);
-                bool value_10 = value_9;
-                if (!value_10) {
-                    bool value_11 = ((uint8_t*)global->init) != ((void *)0);
-                    bool value_12 = value_11 && compiler_zx_link_MentionsIdentifier((uint8_t*)global->init, name);
-                    value_10 = value_12;
+            bool value_15 = value_7;
+            if (value_15) {
+                bool value_16 = compiler_zx_link_MentionsIdentifier(&(global->type[0]), name);
+                bool value_17 = value_16;
+                if (!value_17) {
+                    bool value_18 = ((uint8_t*)global->init) != ((void *)0);
+                    bool value_19 = value_18 && compiler_zx_link_MentionsIdentifier((uint8_t*)global->init, name);
+                    value_17 = value_19;
                 }
-                value_8 = value_10;
+                value_15 = value_17;
             }
-            if (value_8) {
+            if (value_15) {
                 return true;
             }
             if (g == range_last_0) {
@@ -3993,13 +3988,13 @@ compiler_zx_link_KeptDeclarationsMention(ZirModule* module, uint8_t* keep_types,
             ZirModule* value_0 = module;
             ZirType* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = t;
-                value_1 = &(module->types[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = t;
+                value_1 = &(value_3->types[value_4]);
             }
             ZirType* type = value_1;
-            bool value_3 = keep_types[t] != 0;
-            if (value_3 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
+            bool value_5 = keep_types[t] != 0;
+            if (value_5 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
                 return true;
             }
             if (t == range_last_0) {
@@ -4013,16 +4008,16 @@ compiler_zx_link_KeptDeclarationsMention(ZirModule* module, uint8_t* keep_types,
         int32_t range_last_6 = (int32_t)((uint32_t)(module->define_count) - 1u);
         int32_t d = range_first_6;
         if (d <= range_last_6) for (;;) {
-            ZirModule* value_4 = module;
-            ZirDefine* value_5 = (void *)0;
+            ZirModule* value_6 = module;
+            ZirDefine* value_7 = (void *)0;
             {
-                ZirModule* module = value_4;
-                int32_t index = d;
-                value_5 = &(module->defines[index]);
+                ZirModule* value_9 = value_6;
+                int32_t value_10 = d;
+                value_7 = &(value_9->defines[value_10]);
             }
-            ZirDefine* constant = value_5;
-            bool value_7 = keep_defines[d] != 0;
-            if (value_7 && compiler_zx_link_MentionsIdentifier((uint8_t*)constant->value, name)) {
+            ZirDefine* constant = value_7;
+            bool value_11 = keep_defines[d] != 0;
+            if (value_11 && compiler_zx_link_MentionsIdentifier((uint8_t*)constant->value, name)) {
                 return true;
             }
             if (d == range_last_6) {
@@ -4046,15 +4041,15 @@ compiler_zx_link_mentions_bits(int32_t count)
     int32_t value_0 = count;
     size_t value_1 = 0;
     {
-        int32_t count = value_0;
-        value_1 = (size_t)((((int32_t)((uint32_t)count + 63u)) / 64));
+        int32_t value_3 = value_0;
+        value_1 = (size_t)((((int32_t)((uint32_t)value_3 + 63u)) / 64));
     }
     size_t words = value_1;
     if (words == 0) {
         words = 1;
     }
-    uint8_t* value_3 = zir_foreign_compiler_zx_link__AllocateOrExit(words * sizeof(uint64_t));
-    uint64_t* bits = (uint64_t*)(value_3);
+    uint8_t* value_4 = zir_foreign_compiler_zx_link__AllocateOrExit(words * sizeof(uint64_t));
+    uint64_t* bits = (uint64_t*)(value_4);
     zir_foreign_compiler_zx_link__memset((uint8_t*)(bits), 0, words * sizeof(uint64_t));
     return bits;
 }
@@ -4230,47 +4225,45 @@ compiler_zx_link_mentions_scan(MentionTable* table, uint8_t* text, MentionTarget
         uint8_t value_0 = text[i];
         bool value_1 = false;
         {
-            uint8_t c = value_0;
-            uint8_t value_3 = c;
+            uint8_t value_3 = value_0;
             bool value_4 = false;
             {
-                uint8_t c = value_3;
-                bool value_6 = compiler_zx_link_IsAlpha(c);
-                value_4 = value_6 || compiler_zx_link_IsDigit(c);
+                uint8_t value_6 = value_3;
+                bool value_7 = compiler_zx_link_IsAlpha(value_6);
+                value_4 = value_7 || compiler_zx_link_IsDigit(value_6);
             }
-            value_1 = value_4 || c == 95;
+            value_1 = value_4 || value_3 == 95;
         }
         if (value_1) {
             size_t start = i;
             while (true) {
-                bool value_7 = text[i] != 0;
-                bool value_8 = value_7;
-                if (value_8) {
-                    uint8_t value_9 = text[i];
-                    bool value_10 = false;
+                bool value_8 = text[i] != 0;
+                bool value_9 = value_8;
+                if (value_9) {
+                    uint8_t value_10 = text[i];
+                    bool value_11 = false;
                     {
-                        uint8_t c = value_9;
-                        uint8_t value_12 = c;
-                        bool value_13 = false;
+                        uint8_t value_13 = value_10;
+                        bool value_14 = false;
                         {
-                            uint8_t c = value_12;
-                            bool value_15 = compiler_zx_link_IsAlpha(c);
-                            value_13 = value_15 || compiler_zx_link_IsDigit(c);
+                            uint8_t value_16 = value_13;
+                            bool value_17 = compiler_zx_link_IsAlpha(value_16);
+                            value_14 = value_17 || compiler_zx_link_IsDigit(value_16);
                         }
-                        value_10 = value_13 || c == 95;
+                        value_11 = value_14 || value_13 == 95;
                     }
-                    value_8 = value_10;
+                    value_9 = value_11;
                 }
-                if (!value_8) { break; }
+                if (!value_9) { break; }
                 i = i + 1;
             }
-            uint8_t* value_16 = (void *)0;
+            uint8_t* value_18 = (void *)0;
             {
-                uint8_t* p = text;
-                size_t n = start;
-                value_16 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_20 = text;
+                size_t value_21 = start;
+                value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
             }
-            compiler_zx_link_mentions_mark(compiler_zx_link_mentions_entry(table, value_16, i - start), target);
+            compiler_zx_link_mentions_mark(compiler_zx_link_mentions_entry(table, value_18, i - start), target);
         } else {
             i = i + 1;
         }
@@ -4312,9 +4305,9 @@ compiler_zx_link_mentions_build(MentionTable* table, ZirModule* module)
             ZirModule* value_12 = module;
             ZirLaw* value_13 = (void *)0;
             {
-                ZirModule* module = value_12;
-                int32_t index = l;
-                value_13 = &(module->laws[index]);
+                ZirModule* value_15 = value_12;
+                int32_t value_16 = l;
+                value_13 = &(value_15->laws[value_16]);
             }
             compiler_zx_link_mentions_scan(value_11, &(value_13->payload[0]), target);
             if (l == range_last_12) {
@@ -4323,59 +4316,59 @@ compiler_zx_link_mentions_build(MentionTable* table, ZirModule* module)
             l = (int32_t)((uint32_t)l + 1u);
         }
     }
-    bool* value_15 = &(target.law);
-    (*value_15) = false;
+    bool* value_17 = &(target.law);
+    (*value_17) = false;
     {
         int32_t range_first_16 = 0;
         int32_t range_last_16 = (int32_t)((uint32_t)(module->function_count) - 1u);
         int32_t f = range_first_16;
         if (f <= range_last_16) for (;;) {
-            ZirModule* value_16 = module;
-            ZirFunction* value_17 = (void *)0;
+            ZirModule* value_18 = module;
+            ZirFunction* value_19 = (void *)0;
             {
-                ZirModule* module = value_16;
-                int32_t index = f;
-                value_17 = &(module->functions[index]);
+                ZirModule* value_21 = value_18;
+                int32_t value_22 = f;
+                value_19 = &(value_21->functions[value_22]);
             }
-            ZirFunction* function = value_17;
-            int32_t* value_19 = &(target.function);
-            (*value_19) = f;
-            bool* value_20 = &(target.stmt);
-            (*value_20) = true;
+            ZirFunction* function = value_19;
+            int32_t* value_23 = &(target.function);
+            (*value_23) = f;
+            bool* value_24 = &(target.stmt);
+            (*value_24) = true;
             {
                 int32_t range_first_20 = 0;
                 int32_t range_last_20 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
                 int32_t s = range_first_20;
                 if (s <= range_last_20) for (;;) {
-                    MentionTable* value_21 = table;
-                    ZirStmt* value_22 = (void *)0;
+                    MentionTable* value_25 = table;
+                    ZirStmt* value_26 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        int32_t index = s;
-                        value_22 = &(fn->stmts[index]);
+                        ZirFunction* value_28 = function;
+                        int32_t value_29 = s;
+                        value_26 = &(value_28->stmts[value_29]);
                     }
-                    compiler_zx_link_mentions_scan(value_21, (uint8_t*)value_22->text, target);
+                    compiler_zx_link_mentions_scan(value_25, (uint8_t*)value_26->text, target);
                     if (s == range_last_20) {
                         break;
                     }
                     s = (int32_t)((uint32_t)s + 1u);
                 }
             }
-            bool* value_24 = &(target.stmt);
-            (*value_24) = false;
+            bool* value_30 = &(target.stmt);
+            (*value_30) = false;
             {
                 int32_t range_first_24 = 0;
                 int32_t range_last_24 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                 int32_t e = range_first_24;
                 if (e <= range_last_24) for (;;) {
-                    MentionTable* value_25 = table;
-                    ZirExpr* value_26 = (void *)0;
+                    MentionTable* value_31 = table;
+                    ZirExpr* value_32 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        int32_t index = e;
-                        value_26 = &(fn->exprs[index]);
+                        ZirFunction* value_34 = function;
+                        int32_t value_35 = e;
+                        value_32 = &(value_34->exprs[value_35]);
                     }
-                    compiler_zx_link_mentions_scan(value_25, (uint8_t*)value_26->text, target);
+                    compiler_zx_link_mentions_scan(value_31, (uint8_t*)value_32->text, target);
                     if (e == range_last_24) {
                         break;
                     }
@@ -4388,47 +4381,47 @@ compiler_zx_link_mentions_build(MentionTable* table, ZirModule* module)
             f = (int32_t)((uint32_t)f + 1u);
         }
     }
-    int32_t* value_28 = &(target.function);
-    (*value_28) = -1;
+    int32_t* value_36 = &(target.function);
+    (*value_36) = -1;
     {
         int32_t range_first_29 = 0;
         int32_t range_last_29 = (int32_t)((uint32_t)(module->type_count) - 1u);
         int32_t t = range_first_29;
         if (t <= range_last_29) for (;;) {
-            int32_t* value_29 = &(target.type_index);
-            (*value_29) = t;
-            MentionTable* value_30 = table;
-            ZirModule* value_31 = module;
-            ZirType* value_32 = (void *)0;
+            int32_t* value_37 = &(target.type_index);
+            (*value_37) = t;
+            MentionTable* value_38 = table;
+            ZirModule* value_39 = module;
+            ZirType* value_40 = (void *)0;
             {
-                ZirModule* module = value_31;
-                int32_t index = t;
-                value_32 = &(module->types[index]);
+                ZirModule* value_42 = value_39;
+                int32_t value_43 = t;
+                value_40 = &(value_42->types[value_43]);
             }
-            compiler_zx_link_mentions_scan(value_30, &(value_32->body[0]), target);
+            compiler_zx_link_mentions_scan(value_38, &(value_40->body[0]), target);
             if (t == range_last_29) {
                 break;
             }
             t = (int32_t)((uint32_t)t + 1u);
         }
     }
-    int32_t* value_34 = &(target.type_index);
-    (*value_34) = -1;
+    int32_t* value_44 = &(target.type_index);
+    (*value_44) = -1;
     {
         int32_t range_first_34 = 0;
         int32_t range_last_34 = (int32_t)((uint32_t)(module->global_count) - 1u);
         int32_t g = range_first_34;
         if (g <= range_last_34) for (;;) {
-            int32_t* value_35 = &(target.global_index);
-            (*value_35) = g;
-            ZirModule* value_36 = module;
-            ZirGlobal* value_37 = (void *)0;
+            int32_t* value_45 = &(target.global_index);
+            (*value_45) = g;
+            ZirModule* value_46 = module;
+            ZirGlobal* value_47 = (void *)0;
             {
-                ZirModule* module = value_36;
-                int32_t index = g;
-                value_37 = &(module->globals[index]);
+                ZirModule* value_49 = value_46;
+                int32_t value_50 = g;
+                value_47 = &(value_49->globals[value_50]);
             }
-            ZirGlobal* global = value_37;
+            ZirGlobal* global = value_47;
             compiler_zx_link_mentions_scan(table, &(global->type[0]), target);
             compiler_zx_link_mentions_scan(table, (uint8_t*)global->init, target);
             if (g == range_last_34) {
@@ -4437,24 +4430,24 @@ compiler_zx_link_mentions_build(MentionTable* table, ZirModule* module)
             g = (int32_t)((uint32_t)g + 1u);
         }
     }
-    int32_t* value_39 = &(target.global_index);
-    (*value_39) = -1;
+    int32_t* value_51 = &(target.global_index);
+    (*value_51) = -1;
     {
         int32_t range_first_41 = 0;
         int32_t range_last_41 = (int32_t)((uint32_t)(module->define_count) - 1u);
         int32_t d = range_first_41;
         if (d <= range_last_41) for (;;) {
-            int32_t* value_40 = &(target.define_index);
-            (*value_40) = d;
-            MentionTable* value_41 = table;
-            ZirModule* value_42 = module;
-            ZirDefine* value_43 = (void *)0;
+            int32_t* value_52 = &(target.define_index);
+            (*value_52) = d;
+            MentionTable* value_53 = table;
+            ZirModule* value_54 = module;
+            ZirDefine* value_55 = (void *)0;
             {
-                ZirModule* module = value_42;
-                int32_t index = d;
-                value_43 = &(module->defines[index]);
+                ZirModule* value_57 = value_54;
+                int32_t value_58 = d;
+                value_55 = &(value_57->defines[value_58]);
             }
-            compiler_zx_link_mentions_scan(value_41, (uint8_t*)value_43->value, target);
+            compiler_zx_link_mentions_scan(value_53, (uint8_t*)value_55->value, target);
             if (d == range_last_41) {
                 break;
             }
@@ -4587,9 +4580,9 @@ compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* module, 
             ZirModule* value_0 = module;
             ZirLaw* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = l;
-                value_1 = &(module->laws[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = l;
+                value_1 = &(value_3->laws[value_4]);
             }
             if (compiler_zx_link_MentionsIdentifier(&(value_1->payload[0]), name)) {
                 return true;
@@ -4612,26 +4605,26 @@ compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* module, 
                 f = (int32_t)((uint32_t)f + 1u);
                 continue;
             }
-            ZirModule* value_3 = module;
-            ZirFunction* value_4 = (void *)0;
+            ZirModule* value_5 = module;
+            ZirFunction* value_6 = (void *)0;
             {
-                ZirModule* module = value_3;
-                int32_t index = f;
-                value_4 = &(module->functions[index]);
+                ZirModule* value_8 = value_5;
+                int32_t value_9 = f;
+                value_6 = &(value_8->functions[value_9]);
             }
-            ZirFunction* function = value_4;
+            ZirFunction* function = value_6;
             {
                 int32_t range_first_10 = 0;
                 int32_t range_last_10 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
                 int32_t s = range_first_10;
                 if (s <= range_last_10) for (;;) {
-                    ZirStmt* value_6 = (void *)0;
+                    ZirStmt* value_10 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        int32_t index = s;
-                        value_6 = &(fn->stmts[index]);
+                        ZirFunction* value_12 = function;
+                        int32_t value_13 = s;
+                        value_10 = &(value_12->stmts[value_13]);
                     }
-                    if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_6->text, name)) {
+                    if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_10->text, name)) {
                         return true;
                     }
                     if (s == range_last_10) {
@@ -4646,13 +4639,13 @@ compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* module, 
                     int32_t range_last_16 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                     int32_t e = range_first_16;
                     if (e <= range_last_16) for (;;) {
-                        ZirExpr* value_8 = (void *)0;
+                        ZirExpr* value_14 = (void *)0;
                         {
-                            ZirFunction* fn = function;
-                            int32_t index = e;
-                            value_8 = &(fn->exprs[index]);
+                            ZirFunction* value_16 = function;
+                            int32_t value_17 = e;
+                            value_14 = &(value_16->exprs[value_17]);
                         }
-                        if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_8->text, name)) {
+                        if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_14->text, name)) {
                             return true;
                         }
                         if (e == range_last_16) {
@@ -4673,16 +4666,16 @@ compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* module, 
         int32_t range_last_23 = (int32_t)((uint32_t)(module->type_count) - 1u);
         int32_t t = range_first_23;
         if (t <= range_last_23) for (;;) {
-            ZirModule* value_10 = module;
-            ZirType* value_11 = (void *)0;
+            ZirModule* value_18 = module;
+            ZirType* value_19 = (void *)0;
             {
-                ZirModule* module = value_10;
-                int32_t index = t;
-                value_11 = &(module->types[index]);
+                ZirModule* value_21 = value_18;
+                int32_t value_22 = t;
+                value_19 = &(value_21->types[value_22]);
             }
-            ZirType* type = value_11;
-            bool value_13 = keep_types[t] != 0;
-            if (value_13 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
+            ZirType* type = value_19;
+            bool value_23 = keep_types[t] != 0;
+            if (value_23 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
                 return true;
             }
             if (t == range_last_23) {
@@ -4699,16 +4692,16 @@ compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* module, 
         int32_t range_last_32 = (int32_t)((uint32_t)(module->define_count) - 1u);
         int32_t d = range_first_32;
         if (d <= range_last_32) for (;;) {
-            ZirModule* value_14 = module;
-            ZirDefine* value_15 = (void *)0;
+            ZirModule* value_24 = module;
+            ZirDefine* value_25 = (void *)0;
             {
-                ZirModule* module = value_14;
-                int32_t index = d;
-                value_15 = &(module->defines[index]);
+                ZirModule* value_27 = value_24;
+                int32_t value_28 = d;
+                value_25 = &(value_27->defines[value_28]);
             }
-            ZirDefine* constant = value_15;
-            bool value_17 = keep_defines[d] != 0;
-            if (value_17 && compiler_zx_link_MentionsIdentifier((uint8_t*)constant->value, name)) {
+            ZirDefine* constant = value_25;
+            bool value_29 = keep_defines[d] != 0;
+            if (value_29 && compiler_zx_link_MentionsIdentifier((uint8_t*)constant->value, name)) {
                 return true;
             }
             if (d == range_last_32) {
@@ -4731,15 +4724,14 @@ compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8
             uint8_t value_0 = name[i];
             bool value_1 = false;
             {
-                uint8_t c = value_0;
-                uint8_t value_3 = c;
+                uint8_t value_3 = value_0;
                 bool value_4 = false;
                 {
-                    uint8_t c = value_3;
-                    bool value_6 = compiler_zx_link_IsAlpha(c);
-                    value_4 = value_6 || compiler_zx_link_IsDigit(c);
+                    uint8_t value_6 = value_3;
+                    bool value_7 = compiler_zx_link_IsAlpha(value_6);
+                    value_4 = value_7 || compiler_zx_link_IsDigit(value_6);
                 }
-                value_1 = value_4 || c == 95;
+                value_1 = value_4 || value_3 == 95;
             }
             if (!value_1) {
                 simple = false;
@@ -4771,16 +4763,16 @@ compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8
             }
             size_t word = (size_t)((f / 64));
             uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(f) % 64))), 64);
-            uint64_t value_7 = (uint64_t)((uint64_t)(entry->stmt_bits[word]) & (uint64_t)bit);
-            if (value_7 != 0ULL) {
+            uint64_t value_8 = (uint64_t)((uint64_t)(entry->stmt_bits[word]) & (uint64_t)bit);
+            if (value_8 != 0ULL) {
                 return true;
             }
-            bool value_8 = scan_exprs;
-            if (value_8) {
-                uint64_t value_9 = (uint64_t)((uint64_t)(entry->expr_bits[word]) & (uint64_t)bit);
-                value_8 = (value_9 != 0ULL);
+            bool value_9 = scan_exprs;
+            if (value_9) {
+                uint64_t value_10 = (uint64_t)((uint64_t)(entry->expr_bits[word]) & (uint64_t)bit);
+                value_9 = (value_10 != 0ULL);
             }
-            if (value_8) {
+            if (value_9) {
                 return true;
             }
             if (f == range_last_22) {
@@ -4803,8 +4795,8 @@ compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8
             }
             size_t word = (size_t)((t / 64));
             uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(t) % 64))), 64);
-            uint64_t value_10 = (uint64_t)((uint64_t)(entry->type_bits[word]) & (uint64_t)bit);
-            if (value_10 != 0ULL) {
+            uint64_t value_11 = (uint64_t)((uint64_t)(entry->type_bits[word]) & (uint64_t)bit);
+            if (value_11 != 0ULL) {
                 return true;
             }
             if (t == range_last_35) {
@@ -4820,38 +4812,38 @@ compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8
         if (g <= range_last_45) for (;;) {
             size_t word = (size_t)((g / 64));
             uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(g) % 64))), 64);
-            uint64_t value_11 = (uint64_t)((uint64_t)(entry->global_bits[word]) & (uint64_t)bit);
-            bool value_12 = value_11 != 0ULL;
-            bool value_13 = value_12;
-            if (value_13) {
-                GlobalUses* value_14 = uses;
-                ZirModule* value_15 = module;
+            uint64_t value_12 = (uint64_t)((uint64_t)(entry->global_bits[word]) & (uint64_t)bit);
+            bool value_13 = value_12 != 0ULL;
+            bool value_14 = value_13;
+            if (value_14) {
+                GlobalUses* value_15 = uses;
                 ZirModule* value_16 = module;
-                ZirGlobal* value_17 = (void *)0;
+                ZirModule* value_17 = module;
+                ZirGlobal* value_18 = (void *)0;
                 {
-                    ZirModule* module = value_16;
-                    int32_t index = g;
-                    value_17 = &(module->globals[index]);
+                    ZirModule* value_20 = value_17;
+                    int32_t value_21 = g;
+                    value_18 = &(value_20->globals[value_21]);
                 }
-                bool value_19 = false;
+                bool value_22 = false;
                 {
-                    GlobalUses* uses = value_14;
-                    ZirModule* owner = value_15;
-                    ZirGlobal* global = value_17;
-                    compiler_zx_link_GlobalUsesRead(uses);
-                    int32_t m = 0;
-                    int32_t g = 0;
-                    bool value_21 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                    if (!value_21) {
-                        value_19 = false;
-                        goto value_20;
+                    GlobalUses* value_24 = value_15;
+                    ZirModule* value_25 = value_16;
+                    ZirGlobal* value_26 = value_18;
+                    compiler_zx_link_GlobalUsesRead(value_24);
+                    int32_t value_27 = 0;
+                    int32_t value_28 = 0;
+                    bool value_29 = compiler_zx_link_GlobalIndexIn(value_24->program, value_25, value_26, &(value_27), &(value_28));
+                    if (!value_29) {
+                        value_22 = false;
+                        goto value_23;
                     }
-                    value_19 = uses->used[m][g] != 0;
-                value_20: ;
+                    value_22 = value_24->used[value_27][value_28] != 0;
+                value_23: ;
                 }
-                value_13 = value_19;
+                value_14 = value_22;
             }
-            if (value_13) {
+            if (value_14) {
                 return true;
             }
             if (g == range_last_45) {
@@ -4874,8 +4866,8 @@ compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8
             }
             size_t word = (size_t)((d / 64));
             uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(d) % 64))), 64);
-            uint64_t value_22 = (uint64_t)((uint64_t)(entry->define_bits[word]) & (uint64_t)bit);
-            if (value_22 != 0ULL) {
+            uint64_t value_30 = (uint64_t)((uint64_t)(entry->define_bits[word]) & (uint64_t)bit);
+            if (value_30 != 0ULL) {
                 return true;
             }
             if (d == range_last_52) {
@@ -4905,9 +4897,9 @@ compiler_zx_link_UsesImportedConstant(GlobalUses* uses, ZirModule* module, uint8
         if (d <= range_last_0) for (;;) {
             ZirDefine* value_0 = (void *)0;
             {
-                ZirModule* module = dependency;
-                int32_t index = d;
-                value_0 = &(module->defines[index]);
+                ZirModule* value_2 = dependency;
+                int32_t value_3 = d;
+                value_0 = &(value_2->defines[value_3]);
             }
             ZirDefine* constant = value_0;
             if (dependency_defines[d] == 0 || constant->is_public == 0) {
@@ -4961,9 +4953,9 @@ compiler_zx_link_ReexportsModule(GlobalUses* uses, ZirModule* via, ZirModule* ta
                     ZirModule* value_2 = module;
                     ZirImport* value_3 = (void *)0;
                     {
-                        ZirModule* module = value_2;
-                        int32_t index = i;
-                        value_3 = &(module->imports[index]);
+                        ZirModule* value_5 = value_2;
+                        int32_t value_6 = i;
+                        value_3 = &(value_5->imports[value_6]);
                     }
                     ZirImport* imported = value_3;
                     ZirModule* next = (ZirModule*)imported->resolved_module;
@@ -4986,8 +4978,8 @@ compiler_zx_link_ReexportsModule(GlobalUses* uses, ZirModule* via, ZirModule* ta
                         continue;
                     }
                     if (count == capacity) {
-                        uint8_t* value_5 = zir_foreign_compiler_zx_link__realloc((uint8_t*)(seen), (capacity * 2) * sizeof(void *));
-                        ZirModule** grown = (ZirModule**)(value_5);
+                        uint8_t* value_7 = zir_foreign_compiler_zx_link__realloc((uint8_t*)(seen), (capacity * 2) * sizeof(void *));
+                        ZirModule** grown = (ZirModule**)(value_7);
                         if (grown == ((void *)0)) {
                             zir_foreign_compiler_zx_link__free((uint8_t*)(seen));
                             zir_foreign_compiler_zx_link__DiagnosticOutOfMemory();
@@ -4996,8 +4988,8 @@ compiler_zx_link_ReexportsModule(GlobalUses* uses, ZirModule* via, ZirModule* ta
                         seen = grown;
                         capacity = capacity * 2;
                     }
-                    ZirModule** value_6 = &(seen[count]);
-                    (*value_6) = next;
+                    ZirModule** value_8 = &(seen[count]);
+                    (*value_8) = next;
                     count = count + 1;
                     if (i == range_last_18) {
                         break;
@@ -5007,18 +4999,18 @@ compiler_zx_link_ReexportsModule(GlobalUses* uses, ZirModule* via, ZirModule* ta
             }
             at = at + 1;
         }
-        uint8_t* value_7 = zir_foreign_compiler_zx_link__AllocateOrExit(sizeof(ReexportReach));
-        entry = (ReexportReach*)(value_7);
-        ZirModule** value_8 = &(entry->via);
-        (*value_8) = via;
-        ZirModule*** value_9 = &(entry->modules);
-        (*value_9) = seen;
-        size_t* value_10 = &(entry->count);
-        (*value_10) = count;
-        ReexportReach** value_11 = &(entry->next);
-        (*value_11) = uses->reexports;
-        ReexportReach** value_12 = &(uses->reexports);
-        (*value_12) = entry;
+        uint8_t* value_9 = zir_foreign_compiler_zx_link__AllocateOrExit(sizeof(ReexportReach));
+        entry = (ReexportReach*)(value_9);
+        ZirModule** value_10 = &(entry->via);
+        (*value_10) = via;
+        ZirModule*** value_11 = &(entry->modules);
+        (*value_11) = seen;
+        size_t* value_12 = &(entry->count);
+        (*value_12) = count;
+        ReexportReach** value_13 = &(entry->next);
+        (*value_13) = uses->reexports;
+        ReexportReach** value_14 = &(uses->reexports);
+        (*value_14) = entry;
     }
     {
         size_t range_first_53 = (size_t)(0LL);
@@ -5049,25 +5041,25 @@ compiler_zx_link_ReexportsKept(GlobalUses* uses, ZirModule* via, uint8_t** keep_
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* candidate = value_1;
-            bool value_3 = candidate == via;
-            if (!value_3) {
-                bool value_4 = compiler_zx_link_ReexportsModule(uses, via, candidate);
-                value_3 = !value_4;
+            bool value_5 = candidate == via;
+            if (!value_5) {
+                bool value_6 = compiler_zx_link_ReexportsModule(uses, via, candidate);
+                value_5 = !value_6;
             }
-            if (value_3) {
+            if (value_5) {
                 if (m == range_last_1) {
                     break;
                 }
                 m = (int32_t)((uint32_t)m + 1u);
                 continue;
             }
-            bool value_5 = compiler_zx_link_AnySet(keep_all[m], candidate->function_count);
-            if (value_5 || compiler_zx_link_AnySet(keep_types[m], candidate->type_count)) {
+            bool value_7 = compiler_zx_link_AnySet(keep_all[m], candidate->function_count);
+            if (value_7 || compiler_zx_link_AnySet(keep_types[m], candidate->type_count)) {
                 return true;
             }
             if (m == range_last_1) {
@@ -5100,17 +5092,17 @@ compiler_zx_link_MarkGlobalFunctions(ZirProgram* program, ZirModule* module, Zir
             if (e <= range_last_10) for (;;) {
                 ZirExpr* value_1 = (void *)0;
                 {
-                    ZirFunction* fn = probe;
-                    int32_t index = e;
-                    value_1 = &(fn->exprs[index]);
+                    ZirFunction* value_3 = probe;
+                    int32_t value_4 = e;
+                    value_1 = &(value_3->exprs[value_4]);
                 }
                 ZirExpr* expression = value_1;
                 ZirModule* owner = (void *)0;
                 ZirFunction* function = (void *)0;
-                bool value_3 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1)) && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(8));
-                bool value_4 = value_3;
-                bool value_5 = value_4 || zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->text, &(owner), &(function)) != 1;
-                if (value_5 || owner == ((void *)0) || function == ((void *)0)) {
+                bool value_5 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1)) && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(8));
+                bool value_6 = value_5;
+                bool value_7 = value_6 || zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->text, &(owner), &(function)) != 1;
+                if (value_7 || owner == ((void *)0) || function == ((void *)0)) {
                     if (e == range_last_10) {
                         break;
                     }
@@ -5147,13 +5139,13 @@ compiler_zx_link_MarkGlobalFunctions(ZirProgram* program, ZirModule* module, Zir
     }
     zir_foreign_compiler_zx_link__free((uint8_t*)(probe->exprs));
     zir_foreign_compiler_zx_link__free((uint8_t*)(probe));
-    int32_t value_6 = 0;
+    int32_t value_8 = 0;
     if (used) {
-        value_6 = 1;
+        value_8 = 1;
     } else {
-        value_6 = 0;
+        value_8 = 0;
     }
-    return value_6;
+    return value_8;
 }
 
 bool
@@ -5174,9 +5166,9 @@ compiler_zx_link_CallsInto(ZirModule* module, uint8_t* keep, ZirModule* target)
             ZirModule* value_0 = module;
             ZirFunction* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = f;
-                value_1 = &(module->functions[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = f;
+                value_1 = &(value_3->functions[value_4]);
             }
             ZirFunction* function = value_1;
             {
@@ -5184,13 +5176,13 @@ compiler_zx_link_CallsInto(ZirModule* module, uint8_t* keep, ZirModule* target)
                 int32_t range_last_5 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                 int32_t e = range_first_5;
                 if (e <= range_last_5) for (;;) {
-                    ZirExpr* value_3 = (void *)0;
+                    ZirExpr* value_5 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        int32_t index = e;
-                        value_3 = &(fn->exprs[index]);
+                        ZirFunction* value_7 = function;
+                        int32_t value_8 = e;
+                        value_5 = &(value_7->exprs[value_8]);
                     }
-                    ZirExpr* expression = value_3;
+                    ZirExpr* expression = value_5;
                     bool direct_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] == 0;
                     if (!direct_call && expression->is_function_value == 0) {
                         if (e == range_last_5) {
@@ -5201,8 +5193,8 @@ compiler_zx_link_CallsInto(ZirModule* module, uint8_t* keep, ZirModule* target)
                     }
                     ZirModule* owner = (void *)0;
                     ZirFunction* callee = (void *)0;
-                    bool value_5 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->name, &(owner), &(callee)) == 1;
-                    if (value_5 && owner == target && callee != ((void *)0)) {
+                    bool value_9 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->name, &(owner), &(callee)) == 1;
+                    if (value_9 && owner == target && callee != ((void *)0)) {
                         return true;
                     }
                     if (e == range_last_5) {
@@ -5238,9 +5230,9 @@ compiler_zx_link_NamesGlobalOf(ZirModule* module, uint8_t* keep, ZirModule* targ
             ZirModule* value_0 = module;
             ZirFunction* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = f;
-                value_1 = &(module->functions[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = f;
+                value_1 = &(value_3->functions[value_4]);
             }
             ZirFunction* function = value_1;
             {
@@ -5248,23 +5240,23 @@ compiler_zx_link_NamesGlobalOf(ZirModule* module, uint8_t* keep, ZirModule* targ
                 int32_t range_last_5 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                 int32_t e = range_first_5;
                 if (e <= range_last_5) for (;;) {
-                    ZirExpr* value_3 = (void *)0;
+                    ZirExpr* value_5 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        int32_t index = e;
-                        value_3 = &(fn->exprs[index]);
+                        ZirFunction* value_7 = function;
+                        int32_t value_8 = e;
+                        value_5 = &(value_7->exprs[value_8]);
                     }
-                    ZirExpr* expression = value_3;
+                    ZirExpr* expression = value_5;
                     ZirModule* owner = (void *)0;
                     ZirGlobal* global = (void *)0;
-                    bool value_5 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1));
-                    bool value_6 = value_5;
-                    if (value_6) {
-                        uint8_t* value_7 = (uint8_t*)expression->name;
-                        bool value_8 = zir_foreign_compiler_zx_link__ResolveGlobalAt(module, value_7, zir_foreign_compiler_zx_link__SpanPath(expression->span), &(owner), &(global)) == 1;
-                        value_6 = value_8;
+                    bool value_9 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1));
+                    bool value_10 = value_9;
+                    if (value_10) {
+                        uint8_t* value_11 = (uint8_t*)expression->name;
+                        bool value_12 = zir_foreign_compiler_zx_link__ResolveGlobalAt(module, value_11, zir_foreign_compiler_zx_link__SpanPath(expression->span), &(owner), &(global)) == 1;
+                        value_10 = value_12;
                     }
-                    if (value_6 && owner == target && global != ((void *)0)) {
+                    if (value_10 && owner == target && global != ((void *)0)) {
                         return true;
                     }
                     if (e == range_last_5) {
@@ -5301,9 +5293,9 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
                 ZirModule* value_0 = module;
                 ZirFunction* value_1 = (void *)0;
                 {
-                    ZirModule* module = value_0;
-                    int32_t index = f;
-                    value_1 = &(module->functions[index]);
+                    ZirModule* value_3 = value_0;
+                    int32_t value_4 = f;
+                    value_1 = &(value_3->functions[value_4]);
                 }
                 ZirFunction* function = value_1;
                 {
@@ -5311,15 +5303,15 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
                     int32_t range_last_6 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                     int32_t e = range_first_6;
                     if (e <= range_last_6) for (;;) {
-                        ZirExpr* value_3 = (void *)0;
+                        ZirExpr* value_5 = (void *)0;
                         {
-                            ZirFunction* fn = function;
-                            int32_t index = e;
-                            value_3 = &(fn->exprs[index]);
+                            ZirFunction* value_7 = function;
+                            int32_t value_8 = e;
+                            value_5 = &(value_7->exprs[value_8]);
                         }
-                        ZirExpr* expression = value_3;
-                        bool value_5 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
-                        if (value_5 && compiler_zx_link_Same((uint8_t*)expression->name, &(imported->name[0]))) {
+                        ZirExpr* expression = value_5;
+                        bool value_9 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+                        if (value_9 && compiler_zx_link_Same((uint8_t*)expression->name, &(imported->name[0]))) {
                             return true;
                         }
                         if (e == range_last_6) {
@@ -5337,8 +5329,8 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
         return false;
     }
     ZirModule* dependency = (ZirModule*)imported->resolved_module;
-    bool value_6 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(2));
-    if (value_6 || dependency == ((void *)0)) {
+    bool value_10 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(2));
+    if (value_10 || dependency == ((void *)0)) {
         return false;
     }
     uint8_t** no_keep = (void *)0;
@@ -5348,33 +5340,33 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
         int32_t range_last_21 = (int32_t)((uint32_t)(module->global_count) - 1u);
         int32_t g = range_first_21;
         if (g <= range_last_21) for (;;) {
-            ZirModule* value_7 = module;
-            ZirGlobal* value_8 = (void *)0;
+            ZirModule* value_11 = module;
+            ZirGlobal* value_12 = (void *)0;
             {
-                ZirModule* module = value_7;
-                int32_t index = g;
-                value_8 = &(module->globals[index]);
+                ZirModule* value_14 = value_11;
+                int32_t value_15 = g;
+                value_12 = &(value_14->globals[value_15]);
             }
-            ZirGlobal* global = value_8;
-            GlobalUses* value_10 = uses;
-            ZirGlobal* value_11 = global;
-            bool value_12 = false;
+            ZirGlobal* global = value_12;
+            GlobalUses* value_16 = uses;
+            ZirGlobal* value_17 = global;
+            bool value_18 = false;
             {
-                GlobalUses* uses = value_10;
-                ZirModule* owner = module;
-                ZirGlobal* global = value_11;
-                compiler_zx_link_GlobalUsesRead(uses);
-                int32_t m = 0;
-                int32_t g = 0;
-                bool value_14 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                if (!value_14) {
-                    value_12 = false;
-                    goto value_13;
+                GlobalUses* value_20 = value_16;
+                ZirModule* value_21 = module;
+                ZirGlobal* value_22 = value_17;
+                compiler_zx_link_GlobalUsesRead(value_20);
+                int32_t value_23 = 0;
+                int32_t value_24 = 0;
+                bool value_25 = compiler_zx_link_GlobalIndexIn(value_20->program, value_21, value_22, &(value_23), &(value_24));
+                if (!value_25) {
+                    value_18 = false;
+                    goto value_19;
                 }
-                value_12 = uses->used[m][g] != 0;
-            value_13: ;
+                value_18 = value_20->used[value_23][value_24] != 0;
+            value_19: ;
             }
-            if (value_12 && compiler_zx_link_MarkGlobalFunctions(program, module, global, no_keep, &(nowhere), dependency, (void *)0, uses) != 0) {
+            if (value_18 && compiler_zx_link_MarkGlobalFunctions(program, module, global, no_keep, &(nowhere), dependency, (void *)0, uses) != 0) {
                 return true;
             }
             if (g == range_last_21) {
@@ -5388,26 +5380,26 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
     }
     int32_t r = compiler_zx_link_ModuleIndex(program, dependency);
     if (r >= 0) {
-        ZirProgram* value_15 = program;
-        ZirModule* value_16 = (void *)0;
+        ZirProgram* value_26 = program;
+        ZirModule* value_27 = (void *)0;
         {
-            ZirProgram* program = value_15;
-            int32_t index = r;
-            value_16 = &(program->modules[index]);
+            ZirProgram* value_29 = value_26;
+            int32_t value_30 = r;
+            value_27 = &(value_29->modules[value_30]);
         }
-        ZirModule* reached = value_16;
+        ZirModule* reached = value_27;
         {
             int32_t range_first_33 = 0;
             int32_t range_last_33 = (int32_t)((uint32_t)(reached->function_count) - 1u);
             int32_t f = range_first_33;
             if (f <= range_last_33) for (;;) {
-                ZirFunction* value_18 = (void *)0;
+                ZirFunction* value_31 = (void *)0;
                 {
-                    ZirModule* module = reached;
-                    int32_t index = f;
-                    value_18 = &(module->functions[index]);
+                    ZirModule* value_33 = reached;
+                    int32_t value_34 = f;
+                    value_31 = &(value_33->functions[value_34]);
                 }
-                ZirFunction* function = value_18;
+                ZirFunction* function = value_31;
                 if (keep_all[r][f] != 0 && function->exported != 0 && function->is_extern == 0) {
                     return true;
                 }
@@ -5428,21 +5420,21 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
     if (compiler_zx_link_NamesGlobalOf(module, keep, dependency)) {
         return true;
     }
-    bool value_20 = r >= 0;
-    bool value_21 = value_20;
-    if (value_21) {
-        uint8_t* value_22 = keep_types[r];
-        ZirProgram* value_23 = program;
-        ZirModule* value_24 = (void *)0;
+    bool value_35 = r >= 0;
+    bool value_36 = value_35;
+    if (value_36) {
+        uint8_t* value_37 = keep_types[r];
+        ZirProgram* value_38 = program;
+        ZirModule* value_39 = (void *)0;
         {
-            ZirProgram* program = value_23;
-            int32_t index = r;
-            value_24 = &(program->modules[index]);
+            ZirProgram* value_41 = value_38;
+            int32_t value_42 = r;
+            value_39 = &(value_41->modules[value_42]);
         }
-        bool value_26 = compiler_zx_link_AnySet(value_22, value_24->type_count);
-        value_21 = value_26;
+        bool value_43 = compiler_zx_link_AnySet(value_37, value_39->type_count);
+        value_36 = value_43;
     }
-    if (value_21) {
+    if (value_36) {
         return true;
     }
     return false;
@@ -5508,9 +5500,9 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
             ZirProgram* value_19 = program;
             ZirModule* value_20 = (void *)0;
             {
-                ZirProgram* program = value_19;
-                int32_t index = m;
-                value_20 = &(program->modules[index]);
+                ZirProgram* value_22 = value_19;
+                int32_t value_23 = m;
+                value_20 = &(value_22->modules[value_23]);
             }
             ZirModule* module = value_20;
             {
@@ -5518,28 +5510,28 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
                 int32_t range_last_15 = (int32_t)((uint32_t)m - 1u);
                 int32_t other = range_first_15;
                 if (other <= range_last_15) for (;;) {
-                    ZirProgram* value_22 = program;
-                    ZirModule* value_23 = (void *)0;
+                    ZirProgram* value_24 = program;
+                    ZirModule* value_25 = (void *)0;
                     {
-                        ZirProgram* program = value_22;
-                        int32_t index = other;
-                        value_23 = &(program->modules[index]);
+                        ZirProgram* value_27 = value_24;
+                        int32_t value_28 = other;
+                        value_25 = &(value_27->modules[value_28]);
                     }
-                    if (compiler_zx_link_Same(&(value_23->name[0]), &(module->name[0]))) {
-                        ZirSourceSpan value_25 = module->span;
-                        String value_26 = StringLiteral("zx.module");
-                        uint8_t* value_27 = (void *)0;
+                    if (compiler_zx_link_Same(&(value_25->name[0]), &(module->name[0]))) {
+                        ZirSourceSpan value_29 = module->span;
+                        String value_30 = StringLiteral("zx.module");
+                        uint8_t* value_31 = (void *)0;
                         {
-                            String s = value_26;
-                            value_27 = ((StaticText*)(&(s)))->data;
+                            String value_33 = value_30;
+                            value_31 = ((StaticText*)(&(value_33)))->data;
                         }
-                        String value_29 = StringLiteral("duplicate module identity: %s");
-                        uint8_t* value_30 = (void *)0;
+                        String value_34 = StringLiteral("duplicate module identity: %s");
+                        uint8_t* value_35 = (void *)0;
                         {
-                            String s = value_29;
-                            value_30 = ((StaticText*)(&(s)))->data;
+                            String value_37 = value_34;
+                            value_35 = ((StaticText*)(&(value_37)))->data;
                         }
-                        zir_foreign_compiler_zx_link__Diagnostic(value_25, value_27, value_30, &(module->name[0]));
+                        zir_foreign_compiler_zx_link__Diagnostic(value_29, value_31, value_35, &(module->name[0]));
                         return false;
                     }
                     if (other == range_last_15) {
@@ -5548,56 +5540,56 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
                     other = (int32_t)((uint32_t)other + 1u);
                 }
             }
-            uint8_t** value_32 = &(state->keep[m]);
-            int32_t value_33 = module->function_count;
-            size_t value_34 = 0;
-            {
-                int32_t count = value_33;
-                size_t value_36 = 0;
-                if (count > 0) {
-                    value_36 = (size_t)(count);
-                } else {
-                    value_36 = 1;
-                }
-                value_34 = value_36;
-            }
-            uint8_t* value_37 = zir_foreign_compiler_zx_link__calloc(value_34, 1);
-            (*value_32) = value_37;
-            uint8_t** value_38 = &(state->keep_types[m]);
-            int32_t value_39 = module->type_count;
+            uint8_t** value_38 = &(state->keep[m]);
+            int32_t value_39 = module->function_count;
             size_t value_40 = 0;
             {
-                int32_t count = value_39;
-                size_t value_42 = 0;
-                if (count > 0) {
-                    value_42 = (size_t)(count);
+                int32_t value_42 = value_39;
+                size_t value_43 = 0;
+                if (value_42 > 0) {
+                    value_43 = (size_t)(value_42);
                 } else {
-                    value_42 = 1;
+                    value_43 = 1;
                 }
-                value_40 = value_42;
+                value_40 = value_43;
             }
-            uint8_t* value_43 = zir_foreign_compiler_zx_link__calloc(value_40, 1);
-            (*value_38) = value_43;
-            uint8_t** value_44 = &(state->keep_defines[m]);
-            int32_t value_45 = module->define_count;
-            size_t value_46 = 0;
+            uint8_t* value_44 = zir_foreign_compiler_zx_link__calloc(value_40, 1);
+            (*value_38) = value_44;
+            uint8_t** value_45 = &(state->keep_types[m]);
+            int32_t value_46 = module->type_count;
+            size_t value_47 = 0;
             {
-                int32_t count = value_45;
-                size_t value_48 = 0;
-                if (count > 0) {
-                    value_48 = (size_t)(count);
+                int32_t value_49 = value_46;
+                size_t value_50 = 0;
+                if (value_49 > 0) {
+                    value_50 = (size_t)(value_49);
                 } else {
-                    value_48 = 1;
+                    value_50 = 1;
                 }
-                value_46 = value_48;
+                value_47 = value_50;
             }
-            uint8_t* value_49 = zir_foreign_compiler_zx_link__calloc(value_46, 1);
-            (*value_44) = value_49;
+            uint8_t* value_51 = zir_foreign_compiler_zx_link__calloc(value_47, 1);
+            (*value_45) = value_51;
+            uint8_t** value_52 = &(state->keep_defines[m]);
+            int32_t value_53 = module->define_count;
+            size_t value_54 = 0;
+            {
+                int32_t value_56 = value_53;
+                size_t value_57 = 0;
+                if (value_56 > 0) {
+                    value_57 = (size_t)(value_56);
+                } else {
+                    value_57 = 1;
+                }
+                value_54 = value_57;
+            }
+            uint8_t* value_58 = zir_foreign_compiler_zx_link__calloc(value_54, 1);
+            (*value_52) = value_58;
             if (state->keep[m] == ((void *)0) || state->keep_types[m] == ((void *)0) || state->keep_defines[m] == ((void *)0)) {
                 return false;
             }
-            bool value_50 = compiler_zx_link_Same(&(module->name[0]), entry_module);
-            if (!value_50) {
+            bool value_59 = compiler_zx_link_Same(&(module->name[0]), entry_module);
+            if (!value_59) {
                 if (m == range_last_13) {
                     break;
                 }
@@ -5609,16 +5601,16 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
                 int32_t range_last_30 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_30;
                 if (f <= range_last_30) for (;;) {
-                    ZirModule* value_51 = module;
-                    ZirFunction* value_52 = (void *)0;
+                    ZirModule* value_60 = module;
+                    ZirFunction* value_61 = (void *)0;
                     {
-                        ZirModule* module = value_51;
-                        int32_t index = f;
-                        value_52 = &(module->functions[index]);
+                        ZirModule* value_63 = value_60;
+                        int32_t value_64 = f;
+                        value_61 = &(value_63->functions[value_64]);
                     }
-                    ZirFunction* function = value_52;
-                    bool value_54 = compiler_zx_link_Same(&(function->name[0]), entry_function);
-                    if (!value_54) {
+                    ZirFunction* function = value_61;
+                    bool value_65 = compiler_zx_link_Same(&(function->name[0]), entry_function);
+                    if (!value_65) {
                         if (f == range_last_30) {
                             break;
                         }
@@ -5626,26 +5618,26 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
                         continue;
                     }
                     if (state->entry_function >= 0) {
-                        ZirSourceSpan value_55 = function->span;
-                        String value_56 = StringLiteral("zx.entry");
-                        uint8_t* value_57 = (void *)0;
+                        ZirSourceSpan value_66 = function->span;
+                        String value_67 = StringLiteral("zx.entry");
+                        uint8_t* value_68 = (void *)0;
                         {
-                            String s = value_56;
-                            value_57 = ((StaticText*)(&(s)))->data;
+                            String value_70 = value_67;
+                            value_68 = ((StaticText*)(&(value_70)))->data;
                         }
-                        String value_59 = StringLiteral("ambiguous bundle entry: %s");
-                        uint8_t* value_60 = (void *)0;
+                        String value_71 = StringLiteral("ambiguous bundle entry: %s");
+                        uint8_t* value_72 = (void *)0;
                         {
-                            String s = value_59;
-                            value_60 = ((StaticText*)(&(s)))->data;
+                            String value_74 = value_71;
+                            value_72 = ((StaticText*)(&(value_74)))->data;
                         }
-                        zir_foreign_compiler_zx_link__Diagnostic(value_55, value_57, value_60, entry_function);
+                        zir_foreign_compiler_zx_link__Diagnostic(value_66, value_68, value_72, entry_function);
                         return false;
                     }
-                    int32_t* value_62 = &(state->entry_module);
-                    (*value_62) = m;
-                    int32_t* value_63 = &(state->entry_function);
-                    (*value_63) = f;
+                    int32_t* value_75 = &(state->entry_module);
+                    (*value_75) = m;
+                    int32_t* value_76 = &(state->entry_function);
+                    (*value_76) = f;
                     if (f == range_last_30) {
                         break;
                     }
@@ -5659,26 +5651,26 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
         }
     }
     if (state->entry_module < 0) {
-        String value_64 = StringLiteral("<bundle>");
-        uint8_t* value_65 = (void *)0;
+        String value_77 = StringLiteral("<bundle>");
+        uint8_t* value_78 = (void *)0;
         {
-            String s = value_64;
-            value_65 = ((StaticText*)(&(s)))->data;
+            String value_80 = value_77;
+            value_78 = ((StaticText*)(&(value_80)))->data;
         }
-        ZirSourceSpan value_67 = zir_foreign_compiler_zx_link__Span(value_65, 1, 1);
-        String value_68 = StringLiteral("zx.entry");
-        uint8_t* value_69 = (void *)0;
+        ZirSourceSpan value_81 = zir_foreign_compiler_zx_link__Span(value_78, 1, 1);
+        String value_82 = StringLiteral("zx.entry");
+        uint8_t* value_83 = (void *)0;
         {
-            String s = value_68;
-            value_69 = ((StaticText*)(&(s)))->data;
+            String value_85 = value_82;
+            value_83 = ((StaticText*)(&(value_85)))->data;
         }
-        String value_71 = StringLiteral("bundle entry was not found: %s:%s");
-        uint8_t* value_72 = (void *)0;
+        String value_86 = StringLiteral("bundle entry was not found: %s:%s");
+        uint8_t* value_87 = (void *)0;
         {
-            String s = value_71;
-            value_72 = ((StaticText*)(&(s)))->data;
+            String value_89 = value_86;
+            value_87 = ((StaticText*)(&(value_89)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_67, value_69, value_72, entry_module, entry_function);
+        zir_foreign_compiler_zx_link__Diagnostic(value_81, value_83, value_87, entry_module, entry_function);
         return false;
     }
     compiler_zx_link_KeepFlag(&(state->keep[state->entry_module][state->entry_function]));
@@ -5687,35 +5679,35 @@ compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* ent
         int32_t range_last_48 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_48;
         if (m <= range_last_48) for (;;) {
-            ZirProgram* value_74 = program;
-            ZirModule* value_75 = (void *)0;
+            ZirProgram* value_90 = program;
+            ZirModule* value_91 = (void *)0;
             {
-                ZirProgram* program = value_74;
-                int32_t index = m;
-                value_75 = &(program->modules[index]);
+                ZirProgram* value_93 = value_90;
+                int32_t value_94 = m;
+                value_91 = &(value_93->modules[value_94]);
             }
-            ZirModule* module = value_75;
+            ZirModule* module = value_91;
             {
                 int32_t range_first_50 = 0;
                 int32_t range_last_50 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_50;
                 if (f <= range_last_50) for (;;) {
-                    ZirModule* value_77 = module;
-                    ZirFunction* value_78 = (void *)0;
+                    ZirModule* value_95 = module;
+                    ZirFunction* value_96 = (void *)0;
                     {
-                        ZirModule* module = value_77;
-                        int32_t index = f;
-                        value_78 = &(module->functions[index]);
+                        ZirModule* value_98 = value_95;
+                        int32_t value_99 = f;
+                        value_96 = &(value_98->functions[value_99]);
                     }
-                    ZirFunction* function = value_78;
-                    bool value_80 = function->retained_root != 0;
-                    bool value_81 = value_80;
-                    if (!value_81) {
-                        bool value_82 = state->native == 2;
-                        bool value_83 = value_82 && compiler_zx_link_GoExportRoot(module, function);
-                        value_81 = value_83;
+                    ZirFunction* function = value_96;
+                    bool value_100 = function->retained_root != 0;
+                    bool value_101 = value_100;
+                    if (!value_101) {
+                        bool value_102 = state->native == 2;
+                        bool value_103 = value_102 && compiler_zx_link_GoExportRoot(module, function);
+                        value_101 = value_103;
                     }
-                    if (value_81) {
+                    if (value_101) {
                         compiler_zx_link_KeepFlag(&(state->keep[m][f]));
                     }
                     if (f == range_last_50) {
@@ -5741,68 +5733,66 @@ compiler_zx_link_MarkNamedFunctions(ZirProgram* program, ZirModule* module, uint
         uint8_t value_0 = p[0];
         bool value_1 = false;
         {
-            uint8_t c = value_0;
-            value_1 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+            uint8_t value_3 = value_0;
+            value_1 = (value_3 >= 97 && value_3 <= 122) || (value_3 >= 65 && value_3 <= 90);
         }
         if (!value_1 && p[0] != 95) {
-            uint8_t* value_3 = p;
-            uint8_t* value_4 = (void *)0;
+            uint8_t* value_4 = p;
+            uint8_t* value_5 = (void *)0;
             {
-                uint8_t* p = value_3;
-                size_t n = 1;
-                value_4 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_7 = value_4;
+                size_t value_8 = 1;
+                value_5 = (uint8_t*)(((size_t)(value_7) + value_8));
             }
-            p = value_4;
+            p = value_5;
             continue;
         }
         uint8_t* start = p;
         while (true) {
-            uint8_t value_6 = p[0];
-            bool value_7 = false;
+            uint8_t value_9 = p[0];
+            bool value_10 = false;
             {
-                uint8_t c = value_6;
-                uint8_t value_9 = c;
-                bool value_10 = false;
+                uint8_t value_12 = value_9;
+                bool value_13 = false;
                 {
-                    uint8_t c = value_9;
-                    value_10 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+                    uint8_t value_15 = value_12;
+                    value_13 = (value_15 >= 97 && value_15 <= 122) || (value_15 >= 65 && value_15 <= 90);
                 }
-                bool value_12 = value_10;
-                if (!value_12) {
-                    uint8_t value_13 = c;
-                    bool value_14 = false;
+                bool value_16 = value_13;
+                if (!value_16) {
+                    bool value_17 = false;
                     {
-                        uint8_t c = value_13;
-                        value_14 = c >= 48 && c <= 57;
+                        uint8_t value_19 = value_12;
+                        value_17 = value_19 >= 48 && value_19 <= 57;
                     }
-                    value_12 = value_14;
+                    value_16 = value_17;
                 }
-                value_7 = value_12;
+                value_10 = value_16;
             }
-            if (!(value_7 || p[0] == 95 || p[0] == 46)) { break; }
-            uint8_t* value_16 = p;
-            uint8_t* value_17 = (void *)0;
+            if (!(value_10 || p[0] == 95 || p[0] == 46)) { break; }
+            uint8_t* value_20 = p;
+            uint8_t* value_21 = (void *)0;
             {
-                uint8_t* p = value_16;
-                size_t n = 1;
-                value_17 = (uint8_t*)(((size_t)(p) + n));
+                uint8_t* value_23 = value_20;
+                size_t value_24 = 1;
+                value_21 = (uint8_t*)(((size_t)(value_23) + value_24));
             }
-            p = value_17;
+            p = value_21;
         }
-        size_t value_19 = 0;
+        size_t value_25 = 0;
         {
-            uint8_t* from = start;
-            uint8_t* to = p;
-            value_19 = (size_t)(to) - (size_t)(from);
+            uint8_t* value_27 = start;
+            uint8_t* value_28 = p;
+            value_25 = (size_t)(value_28) - (size_t)(value_27);
         }
-        size_t length = value_19;
+        size_t length = value_25;
         if (length >= 128) {
             continue;
         }
         uint8_t name[128] = {0};
         zir_foreign_compiler_zx_link__memcpy(&(name[0]), start, length);
-        uint8_t* value_21 = &(name[length]);
-        (*value_21) = 0;
+        uint8_t* value_29 = &(name[length]);
+        (*value_29) = 0;
         ZirModule* owner = (void *)0;
         ZirFunction* fn = (void *)0;
         int32_t changed = 0;
@@ -5824,9 +5814,9 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             if (module->law_count == 0 && module->proof_count == 0) {
@@ -5836,15 +5826,15 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
                 m = (int32_t)((uint32_t)m + 1u);
                 continue;
             }
-            uint8_t* value_3 = &(state->keep_modules[m]);
-            (*value_3) = 1;
+            uint8_t* value_5 = &(state->keep_modules[m]);
+            (*value_5) = 1;
             {
                 int32_t range_first_7 = 0;
                 int32_t range_last_7 = (int32_t)((uint32_t)(module->define_count) - 1u);
                 int32_t d = range_first_7;
                 if (d <= range_last_7) for (;;) {
-                    uint8_t* value_4 = &(state->keep_defines[m][d]);
-                    (*value_4) = 1;
+                    uint8_t* value_6 = &(state->keep_defines[m][d]);
+                    (*value_6) = 1;
                     if (d == range_last_7) {
                         break;
                     }
@@ -5856,16 +5846,16 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
                 int32_t range_last_10 = (int32_t)((uint32_t)(module->type_count) - 1u);
                 int32_t t = range_first_10;
                 if (t <= range_last_10) for (;;) {
-                    ZirModule* value_5 = module;
-                    ZirType* value_6 = (void *)0;
+                    ZirModule* value_7 = module;
+                    ZirType* value_8 = (void *)0;
                     {
-                        ZirModule* module = value_5;
-                        int32_t index = t;
-                        value_6 = &(module->types[index]);
+                        ZirModule* value_10 = value_7;
+                        int32_t value_11 = t;
+                        value_8 = &(value_10->types[value_11]);
                     }
-                    if (value_6->is_enum != 0) {
-                        uint8_t* value_8 = &(state->keep_types[m][t]);
-                        (*value_8) = 1;
+                    if (value_8->is_enum != 0) {
+                        uint8_t* value_12 = &(state->keep_types[m][t]);
+                        (*value_12) = 1;
                     }
                     if (t == range_last_10) {
                         break;
@@ -5878,21 +5868,21 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
                 int32_t range_last_15 = (int32_t)((uint32_t)(module->law_count) - 1u);
                 int32_t l = range_first_15;
                 if (l <= range_last_15) for (;;) {
-                    ZirModule* value_9 = module;
-                    ZirLaw* value_10 = (void *)0;
+                    ZirModule* value_13 = module;
+                    ZirLaw* value_14 = (void *)0;
                     {
-                        ZirModule* module = value_9;
-                        int32_t index = l;
-                        value_10 = &(module->laws[index]);
+                        ZirModule* value_16 = value_13;
+                        int32_t value_17 = l;
+                        value_14 = &(value_16->laws[value_17]);
                     }
-                    ZirLaw* law = value_10;
-                    bool value_12 = law->claim != ((void *)0);
-                    bool value_13 = value_12;
-                    if (value_13) {
-                        bool value_14 = compiler_zx_link_MarkProofGraph(program, module, law->claim, state->keep, state->keep_types);
-                        value_13 = !value_14;
+                    ZirLaw* law = value_14;
+                    bool value_18 = law->claim != ((void *)0);
+                    bool value_19 = value_18;
+                    if (value_19) {
+                        bool value_20 = compiler_zx_link_MarkProofGraph(program, module, law->claim, state->keep, state->keep_types);
+                        value_19 = !value_20;
                     }
-                    if (value_13) {
+                    if (value_19) {
                         return false;
                     }
                     if (l == range_last_15) {
@@ -5906,22 +5896,22 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
                 int32_t range_last_21 = (int32_t)((uint32_t)(module->proof_count) - 1u);
                 int32_t p = range_first_21;
                 if (p <= range_last_21) for (;;) {
-                    ZirModule* value_15 = module;
-                    ZirProof* value_16 = (void *)0;
+                    ZirModule* value_21 = module;
+                    ZirProof* value_22 = (void *)0;
                     {
-                        ZirModule* module = value_15;
-                        int32_t index = p;
-                        value_16 = &(module->proofs[index]);
+                        ZirModule* value_24 = value_21;
+                        int32_t value_25 = p;
+                        value_22 = &(value_24->proofs[value_25]);
                     }
-                    ZirProof* proof = value_16;
+                    ZirProof* proof = value_22;
                     ZirModule* scope = module;
                     ZirModule* law_owner = (void *)0;
-                    ZirLaw* value_18 = zir_foreign_compiler_zx_link__FindVisibleLaw(module, &(proof->name[0]), &(law_owner));
-                    if (value_18 != ((void *)0)) {
+                    ZirLaw* value_26 = zir_foreign_compiler_zx_link__FindVisibleLaw(module, &(proof->name[0]), &(law_owner));
+                    if (value_26 != ((void *)0)) {
                         scope = law_owner;
                     }
-                    bool value_19 = compiler_zx_link_MarkProofGraph(program, scope, &(proof->terms), state->keep, state->keep_types);
-                    if (!value_19) {
+                    bool value_27 = compiler_zx_link_MarkProofGraph(program, scope, &(proof->terms), state->keep, state->keep_types);
+                    if (!value_27) {
                         return false;
                     }
                     {
@@ -5951,14 +5941,14 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
                 int32_t range_last_39 = (int32_t)((uint32_t)(module->law_count) - 1u);
                 int32_t l = range_first_39;
                 if (l <= range_last_39) for (;;) {
-                    ZirModule* value_20 = module;
-                    ZirLaw* value_21 = (void *)0;
+                    ZirModule* value_28 = module;
+                    ZirLaw* value_29 = (void *)0;
                     {
-                        ZirModule* module = value_20;
-                        int32_t index = l;
-                        value_21 = &(module->laws[index]);
+                        ZirModule* value_31 = value_28;
+                        int32_t value_32 = l;
+                        value_29 = &(value_31->laws[value_32]);
                     }
-                    ZirLaw* law = value_21;
+                    ZirLaw* law = value_29;
                     if (law->claim == ((void *)0)) {
                         compiler_zx_link_MarkNamedFunctions(program, module, &(law->payload[0]), state->keep);
                     }
@@ -5992,18 +5982,18 @@ compiler_zx_link_FollowCall(LinkState* state, ZirModule* module, ZirExpr* expres
             ZirModule* value_0 = module;
             ZirImport* value_1 = (void *)0;
             {
-                ZirModule* module = value_0;
-                int32_t index = i;
-                value_1 = &(module->imports[index]);
+                ZirModule* value_3 = value_0;
+                int32_t value_4 = i;
+                value_1 = &(value_3->imports[value_4]);
             }
             ZirImport* imported = value_1;
-            bool value_3 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3));
-            bool value_4 = value_3;
-            if (!value_4) {
-                bool value_5 = compiler_zx_link_Same(&(imported->name[0]), (uint8_t*)expression->name);
-                value_4 = !value_5;
+            bool value_5 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3));
+            bool value_6 = value_5;
+            if (!value_6) {
+                bool value_7 = compiler_zx_link_Same(&(imported->name[0]), (uint8_t*)expression->name);
+                value_6 = !value_7;
             }
-            if (value_4) {
+            if (value_6) {
                 if (i == range_last_4) {
                     break;
                 }
@@ -6011,11 +6001,11 @@ compiler_zx_link_FollowCall(LinkState* state, ZirModule* module, ZirExpr* expres
                 continue;
             }
             external = imported;
-            bool value_6 = ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
-            bool value_7 = value_6 && compiler_zx_link_BoundToZiran(&(imported->target[0]));
-            bool value_8 = value_7;
-            bool value_9 = value_8 && compiler_zx_link_KeepHostProvider(program, imported, keep, changed) != 1;
-            if (value_9 && unbound == ((void *)0)) {
+            bool value_8 = ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+            bool value_9 = value_8 && compiler_zx_link_BoundToZiran(&(imported->target[0]));
+            bool value_10 = value_9;
+            bool value_11 = value_10 && compiler_zx_link_KeepHostProvider(program, imported, keep, changed) != 1;
+            if (value_11 && unbound == ((void *)0)) {
                 unbound = imported;
             }
             if (i == range_last_4) {
@@ -6026,114 +6016,114 @@ compiler_zx_link_FollowCall(LinkState* state, ZirModule* module, ZirExpr* expres
     }
     ZirModule* owner = (void *)0;
     ZirFunction* callee = (void *)0;
-    bool value_10 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->name, &(owner), &(callee)) == 1;
-    if (value_10 && owner != ((void *)0) && callee != ((void *)0)) {
+    bool value_12 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->name, &(owner), &(callee)) == 1;
+    if (value_12 && owner != ((void *)0) && callee != ((void *)0)) {
         if (compiler_zx_link_KeepFunction(program, owner, callee, keep, changed)) {
             return true;
         }
-        ZirSourceSpan value_11 = expression->span;
-        String value_12 = StringLiteral("zx.call");
-        uint8_t* value_13 = (void *)0;
+        ZirSourceSpan value_13 = expression->span;
+        String value_14 = StringLiteral("zx.call");
+        uint8_t* value_15 = (void *)0;
         {
-            String s = value_12;
-            value_13 = ((StaticText*)(&(s)))->data;
+            String value_17 = value_14;
+            value_15 = ((StaticText*)(&(value_17)))->data;
         }
-        String value_15 = StringLiteral("call is outside the linked program: %s");
-        uint8_t* value_16 = (void *)0;
+        String value_18 = StringLiteral("call is outside the linked program: %s");
+        uint8_t* value_19 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((StaticText*)(&(s)))->data;
+            String value_21 = value_18;
+            value_19 = ((StaticText*)(&(value_21)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_11, value_13, value_16, (uint8_t*)expression->name);
+        zir_foreign_compiler_zx_link__Diagnostic(value_13, value_15, value_19, (uint8_t*)expression->name);
         return false;
     }
     if (unbound != ((void *)0)) {
-        ZirSourceSpan value_18 = unbound->span;
-        String value_19 = StringLiteral("zx.bind");
-        uint8_t* value_20 = (void *)0;
+        ZirSourceSpan value_22 = unbound->span;
+        String value_23 = StringLiteral("zx.bind");
+        uint8_t* value_24 = (void *)0;
         {
-            String s = value_19;
-            value_20 = ((StaticText*)(&(s)))->data;
+            String value_26 = value_23;
+            value_24 = ((StaticText*)(&(value_26)))->data;
         }
-        String value_22 = StringLiteral("bound Ziran host provider is missing or ambiguous: %s");
-        uint8_t* value_23 = (void *)0;
+        String value_27 = StringLiteral("bound Ziran host provider is missing or ambiguous: %s");
+        uint8_t* value_28 = (void *)0;
         {
-            String s = value_22;
-            value_23 = ((StaticText*)(&(s)))->data;
+            String value_30 = value_27;
+            value_28 = ((StaticText*)(&(value_30)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_18, value_20, value_23, &(unbound->name[0]));
+        zir_foreign_compiler_zx_link__Diagnostic(value_22, value_24, value_28, &(unbound->name[0]));
         return false;
     }
     if (external == ((void *)0)) {
-        ZirSourceSpan value_25 = expression->span;
-        String value_26 = StringLiteral("zx.call");
-        uint8_t* value_27 = (void *)0;
+        ZirSourceSpan value_31 = expression->span;
+        String value_32 = StringLiteral("zx.call");
+        uint8_t* value_33 = (void *)0;
         {
-            String s = value_26;
-            value_27 = ((StaticText*)(&(s)))->data;
+            String value_35 = value_32;
+            value_33 = ((StaticText*)(&(value_35)))->data;
         }
-        String value_29 = StringLiteral("unresolved portable call: %s");
-        uint8_t* value_30 = (void *)0;
+        String value_36 = StringLiteral("unresolved portable call: %s");
+        uint8_t* value_37 = (void *)0;
         {
-            String s = value_29;
-            value_30 = ((StaticText*)(&(s)))->data;
+            String value_39 = value_36;
+            value_37 = ((StaticText*)(&(value_39)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_25, value_27, value_30, (uint8_t*)expression->name);
+        zir_foreign_compiler_zx_link__Diagnostic(value_31, value_33, value_37, (uint8_t*)expression->name);
         return false;
     }
     if (state->native == 0) {
         return true;
     }
-    uint8_t* value_32 = (void *)0;
+    uint8_t* value_40 = (void *)0;
     if ((external->extern_symbol)[0] != 0) {
-        value_32 = &(external->extern_symbol[0]);
+        value_40 = &(external->extern_symbol[0]);
     } else {
-        value_32 = &(external->name[0]);
+        value_40 = &(external->name[0]);
     }
-    uint8_t* symbol = value_32;
+    uint8_t* symbol = value_40;
     {
         int32_t range_first_35 = 0;
         int32_t range_last_35 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t candidate = range_first_35;
         if (candidate <= range_last_35) for (;;) {
-            ZirProgram* value_33 = program;
-            ZirModule* value_34 = (void *)0;
+            ZirProgram* value_41 = program;
+            ZirModule* value_42 = (void *)0;
             {
-                ZirProgram* program = value_33;
-                int32_t index = candidate;
-                value_34 = &(program->modules[index]);
+                ZirProgram* value_44 = value_41;
+                int32_t value_45 = candidate;
+                value_42 = &(value_44->modules[value_45]);
             }
-            ZirModule* provider = value_34;
+            ZirModule* provider = value_42;
             {
                 int32_t range_first_37 = 0;
                 int32_t range_last_37 = (int32_t)((uint32_t)(provider->function_count) - 1u);
                 int32_t exported = range_first_37;
                 if (exported <= range_last_37) for (;;) {
-                    ZirFunction* value_36 = (void *)0;
+                    ZirFunction* value_46 = (void *)0;
                     {
-                        ZirModule* module = provider;
-                        int32_t index = exported;
-                        value_36 = &(module->functions[index]);
+                        ZirModule* value_48 = provider;
+                        int32_t value_49 = exported;
+                        value_46 = &(value_48->functions[value_49]);
                     }
-                    ZirFunction* implementation = value_36;
-                    uint8_t* value_38 = (void *)0;
+                    ZirFunction* implementation = value_46;
+                    uint8_t* value_50 = (void *)0;
                     if ((implementation->export_symbol)[0] != 0) {
-                        value_38 = &(implementation->export_symbol[0]);
+                        value_50 = &(implementation->export_symbol[0]);
                     } else {
-                        value_38 = &(implementation->name[0]);
+                        value_50 = &(implementation->name[0]);
                     }
-                    uint8_t* provided = value_38;
-                    bool value_39 = implementation->exported != 0 && implementation->is_extern == 0;
-                    if (value_39 && compiler_zx_link_Same(provided, symbol)) {
-                        uint8_t* value_40 = &(keep[candidate][exported]);
-                        int32_t* value_41 = changed;
+                    uint8_t* provided = value_50;
+                    bool value_51 = implementation->exported != 0 && implementation->is_extern == 0;
+                    if (value_51 && compiler_zx_link_Same(provided, symbol)) {
+                        uint8_t* value_52 = &(keep[candidate][exported]);
+                        int32_t* value_53 = changed;
                         {
-                            uint8_t* flag = value_40;
-                            int32_t* changed = value_41;
-                            if (flag[0] == 0) {
-                                compiler_zx_link_KeepFlag(flag);
-                                int32_t* value_43 = &((*(changed)));
-                                (*value_43) = 1;
+                            uint8_t* value_55 = value_52;
+                            int32_t* value_56 = value_53;
+                            if (value_55[0] == 0) {
+                                compiler_zx_link_KeepFlag(value_55);
+                                int32_t* value_57 = &((*(value_56)));
+                                (*value_57) = 1;
                             }
                         }
                     }
@@ -6160,46 +6150,46 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
     ZirProgram* value_0 = program;
     ZirModule* value_1 = (void *)0;
     {
-        ZirProgram* program = value_0;
-        int32_t index = m;
-        value_1 = &(program->modules[index]);
+        ZirProgram* value_3 = value_0;
+        int32_t value_4 = m;
+        value_1 = &(value_3->modules[value_4]);
     }
     ZirModule* module = value_1;
     GlobalUses* uses = &(state->uses);
-    bool value_3 = m == state->entry_module || state->startup_path[m] != 0;
-    bool active = value_3 || compiler_zx_link_AnySet(keep[m], module->function_count);
+    bool value_5 = m == state->entry_module || state->startup_path[m] != 0;
+    bool active = value_5 || compiler_zx_link_AnySet(keep[m], module->function_count);
     if (!active) {
         {
             int32_t range_first_6 = 0;
             int32_t range_last_6 = (int32_t)((uint32_t)(module->global_count) - 1u);
             int32_t g = range_first_6;
             if (g <= range_last_6) for (;;) {
-                GlobalUses* value_4 = uses;
-                ZirModule* value_5 = module;
-                ZirModule* value_6 = module;
-                ZirGlobal* value_7 = (void *)0;
+                GlobalUses* value_6 = uses;
+                ZirModule* value_7 = module;
+                ZirModule* value_8 = module;
+                ZirGlobal* value_9 = (void *)0;
                 {
-                    ZirModule* module = value_6;
-                    int32_t index = g;
-                    value_7 = &(module->globals[index]);
+                    ZirModule* value_11 = value_8;
+                    int32_t value_12 = g;
+                    value_9 = &(value_11->globals[value_12]);
                 }
-                bool value_9 = false;
+                bool value_13 = false;
                 {
-                    GlobalUses* uses = value_4;
-                    ZirModule* owner = value_5;
-                    ZirGlobal* global = value_7;
-                    compiler_zx_link_GlobalUsesRead(uses);
-                    int32_t m = 0;
-                    int32_t g = 0;
-                    bool value_11 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                    if (!value_11) {
-                        value_9 = false;
-                        goto value_10;
+                    GlobalUses* value_15 = value_6;
+                    ZirModule* value_16 = value_7;
+                    ZirGlobal* value_17 = value_9;
+                    compiler_zx_link_GlobalUsesRead(value_15);
+                    int32_t value_18 = 0;
+                    int32_t value_19 = 0;
+                    bool value_20 = compiler_zx_link_GlobalIndexIn(value_15->program, value_16, value_17, &(value_18), &(value_19));
+                    if (!value_20) {
+                        value_13 = false;
+                        goto value_14;
                     }
-                    value_9 = uses->used[m][g] != 0;
-                value_10: ;
+                    value_13 = value_15->used[value_18][value_19] != 0;
+                value_14: ;
                 }
-                if (value_9) {
+                if (value_13) {
                     active = true;
                     break;
                 }
@@ -6215,33 +6205,33 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
         int32_t range_last_13 = (int32_t)((uint32_t)(module->global_count) - 1u);
         int32_t g = range_first_13;
         if (g <= range_last_13) for (;;) {
-            ZirModule* value_12 = module;
-            ZirGlobal* value_13 = (void *)0;
+            ZirModule* value_21 = module;
+            ZirGlobal* value_22 = (void *)0;
             {
-                ZirModule* module = value_12;
-                int32_t index = g;
-                value_13 = &(module->globals[index]);
+                ZirModule* value_24 = value_21;
+                int32_t value_25 = g;
+                value_22 = &(value_24->globals[value_25]);
             }
-            ZirGlobal* global = value_13;
-            GlobalUses* value_15 = uses;
-            ZirGlobal* value_16 = global;
-            bool value_17 = false;
+            ZirGlobal* global = value_22;
+            GlobalUses* value_26 = uses;
+            ZirGlobal* value_27 = global;
+            bool value_28 = false;
             {
-                GlobalUses* uses = value_15;
-                ZirModule* owner = module;
-                ZirGlobal* global = value_16;
-                compiler_zx_link_GlobalUsesRead(uses);
-                int32_t m = 0;
-                int32_t g = 0;
-                bool value_19 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                if (!value_19) {
-                    value_17 = false;
-                    goto value_18;
+                GlobalUses* value_30 = value_26;
+                ZirModule* value_31 = module;
+                ZirGlobal* value_32 = value_27;
+                compiler_zx_link_GlobalUsesRead(value_30);
+                int32_t value_33 = 0;
+                int32_t value_34 = 0;
+                bool value_35 = compiler_zx_link_GlobalIndexIn(value_30->program, value_31, value_32, &(value_33), &(value_34));
+                if (!value_35) {
+                    value_28 = false;
+                    goto value_29;
                 }
-                value_17 = uses->used[m][g] != 0;
-            value_18: ;
+                value_28 = value_30->used[value_33][value_34] != 0;
+            value_29: ;
             }
-            if (value_17 && compiler_zx_link_MarkGlobalFunctions(program, module, global, keep, changed, (void *)0, (void *)0, uses) < 0) {
+            if (value_28 && compiler_zx_link_MarkGlobalFunctions(program, module, global, keep, changed, (void *)0, (void *)0, uses) < 0) {
                 return false;
             }
             if (g == range_last_13) {
@@ -6256,23 +6246,23 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
             int32_t range_last_20 = (int32_t)((uint32_t)(module->function_count) - 1u);
             int32_t f = range_first_20;
             if (f <= range_last_20) for (;;) {
-                ZirModule* value_20 = module;
-                ZirFunction* value_21 = (void *)0;
+                ZirModule* value_36 = module;
+                ZirFunction* value_37 = (void *)0;
                 {
-                    ZirModule* module = value_20;
-                    int32_t index = f;
-                    value_21 = &(module->functions[index]);
+                    ZirModule* value_39 = value_36;
+                    int32_t value_40 = f;
+                    value_37 = &(value_39->functions[value_40]);
                 }
-                if (value_21->is_global_initializer != 0) {
-                    uint8_t* value_23 = &(keep[m][f]);
-                    int32_t* value_24 = changed;
+                if (value_37->is_global_initializer != 0) {
+                    uint8_t* value_41 = &(keep[m][f]);
+                    int32_t* value_42 = changed;
                     {
-                        uint8_t* flag = value_23;
-                        int32_t* changed = value_24;
-                        if (flag[0] == 0) {
-                            compiler_zx_link_KeepFlag(flag);
-                            int32_t* value_26 = &((*(changed)));
-                            (*value_26) = 1;
+                        uint8_t* value_44 = value_41;
+                        int32_t* value_45 = value_42;
+                        if (value_44[0] == 0) {
+                            compiler_zx_link_KeepFlag(value_44);
+                            int32_t* value_46 = &((*(value_45)));
+                            (*value_46) = 1;
                         }
                     }
                 }
@@ -6287,27 +6277,27 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
             int32_t range_last_25 = (int32_t)((uint32_t)(module->import_count) - 1u);
             int32_t i = range_first_25;
             if (i <= range_last_25) for (;;) {
-                ZirModule* value_27 = module;
-                ZirImport* value_28 = (void *)0;
+                ZirModule* value_47 = module;
+                ZirImport* value_48 = (void *)0;
                 {
-                    ZirModule* module = value_27;
-                    int32_t index = i;
-                    value_28 = &(module->imports[index]);
+                    ZirModule* value_50 = value_47;
+                    int32_t value_51 = i;
+                    value_48 = &(value_50->imports[value_51]);
                 }
-                ZirModule* dependency = (ZirModule*)value_28->resolved_module;
+                ZirModule* dependency = (ZirModule*)value_48->resolved_module;
                 int32_t d = compiler_zx_link_ModuleIndex(program, dependency);
-                bool value_30 = d >= 0;
-                if (value_30 && zir_foreign_compiler_zx_link__ModuleNeedsStartup(dependency) != 0) {
-                    uint8_t* value_31 = &(state->startup_path[d]);
-                    int32_t* value_32 = changed;
+                bool value_52 = d >= 0;
+                if (value_52 && zir_foreign_compiler_zx_link__ModuleNeedsStartup(dependency) != 0) {
+                    uint8_t* value_53 = &(state->startup_path[d]);
+                    int32_t* value_54 = changed;
                     {
-                        uint8_t* flag = value_31;
-                        int32_t* changed = value_32;
-                        if (flag[0] == 0) {
-                            uint8_t* value_34 = &(flag[0]);
-                            (*value_34) = 1;
-                            int32_t* value_35 = &((*(changed)));
-                            (*value_35) = 1;
+                        uint8_t* value_56 = value_53;
+                        int32_t* value_57 = value_54;
+                        if (value_56[0] == 0) {
+                            uint8_t* value_58 = &(value_56[0]);
+                            (*value_58) = 1;
+                            int32_t* value_59 = &((*(value_57)));
+                            (*value_59) = 1;
                         }
                     }
                 }
@@ -6330,26 +6320,26 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
                 f = (int32_t)((uint32_t)f + 1u);
                 continue;
             }
-            ZirModule* value_36 = module;
-            ZirFunction* value_37 = (void *)0;
+            ZirModule* value_60 = module;
+            ZirFunction* value_61 = (void *)0;
             {
-                ZirModule* module = value_36;
-                int32_t index = f;
-                value_37 = &(module->functions[index]);
+                ZirModule* value_63 = value_60;
+                int32_t value_64 = f;
+                value_61 = &(value_63->functions[value_64]);
             }
-            ZirFunction* function = value_37;
+            ZirFunction* function = value_61;
             {
                 int32_t range_first_38 = 0;
                 int32_t range_last_38 = (int32_t)((uint32_t)(function->expr_count) - 1u);
                 int32_t e = range_first_38;
                 if (e <= range_last_38) for (;;) {
-                    ZirExpr* value_39 = (void *)0;
+                    ZirExpr* value_65 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        int32_t index = e;
-                        value_39 = &(fn->exprs[index]);
+                        ZirFunction* value_67 = function;
+                        int32_t value_68 = e;
+                        value_65 = &(value_67->exprs[value_68]);
                     }
-                    ZirExpr* expression = value_39;
+                    ZirExpr* expression = value_65;
                     if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(5)) && expression->is_function_value == 0) {
                         if (e == range_last_38) {
                             break;
@@ -6357,22 +6347,22 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
                         e = (int32_t)((uint32_t)e + 1u);
                         continue;
                     }
-                    bool value_41 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
-                    bool value_42 = value_41;
-                    if (value_42) {
-                        bool value_43 = expression->slot_type[0] != 0;
-                        bool value_44 = value_43 || compiler_zx_link_BuiltinCall((uint8_t*)expression->name);
-                        value_42 = value_44;
+                    bool value_69 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+                    bool value_70 = value_69;
+                    if (value_70) {
+                        bool value_71 = expression->slot_type[0] != 0;
+                        bool value_72 = value_71 || compiler_zx_link_BuiltinCall((uint8_t*)expression->name);
+                        value_70 = value_72;
                     }
-                    if (value_42) {
+                    if (value_70) {
                         if (e == range_last_38) {
                             break;
                         }
                         e = (int32_t)((uint32_t)e + 1u);
                         continue;
                     }
-                    bool value_45 = compiler_zx_link_FollowCall(state, module, expression, changed);
-                    if (!value_45) {
+                    bool value_73 = compiler_zx_link_FollowCall(state, module, expression, changed);
+                    if (!value_73) {
                         return false;
                     }
                     if (e == range_last_38) {
@@ -6433,12 +6423,12 @@ compiler_zx_link_MarkFunctionTypes(LinkState* state, ZirModule* module, ZirFunct
             ZirModule* value_4 = module;
             ZirStmt* value_5 = (void *)0;
             {
-                ZirFunction* fn = function;
-                int32_t index = s;
-                value_5 = &(fn->stmts[index]);
+                ZirFunction* value_7 = function;
+                int32_t value_8 = s;
+                value_5 = &(value_7->stmts[value_8]);
             }
-            bool value_7 = compiler_zx_link_MarkType(value_3, value_4, (uint8_t*)value_5->type, keep_types, changed);
-            if (!value_7) {
+            bool value_9 = compiler_zx_link_MarkType(value_3, value_4, (uint8_t*)value_5->type, keep_types, changed);
+            if (!value_9) {
                 return false;
             }
             if (s == range_last_5) {
@@ -6452,25 +6442,25 @@ compiler_zx_link_MarkFunctionTypes(LinkState* state, ZirModule* module, ZirFunct
         int32_t range_last_10 = (int32_t)((uint32_t)(function->expr_count) - 1u);
         int32_t e = range_first_10;
         if (e <= range_last_10) for (;;) {
-            ZirExpr* value_8 = (void *)0;
+            ZirExpr* value_10 = (void *)0;
             {
-                ZirFunction* fn = function;
-                int32_t index = e;
-                value_8 = &(fn->exprs[index]);
+                ZirFunction* value_12 = function;
+                int32_t value_13 = e;
+                value_10 = &(value_12->exprs[value_13]);
             }
-            ZirExpr* expression = value_8;
-            bool value_10 = compiler_zx_link_MarkType(program, module, (uint8_t*)expression->type, keep_types, changed);
-            if (!value_10) {
+            ZirExpr* expression = value_10;
+            bool value_14 = compiler_zx_link_MarkType(program, module, (uint8_t*)expression->type, keep_types, changed);
+            if (!value_14) {
                 return false;
             }
-            bool value_11 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-            bool value_12 = value_11 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13));
-            bool value_13 = value_12;
-            if (value_13) {
-                bool value_14 = compiler_zx_link_MarkType(program, module, (uint8_t*)expression->name, keep_types, changed);
-                value_13 = !value_14;
+            bool value_15 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
+            bool value_16 = value_15 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13));
+            bool value_17 = value_16;
+            if (value_17) {
+                bool value_18 = compiler_zx_link_MarkType(program, module, (uint8_t*)expression->name, keep_types, changed);
+                value_17 = !value_18;
             }
-            if (value_13) {
+            if (value_17) {
                 return false;
             }
             if (e == range_last_10) {
@@ -6528,29 +6518,29 @@ compiler_zx_link_MarkTypeDependencies(LinkState* state, ZirModule* module, ZirTy
                 if (colon != ((void *)0)) {
                     uint8_t* value_2 = (void *)0;
                     {
-                        uint8_t* p = colon;
-                        size_t n = 1;
-                        value_2 = (uint8_t*)(((size_t)(p) + n));
+                        uint8_t* value_4 = colon;
+                        size_t value_5 = 1;
+                        value_2 = (uint8_t*)(((size_t)(value_4) + value_5));
                     }
                     uint8_t* value_type = value_2;
                     while (true) {
-                        uint8_t value_4 = value_type[0];
-                        bool value_5 = false;
+                        uint8_t value_6 = value_type[0];
+                        bool value_7 = false;
                         {
-                            uint8_t c = value_4;
-                            value_5 = c == 32 || (c >= 9 && c <= 13);
+                            uint8_t value_9 = value_6;
+                            value_7 = value_9 == 32 || (value_9 >= 9 && value_9 <= 13);
                         }
-                        if (!value_5) { break; }
-                        uint8_t* value_7 = (void *)0;
+                        if (!value_7) { break; }
+                        uint8_t* value_10 = (void *)0;
                         {
-                            uint8_t* p = value_type;
-                            size_t n = 1;
-                            value_7 = (uint8_t*)(((size_t)(p) + n));
+                            uint8_t* value_12 = value_type;
+                            size_t value_13 = 1;
+                            value_10 = (uint8_t*)(((size_t)(value_12) + value_13));
                         }
-                        value_type = value_7;
+                        value_type = value_10;
                     }
-                    bool value_9 = compiler_zx_link_MarkType(program, module, value_type, keep_types, changed);
-                    if (!value_9) {
+                    bool value_14 = compiler_zx_link_MarkType(program, module, value_type, keep_types, changed);
+                    if (!value_14) {
                         return false;
                     }
                 }
@@ -6563,17 +6553,17 @@ compiler_zx_link_MarkTypeDependencies(LinkState* state, ZirModule* module, ZirTy
         return true;
     }
     if (type->is_procedure_type != 0) {
-        bool value_10 = compiler_zx_link_MarkType(program, module, &(type->procedure_return_type[0]), keep_types, changed);
-        if (!value_10) {
+        bool value_15 = compiler_zx_link_MarkType(program, module, &(type->procedure_return_type[0]), keep_types, changed);
+        if (!value_15) {
             return false;
         }
         zir_foreign_compiler_zx_link__memset((uint8_t*)(state->signature), 0, sizeof(ZirFunction));
         if (zir_foreign_compiler_zx_link__strlen(&(type->body[0])) >= 4096) {
             return false;
         }
-        const char ** value_11 = &(state->signature->args_text);
-        uint8_t* value_12 = zir_foreign_compiler_zx_link__KeepParameters(&(type->body[0]));
-        (*value_11) = (const char *)(value_12);
+        const char ** value_16 = &(state->signature->args_text);
+        uint8_t* value_17 = zir_foreign_compiler_zx_link__KeepParameters(&(type->body[0]));
+        (*value_16) = (const char *)(value_17);
         return compiler_zx_link_MarkParameters(program, module, state->signature, keep_types, changed);
     }
     if (type->is_enum != 0) {
@@ -6587,8 +6577,8 @@ compiler_zx_link_MarkTypeDependencies(LinkState* state, ZirModule* module, ZirTy
         if (status != 1) {
             break;
         }
-        bool value_13 = compiler_zx_link_MarkType(program, module, &(field.type[0]), keep_types, changed);
-        if (!value_13) {
+        bool value_18 = compiler_zx_link_MarkType(program, module, &(field.type[0]), keep_types, changed);
+        if (!value_18) {
             return false;
         }
     }
@@ -6602,9 +6592,9 @@ compiler_zx_link_MarkModuleTypes(LinkState* state, int32_t m, int32_t* changed)
     ZirProgram* value_0 = program;
     ZirModule* value_1 = (void *)0;
     {
-        ZirProgram* program = value_0;
-        int32_t index = m;
-        value_1 = &(program->modules[index]);
+        ZirProgram* value_3 = value_0;
+        int32_t value_4 = m;
+        value_1 = &(value_3->modules[value_4]);
     }
     ZirModule* module = value_1;
     {
@@ -6612,43 +6602,43 @@ compiler_zx_link_MarkModuleTypes(LinkState* state, int32_t m, int32_t* changed)
         int32_t range_last_2 = (int32_t)((uint32_t)(module->import_count) - 1u);
         int32_t i = range_first_2;
         if (i <= range_last_2) for (;;) {
-            ZirModule* value_3 = module;
-            ZirImport* value_4 = (void *)0;
+            ZirModule* value_5 = module;
+            ZirImport* value_6 = (void *)0;
             {
-                ZirModule* module = value_3;
-                int32_t index = i;
-                value_4 = &(module->imports[index]);
+                ZirModule* value_8 = value_5;
+                int32_t value_9 = i;
+                value_6 = &(value_8->imports[value_9]);
             }
-            ZirImport* imported = value_4;
-            bool value_6 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3));
-            bool value_7 = value_6;
-            if (!value_7) {
-                LinkState* value_8 = state;
-                ZirModule* value_9 = module;
-                int32_t value_10 = m;
-                ZirImport* value_11 = imported;
-                bool value_12 = false;
+            ZirImport* imported = value_6;
+            bool value_10 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3));
+            bool value_11 = value_10;
+            if (!value_11) {
+                LinkState* value_12 = state;
+                ZirModule* value_13 = module;
+                int32_t value_14 = m;
+                ZirImport* value_15 = imported;
+                bool value_16 = false;
                 {
-                    LinkState* state = value_8;
-                    ZirModule* module = value_9;
-                    int32_t m = value_10;
-                    ZirImport* imported = value_11;
-                    bool value_14 = module->law_count != 0 || module->proof_count != 0 || imported->is_using != 0;
-                    bool value_15 = value_14 || compiler_zx_link_ImportIsUsed(state->program, module, state->keep[m], state->keep, &(state->uses), state->keep_types, state->keep_defines, imported);
-                    bool value_16 = value_15;
-                    value_12 = value_16 || compiler_zx_link_LawNamesImport(module, imported);
+                    LinkState* value_18 = value_12;
+                    ZirModule* value_19 = value_13;
+                    int32_t value_20 = value_14;
+                    ZirImport* value_21 = value_15;
+                    bool value_22 = value_19->law_count != 0 || value_19->proof_count != 0 || value_21->is_using != 0;
+                    bool value_23 = value_22 || compiler_zx_link_ImportIsUsed(value_18->program, value_19, value_18->keep[value_20], value_18->keep, &(value_18->uses), value_18->keep_types, value_18->keep_defines, value_21);
+                    bool value_24 = value_23;
+                    value_16 = value_24 || compiler_zx_link_LawNamesImport(value_19, value_21);
                 }
-                value_7 = !value_12;
+                value_11 = !value_16;
             }
-            if (value_7) {
+            if (value_11) {
                 if (i == range_last_2) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            bool value_17 = compiler_zx_link_MarkImportSignature(state, module, imported, changed);
-            if (!value_17) {
+            bool value_25 = compiler_zx_link_MarkImportSignature(state, module, imported, changed);
+            if (!value_25) {
                 return false;
             }
             if (i == range_last_2) {
@@ -6662,22 +6652,22 @@ compiler_zx_link_MarkModuleTypes(LinkState* state, int32_t m, int32_t* changed)
         int32_t range_last_11 = (int32_t)((uint32_t)(module->function_count) - 1u);
         int32_t f = range_first_11;
         if (f <= range_last_11) for (;;) {
-            bool value_18 = state->keep[m][f] != 0;
-            bool value_19 = value_18;
-            if (value_19) {
-                LinkState* value_20 = state;
-                ZirModule* value_21 = module;
-                ZirModule* value_22 = module;
-                ZirFunction* value_23 = (void *)0;
+            bool value_26 = state->keep[m][f] != 0;
+            bool value_27 = value_26;
+            if (value_27) {
+                LinkState* value_28 = state;
+                ZirModule* value_29 = module;
+                ZirModule* value_30 = module;
+                ZirFunction* value_31 = (void *)0;
                 {
-                    ZirModule* module = value_22;
-                    int32_t index = f;
-                    value_23 = &(module->functions[index]);
+                    ZirModule* value_33 = value_30;
+                    int32_t value_34 = f;
+                    value_31 = &(value_33->functions[value_34]);
                 }
-                bool value_25 = compiler_zx_link_MarkFunctionTypes(value_20, value_21, value_23, changed);
-                value_19 = !value_25;
+                bool value_35 = compiler_zx_link_MarkFunctionTypes(value_28, value_29, value_31, changed);
+                value_27 = !value_35;
             }
-            if (value_19) {
+            if (value_27) {
                 return false;
             }
             if (f == range_last_11) {
@@ -6691,38 +6681,38 @@ compiler_zx_link_MarkModuleTypes(LinkState* state, int32_t m, int32_t* changed)
         int32_t range_last_16 = (int32_t)((uint32_t)(module->global_count) - 1u);
         int32_t g = range_first_16;
         if (g <= range_last_16) for (;;) {
-            ZirModule* value_26 = module;
-            ZirGlobal* value_27 = (void *)0;
+            ZirModule* value_36 = module;
+            ZirGlobal* value_37 = (void *)0;
             {
-                ZirModule* module = value_26;
-                int32_t index = g;
-                value_27 = &(module->globals[index]);
+                ZirModule* value_39 = value_36;
+                int32_t value_40 = g;
+                value_37 = &(value_39->globals[value_40]);
             }
-            ZirGlobal* global = value_27;
-            GlobalUses* value_29 = &(state->uses);
-            ZirGlobal* value_30 = global;
-            bool value_31 = false;
+            ZirGlobal* global = value_37;
+            GlobalUses* value_41 = &(state->uses);
+            ZirGlobal* value_42 = global;
+            bool value_43 = false;
             {
-                GlobalUses* uses = value_29;
-                ZirModule* owner = module;
-                ZirGlobal* global = value_30;
-                compiler_zx_link_GlobalUsesRead(uses);
-                int32_t m = 0;
-                int32_t g = 0;
-                bool value_33 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                if (!value_33) {
-                    value_31 = false;
-                    goto value_32;
+                GlobalUses* value_45 = value_41;
+                ZirModule* value_46 = module;
+                ZirGlobal* value_47 = value_42;
+                compiler_zx_link_GlobalUsesRead(value_45);
+                int32_t value_48 = 0;
+                int32_t value_49 = 0;
+                bool value_50 = compiler_zx_link_GlobalIndexIn(value_45->program, value_46, value_47, &(value_48), &(value_49));
+                if (!value_50) {
+                    value_43 = false;
+                    goto value_44;
                 }
-                value_31 = uses->used[m][g] != 0;
-            value_32: ;
+                value_43 = value_45->used[value_48][value_49] != 0;
+            value_44: ;
             }
-            bool value_34 = value_31;
-            if (value_34) {
-                bool value_35 = compiler_zx_link_MarkType(program, module, &(global->type[0]), state->keep_types, changed);
-                value_34 = !value_35;
+            bool value_51 = value_43;
+            if (value_51) {
+                bool value_52 = compiler_zx_link_MarkType(program, module, &(global->type[0]), state->keep_types, changed);
+                value_51 = !value_52;
             }
-            if (value_34) {
+            if (value_51) {
                 return false;
             }
             if (g == range_last_16) {
@@ -6736,22 +6726,22 @@ compiler_zx_link_MarkModuleTypes(LinkState* state, int32_t m, int32_t* changed)
         int32_t range_last_22 = (int32_t)((uint32_t)(module->type_count) - 1u);
         int32_t t = range_first_22;
         if (t <= range_last_22) for (;;) {
-            bool value_36 = state->keep_types[m][t] != 0;
-            bool value_37 = value_36;
-            if (value_37) {
-                LinkState* value_38 = state;
-                ZirModule* value_39 = module;
-                ZirModule* value_40 = module;
-                ZirType* value_41 = (void *)0;
+            bool value_53 = state->keep_types[m][t] != 0;
+            bool value_54 = value_53;
+            if (value_54) {
+                LinkState* value_55 = state;
+                ZirModule* value_56 = module;
+                ZirModule* value_57 = module;
+                ZirType* value_58 = (void *)0;
                 {
-                    ZirModule* module = value_40;
-                    int32_t index = t;
-                    value_41 = &(module->types[index]);
+                    ZirModule* value_60 = value_57;
+                    int32_t value_61 = t;
+                    value_58 = &(value_60->types[value_61]);
                 }
-                bool value_43 = compiler_zx_link_MarkTypeDependencies(value_38, value_39, value_41, changed);
-                value_37 = !value_43;
+                bool value_62 = compiler_zx_link_MarkTypeDependencies(value_55, value_56, value_58, changed);
+                value_54 = !value_62;
             }
-            if (value_37) {
+            if (value_54) {
                 return false;
             }
             if (t == range_last_22) {
@@ -6776,9 +6766,9 @@ compiler_zx_link_KeepGoMethods(LinkState* state)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             {
@@ -6786,14 +6776,14 @@ compiler_zx_link_KeepGoMethods(LinkState* state)
                 int32_t range_last_4 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_4;
                 if (f <= range_last_4) for (;;) {
-                    ZirModule* value_3 = module;
-                    ZirFunction* value_4 = (void *)0;
+                    ZirModule* value_5 = module;
+                    ZirFunction* value_6 = (void *)0;
                     {
-                        ZirModule* module = value_3;
-                        int32_t index = f;
-                        value_4 = &(module->functions[index]);
+                        ZirModule* value_8 = value_5;
+                        int32_t value_9 = f;
+                        value_6 = &(value_8->functions[value_9]);
                     }
-                    ZirFunction* function = value_4;
+                    ZirFunction* function = value_6;
                     if (state->keep[m][f] != 0 || (function->go_method)[0] == 0) {
                         if (f == range_last_4) {
                             break;
@@ -6801,40 +6791,40 @@ compiler_zx_link_KeepGoMethods(LinkState* state)
                         f = (int32_t)((uint32_t)f + 1u);
                         continue;
                     }
-                    uint8_t* value_6 = (void *)0;
+                    uint8_t* value_10 = (void *)0;
                     {
-                        ZirFunction* fn = function;
-                        uint8_t* value_8 = (void *)0;
-                        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-                            value_8 = (uint8_t*)fn->args_text;
+                        ZirFunction* value_12 = function;
+                        uint8_t* value_13 = (void *)0;
+                        if (((uint8_t*)value_12->args_text) != ((void *)0)) {
+                            value_13 = (uint8_t*)value_12->args_text;
                         } else {
-                            String value_9 = StringLiteral("");
-                            uint8_t* value_10 = (void *)0;
+                            String value_14 = StringLiteral("");
+                            uint8_t* value_15 = (void *)0;
                             {
-                                String s = value_9;
-                                value_10 = ((StaticText*)(&(s)))->data;
+                                String value_17 = value_14;
+                                value_15 = ((StaticText*)(&(value_17)))->data;
                             }
-                            value_8 = value_10;
+                            value_13 = value_15;
                         }
-                        value_6 = value_8;
+                        value_10 = value_13;
                     }
-                    Parameters* parameters = zir_foreign_compiler_zx_link__ParametersOf(value_6);
-                    Parameters* value_12 = parameters;
-                    Parameter* value_13 = (void *)0;
+                    Parameters* parameters = zir_foreign_compiler_zx_link__ParametersOf(value_10);
+                    Parameters* value_18 = parameters;
+                    Parameter* value_19 = (void *)0;
                     {
-                        Parameters* parameters = value_12;
-                        int32_t index = 0;
-                        value_13 = (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
+                        Parameters* value_21 = value_18;
+                        int32_t value_22 = 0;
+                        value_19 = (Parameter*)(((size_t)(&(value_21->items[0])) + ((size_t)(value_22) * sizeof(Parameter))));
                     }
-                    uint8_t* receiver = value_13->type;
+                    uint8_t* receiver = value_19->type;
                     if (receiver[0] == 42) {
-                        uint8_t* value_15 = (void *)0;
+                        uint8_t* value_23 = (void *)0;
                         {
-                            uint8_t* p = receiver;
-                            size_t n = 1;
-                            value_15 = (uint8_t*)(((size_t)(p) + n));
+                            uint8_t* value_25 = receiver;
+                            size_t value_26 = 1;
+                            value_23 = (uint8_t*)(((size_t)(value_25) + value_26));
                         }
-                        receiver = value_15;
+                        receiver = value_23;
                     }
                     ZirType* record = zir_foreign_compiler_zx_link__FindType(module, receiver, (void *)0);
                     {
@@ -6842,15 +6832,15 @@ compiler_zx_link_KeepGoMethods(LinkState* state)
                         int32_t range_last_15 = (int32_t)((uint32_t)(module->type_count) - 1u);
                         int32_t t = range_first_15;
                         if (t <= range_last_15) for (;;) {
-                            ZirType* value_17 = record;
-                            ZirModule* value_18 = module;
-                            ZirType* value_19 = (void *)0;
+                            ZirType* value_27 = record;
+                            ZirModule* value_28 = module;
+                            ZirType* value_29 = (void *)0;
                             {
-                                ZirModule* module = value_18;
-                                int32_t index = t;
-                                value_19 = &(module->types[index]);
+                                ZirModule* value_31 = value_28;
+                                int32_t value_32 = t;
+                                value_29 = &(value_31->types[value_32]);
                             }
-                            if (value_17 == value_19 && state->keep_types[m][t] != 0) {
+                            if (value_27 == value_29 && state->keep_types[m][t] != 0) {
                                 compiler_zx_link_KeepFlag(&(state->keep[m][f]));
                                 added = true;
                             }
@@ -6946,9 +6936,9 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                 ZirProgram* value_0 = program;
                 ZirModule* value_1 = (void *)0;
                 {
-                    ZirProgram* program = value_0;
-                    int32_t index = d;
-                    value_1 = &(program->modules[index]);
+                    ZirProgram* value_3 = value_0;
+                    int32_t value_4 = d;
+                    value_1 = &(value_3->modules[value_4]);
                 }
                 ZirModule* dependency = value_1;
                 {
@@ -6963,13 +6953,13 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                             value = (int32_t)((uint32_t)value + 1u);
                             continue;
                         }
-                        ZirDefine* value_3 = (void *)0;
+                        ZirDefine* value_5 = (void *)0;
                         {
-                            ZirModule* module = dependency;
-                            int32_t index = value;
-                            value_3 = &(module->defines[index]);
+                            ZirModule* value_7 = dependency;
+                            int32_t value_8 = value;
+                            value_5 = &(value_7->defines[value_8]);
                         }
-                        ZirDefine* constant = value_3;
+                        ZirDefine* constant = value_5;
                         bool used = false;
                         {
                             int32_t range_first_12 = 0;
@@ -6979,14 +6969,14 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                                 if (used) {
                                     break;
                                 }
-                                ZirProgram* value_5 = program;
-                                ZirModule* value_6 = (void *)0;
+                                ZirProgram* value_9 = program;
+                                ZirModule* value_10 = (void *)0;
                                 {
-                                    ZirProgram* program = value_5;
-                                    int32_t index = m;
-                                    value_6 = &(program->modules[index]);
+                                    ZirProgram* value_12 = value_9;
+                                    int32_t value_13 = m;
+                                    value_10 = &(value_12->modules[value_13]);
                                 }
-                                ZirModule* consumer = value_6;
+                                ZirModule* consumer = value_10;
                                 bool visible = m == d;
                                 if (!visible && constant->is_public != 0) {
                                     {
@@ -6994,13 +6984,13 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                                         int32_t range_last_19 = (int32_t)((uint32_t)(consumer->import_count) - 1u);
                                         int32_t i = range_first_19;
                                         if (i <= range_last_19) for (;;) {
-                                            ZirImport* value_8 = (void *)0;
+                                            ZirImport* value_14 = (void *)0;
                                             {
-                                                ZirModule* module = consumer;
-                                                int32_t index = i;
-                                                value_8 = &(module->imports[index]);
+                                                ZirModule* value_16 = consumer;
+                                                int32_t value_17 = i;
+                                                value_14 = &(value_16->imports[value_17]);
                                             }
-                                            if (((ZirModule*)value_8->resolved_module) == dependency) {
+                                            if (((ZirModule*)value_14->resolved_module) == dependency) {
                                                 visible = true;
                                                 break;
                                             }
@@ -7012,26 +7002,26 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                                     }
                                 }
                                 if (visible) {
-                                    ZirProgram* value_10 = program;
-                                    uint8_t** value_11 = state->keep;
-                                    GlobalUses* value_12 = &(state->uses);
-                                    uint8_t* value_13 = state->keep_types[m];
-                                    uint8_t* value_14 = state->keep_defines[m];
-                                    uint8_t* value_15 = &(constant->name[0]);
-                                    bool value_16 = false;
+                                    ZirProgram* value_18 = program;
+                                    uint8_t** value_19 = state->keep;
+                                    GlobalUses* value_20 = &(state->uses);
+                                    uint8_t* value_21 = state->keep_types[m];
+                                    uint8_t* value_22 = state->keep_defines[m];
+                                    uint8_t* value_23 = &(constant->name[0]);
+                                    bool value_24 = false;
                                     {
-                                        ZirProgram* program = value_10;
-                                        uint8_t** keep = value_11;
-                                        GlobalUses* uses = value_12;
-                                        ZirModule* module = consumer;
-                                        uint8_t* keep_types = value_13;
-                                        uint8_t* keep_defines = value_14;
-                                        uint8_t* name = value_15;
-                                        int32_t value_18 = compiler_zx_link_ModuleIndex(program, module);
-                                        uint8_t* retained = keep[value_18];
-                                        value_16 = compiler_zx_link_module_mentions_name(uses, module, retained, keep_types, keep_defines, name, true);
+                                        ZirProgram* value_26 = value_18;
+                                        uint8_t** value_27 = value_19;
+                                        GlobalUses* value_28 = value_20;
+                                        ZirModule* value_29 = consumer;
+                                        uint8_t* value_30 = value_21;
+                                        uint8_t* value_31 = value_22;
+                                        uint8_t* value_32 = value_23;
+                                        int32_t value_33 = compiler_zx_link_ModuleIndex(value_26, value_29);
+                                        uint8_t* value_34 = value_27[value_33];
+                                        value_24 = compiler_zx_link_module_mentions_name(value_28, value_29, value_34, value_30, value_31, value_32, true);
                                     }
-                                    used = value_16;
+                                    used = value_24;
                                 }
                                 if (m == range_last_12) {
                                     break;
@@ -7040,8 +7030,8 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                             }
                         }
                         if (used) {
-                            uint8_t* value_19 = &(state->keep_defines[d][value]);
-                            (*value_19) = 1;
+                            uint8_t* value_35 = &(state->keep_defines[d][value]);
+                            (*value_35) = 1;
                             changed = true;
                         }
                         if (value == range_last_6) {
@@ -7067,30 +7057,30 @@ compiler_zx_link_LawEffectName(ZirLaw* law, uint8_t* name)
     String value_1 = StringLiteral("==");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     uint8_t* comparison = zir_foreign_compiler_zx_link__strstr(value_0, value_2);
-    size_t value_4 = 0;
+    size_t value_5 = 0;
     if (comparison != ((void *)0)) {
-        size_t value_5 = 0;
+        size_t value_6 = 0;
         {
-            uint8_t* from = payload;
-            uint8_t* to = comparison;
-            value_5 = (size_t)(to) - (size_t)(from);
+            uint8_t* value_8 = payload;
+            uint8_t* value_9 = comparison;
+            value_6 = (size_t)(value_9) - (size_t)(value_8);
         }
-        value_4 = value_5;
+        value_5 = value_6;
     } else {
-        size_t value_7 = zir_foreign_compiler_zx_link__strlen(payload);
-        value_4 = value_7;
+        size_t value_10 = zir_foreign_compiler_zx_link__strlen(payload);
+        value_5 = value_10;
     }
-    size_t length = value_4;
+    size_t length = value_5;
     if (length >= 128) {
         length = 128 - 1;
     }
     zir_foreign_compiler_zx_link__memcpy(name, payload, length);
-    uint8_t* value_8 = &(name[length]);
-    (*value_8) = 0;
+    uint8_t* value_11 = &(name[length]);
+    (*value_11) = 0;
     zir_foreign_compiler_zx_link__trim_in_place(name);
 }
 
@@ -7111,9 +7101,9 @@ compiler_zx_link_KeepLawBound(LinkState* state, int32_t m, ZirModule* module, Zi
                 ZirModule* value_0 = module;
                 ZirDefine* value_1 = (void *)0;
                 {
-                    ZirModule* module = value_0;
-                    int32_t index = d;
-                    value_1 = &(module->defines[index]);
+                    ZirModule* value_3 = value_0;
+                    int32_t value_4 = d;
+                    value_1 = &(value_3->defines[value_4]);
                 }
                 ZirDefine* constant = value_1;
                 if (compiler_zx_link_Same(&(constant->name[0]), resolved)) {
@@ -7136,42 +7126,42 @@ compiler_zx_link_KeepLawBound(LinkState* state, int32_t m, ZirModule* module, Zi
         if (close == ((void *)0)) {
             return;
         }
-        size_t value_3 = 0;
+        size_t value_5 = 0;
         {
-            uint8_t* from = resolved;
-            uint8_t* to = close;
-            value_3 = (size_t)(to) - (size_t)(from);
+            uint8_t* value_7 = resolved;
+            uint8_t* value_8 = close;
+            value_5 = (size_t)(value_8) - (size_t)(value_7);
         }
-        size_t length = value_3;
+        size_t length = value_5;
         if (length <= 1 || length - 1 >= 128) {
             return;
         }
         uint8_t bound[128] = {0};
-        uint8_t* value_5 = (void *)0;
+        uint8_t* value_9 = (void *)0;
         {
-            uint8_t* p = resolved;
-            size_t n = 1;
-            value_5 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_11 = resolved;
+            size_t value_12 = 1;
+            value_9 = (uint8_t*)(((size_t)(value_11) + value_12));
         }
-        zir_foreign_compiler_zx_link__memcpy(&(bound[0]), value_5, length - 1);
-        uint8_t* value_7 = &(bound[(length - 1)]);
-        (*value_7) = 0;
+        zir_foreign_compiler_zx_link__memcpy(&(bound[0]), value_9, length - 1);
+        uint8_t* value_13 = &(bound[(length - 1)]);
+        (*value_13) = 0;
         uint8_t* trimmed = zir_foreign_compiler_zx_link__trim_in_place(&(bound[0]));
         {
             int32_t range_first_31 = 0;
             int32_t range_last_31 = (int32_t)((uint32_t)(module->define_count) - 1u);
             int32_t d = range_first_31;
             if (d <= range_last_31) for (;;) {
-                ZirModule* value_8 = module;
-                ZirDefine* value_9 = (void *)0;
+                ZirModule* value_14 = module;
+                ZirDefine* value_15 = (void *)0;
                 {
-                    ZirModule* module = value_8;
-                    int32_t index = d;
-                    value_9 = &(module->defines[index]);
+                    ZirModule* value_17 = value_14;
+                    int32_t value_18 = d;
+                    value_15 = &(value_17->defines[value_18]);
                 }
-                if (compiler_zx_link_Same(&(value_9->name[0]), trimmed)) {
-                    uint8_t* value_11 = &(state->keep_defines[m][d]);
-                    (*value_11) = 1;
+                if (compiler_zx_link_Same(&(value_15->name[0]), trimmed)) {
+                    uint8_t* value_19 = &(state->keep_defines[m][d]);
+                    (*value_19) = 1;
                 }
                 if (d == range_last_31) {
                     break;
@@ -7186,16 +7176,16 @@ compiler_zx_link_KeepLawBound(LinkState* state, int32_t m, ZirModule* module, Zi
         int32_t range_last_38 = (int32_t)((uint32_t)(module->type_count) - 1u);
         int32_t t = range_first_38;
         if (t <= range_last_38) for (;;) {
-            ZirModule* value_12 = module;
-            ZirType* value_13 = (void *)0;
+            ZirModule* value_20 = module;
+            ZirType* value_21 = (void *)0;
             {
-                ZirModule* module = value_12;
-                int32_t index = t;
-                value_13 = &(module->types[index]);
+                ZirModule* value_23 = value_20;
+                int32_t value_24 = t;
+                value_21 = &(value_23->types[value_24]);
             }
-            if (compiler_zx_link_Same(&(value_13->name[0]), resolved)) {
-                uint8_t* value_15 = &(state->keep_types[m][t]);
-                (*value_15) = 1;
+            if (compiler_zx_link_Same(&(value_21->name[0]), resolved)) {
+                uint8_t* value_25 = &(state->keep_types[m][t]);
+                (*value_25) = 1;
             }
             if (t == range_last_38) {
                 break;
@@ -7217,9 +7207,9 @@ compiler_zx_link_KeepLawSubjects(LinkState* state)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             {
@@ -7227,63 +7217,63 @@ compiler_zx_link_KeepLawSubjects(LinkState* state)
                 int32_t range_last_3 = (int32_t)((uint32_t)(module->law_count) - 1u);
                 int32_t l = range_first_3;
                 if (l <= range_last_3) for (;;) {
-                    ZirModule* value_3 = module;
-                    ZirLaw* value_4 = (void *)0;
+                    ZirModule* value_5 = module;
+                    ZirLaw* value_6 = (void *)0;
                     {
-                        ZirModule* module = value_3;
-                        int32_t index = l;
-                        value_4 = &(module->laws[index]);
+                        ZirModule* value_8 = value_5;
+                        int32_t value_9 = l;
+                        value_6 = &(value_8->laws[value_9]);
                     }
-                    ZirLaw* law = value_4;
+                    ZirLaw* law = value_6;
                     uint8_t* kind = &(law->kind[0]);
                     uint8_t name[128] = {0};
-                    uint8_t* value_6 = kind;
-                    String value_7 = StringLiteral("type");
-                    uint8_t* value_8 = (void *)0;
+                    uint8_t* value_10 = kind;
+                    String value_11 = StringLiteral("type");
+                    uint8_t* value_12 = (void *)0;
                     {
-                        String s = value_7;
-                        value_8 = ((StaticText*)(&(s)))->data;
+                        String value_14 = value_11;
+                        value_12 = ((StaticText*)(&(value_14)))->data;
                     }
-                    bool value_10 = compiler_zx_link_Same(value_6, value_8);
-                    bool value_11 = value_10;
-                    if (!value_11) {
-                        uint8_t* value_12 = kind;
-                        String value_13 = StringLiteral("bounds");
-                        uint8_t* value_14 = (void *)0;
-                        {
-                            String s = value_13;
-                            value_14 = ((StaticText*)(&(s)))->data;
-                        }
-                        bool value_16 = compiler_zx_link_Same(value_12, value_14);
-                        value_11 = value_16;
-                    }
-                    if (value_11) {
-                        compiler_zx_link_KeepLawBound(state, m, module, law);
-                    } else {
+                    bool value_15 = compiler_zx_link_Same(value_10, value_12);
+                    bool value_16 = value_15;
+                    if (!value_16) {
                         uint8_t* value_17 = kind;
-                        String value_18 = StringLiteral("size");
+                        String value_18 = StringLiteral("bounds");
                         uint8_t* value_19 = (void *)0;
                         {
-                            String s = value_18;
-                            value_19 = ((StaticText*)(&(s)))->data;
+                            String value_21 = value_18;
+                            value_19 = ((StaticText*)(&(value_21)))->data;
                         }
-                        if (compiler_zx_link_Same(value_17, value_19)) {
+                        bool value_22 = compiler_zx_link_Same(value_17, value_19);
+                        value_16 = value_22;
+                    }
+                    if (value_16) {
+                        compiler_zx_link_KeepLawBound(state, m, module, law);
+                    } else {
+                        uint8_t* value_23 = kind;
+                        String value_24 = StringLiteral("size");
+                        uint8_t* value_25 = (void *)0;
+                        {
+                            String value_27 = value_24;
+                            value_25 = ((StaticText*)(&(value_27)))->data;
+                        }
+                        if (compiler_zx_link_Same(value_23, value_25)) {
                             if (compiler_zx_link_LawSubject(law, &(name[0]))) {
                                 {
                                     int32_t range_first_12 = 0;
                                     int32_t range_last_12 = (int32_t)((uint32_t)(module->type_count) - 1u);
                                     int32_t t = range_first_12;
                                     if (t <= range_last_12) for (;;) {
-                                        ZirModule* value_21 = module;
-                                        ZirType* value_22 = (void *)0;
+                                        ZirModule* value_28 = module;
+                                        ZirType* value_29 = (void *)0;
                                         {
-                                            ZirModule* module = value_21;
-                                            int32_t index = t;
-                                            value_22 = &(module->types[index]);
+                                            ZirModule* value_31 = value_28;
+                                            int32_t value_32 = t;
+                                            value_29 = &(value_31->types[value_32]);
                                         }
-                                        if (compiler_zx_link_Same(&(value_22->name[0]), &(name[0]))) {
-                                            uint8_t* value_24 = &(state->keep_types[m][t]);
-                                            (*value_24) = 1;
+                                        if (compiler_zx_link_Same(&(value_29->name[0]), &(name[0]))) {
+                                            uint8_t* value_33 = &(state->keep_types[m][t]);
+                                            (*value_33) = 1;
                                         }
                                         if (t == range_last_12) {
                                             break;
@@ -7293,41 +7283,41 @@ compiler_zx_link_KeepLawSubjects(LinkState* state)
                                 }
                             }
                         } else {
-                            uint8_t* value_25 = kind;
-                            String value_26 = StringLiteral("effect");
-                            uint8_t* value_27 = (void *)0;
+                            uint8_t* value_34 = kind;
+                            String value_35 = StringLiteral("effect");
+                            uint8_t* value_36 = (void *)0;
                             {
-                                String s = value_26;
-                                value_27 = ((StaticText*)(&(s)))->data;
+                                String value_38 = value_35;
+                                value_36 = ((StaticText*)(&(value_38)))->data;
                             }
-                            bool value_29 = compiler_zx_link_Same(value_25, value_27);
-                            bool value_30 = value_29;
-                            if (!value_30) {
-                                uint8_t* value_31 = kind;
-                                String value_32 = StringLiteral("abi");
-                                uint8_t* value_33 = (void *)0;
+                            bool value_39 = compiler_zx_link_Same(value_34, value_36);
+                            bool value_40 = value_39;
+                            if (!value_40) {
+                                uint8_t* value_41 = kind;
+                                String value_42 = StringLiteral("abi");
+                                uint8_t* value_43 = (void *)0;
                                 {
-                                    String s = value_32;
-                                    value_33 = ((StaticText*)(&(s)))->data;
+                                    String value_45 = value_42;
+                                    value_43 = ((StaticText*)(&(value_45)))->data;
                                 }
-                                bool value_35 = compiler_zx_link_Same(value_31, value_33);
-                                value_30 = value_35;
+                                bool value_46 = compiler_zx_link_Same(value_41, value_43);
+                                value_40 = value_46;
                             }
-                            if (value_30) {
+                            if (value_40) {
                                 compiler_zx_link_LawEffectName(law, &(name[0]));
                                 {
                                     int32_t range_first_21 = 0;
                                     int32_t range_last_21 = (int32_t)((uint32_t)(module->function_count) - 1u);
                                     int32_t f = range_first_21;
                                     if (f <= range_last_21) for (;;) {
-                                        ZirModule* value_36 = module;
-                                        ZirFunction* value_37 = (void *)0;
+                                        ZirModule* value_47 = module;
+                                        ZirFunction* value_48 = (void *)0;
                                         {
-                                            ZirModule* module = value_36;
-                                            int32_t index = f;
-                                            value_37 = &(module->functions[index]);
+                                            ZirModule* value_50 = value_47;
+                                            int32_t value_51 = f;
+                                            value_48 = &(value_50->functions[value_51]);
                                         }
-                                        if (compiler_zx_link_Same(&(value_37->name[0]), &(name[0]))) {
+                                        if (compiler_zx_link_Same(&(value_48->name[0]), &(name[0]))) {
                                             compiler_zx_link_KeepFlag(&(state->keep[m][f]));
                                         }
                                         if (f == range_last_21) {
@@ -7365,25 +7355,25 @@ compiler_zx_link_KeepModules(LinkState* state)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
-            bool value_3 = module->law_count != 0 || module->proof_count != 0 || state->startup_path[m] != 0;
-            bool value_4 = value_3 || compiler_zx_link_AnySet(state->keep[m], module->function_count);
-            bool value_5 = value_4;
-            bool value_6 = value_5 || compiler_zx_link_AnySet(state->keep_types[m], module->type_count);
+            bool value_5 = module->law_count != 0 || module->proof_count != 0 || state->startup_path[m] != 0;
+            bool value_6 = value_5 || compiler_zx_link_AnySet(state->keep[m], module->function_count);
             bool value_7 = value_6;
-            bool kept = value_7 || compiler_zx_link_AnySet(state->keep_defines[m], module->define_count);
-            uint8_t* value_8 = &(state->keep_modules[m]);
-            uint8_t value_9 = 0;
+            bool value_8 = value_7 || compiler_zx_link_AnySet(state->keep_types[m], module->type_count);
+            bool value_9 = value_8;
+            bool kept = value_9 || compiler_zx_link_AnySet(state->keep_defines[m], module->define_count);
+            uint8_t* value_10 = &(state->keep_modules[m]);
+            uint8_t value_11 = 0;
             if (kept) {
-                value_9 = 1;
+                value_11 = 1;
             } else {
-                value_9 = 0;
+                value_11 = 0;
             }
-            (*value_8) = value_9;
+            (*value_10) = value_11;
             if (m == range_last_1) {
                 break;
             }
@@ -7395,47 +7385,47 @@ compiler_zx_link_KeepModules(LinkState* state)
         int32_t range_last_6 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_6;
         if (m <= range_last_6) for (;;) {
-            ZirProgram* value_10 = program;
-            ZirModule* value_11 = (void *)0;
+            ZirProgram* value_12 = program;
+            ZirModule* value_13 = (void *)0;
             {
-                ZirProgram* program = value_10;
-                int32_t index = m;
-                value_11 = &(program->modules[index]);
+                ZirProgram* value_15 = value_12;
+                int32_t value_16 = m;
+                value_13 = &(value_15->modules[value_16]);
             }
-            ZirModule* module = value_11;
+            ZirModule* module = value_13;
             {
                 int32_t range_first_8 = 0;
                 int32_t range_last_8 = (int32_t)((uint32_t)(module->global_count) - 1u);
                 int32_t g = range_first_8;
                 if (g <= range_last_8) for (;;) {
-                    GlobalUses* value_13 = &(state->uses);
-                    ZirModule* value_14 = module;
-                    ZirModule* value_15 = module;
-                    ZirGlobal* value_16 = (void *)0;
+                    GlobalUses* value_17 = &(state->uses);
+                    ZirModule* value_18 = module;
+                    ZirModule* value_19 = module;
+                    ZirGlobal* value_20 = (void *)0;
                     {
-                        ZirModule* module = value_15;
-                        int32_t index = g;
-                        value_16 = &(module->globals[index]);
+                        ZirModule* value_22 = value_19;
+                        int32_t value_23 = g;
+                        value_20 = &(value_22->globals[value_23]);
                     }
-                    bool value_18 = false;
+                    bool value_24 = false;
                     {
-                        GlobalUses* uses = value_13;
-                        ZirModule* owner = value_14;
-                        ZirGlobal* global = value_16;
-                        compiler_zx_link_GlobalUsesRead(uses);
-                        int32_t m = 0;
-                        int32_t g = 0;
-                        bool value_20 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                        if (!value_20) {
-                            value_18 = false;
-                            goto value_19;
+                        GlobalUses* value_26 = value_17;
+                        ZirModule* value_27 = value_18;
+                        ZirGlobal* value_28 = value_20;
+                        compiler_zx_link_GlobalUsesRead(value_26);
+                        int32_t value_29 = 0;
+                        int32_t value_30 = 0;
+                        bool value_31 = compiler_zx_link_GlobalIndexIn(value_26->program, value_27, value_28, &(value_29), &(value_30));
+                        if (!value_31) {
+                            value_24 = false;
+                            goto value_25;
                         }
-                        value_18 = uses->used[m][g] != 0;
-                    value_19: ;
+                        value_24 = value_26->used[value_29][value_30] != 0;
+                    value_25: ;
                     }
-                    if (value_18) {
-                        uint8_t* value_21 = &(state->keep_modules[m]);
-                        (*value_21) = 1;
+                    if (value_24) {
+                        uint8_t* value_32 = &(state->keep_modules[m]);
+                        (*value_32) = 1;
                     }
                     if (g == range_last_8) {
                         break;
@@ -7473,9 +7463,9 @@ compiler_zx_link_KeepModuleClosure(LinkState* state)
                 ZirProgram* value_0 = program;
                 ZirModule* value_1 = (void *)0;
                 {
-                    ZirProgram* program = value_0;
-                    int32_t index = m;
-                    value_1 = &(program->modules[index]);
+                    ZirProgram* value_3 = value_0;
+                    int32_t value_4 = m;
+                    value_1 = &(value_3->modules[value_4]);
                 }
                 ZirModule* module = value_1;
                 {
@@ -7483,35 +7473,35 @@ compiler_zx_link_KeepModuleClosure(LinkState* state)
                     int32_t range_last_9 = (int32_t)((uint32_t)(module->import_count) - 1u);
                     int32_t i = range_first_9;
                     if (i <= range_last_9) for (;;) {
-                        ZirModule* value_3 = module;
-                        ZirImport* value_4 = (void *)0;
+                        ZirModule* value_5 = module;
+                        ZirImport* value_6 = (void *)0;
                         {
-                            ZirModule* module = value_3;
-                            int32_t index = i;
-                            value_4 = &(module->imports[index]);
+                            ZirModule* value_8 = value_5;
+                            int32_t value_9 = i;
+                            value_6 = &(value_8->imports[value_9]);
                         }
-                        ZirImport* imported = value_4;
+                        ZirImport* imported = value_6;
                         ZirModule* dependency = (ZirModule*)imported->resolved_module;
                         int32_t d = compiler_zx_link_ModuleIndex(program, dependency);
-                        bool value_6 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
-                        bool value_7 = value_6 && d >= 0;
-                        bool value_8 = value_7;
-                        if (value_8) {
-                            bool value_9 = module->law_count != 0 || module->proof_count != 0;
-                            bool value_10 = value_9 || compiler_zx_link_UsesImportedConstant(&(state->uses), module, state->keep[m], state->keep_types[m], state->keep_defines[m], state->keep_defines[d], dependency);
-                            value_8 = value_10;
+                        bool value_10 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
+                        bool value_11 = value_10 && d >= 0;
+                        bool value_12 = value_11;
+                        if (value_12) {
+                            bool value_13 = module->law_count != 0 || module->proof_count != 0;
+                            bool value_14 = value_13 || compiler_zx_link_UsesImportedConstant(&(state->uses), module, state->keep[m], state->keep_types[m], state->keep_defines[m], state->keep_defines[d], dependency);
+                            value_12 = value_14;
                         }
-                        if (value_8) {
-                            uint8_t* value_11 = &(state->keep_modules[d]);
-                            int32_t* value_12 = &(changed);
+                        if (value_12) {
+                            uint8_t* value_15 = &(state->keep_modules[d]);
+                            int32_t* value_16 = &(changed);
                             {
-                                uint8_t* flag = value_11;
-                                int32_t* changed = value_12;
-                                if (flag[0] == 0) {
-                                    uint8_t* value_14 = &(flag[0]);
-                                    (*value_14) = 1;
-                                    int32_t* value_15 = &((*(changed)));
-                                    (*value_15) = 1;
+                                uint8_t* value_18 = value_15;
+                                int32_t* value_19 = value_16;
+                                if (value_18[0] == 0) {
+                                    uint8_t* value_20 = &(value_18[0]);
+                                    (*value_20) = 1;
+                                    int32_t* value_21 = &((*(value_19)));
+                                    (*value_21) = 1;
                                 }
                             }
                         }
@@ -7543,52 +7533,52 @@ compiler_zx_link_KeepModuleClosure(LinkState* state)
                     m = (int32_t)((uint32_t)m + 1u);
                     continue;
                 }
-                ZirProgram* value_16 = program;
-                ZirModule* value_17 = (void *)0;
+                ZirProgram* value_22 = program;
+                ZirModule* value_23 = (void *)0;
                 {
-                    ZirProgram* program = value_16;
-                    int32_t index = m;
-                    value_17 = &(program->modules[index]);
+                    ZirProgram* value_25 = value_22;
+                    int32_t value_26 = m;
+                    value_23 = &(value_25->modules[value_26]);
                 }
-                ZirModule* module = value_17;
+                ZirModule* module = value_23;
                 {
                     int32_t range_first_27 = 0;
                     int32_t range_last_27 = (int32_t)((uint32_t)(module->import_count) - 1u);
                     int32_t i = range_first_27;
                     if (i <= range_last_27) for (;;) {
-                        ZirModule* value_19 = module;
-                        ZirImport* value_20 = (void *)0;
+                        ZirModule* value_27 = module;
+                        ZirImport* value_28 = (void *)0;
                         {
-                            ZirModule* module = value_19;
-                            int32_t index = i;
-                            value_20 = &(module->imports[index]);
+                            ZirModule* value_30 = value_27;
+                            int32_t value_31 = i;
+                            value_28 = &(value_30->imports[value_31]);
                         }
-                        ZirImport* imported = value_20;
+                        ZirImport* imported = value_28;
                         int32_t d = compiler_zx_link_ModuleIndex(program, (ZirModule*)imported->resolved_module);
-                        bool value_22 = d >= 0;
-                        bool value_23 = value_22;
-                        if (value_23) {
-                            bool value_24 = imported->is_using != 0;
-                            bool value_25 = value_24;
-                            if (!value_25) {
-                                bool value_26 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
-                                bool value_27 = value_26;
-                                bool value_28 = value_27 && compiler_zx_link_ReexportsKept(&(state->uses), (ZirModule*)imported->resolved_module, state->keep, state->keep_types);
-                                value_25 = value_28;
+                        bool value_32 = d >= 0;
+                        bool value_33 = value_32;
+                        if (value_33) {
+                            bool value_34 = imported->is_using != 0;
+                            bool value_35 = value_34;
+                            if (!value_35) {
+                                bool value_36 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
+                                bool value_37 = value_36;
+                                bool value_38 = value_37 && compiler_zx_link_ReexportsKept(&(state->uses), (ZirModule*)imported->resolved_module, state->keep, state->keep_types);
+                                value_35 = value_38;
                             }
-                            value_23 = value_25;
+                            value_33 = value_35;
                         }
-                        if (value_23) {
-                            uint8_t* value_29 = &(state->keep_modules[d]);
-                            int32_t* value_30 = &(changed);
+                        if (value_33) {
+                            uint8_t* value_39 = &(state->keep_modules[d]);
+                            int32_t* value_40 = &(changed);
                             {
-                                uint8_t* flag = value_29;
-                                int32_t* changed = value_30;
-                                if (flag[0] == 0) {
-                                    uint8_t* value_32 = &(flag[0]);
-                                    (*value_32) = 1;
-                                    int32_t* value_33 = &((*(changed)));
-                                    (*value_33) = 1;
+                                uint8_t* value_42 = value_39;
+                                int32_t* value_43 = value_40;
+                                if (value_42[0] == 0) {
+                                    uint8_t* value_44 = &(value_42[0]);
+                                    (*value_44) = 1;
+                                    int32_t* value_45 = &((*(value_43)));
+                                    (*value_45) = 1;
                                 }
                             }
                         }
@@ -7669,21 +7659,21 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
                     int32_t value_7 = target->define_count;
                     ZirDefine* value_8 = (void *)0;
                     {
-                        ZirModule* module = target;
-                        int32_t index = value_7;
-                        value_8 = &(module->defines[index]);
+                        ZirModule* value_10 = target;
+                        int32_t value_11 = value_7;
+                        value_8 = &(value_10->defines[value_11]);
                     }
                     ZirDefine* slot = value_8;
-                    ZirDefine* value_10 = &((*(slot)));
-                    ZirDefine* value_11 = (void *)0;
+                    ZirDefine* value_12 = &((*(slot)));
+                    ZirDefine* value_13 = (void *)0;
                     {
-                        ZirModule* module = source;
-                        int32_t index = d;
-                        value_11 = &(module->defines[index]);
+                        ZirModule* value_15 = source;
+                        int32_t value_16 = d;
+                        value_13 = &(value_15->defines[value_16]);
                     }
-                    (*value_10) = *(value_11);
-                    int32_t* value_13 = &(target->define_count);
-                    (*value_13) = (int32_t)((uint32_t)((*value_13)) + 1u);
+                    (*value_12) = *(value_13);
+                    int32_t* value_17 = &(target->define_count);
+                    (*value_17) = (int32_t)((uint32_t)((*value_17)) + 1u);
                 }
                 if (d == range_last_22) {
                     break;
@@ -7691,8 +7681,8 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
                 d = (int32_t)((uint32_t)d + 1u);
             }
         }
-        int32_t* value_14 = &(target->define_cap);
-        (*value_14) = kept_defines;
+        int32_t* value_18 = &(target->define_cap);
+        (*value_18) = kept_defines;
         zir_foreign_compiler_zx_link__SymbolLookupsChanged();
     }
     int32_t kept_globals = 0;
@@ -7701,31 +7691,31 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
         int32_t range_last_33 = (int32_t)((uint32_t)(source->global_count) - 1u);
         int32_t g = range_first_33;
         if (g <= range_last_33) for (;;) {
-            GlobalUses* value_15 = &(state->uses);
-            ZirModule* value_16 = source;
-            ZirGlobal* value_17 = (void *)0;
+            GlobalUses* value_19 = &(state->uses);
+            ZirModule* value_20 = source;
+            ZirGlobal* value_21 = (void *)0;
             {
-                ZirModule* module = source;
-                int32_t index = g;
-                value_17 = &(module->globals[index]);
+                ZirModule* value_23 = source;
+                int32_t value_24 = g;
+                value_21 = &(value_23->globals[value_24]);
             }
-            bool value_19 = false;
+            bool value_25 = false;
             {
-                GlobalUses* uses = value_15;
-                ZirModule* owner = value_16;
-                ZirGlobal* global = value_17;
-                compiler_zx_link_GlobalUsesRead(uses);
-                int32_t m = 0;
-                int32_t g = 0;
-                bool value_21 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                if (!value_21) {
-                    value_19 = false;
-                    goto value_20;
+                GlobalUses* value_27 = value_19;
+                ZirModule* value_28 = value_20;
+                ZirGlobal* value_29 = value_21;
+                compiler_zx_link_GlobalUsesRead(value_27);
+                int32_t value_30 = 0;
+                int32_t value_31 = 0;
+                bool value_32 = compiler_zx_link_GlobalIndexIn(value_27->program, value_28, value_29, &(value_30), &(value_31));
+                if (!value_32) {
+                    value_25 = false;
+                    goto value_26;
                 }
-                value_19 = uses->used[m][g] != 0;
-            value_20: ;
+                value_25 = value_27->used[value_30][value_31] != 0;
+            value_26: ;
             }
-            if (value_19) {
+            if (value_25) {
                 kept_globals = (int32_t)((uint32_t)kept_globals + 1u);
             }
             if (g == range_last_33) {
@@ -7735,64 +7725,64 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
         }
     }
     if (kept_globals > 0) {
-        ZirGlobal** value_22 = &(target->globals);
-        uint8_t* value_23 = zir_foreign_compiler_zx_link__malloc((size_t)(kept_globals) * sizeof(ZirGlobal));
-        (*value_22) = (ZirGlobal*)(value_23);
+        ZirGlobal** value_33 = &(target->globals);
+        uint8_t* value_34 = zir_foreign_compiler_zx_link__malloc((size_t)(kept_globals) * sizeof(ZirGlobal));
+        (*value_33) = (ZirGlobal*)(value_34);
         if (target->globals == ((void *)0)) {
             return false;
         }
-        int32_t* value_24 = &(target->global_cap);
-        (*value_24) = kept_globals;
+        int32_t* value_35 = &(target->global_cap);
+        (*value_35) = kept_globals;
     }
     {
         int32_t range_first_45 = 0;
         int32_t range_last_45 = (int32_t)((uint32_t)(source->global_count) - 1u);
         int32_t g = range_first_45;
         if (g <= range_last_45) for (;;) {
-            ZirGlobal* value_25 = (void *)0;
+            ZirGlobal* value_36 = (void *)0;
             {
-                ZirModule* module = source;
-                int32_t index = g;
-                value_25 = &(module->globals[index]);
+                ZirModule* value_38 = source;
+                int32_t value_39 = g;
+                value_36 = &(value_38->globals[value_39]);
             }
-            ZirGlobal* global = value_25;
-            GlobalUses* value_27 = &(state->uses);
-            ZirGlobal* value_28 = global;
-            bool value_29 = false;
+            ZirGlobal* global = value_36;
+            GlobalUses* value_40 = &(state->uses);
+            ZirGlobal* value_41 = global;
+            bool value_42 = false;
             {
-                GlobalUses* uses = value_27;
-                ZirModule* owner = source;
-                ZirGlobal* global = value_28;
-                compiler_zx_link_GlobalUsesRead(uses);
-                int32_t m = 0;
-                int32_t g = 0;
-                bool value_31 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
-                if (!value_31) {
-                    value_29 = false;
-                    goto value_30;
+                GlobalUses* value_44 = value_40;
+                ZirModule* value_45 = source;
+                ZirGlobal* value_46 = value_41;
+                compiler_zx_link_GlobalUsesRead(value_44);
+                int32_t value_47 = 0;
+                int32_t value_48 = 0;
+                bool value_49 = compiler_zx_link_GlobalIndexIn(value_44->program, value_45, value_46, &(value_47), &(value_48));
+                if (!value_49) {
+                    value_42 = false;
+                    goto value_43;
                 }
-                value_29 = uses->used[m][g] != 0;
-            value_30: ;
+                value_42 = value_44->used[value_47][value_48] != 0;
+            value_43: ;
             }
-            if (!value_29) {
+            if (!value_42) {
                 if (g == range_last_45) {
                     break;
                 }
                 g = (int32_t)((uint32_t)g + 1u);
                 continue;
             }
-            int32_t value_32 = target->global_count;
-            ZirGlobal* value_33 = (void *)0;
+            int32_t value_50 = target->global_count;
+            ZirGlobal* value_51 = (void *)0;
             {
-                ZirModule* module = target;
-                int32_t index = value_32;
-                value_33 = &(module->globals[index]);
+                ZirModule* value_53 = target;
+                int32_t value_54 = value_50;
+                value_51 = &(value_53->globals[value_54]);
             }
-            ZirGlobal* slot = value_33;
-            ZirGlobal* value_35 = &((*(slot)));
-            (*value_35) = *(global);
-            int32_t* value_36 = &(target->global_count);
-            (*value_36) = (int32_t)((uint32_t)((*value_36)) + 1u);
+            ZirGlobal* slot = value_51;
+            ZirGlobal* value_55 = &((*(slot)));
+            (*value_55) = *(global);
+            int32_t* value_56 = &(target->global_count);
+            (*value_56) = (int32_t)((uint32_t)((*value_56)) + 1u);
             if (g == range_last_45) {
                 break;
             }
@@ -7800,16 +7790,16 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
         }
     }
     if (kept_functions > 0) {
-        ZirFunction** value_37 = &(target->functions);
-        uint8_t* value_38 = zir_foreign_compiler_zx_link__calloc((size_t)(kept_functions), sizeof(ZirFunction));
-        (*value_37) = (ZirFunction*)(value_38);
+        ZirFunction** value_57 = &(target->functions);
+        uint8_t* value_58 = zir_foreign_compiler_zx_link__calloc((size_t)(kept_functions), sizeof(ZirFunction));
+        (*value_57) = (ZirFunction*)(value_58);
         if (target->functions == ((void *)0)) {
             return false;
         }
-        int32_t* value_39 = &(target->function_count);
-        (*value_39) = kept_functions;
-        int32_t* value_40 = &(target->function_cap);
-        (*value_40) = kept_functions;
+        int32_t* value_59 = &(target->function_count);
+        (*value_59) = kept_functions;
+        int32_t* value_60 = &(target->function_cap);
+        (*value_60) = kept_functions;
         int32_t next = 0;
         {
             int32_t range_first_62 = 0;
@@ -7823,48 +7813,48 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
                     f = (int32_t)((uint32_t)f + 1u);
                     continue;
                 }
-                ZirFunction* value_41 = (void *)0;
+                ZirFunction* value_61 = (void *)0;
                 {
-                    ZirModule* module = target;
-                    int32_t index = next;
-                    value_41 = &(module->functions[index]);
+                    ZirModule* value_63 = target;
+                    int32_t value_64 = next;
+                    value_61 = &(value_63->functions[value_64]);
                 }
-                ZirFunction* value_43 = value_41;
-                ZirFunction* value_44 = (void *)0;
+                ZirFunction* value_65 = value_61;
+                ZirFunction* value_66 = (void *)0;
                 {
-                    ZirModule* module = source;
-                    int32_t index = f;
-                    value_44 = &(module->functions[index]);
+                    ZirModule* value_68 = source;
+                    int32_t value_69 = f;
+                    value_66 = &(value_68->functions[value_69]);
                 }
-                bool value_46 = false;
+                bool value_70 = false;
                 {
-                    ZirFunction* target = value_43;
-                    ZirFunction* source = value_44;
-                    ZirFunction* value_48 = &((*(target)));
-                    (*value_48) = *(source);
-                    ZirStmt** value_49 = &(target->stmts);
-                    (*value_49) = (void *)0;
-                    ZirExpr** value_50 = &(target->exprs);
-                    (*value_50) = (void *)0;
-                    int32_t* value_51 = &(target->stmt_cap);
-                    (*value_51) = source->stmt_count;
-                    int32_t* value_52 = &(target->expr_cap);
-                    (*value_52) = source->expr_count;
-                    bool failed = false;
-                    ZirStmt** value_53 = &(target->stmts);
-                    uint8_t* value_54 = compiler_zx_link_CopyRecords((uint8_t*)(source->stmts), source->stmt_count, sizeof(ZirStmt), &(failed));
-                    (*value_53) = (ZirStmt*)(value_54);
-                    if (failed) {
-                        value_46 = false;
-                        goto value_47;
+                    ZirFunction* value_72 = value_65;
+                    ZirFunction* value_73 = value_66;
+                    ZirFunction* value_74 = &((*(value_72)));
+                    (*value_74) = *(value_73);
+                    ZirStmt** value_75 = &(value_72->stmts);
+                    (*value_75) = (void *)0;
+                    ZirExpr** value_76 = &(value_72->exprs);
+                    (*value_76) = (void *)0;
+                    int32_t* value_77 = &(value_72->stmt_cap);
+                    (*value_77) = value_73->stmt_count;
+                    int32_t* value_78 = &(value_72->expr_cap);
+                    (*value_78) = value_73->expr_count;
+                    bool value_79 = false;
+                    ZirStmt** value_80 = &(value_72->stmts);
+                    uint8_t* value_81 = compiler_zx_link_CopyRecords((uint8_t*)(value_73->stmts), value_73->stmt_count, sizeof(ZirStmt), &(value_79));
+                    (*value_80) = (ZirStmt*)(value_81);
+                    if (value_79) {
+                        value_70 = false;
+                        goto value_71;
                     }
-                    ZirExpr** value_55 = &(target->exprs);
-                    uint8_t* value_56 = compiler_zx_link_CopyRecords((uint8_t*)(source->exprs), source->expr_count, sizeof(ZirExpr), &(failed));
-                    (*value_55) = (ZirExpr*)(value_56);
-                    value_46 = !failed;
-                value_47: ;
+                    ZirExpr** value_82 = &(value_72->exprs);
+                    uint8_t* value_83 = compiler_zx_link_CopyRecords((uint8_t*)(value_73->exprs), value_73->expr_count, sizeof(ZirExpr), &(value_79));
+                    (*value_82) = (ZirExpr*)(value_83);
+                    value_70 = !value_79;
+                value_71: ;
                 }
-                if (!value_46) {
+                if (!value_70) {
                     return false;
                 }
                 next = (int32_t)((uint32_t)next + 1u);
@@ -7877,16 +7867,16 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
     }
     if (kept_types > 0) {
         zir_foreign_compiler_zx_link__SymbolLookupsChanged();
-        ZirType** value_57 = &(target->types);
-        uint8_t* value_58 = zir_foreign_compiler_zx_link__calloc((size_t)(kept_types), sizeof(ZirType));
-        (*value_57) = (ZirType*)(value_58);
+        ZirType** value_84 = &(target->types);
+        uint8_t* value_85 = zir_foreign_compiler_zx_link__calloc((size_t)(kept_types), sizeof(ZirType));
+        (*value_84) = (ZirType*)(value_85);
         if (target->types == ((void *)0)) {
             return false;
         }
-        int32_t* value_59 = &(target->type_count);
-        (*value_59) = kept_types;
-        int32_t* value_60 = &(target->type_cap);
-        (*value_60) = kept_types;
+        int32_t* value_86 = &(target->type_count);
+        (*value_86) = kept_types;
+        int32_t* value_87 = &(target->type_cap);
+        (*value_87) = kept_types;
         int32_t next = 0;
         {
             int32_t range_first_81 = 0;
@@ -7900,21 +7890,21 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
                     t = (int32_t)((uint32_t)t + 1u);
                     continue;
                 }
-                ZirType* value_61 = (void *)0;
+                ZirType* value_88 = (void *)0;
                 {
-                    ZirModule* module = target;
-                    int32_t index = next;
-                    value_61 = &(module->types[index]);
+                    ZirModule* value_90 = target;
+                    int32_t value_91 = next;
+                    value_88 = &(value_90->types[value_91]);
                 }
-                ZirType* slot = value_61;
-                ZirType* value_63 = &((*(slot)));
-                ZirType* value_64 = (void *)0;
+                ZirType* slot = value_88;
+                ZirType* value_92 = &((*(slot)));
+                ZirType* value_93 = (void *)0;
                 {
-                    ZirModule* module = source;
-                    int32_t index = t;
-                    value_64 = &(module->types[index]);
+                    ZirModule* value_95 = source;
+                    int32_t value_96 = t;
+                    value_93 = &(value_95->types[value_96]);
                 }
-                (*value_63) = *(value_64);
+                (*value_92) = *(value_93);
                 next = (int32_t)((uint32_t)next + 1u);
                 if (t == range_last_81) {
                     break;
@@ -7924,61 +7914,61 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
         }
     }
     if (source->import_count > 0) {
-        ZirImport** value_66 = &(target->imports);
-        uint8_t* value_67 = zir_foreign_compiler_zx_link__calloc((size_t)(source->import_count), sizeof(ZirImport));
-        (*value_66) = (ZirImport*)(value_67);
+        ZirImport** value_97 = &(target->imports);
+        uint8_t* value_98 = zir_foreign_compiler_zx_link__calloc((size_t)(source->import_count), sizeof(ZirImport));
+        (*value_97) = (ZirImport*)(value_98);
         if (target->imports == ((void *)0)) {
             return false;
         }
-        int32_t* value_68 = &(target->import_cap);
-        (*value_68) = source->import_count;
+        int32_t* value_99 = &(target->import_cap);
+        (*value_99) = source->import_count;
     }
     {
         int32_t range_first_97 = 0;
         int32_t range_last_97 = (int32_t)((uint32_t)(source->import_count) - 1u);
         int32_t i = range_first_97;
         if (i <= range_last_97) for (;;) {
-            ZirImport* value_69 = (void *)0;
+            ZirImport* value_100 = (void *)0;
             {
-                ZirModule* module = source;
-                int32_t index = i;
-                value_69 = &(module->imports[index]);
+                ZirModule* value_102 = source;
+                int32_t value_103 = i;
+                value_100 = &(value_102->imports[value_103]);
             }
-            ZirImport* imported = value_69;
+            ZirImport* imported = value_100;
             int32_t d = compiler_zx_link_ModuleIndex(program, (ZirModule*)imported->resolved_module);
             bool startup = d >= 0 && state->startup_path[d] != 0;
-            bool value_71 = startup;
-            bool value_72 = value_71;
-            if (!value_72) {
-                LinkState* value_73 = state;
-                int32_t value_74 = m;
-                ZirImport* value_75 = imported;
-                bool value_76 = false;
+            bool value_104 = startup;
+            bool value_105 = value_104;
+            if (!value_105) {
+                LinkState* value_106 = state;
+                int32_t value_107 = m;
+                ZirImport* value_108 = imported;
+                bool value_109 = false;
                 {
-                    LinkState* state = value_73;
-                    ZirModule* module = source;
-                    int32_t m = value_74;
-                    ZirImport* imported = value_75;
-                    bool value_78 = module->law_count != 0 || module->proof_count != 0 || imported->is_using != 0;
-                    bool value_79 = value_78 || compiler_zx_link_ImportIsUsed(state->program, module, state->keep[m], state->keep, &(state->uses), state->keep_types, state->keep_defines, imported);
-                    bool value_80 = value_79;
-                    value_76 = value_80 || compiler_zx_link_LawNamesImport(module, imported);
+                    LinkState* value_111 = value_106;
+                    ZirModule* value_112 = source;
+                    int32_t value_113 = value_107;
+                    ZirImport* value_114 = value_108;
+                    bool value_115 = value_112->law_count != 0 || value_112->proof_count != 0 || value_114->is_using != 0;
+                    bool value_116 = value_115 || compiler_zx_link_ImportIsUsed(value_111->program, value_112, value_111->keep[value_113], value_111->keep, &(value_111->uses), value_111->keep_types, value_111->keep_defines, value_114);
+                    bool value_117 = value_116;
+                    value_109 = value_117 || compiler_zx_link_LawNamesImport(value_112, value_114);
                 }
-                value_72 = value_76;
+                value_105 = value_109;
             }
-            if (value_72) {
-                int32_t value_81 = target->import_count;
-                ZirImport* value_82 = (void *)0;
+            if (value_105) {
+                int32_t value_118 = target->import_count;
+                ZirImport* value_119 = (void *)0;
                 {
-                    ZirModule* module = target;
-                    int32_t index = value_81;
-                    value_82 = &(module->imports[index]);
+                    ZirModule* value_121 = target;
+                    int32_t value_122 = value_118;
+                    value_119 = &(value_121->imports[value_122]);
                 }
-                ZirImport* slot = value_82;
-                ZirImport* value_84 = &((*(slot)));
-                (*value_84) = *(imported);
-                int32_t* value_85 = &(target->import_count);
-                (*value_85) = (int32_t)((uint32_t)((*value_85)) + 1u);
+                ZirImport* slot = value_119;
+                ZirImport* value_123 = &((*(slot)));
+                (*value_123) = *(imported);
+                int32_t* value_124 = &(target->import_count);
+                (*value_124) = (int32_t)((uint32_t)((*value_124)) + 1u);
             }
             if (i == range_last_97) {
                 break;
@@ -8029,21 +8019,21 @@ compiler_zx_link_BuildLinked(LinkState* state)
             }
             ZirModule* value_6 = (void *)0;
             {
-                ZirProgram* program = linked;
-                int32_t index = out;
-                value_6 = &(program->modules[index]);
+                ZirProgram* value_8 = linked;
+                int32_t value_9 = out;
+                value_6 = &(value_8->modules[value_9]);
             }
             ZirModule* target = value_6;
             out = (int32_t)((uint32_t)out + 1u);
-            ZirProgram* value_8 = program;
-            ZirModule* value_9 = (void *)0;
+            ZirProgram* value_10 = program;
+            ZirModule* value_11 = (void *)0;
             {
-                ZirProgram* program = value_8;
-                int32_t index = m;
-                value_9 = &(program->modules[index]);
+                ZirProgram* value_13 = value_10;
+                int32_t value_14 = m;
+                value_11 = &(value_13->modules[value_14]);
             }
-            bool value_11 = compiler_zx_link_CopyKeptModule(state, m, value_9, target);
-            if (!value_11) {
+            bool value_15 = compiler_zx_link_CopyKeptModule(state, m, value_11, target);
+            if (!value_15) {
                 return false;
             }
             if (m == range_last_17) {
@@ -8074,9 +8064,9 @@ compiler_zx_link_CheckLinked(ZirProgram* linked, uint8_t* entry_module, uint8_t*
         if (m <= range_last_3) for (;;) {
             ZirModule* value_2 = (void *)0;
             {
-                ZirProgram* program = linked;
-                int32_t index = m;
-                value_2 = &(program->modules[index]);
+                ZirProgram* value_4 = linked;
+                int32_t value_5 = m;
+                value_2 = &(value_4->modules[value_5]);
             }
             ZirModule* module = value_2;
             {
@@ -8084,15 +8074,15 @@ compiler_zx_link_CheckLinked(ZirProgram* linked, uint8_t* entry_module, uint8_t*
                 int32_t range_last_5 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_5;
                 if (f <= range_last_5) for (;;) {
-                    ZirModule* value_4 = module;
-                    ZirFunction* value_5 = (void *)0;
+                    ZirModule* value_6 = module;
+                    ZirFunction* value_7 = (void *)0;
                     {
-                        ZirModule* module = value_4;
-                        int32_t index = f;
-                        value_5 = &(module->functions[index]);
+                        ZirModule* value_9 = value_6;
+                        int32_t value_10 = f;
+                        value_7 = &(value_9->functions[value_10]);
                     }
-                    int32_t* value_7 = &(value_5->from_ir);
-                    (*value_7) = 1;
+                    int32_t* value_11 = &(value_7->from_ir);
+                    (*value_11) = 1;
                     if (f == range_last_5) {
                         break;
                     }
@@ -8105,8 +8095,8 @@ compiler_zx_link_CheckLinked(ZirProgram* linked, uint8_t* entry_module, uint8_t*
             m = (int32_t)((uint32_t)m + 1u);
         }
     }
-    bool value_8 = zir_foreign_compiler_zx_link__CheckPrograms(&(linked), 1) != 0;
-    return value_8 && zir_foreign_compiler_zx_link__CheckLawGates(&(linked), 1) != 0;
+    bool value_12 = zir_foreign_compiler_zx_link__CheckPrograms(&(linked), 1) != 0;
+    return value_12 && zir_foreign_compiler_zx_link__CheckLawGates(&(linked), 1) != 0;
 }
 
 ZirProgram*
@@ -8196,20 +8186,20 @@ compiler_zx_link_IsAlnum(uint8_t c)
     uint8_t value_0 = c;
     bool value_1 = false;
     {
-        uint8_t c = value_0;
-        value_1 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+        uint8_t value_3 = value_0;
+        value_1 = (value_3 >= 97 && value_3 <= 122) || (value_3 >= 65 && value_3 <= 90);
     }
-    bool value_3 = value_1;
-    if (!value_3) {
-        uint8_t value_4 = c;
-        bool value_5 = false;
+    bool value_4 = value_1;
+    if (!value_4) {
+        uint8_t value_5 = c;
+        bool value_6 = false;
         {
-            uint8_t c = value_4;
-            value_5 = c >= 48 && c <= 57;
+            uint8_t value_8 = value_5;
+            value_6 = value_8 >= 48 && value_8 <= 57;
         }
-        value_3 = value_5;
+        value_4 = value_6;
     }
-    return value_3;
+    return value_4;
 }
 
 bool
@@ -8240,8 +8230,8 @@ compiler_zx_link_FunctionArgs(ZirFunction* fn)
         String value_1 = StringLiteral("");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     }
@@ -8314,8 +8304,8 @@ compiler_zx_link_CommandSpan(void)
     String value_0 = StringLiteral("<command>");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     return zir_foreign_compiler_zx_link__Span(value_1, 1, 1);
 }
@@ -8326,8 +8316,8 @@ compiler_zx_link_BoundToZiran(uint8_t* target)
     String value_0 = StringLiteral("ziran:");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     return zir_foreign_compiler_zx_link__strncmp(target, value_1, 6) == 0;
 }
@@ -8350,24 +8340,24 @@ compiler_zx_link_SplitBindingName(uint8_t* text, uint8_t* module, uint8_t* funct
     }
     size_t value_0 = 0;
     {
-        uint8_t* from = text;
-        uint8_t* to = separator;
-        value_0 = (size_t)(to) - (size_t)(from);
+        uint8_t* value_2 = text;
+        uint8_t* value_3 = separator;
+        value_0 = (size_t)(value_3) - (size_t)(value_2);
     }
     size_t length = value_0;
-    uint8_t* value_2 = (void *)0;
+    uint8_t* value_4 = (void *)0;
     {
-        uint8_t* p = separator;
-        size_t n = 1;
-        value_2 = (uint8_t*)(((size_t)(p) + n));
+        uint8_t* value_6 = separator;
+        size_t value_7 = 1;
+        value_4 = (uint8_t*)(((size_t)(value_6) + value_7));
     }
-    uint8_t* rest = value_2;
+    uint8_t* rest = value_4;
     if (length >= 128 || zir_foreign_compiler_zx_link__strlen(rest) >= 128) {
         return false;
     }
     zir_foreign_compiler_zx_link__memcpy(module, text, length);
-    uint8_t* value_4 = &(module[length]);
-    (*value_4) = 0;
+    uint8_t* value_8 = &(module[length]);
+    (*value_8) = 0;
     zir_foreign_compiler_zx_link__strcpy(function, rest);
     return true;
 }
@@ -8443,9 +8433,9 @@ compiler_zx_link_BindingModuleMatches(ZirModule* module, uint8_t* wanted)
     }
     size_t value_1 = 0;
     {
-        uint8_t* from = wanted;
-        uint8_t* to = slash;
-        value_1 = (size_t)(to) - (size_t)(from);
+        uint8_t* value_3 = wanted;
+        uint8_t* value_4 = slash;
+        value_1 = (size_t)(value_4) - (size_t)(value_3);
     }
     size_t scope = value_1;
     if (scope == 0) {
@@ -8460,13 +8450,13 @@ compiler_zx_link_BindingModuleMatches(ZirModule* module, uint8_t* wanted)
         size_t range_last_20 = scope - 1;
         size_t i = range_first_20;
         if (i <= range_last_20) for (;;) {
-            uint8_t value_3 = 0;
+            uint8_t value_5 = 0;
             if (wanted[i] == 45) {
-                value_3 = 95;
+                value_5 = 95;
             } else {
-                value_3 = wanted[i];
+                value_5 = wanted[i];
             }
-            uint8_t byte = value_3;
+            uint8_t byte = value_5;
             if ((uint8_t)identity.data[i] != byte) {
                 return false;
             }
@@ -8476,14 +8466,14 @@ compiler_zx_link_BindingModuleMatches(ZirModule* module, uint8_t* wanted)
             i = i + 1;
         }
     }
-    String value_4 = source;
-    uint8_t* value_5 = (void *)0;
+    String value_6 = source;
+    uint8_t* value_7 = (void *)0;
     {
-        uint8_t* p = slash;
-        size_t n = 1;
-        value_5 = (uint8_t*)(((size_t)(p) + n));
+        uint8_t* value_9 = slash;
+        size_t value_10 = 1;
+        value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
     }
-    return StringEqual(value_4, compiler_ir_CText(value_5));
+    return StringEqual(value_6, compiler_ir_CText(value_7));
 }
 
 bool
@@ -8496,27 +8486,27 @@ compiler_zx_link_ResolveBindingModule(ZirProgram* program, uint8_t* module)
     String value_1 = StringLiteral("ZIRAN_PACKAGE_MAP");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     uint8_t* path = zir_foreign_compiler_zx_link__getenv(value_2);
     uint8_t identity[128] = {0};
     if (path != ((void *)0) && path[0] != 0) {
         uint8_t* map = zir_foreign_compiler_zx_link__PackageMapLoad(path);
-        bool value_4 = map != ((void *)0);
-        bool value_5 = value_4;
-        if (value_5) {
-            uint8_t* value_6 = map;
-            String value_7 = StringLiteral("root");
-            uint8_t* value_8 = (void *)0;
+        bool value_5 = map != ((void *)0);
+        bool value_6 = value_5;
+        if (value_6) {
+            uint8_t* value_7 = map;
+            String value_8 = StringLiteral("root");
+            uint8_t* value_9 = (void *)0;
             {
-                String s = value_7;
-                value_8 = ((StaticText*)(&(s)))->data;
+                String value_11 = value_8;
+                value_9 = ((StaticText*)(&(value_11)))->data;
             }
-            bool value_10 = zir_foreign_compiler_zx_link__PackageDependencyModule(value_6, value_8, module, &(identity[0]), 128) != 0;
-            value_5 = value_10;
+            bool value_12 = zir_foreign_compiler_zx_link__PackageDependencyModule(value_7, value_9, module, &(identity[0]), 128) != 0;
+            value_6 = value_12;
         }
-        bool found = value_5;
+        bool found = value_6;
         zir_foreign_compiler_zx_link__PackageMapFree(map);
         if (found) {
             zir_foreign_compiler_zx_link__strcpy(module, &(identity[0]));
@@ -8529,16 +8519,16 @@ compiler_zx_link_ResolveBindingModule(ZirProgram* program, uint8_t* module)
         int32_t range_last_15 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_15;
         if (m <= range_last_15) for (;;) {
-            ZirProgram* value_11 = program;
-            ZirModule* value_12 = (void *)0;
+            ZirProgram* value_13 = program;
+            ZirModule* value_14 = (void *)0;
             {
-                ZirProgram* program = value_11;
-                int32_t index = m;
-                value_12 = &(program->modules[index]);
+                ZirProgram* value_16 = value_13;
+                int32_t value_17 = m;
+                value_14 = &(value_16->modules[value_17]);
             }
-            ZirModule* candidate = value_12;
-            bool value_14 = compiler_zx_link_BindingModuleMatches(candidate, module);
-            if (!value_14) {
+            ZirModule* candidate = value_14;
+            bool value_18 = compiler_zx_link_BindingModuleMatches(candidate, module);
+            if (!value_18) {
                 if (m == range_last_15) {
                     break;
                 }
@@ -8546,20 +8536,20 @@ compiler_zx_link_ResolveBindingModule(ZirProgram* program, uint8_t* module)
                 continue;
             }
             if (matched != ((void *)0)) {
-                ZirSourceSpan value_15 = compiler_zx_link_CommandSpan();
-                String value_16 = StringLiteral("host.bind");
-                uint8_t* value_17 = (void *)0;
+                ZirSourceSpan value_19 = compiler_zx_link_CommandSpan();
+                String value_20 = StringLiteral("host.bind");
+                uint8_t* value_21 = (void *)0;
                 {
-                    String s = value_16;
-                    value_17 = ((StaticText*)(&(s)))->data;
+                    String value_23 = value_20;
+                    value_21 = ((StaticText*)(&(value_23)))->data;
                 }
-                String value_19 = StringLiteral("host binding module %s is ambiguous");
-                uint8_t* value_20 = (void *)0;
+                String value_24 = StringLiteral("host binding module %s is ambiguous");
+                uint8_t* value_25 = (void *)0;
                 {
-                    String s = value_19;
-                    value_20 = ((StaticText*)(&(s)))->data;
+                    String value_27 = value_24;
+                    value_25 = ((StaticText*)(&(value_27)))->data;
                 }
-                zir_foreign_compiler_zx_link__Diagnostic(value_15, value_17, value_20, module);
+                zir_foreign_compiler_zx_link__Diagnostic(value_19, value_21, value_25, module);
                 return false;
             }
             matched = candidate;
@@ -8570,20 +8560,20 @@ compiler_zx_link_ResolveBindingModule(ZirProgram* program, uint8_t* module)
         }
     }
     if (matched == ((void *)0)) {
-        ZirSourceSpan value_22 = compiler_zx_link_CommandSpan();
-        String value_23 = StringLiteral("host.bind");
-        uint8_t* value_24 = (void *)0;
+        ZirSourceSpan value_28 = compiler_zx_link_CommandSpan();
+        String value_29 = StringLiteral("host.bind");
+        uint8_t* value_30 = (void *)0;
         {
-            String s = value_23;
-            value_24 = ((StaticText*)(&(s)))->data;
+            String value_32 = value_29;
+            value_30 = ((StaticText*)(&(value_32)))->data;
         }
-        String value_26 = StringLiteral("host binding module %s is not loaded");
-        uint8_t* value_27 = (void *)0;
+        String value_33 = StringLiteral("host binding module %s is not loaded");
+        uint8_t* value_34 = (void *)0;
         {
-            String s = value_26;
-            value_27 = ((StaticText*)(&(s)))->data;
+            String value_36 = value_33;
+            value_34 = ((StaticText*)(&(value_36)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_22, value_24, value_27, module);
+        zir_foreign_compiler_zx_link__Diagnostic(value_28, value_30, value_34, module);
         return false;
     }
     zir_foreign_compiler_zx_link__strcpy(module, &(matched->name[0]));
@@ -8599,36 +8589,36 @@ compiler_zx_link_PrivateSourceMatches(ZirModule* module, uint8_t* wanted)
         String value_2 = StringLiteral("root__source_");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        bool value_5 = zir_foreign_compiler_zx_link__strncmp(&(module->name[0]), value_3, 13) != 0;
-        value_1 = value_5;
+        bool value_6 = zir_foreign_compiler_zx_link__strncmp(&(module->name[0]), value_3, 13) != 0;
+        value_1 = value_6;
     }
     if (value_1) {
         return false;
     }
-    String value_6 = compiler_zx_link_BindingSourceName(module);
-    if (compiler_zx_link_SourceSpellingMatches(value_6, wanted)) {
+    String value_7 = compiler_zx_link_BindingSourceName(module);
+    if (compiler_zx_link_SourceSpellingMatches(value_7, wanted)) {
         return true;
     }
     String source = compiler_ir_CText(&(module->source_path[0]));
-    bool value_7 = (int64_t)(source).length > 4LL;
-    if (value_7) {
-        bool value_8 = StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(4))), (int64_t)source.length), StringLiteral(".tsx"));
-        bool value_9 = value_8 || StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(4))), (int64_t)source.length), StringLiteral(".zir"));
-        value_7 = value_9;
+    bool value_8 = (int64_t)(source).length > 4LL;
+    if (value_8) {
+        bool value_9 = StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(4))), (int64_t)source.length), StringLiteral(".tsx"));
+        bool value_10 = value_9 || StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(4))), (int64_t)source.length), StringLiteral(".zir"));
+        value_8 = value_10;
     }
-    if (value_7) {
+    if (value_8) {
         source = StringRangeAt(source, (int64_t)0, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(4))));
     } else {
-        bool value_10 = (int64_t)(source).length > 3LL;
-        if (value_10) {
-            bool value_11 = StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(3))), (int64_t)source.length), StringLiteral(".zi"));
-            bool value_12 = value_11 || StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(3))), (int64_t)source.length), StringLiteral(".ts"));
-            value_10 = value_12;
+        bool value_11 = (int64_t)(source).length > 3LL;
+        if (value_11) {
+            bool value_12 = StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(3))), (int64_t)source.length), StringLiteral(".zi"));
+            bool value_13 = value_12 || StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(3))), (int64_t)source.length), StringLiteral(".ts"));
+            value_11 = value_13;
         }
-        if (value_10) {
+        if (value_11) {
             source = StringRangeAt(source, (int64_t)0, (int64_t)((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(3))));
         }
     }
@@ -8702,13 +8692,13 @@ ResolveProgramModule(ZirProgram* program, uint8_t* module)
                 ZirProgram* value_1 = program;
                 ZirModule* value_2 = (void *)0;
                 {
-                    ZirProgram* program = value_1;
-                    int32_t index = m;
-                    value_2 = &(program->modules[index]);
+                    ZirProgram* value_4 = value_1;
+                    int32_t value_5 = m;
+                    value_2 = &(value_4->modules[value_5]);
                 }
                 ZirModule* candidate = value_2;
-                bool value_4 = compiler_zx_link_PrivateSourceMatches(candidate, module);
-                if (!value_4) {
+                bool value_6 = compiler_zx_link_PrivateSourceMatches(candidate, module);
+                if (!value_6) {
                     if (m == range_last_2) {
                         break;
                     }
@@ -8716,22 +8706,22 @@ ResolveProgramModule(ZirProgram* program, uint8_t* module)
                     continue;
                 }
                 if (matched != ((void *)0)) {
-                    ZirSourceSpan value_5 = compiler_zx_link_CommandSpan();
-                    String value_6 = StringLiteral("module.ambiguous");
-                    uint8_t* value_7 = (void *)0;
+                    ZirSourceSpan value_7 = compiler_zx_link_CommandSpan();
+                    String value_8 = StringLiteral("module.ambiguous");
+                    uint8_t* value_9 = (void *)0;
                     {
-                        String s = value_6;
-                        value_7 = ((StaticText*)(&(s)))->data;
+                        String value_11 = value_8;
+                        value_9 = ((StaticText*)(&(value_11)))->data;
                     }
-                    String value_9 = StringLiteral("source module %s is ambiguous between %s and %s; select its source path");
-                    uint8_t* value_10 = (void *)0;
+                    String value_12 = StringLiteral("source module %s is ambiguous between %s and %s; select its source path");
+                    uint8_t* value_13 = (void *)0;
                     {
-                        String s = value_9;
-                        value_10 = ((StaticText*)(&(s)))->data;
+                        String value_15 = value_12;
+                        value_13 = ((StaticText*)(&(value_15)))->data;
                     }
-                    uint8_t* value_12 = module;
-                    uint8_t* value_13 = zir_foreign_compiler_zx_link__SpanPath(matched->span);
-                    zir_foreign_compiler_zx_link__Diagnostic(value_5, value_7, value_10, value_12, value_13, zir_foreign_compiler_zx_link__SpanPath(candidate->span));
+                    uint8_t* value_16 = module;
+                    uint8_t* value_17 = zir_foreign_compiler_zx_link__SpanPath(matched->span);
+                    zir_foreign_compiler_zx_link__Diagnostic(value_7, value_9, value_13, value_16, value_17, zir_foreign_compiler_zx_link__SpanPath(candidate->span));
                     return 0;
                 }
                 matched = candidate;
@@ -8746,12 +8736,12 @@ ResolveProgramModule(ZirProgram* program, uint8_t* module)
             return 1;
         }
     }
-    bool value_14 = compiler_zx_link_ResolveBindingModule(program, module);
-    int32_t value_15 = 0;
-    if (value_14) {
-        value_15 = 1;
+    bool value_18 = compiler_zx_link_ResolveBindingModule(program, module);
+    int32_t value_19 = 0;
+    if (value_18) {
+        value_19 = 1;
     }
-    return value_15;
+    return value_19;
 }
 
 void
@@ -8760,17 +8750,17 @@ compiler_zx_link_BindImport(ZirImport* matched, uint8_t* provider_module, uint8_
     String value_0 = StringLiteral("ziran:%s");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     zir_foreign_compiler_zx_link__snprintf(&(matched->target[0]), 1024, value_1, provider_module);
-    String value_3 = StringLiteral("%s");
-    uint8_t* value_4 = (void *)0;
+    String value_4 = StringLiteral("%s");
+    uint8_t* value_5 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((StaticText*)(&(s)))->data;
+        String value_7 = value_4;
+        value_5 = ((StaticText*)(&(value_7)))->data;
     }
-    zir_foreign_compiler_zx_link__snprintf(&(matched->extern_symbol[0]), 128, value_4, function);
+    zir_foreign_compiler_zx_link__snprintf(&(matched->extern_symbol[0]), 128, value_5, function);
 }
 
 bool
@@ -8779,46 +8769,46 @@ compiler_zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, Zir
     Parameters* wanted = zir_foreign_compiler_zx_link__ParametersOf(&(imported->args[0]));
     uint8_t* value_0 = (void *)0;
     {
-        ZirFunction* fn = function;
-        uint8_t* value_2 = (void *)0;
-        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-            value_2 = (uint8_t*)fn->args_text;
+        ZirFunction* value_2 = function;
+        uint8_t* value_3 = (void *)0;
+        if (((uint8_t*)value_2->args_text) != ((void *)0)) {
+            value_3 = (uint8_t*)value_2->args_text;
         } else {
-            String value_3 = StringLiteral("");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_2 = value_4;
+            value_3 = value_5;
         }
-        value_0 = value_2;
+        value_0 = value_3;
     }
     Parameters* actual = zir_foreign_compiler_zx_link__ParametersOf(value_0);
-    bool value_6 = imported->is_varargs == 0 && wanted->count == actual->count;
-    bool matches = value_6 && zir_foreign_compiler_zx_link__callback_type_equal(module, &(imported->return_type[0]), provider, &(function->return_type[0]), 0) != 0;
+    bool value_8 = imported->is_varargs == 0 && wanted->count == actual->count;
+    bool matches = value_8 && zir_foreign_compiler_zx_link__callback_type_equal(module, &(imported->return_type[0]), provider, &(function->return_type[0]), 0) != 0;
     if (matches) {
         {
             int32_t range_first_4 = 0;
             int32_t range_last_4 = (int32_t)((uint32_t)(wanted->count) - 1u);
             int32_t i = range_first_4;
             if (i <= range_last_4) for (;;) {
-                ZirModule* value_7 = module;
-                Parameter* value_8 = (void *)0;
+                ZirModule* value_9 = module;
+                Parameter* value_10 = (void *)0;
                 {
-                    Parameters* parameters = wanted;
-                    int32_t index = i;
-                    value_8 = (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
+                    Parameters* value_12 = wanted;
+                    int32_t value_13 = i;
+                    value_10 = (Parameter*)(((size_t)(&(value_12->items[0])) + ((size_t)(value_13) * sizeof(Parameter))));
                 }
-                uint8_t* value_10 = value_8->type;
-                ZirModule* value_11 = provider;
-                Parameter* value_12 = (void *)0;
+                uint8_t* value_14 = value_10->type;
+                ZirModule* value_15 = provider;
+                Parameter* value_16 = (void *)0;
                 {
-                    Parameters* parameters = actual;
-                    int32_t index = i;
-                    value_12 = (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
+                    Parameters* value_18 = actual;
+                    int32_t value_19 = i;
+                    value_16 = (Parameter*)(((size_t)(&(value_18->items[0])) + ((size_t)(value_19) * sizeof(Parameter))));
                 }
-                if (zir_foreign_compiler_zx_link__callback_type_equal(value_7, value_10, value_11, value_12->type, 0) == 0) {
+                if (zir_foreign_compiler_zx_link__callback_type_equal(value_9, value_14, value_15, value_16->type, 0) == 0) {
                     matches = false;
                     break;
                 }
@@ -8830,20 +8820,20 @@ compiler_zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, Zir
         }
     }
     if (!matches) {
-        ZirSourceSpan value_14 = imported->span;
-        String value_15 = StringLiteral("host.bind");
-        uint8_t* value_16 = (void *)0;
+        ZirSourceSpan value_20 = imported->span;
+        String value_21 = StringLiteral("host.bind");
+        uint8_t* value_22 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((StaticText*)(&(s)))->data;
+            String value_24 = value_21;
+            value_22 = ((StaticText*)(&(value_24)))->data;
         }
-        String value_18 = StringLiteral("host provider signature mismatch: %s:%s cannot implement %s:%s");
-        uint8_t* value_19 = (void *)0;
+        String value_25 = StringLiteral("host provider signature mismatch: %s:%s cannot implement %s:%s");
+        uint8_t* value_26 = (void *)0;
         {
-            String s = value_18;
-            value_19 = ((StaticText*)(&(s)))->data;
+            String value_28 = value_25;
+            value_26 = ((StaticText*)(&(value_28)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_14, value_16, value_19, &(provider->name[0]), &(function->name[0]), &(module->name[0]), &(imported->name[0]));
+        zir_foreign_compiler_zx_link__Diagnostic(value_20, value_22, value_26, &(provider->name[0]), &(function->name[0]), &(module->name[0]), &(imported->name[0]));
     }
     return matches;
 }
@@ -8867,27 +8857,27 @@ compiler_zx_link_SameHostDeclaration(ZirModule* left_owner, ZirImport* left, Zir
     uint8_t* right_module = value_1;
     bool value_2 = false;
     {
-        ZirImport* imported = left;
-        value_2 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+        ZirImport* value_4 = left;
+        value_2 = ((ZirImportKind)(value_4->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_4->extern_kind)) == ((ZirExternKind)(1));
     }
-    bool value_4 = value_2;
-    if (value_4) {
-        bool value_5 = false;
+    bool value_5 = value_2;
+    if (value_5) {
+        bool value_6 = false;
         {
-            ZirImport* imported = right;
-            value_5 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+            ZirImport* value_8 = right;
+            value_6 = ((ZirImportKind)(value_8->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_8->extern_kind)) == ((ZirExternKind)(1));
         }
-        value_4 = value_5;
+        value_5 = value_6;
     }
-    bool value_7 = value_4 && compiler_zx_link_Same(left_module, right_module);
-    bool value_8 = value_7 && left->span.line == right->span.line && left->span.column == right->span.column;
-    bool value_9 = value_8;
-    if (value_9) {
-        uint8_t* value_10 = zir_foreign_compiler_zx_link__SpanPath(left->span);
-        bool value_11 = compiler_zx_link_Same(value_10, zir_foreign_compiler_zx_link__SpanPath(right->span));
-        value_9 = value_11;
+    bool value_9 = value_5 && compiler_zx_link_Same(left_module, right_module);
+    bool value_10 = value_9 && left->span.line == right->span.line && left->span.column == right->span.column;
+    bool value_11 = value_10;
+    if (value_11) {
+        uint8_t* value_12 = zir_foreign_compiler_zx_link__SpanPath(left->span);
+        bool value_13 = compiler_zx_link_Same(value_12, zir_foreign_compiler_zx_link__SpanPath(right->span));
+        value_11 = value_13;
     }
-    return value_9;
+    return value_11;
 }
 
 int32_t
@@ -8910,94 +8900,94 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
     if (!value_1) {
         size_t value_2 = 0;
         {
-            uint8_t* from = spec;
-            uint8_t* to = equals;
-            value_2 = (size_t)(to) - (size_t)(from);
+            uint8_t* value_4 = spec;
+            uint8_t* value_5 = equals;
+            value_2 = (size_t)(value_5) - (size_t)(value_4);
         }
         value_1 = (value_2 >= 256);
     }
-    bool value_4 = value_1;
-    bool value_5 = value_4;
-    if (!value_5) {
-        uint8_t* value_6 = (void *)0;
+    bool value_6 = value_1;
+    bool value_7 = value_6;
+    if (!value_7) {
+        uint8_t* value_8 = (void *)0;
         {
-            uint8_t* p = equals;
-            size_t n = 1;
-            value_6 = (uint8_t*)(((size_t)(p) + n));
+            uint8_t* value_10 = equals;
+            size_t value_11 = 1;
+            value_8 = (uint8_t*)(((size_t)(value_10) + value_11));
         }
-        bool value_8 = zir_foreign_compiler_zx_link__strlen(value_6) >= 256;
-        value_5 = value_8;
+        bool value_12 = zir_foreign_compiler_zx_link__strlen(value_8) >= 256;
+        value_7 = value_12;
     }
-    if (value_5) {
-        ZirSourceSpan value_9 = compiler_zx_link_CommandSpan();
-        String value_10 = StringLiteral("host.bind");
-        uint8_t* value_11 = (void *)0;
+    if (value_7) {
+        ZirSourceSpan value_13 = compiler_zx_link_CommandSpan();
+        String value_14 = StringLiteral("host.bind");
+        uint8_t* value_15 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
+            String value_17 = value_14;
+            value_15 = ((StaticText*)(&(value_17)))->data;
         }
-        String value_13 = StringLiteral("invalid host binding: %s");
-        uint8_t* value_14 = (void *)0;
+        String value_18 = StringLiteral("invalid host binding: %s");
+        uint8_t* value_19 = (void *)0;
         {
-            String s = value_13;
-            value_14 = ((StaticText*)(&(s)))->data;
+            String value_21 = value_18;
+            value_19 = ((StaticText*)(&(value_21)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_9, value_11, value_14, spec);
+        zir_foreign_compiler_zx_link__Diagnostic(value_13, value_15, value_19, spec);
         return 0;
     }
-    uint8_t* value_16 = spec;
-    size_t value_17 = 0;
+    uint8_t* value_22 = spec;
+    size_t value_23 = 0;
     {
-        uint8_t* from = spec;
-        uint8_t* to = equals;
-        value_17 = (size_t)(to) - (size_t)(from);
+        uint8_t* value_25 = spec;
+        uint8_t* value_26 = equals;
+        value_23 = (size_t)(value_26) - (size_t)(value_25);
     }
-    zir_foreign_compiler_zx_link__memcpy(&(source[0]), value_16, value_17);
-    size_t value_19 = 0;
+    zir_foreign_compiler_zx_link__memcpy(&(source[0]), value_22, value_23);
+    size_t value_27 = 0;
     {
-        uint8_t* from = spec;
-        uint8_t* to = equals;
-        value_19 = (size_t)(to) - (size_t)(from);
+        uint8_t* value_29 = spec;
+        uint8_t* value_30 = equals;
+        value_27 = (size_t)(value_30) - (size_t)(value_29);
     }
-    uint8_t* value_21 = &(source[value_19]);
-    (*value_21) = 0;
-    uint8_t* value_22 = (void *)0;
+    uint8_t* value_31 = &(source[value_27]);
+    (*value_31) = 0;
+    uint8_t* value_32 = (void *)0;
     {
-        uint8_t* p = equals;
-        size_t n = 1;
-        value_22 = (uint8_t*)(((size_t)(p) + n));
+        uint8_t* value_34 = equals;
+        size_t value_35 = 1;
+        value_32 = (uint8_t*)(((size_t)(value_34) + value_35));
     }
-    zir_foreign_compiler_zx_link__strcpy(&(provider[0]), value_22);
-    bool value_24 = compiler_zx_link_SplitBindingName(&(source[0]), &(source_module[0]), &(source_function[0]));
-    bool value_25 = !value_24;
-    if (!value_25) {
-        bool value_26 = compiler_zx_link_SplitBindingName(&(provider[0]), &(provider_module[0]), &(provider_function[0]));
-        value_25 = !value_26;
+    zir_foreign_compiler_zx_link__strcpy(&(provider[0]), value_32);
+    bool value_36 = compiler_zx_link_SplitBindingName(&(source[0]), &(source_module[0]), &(source_function[0]));
+    bool value_37 = !value_36;
+    if (!value_37) {
+        bool value_38 = compiler_zx_link_SplitBindingName(&(provider[0]), &(provider_module[0]), &(provider_function[0]));
+        value_37 = !value_38;
     }
-    if (value_25) {
-        ZirSourceSpan value_27 = compiler_zx_link_CommandSpan();
-        String value_28 = StringLiteral("host.bind");
-        uint8_t* value_29 = (void *)0;
+    if (value_37) {
+        ZirSourceSpan value_39 = compiler_zx_link_CommandSpan();
+        String value_40 = StringLiteral("host.bind");
+        uint8_t* value_41 = (void *)0;
         {
-            String s = value_28;
-            value_29 = ((StaticText*)(&(s)))->data;
+            String value_43 = value_40;
+            value_41 = ((StaticText*)(&(value_43)))->data;
         }
-        String value_31 = StringLiteral("invalid host binding: %s");
-        uint8_t* value_32 = (void *)0;
+        String value_44 = StringLiteral("invalid host binding: %s");
+        uint8_t* value_45 = (void *)0;
         {
-            String s = value_31;
-            value_32 = ((StaticText*)(&(s)))->data;
+            String value_47 = value_44;
+            value_45 = ((StaticText*)(&(value_47)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_27, value_29, value_32, spec);
+        zir_foreign_compiler_zx_link__Diagnostic(value_39, value_41, value_45, spec);
         return 0;
     }
-    bool value_34 = compiler_zx_link_ResolveBindingModule(program, &(source_module[0]));
-    bool value_35 = !value_34;
-    if (!value_35) {
-        bool value_36 = compiler_zx_link_ResolveBindingModule(program, &(provider_module[0]));
-        value_35 = !value_36;
+    bool value_48 = compiler_zx_link_ResolveBindingModule(program, &(source_module[0]));
+    bool value_49 = !value_48;
+    if (!value_49) {
+        bool value_50 = compiler_zx_link_ResolveBindingModule(program, &(provider_module[0]));
+        value_49 = !value_50;
     }
-    if (value_35) {
+    if (value_49) {
         return 0;
     }
     {
@@ -9005,50 +8995,50 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         int32_t range_last_25 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_25;
         if (m <= range_last_25) for (;;) {
-            ZirProgram* value_37 = program;
-            ZirModule* value_38 = (void *)0;
+            ZirProgram* value_51 = program;
+            ZirModule* value_52 = (void *)0;
             {
-                ZirProgram* program = value_37;
-                int32_t index = m;
-                value_38 = &(program->modules[index]);
+                ZirProgram* value_54 = value_51;
+                int32_t value_55 = m;
+                value_52 = &(value_54->modules[value_55]);
             }
-            ZirModule* module = value_38;
+            ZirModule* module = value_52;
             if (compiler_zx_link_Same(&(module->name[0]), &(source_module[0]))) {
                 {
                     int32_t range_first_28 = 0;
                     int32_t range_last_28 = (int32_t)((uint32_t)(module->import_count) - 1u);
                     int32_t i = range_first_28;
                     if (i <= range_last_28) for (;;) {
-                        ZirModule* value_40 = module;
-                        ZirImport* value_41 = (void *)0;
+                        ZirModule* value_56 = module;
+                        ZirImport* value_57 = (void *)0;
                         {
-                            ZirModule* module = value_40;
-                            int32_t index = i;
-                            value_41 = &(module->imports[index]);
+                            ZirModule* value_59 = value_56;
+                            int32_t value_60 = i;
+                            value_57 = &(value_59->imports[value_60]);
                         }
-                        ZirImport* imported = value_41;
-                        ZirImport* value_43 = imported;
-                        bool value_44 = false;
+                        ZirImport* imported = value_57;
+                        ZirImport* value_61 = imported;
+                        bool value_62 = false;
                         {
-                            ZirImport* imported = value_43;
-                            value_44 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+                            ZirImport* value_64 = value_61;
+                            value_62 = ((ZirImportKind)(value_64->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_64->extern_kind)) == ((ZirExternKind)(1));
                         }
-                        if (value_44 && compiler_zx_link_Same(&(imported->name[0]), &(source_function[0]))) {
+                        if (value_62 && compiler_zx_link_Same(&(imported->name[0]), &(source_function[0]))) {
                             if (matched != ((void *)0)) {
-                                ZirSourceSpan value_46 = imported->span;
-                                String value_47 = StringLiteral("host.bind");
-                                uint8_t* value_48 = (void *)0;
+                                ZirSourceSpan value_65 = imported->span;
+                                String value_66 = StringLiteral("host.bind");
+                                uint8_t* value_67 = (void *)0;
                                 {
-                                    String s = value_47;
-                                    value_48 = ((StaticText*)(&(s)))->data;
+                                    String value_69 = value_66;
+                                    value_67 = ((StaticText*)(&(value_69)))->data;
                                 }
-                                String value_50 = StringLiteral("ambiguous host capability: %s");
-                                uint8_t* value_51 = (void *)0;
+                                String value_70 = StringLiteral("ambiguous host capability: %s");
+                                uint8_t* value_71 = (void *)0;
                                 {
-                                    String s = value_50;
-                                    value_51 = ((StaticText*)(&(s)))->data;
+                                    String value_73 = value_70;
+                                    value_71 = ((StaticText*)(&(value_73)))->data;
                                 }
-                                zir_foreign_compiler_zx_link__Diagnostic(value_46, value_48, value_51, &(source[0]));
+                                zir_foreign_compiler_zx_link__Diagnostic(value_65, value_67, value_71, &(source[0]));
                                 return 0;
                             }
                             matched = imported;
@@ -9067,31 +9057,31 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
                     int32_t range_last_41 = (int32_t)((uint32_t)(module->function_count) - 1u);
                     int32_t i = range_first_41;
                     if (i <= range_last_41) for (;;) {
-                        ZirModule* value_53 = module;
-                        ZirFunction* value_54 = (void *)0;
+                        ZirModule* value_74 = module;
+                        ZirFunction* value_75 = (void *)0;
                         {
-                            ZirModule* module = value_53;
-                            int32_t index = i;
-                            value_54 = &(module->functions[index]);
+                            ZirModule* value_77 = value_74;
+                            int32_t value_78 = i;
+                            value_75 = &(value_77->functions[value_78]);
                         }
-                        ZirFunction* function = value_54;
-                        bool value_56 = compiler_zx_link_Same(&(function->name[0]), &(provider_function[0]));
-                        if (value_56 && compiler_ir_HostProviderVisible(function)) {
+                        ZirFunction* function = value_75;
+                        bool value_79 = compiler_zx_link_Same(&(function->name[0]), &(provider_function[0]));
+                        if (value_79 && compiler_ir_HostProviderVisible(function)) {
                             if (implementation != ((void *)0)) {
-                                ZirSourceSpan value_57 = function->span;
-                                String value_58 = StringLiteral("host.bind");
-                                uint8_t* value_59 = (void *)0;
+                                ZirSourceSpan value_80 = function->span;
+                                String value_81 = StringLiteral("host.bind");
+                                uint8_t* value_82 = (void *)0;
                                 {
-                                    String s = value_58;
-                                    value_59 = ((StaticText*)(&(s)))->data;
+                                    String value_84 = value_81;
+                                    value_82 = ((StaticText*)(&(value_84)))->data;
                                 }
-                                String value_61 = StringLiteral("ambiguous Ziran provider: %s");
-                                uint8_t* value_62 = (void *)0;
+                                String value_85 = StringLiteral("ambiguous Ziran provider: %s");
+                                uint8_t* value_86 = (void *)0;
                                 {
-                                    String s = value_61;
-                                    value_62 = ((StaticText*)(&(s)))->data;
+                                    String value_88 = value_85;
+                                    value_86 = ((StaticText*)(&(value_88)))->data;
                                 }
-                                zir_foreign_compiler_zx_link__Diagnostic(value_57, value_59, value_62, &(provider[0]));
+                                zir_foreign_compiler_zx_link__Diagnostic(value_80, value_82, value_86, &(provider[0]));
                                 return 0;
                             }
                             implementation = function;
@@ -9111,45 +9101,45 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         }
     }
     if (matched == ((void *)0)) {
-        ZirSourceSpan value_64 = compiler_zx_link_CommandSpan();
-        String value_65 = StringLiteral("host.bind");
-        uint8_t* value_66 = (void *)0;
+        ZirSourceSpan value_89 = compiler_zx_link_CommandSpan();
+        String value_90 = StringLiteral("host.bind");
+        uint8_t* value_91 = (void *)0;
         {
-            String s = value_65;
-            value_66 = ((StaticText*)(&(s)))->data;
+            String value_93 = value_90;
+            value_91 = ((StaticText*)(&(value_93)))->data;
         }
-        String value_68 = StringLiteral("host capability is missing: %s; module %s declares no host capability %s");
-        uint8_t* value_69 = (void *)0;
+        String value_94 = StringLiteral("host capability is missing: %s; module %s declares no host capability %s");
+        uint8_t* value_95 = (void *)0;
         {
-            String s = value_68;
-            value_69 = ((StaticText*)(&(s)))->data;
+            String value_97 = value_94;
+            value_95 = ((StaticText*)(&(value_97)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_64, value_66, value_69, spec, &(source_module[0]), &(source_function[0]));
+        zir_foreign_compiler_zx_link__Diagnostic(value_89, value_91, value_95, spec, &(source_module[0]), &(source_function[0]));
         return 0;
     }
     if (implementation == ((void *)0)) {
-        ZirSourceSpan value_71 = compiler_zx_link_CommandSpan();
-        String value_72 = StringLiteral("host.bind");
-        uint8_t* value_73 = (void *)0;
+        ZirSourceSpan value_98 = compiler_zx_link_CommandSpan();
+        String value_99 = StringLiteral("host.bind");
+        uint8_t* value_100 = (void *)0;
         {
-            String s = value_72;
-            value_73 = ((StaticText*)(&(s)))->data;
+            String value_102 = value_99;
+            value_100 = ((StaticText*)(&(value_102)))->data;
         }
-        String value_75 = StringLiteral("exported Ziran provider is missing: %s; no module %s exports %s");
-        uint8_t* value_76 = (void *)0;
+        String value_103 = StringLiteral("exported Ziran provider is missing: %s; no module %s exports %s");
+        uint8_t* value_104 = (void *)0;
         {
-            String s = value_75;
-            value_76 = ((StaticText*)(&(s)))->data;
+            String value_106 = value_103;
+            value_104 = ((StaticText*)(&(value_106)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_71, value_73, value_76, spec, &(provider_module[0]), &(provider_function[0]));
+        zir_foreign_compiler_zx_link__Diagnostic(value_98, value_100, value_104, spec, &(provider_module[0]), &(provider_function[0]));
         return 0;
     }
     if (compiler_zx_link_BoundToZiran(&(matched->target[0]))) {
         compiler_zx_link_BoundTwice(program, matched, &(source[0]), &(provider_module[0]), &(provider_function[0]));
         return 0;
     }
-    bool value_78 = compiler_zx_link_HostProviderMatches(capability_owner, matched, implementation_owner, implementation);
-    if (!value_78) {
+    bool value_107 = compiler_zx_link_HostProviderMatches(capability_owner, matched, implementation_owner, implementation);
+    if (!value_107) {
         return 0;
     }
     {
@@ -9157,34 +9147,34 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         int32_t range_last_69 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_69;
         if (m <= range_last_69) for (;;) {
-            ZirProgram* value_79 = program;
-            ZirModule* value_80 = (void *)0;
+            ZirProgram* value_108 = program;
+            ZirModule* value_109 = (void *)0;
             {
-                ZirProgram* program = value_79;
-                int32_t index = m;
-                value_80 = &(program->modules[index]);
+                ZirProgram* value_111 = value_108;
+                int32_t value_112 = m;
+                value_109 = &(value_111->modules[value_112]);
             }
-            ZirModule* module = value_80;
+            ZirModule* module = value_109;
             {
                 int32_t range_first_71 = 0;
                 int32_t range_last_71 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_71;
                 if (i <= range_last_71) for (;;) {
-                    ZirModule* value_82 = module;
-                    ZirImport* value_83 = (void *)0;
+                    ZirModule* value_113 = module;
+                    ZirImport* value_114 = (void *)0;
                     {
-                        ZirModule* module = value_82;
-                        int32_t index = i;
-                        value_83 = &(module->imports[index]);
+                        ZirModule* value_116 = value_113;
+                        int32_t value_117 = i;
+                        value_114 = &(value_116->imports[value_117]);
                     }
-                    ZirImport* imported = value_83;
-                    bool value_85 = compiler_zx_link_SameHostDeclaration(module, imported, capability_owner, matched);
-                    bool value_86 = value_85;
-                    if (value_86) {
-                        bool value_87 = compiler_zx_link_HostProviderMatches(module, imported, implementation_owner, implementation);
-                        value_86 = !value_87;
+                    ZirImport* imported = value_114;
+                    bool value_118 = compiler_zx_link_SameHostDeclaration(module, imported, capability_owner, matched);
+                    bool value_119 = value_118;
+                    if (value_119) {
+                        bool value_120 = compiler_zx_link_HostProviderMatches(module, imported, implementation_owner, implementation);
+                        value_119 = !value_120;
                     }
-                    if (value_86) {
+                    if (value_119) {
                         return 0;
                     }
                     if (i == range_last_71) {
@@ -9204,27 +9194,27 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         int32_t range_last_78 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_78;
         if (m <= range_last_78) for (;;) {
-            ZirProgram* value_88 = program;
-            ZirModule* value_89 = (void *)0;
+            ZirProgram* value_121 = program;
+            ZirModule* value_122 = (void *)0;
             {
-                ZirProgram* program = value_88;
-                int32_t index = m;
-                value_89 = &(program->modules[index]);
+                ZirProgram* value_124 = value_121;
+                int32_t value_125 = m;
+                value_122 = &(value_124->modules[value_125]);
             }
-            ZirModule* module = value_89;
+            ZirModule* module = value_122;
             {
                 int32_t range_first_80 = 0;
                 int32_t range_last_80 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_80;
                 if (i <= range_last_80) for (;;) {
-                    ZirModule* value_91 = module;
-                    ZirImport* value_92 = (void *)0;
+                    ZirModule* value_126 = module;
+                    ZirImport* value_127 = (void *)0;
                     {
-                        ZirModule* module = value_91;
-                        int32_t index = i;
-                        value_92 = &(module->imports[index]);
+                        ZirModule* value_129 = value_126;
+                        int32_t value_130 = i;
+                        value_127 = &(value_129->imports[value_130]);
                     }
-                    ZirImport* imported = value_92;
+                    ZirImport* imported = value_127;
                     if (compiler_zx_link_SameHostDeclaration(module, imported, capability_owner, matched)) {
                         compiler_zx_link_BindImport(imported, &(provider_module[0]), &(provider_function[0]));
                     }
@@ -9254,9 +9244,9 @@ compiler_zx_link_ModuleFile(ZirProgram* program, uint8_t* name)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             if (compiler_zx_link_Same(&(module->name[0]), name)) {
@@ -9268,13 +9258,13 @@ compiler_zx_link_ModuleFile(ZirProgram* program, uint8_t* name)
             m = (int32_t)((uint32_t)m + 1u);
         }
     }
-    String value_3 = StringLiteral("\?");
-    uint8_t* value_4 = (void *)0;
+    String value_5 = StringLiteral("\?");
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((StaticText*)(&(value_8)))->data;
     }
-    return value_4;
+    return value_6;
 }
 
 void
@@ -9283,30 +9273,30 @@ compiler_zx_link_BoundTwice(ZirProgram* program, ZirImport* matched, uint8_t* ca
     uint8_t* value_0 = &(matched->target[0]);
     uint8_t* value_1 = (void *)0;
     {
-        uint8_t* p = value_0;
-        size_t n = 6;
-        value_1 = (uint8_t*)(((size_t)(p) + n));
+        uint8_t* value_3 = value_0;
+        size_t value_4 = 6;
+        value_1 = (uint8_t*)(((size_t)(value_3) + value_4));
     }
     uint8_t* bound = value_1;
-    ZirSourceSpan value_3 = compiler_zx_link_CommandSpan();
-    String value_4 = StringLiteral("host.bind");
-    uint8_t* value_5 = (void *)0;
+    ZirSourceSpan value_5 = compiler_zx_link_CommandSpan();
+    String value_6 = StringLiteral("host.bind");
+    uint8_t* value_7 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((StaticText*)(&(s)))->data;
+        String value_9 = value_6;
+        value_7 = ((StaticText*)(&(value_9)))->data;
     }
-    String value_7 = StringLiteral("host capability %s is already bound by %s:%s (%s); %s:%s (%s) also provides it");
-    uint8_t* value_8 = (void *)0;
+    String value_10 = StringLiteral("host capability %s is already bound by %s:%s (%s); %s:%s (%s) also provides it");
+    uint8_t* value_11 = (void *)0;
     {
-        String s = value_7;
-        value_8 = ((StaticText*)(&(s)))->data;
+        String value_13 = value_10;
+        value_11 = ((StaticText*)(&(value_13)))->data;
     }
-    uint8_t* value_10 = capability;
-    uint8_t* value_11 = bound;
-    uint8_t* value_12 = compiler_zx_link_ModuleFile(program, bound);
-    uint8_t* value_13 = module;
-    uint8_t* value_14 = function;
-    zir_foreign_compiler_zx_link__Diagnostic(value_3, value_5, value_8, value_10, value_11, &(matched->extern_symbol[0]), value_12, value_13, value_14, compiler_zx_link_ModuleFile(program, module));
+    uint8_t* value_14 = capability;
+    uint8_t* value_15 = bound;
+    uint8_t* value_16 = compiler_zx_link_ModuleFile(program, bound);
+    uint8_t* value_17 = module;
+    uint8_t* value_18 = function;
+    zir_foreign_compiler_zx_link__Diagnostic(value_5, value_7, value_11, value_14, value_15, &(matched->extern_symbol[0]), value_16, value_17, value_18, compiler_zx_link_ModuleFile(program, module));
 }
 
 int32_t
@@ -9321,21 +9311,21 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         String value_2 = StringLiteral("host.bind");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        String value_5 = StringLiteral("invalid host provider module: %s");
-        uint8_t* value_6 = (void *)0;
+        String value_6 = StringLiteral("invalid host provider module: %s");
+        uint8_t* value_7 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_9 = value_6;
+            value_7 = ((StaticText*)(&(value_9)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_1, value_3, value_6, spec);
+        zir_foreign_compiler_zx_link__Diagnostic(value_1, value_3, value_7, spec);
         return 0;
     }
     zir_foreign_compiler_zx_link__strcpy(&(provider_module[0]), spec);
-    bool value_8 = compiler_zx_link_ResolveBindingModule(program, &(provider_module[0]));
-    if (!value_8) {
+    bool value_10 = compiler_zx_link_ResolveBindingModule(program, &(provider_module[0]));
+    if (!value_10) {
         return 0;
     }
     {
@@ -9343,14 +9333,14 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         int32_t range_last_10 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_10;
         if (m <= range_last_10) for (;;) {
-            ZirProgram* value_9 = program;
-            ZirModule* value_10 = (void *)0;
+            ZirProgram* value_11 = program;
+            ZirModule* value_12 = (void *)0;
             {
-                ZirProgram* program = value_9;
-                int32_t index = m;
-                value_10 = &(program->modules[index]);
+                ZirProgram* value_14 = value_11;
+                int32_t value_15 = m;
+                value_12 = &(value_14->modules[value_15]);
             }
-            ZirModule* candidate = value_10;
+            ZirModule* candidate = value_12;
             if (compiler_zx_link_Same(&(candidate->name[0]), &(provider_module[0]))) {
                 provider = candidate;
             }
@@ -9361,20 +9351,20 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         }
     }
     if (provider == ((void *)0)) {
-        ZirSourceSpan value_12 = compiler_zx_link_CommandSpan();
-        String value_13 = StringLiteral("host.bind");
-        uint8_t* value_14 = (void *)0;
+        ZirSourceSpan value_16 = compiler_zx_link_CommandSpan();
+        String value_17 = StringLiteral("host.bind");
+        uint8_t* value_18 = (void *)0;
         {
-            String s = value_13;
-            value_14 = ((StaticText*)(&(s)))->data;
+            String value_20 = value_17;
+            value_18 = ((StaticText*)(&(value_20)))->data;
         }
-        String value_16 = StringLiteral("host provider module %s is not in the program");
-        uint8_t* value_17 = (void *)0;
+        String value_21 = StringLiteral("host provider module %s is not in the program");
+        uint8_t* value_22 = (void *)0;
         {
-            String s = value_16;
-            value_17 = ((StaticText*)(&(s)))->data;
+            String value_24 = value_21;
+            value_22 = ((StaticText*)(&(value_24)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_12, value_14, value_17, spec);
+        zir_foreign_compiler_zx_link__Diagnostic(value_16, value_18, value_22, spec);
         return 0;
     }
     {
@@ -9382,63 +9372,63 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         int32_t range_last_20 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_20;
         if (m <= range_last_20) for (;;) {
-            ZirProgram* value_19 = program;
-            ZirModule* value_20 = (void *)0;
+            ZirProgram* value_25 = program;
+            ZirModule* value_26 = (void *)0;
             {
-                ZirProgram* program = value_19;
-                int32_t index = m;
-                value_20 = &(program->modules[index]);
+                ZirProgram* value_28 = value_25;
+                int32_t value_29 = m;
+                value_26 = &(value_28->modules[value_29]);
             }
-            ZirModule* module = value_20;
+            ZirModule* module = value_26;
             {
                 int32_t range_first_22 = 0;
                 int32_t range_last_22 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_22;
                 if (i <= range_last_22) for (;;) {
-                    ZirModule* value_22 = module;
-                    ZirImport* value_23 = (void *)0;
+                    ZirModule* value_30 = module;
+                    ZirImport* value_31 = (void *)0;
                     {
-                        ZirModule* module = value_22;
-                        int32_t index = i;
-                        value_23 = &(module->imports[index]);
+                        ZirModule* value_33 = value_30;
+                        int32_t value_34 = i;
+                        value_31 = &(value_33->imports[value_34]);
                     }
-                    ZirImport* imported = value_23;
-                    ZirImport* value_25 = imported;
-                    bool value_26 = false;
+                    ZirImport* imported = value_31;
+                    ZirImport* value_35 = imported;
+                    bool value_36 = false;
                     {
-                        ZirImport* imported = value_25;
-                        value_26 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+                        ZirImport* value_38 = value_35;
+                        value_36 = ((ZirImportKind)(value_38->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_38->extern_kind)) == ((ZirExternKind)(1));
                     }
-                    if (!value_26 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
+                    if (!value_36 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
                         if (i == range_last_22) {
                             break;
                         }
                         i = (int32_t)((uint32_t)i + 1u);
                         continue;
                     }
-                    uint8_t* value_28 = (void *)0;
+                    uint8_t* value_39 = (void *)0;
                     if ((imported->extern_symbol)[0] != 0) {
-                        value_28 = &(imported->extern_symbol[0]);
+                        value_39 = &(imported->extern_symbol[0]);
                     } else {
-                        value_28 = &(imported->name[0]);
+                        value_39 = &(imported->name[0]);
                     }
-                    uint8_t* symbol = value_28;
+                    uint8_t* symbol = value_39;
                     {
                         int32_t range_first_28 = 0;
                         int32_t range_last_28 = (int32_t)((uint32_t)(provider->function_count) - 1u);
                         int32_t f = range_first_28;
                         if (f <= range_last_28) for (;;) {
-                            ZirFunction* value_29 = (void *)0;
+                            ZirFunction* value_40 = (void *)0;
                             {
-                                ZirModule* module = provider;
-                                int32_t index = f;
-                                value_29 = &(module->functions[index]);
+                                ZirModule* value_42 = provider;
+                                int32_t value_43 = f;
+                                value_40 = &(value_42->functions[value_43]);
                             }
-                            ZirFunction* function = value_29;
-                            bool value_31 = compiler_ir_HostProviderVisible(function);
-                            if (value_31 && compiler_zx_link_Same(&(function->name[0]), symbol)) {
-                                bool value_32 = compiler_zx_link_HostProviderMatches(module, imported, provider, function);
-                                if (!value_32) {
+                            ZirFunction* function = value_40;
+                            bool value_44 = compiler_ir_HostProviderVisible(function);
+                            if (value_44 && compiler_zx_link_Same(&(function->name[0]), symbol)) {
+                                bool value_45 = compiler_zx_link_HostProviderMatches(module, imported, provider, function);
+                                if (!value_45) {
                                     return 0;
                                 }
                                 compiler_zx_link_BindImport(imported, &(provider_module[0]), &(function->name[0]));
@@ -9536,64 +9526,64 @@ compiler_zx_link_CopyLaws(ZirModule* to, ZirModule* from)
             if (l <= range_last_7) for (;;) {
                 ZirLaw* value_4 = (void *)0;
                 {
-                    ZirModule* module = to;
-                    int32_t index = l;
-                    value_4 = &(module->laws[index]);
+                    ZirModule* value_6 = to;
+                    int32_t value_7 = l;
+                    value_4 = &(value_6->laws[value_7]);
                 }
                 ZirLaw* law = value_4;
-                ZirLaw* value_6 = (void *)0;
+                ZirLaw* value_8 = (void *)0;
                 {
-                    ZirModule* module = from;
-                    int32_t index = l;
-                    value_6 = &(module->laws[index]);
+                    ZirModule* value_10 = from;
+                    int32_t value_11 = l;
+                    value_8 = &(value_10->laws[value_11]);
                 }
-                ZirLaw* original = value_6;
-                ZirLaw* value_8 = &((*(law)));
-                (*value_8) = *(original);
-                ZirFunction** value_9 = &(law->claim);
-                (*value_9) = (void *)0;
-                const ZirProof ** value_10 = &(law->proof);
-                (*value_10) = (const ZirProof *)(((void *)0));
+                ZirLaw* original = value_8;
+                ZirLaw* value_12 = &((*(law)));
+                (*value_12) = *(original);
+                ZirFunction** value_13 = &(law->claim);
+                (*value_13) = (void *)0;
+                const ZirProof ** value_14 = &(law->proof);
+                (*value_14) = (const ZirProof *)(((void *)0));
                 if (original->claim != ((void *)0)) {
-                    ZirFunction** value_11 = &(law->claim);
-                    uint8_t* value_12 = zir_foreign_compiler_zx_link__calloc(1, sizeof(ZirFunction));
-                    (*value_11) = (ZirFunction*)(value_12);
-                    bool value_13 = law->claim == ((void *)0);
-                    bool value_14 = value_13;
-                    if (!value_14) {
-                        ZirFunction* value_15 = law->claim;
-                        ZirFunction* value_16 = original->claim;
-                        bool value_17 = false;
+                    ZirFunction** value_15 = &(law->claim);
+                    uint8_t* value_16 = zir_foreign_compiler_zx_link__calloc(1, sizeof(ZirFunction));
+                    (*value_15) = (ZirFunction*)(value_16);
+                    bool value_17 = law->claim == ((void *)0);
+                    bool value_18 = value_17;
+                    if (!value_18) {
+                        ZirFunction* value_19 = law->claim;
+                        ZirFunction* value_20 = original->claim;
+                        bool value_21 = false;
                         {
-                            ZirFunction* target = value_15;
-                            ZirFunction* source = value_16;
-                            ZirFunction* value_19 = &((*(target)));
-                            (*value_19) = *(source);
-                            ZirStmt** value_20 = &(target->stmts);
-                            (*value_20) = (void *)0;
-                            ZirExpr** value_21 = &(target->exprs);
-                            (*value_21) = (void *)0;
-                            int32_t* value_22 = &(target->stmt_cap);
-                            (*value_22) = source->stmt_count;
-                            int32_t* value_23 = &(target->expr_cap);
-                            (*value_23) = source->expr_count;
-                            bool failed = false;
-                            ZirStmt** value_24 = &(target->stmts);
-                            uint8_t* value_25 = compiler_zx_link_CopyRecords((uint8_t*)(source->stmts), source->stmt_count, sizeof(ZirStmt), &(failed));
-                            (*value_24) = (ZirStmt*)(value_25);
-                            if (failed) {
-                                value_17 = false;
-                                goto value_18;
+                            ZirFunction* value_23 = value_19;
+                            ZirFunction* value_24 = value_20;
+                            ZirFunction* value_25 = &((*(value_23)));
+                            (*value_25) = *(value_24);
+                            ZirStmt** value_26 = &(value_23->stmts);
+                            (*value_26) = (void *)0;
+                            ZirExpr** value_27 = &(value_23->exprs);
+                            (*value_27) = (void *)0;
+                            int32_t* value_28 = &(value_23->stmt_cap);
+                            (*value_28) = value_24->stmt_count;
+                            int32_t* value_29 = &(value_23->expr_cap);
+                            (*value_29) = value_24->expr_count;
+                            bool value_30 = false;
+                            ZirStmt** value_31 = &(value_23->stmts);
+                            uint8_t* value_32 = compiler_zx_link_CopyRecords((uint8_t*)(value_24->stmts), value_24->stmt_count, sizeof(ZirStmt), &(value_30));
+                            (*value_31) = (ZirStmt*)(value_32);
+                            if (value_30) {
+                                value_21 = false;
+                                goto value_22;
                             }
-                            ZirExpr** value_26 = &(target->exprs);
-                            uint8_t* value_27 = compiler_zx_link_CopyRecords((uint8_t*)(source->exprs), source->expr_count, sizeof(ZirExpr), &(failed));
-                            (*value_26) = (ZirExpr*)(value_27);
-                            value_17 = !failed;
-                        value_18: ;
+                            ZirExpr** value_33 = &(value_23->exprs);
+                            uint8_t* value_34 = compiler_zx_link_CopyRecords((uint8_t*)(value_24->exprs), value_24->expr_count, sizeof(ZirExpr), &(value_30));
+                            (*value_33) = (ZirExpr*)(value_34);
+                            value_21 = !value_30;
+                        value_22: ;
                         }
-                        value_14 = !value_17;
+                        value_18 = !value_21;
                     }
-                    if (value_14) {
+                    if (value_18) {
                         return false;
                     }
                 }
@@ -9606,92 +9596,92 @@ compiler_zx_link_CopyLaws(ZirModule* to, ZirModule* from)
     }
     if (from->law_waiver_count != 0) {
         bool failed = false;
-        ZirLawWaiver** value_28 = &(to->law_waivers);
-        uint8_t* value_29 = compiler_zx_link_CopyRecords((uint8_t*)(from->law_waivers), from->law_waiver_count, sizeof(ZirLawWaiver), &(failed));
-        (*value_28) = (ZirLawWaiver*)(value_29);
+        ZirLawWaiver** value_35 = &(to->law_waivers);
+        uint8_t* value_36 = compiler_zx_link_CopyRecords((uint8_t*)(from->law_waivers), from->law_waiver_count, sizeof(ZirLawWaiver), &(failed));
+        (*value_35) = (ZirLawWaiver*)(value_36);
         if (failed) {
             return false;
         }
-        int32_t* value_30 = &(to->law_waiver_count);
-        (*value_30) = from->law_waiver_count;
-        int32_t* value_31 = &(to->law_waiver_cap);
-        (*value_31) = from->law_waiver_count;
+        int32_t* value_37 = &(to->law_waiver_count);
+        (*value_37) = from->law_waiver_count;
+        int32_t* value_38 = &(to->law_waiver_cap);
+        (*value_38) = from->law_waiver_count;
     }
     if (from->proof_count != 0) {
-        ZirProof** value_32 = &(to->proofs);
-        uint8_t* value_33 = zir_foreign_compiler_zx_link__calloc((size_t)(from->proof_count), sizeof(ZirProof));
-        (*value_32) = (ZirProof*)(value_33);
+        ZirProof** value_39 = &(to->proofs);
+        uint8_t* value_40 = zir_foreign_compiler_zx_link__calloc((size_t)(from->proof_count), sizeof(ZirProof));
+        (*value_39) = (ZirProof*)(value_40);
         if (to->proofs == ((void *)0)) {
             return false;
         }
-        int32_t* value_34 = &(to->proof_count);
-        (*value_34) = from->proof_count;
-        int32_t* value_35 = &(to->proof_cap);
-        (*value_35) = from->proof_count;
+        int32_t* value_41 = &(to->proof_count);
+        (*value_41) = from->proof_count;
+        int32_t* value_42 = &(to->proof_cap);
+        (*value_42) = from->proof_count;
         {
             int32_t range_first_37 = 0;
             int32_t range_last_37 = (int32_t)((uint32_t)(from->proof_count) - 1u);
             int32_t p = range_first_37;
             if (p <= range_last_37) for (;;) {
-                ZirProof* value_36 = (void *)0;
+                ZirProof* value_43 = (void *)0;
                 {
-                    ZirModule* module = to;
-                    int32_t index = p;
-                    value_36 = &(module->proofs[index]);
+                    ZirModule* value_45 = to;
+                    int32_t value_46 = p;
+                    value_43 = &(value_45->proofs[value_46]);
                 }
-                ZirProof* proof = value_36;
-                ZirProof* value_38 = (void *)0;
+                ZirProof* proof = value_43;
+                ZirProof* value_47 = (void *)0;
                 {
-                    ZirModule* module = from;
-                    int32_t index = p;
-                    value_38 = &(module->proofs[index]);
+                    ZirModule* value_49 = from;
+                    int32_t value_50 = p;
+                    value_47 = &(value_49->proofs[value_50]);
                 }
-                ZirProof* original = value_38;
-                ZirProof* value_40 = &((*(proof)));
-                (*value_40) = *(original);
-                ZirProofStep** value_41 = &(proof->steps);
-                (*value_41) = (void *)0;
-                const struct ZirModule ** value_42 = &(proof->owner);
-                (*value_42) = (const struct ZirModule *)(((void *)0));
+                ZirProof* original = value_47;
+                ZirProof* value_51 = &((*(proof)));
+                (*value_51) = *(original);
+                ZirProofStep** value_52 = &(proof->steps);
+                (*value_52) = (void *)0;
+                const struct ZirModule ** value_53 = &(proof->owner);
+                (*value_53) = (const struct ZirModule *)(((void *)0));
                 zir_foreign_compiler_zx_link__memset((uint8_t*)(&(proof->terms)), 0, sizeof(ZirFunction));
-                ZirFunction* value_43 = &(proof->terms);
-                ZirFunction* value_44 = &(original->terms);
-                bool value_45 = false;
+                ZirFunction* value_54 = &(proof->terms);
+                ZirFunction* value_55 = &(original->terms);
+                bool value_56 = false;
                 {
-                    ZirFunction* target = value_43;
-                    ZirFunction* source = value_44;
-                    ZirFunction* value_47 = &((*(target)));
-                    (*value_47) = *(source);
-                    ZirStmt** value_48 = &(target->stmts);
-                    (*value_48) = (void *)0;
-                    ZirExpr** value_49 = &(target->exprs);
-                    (*value_49) = (void *)0;
-                    int32_t* value_50 = &(target->stmt_cap);
-                    (*value_50) = source->stmt_count;
-                    int32_t* value_51 = &(target->expr_cap);
-                    (*value_51) = source->expr_count;
-                    bool failed = false;
-                    ZirStmt** value_52 = &(target->stmts);
-                    uint8_t* value_53 = compiler_zx_link_CopyRecords((uint8_t*)(source->stmts), source->stmt_count, sizeof(ZirStmt), &(failed));
-                    (*value_52) = (ZirStmt*)(value_53);
-                    if (failed) {
-                        value_45 = false;
-                        goto value_46;
+                    ZirFunction* value_58 = value_54;
+                    ZirFunction* value_59 = value_55;
+                    ZirFunction* value_60 = &((*(value_58)));
+                    (*value_60) = *(value_59);
+                    ZirStmt** value_61 = &(value_58->stmts);
+                    (*value_61) = (void *)0;
+                    ZirExpr** value_62 = &(value_58->exprs);
+                    (*value_62) = (void *)0;
+                    int32_t* value_63 = &(value_58->stmt_cap);
+                    (*value_63) = value_59->stmt_count;
+                    int32_t* value_64 = &(value_58->expr_cap);
+                    (*value_64) = value_59->expr_count;
+                    bool value_65 = false;
+                    ZirStmt** value_66 = &(value_58->stmts);
+                    uint8_t* value_67 = compiler_zx_link_CopyRecords((uint8_t*)(value_59->stmts), value_59->stmt_count, sizeof(ZirStmt), &(value_65));
+                    (*value_66) = (ZirStmt*)(value_67);
+                    if (value_65) {
+                        value_56 = false;
+                        goto value_57;
                     }
-                    ZirExpr** value_54 = &(target->exprs);
-                    uint8_t* value_55 = compiler_zx_link_CopyRecords((uint8_t*)(source->exprs), source->expr_count, sizeof(ZirExpr), &(failed));
-                    (*value_54) = (ZirExpr*)(value_55);
-                    value_45 = !failed;
-                value_46: ;
+                    ZirExpr** value_68 = &(value_58->exprs);
+                    uint8_t* value_69 = compiler_zx_link_CopyRecords((uint8_t*)(value_59->exprs), value_59->expr_count, sizeof(ZirExpr), &(value_65));
+                    (*value_68) = (ZirExpr*)(value_69);
+                    value_56 = !value_65;
+                value_57: ;
                 }
-                if (!value_45) {
+                if (!value_56) {
                     return false;
                 }
                 if (proof->step_count != 0) {
                     bool failed = false;
-                    ZirProofStep** value_56 = &(proof->steps);
-                    uint8_t* value_57 = compiler_zx_link_CopyRecords((uint8_t*)(original->steps), proof->step_count, sizeof(ZirProofStep), &(failed));
-                    (*value_56) = (ZirProofStep*)(value_57);
+                    ZirProofStep** value_70 = &(proof->steps);
+                    uint8_t* value_71 = compiler_zx_link_CopyRecords((uint8_t*)(original->steps), proof->step_count, sizeof(ZirProofStep), &(failed));
+                    (*value_70) = (ZirProofStep*)(value_71);
                     if (failed) {
                         return false;
                     }
@@ -9885,46 +9875,46 @@ compiler_zx_link_CopyModule(ZirModule* to, ZirModule* from, uint8_t* context)
             if (f <= range_last_60) for (;;) {
                 ZirFunction* value_29 = (void *)0;
                 {
-                    ZirModule* module = to;
-                    int32_t index = f;
-                    value_29 = &(module->functions[index]);
+                    ZirModule* value_31 = to;
+                    int32_t value_32 = f;
+                    value_29 = &(value_31->functions[value_32]);
                 }
-                ZirFunction* value_31 = value_29;
-                ZirFunction* value_32 = (void *)0;
+                ZirFunction* value_33 = value_29;
+                ZirFunction* value_34 = (void *)0;
                 {
-                    ZirModule* module = from;
-                    int32_t index = f;
-                    value_32 = &(module->functions[index]);
+                    ZirModule* value_36 = from;
+                    int32_t value_37 = f;
+                    value_34 = &(value_36->functions[value_37]);
                 }
-                bool value_34 = false;
+                bool value_38 = false;
                 {
-                    ZirFunction* target = value_31;
-                    ZirFunction* source = value_32;
-                    ZirFunction* value_36 = &((*(target)));
-                    (*value_36) = *(source);
-                    ZirStmt** value_37 = &(target->stmts);
-                    (*value_37) = (void *)0;
-                    ZirExpr** value_38 = &(target->exprs);
-                    (*value_38) = (void *)0;
-                    int32_t* value_39 = &(target->stmt_cap);
-                    (*value_39) = source->stmt_count;
-                    int32_t* value_40 = &(target->expr_cap);
-                    (*value_40) = source->expr_count;
-                    bool failed = false;
-                    ZirStmt** value_41 = &(target->stmts);
-                    uint8_t* value_42 = compiler_zx_link_CopyRecords((uint8_t*)(source->stmts), source->stmt_count, sizeof(ZirStmt), &(failed));
-                    (*value_41) = (ZirStmt*)(value_42);
-                    if (failed) {
-                        value_34 = false;
-                        goto value_35;
+                    ZirFunction* value_40 = value_33;
+                    ZirFunction* value_41 = value_34;
+                    ZirFunction* value_42 = &((*(value_40)));
+                    (*value_42) = *(value_41);
+                    ZirStmt** value_43 = &(value_40->stmts);
+                    (*value_43) = (void *)0;
+                    ZirExpr** value_44 = &(value_40->exprs);
+                    (*value_44) = (void *)0;
+                    int32_t* value_45 = &(value_40->stmt_cap);
+                    (*value_45) = value_41->stmt_count;
+                    int32_t* value_46 = &(value_40->expr_cap);
+                    (*value_46) = value_41->expr_count;
+                    bool value_47 = false;
+                    ZirStmt** value_48 = &(value_40->stmts);
+                    uint8_t* value_49 = compiler_zx_link_CopyRecords((uint8_t*)(value_41->stmts), value_41->stmt_count, sizeof(ZirStmt), &(value_47));
+                    (*value_48) = (ZirStmt*)(value_49);
+                    if (value_47) {
+                        value_38 = false;
+                        goto value_39;
                     }
-                    ZirExpr** value_43 = &(target->exprs);
-                    uint8_t* value_44 = compiler_zx_link_CopyRecords((uint8_t*)(source->exprs), source->expr_count, sizeof(ZirExpr), &(failed));
-                    (*value_43) = (ZirExpr*)(value_44);
-                    value_34 = !failed;
-                value_35: ;
+                    ZirExpr** value_50 = &(value_40->exprs);
+                    uint8_t* value_51 = compiler_zx_link_CopyRecords((uint8_t*)(value_41->exprs), value_41->expr_count, sizeof(ZirExpr), &(value_47));
+                    (*value_50) = (ZirExpr*)(value_51);
+                    value_38 = !value_47;
+                value_39: ;
                 }
-                if (!value_34) {
+                if (!value_38) {
                     return false;
                 }
                 if (f == range_last_60) {
@@ -9948,43 +9938,43 @@ compiler_zx_link_CopyProgram(ZirProgram* source)
     int32_t value_1 = source->module_count;
     size_t value_2 = 0;
     {
-        int32_t count = value_1;
-        size_t value_4 = 0;
-        if (count > 0) {
-            value_4 = (size_t)(count);
+        int32_t value_4 = value_1;
+        size_t value_5 = 0;
+        if (value_4 > 0) {
+            value_5 = (size_t)(value_4);
         } else {
-            value_4 = 1;
+            value_5 = 1;
         }
-        value_2 = value_4;
+        value_2 = value_5;
     }
-    uint8_t* value_5 = zir_foreign_compiler_zx_link__calloc(value_2, sizeof(ZirModule));
-    (*value_0) = (ZirModule*)(value_5);
-    bool value_6 = result->modules != ((void *)0);
-    bool copied = value_6 && zir_foreign_compiler_zx_link__ProgramInheritContexts(result, source) != 0;
+    uint8_t* value_6 = zir_foreign_compiler_zx_link__calloc(value_2, sizeof(ZirModule));
+    (*value_0) = (ZirModule*)(value_6);
+    bool value_7 = result->modules != ((void *)0);
+    bool copied = value_7 && zir_foreign_compiler_zx_link__ProgramInheritContexts(result, source) != 0;
     if (copied) {
-        int32_t* value_7 = &(result->module_count);
-        (*value_7) = source->module_count;
-        int32_t* value_8 = &(result->module_cap);
+        int32_t* value_8 = &(result->module_count);
         (*value_8) = source->module_count;
+        int32_t* value_9 = &(result->module_cap);
+        (*value_9) = source->module_count;
         {
             int32_t range_first_9 = 0;
             int32_t range_last_9 = (int32_t)((uint32_t)(source->module_count) - 1u);
             int32_t m = range_first_9;
             if (m <= range_last_9) for (;;) {
                 if (copied) {
-                    ZirModule* value_9 = (void *)0;
+                    ZirModule* value_10 = (void *)0;
                     {
-                        ZirProgram* program = result;
-                        int32_t index = m;
-                        value_9 = &(program->modules[index]);
+                        ZirProgram* value_12 = result;
+                        int32_t value_13 = m;
+                        value_10 = &(value_12->modules[value_13]);
                     }
-                    ZirModule* value_11 = (void *)0;
+                    ZirModule* value_14 = (void *)0;
                     {
-                        ZirProgram* program = source;
-                        int32_t index = m;
-                        value_11 = &(program->modules[index]);
+                        ZirProgram* value_16 = source;
+                        int32_t value_17 = m;
+                        value_14 = &(value_16->modules[value_17]);
                     }
-                    copied = compiler_zx_link_CopyModule(value_9, value_11, (uint8_t*)result->context);
+                    copied = compiler_zx_link_CopyModule(value_10, value_14, (uint8_t*)result->context);
                 }
                 if (m == range_last_9) {
                     break;
@@ -10029,9 +10019,9 @@ compiler_zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t*
         if (m <= range_last_8) for (;;) {
             ZirModule* value_2 = (void *)0;
             {
-                ZirProgram* program = optimized;
-                int32_t index = m;
-                value_2 = &(program->modules[index]);
+                ZirProgram* value_4 = optimized;
+                int32_t value_5 = m;
+                value_2 = &(value_4->modules[value_5]);
             }
             ZirModule* module = value_2;
             {
@@ -10039,15 +10029,15 @@ compiler_zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t*
                 int32_t range_last_10 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_10;
                 if (f <= range_last_10) for (;;) {
-                    ZirModule* value_4 = module;
-                    ZirFunction* value_5 = (void *)0;
+                    ZirModule* value_6 = module;
+                    ZirFunction* value_7 = (void *)0;
                     {
-                        ZirModule* module = value_4;
-                        int32_t index = f;
-                        value_5 = &(module->functions[index]);
+                        ZirModule* value_9 = value_6;
+                        int32_t value_10 = f;
+                        value_7 = &(value_9->functions[value_10]);
                     }
-                    bool value_7 = compiler_zx_link_PruneFunction(value_5, true);
-                    if (!value_7) {
+                    bool value_11 = compiler_zx_link_PruneFunction(value_7, true);
+                    if (!value_11) {
                         zir_foreign_compiler_zx_link__ProgramFree(optimized);
                         return (void *)0;
                     }
@@ -10067,8 +10057,8 @@ compiler_zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t*
     zir_foreign_compiler_zx_link__ProgramFree(optimized);
     while (native == 1 && linked != ((void *)0)) {
         bool changed = compiler_zx_link_FoldUnwrittenGlobals(linked);
-        bool value_8 = compiler_zx_link_FoldTrivialCalls(linked);
-        changed = value_8 || changed;
+        bool value_12 = compiler_zx_link_FoldTrivialCalls(linked);
+        changed = value_12 || changed;
         if (!changed) {
             break;
         }
@@ -10077,27 +10067,27 @@ compiler_zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t*
             int32_t range_last_25 = (int32_t)((uint32_t)(linked->module_count) - 1u);
             int32_t m = range_first_25;
             if (m <= range_last_25) for (;;) {
-                ZirModule* value_9 = (void *)0;
+                ZirModule* value_13 = (void *)0;
                 {
-                    ZirProgram* program = linked;
-                    int32_t index = m;
-                    value_9 = &(program->modules[index]);
+                    ZirProgram* value_15 = linked;
+                    int32_t value_16 = m;
+                    value_13 = &(value_15->modules[value_16]);
                 }
-                ZirModule* module = value_9;
+                ZirModule* module = value_13;
                 {
                     int32_t range_first_27 = 0;
                     int32_t range_last_27 = (int32_t)((uint32_t)(module->function_count) - 1u);
                     int32_t f = range_first_27;
                     if (f <= range_last_27) for (;;) {
-                        ZirModule* value_11 = module;
-                        ZirFunction* value_12 = (void *)0;
+                        ZirModule* value_17 = module;
+                        ZirFunction* value_18 = (void *)0;
                         {
-                            ZirModule* module = value_11;
-                            int32_t index = f;
-                            value_12 = &(module->functions[index]);
+                            ZirModule* value_20 = value_17;
+                            int32_t value_21 = f;
+                            value_18 = &(value_20->functions[value_21]);
                         }
-                        bool value_14 = compiler_zx_link_PruneFunction(value_12, true);
-                        if (!value_14) {
+                        bool value_22 = compiler_zx_link_PruneFunction(value_18, true);
+                        if (!value_22) {
                             zir_foreign_compiler_zx_link__ProgramFree(linked);
                             return (void *)0;
                         }
@@ -10117,13 +10107,13 @@ compiler_zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t*
         linked = compiler_zx_link_LinkEntry(previous, entry_module, entry_function, native);
         zir_foreign_compiler_zx_link__ProgramFree(previous);
     }
-    bool value_15 = linked != ((void *)0);
-    bool value_16 = value_15;
-    if (value_16) {
-        bool value_17 = compiler_zx_link_CheckLinked(linked, entry_module, entry_function, true);
-        value_16 = !value_17;
+    bool value_23 = linked != ((void *)0);
+    bool value_24 = value_23;
+    if (value_24) {
+        bool value_25 = compiler_zx_link_CheckLinked(linked, entry_module, entry_function, true);
+        value_24 = !value_25;
     }
-    if (value_16) {
+    if (value_24) {
         zir_foreign_compiler_zx_link__ProgramFree(linked);
         return (void *)0;
     }
@@ -10141,9 +10131,9 @@ compiler_zx_link_BindNativeGoExports(ZirProgram* program)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             {
@@ -10151,55 +10141,55 @@ compiler_zx_link_BindNativeGoExports(ZirProgram* program)
                 int32_t range_last_2 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_2;
                 if (i <= range_last_2) for (;;) {
-                    ZirModule* value_3 = module;
-                    ZirImport* value_4 = (void *)0;
+                    ZirModule* value_5 = module;
+                    ZirImport* value_6 = (void *)0;
                     {
-                        ZirModule* module = value_3;
-                        int32_t index = i;
-                        value_4 = &(module->imports[index]);
+                        ZirModule* value_8 = value_5;
+                        int32_t value_9 = i;
+                        value_6 = &(value_8->imports[value_9]);
                     }
-                    ZirImport* imported = value_4;
-                    bool value_6 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3)) || (((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(3)) && ((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(1)));
-                    bool value_7 = value_6;
-                    if (value_7 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
+                    ZirImport* imported = value_6;
+                    bool value_10 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3)) || (((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(3)) && ((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(1)));
+                    bool value_11 = value_10;
+                    if (value_11 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
                         if (i == range_last_2) {
                             break;
                         }
                         i = (int32_t)((uint32_t)i + 1u);
                         continue;
                     }
-                    uint8_t* value_8 = (void *)0;
+                    uint8_t* value_12 = (void *)0;
                     if ((imported->extern_symbol)[0] != 0) {
-                        value_8 = &(imported->extern_symbol[0]);
+                        value_12 = &(imported->extern_symbol[0]);
                     } else {
-                        value_8 = &(imported->name[0]);
+                        value_12 = &(imported->name[0]);
                     }
-                    uint8_t* symbol = value_8;
+                    uint8_t* symbol = value_12;
                     {
                         int32_t range_first_8 = 0;
                         int32_t range_last_8 = (int32_t)((uint32_t)(program->module_count) - 1u);
                         int32_t p = range_first_8;
                         if (p <= range_last_8) for (;;) {
-                            ZirProgram* value_9 = program;
-                            ZirModule* value_10 = (void *)0;
+                            ZirProgram* value_13 = program;
+                            ZirModule* value_14 = (void *)0;
                             {
-                                ZirProgram* program = value_9;
-                                int32_t index = p;
-                                value_10 = &(program->modules[index]);
+                                ZirProgram* value_16 = value_13;
+                                int32_t value_17 = p;
+                                value_14 = &(value_16->modules[value_17]);
                             }
-                            ZirModule* provider = value_10;
+                            ZirModule* provider = value_14;
                             {
                                 int32_t range_first_10 = 0;
                                 int32_t range_last_10 = (int32_t)((uint32_t)(provider->function_count) - 1u);
                                 int32_t f = range_first_10;
                                 if (f <= range_last_10) for (;;) {
-                                    ZirFunction* value_12 = (void *)0;
+                                    ZirFunction* value_18 = (void *)0;
                                     {
-                                        ZirModule* module = provider;
-                                        int32_t index = f;
-                                        value_12 = &(module->functions[index]);
+                                        ZirModule* value_20 = provider;
+                                        int32_t value_21 = f;
+                                        value_18 = &(value_20->functions[value_21]);
                                     }
-                                    ZirFunction* function = value_12;
+                                    ZirFunction* function = value_18;
                                     if (function->exported == 0 || function->is_extern != 0) {
                                         if (f == range_last_10) {
                                             break;
@@ -10207,23 +10197,23 @@ compiler_zx_link_BindNativeGoExports(ZirProgram* program)
                                         f = (int32_t)((uint32_t)f + 1u);
                                         continue;
                                     }
-                                    uint8_t* value_14 = (void *)0;
+                                    uint8_t* value_22 = (void *)0;
                                     if ((function->export_symbol)[0] != 0) {
-                                        value_14 = &(function->export_symbol[0]);
+                                        value_22 = &(function->export_symbol[0]);
                                     } else {
-                                        value_14 = &(function->name[0]);
+                                        value_22 = &(function->name[0]);
                                     }
-                                    uint8_t* provided = value_14;
-                                    bool value_15 = compiler_zx_link_Same(provided, symbol);
-                                    if (!value_15) {
+                                    uint8_t* provided = value_22;
+                                    bool value_23 = compiler_zx_link_Same(provided, symbol);
+                                    if (!value_23) {
                                         if (f == range_last_10) {
                                             break;
                                         }
                                         f = (int32_t)((uint32_t)f + 1u);
                                         continue;
                                     }
-                                    bool value_16 = compiler_zx_link_HostProviderMatches(module, imported, provider, function);
-                                    if (!value_16) {
+                                    bool value_24 = compiler_zx_link_HostProviderMatches(module, imported, provider, function);
+                                    if (!value_24) {
                                         return false;
                                     }
                                     compiler_zx_link_BindImport(imported, &(provider->name[0]), &(function->name[0]));
@@ -10273,14 +10263,14 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
     ZirProgram* value_0 = program;
     uint8_t* value_1 = (void *)0;
     {
-        ZirProgram* program = value_0;
-        uint8_t* value_3 = (void *)0;
-        if (program != ((void *)0)) {
-            value_3 = (uint8_t*)program->context;
+        ZirProgram* value_3 = value_0;
+        uint8_t* value_4 = (void *)0;
+        if (value_3 != ((void *)0)) {
+            value_4 = (uint8_t*)value_3->context;
         } else {
-            value_3 = (void *)0;
+            value_4 = (void *)0;
         }
-        value_1 = value_3;
+        value_1 = value_4;
     }
     uint8_t* previous = zir_foreign_compiler_zx_link__CompilerContextSelect(value_1);
     ZirProgram* compacted = compiler_zx_link_CopyProgram(program);
@@ -10293,27 +10283,27 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
         int32_t range_last_6 = (int32_t)((uint32_t)(compacted->module_count) - 1u);
         int32_t m = range_first_6;
         if (m <= range_last_6) for (;;) {
-            ZirModule* value_4 = (void *)0;
+            ZirModule* value_5 = (void *)0;
             {
-                ZirProgram* program = compacted;
-                int32_t index = m;
-                value_4 = &(program->modules[index]);
+                ZirProgram* value_7 = compacted;
+                int32_t value_8 = m;
+                value_5 = &(value_7->modules[value_8]);
             }
-            ZirModule* module = value_4;
+            ZirModule* module = value_5;
             {
                 int32_t range_first_8 = 0;
                 int32_t range_last_8 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_8;
                 if (f <= range_last_8) for (;;) {
-                    ZirModule* value_6 = module;
-                    ZirFunction* value_7 = (void *)0;
+                    ZirModule* value_9 = module;
+                    ZirFunction* value_10 = (void *)0;
                     {
-                        ZirModule* module = value_6;
-                        int32_t index = f;
-                        value_7 = &(module->functions[index]);
+                        ZirModule* value_12 = value_9;
+                        int32_t value_13 = f;
+                        value_10 = &(value_12->functions[value_13]);
                     }
-                    bool value_9 = compiler_zx_link_PruneFunction(value_7, false);
-                    if (!value_9) {
+                    bool value_14 = compiler_zx_link_PruneFunction(value_10, false);
+                    if (!value_14) {
                         zir_foreign_compiler_zx_link__ProgramFree(compacted);
                         zir_foreign_compiler_zx_link__CompilerContextSelect(previous);
                         return (void *)0;
@@ -10332,13 +10322,13 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
     }
     ZirProgram* linked = compiler_zx_link_LinkEntry(compacted, entry_module, entry_function, 1);
     zir_foreign_compiler_zx_link__ProgramFree(compacted);
-    bool value_10 = linked != ((void *)0);
-    bool value_11 = value_10;
-    if (value_11) {
-        bool value_12 = compiler_zx_link_CheckLinked(linked, entry_module, entry_function, false);
-        value_11 = !value_12;
+    bool value_15 = linked != ((void *)0);
+    bool value_16 = value_15;
+    if (value_16) {
+        bool value_17 = compiler_zx_link_CheckLinked(linked, entry_module, entry_function, false);
+        value_16 = !value_17;
     }
-    if (value_11) {
+    if (value_16) {
         zir_foreign_compiler_zx_link__ProgramFree(linked);
         linked = (void *)0;
     }
@@ -10353,14 +10343,14 @@ NativeLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
     ZirProgram* value_0 = program;
     uint8_t* value_1 = (void *)0;
     {
-        ZirProgram* program = value_0;
-        uint8_t* value_3 = (void *)0;
-        if (program != ((void *)0)) {
-            value_3 = (uint8_t*)program->context;
+        ZirProgram* value_3 = value_0;
+        uint8_t* value_4 = (void *)0;
+        if (value_3 != ((void *)0)) {
+            value_4 = (uint8_t*)value_3->context;
         } else {
-            value_3 = (void *)0;
+            value_4 = (void *)0;
         }
-        value_1 = value_3;
+        value_1 = value_4;
     }
     uint8_t* previous = zir_foreign_compiler_zx_link__CompilerContextSelect(value_1);
     ZirProgram* linked = compiler_zx_link_LinkNative(program, entry_module, entry_function, 1);
@@ -10375,14 +10365,14 @@ NativeGoLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function
     ZirProgram* value_0 = program;
     uint8_t* value_1 = (void *)0;
     {
-        ZirProgram* program = value_0;
-        uint8_t* value_3 = (void *)0;
-        if (program != ((void *)0)) {
-            value_3 = (uint8_t*)program->context;
+        ZirProgram* value_3 = value_0;
+        uint8_t* value_4 = (void *)0;
+        if (value_3 != ((void *)0)) {
+            value_4 = (uint8_t*)value_3->context;
         } else {
-            value_3 = (void *)0;
+            value_4 = (void *)0;
         }
-        value_1 = value_3;
+        value_1 = value_4;
     }
     uint8_t* previous = zir_foreign_compiler_zx_link__CompilerContextSelect(value_1);
     ZirProgram* linked = compiler_zx_link_LinkNative(program, entry_module, entry_function, 2);
@@ -10400,9 +10390,9 @@ compiler_zx_link_FunctionUses(ZirModule* module, ZirFunction* function, ZirFunct
         if (e <= range_last_0) for (;;) {
             ZirExpr* value_0 = (void *)0;
             {
-                ZirFunction* fn = function;
-                int32_t index = e;
-                value_0 = &(fn->exprs[index]);
+                ZirFunction* value_2 = function;
+                int32_t value_3 = e;
+                value_0 = &(value_2->exprs[value_3]);
             }
             ZirExpr* expression = value_0;
             bool direct_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] == 0;
@@ -10415,8 +10405,8 @@ compiler_zx_link_FunctionUses(ZirModule* module, ZirFunction* function, ZirFunct
             }
             ZirModule* owner = (void *)0;
             ZirFunction* callee = (void *)0;
-            bool value_2 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->name, &(owner), &(callee)) == 1;
-            if (value_2 && callee == wanted) {
+            bool value_4 = zir_foreign_compiler_zx_link__ResolveFunction(module, (uint8_t*)expression->name, &(owner), &(callee)) == 1;
+            if (value_4 && callee == wanted) {
                 return true;
             }
             if (e == range_last_0) {
@@ -10445,9 +10435,9 @@ ProgramUsesFunction(ZirProgram* program, ZirFunction* function)
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
-                ZirProgram* program = value_0;
-                int32_t index = m;
-                value_1 = &(program->modules[index]);
+                ZirProgram* value_3 = value_0;
+                int32_t value_4 = m;
+                value_1 = &(value_3->modules[value_4]);
             }
             ZirModule* module = value_1;
             {
@@ -10455,16 +10445,16 @@ ProgramUsesFunction(ZirProgram* program, ZirFunction* function)
                 int32_t range_last_7 = (int32_t)((uint32_t)(module->function_count) - 1u);
                 int32_t f = range_first_7;
                 if (f <= range_last_7) for (;;) {
-                    ZirModule* value_3 = module;
-                    ZirFunction* value_4 = (void *)0;
+                    ZirModule* value_5 = module;
+                    ZirFunction* value_6 = (void *)0;
                     {
-                        ZirModule* module = value_3;
-                        int32_t index = f;
-                        value_4 = &(module->functions[index]);
+                        ZirModule* value_8 = value_5;
+                        int32_t value_9 = f;
+                        value_6 = &(value_8->functions[value_9]);
                     }
-                    ZirFunction* candidate = value_4;
-                    bool value_6 = candidate->is_template == 0;
-                    if (value_6 && compiler_zx_link_FunctionUses(module, candidate, function)) {
+                    ZirFunction* candidate = value_6;
+                    bool value_10 = candidate->is_template == 0;
+                    if (value_10 && compiler_zx_link_FunctionUses(module, candidate, function)) {
                         used = true;
                         break;
                     }
@@ -10484,14 +10474,14 @@ ProgramUsesFunction(ZirProgram* program, ZirFunction* function)
                     }
                     int32_t nowhere = 0;
                     uint8_t** no_keep = (void *)0;
-                    ZirModule* value_7 = module;
-                    ZirGlobal* value_8 = (void *)0;
+                    ZirModule* value_11 = module;
+                    ZirGlobal* value_12 = (void *)0;
                     {
-                        ZirModule* module = value_7;
-                        int32_t index = g;
-                        value_8 = &(module->globals[index]);
+                        ZirModule* value_14 = value_11;
+                        int32_t value_15 = g;
+                        value_12 = &(value_14->globals[value_15]);
                     }
-                    used = compiler_zx_link_MarkGlobalFunctions(program, module, value_8, no_keep, &(nowhere), (void *)0, function, (void *)0) != 0;
+                    used = compiler_zx_link_MarkGlobalFunctions(program, module, value_12, no_keep, &(nowhere), (void *)0, function, (void *)0) != 0;
                     if (g == range_last_14) {
                         break;
                     }
@@ -10505,13 +10495,13 @@ ProgramUsesFunction(ZirProgram* program, ZirFunction* function)
         }
     }
     zir_foreign_compiler_zx_link__CompilerContextSelect(previous);
-    int32_t value_10 = 0;
+    int32_t value_16 = 0;
     if (used) {
-        value_10 = 1;
+        value_16 = 1;
     } else {
-        value_10 = 0;
+        value_16 = 0;
     }
-    return value_10;
+    return value_16;
 }
 
 static void
@@ -10521,129 +10511,129 @@ compiler_zx_link___global_init_0_0(void)
     String value_1 = StringLiteral("TextView");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     value_0[0] = value_2;
-    String value_4 = StringLiteral("VecPush");
-    uint8_t* value_5 = (void *)0;
+    String value_5 = StringLiteral("VecPush");
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((StaticText*)(&(value_8)))->data;
     }
-    value_0[1] = value_5;
-    String value_7 = StringLiteral("VecReserve");
-    uint8_t* value_8 = (void *)0;
+    value_0[1] = value_6;
+    String value_9 = StringLiteral("VecReserve");
+    uint8_t* value_10 = (void *)0;
     {
-        String s = value_7;
-        value_8 = ((StaticText*)(&(s)))->data;
+        String value_12 = value_9;
+        value_10 = ((StaticText*)(&(value_12)))->data;
     }
-    value_0[2] = value_8;
-    String value_10 = StringLiteral("VecResize");
-    uint8_t* value_11 = (void *)0;
-    {
-        String s = value_10;
-        value_11 = ((StaticText*)(&(s)))->data;
-    }
-    value_0[3] = value_11;
-    String value_13 = StringLiteral("VecResizeBounded");
+    value_0[2] = value_10;
+    String value_13 = StringLiteral("VecResize");
     uint8_t* value_14 = (void *)0;
     {
-        String s = value_13;
-        value_14 = ((StaticText*)(&(s)))->data;
+        String value_16 = value_13;
+        value_14 = ((StaticText*)(&(value_16)))->data;
     }
-    value_0[4] = value_14;
-    String value_16 = StringLiteral("VecClear");
-    uint8_t* value_17 = (void *)0;
+    value_0[3] = value_14;
+    String value_17 = StringLiteral("VecResizeBounded");
+    uint8_t* value_18 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((StaticText*)(&(s)))->data;
+        String value_20 = value_17;
+        value_18 = ((StaticText*)(&(value_20)))->data;
     }
-    value_0[5] = value_17;
-    String value_19 = StringLiteral("VecFree");
-    uint8_t* value_20 = (void *)0;
+    value_0[4] = value_18;
+    String value_21 = StringLiteral("VecClear");
+    uint8_t* value_22 = (void *)0;
     {
-        String s = value_19;
-        value_20 = ((StaticText*)(&(s)))->data;
+        String value_24 = value_21;
+        value_22 = ((StaticText*)(&(value_24)))->data;
     }
-    value_0[6] = value_20;
-    String value_22 = StringLiteral("VecSwap");
-    uint8_t* value_23 = (void *)0;
-    {
-        String s = value_22;
-        value_23 = ((StaticText*)(&(s)))->data;
-    }
-    value_0[7] = value_23;
-    String value_25 = StringLiteral("VecPop");
+    value_0[5] = value_22;
+    String value_25 = StringLiteral("VecFree");
     uint8_t* value_26 = (void *)0;
     {
-        String s = value_25;
-        value_26 = ((StaticText*)(&(s)))->data;
+        String value_28 = value_25;
+        value_26 = ((StaticText*)(&(value_28)))->data;
     }
-    value_0[8] = value_26;
-    String value_28 = StringLiteral("VecGet");
-    uint8_t* value_29 = (void *)0;
+    value_0[6] = value_26;
+    String value_29 = StringLiteral("VecSwap");
+    uint8_t* value_30 = (void *)0;
     {
-        String s = value_28;
-        value_29 = ((StaticText*)(&(s)))->data;
+        String value_32 = value_29;
+        value_30 = ((StaticText*)(&(value_32)))->data;
     }
-    value_0[9] = value_29;
-    String value_31 = StringLiteral("VecClone");
-    uint8_t* value_32 = (void *)0;
+    value_0[7] = value_30;
+    String value_33 = StringLiteral("VecPop");
+    uint8_t* value_34 = (void *)0;
     {
-        String s = value_31;
-        value_32 = ((StaticText*)(&(s)))->data;
+        String value_36 = value_33;
+        value_34 = ((StaticText*)(&(value_36)))->data;
     }
-    value_0[10] = value_32;
-    String value_34 = StringLiteral("VecSlice");
-    uint8_t* value_35 = (void *)0;
-    {
-        String s = value_34;
-        value_35 = ((StaticText*)(&(s)))->data;
-    }
-    value_0[11] = value_35;
-    String value_37 = StringLiteral("BuilderAppend");
+    value_0[8] = value_34;
+    String value_37 = StringLiteral("VecGet");
     uint8_t* value_38 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((StaticText*)(&(s)))->data;
+        String value_40 = value_37;
+        value_38 = ((StaticText*)(&(value_40)))->data;
     }
-    value_0[12] = value_38;
-    String value_40 = StringLiteral("BuilderFinish");
-    uint8_t* value_41 = (void *)0;
+    value_0[9] = value_38;
+    String value_41 = StringLiteral("VecClone");
+    uint8_t* value_42 = (void *)0;
     {
-        String s = value_40;
-        value_41 = ((StaticText*)(&(s)))->data;
+        String value_44 = value_41;
+        value_42 = ((StaticText*)(&(value_44)))->data;
     }
-    value_0[13] = value_41;
-    String value_43 = StringLiteral("print");
-    uint8_t* value_44 = (void *)0;
+    value_0[10] = value_42;
+    String value_45 = StringLiteral("VecSlice");
+    uint8_t* value_46 = (void *)0;
     {
-        String s = value_43;
-        value_44 = ((StaticText*)(&(s)))->data;
+        String value_48 = value_45;
+        value_46 = ((StaticText*)(&(value_48)))->data;
     }
-    value_0[14] = value_44;
-    String value_46 = StringLiteral("zi_new");
-    uint8_t* value_47 = (void *)0;
-    {
-        String s = value_46;
-        value_47 = ((StaticText*)(&(s)))->data;
-    }
-    value_0[15] = value_47;
-    String value_49 = StringLiteral("zi_free");
+    value_0[11] = value_46;
+    String value_49 = StringLiteral("BuilderAppend");
     uint8_t* value_50 = (void *)0;
     {
-        String s = value_49;
-        value_50 = ((StaticText*)(&(s)))->data;
+        String value_52 = value_49;
+        value_50 = ((StaticText*)(&(value_52)))->data;
     }
-    value_0[16] = value_50;
-    String value_52 = StringLiteral("zi_sqrt");
-    uint8_t* value_53 = (void *)0;
+    value_0[12] = value_50;
+    String value_53 = StringLiteral("BuilderFinish");
+    uint8_t* value_54 = (void *)0;
     {
-        String s = value_52;
-        value_53 = ((StaticText*)(&(s)))->data;
+        String value_56 = value_53;
+        value_54 = ((StaticText*)(&(value_56)))->data;
     }
-    value_0[17] = value_53;
+    value_0[13] = value_54;
+    String value_57 = StringLiteral("print");
+    uint8_t* value_58 = (void *)0;
+    {
+        String value_60 = value_57;
+        value_58 = ((StaticText*)(&(value_60)))->data;
+    }
+    value_0[14] = value_58;
+    String value_61 = StringLiteral("zi_new");
+    uint8_t* value_62 = (void *)0;
+    {
+        String value_64 = value_61;
+        value_62 = ((StaticText*)(&(value_64)))->data;
+    }
+    value_0[15] = value_62;
+    String value_65 = StringLiteral("zi_free");
+    uint8_t* value_66 = (void *)0;
+    {
+        String value_68 = value_65;
+        value_66 = ((StaticText*)(&(value_68)))->data;
+    }
+    value_0[16] = value_66;
+    String value_69 = StringLiteral("zi_sqrt");
+    uint8_t* value_70 = (void *)0;
+    {
+        String value_72 = value_69;
+        value_70 = ((StaticText*)(&(value_72)))->data;
+    }
+    value_0[17] = value_70;
     memmove(builtin_calls, value_0, sizeof(builtin_calls));
 }
 

@@ -14,6 +14,7 @@ ZirAssemblyBlockEmitter :: #type (out: *void, module: *IR.ZirModule, function: *
 
 Local :: struct {
     name: [IR.ZIR_NAME_MAX]u8
+    binding: [IR.ZIR_NAME_MAX]u8
     type: [IR.ZIR_NAME_MAX]u8
     drop_alias: [IR.ZIR_NAME_MAX]u8
     alias: [IR.ZIR_NAME_MAX * 2]u8
@@ -25,6 +26,7 @@ Emitter :: struct {
     out: *void
     module: *IR.ZirModule
     fn: *IR.ZirFunction
+    root_fn: *IR.ZirFunction
     target: Native.ZirTarget
     resolve: CEmit.ZirResolveTarget
     context: *void
@@ -247,7 +249,8 @@ Fatal :: (expr: *IR.ZirExpr, message: *u8) {
 #scope_file
 
 MentionsValueNames :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
-    if strstr(FunctionArgs(fn), CStr("value_")) != null { return true }
+    if strstr(FunctionArgs(fn), CStr("value_")) != null ||
+       strstr(*fn.return_type[0], CStr("value_")) != null { return true }
     for i: cast(s32)0..fn.stmt_count - 1 {
         if fn.stmts[i].name != null && strncmp(fn.stmts[i].name, CStr("value_"), 6) == 0 { return true }
     }
@@ -263,6 +266,12 @@ MentionsValueNames :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
     for i: cast(s32)0..module.function_count - 1 {
         if strncmp(*module.functions[i].name[0], CStr("value_"), 6) == 0 { return true }
     }
+    for i: cast(s32)0..module.type_count - 1 {
+        if strncmp(*module.types[i].name[0], CStr("value_"), 6) == 0 { return true }
+    }
+    for i: cast(s32)0..module.import_count - 1 {
+        if strncmp(*module.imports[i].name[0], CStr("value_"), 6) == 0 { return true }
+    }
     return false
 }
 
@@ -270,7 +279,8 @@ MentionsValueNames :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
 
 #program_export "zir_emit_fresh"
 Fresh :: (e: *Emitter, name: *u8) {
-    if !MentionsValueNames(e.fn, e.module) {
+    if !MentionsValueNames(e.fn, e.module) &&
+       (e.root_fn == null || e.root_fn == e.fn || !MentionsValueNames(e.root_fn, e.module)) {
         CheckFormat(snprintf(name, IR.ZIR_NAME_MAX, CStr("value_%d"), e.serial), IR.ZIR_NAME_MAX)
         e.serial += 1
         return
@@ -278,7 +288,8 @@ Fresh :: (e: *Emitter, name: *u8) {
     while true {
         CheckFormat(snprintf(name, IR.ZIR_NAME_MAX, CStr("value_%d"), e.serial), IR.ZIR_NAME_MAX)
         e.serial += 1
-        collision := CFunctionMentions(e.fn, name) != 0
+        collision := CFunctionMentions(e.fn, name) != 0 ||
+            (e.root_fn != null && e.root_fn != e.fn && CFunctionMentions(e.root_fn, name) != 0)
         for i: cast(s32)0..e.module.global_count - 1 {
             if strcmp(*e.module.globals[i].name[0], name) == 0 { collision = true }
         }
@@ -287,6 +298,12 @@ Fresh :: (e: *Emitter, name: *u8) {
         }
         for i: cast(s32)0..e.module.function_count - 1 {
             if strcmp(*e.module.functions[i].name[0], name) == 0 { collision = true }
+        }
+        for i: cast(s32)0..e.module.type_count - 1 {
+            if strcmp(*e.module.types[i].name[0], name) == 0 { collision = true }
+        }
+        for i: cast(s32)0..e.module.import_count - 1 {
+            if strcmp(*e.module.imports[i].name[0], name) == 0 { collision = true }
         }
         if !collision { return }
     }
@@ -513,7 +530,7 @@ Resolve :: (e: *Emitter, name: *u8, out: *u8, size: usize) {
             if e.locals[i].alias[0] != 0 {
                 copy_text(out, size, *e.locals[i].alias[0])
             } else {
-                CTargetBindingName(e.fn, e.target, name, out, size)
+                copy_text(out, size, *e.locals[i].binding[0])
             }
             return
         }
@@ -757,19 +774,32 @@ ClearOwnedValue :: (e: *Emitter, value: *u8, type: *u8, module: *IR.ZirModule, d
     }
 }
 
+#program_export "zir_emit_local_binding"
+LocalBinding :: (e: *Emitter, name: *u8, out: *u8) {
+    CTargetBindingName(e.fn, e.target, name, out, IR.ZIR_NAME_MAX)
+    if e.target != .ZIR_C { return }
+    collision := e.inline_depth != 0
+    for i: cast(s32)0..e.local_count - 1 {
+        if strcmp(*e.locals[i].binding[0], out) == 0 { collision = true; break }
+    }
+    if collision { Fresh(e, out) }
+}
+
 #program_export "zir_emit_track_local"
-TrackLocal :: (e: *Emitter, name: *u8, type: *u8) {
+TrackLocal :: (e: *Emitter, name: *u8, type: *u8, binding: *u8) {
     local := *e.locals[e.local_count]
     e.local_count += 1
     memset(cast(*void)local, 0, size_of(Local))
     copy_text(*local.name[0], IR.ZIR_NAME_MAX, name)
     copy_text(*local.type[0], IR.ZIR_NAME_MAX, type)
     local.depth = e.depth
+    if binding != null { copy_text(*local.binding[0], IR.ZIR_NAME_MAX, binding) }
+    else { CTargetBindingName(e.fn, e.target, name, *local.binding[0], IR.ZIR_NAME_MAX) }
     if VecElementType(e.module, type, null, 0) != 0 {
         pointer_type: [IR.ZIR_NAME_MAX * 2]u8
         binding: [IR.ZIR_NAME_MAX]u8
         address: [IR.ZIR_NAME_MAX + 2]u8
-        CTargetBindingName(e.fn, e.target, name, *binding[0], IR.ZIR_NAME_MAX)
+        copy_text(*binding[0], IR.ZIR_NAME_MAX, *local.binding[0])
         Fresh(e, *local.drop_alias[0])
         CheckFormat(snprintf(*pointer_type[0], IR.ZIR_NAME_MAX * 2, CStr("*%s"), type), IR.ZIR_NAME_MAX * 2)
         CheckFormat(snprintf(*address[0], IR.ZIR_NAME_MAX + 2, CStr("&%s"), *binding[0]), IR.ZIR_NAME_MAX + 2)
@@ -779,6 +809,7 @@ TrackLocal :: (e: *Emitter, name: *u8, type: *u8) {
 
 #program_export "zir_emit_alias_shadowed_local"
 AliasShadowedLocal :: (e: *Emitter, name: *u8) {
+    if e.target == .ZIR_C { return }
     i := e.local_count - 1
     while i >= 0 {
         local := *e.locals[i]
@@ -790,7 +821,7 @@ AliasShadowedLocal :: (e: *Emitter, name: *u8) {
         pointer_type: [IR.ZIR_NAME_MAX * 2]u8
         binding: [IR.ZIR_NAME_MAX]u8
         address: [IR.ZIR_NAME_MAX + 2]u8
-        CTargetBindingName(e.fn, e.target, name, *binding[0], IR.ZIR_NAME_MAX)
+        copy_text(*binding[0], IR.ZIR_NAME_MAX, *local.binding[0])
         Fresh(e, *local.drop_alias[0])
         local.shadow_depth = e.depth
         CheckFormat(snprintf(*pointer_type[0], IR.ZIR_NAME_MAX * 2, CStr("*%s"), *local.type[0]), IR.ZIR_NAME_MAX * 2)
@@ -823,7 +854,7 @@ DropLocals :: (e: *Emitter, first: s32) {
         if alias[0] == 0 {
             if CEmitterTypeContainsVec(e.module, *local.type[0], 0) != 0 {
                 binding: [IR.ZIR_NAME_MAX]u8
-                CTargetBindingName(e.fn, e.target, *local.name[0], *binding[0], IR.ZIR_NAME_MAX)
+                copy_text(*binding[0], IR.ZIR_NAME_MAX, *local.binding[0])
                 DropOwnedValue(e, *binding[0], *local.type[0], e.module, 0)
             }
         } else {

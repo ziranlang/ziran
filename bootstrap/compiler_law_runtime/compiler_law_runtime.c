@@ -496,11 +496,11 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                     int32_t* value_5 = &(o);
                     int32_t value_6 = 0;
                     {
-                        int32_t* p = value_5;
-                        int32_t old = p[0];
-                        int32_t* value_8 = &(p[0]);
-                        (*value_8) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_6 = old;
+                        int32_t* value_8 = value_5;
+                        int32_t value_9 = value_8[0];
+                        int32_t* value_10 = &(value_8[0]);
+                        (*value_10) = (int32_t)((uint32_t)(value_8[0]) + 1u);
+                        value_6 = value_9;
                     }
                     (void)value_6;
                     goto zir_loop_continue_1;
@@ -508,23 +508,23 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                 CoreArray128_u8 wanted_text = {0};
                 int64_t wanted = 0LL;
                 int64_t bound = 0LL;
-                ptrdiff_t value_9 = (ptrdiff_t)(((size_t)(op) - (size_t)((uint8_t*)(&(law->payload))))) / (ptrdiff_t)(sizeof(uint8_t));
-                size_t length = (size_t)(value_9);
+                ptrdiff_t value_11 = (ptrdiff_t)(((size_t)(op) - (size_t)((uint8_t*)(&(law->payload))))) / (ptrdiff_t)(sizeof(uint8_t));
+                size_t length = (size_t)(value_11);
                 if (length == (size_t)(0LL) || length >= (size_t)(sizeof(CoreArray4096_u8))) {
                     goto zir_loop_break_1;
                 }
                 zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(buffers->type.items))), (void*)((uint8_t*)(&(law->payload))), length);
-                uint8_t* value_10 = &(buffers->type.items[length]);
-                (*value_10) = 0;
+                uint8_t* value_12 = &(buffers->type.items[length]);
+                (*value_12) = 0;
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(buffers->type.items)));
-                uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_11, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
+                uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_13, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(wanted_text.items)));
-                bool value_12 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(wanted_text.items)), law->span, 0, &(wanted)) != 0;
-                if (!value_12) {
-                    uint8_t* value_13 = detail;
-                    size_t value_14 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_13, value_14, compiler_parse_types_ParserCString(StringLiteral("comparison bound %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
+                bool value_14 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(wanted_text.items)), law->span, 0, &(wanted)) != 0;
+                if (!value_14) {
+                    uint8_t* value_15 = detail;
+                    size_t value_16 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_15, value_16, compiler_parse_types_ParserCString(StringLiteral("comparison bound %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
                     return 2;
                 }
                 uint8_t* cursor = (uint8_t*)(&(buffers->type.items));
@@ -552,16 +552,16 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                                             found = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                             goto zir_loop_break_3;
                                         }
-                                        int32_t* value_15 = &(d);
-                                        int32_t value_16 = 0;
+                                        int32_t* value_17 = &(d);
+                                        int32_t value_18 = 0;
                                         {
-                                            int32_t* p = value_15;
-                                            int32_t old = p[0];
-                                            int32_t* value_18 = &(p[0]);
-                                            (*value_18) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                            value_16 = old;
+                                            int32_t* value_20 = value_17;
+                                            int32_t value_21 = value_20[0];
+                                            int32_t* value_22 = &(value_20[0]);
+                                            (*value_22) = (int32_t)((uint32_t)(value_20[0]) + 1u);
+                                            value_18 = value_21;
                                         }
-                                        (void)value_16;
+                                        (void)value_18;
                                     }
                                     zir_loop_continue_3: ;
                                 }
@@ -571,87 +571,87 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                                 goto zir_loop_break_2;
                             }
                             cursor = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)found->value);
-                            int32_t* value_19 = &(depth);
-                            int32_t value_20 = 0;
+                            int32_t* value_23 = &(depth);
+                            int32_t value_24 = 0;
                             {
-                                int32_t* p = value_19;
-                                int32_t old = p[0];
-                                int32_t* value_22 = &(p[0]);
-                                (*value_22) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_20 = old;
+                                int32_t* value_26 = value_23;
+                                int32_t value_27 = value_26[0];
+                                int32_t* value_28 = &(value_26[0]);
+                                (*value_28) = (int32_t)((uint32_t)(value_26[0]) + 1u);
+                                value_24 = value_27;
                             }
-                            (void)value_20;
+                            (void)value_24;
                         }
                         zir_loop_continue_2: ;
                     }
                     zir_loop_break_2: ;
                 }
-                uint8_t* value_23 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(buffers->resolved.items)), (size_t)(sizeof(CoreArray4096_u8)), value_23, cursor);
+                uint8_t* value_29 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(buffers->resolved.items)), (size_t)(sizeof(CoreArray4096_u8)), value_29, cursor);
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(buffers->resolved.items)));
                 uint8_t* close = zir_foreign_compiler_law_runtime__strchr((uint8_t*)(&(buffers->resolved.items)), 93);
                 CoreArray128_u8 bound_text = {0};
-                bool value_24 = close == (uint8_t*)(((void *)0));
-                if (!value_24) {
-                    ptrdiff_t value_25 = ((ptrdiff_t)(((size_t)(close) - (size_t)((uint8_t*)(&(buffers->resolved.items))))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                    value_24 = ((size_t)(value_25) >= (size_t)(sizeof(CoreArray128_u8)));
+                bool value_30 = close == (uint8_t*)(((void *)0));
+                if (!value_30) {
+                    ptrdiff_t value_31 = ((ptrdiff_t)(((size_t)(close) - (size_t)((uint8_t*)(&(buffers->resolved.items))))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                    value_30 = ((size_t)(value_31) >= (size_t)(sizeof(CoreArray128_u8)));
                 }
-                if (value_24) {
-                    uint8_t* value_26 = detail;
-                    size_t value_27 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_26, value_27, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(buffers->type.items)));
+                if (value_30) {
+                    uint8_t* value_32 = detail;
+                    size_t value_33 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_32, value_33, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(buffers->type.items)));
                     return 1;
                 }
-                uint8_t* value_28 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->resolved.items))) + ((size_t)(1LL) * sizeof(uint8_t))));
-                ptrdiff_t value_29 = ((ptrdiff_t)(((size_t)(close) - (size_t)((uint8_t*)(&(buffers->resolved.items))))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(bound_text.items))), (void*)(value_28), (size_t)(value_29));
-                ptrdiff_t value_30 = ((ptrdiff_t)(((size_t)(close) - (size_t)((uint8_t*)(&(buffers->resolved.items))))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                uint8_t* value_31 = &(bound_text.items[value_30]);
-                (*value_31) = 0;
+                uint8_t* value_34 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->resolved.items))) + ((size_t)(1LL) * sizeof(uint8_t))));
+                ptrdiff_t value_35 = ((ptrdiff_t)(((size_t)(close) - (size_t)((uint8_t*)(&(buffers->resolved.items))))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(bound_text.items))), (void*)(value_34), (size_t)(value_35));
+                ptrdiff_t value_36 = ((ptrdiff_t)(((size_t)(close) - (size_t)((uint8_t*)(&(buffers->resolved.items))))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                uint8_t* value_37 = &(bound_text.items[value_36]);
+                (*value_37) = 0;
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(bound_text.items)));
-                bool value_32 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(bound_text.items)), law->span, 0, &(bound)) != 0;
-                if (!value_32) {
-                    uint8_t* value_33 = detail;
-                    size_t value_34 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_33, value_34, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the evaluator cannot fold")), (uint8_t*)(&(buffers->type.items)));
+                bool value_38 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(bound_text.items)), law->span, 0, &(bound)) != 0;
+                if (!value_38) {
+                    uint8_t* value_39 = detail;
+                    size_t value_40 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_39, value_40, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the evaluator cannot fold")), (uint8_t*)(&(buffers->type.items)));
                     return 2;
                 }
-                int32_t value_35 = 0;
+                int32_t value_41 = 0;
                 if (o == 0) {
-                    int32_t value_36 = 0;
+                    int32_t value_42 = 0;
                     if (bound == wanted) {
-                        value_36 = 1;
+                        value_42 = 1;
                     }
-                    value_35 = value_36;
+                    value_41 = value_42;
                 } else {
-                    int32_t value_37 = 0;
+                    int32_t value_43 = 0;
                     if (o == 1) {
-                        int32_t value_38 = 0;
+                        int32_t value_44 = 0;
                         if (bound >= wanted) {
-                            value_38 = 1;
+                            value_44 = 1;
                         }
-                        value_37 = value_38;
+                        value_43 = value_44;
                     } else {
-                        int32_t value_39 = 0;
+                        int32_t value_45 = 0;
                         if (bound <= wanted) {
-                            value_39 = 1;
+                            value_45 = 1;
                         }
-                        value_37 = value_39;
+                        value_43 = value_45;
                     }
-                    value_35 = value_37;
+                    value_41 = value_43;
                 }
-                int32_t holds = value_35;
-                uint8_t* value_40 = detail;
-                size_t value_41 = size;
-                uint8_t* value_42 = compiler_parse_types_ParserCString(StringLiteral("%s bound %jd %s %jd"));
-                zir_foreign_compiler_law_runtime__snprintf(value_40, value_41, value_42, (uint8_t*)(&(buffers->type.items)), bound, (ops.items)[o], wanted);
-                int32_t value_43 = 0;
+                int32_t holds = value_41;
+                uint8_t* value_46 = detail;
+                size_t value_47 = size;
+                uint8_t* value_48 = compiler_parse_types_ParserCString(StringLiteral("%s bound %jd %s %jd"));
+                zir_foreign_compiler_law_runtime__snprintf(value_46, value_47, value_48, (uint8_t*)(&(buffers->type.items)), bound, (ops.items)[o], wanted);
+                int32_t value_49 = 0;
                 if (holds != 0) {
-                    value_43 = 0;
+                    value_49 = 0;
                 } else {
-                    value_43 = 1;
+                    value_49 = 1;
                 }
-                return value_43;
+                return value_49;
             }
             zir_loop_continue_1: ;
         }
@@ -685,16 +685,16 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                                 found = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                 goto zir_loop_break_5;
                             }
-                            int32_t* value_44 = &(d);
-                            int32_t value_45 = 0;
+                            int32_t* value_50 = &(d);
+                            int32_t value_51 = 0;
                             {
-                                int32_t* p = value_44;
-                                int32_t old = p[0];
-                                int32_t* value_47 = &(p[0]);
-                                (*value_47) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_45 = old;
+                                int32_t* value_53 = value_50;
+                                int32_t value_54 = value_53[0];
+                                int32_t* value_55 = &(value_53[0]);
+                                (*value_55) = (int32_t)((uint32_t)(value_53[0]) + 1u);
+                                value_51 = value_54;
                             }
-                            (void)value_45;
+                            (void)value_51;
                         }
                         zir_loop_continue_5: ;
                     }
@@ -704,87 +704,87 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                     goto zir_loop_break_4;
                 }
                 resolved = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)found->value);
-                int32_t* value_48 = &(depth);
-                int32_t value_49 = 0;
+                int32_t* value_56 = &(depth);
+                int32_t value_57 = 0;
                 {
-                    int32_t* p = value_48;
-                    int32_t old = p[0];
-                    int32_t* value_51 = &(p[0]);
-                    (*value_51) = (int32_t)((uint32_t)(p[0]) + 1u);
-                    value_49 = old;
+                    int32_t* value_59 = value_56;
+                    int32_t value_60 = value_59[0];
+                    int32_t* value_61 = &(value_59[0]);
+                    (*value_61) = (int32_t)((uint32_t)(value_59[0]) + 1u);
+                    value_57 = value_60;
                 }
-                (void)value_49;
+                (void)value_57;
             }
             zir_loop_continue_4: ;
         }
         zir_loop_break_4: ;
     }
-    bool value_52 = zir_foreign_compiler_law_runtime__strlen(resolved) >= (size_t)(sizeof(CoreArray4096_u8));
-    bool value_53 = value_52;
-    if (!value_53) {
-        bool value_54 = zir_foreign_compiler_law_runtime__ArrayElementType(resolved, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8)), &(capacity)) != 0;
-        value_53 = !value_54;
+    bool value_62 = zir_foreign_compiler_law_runtime__strlen(resolved) >= (size_t)(sizeof(CoreArray4096_u8));
+    bool value_63 = value_62;
+    if (!value_63) {
+        bool value_64 = zir_foreign_compiler_law_runtime__ArrayElementType(resolved, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8)), &(capacity)) != 0;
+        value_63 = !value_64;
     }
-    if (value_53) {
-        uint8_t* value_55 = detail;
-        size_t value_56 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_55, value_56, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(law->payload)));
+    if (value_63) {
+        uint8_t* value_65 = detail;
+        size_t value_66 = size;
+        zir_foreign_compiler_law_runtime__snprintf(value_65, value_66, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     if (capacity > 0) {
-        uint8_t* value_57 = detail;
-        size_t value_58 = size;
-        uint8_t* value_59 = compiler_parse_types_ParserCString(StringLiteral("%s has the resolved bound %d"));
-        zir_foreign_compiler_law_runtime__snprintf(value_57, value_58, value_59, (uint8_t*)(&(law->payload)), capacity);
+        uint8_t* value_67 = detail;
+        size_t value_68 = size;
+        uint8_t* value_69 = compiler_parse_types_ParserCString(StringLiteral("%s has the resolved bound %d"));
+        zir_foreign_compiler_law_runtime__snprintf(value_67, value_68, value_69, (uint8_t*)(&(law->payload)), capacity);
         return 0;
     }
     uint8_t* close = zir_foreign_compiler_law_runtime__strchr(resolved, 93);
     CoreArray128_u8 bound = {0};
     int64_t value = 0LL;
     size_t length = 0;
-    bool value_60 = close == (uint8_t*)(((void *)0));
-    bool value_61 = value_60;
-    if (!value_61) {
-        size_t* value_62 = &(length);
-        ptrdiff_t value_63 = ((ptrdiff_t)(((size_t)(close) - (size_t)(resolved))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-        size_t value_64 = (size_t)(value_63);
-        size_t value_65 = 0;
+    bool value_70 = close == (uint8_t*)(((void *)0));
+    bool value_71 = value_70;
+    if (!value_71) {
+        size_t* value_72 = &(length);
+        ptrdiff_t value_73 = ((ptrdiff_t)(((size_t)(close) - (size_t)(resolved))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+        size_t value_74 = (size_t)(value_73);
+        size_t value_75 = 0;
         {
-            size_t* p = value_62;
-            size_t value = value_64;
-            size_t* value_67 = &(p[0]);
-            (*value_67) = value;
-            value_65 = value;
+            size_t* value_77 = value_72;
+            size_t value_78 = value_74;
+            size_t* value_79 = &(value_77[0]);
+            (*value_79) = value_78;
+            value_75 = value_78;
         }
-        value_61 = (value_65 == (size_t)(0LL));
+        value_71 = (value_75 == (size_t)(0LL));
     }
-    if (value_61 || length >= (size_t)(sizeof(CoreArray128_u8))) {
-        uint8_t* value_68 = detail;
-        size_t value_69 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_68, value_69, compiler_parse_types_ParserCString(StringLiteral("%s has a malformed bound")), (uint8_t*)(&(law->payload)));
+    if (value_71 || length >= (size_t)(sizeof(CoreArray128_u8))) {
+        uint8_t* value_80 = detail;
+        size_t value_81 = size;
+        zir_foreign_compiler_law_runtime__snprintf(value_80, value_81, compiler_parse_types_ParserCString(StringLiteral("%s has a malformed bound")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(bound.items))), (void*)((uint8_t*)(((size_t)(resolved) + ((size_t)(1LL) * sizeof(uint8_t))))), length);
-    uint8_t* value_70 = &(bound.items[length]);
-    (*value_70) = 0;
+    uint8_t* value_82 = &(bound.items[length]);
+    (*value_82) = 0;
     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(bound.items)));
     if (zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(bound.items)), law->span, 0, &(value)) != 0) {
         if (value > 0LL) {
-            uint8_t* value_71 = detail;
-            size_t value_72 = size;
-            uint8_t* value_73 = compiler_parse_types_ParserCString(StringLiteral("%s folds its bound to %jd"));
-            zir_foreign_compiler_law_runtime__snprintf(value_71, value_72, value_73, (uint8_t*)(&(law->payload)), value);
+            uint8_t* value_83 = detail;
+            size_t value_84 = size;
+            uint8_t* value_85 = compiler_parse_types_ParserCString(StringLiteral("%s folds its bound to %jd"));
+            zir_foreign_compiler_law_runtime__snprintf(value_83, value_84, value_85, (uint8_t*)(&(law->payload)), value);
             return 0;
         }
-        uint8_t* value_74 = detail;
-        size_t value_75 = size;
-        uint8_t* value_76 = compiler_parse_types_ParserCString(StringLiteral("%s folds its bound to %jd"));
-        zir_foreign_compiler_law_runtime__snprintf(value_74, value_75, value_76, (uint8_t*)(&(law->payload)), value);
+        uint8_t* value_86 = detail;
+        size_t value_87 = size;
+        uint8_t* value_88 = compiler_parse_types_ParserCString(StringLiteral("%s folds its bound to %jd"));
+        zir_foreign_compiler_law_runtime__snprintf(value_86, value_87, value_88, (uint8_t*)(&(law->payload)), value);
         return 1;
     }
-    uint8_t* value_77 = detail;
-    size_t value_78 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_77, value_78, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the compile-time evaluator cannot fold")), (uint8_t*)(&(law->payload)));
+    uint8_t* value_89 = detail;
+    size_t value_90 = size;
+    zir_foreign_compiler_law_runtime__snprintf(value_89, value_90, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the compile-time evaluator cannot fold")), (uint8_t*)(&(law->payload)));
     return 2;
 }
 
@@ -837,26 +837,26 @@ compiler_law_runtime_portable_signature_type(ZirModule* module, uint8_t* type, i
         int32_t value_3 = zir_foreign_compiler_law_runtime__TypeNextField(record, &(offset), &(field));
         int32_t value_4 = 0;
         {
-            int32_t* p = value_2;
-            int32_t value = value_3;
-            int32_t* value_6 = &(p[0]);
-            (*value_6) = value;
-            value_4 = value;
+            int32_t* value_6 = value_2;
+            int32_t value_7 = value_3;
+            int32_t* value_8 = &(value_6[0]);
+            (*value_8) = value_7;
+            value_4 = value_7;
         }
         bool check_loop_6 = value_4 == 1;
         if (!check_loop_6) {
             break;
         }
-        bool value_7 = compiler_law_runtime_portable_signature_type(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0;
-        if (!value_7) {
+        bool value_9 = compiler_law_runtime_portable_signature_type(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0;
+        if (!value_9) {
             return 0;
         }
     }
-    int32_t value_8 = 0;
+    int32_t value_10 = 0;
     if (status == 0) {
-        value_8 = 1;
+        value_10 = 1;
     }
-    return value_8;
+    return value_10;
 }
 
 static ZirImport*
@@ -876,11 +876,11 @@ compiler_law_runtime_find_extern_import(ZirModule* module, uint8_t* name)
             int32_t* value_1 = &(i);
             int32_t value_2 = 0;
             {
-                int32_t* p = value_1;
-                int32_t old = p[0];
-                int32_t* value_4 = &(p[0]);
-                (*value_4) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_2 = old;
+                int32_t* value_4 = value_1;
+                int32_t value_5 = value_4[0];
+                int32_t* value_6 = &(value_4[0]);
+                (*value_6) = (int32_t)((uint32_t)(value_4[0]) + 1u);
+                value_2 = value_5;
             }
             (void)value_2;
         }
@@ -940,25 +940,25 @@ compiler_law_runtime_evaluate_abi_law(ZirModule* module, ZirLaw* law, uint8_t* d
             int32_t* value_14 = &(p);
             int32_t value_15 = 0;
             {
-                int32_t* p = value_14;
-                int32_t old = p[0];
-                int32_t* value_17 = &(p[0]);
-                (*value_17) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_15 = old;
+                int32_t* value_17 = value_14;
+                int32_t value_18 = value_17[0];
+                int32_t* value_19 = &(value_17[0]);
+                (*value_19) = (int32_t)((uint32_t)(value_17[0]) + 1u);
+                value_15 = value_18;
             }
             (void)value_15;
         }
     }
-    bool value_18 = compiler_law_runtime_portable_signature_type(module, (uint8_t*)(&(fn->return_type)), 0) != 0;
-    if (!value_18) {
-        uint8_t* value_19 = detail;
-        size_t value_20 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_19, value_20, compiler_parse_types_ParserCString(StringLiteral("%s result is outside the portable ABI")), (uint8_t*)(&(law->payload)));
+    bool value_20 = compiler_law_runtime_portable_signature_type(module, (uint8_t*)(&(fn->return_type)), 0) != 0;
+    if (!value_20) {
+        uint8_t* value_21 = detail;
+        size_t value_22 = size;
+        zir_foreign_compiler_law_runtime__snprintf(value_21, value_22, compiler_parse_types_ParserCString(StringLiteral("%s result is outside the portable ABI")), (uint8_t*)(&(law->payload)));
         return 1;
     }
-    uint8_t* value_21 = detail;
-    size_t value_22 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_21, value_22, compiler_parse_types_ParserCString(StringLiteral("%s has a portable signature")), (uint8_t*)(&(law->payload)));
+    uint8_t* value_23 = detail;
+    size_t value_24 = size;
+    zir_foreign_compiler_law_runtime__snprintf(value_23, value_24, compiler_parse_types_ParserCString(StringLiteral("%s has a portable signature")), (uint8_t*)(&(law->payload)));
     return 0;
 }
 
@@ -994,85 +994,85 @@ compiler_law_runtime_evaluate_size_law(ZirModule* module, ZirLaw* law, uint8_t* 
                     int32_t* value_5 = &(o);
                     int32_t value_6 = 0;
                     {
-                        int32_t* p = value_5;
-                        int32_t old = p[0];
-                        int32_t* value_8 = &(p[0]);
-                        (*value_8) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_6 = old;
+                        int32_t* value_8 = value_5;
+                        int32_t value_9 = value_8[0];
+                        int32_t* value_10 = &(value_8[0]);
+                        (*value_10) = (int32_t)((uint32_t)(value_8[0]) + 1u);
+                        value_6 = value_9;
                     }
                     (void)value_6;
                     goto zir_loop_continue_1;
                 }
-                ptrdiff_t value_9 = (ptrdiff_t)(((size_t)(op) - (size_t)((uint8_t*)(&(law->payload))))) / (ptrdiff_t)(sizeof(uint8_t));
-                length = (size_t)(value_9);
+                ptrdiff_t value_11 = (ptrdiff_t)(((size_t)(op) - (size_t)((uint8_t*)(&(law->payload))))) / (ptrdiff_t)(sizeof(uint8_t));
+                length = (size_t)(value_11);
                 if (length == (size_t)(0LL) || length >= (size_t)(sizeof(CoreArray4096_u8))) {
                     goto zir_loop_break_1;
                 }
                 zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(type.items))), (void*)((uint8_t*)(&(law->payload))), length);
-                uint8_t* value_10 = &(type.items[length]);
-                (*value_10) = 0;
+                uint8_t* value_12 = &(type.items[length]);
+                (*value_12) = 0;
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(type.items)));
-                uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_11, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
+                uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_13, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(wanted_text.items)));
-                bool value_12 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(wanted_text.items)), law->span, 0, &(wanted)) != 0;
-                if (!value_12) {
-                    uint8_t* value_13 = detail;
-                    size_t value_14 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_13, value_14, compiler_parse_types_ParserCString(StringLiteral("comparison size %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
+                bool value_14 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(wanted_text.items)), law->span, 0, &(wanted)) != 0;
+                if (!value_14) {
+                    uint8_t* value_15 = detail;
+                    size_t value_16 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_15, value_16, compiler_parse_types_ParserCString(StringLiteral("comparison size %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
                     return 2;
                 }
-                bool value_15 = zir_foreign_compiler_law_runtime__TypeLayout(module, (uint8_t*)(&(type.items)), &(bytes), &(alignment)) != 0;
-                if (!value_15) {
-                    uint8_t* value_16 = detail;
-                    size_t value_17 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_16, value_17, compiler_parse_types_ParserCString(StringLiteral("%s has no concrete layout")), (uint8_t*)(&(type.items)));
+                bool value_17 = zir_foreign_compiler_law_runtime__TypeLayout(module, (uint8_t*)(&(type.items)), &(bytes), &(alignment)) != 0;
+                if (!value_17) {
+                    uint8_t* value_18 = detail;
+                    size_t value_19 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_18, value_19, compiler_parse_types_ParserCString(StringLiteral("%s has no concrete layout")), (uint8_t*)(&(type.items)));
                     return 1;
                 }
-                int32_t value_18 = 0;
+                int32_t value_20 = 0;
                 if (o == 0) {
-                    int32_t value_19 = 0;
+                    int32_t value_21 = 0;
                     if (bytes == (size_t)(wanted)) {
-                        value_19 = 1;
+                        value_21 = 1;
                     }
-                    value_18 = value_19;
+                    value_20 = value_21;
                 } else {
-                    int32_t value_20 = 0;
+                    int32_t value_22 = 0;
                     if (o == 1) {
-                        int32_t value_21 = 0;
+                        int32_t value_23 = 0;
                         if (bytes >= (size_t)(wanted)) {
-                            value_21 = 1;
+                            value_23 = 1;
                         }
-                        value_20 = value_21;
+                        value_22 = value_23;
                     } else {
-                        int32_t value_22 = 0;
+                        int32_t value_24 = 0;
                         if (bytes <= (size_t)(wanted)) {
-                            value_22 = 1;
+                            value_24 = 1;
                         }
-                        value_20 = value_22;
+                        value_22 = value_24;
                     }
-                    value_18 = value_20;
+                    value_20 = value_22;
                 }
-                int32_t holds = value_18;
-                uint8_t* value_23 = detail;
-                size_t value_24 = size;
-                uint8_t* value_25 = compiler_parse_types_ParserCString(StringLiteral("%s lays out as %zu bytes %s %jd"));
-                zir_foreign_compiler_law_runtime__snprintf(value_23, value_24, value_25, (uint8_t*)(&(type.items)), bytes, (ops.items)[o], wanted);
-                int32_t value_26 = 0;
+                int32_t holds = value_20;
+                uint8_t* value_25 = detail;
+                size_t value_26 = size;
+                uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("%s lays out as %zu bytes %s %jd"));
+                zir_foreign_compiler_law_runtime__snprintf(value_25, value_26, value_27, (uint8_t*)(&(type.items)), bytes, (ops.items)[o], wanted);
+                int32_t value_28 = 0;
                 if (holds != 0) {
-                    value_26 = 0;
+                    value_28 = 0;
                 } else {
-                    value_26 = 1;
+                    value_28 = 1;
                 }
-                return value_26;
+                return value_28;
             }
             zir_loop_continue_1: ;
         }
         zir_loop_break_1: ;
     }
-    uint8_t* value_27 = detail;
-    size_t value_28 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_27, value_28, compiler_parse_types_ParserCString(StringLiteral("size laws need `Type == N`, `>= N`, or `<= N`")));
+    uint8_t* value_29 = detail;
+    size_t value_30 = size;
+    zir_foreign_compiler_law_runtime__snprintf(value_29, value_30, compiler_parse_types_ParserCString(StringLiteral("size laws need `Type == N`, `>= N`, or `<= N`")));
     return 1;
 }
 
@@ -1132,11 +1132,11 @@ compiler_law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t
                 uint8_t** value_1 = &(cursor);
                 uint8_t* value_2 = (void *)0;
                 {
-                    uint8_t** p = value_1;
-                    uint8_t* old = p[0];
-                    uint8_t** value_4 = &(p[0]);
-                    (*value_4) = (uint8_t*)(((size_t)(p[0]) + sizeof(uint8_t)));
-                    value_2 = old;
+                    uint8_t** value_4 = value_1;
+                    uint8_t* value_5 = value_4[0];
+                    uint8_t** value_6 = &(value_4[0]);
+                    (*value_6) = (uint8_t*)(((size_t)(value_4[0]) + sizeof(uint8_t)));
+                    value_2 = value_5;
                 }
                 (void)value_2;
             }
@@ -1144,70 +1144,70 @@ compiler_law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t
                 goto zir_loop_break_1;
             }
             while (true) {
-                bool value_5 = zir_foreign_compiler_law_runtime__isalnum((int32_t)(cursor[0])) != 0;
-                bool check_loop_12 = (value_5 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(CoreArray128_u8));
+                bool value_7 = zir_foreign_compiler_law_runtime__isalnum((int32_t)(cursor[0])) != 0;
+                bool check_loop_12 = (value_7 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(CoreArray128_u8));
                 if (!check_loop_12) {
                     break;
                 }
-                size_t* value_6 = &(length);
-                size_t value_7 = 0;
+                size_t* value_8 = &(length);
+                size_t value_9 = 0;
                 {
-                    size_t* p = value_6;
-                    size_t old = p[0];
-                    size_t* value_9 = &(p[0]);
-                    (*value_9) = p[0] + 1;
-                    value_7 = old;
+                    size_t* value_11 = value_8;
+                    size_t value_12 = value_11[0];
+                    size_t* value_13 = &(value_11[0]);
+                    (*value_13) = value_11[0] + 1;
+                    value_9 = value_12;
                 }
-                uint8_t* value_10 = &(member.items[value_7]);
-                uint8_t** value_11 = &(cursor);
-                uint8_t* value_12 = (void *)0;
+                uint8_t* value_14 = &(member.items[value_9]);
+                uint8_t** value_15 = &(cursor);
+                uint8_t* value_16 = (void *)0;
                 {
-                    uint8_t** p = value_11;
-                    uint8_t* old = p[0];
-                    uint8_t** value_14 = &(p[0]);
-                    (*value_14) = (uint8_t*)(((size_t)(p[0]) + sizeof(uint8_t)));
-                    value_12 = old;
+                    uint8_t** value_18 = value_15;
+                    uint8_t* value_19 = value_18[0];
+                    uint8_t** value_20 = &(value_18[0]);
+                    (*value_20) = (uint8_t*)(((size_t)(value_18[0]) + sizeof(uint8_t)));
+                    value_16 = value_19;
                 }
-                (*value_10) = value_12[0];
+                (*value_14) = value_16[0];
             }
-            uint8_t* value_15 = &(member.items[length]);
-            (*value_15) = 0;
+            uint8_t* value_21 = &(member.items[length]);
+            (*value_21) = 0;
             while (true) {
                 bool check_loop_13 = cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10;
                 if (!check_loop_13) {
                     break;
                 }
-                uint8_t** value_16 = &(cursor);
-                uint8_t* value_17 = (void *)0;
+                uint8_t** value_22 = &(cursor);
+                uint8_t* value_23 = (void *)0;
                 {
-                    uint8_t** p = value_16;
-                    uint8_t* old = p[0];
-                    uint8_t** value_19 = &(p[0]);
-                    (*value_19) = (uint8_t*)(((size_t)(p[0]) + sizeof(uint8_t)));
-                    value_17 = old;
+                    uint8_t** value_25 = value_22;
+                    uint8_t* value_26 = value_25[0];
+                    uint8_t** value_27 = &(value_25[0]);
+                    (*value_27) = (uint8_t*)(((size_t)(value_25[0]) + sizeof(uint8_t)));
+                    value_23 = value_26;
                 }
-                (void)value_17;
+                (void)value_23;
             }
-            bool value_20 = length == (size_t)(0LL) || count >= max;
-            bool value_21 = value_20;
-            if (!value_21) {
-                bool value_22 = zir_foreign_compiler_law_runtime__EnumMemberValue(type, (uint8_t*)(&(member.items)), &(value)) != 0;
-                value_21 = !value_22;
+            bool value_28 = length == (size_t)(0LL) || count >= max;
+            bool value_29 = value_28;
+            if (!value_29) {
+                bool value_30 = zir_foreign_compiler_law_runtime__EnumMemberValue(type, (uint8_t*)(&(member.items)), &(value)) != 0;
+                value_29 = !value_30;
             }
-            if (value_21) {
+            if (value_29) {
                 return -1;
             }
-            int32_t* value_23 = &(count);
-            int32_t value_24 = 0;
+            int32_t* value_31 = &(count);
+            int32_t value_32 = 0;
             {
-                int32_t* p = value_23;
-                int32_t old = p[0];
-                int32_t* value_26 = &(p[0]);
-                (*value_26) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_24 = old;
+                int32_t* value_34 = value_31;
+                int32_t value_35 = value_34[0];
+                int32_t* value_36 = &(value_34[0]);
+                (*value_36) = (int32_t)((uint32_t)(value_34[0]) + 1u);
+                value_32 = value_35;
             }
-            int64_t* value_27 = &(values[value_24]);
-            (*value_27) = value;
+            int64_t* value_37 = &(values[value_32]);
+            (*value_37) = value;
         }
         zir_loop_continue_1: ;
     }
@@ -1271,20 +1271,20 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
             }
             uint8_t value_10 = 0;
             {
-                uint8_t* p = colon;
-                uint8_t value = 0;
-                uint8_t* value_12 = &(p[0]);
-                (*value_12) = value;
-                value_10 = value;
+                uint8_t* value_12 = colon;
+                uint8_t value_13 = 0;
+                uint8_t* value_14 = &(value_12[0]);
+                (*value_14) = value_13;
+                value_10 = value_13;
             }
             (void)value_10;
             zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(((parts[v]).items)[0])));
             zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((names[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(((parts[v]).items)[0])));
-            bool value_13 = zir_foreign_compiler_law_runtime__isalpha((int32_t)(((names[v]).items)[0])) != 0;
-            if (!value_13 && (int32_t)((int8_t)(((names[v]).items)[0])) != 95) {
-                uint8_t* value_14 = detail;
-                size_t value_15 = size;
-                zir_foreign_compiler_law_runtime__snprintf(value_14, value_15, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
+            bool value_15 = zir_foreign_compiler_law_runtime__isalpha((int32_t)(((names[v]).items)[0])) != 0;
+            if (!value_15 && (int32_t)((int8_t)(((names[v]).items)[0])) != 95) {
+                uint8_t* value_16 = detail;
+                size_t value_17 = size;
+                zir_foreign_compiler_law_runtime__snprintf(value_16, value_17, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
                 return 1;
             }
             {
@@ -1294,23 +1294,23 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (!check_loop_15) {
                         break;
                     }
-                    bool value_16 = zir_foreign_compiler_law_runtime__isalnum((int32_t)(n[0])) != 0;
-                    if (!value_16 && (int32_t)((int8_t)(n[0])) != 95) {
-                        uint8_t* value_17 = detail;
-                        size_t value_18 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_17, value_18, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
+                    bool value_18 = zir_foreign_compiler_law_runtime__isalnum((int32_t)(n[0])) != 0;
+                    if (!value_18 && (int32_t)((int8_t)(n[0])) != 95) {
+                        uint8_t* value_19 = detail;
+                        size_t value_20 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_19, value_20, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
                         return 1;
                     }
-                    uint8_t** value_19 = &(n);
-                    uint8_t* value_20 = (void *)0;
+                    uint8_t** value_21 = &(n);
+                    uint8_t* value_22 = (void *)0;
                     {
-                        uint8_t** p = value_19;
-                        uint8_t* old = p[0];
-                        uint8_t** value_22 = &(p[0]);
-                        (*value_22) = (uint8_t*)(((size_t)(p[0]) + sizeof(uint8_t)));
-                        value_20 = old;
+                        uint8_t** value_24 = value_21;
+                        uint8_t* value_25 = value_24[0];
+                        uint8_t** value_26 = &(value_24[0]);
+                        (*value_26) = (uint8_t*)(((size_t)(value_24[0]) + sizeof(uint8_t)));
+                        value_22 = value_25;
                     }
-                    (void)value_20;
+                    (void)value_22;
                 }
             }
             {
@@ -1320,23 +1320,23 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (!check_loop_16) {
                         break;
                     }
-                    bool value_23 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&(((names[prior]).items)[0])), (uint8_t*)(&(((names[v]).items)[0]))) != 0;
-                    if (!value_23) {
-                        uint8_t* value_24 = detail;
-                        size_t value_25 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_24, value_25, compiler_parse_types_ParserCString(StringLiteral("duplicate quantified binding %s")), (uint8_t*)(&(((names[v]).items)[0])));
+                    bool value_27 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&(((names[prior]).items)[0])), (uint8_t*)(&(((names[v]).items)[0]))) != 0;
+                    if (!value_27) {
+                        uint8_t* value_28 = detail;
+                        size_t value_29 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_28, value_29, compiler_parse_types_ParserCString(StringLiteral("duplicate quantified binding %s")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
-                    int32_t* value_26 = &(prior);
-                    int32_t value_27 = 0;
+                    int32_t* value_30 = &(prior);
+                    int32_t value_31 = 0;
                     {
-                        int32_t* p = value_26;
-                        int32_t old = p[0];
-                        int32_t* value_29 = &(p[0]);
-                        (*value_29) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_27 = old;
+                        int32_t* value_33 = value_30;
+                        int32_t value_34 = value_33[0];
+                        int32_t* value_35 = &(value_33[0]);
+                        (*value_35) = (int32_t)((uint32_t)(value_33[0]) + 1u);
+                        value_31 = value_34;
                     }
-                    (void)value_27;
+                    (void)value_31;
                 }
             }
             {
@@ -1346,37 +1346,37 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (!check_loop_17) {
                         break;
                     }
-                    bool value_30 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&((module->defines[d]).name)), (uint8_t*)(&(((names[v]).items)[0]))) != 0;
-                    if (!value_30) {
-                        uint8_t* value_31 = detail;
-                        size_t value_32 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_31, value_32, compiler_parse_types_ParserCString(StringLiteral("quantified binding %s shadows a constant")), (uint8_t*)(&(((names[v]).items)[0])));
+                    bool value_36 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&((module->defines[d]).name)), (uint8_t*)(&(((names[v]).items)[0]))) != 0;
+                    if (!value_36) {
+                        uint8_t* value_37 = detail;
+                        size_t value_38 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_37, value_38, compiler_parse_types_ParserCString(StringLiteral("quantified binding %s shadows a constant")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
-                    int32_t* value_33 = &(d);
-                    int32_t value_34 = 0;
+                    int32_t* value_39 = &(d);
+                    int32_t value_40 = 0;
                     {
-                        int32_t* p = value_33;
-                        int32_t old = p[0];
-                        int32_t* value_36 = &(p[0]);
-                        (*value_36) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_34 = old;
+                        int32_t* value_42 = value_39;
+                        int32_t value_43 = value_42[0];
+                        int32_t* value_44 = &(value_42[0]);
+                        (*value_44) = (int32_t)((uint32_t)(value_42[0]) + 1u);
+                        value_40 = value_43;
                     }
-                    (void)value_34;
+                    (void)value_40;
                 }
             }
-            uint8_t* value_37 = &(((types[v]).items)[0]);
-            (*value_37) = 0;
-            int32_t* value_38 = &(is_enum.items[v]);
-            (*value_38) = 0;
-            int32_t* value_39 = &(array_length.items[v]);
-            (*value_39) = 0;
-            int64_t* value_40 = &(element_span.items[v]);
-            (*value_40) = 0LL;
-            uint8_t* value_41 = (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t))));
-            dots = zir_foreign_compiler_law_runtime__strstr(value_41, compiler_parse_types_ParserCString(StringLiteral("..")));
-            uint8_t* value_42 = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
-            if ((int32_t)((int8_t)(value_42[0])) == 91 && dots != (uint8_t*)(((void *)0))) {
+            uint8_t* value_45 = &(((types[v]).items)[0]);
+            (*value_45) = 0;
+            int32_t* value_46 = &(is_enum.items[v]);
+            (*value_46) = 0;
+            int32_t* value_47 = &(array_length.items[v]);
+            (*value_47) = 0;
+            int64_t* value_48 = &(element_span.items[v]);
+            (*value_48) = 0LL;
+            uint8_t* value_49 = (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t))));
+            dots = zir_foreign_compiler_law_runtime__strstr(value_49, compiler_parse_types_ParserCString(StringLiteral("..")));
+            uint8_t* value_50 = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
+            if ((int32_t)((int8_t)(value_50[0])) == 91 && dots != (uint8_t*)(((void *)0))) {
                 uint8_t* open = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
                 uint8_t* close = zir_foreign_compiler_law_runtime__strchr(open, 93);
                 CoreArray128_u8 length_text = {0};
@@ -1385,73 +1385,73 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 int64_t length = 0LL;
                 int64_t high = 0LL;
                 int64_t cases = 1LL;
-                bool value_43 = close == (uint8_t*)(((void *)0)) || close > dots;
-                if (!value_43) {
-                    ptrdiff_t value_44 = ((ptrdiff_t)(((size_t)(close) - (size_t)(open))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                    value_43 = ((size_t)(value_44) >= (size_t)(sizeof(CoreArray128_u8)));
+                bool value_51 = close == (uint8_t*)(((void *)0)) || close > dots;
+                if (!value_51) {
+                    ptrdiff_t value_52 = ((ptrdiff_t)(((size_t)(close) - (size_t)(open))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                    value_51 = ((size_t)(value_52) >= (size_t)(sizeof(CoreArray128_u8)));
                 }
-                if (value_43) {
-                    uint8_t* value_45 = detail;
-                    size_t value_46 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_45, value_46, compiler_parse_types_ParserCString(StringLiteral("%s needs `[N]LO..HI`")), (uint8_t*)(&(((names[v]).items)[0])));
+                if (value_51) {
+                    uint8_t* value_53 = detail;
+                    size_t value_54 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_53, value_54, compiler_parse_types_ParserCString(StringLiteral("%s needs `[N]LO..HI`")), (uint8_t*)(&(((names[v]).items)[0])));
                     return 1;
                 }
-                uint8_t* value_47 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
-                ptrdiff_t value_48 = ((ptrdiff_t)(((size_t)(close) - (size_t)(open))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(length_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_47, (int32_t)(value_48), (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                uint8_t* value_49 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
-                ptrdiff_t value_50 = ((ptrdiff_t)(((size_t)(dots) - (size_t)(close))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_49, (int32_t)(value_50), (uint8_t*)(((size_t)(close) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                uint8_t* value_51 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_51, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                uint8_t* value_55 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
+                ptrdiff_t value_56 = ((ptrdiff_t)(((size_t)(close) - (size_t)(open))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(length_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_55, (int32_t)(value_56), (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                uint8_t* value_57 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
+                ptrdiff_t value_58 = ((ptrdiff_t)(((size_t)(dots) - (size_t)(close))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_57, (int32_t)(value_58), (uint8_t*)(((size_t)(close) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                uint8_t* value_59 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_59, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(length_text.items)));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(lo_text.items)));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(hi_text.items)));
-                bool value_52 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(length_text.items)), law->span, 0, &(length)) != 0;
-                bool value_53 = !value_52;
-                if (!value_53) {
-                    bool value_54 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(lo_text.items)), law->span, 0, (int64_t*)(((size_t)((int64_t*)(&(low.items))) + ((size_t)(v) * sizeof(int64_t))))) != 0;
-                    value_53 = !value_54;
+                bool value_60 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(length_text.items)), law->span, 0, &(length)) != 0;
+                bool value_61 = !value_60;
+                if (!value_61) {
+                    bool value_62 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(lo_text.items)), law->span, 0, (int64_t*)(((size_t)((int64_t*)(&(low.items))) + ((size_t)(v) * sizeof(int64_t))))) != 0;
+                    value_61 = !value_62;
                 }
-                bool value_55 = value_53;
-                if (!value_55) {
-                    bool value_56 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(hi_text.items)), law->span, 0, &(high)) != 0;
-                    value_55 = !value_56;
+                bool value_63 = value_61;
+                if (!value_63) {
+                    bool value_64 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(hi_text.items)), law->span, 0, &(high)) != 0;
+                    value_63 = !value_64;
                 }
-                if (value_55) {
-                    uint8_t* value_57 = detail;
-                    size_t value_58 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_57, value_58, compiler_parse_types_ParserCString(StringLiteral("sequence bounds of %s are not compile-time values")), (uint8_t*)(&(((names[v]).items)[0])));
+                if (value_63) {
+                    uint8_t* value_65 = detail;
+                    size_t value_66 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_65, value_66, compiler_parse_types_ParserCString(StringLiteral("sequence bounds of %s are not compile-time values")), (uint8_t*)(&(((names[v]).items)[0])));
                     return 2;
                 }
-                bool value_59 = length < 1LL || length > 16LL;
-                if (!value_59) {
-                    int64_t value_60 = (low.items)[v];
-                    value_59 = (high < value_60);
+                bool value_67 = length < 1LL || length > 16LL;
+                if (!value_67) {
+                    int64_t value_68 = (low.items)[v];
+                    value_67 = (high < value_68);
                 }
-                if (value_59) {
-                    uint8_t* value_61 = detail;
-                    size_t value_62 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_61, value_62, compiler_parse_types_ParserCString(StringLiteral("%s needs a length of 1..16 and a non-empty range")), (uint8_t*)(&(((names[v]).items)[0])));
+                if (value_67) {
+                    uint8_t* value_69 = detail;
+                    size_t value_70 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_69, value_70, compiler_parse_types_ParserCString(StringLiteral("%s needs a length of 1..16 and a non-empty range")), (uint8_t*)(&(((names[v]).items)[0])));
                     return 1;
                 }
                 uint64_t distance = (uint64_t)((uint64_t)(high) - (uint64_t)((low.items)[v]));
-                uint64_t value_63 = (uint64_t)((ptrdiff_t)(1000000LL));
-                bool value_64 = distance >= value_63;
-                if (!value_64) {
-                    int64_t value_65 = (low.items)[v];
-                    value_64 = (value_65 < (-2147483648LL));
+                uint64_t value_71 = (uint64_t)((ptrdiff_t)(1000000LL));
+                bool value_72 = distance >= value_71;
+                if (!value_72) {
+                    int64_t value_73 = (low.items)[v];
+                    value_72 = (value_73 < (-2147483648LL));
                 }
-                if (value_64 || high > 2147483647LL) {
-                    uint8_t* value_66 = detail;
-                    size_t value_67 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_66, value_67, compiler_parse_types_ParserCString(StringLiteral("sequence domain exceeds evaluator width or budget")));
+                if (value_72 || high > 2147483647LL) {
+                    uint8_t* value_74 = detail;
+                    size_t value_75 = size;
+                    zir_foreign_compiler_law_runtime__snprintf(value_74, value_75, compiler_parse_types_ParserCString(StringLiteral("sequence domain exceeds evaluator width or budget")));
                     return 2;
                 }
-                int64_t* value_68 = &(element_span.items[v]);
-                (*value_68) = (int64_t)((uint64_t)(distance) + UINT64_C(1));
-                int32_t* value_69 = &(array_length.items[v]);
-                (*value_69) = (int32_t)(length);
+                int64_t* value_76 = &(element_span.items[v]);
+                (*value_76) = (int64_t)((uint64_t)(distance) + UINT64_C(1));
+                int32_t* value_77 = &(array_length.items[v]);
+                (*value_77) = (int32_t)(length);
                 {
                     int64_t e = 0LL;
                     while (true) {
@@ -1459,127 +1459,127 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                         if (!check_loop_18) {
                             break;
                         }
-                        int64_t value_70 = (int64_t)(((ptrdiff_t)(1000000LL) / (ptrdiff_t)((element_span.items)[v])));
-                        if (cases > value_70) {
-                            uint8_t* value_71 = detail;
-                            size_t value_72 = size;
-                            zir_foreign_compiler_law_runtime__snprintf(value_71, value_72, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
+                        int64_t value_78 = (int64_t)(((ptrdiff_t)(1000000LL) / (ptrdiff_t)((element_span.items)[v])));
+                        if (cases > value_78) {
+                            uint8_t* value_79 = detail;
+                            size_t value_80 = size;
+                            zir_foreign_compiler_law_runtime__snprintf(value_79, value_80, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
                             return 2;
                         }
                         cases = (int64_t)((uint64_t)cases * (uint64_t)((element_span.items)[v]));
-                        int64_t* value_73 = &(e);
-                        int64_t value_74 = 0;
+                        int64_t* value_81 = &(e);
+                        int64_t value_82 = 0;
                         {
-                            int64_t* p = value_73;
-                            int64_t old = p[0];
-                            int64_t* value_76 = &(p[0]);
-                            (*value_76) = (int64_t)((uint64_t)(p[0]) + UINT64_C(1));
-                            value_74 = old;
+                            int64_t* value_84 = value_81;
+                            int64_t value_85 = value_84[0];
+                            int64_t* value_86 = &(value_84[0]);
+                            (*value_86) = (int64_t)((uint64_t)(value_84[0]) + UINT64_C(1));
+                            value_82 = value_85;
                         }
-                        (void)value_74;
+                        (void)value_82;
                     }
                 }
-                int64_t* value_77 = &(span_count.items[v]);
-                (*value_77) = cases;
-                uint8_t* value_78 = compiler_parse_types_ParserCString(StringLiteral("[%jd]s32"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), value_78, length);
+                int64_t* value_87 = &(span_count.items[v]);
+                (*value_87) = cases;
+                uint8_t* value_88 = compiler_parse_types_ParserCString(StringLiteral("[%jd]s32"));
+                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), value_88, length);
             } else {
                 if (dots == (uint8_t*)(((void *)0))) {
                     ZirType* type = (void *)0;
                     CoreArray128_u8 type_name = {0};
                     int32_t members = 0;
-                    uint8_t* value_79 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(type_name.items)), (size_t)(sizeof(CoreArray128_u8)), value_79, (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                    uint8_t* value_89 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(type_name.items)), (size_t)(sizeof(CoreArray128_u8)), value_89, (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
                     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(type_name.items)));
                     type = zir_foreign_compiler_law_runtime__FindType(module, (uint8_t*)(&(type_name.items)), (void *)0);
                     if (type == (ZirType*)(((void *)0)) || !(type->is_enum != 0)) {
-                        uint8_t* value_80 = detail;
-                        size_t value_81 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_80, value_81, compiler_parse_types_ParserCString(StringLiteral("%s needs a range LO..HI or an enum type")), (uint8_t*)(&(((names[v]).items)[0])));
+                        uint8_t* value_90 = detail;
+                        size_t value_91 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_90, value_91, compiler_parse_types_ParserCString(StringLiteral("%s needs a range LO..HI or an enum type")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
                     members = compiler_law_runtime_forall_enum_members(type, (int64_t*)(&(((buffers->members.items[v]).items)[0])), 256);
                     if (members <= 0) {
-                        uint8_t* value_82 = detail;
-                        size_t value_83 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_82, value_83, compiler_parse_types_ParserCString(StringLiteral("enum %s has no usable members")), (uint8_t*)(&(type_name.items)));
+                        uint8_t* value_92 = detail;
+                        size_t value_93 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_92, value_93, compiler_parse_types_ParserCString(StringLiteral("enum %s has no usable members")), (uint8_t*)(&(type_name.items)));
                         return 1;
                     }
-                    int32_t* value_84 = &(is_enum.items[v]);
-                    (*value_84) = 1;
+                    int32_t* value_94 = &(is_enum.items[v]);
+                    (*value_94) = 1;
                     zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(type->name)));
-                    int64_t* value_85 = &(low.items[v]);
-                    (*value_85) = 0LL;
-                    int64_t* value_86 = &(span_count.items[v]);
-                    (*value_86) = (int64_t)(members);
+                    int64_t* value_95 = &(low.items[v]);
+                    (*value_95) = 0LL;
+                    int64_t* value_96 = &(span_count.items[v]);
+                    (*value_96) = (int64_t)(members);
                 } else {
                     CoreArray128_u8 lo_text = {0};
                     CoreArray128_u8 hi_text = {0};
                     int64_t high = 0LL;
-                    uint8_t* value_87 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
-                    ptrdiff_t value_88 = ((ptrdiff_t)(((size_t)(dots) - (size_t)(colon))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_87, (int32_t)(value_88), (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                    uint8_t* value_89 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_89, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                    uint8_t* value_97 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
+                    ptrdiff_t value_98 = ((ptrdiff_t)(((size_t)(dots) - (size_t)(colon))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_97, (int32_t)(value_98), (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                    uint8_t* value_99 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_99, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
                     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(lo_text.items)));
                     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(hi_text.items)));
-                    bool value_90 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(lo_text.items)), law->span, 0, (int64_t*)(((size_t)((int64_t*)(&(low.items))) + ((size_t)(v) * sizeof(int64_t))))) != 0;
-                    bool value_91 = !value_90;
-                    if (!value_91) {
-                        bool value_92 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(hi_text.items)), law->span, 0, &(high)) != 0;
-                        value_91 = !value_92;
+                    bool value_100 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(lo_text.items)), law->span, 0, (int64_t*)(((size_t)((int64_t*)(&(low.items))) + ((size_t)(v) * sizeof(int64_t))))) != 0;
+                    bool value_101 = !value_100;
+                    if (!value_101) {
+                        bool value_102 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(hi_text.items)), law->span, 0, &(high)) != 0;
+                        value_101 = !value_102;
                     }
-                    if (value_91) {
-                        uint8_t* value_93 = detail;
-                        size_t value_94 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_93, value_94, compiler_parse_types_ParserCString(StringLiteral("range of %s is not a compile-time value")), (uint8_t*)(&(((names[v]).items)[0])));
+                    if (value_101) {
+                        uint8_t* value_103 = detail;
+                        size_t value_104 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_103, value_104, compiler_parse_types_ParserCString(StringLiteral("range of %s is not a compile-time value")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 2;
                     }
-                    int64_t value_95 = (low.items)[v];
-                    if (high < value_95) {
-                        uint8_t* value_96 = detail;
-                        size_t value_97 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_96, value_97, compiler_parse_types_ParserCString(StringLiteral("range of %s is empty")), (uint8_t*)(&(((names[v]).items)[0])));
+                    int64_t value_105 = (low.items)[v];
+                    if (high < value_105) {
+                        uint8_t* value_106 = detail;
+                        size_t value_107 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_106, value_107, compiler_parse_types_ParserCString(StringLiteral("range of %s is empty")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
                     uint64_t distance = (uint64_t)((uint64_t)(high) - (uint64_t)((low.items)[v]));
-                    uint64_t value_98 = (uint64_t)((ptrdiff_t)(1000000LL));
-                    if (distance >= value_98) {
-                        uint8_t* value_99 = detail;
-                        size_t value_100 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_99, value_100, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
+                    uint64_t value_108 = (uint64_t)((ptrdiff_t)(1000000LL));
+                    if (distance >= value_108) {
+                        uint8_t* value_109 = detail;
+                        size_t value_110 = size;
+                        zir_foreign_compiler_law_runtime__snprintf(value_109, value_110, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
                         return 2;
                     }
-                    int64_t* value_101 = &(span_count.items[v]);
-                    (*value_101) = (int64_t)((uint64_t)(distance) + UINT64_C(1));
+                    int64_t* value_111 = &(span_count.items[v]);
+                    (*value_111) = (int64_t)((uint64_t)(distance) + UINT64_C(1));
                 }
             }
-            int64_t value_102 = (span_count.items)[v];
-            int64_t value_103 = (int64_t)((ptrdiff_t)(1000000LL));
-            bool value_104 = value_102 > value_103;
-            if (!value_104) {
-                int64_t value_105 = (int64_t)(((ptrdiff_t)(1000000LL) / (ptrdiff_t)((span_count.items)[v])));
-                value_104 = (total > value_105);
+            int64_t value_112 = (span_count.items)[v];
+            int64_t value_113 = (int64_t)((ptrdiff_t)(1000000LL));
+            bool value_114 = value_112 > value_113;
+            if (!value_114) {
+                int64_t value_115 = (int64_t)(((ptrdiff_t)(1000000LL) / (ptrdiff_t)((span_count.items)[v])));
+                value_114 = (total > value_115);
             }
-            if (value_104) {
-                uint8_t* value_106 = detail;
-                size_t value_107 = size;
-                zir_foreign_compiler_law_runtime__snprintf(value_106, value_107, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
+            if (value_114) {
+                uint8_t* value_116 = detail;
+                size_t value_117 = size;
+                zir_foreign_compiler_law_runtime__snprintf(value_116, value_117, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
                 return 2;
             }
             total = (int64_t)((uint64_t)total * (uint64_t)((span_count.items)[v]));
-            int64_t* value_108 = &(index.items[v]);
-            (*value_108) = 0LL;
-            int32_t* value_109 = &(v);
-            int32_t value_110 = 0;
+            int64_t* value_118 = &(index.items[v]);
+            (*value_118) = 0LL;
+            int32_t* value_119 = &(v);
+            int32_t value_120 = 0;
             {
-                int32_t* p = value_109;
-                int32_t old = p[0];
-                int32_t* value_112 = &(p[0]);
-                (*value_112) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_110 = old;
+                int32_t* value_122 = value_119;
+                int32_t value_123 = value_122[0];
+                int32_t* value_124 = &(value_122[0]);
+                (*value_124) = (int32_t)((uint32_t)(value_122[0]) + 1u);
+                value_120 = value_123;
             }
-            (void)value_110;
+            (void)value_120;
         }
     }
     void* condition = zir_foreign_compiler_law_runtime__PrepareBoundCondition(module, body, law->span, (CoreArray128_u8*)(names), (CoreArray128_u8*)(types), count);
@@ -1599,21 +1599,21 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                         if (!check_loop_20) {
                             break;
                         }
-                        uint8_t* value_113 = &(((exprs[v]).items)[0]);
-                        (*value_113) = 0;
-                        int64_t* value_114 = &(values.items[v]);
-                        int64_t value_115 = 0;
+                        uint8_t* value_125 = &(((exprs[v]).items)[0]);
+                        (*value_125) = 0;
+                        int64_t* value_126 = &(values.items[v]);
+                        int64_t value_127 = 0;
                         if ((is_enum.items)[v] != 0) {
-                            value_115 = ((buffers->members.items[v]).items)[(index.items)[v]];
+                            value_127 = ((buffers->members.items[v]).items)[(index.items)[v]];
                         } else {
-                            value_115 = (int64_t)((uint64_t)((low.items)[v]) + (uint64_t)((index.items)[v]));
+                            value_127 = (int64_t)((uint64_t)((low.items)[v]) + (uint64_t)((index.items)[v]));
                         }
-                        (*value_114) = value_115;
+                        (*value_126) = value_127;
                         if ((array_length.items)[v] > 0) {
                             CoreArray16_s64 digits = {0};
                             int64_t rest = (index.items)[v];
-                            int32_t value_116 = zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((exprs[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("s32.[")));
-                            size_t used = (size_t)(value_116);
+                            int32_t value_128 = zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((exprs[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("s32.[")));
+                            size_t used = (size_t)(value_128);
                             {
                                 int32_t e = (int32_t)((uint32_t)((array_length.items)[v]) - 1u);
                                 while (true) {
@@ -1621,19 +1621,19 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                     if (!check_loop_21) {
                                         break;
                                     }
-                                    int64_t* value_117 = &(digits.items[e]);
-                                    (*value_117) = (int64_t)((uint64_t)((low.items)[v]) + (uint64_t)((ZiRemS64(rest, (element_span.items)[v]))));
+                                    int64_t* value_129 = &(digits.items[e]);
+                                    (*value_129) = (int64_t)((uint64_t)((low.items)[v]) + (uint64_t)((ZiRemS64(rest, (element_span.items)[v]))));
                                     rest = ZiDivS64(rest, (element_span.items)[v], INT64_MIN);
-                                    int32_t* value_118 = &(e);
-                                    int32_t value_119 = 0;
+                                    int32_t* value_130 = &(e);
+                                    int32_t value_131 = 0;
                                     {
-                                        int32_t* p = value_118;
-                                        int32_t old = p[0];
-                                        int32_t* value_121 = &(p[0]);
-                                        (*value_121) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                        value_119 = old;
+                                        int32_t* value_133 = value_130;
+                                        int32_t value_134 = value_133[0];
+                                        int32_t* value_135 = &(value_133[0]);
+                                        (*value_135) = (int32_t)((uint32_t)(value_133[0]) - 1u);
+                                        value_131 = value_134;
                                     }
-                                    (void)value_119;
+                                    (void)value_131;
                                 }
                             }
                             {
@@ -1643,58 +1643,58 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                     if (!check_loop_22) {
                                         break;
                                     }
-                                    size_t value_122 = used;
-                                    uint8_t* value_123 = (uint8_t*)(((size_t)((uint8_t*)(&(((exprs[v]).items)[0]))) + ((size_t)(used) * sizeof(uint8_t))));
-                                    uint8_t* value_124 = value_123;
-                                    size_t value_125 = (size_t)(128LL) - used;
-                                    uint8_t* value_126 = compiler_parse_types_ParserCString(StringLiteral("%s%jd"));
-                                    uint8_t* value_127 = (void *)0;
+                                    size_t value_136 = used;
+                                    uint8_t* value_137 = (uint8_t*)(((size_t)((uint8_t*)(&(((exprs[v]).items)[0]))) + ((size_t)(used) * sizeof(uint8_t))));
+                                    uint8_t* value_138 = value_137;
+                                    size_t value_139 = (size_t)(128LL) - used;
+                                    uint8_t* value_140 = compiler_parse_types_ParserCString(StringLiteral("%s%jd"));
+                                    uint8_t* value_141 = (void *)0;
                                     if (e != 0) {
-                                        uint8_t* value_128 = compiler_parse_types_ParserCString(StringLiteral(", "));
-                                        value_127 = value_128;
+                                        uint8_t* value_142 = compiler_parse_types_ParserCString(StringLiteral(", "));
+                                        value_141 = value_142;
                                     } else {
-                                        uint8_t* value_129 = compiler_parse_types_ParserCString(StringLiteral(""));
-                                        value_127 = value_129;
+                                        uint8_t* value_143 = compiler_parse_types_ParserCString(StringLiteral(""));
+                                        value_141 = value_143;
                                     }
-                                    int32_t value_130 = zir_foreign_compiler_law_runtime__snprintf(value_124, value_125, value_126, value_127, (digits.items)[e]);
-                                    used = value_122 + (size_t)(value_130);
-                                    int32_t* value_131 = &(e);
-                                    int32_t value_132 = 0;
+                                    int32_t value_144 = zir_foreign_compiler_law_runtime__snprintf(value_138, value_139, value_140, value_141, (digits.items)[e]);
+                                    used = value_136 + (size_t)(value_144);
+                                    int32_t* value_145 = &(e);
+                                    int32_t value_146 = 0;
                                     {
-                                        int32_t* p = value_131;
-                                        int32_t old = p[0];
-                                        int32_t* value_134 = &(p[0]);
-                                        (*value_134) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                        value_132 = old;
+                                        int32_t* value_148 = value_145;
+                                        int32_t value_149 = value_148[0];
+                                        int32_t* value_150 = &(value_148[0]);
+                                        (*value_150) = (int32_t)((uint32_t)(value_148[0]) + 1u);
+                                        value_146 = value_149;
                                     }
-                                    (void)value_132;
+                                    (void)value_146;
                                 }
                             }
                             if (used + (size_t)(2LL) < (size_t)(128LL)) {
-                                uint8_t* value_135 = (uint8_t*)(((size_t)((uint8_t*)(&(((exprs[v]).items)[0]))) + ((size_t)(used) * sizeof(uint8_t))));
-                                uint8_t* value_136 = value_135;
-                                size_t value_137 = (size_t)(128LL) - used;
-                                zir_foreign_compiler_law_runtime__snprintf(value_136, value_137, compiler_parse_types_ParserCString(StringLiteral("]")));
+                                uint8_t* value_151 = (uint8_t*)(((size_t)((uint8_t*)(&(((exprs[v]).items)[0]))) + ((size_t)(used) * sizeof(uint8_t))));
+                                uint8_t* value_152 = value_151;
+                                size_t value_153 = (size_t)(128LL) - used;
+                                zir_foreign_compiler_law_runtime__snprintf(value_152, value_153, compiler_parse_types_ParserCString(StringLiteral("]")));
                             }
                         }
-                        int32_t* value_138 = &(v);
-                        int32_t value_139 = 0;
+                        int32_t* value_154 = &(v);
+                        int32_t value_155 = 0;
                         {
-                            int32_t* p = value_138;
-                            int32_t old = p[0];
-                            int32_t* value_141 = &(p[0]);
-                            (*value_141) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_139 = old;
+                            int32_t* value_157 = value_154;
+                            int32_t value_158 = value_157[0];
+                            int32_t* value_159 = &(value_157[0]);
+                            (*value_159) = (int32_t)((uint32_t)(value_157[0]) + 1u);
+                            value_155 = value_158;
                         }
-                        (void)value_139;
+                        (void)value_155;
                     }
                 }
-                bool value_142 = zir_foreign_compiler_law_runtime__EvaluateBoundCondition(condition, (CoreArray128_u8*)(exprs), (int64_t*)(&(values.items)), &(truth)) != 0;
-                if (!value_142) {
-                    uint8_t* value_143 = detail;
-                    size_t value_144 = size;
-                    int32_t value_145 = zir_foreign_compiler_law_runtime__snprintf(value_143, value_144, compiler_parse_types_ParserCString(StringLiteral("condition is outside the compile-time evaluator at")));
-                    size_t used = (size_t)(value_145);
+                bool value_160 = zir_foreign_compiler_law_runtime__EvaluateBoundCondition(condition, (CoreArray128_u8*)(exprs), (int64_t*)(&(values.items)), &(truth)) != 0;
+                if (!value_160) {
+                    uint8_t* value_161 = detail;
+                    size_t value_162 = size;
+                    int32_t value_163 = zir_foreign_compiler_law_runtime__snprintf(value_161, value_162, compiler_parse_types_ParserCString(StringLiteral("condition is outside the compile-time evaluator at")));
+                    size_t used = (size_t)(value_163);
                     {
                         int32_t v = 0;
                         while (true) {
@@ -1702,45 +1702,45 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                             if (!check_loop_23) {
                                 break;
                             }
-                            size_t value_146 = used;
-                            uint8_t* value_147 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
-                            size_t value_148 = size - used;
-                            uint8_t* value_149 = compiler_parse_types_ParserCString(StringLiteral("%s%s=%jd"));
-                            uint8_t* value_150 = (void *)0;
+                            size_t value_164 = used;
+                            uint8_t* value_165 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
+                            size_t value_166 = size - used;
+                            uint8_t* value_167 = compiler_parse_types_ParserCString(StringLiteral("%s%s=%jd"));
+                            uint8_t* value_168 = (void *)0;
                             if (v != 0) {
-                                uint8_t* value_151 = compiler_parse_types_ParserCString(StringLiteral(", "));
-                                value_150 = value_151;
+                                uint8_t* value_169 = compiler_parse_types_ParserCString(StringLiteral(", "));
+                                value_168 = value_169;
                             } else {
-                                uint8_t* value_152 = compiler_parse_types_ParserCString(StringLiteral(" "));
-                                value_150 = value_152;
+                                uint8_t* value_170 = compiler_parse_types_ParserCString(StringLiteral(" "));
+                                value_168 = value_170;
                             }
-                            int32_t value_153 = zir_foreign_compiler_law_runtime__snprintf(value_147, value_148, value_149, value_150, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
-                            used = value_146 + (size_t)(value_153);
-                            int32_t* value_154 = &(v);
-                            int32_t value_155 = 0;
+                            int32_t value_171 = zir_foreign_compiler_law_runtime__snprintf(value_165, value_166, value_167, value_168, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
+                            used = value_164 + (size_t)(value_171);
+                            int32_t* value_172 = &(v);
+                            int32_t value_173 = 0;
                             {
-                                int32_t* p = value_154;
-                                int32_t old = p[0];
-                                int32_t* value_157 = &(p[0]);
-                                (*value_157) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_155 = old;
+                                int32_t* value_175 = value_172;
+                                int32_t value_176 = value_175[0];
+                                int32_t* value_177 = &(value_175[0]);
+                                (*value_177) = (int32_t)((uint32_t)(value_175[0]) + 1u);
+                                value_173 = value_176;
                             }
-                            (void)value_155;
+                            (void)value_173;
                         }
                     }
                     status = 2;
                     goto zir_loop_break_6;
                 }
                 if (evidence != ((void *)0)) {
-                    uint64_t* value_158 = &(evidence->cases_checked);
-                    (*value_158) = (uint64_t)((uint64_t)(checked) + UINT64_C(1));
+                    uint64_t* value_178 = &(evidence->cases_checked);
+                    (*value_178) = (uint64_t)((uint64_t)(checked) + UINT64_C(1));
                 }
                 if (!(truth != 0)) {
                     if (evidence != ((void *)0)) {
                         uint8_t* out = (uint8_t*)(&(evidence->counterexample));
-                        uint8_t* value_159 = out;
-                        int32_t value_160 = zir_foreign_compiler_law_runtime__snprintf(value_159, (size_t)(4096LL), compiler_parse_types_ParserCString(StringLiteral("{")));
-                        size_t used = (size_t)(value_160);
+                        uint8_t* value_179 = out;
+                        int32_t value_180 = zir_foreign_compiler_law_runtime__snprintf(value_179, (size_t)(4096LL), compiler_parse_types_ParserCString(StringLiteral("{")));
+                        size_t used = (size_t)(value_180);
                         {
                             int32_t v = 0;
                             while (true) {
@@ -1749,58 +1749,58 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                     break;
                                 }
                                 if (((exprs[v]).items)[0] != 0) {
-                                    size_t value_161 = used;
-                                    uint8_t* value_162 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
-                                    size_t value_163 = (size_t)(4096LL) - used;
-                                    uint8_t* value_164 = compiler_parse_types_ParserCString(StringLiteral("%s\"%s\":\"%s\""));
-                                    uint8_t* value_165 = (void *)0;
+                                    size_t value_181 = used;
+                                    uint8_t* value_182 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
+                                    size_t value_183 = (size_t)(4096LL) - used;
+                                    uint8_t* value_184 = compiler_parse_types_ParserCString(StringLiteral("%s\"%s\":\"%s\""));
+                                    uint8_t* value_185 = (void *)0;
                                     if (v != 0) {
-                                        uint8_t* value_166 = compiler_parse_types_ParserCString(StringLiteral(","));
-                                        value_165 = value_166;
+                                        uint8_t* value_186 = compiler_parse_types_ParserCString(StringLiteral(","));
+                                        value_185 = value_186;
                                     } else {
-                                        uint8_t* value_167 = compiler_parse_types_ParserCString(StringLiteral(""));
-                                        value_165 = value_167;
+                                        uint8_t* value_187 = compiler_parse_types_ParserCString(StringLiteral(""));
+                                        value_185 = value_187;
                                     }
-                                    int32_t value_168 = zir_foreign_compiler_law_runtime__snprintf(value_162, value_163, value_164, value_165, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
-                                    used = value_161 + (size_t)(value_168);
+                                    int32_t value_188 = zir_foreign_compiler_law_runtime__snprintf(value_182, value_183, value_184, value_185, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
+                                    used = value_181 + (size_t)(value_188);
                                 } else {
-                                    size_t value_169 = used;
-                                    uint8_t* value_170 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
-                                    size_t value_171 = (size_t)(4096LL) - used;
-                                    uint8_t* value_172 = compiler_parse_types_ParserCString(StringLiteral("%s\"%s\":%jd"));
-                                    uint8_t* value_173 = (void *)0;
+                                    size_t value_189 = used;
+                                    uint8_t* value_190 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
+                                    size_t value_191 = (size_t)(4096LL) - used;
+                                    uint8_t* value_192 = compiler_parse_types_ParserCString(StringLiteral("%s\"%s\":%jd"));
+                                    uint8_t* value_193 = (void *)0;
                                     if (v != 0) {
-                                        uint8_t* value_174 = compiler_parse_types_ParserCString(StringLiteral(","));
-                                        value_173 = value_174;
+                                        uint8_t* value_194 = compiler_parse_types_ParserCString(StringLiteral(","));
+                                        value_193 = value_194;
                                     } else {
-                                        uint8_t* value_175 = compiler_parse_types_ParserCString(StringLiteral(""));
-                                        value_173 = value_175;
+                                        uint8_t* value_195 = compiler_parse_types_ParserCString(StringLiteral(""));
+                                        value_193 = value_195;
                                     }
-                                    int32_t value_176 = zir_foreign_compiler_law_runtime__snprintf(value_170, value_171, value_172, value_173, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
-                                    used = value_169 + (size_t)(value_176);
+                                    int32_t value_196 = zir_foreign_compiler_law_runtime__snprintf(value_190, value_191, value_192, value_193, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
+                                    used = value_189 + (size_t)(value_196);
                                 }
-                                int32_t* value_177 = &(v);
-                                int32_t value_178 = 0;
+                                int32_t* value_197 = &(v);
+                                int32_t value_198 = 0;
                                 {
-                                    int32_t* p = value_177;
-                                    int32_t old = p[0];
-                                    int32_t* value_180 = &(p[0]);
-                                    (*value_180) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_178 = old;
+                                    int32_t* value_200 = value_197;
+                                    int32_t value_201 = value_200[0];
+                                    int32_t* value_202 = &(value_200[0]);
+                                    (*value_202) = (int32_t)((uint32_t)(value_200[0]) + 1u);
+                                    value_198 = value_201;
                                 }
-                                (void)value_178;
+                                (void)value_198;
                             }
                         }
                         if (used < (size_t)(4096LL)) {
-                            uint8_t* value_181 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
-                            size_t value_182 = (size_t)(4096LL) - used;
-                            zir_foreign_compiler_law_runtime__snprintf(value_181, value_182, compiler_parse_types_ParserCString(StringLiteral("}")));
+                            uint8_t* value_203 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
+                            size_t value_204 = (size_t)(4096LL) - used;
+                            zir_foreign_compiler_law_runtime__snprintf(value_203, value_204, compiler_parse_types_ParserCString(StringLiteral("}")));
                         }
                     }
-                    uint8_t* value_183 = detail;
-                    size_t value_184 = size;
-                    int32_t value_185 = zir_foreign_compiler_law_runtime__snprintf(value_183, value_184, compiler_parse_types_ParserCString(StringLiteral("counterexample")));
-                    size_t used = (size_t)(value_185);
+                    uint8_t* value_205 = detail;
+                    size_t value_206 = size;
+                    int32_t value_207 = zir_foreign_compiler_law_runtime__snprintf(value_205, value_206, compiler_parse_types_ParserCString(StringLiteral("counterexample")));
+                    size_t used = (size_t)(value_207);
                     {
                         int32_t v = 0;
                         while (true) {
@@ -1809,99 +1809,99 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                 break;
                             }
                             if (((exprs[v]).items)[0] != 0) {
-                                size_t value_186 = used;
-                                uint8_t* value_187 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
-                                size_t value_188 = size - used;
-                                uint8_t* value_189 = compiler_parse_types_ParserCString(StringLiteral("%s%s=%s"));
-                                uint8_t* value_190 = (void *)0;
+                                size_t value_208 = used;
+                                uint8_t* value_209 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
+                                size_t value_210 = size - used;
+                                uint8_t* value_211 = compiler_parse_types_ParserCString(StringLiteral("%s%s=%s"));
+                                uint8_t* value_212 = (void *)0;
                                 if (v != 0) {
-                                    uint8_t* value_191 = compiler_parse_types_ParserCString(StringLiteral(", "));
-                                    value_190 = value_191;
+                                    uint8_t* value_213 = compiler_parse_types_ParserCString(StringLiteral(", "));
+                                    value_212 = value_213;
                                 } else {
-                                    uint8_t* value_192 = compiler_parse_types_ParserCString(StringLiteral(" "));
-                                    value_190 = value_192;
+                                    uint8_t* value_214 = compiler_parse_types_ParserCString(StringLiteral(" "));
+                                    value_212 = value_214;
                                 }
-                                int32_t value_193 = zir_foreign_compiler_law_runtime__snprintf(value_187, value_188, value_189, value_190, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
-                                used = value_186 + (size_t)(value_193);
+                                int32_t value_215 = zir_foreign_compiler_law_runtime__snprintf(value_209, value_210, value_211, value_212, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
+                                used = value_208 + (size_t)(value_215);
                             } else {
-                                size_t value_194 = used;
-                                uint8_t* value_195 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
-                                size_t value_196 = size - used;
-                                uint8_t* value_197 = compiler_parse_types_ParserCString(StringLiteral("%s%s=%jd"));
-                                uint8_t* value_198 = (void *)0;
+                                size_t value_216 = used;
+                                uint8_t* value_217 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
+                                size_t value_218 = size - used;
+                                uint8_t* value_219 = compiler_parse_types_ParserCString(StringLiteral("%s%s=%jd"));
+                                uint8_t* value_220 = (void *)0;
                                 if (v != 0) {
-                                    uint8_t* value_199 = compiler_parse_types_ParserCString(StringLiteral(", "));
-                                    value_198 = value_199;
+                                    uint8_t* value_221 = compiler_parse_types_ParserCString(StringLiteral(", "));
+                                    value_220 = value_221;
                                 } else {
-                                    uint8_t* value_200 = compiler_parse_types_ParserCString(StringLiteral(" "));
-                                    value_198 = value_200;
+                                    uint8_t* value_222 = compiler_parse_types_ParserCString(StringLiteral(" "));
+                                    value_220 = value_222;
                                 }
-                                int32_t value_201 = zir_foreign_compiler_law_runtime__snprintf(value_195, value_196, value_197, value_198, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
-                                used = value_194 + (size_t)(value_201);
+                                int32_t value_223 = zir_foreign_compiler_law_runtime__snprintf(value_217, value_218, value_219, value_220, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
+                                used = value_216 + (size_t)(value_223);
                             }
-                            int32_t* value_202 = &(v);
-                            int32_t value_203 = 0;
+                            int32_t* value_224 = &(v);
+                            int32_t value_225 = 0;
                             {
-                                int32_t* p = value_202;
-                                int32_t old = p[0];
-                                int32_t* value_205 = &(p[0]);
-                                (*value_205) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_203 = old;
+                                int32_t* value_227 = value_224;
+                                int32_t value_228 = value_227[0];
+                                int32_t* value_229 = &(value_227[0]);
+                                (*value_229) = (int32_t)((uint32_t)(value_227[0]) + 1u);
+                                value_225 = value_228;
                             }
-                            (void)value_203;
+                            (void)value_225;
                         }
                     }
                     status = 1;
                     goto zir_loop_break_6;
                 }
-                int64_t* value_206 = &(checked);
-                int64_t value_207 = 0;
+                int64_t* value_230 = &(checked);
+                int64_t value_231 = 0;
                 {
-                    int64_t* p = value_206;
-                    int64_t old = p[0];
-                    int64_t* value_209 = &(p[0]);
-                    (*value_209) = (int64_t)((uint64_t)(p[0]) + UINT64_C(1));
-                    value_207 = old;
+                    int64_t* value_233 = value_230;
+                    int64_t value_234 = value_233[0];
+                    int64_t* value_235 = &(value_233[0]);
+                    (*value_235) = (int64_t)((uint64_t)(value_233[0]) + UINT64_C(1));
+                    value_231 = value_234;
                 }
-                (void)value_207;
+                (void)value_231;
                 int32_t v = (int32_t)((uint32_t)count - 1u);
                 while (true) {
-                    bool value_210 = v >= 0;
-                    if (value_210) {
-                        int64_t value_211 = (index.items)[v];
-                        int64_t value_212 = (int64_t)((uint64_t)((span_count.items)[v]) - UINT64_C(1));
-                        value_210 = (value_211 == value_212);
+                    bool value_236 = v >= 0;
+                    if (value_236) {
+                        int64_t value_237 = (index.items)[v];
+                        int64_t value_238 = (int64_t)((uint64_t)((span_count.items)[v]) - UINT64_C(1));
+                        value_236 = (value_237 == value_238);
                     }
-                    bool check_loop_26 = value_210;
+                    bool check_loop_26 = value_236;
                     if (!check_loop_26) {
                         break;
                     }
-                    int64_t* value_213 = &(index.items[v]);
-                    (*value_213) = 0LL;
-                    int32_t* value_214 = &(v);
-                    int32_t value_215 = 0;
+                    int64_t* value_239 = &(index.items[v]);
+                    (*value_239) = 0LL;
+                    int32_t* value_240 = &(v);
+                    int32_t value_241 = 0;
                     {
-                        int32_t* p = value_214;
-                        int32_t old = p[0];
-                        int32_t* value_217 = &(p[0]);
-                        (*value_217) = (int32_t)((uint32_t)(p[0]) - 1u);
-                        value_215 = old;
+                        int32_t* value_243 = value_240;
+                        int32_t value_244 = value_243[0];
+                        int32_t* value_245 = &(value_243[0]);
+                        (*value_245) = (int32_t)((uint32_t)(value_243[0]) - 1u);
+                        value_241 = value_244;
                     }
-                    (void)value_215;
+                    (void)value_241;
                 }
                 if (v < 0) {
                     goto zir_loop_break_6;
                 }
-                int64_t* value_218 = (int64_t*)(((size_t)((int64_t*)(&(index.items))) + ((size_t)(v) * sizeof(int64_t))));
-                int64_t value_219 = 0;
+                int64_t* value_246 = (int64_t*)(((size_t)((int64_t*)(&(index.items))) + ((size_t)(v) * sizeof(int64_t))));
+                int64_t value_247 = 0;
                 {
-                    int64_t* p = value_218;
-                    int64_t old = p[0];
-                    int64_t* value_221 = &(p[0]);
-                    (*value_221) = (int64_t)((uint64_t)(p[0]) + UINT64_C(1));
-                    value_219 = old;
+                    int64_t* value_249 = value_246;
+                    int64_t value_250 = value_249[0];
+                    int64_t* value_251 = &(value_249[0]);
+                    (*value_251) = (int64_t)((uint64_t)(value_249[0]) + UINT64_C(1));
+                    value_247 = value_250;
                 }
-                (void)value_219;
+                (void)value_247;
             }
             zir_loop_continue_6: ;
         }
@@ -1909,10 +1909,10 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
     }
     zir_foreign_compiler_law_runtime__FreeBoundCondition(condition);
     if ((uint32_t)(status) == 0) {
-        uint8_t* value_222 = detail;
-        size_t value_223 = size;
-        uint8_t* value_224 = compiler_parse_types_ParserCString(StringLiteral("held for all %jd cases"));
-        zir_foreign_compiler_law_runtime__snprintf(value_222, value_223, value_224, checked);
+        uint8_t* value_252 = detail;
+        size_t value_253 = size;
+        uint8_t* value_254 = compiler_parse_types_ParserCString(StringLiteral("held for all %jd cases"));
+        zir_foreign_compiler_law_runtime__snprintf(value_252, value_253, value_254, checked);
     }
     return status;
 }
@@ -2092,37 +2092,37 @@ compiler_law_runtime_law_waived(ZirProgram** programs, int32_t count, ZirLaw* la
                             int32_t* value_1 = &(w);
                             int32_t value_2 = 0;
                             {
-                                int32_t* p = value_1;
-                                int32_t old = p[0];
-                                int32_t* value_4 = &(p[0]);
-                                (*value_4) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_2 = old;
+                                int32_t* value_4 = value_1;
+                                int32_t value_5 = value_4[0];
+                                int32_t* value_6 = &(value_4[0]);
+                                (*value_6) = (int32_t)((uint32_t)(value_4[0]) + 1u);
+                                value_2 = value_5;
                             }
                             (void)value_2;
                         }
                     }
-                    int32_t* value_5 = &(m);
-                    int32_t value_6 = 0;
+                    int32_t* value_7 = &(m);
+                    int32_t value_8 = 0;
                     {
-                        int32_t* p = value_5;
-                        int32_t old = p[0];
-                        int32_t* value_8 = &(p[0]);
-                        (*value_8) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_6 = old;
+                        int32_t* value_10 = value_7;
+                        int32_t value_11 = value_10[0];
+                        int32_t* value_12 = &(value_10[0]);
+                        (*value_12) = (int32_t)((uint32_t)(value_10[0]) + 1u);
+                        value_8 = value_11;
                     }
-                    (void)value_6;
+                    (void)value_8;
                 }
             }
-            int32_t* value_9 = &(p);
-            int32_t value_10 = 0;
+            int32_t* value_13 = &(p);
+            int32_t value_14 = 0;
             {
-                int32_t* p = value_9;
-                int32_t old = p[0];
-                int32_t* value_12 = &(p[0]);
-                (*value_12) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_10 = old;
+                int32_t* value_16 = value_13;
+                int32_t value_17 = value_16[0];
+                int32_t* value_18 = &(value_16[0]);
+                (*value_18) = (int32_t)((uint32_t)(value_16[0]) + 1u);
+                value_14 = value_17;
             }
-            (void)value_10;
+            (void)value_14;
         }
     }
     return 0;
@@ -2162,36 +2162,36 @@ compiler_law_runtime_check_law_identity(ZirProgram* program)
                                 int32_t* value_3 = &(failures);
                                 int32_t value_4 = 0;
                                 {
-                                    int32_t* p = value_3;
-                                    int32_t old = p[0];
-                                    int32_t* value_6 = &(p[0]);
-                                    (*value_6) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_4 = old;
+                                    int32_t* value_6 = value_3;
+                                    int32_t value_7 = value_6[0];
+                                    int32_t* value_8 = &(value_6[0]);
+                                    (*value_8) = (int32_t)((uint32_t)(value_6[0]) + 1u);
+                                    value_4 = value_7;
                                 }
                                 (void)value_4;
                             }
-                            int32_t* value_7 = &(k);
-                            int32_t value_8 = 0;
+                            int32_t* value_9 = &(k);
+                            int32_t value_10 = 0;
                             {
-                                int32_t* p = value_7;
-                                int32_t old = p[0];
-                                int32_t* value_10 = &(p[0]);
-                                (*value_10) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_8 = old;
+                                int32_t* value_12 = value_9;
+                                int32_t value_13 = value_12[0];
+                                int32_t* value_14 = &(value_12[0]);
+                                (*value_14) = (int32_t)((uint32_t)(value_12[0]) + 1u);
+                                value_10 = value_13;
                             }
-                            (void)value_8;
+                            (void)value_10;
                         }
                     }
-                    int32_t* value_11 = &(l);
-                    int32_t value_12 = 0;
+                    int32_t* value_15 = &(l);
+                    int32_t value_16 = 0;
                     {
-                        int32_t* p = value_11;
-                        int32_t old = p[0];
-                        int32_t* value_14 = &(p[0]);
-                        (*value_14) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_12 = old;
+                        int32_t* value_18 = value_15;
+                        int32_t value_19 = value_18[0];
+                        int32_t* value_20 = &(value_18[0]);
+                        (*value_20) = (int32_t)((uint32_t)(value_18[0]) + 1u);
+                        value_16 = value_19;
                     }
-                    (void)value_12;
+                    (void)value_16;
                 }
             }
             {
@@ -2202,21 +2202,21 @@ compiler_law_runtime_check_law_identity(ZirProgram* program)
                         break;
                     }
                     ZirModule* owner = (void *)0;
-                    ZirLaw* value_15 = zir_foreign_compiler_law_runtime__FindVisibleLaw(module, (uint8_t*)(&((module->law_waivers[w]).name)), &(owner));
-                    if (!(value_15 != ((void *)0))) {
-                        ZirSourceSpan value_16 = (module->law_waivers[w]).span;
-                        uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("law.waiver"));
-                        zir_foreign_compiler_law_runtime__Diagnostic(value_16, value_17, compiler_parse_types_ParserCString(StringLiteral("waiver names no law: %s")), (uint8_t*)(&((module->law_waivers[w]).name)));
-                        int32_t* value_18 = &(failures);
-                        int32_t value_19 = 0;
+                    ZirLaw* value_21 = zir_foreign_compiler_law_runtime__FindVisibleLaw(module, (uint8_t*)(&((module->law_waivers[w]).name)), &(owner));
+                    if (!(value_21 != ((void *)0))) {
+                        ZirSourceSpan value_22 = (module->law_waivers[w]).span;
+                        uint8_t* value_23 = compiler_parse_types_ParserCString(StringLiteral("law.waiver"));
+                        zir_foreign_compiler_law_runtime__Diagnostic(value_22, value_23, compiler_parse_types_ParserCString(StringLiteral("waiver names no law: %s")), (uint8_t*)(&((module->law_waivers[w]).name)));
+                        int32_t* value_24 = &(failures);
+                        int32_t value_25 = 0;
                         {
-                            int32_t* p = value_18;
-                            int32_t old = p[0];
-                            int32_t* value_21 = &(p[0]);
-                            (*value_21) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_19 = old;
+                            int32_t* value_27 = value_24;
+                            int32_t value_28 = value_27[0];
+                            int32_t* value_29 = &(value_27[0]);
+                            (*value_29) = (int32_t)((uint32_t)(value_27[0]) + 1u);
+                            value_25 = value_28;
                         }
-                        (void)value_19;
+                        (void)value_25;
                     }
                     {
                         int32_t k = (int32_t)((uint32_t)w + 1u);
@@ -2225,56 +2225,56 @@ compiler_law_runtime_check_law_identity(ZirProgram* program)
                             if (!check_loop_34) {
                                 break;
                             }
-                            bool value_22 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&((module->law_waivers[w]).name)), (uint8_t*)(&((module->law_waivers[k]).name))) != 0;
-                            if (!value_22) {
-                                ZirSourceSpan value_23 = (module->law_waivers[k]).span;
-                                uint8_t* value_24 = compiler_parse_types_ParserCString(StringLiteral("law.waiver"));
-                                zir_foreign_compiler_law_runtime__Diagnostic(value_23, value_24, compiler_parse_types_ParserCString(StringLiteral("duplicate law waiver")));
-                                int32_t* value_25 = &(failures);
-                                int32_t value_26 = 0;
+                            bool value_30 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&((module->law_waivers[w]).name)), (uint8_t*)(&((module->law_waivers[k]).name))) != 0;
+                            if (!value_30) {
+                                ZirSourceSpan value_31 = (module->law_waivers[k]).span;
+                                uint8_t* value_32 = compiler_parse_types_ParserCString(StringLiteral("law.waiver"));
+                                zir_foreign_compiler_law_runtime__Diagnostic(value_31, value_32, compiler_parse_types_ParserCString(StringLiteral("duplicate law waiver")));
+                                int32_t* value_33 = &(failures);
+                                int32_t value_34 = 0;
                                 {
-                                    int32_t* p = value_25;
-                                    int32_t old = p[0];
-                                    int32_t* value_28 = &(p[0]);
-                                    (*value_28) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_26 = old;
+                                    int32_t* value_36 = value_33;
+                                    int32_t value_37 = value_36[0];
+                                    int32_t* value_38 = &(value_36[0]);
+                                    (*value_38) = (int32_t)((uint32_t)(value_36[0]) + 1u);
+                                    value_34 = value_37;
                                 }
-                                (void)value_26;
+                                (void)value_34;
                             }
-                            int32_t* value_29 = &(k);
-                            int32_t value_30 = 0;
+                            int32_t* value_39 = &(k);
+                            int32_t value_40 = 0;
                             {
-                                int32_t* p = value_29;
-                                int32_t old = p[0];
-                                int32_t* value_32 = &(p[0]);
-                                (*value_32) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_30 = old;
+                                int32_t* value_42 = value_39;
+                                int32_t value_43 = value_42[0];
+                                int32_t* value_44 = &(value_42[0]);
+                                (*value_44) = (int32_t)((uint32_t)(value_42[0]) + 1u);
+                                value_40 = value_43;
                             }
-                            (void)value_30;
+                            (void)value_40;
                         }
                     }
-                    int32_t* value_33 = &(w);
-                    int32_t value_34 = 0;
+                    int32_t* value_45 = &(w);
+                    int32_t value_46 = 0;
                     {
-                        int32_t* p = value_33;
-                        int32_t old = p[0];
-                        int32_t* value_36 = &(p[0]);
-                        (*value_36) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_34 = old;
+                        int32_t* value_48 = value_45;
+                        int32_t value_49 = value_48[0];
+                        int32_t* value_50 = &(value_48[0]);
+                        (*value_50) = (int32_t)((uint32_t)(value_48[0]) + 1u);
+                        value_46 = value_49;
                     }
-                    (void)value_34;
+                    (void)value_46;
                 }
             }
-            int32_t* value_37 = &(m);
-            int32_t value_38 = 0;
+            int32_t* value_51 = &(m);
+            int32_t value_52 = 0;
             {
-                int32_t* p = value_37;
-                int32_t old = p[0];
-                int32_t* value_40 = &(p[0]);
-                (*value_40) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_38 = old;
+                int32_t* value_54 = value_51;
+                int32_t value_55 = value_54[0];
+                int32_t* value_56 = &(value_54[0]);
+                (*value_56) = (int32_t)((uint32_t)(value_54[0]) + 1u);
+                value_52 = value_55;
             }
-            (void)value_38;
+            (void)value_52;
         }
     }
     return failures;
@@ -2301,11 +2301,11 @@ compiler_law_runtime_check_law_gates(ZirProgram** programs, int32_t count)
             int32_t* value_3 = &(p);
             int32_t value_4 = 0;
             {
-                int32_t* p = value_3;
-                int32_t old = p[0];
-                int32_t* value_6 = &(p[0]);
-                (*value_6) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_4 = old;
+                int32_t* value_6 = value_3;
+                int32_t value_7 = value_6[0];
+                int32_t* value_8 = &(value_6[0]);
+                (*value_8) = (int32_t)((uint32_t)(value_6[0]) + 1u);
+                value_4 = value_7;
             }
             (void)value_4;
         }
@@ -2336,111 +2336,111 @@ compiler_law_runtime_check_law_gates(ZirProgram** programs, int32_t count)
                                 ZirLaw* law = (ZirLaw*)(((size_t)(module->laws) + ((size_t)(l) * sizeof(ZirLaw))));
                                 CoreArray4096_u8 detail = {0};
                                 int32_t status = EvaluateLaw(programs[p], module, law, (uint8_t*)(&(detail.items)), (size_t)(sizeof(CoreArray4096_u8)));
-                                int32_t* value_7 = &((((ZirLaw*)(law))->evidence).waived);
-                                int32_t value_8 = compiler_law_runtime_law_waived(programs, count, law);
-                                (*value_7) = value_8;
-                                bool value_9 = status == 2;
-                                if (value_9 && compiler_law_runtime_law_waived(programs, count, law) != 0) {
-                                    int32_t* value_10 = &(l);
-                                    int32_t value_11 = 0;
+                                int32_t* value_9 = &((((ZirLaw*)(law))->evidence).waived);
+                                int32_t value_10 = compiler_law_runtime_law_waived(programs, count, law);
+                                (*value_9) = value_10;
+                                bool value_11 = status == 2;
+                                if (value_11 && compiler_law_runtime_law_waived(programs, count, law) != 0) {
+                                    int32_t* value_12 = &(l);
+                                    int32_t value_13 = 0;
                                     {
-                                        int32_t* p = value_10;
-                                        int32_t old = p[0];
-                                        int32_t* value_13 = &(p[0]);
-                                        (*value_13) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                        value_11 = old;
+                                        int32_t* value_15 = value_12;
+                                        int32_t value_16 = value_15[0];
+                                        int32_t* value_17 = &(value_15[0]);
+                                        (*value_17) = (int32_t)((uint32_t)(value_15[0]) + 1u);
+                                        value_13 = value_16;
                                     }
-                                    (void)value_11;
+                                    (void)value_13;
                                     goto zir_loop_continue_4;
                                 }
-                                bool value_14 = status != 2;
-                                if (value_14 && compiler_law_runtime_law_waived(programs, count, law) != 0) {
-                                    ZirSourceSpan value_15 = law->span;
-                                    uint8_t* value_16 = compiler_parse_types_ParserCString(StringLiteral("law.waiver"));
-                                    uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("law %s is %s; only unknown laws can be waived"));
-                                    zir_foreign_compiler_law_runtime__Diagnostic(value_15, value_16, value_17, (uint8_t*)(&(law->name)), compiler_law_runtime_law_status_name(status));
-                                    int32_t* value_18 = &(failures);
-                                    int32_t value_19 = 0;
-                                    {
-                                        int32_t* p = value_18;
-                                        int32_t old = p[0];
-                                        int32_t* value_21 = &(p[0]);
-                                        (*value_21) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                        value_19 = old;
-                                    }
-                                    (void)value_19;
-                                }
-                                if (status == 0) {
-                                    int32_t* value_22 = &(l);
+                                bool value_18 = status != 2;
+                                if (value_18 && compiler_law_runtime_law_waived(programs, count, law) != 0) {
+                                    ZirSourceSpan value_19 = law->span;
+                                    uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("law.waiver"));
+                                    uint8_t* value_21 = compiler_parse_types_ParserCString(StringLiteral("law %s is %s; only unknown laws can be waived"));
+                                    zir_foreign_compiler_law_runtime__Diagnostic(value_19, value_20, value_21, (uint8_t*)(&(law->name)), compiler_law_runtime_law_status_name(status));
+                                    int32_t* value_22 = &(failures);
                                     int32_t value_23 = 0;
                                     {
-                                        int32_t* p = value_22;
-                                        int32_t old = p[0];
-                                        int32_t* value_25 = &(p[0]);
-                                        (*value_25) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                        value_23 = old;
+                                        int32_t* value_25 = value_22;
+                                        int32_t value_26 = value_25[0];
+                                        int32_t* value_27 = &(value_25[0]);
+                                        (*value_27) = (int32_t)((uint32_t)(value_25[0]) + 1u);
+                                        value_23 = value_26;
                                     }
                                     (void)value_23;
+                                }
+                                if (status == 0) {
+                                    int32_t* value_28 = &(l);
+                                    int32_t value_29 = 0;
+                                    {
+                                        int32_t* value_31 = value_28;
+                                        int32_t value_32 = value_31[0];
+                                        int32_t* value_33 = &(value_31[0]);
+                                        (*value_33) = (int32_t)((uint32_t)(value_31[0]) + 1u);
+                                        value_29 = value_32;
+                                    }
+                                    (void)value_29;
                                     goto zir_loop_continue_4;
                                 }
-                                ZirSourceSpan value_26 = law->span;
-                                uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("law.gate"));
-                                uint8_t* value_28 = compiler_parse_types_ParserCString(StringLiteral("law %s is %s: %s"));
-                                zir_foreign_compiler_law_runtime__Diagnostic(value_26, value_27, value_28, (uint8_t*)(&(law->name)), compiler_law_runtime_law_status_name(status), (uint8_t*)(&(detail.items)));
-                                int32_t* value_29 = &(failures);
-                                int32_t value_30 = 0;
+                                ZirSourceSpan value_34 = law->span;
+                                uint8_t* value_35 = compiler_parse_types_ParserCString(StringLiteral("law.gate"));
+                                uint8_t* value_36 = compiler_parse_types_ParserCString(StringLiteral("law %s is %s: %s"));
+                                zir_foreign_compiler_law_runtime__Diagnostic(value_34, value_35, value_36, (uint8_t*)(&(law->name)), compiler_law_runtime_law_status_name(status), (uint8_t*)(&(detail.items)));
+                                int32_t* value_37 = &(failures);
+                                int32_t value_38 = 0;
                                 {
-                                    int32_t* p = value_29;
-                                    int32_t old = p[0];
-                                    int32_t* value_32 = &(p[0]);
-                                    (*value_32) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_30 = old;
+                                    int32_t* value_40 = value_37;
+                                    int32_t value_41 = value_40[0];
+                                    int32_t* value_42 = &(value_40[0]);
+                                    (*value_42) = (int32_t)((uint32_t)(value_40[0]) + 1u);
+                                    value_38 = value_41;
                                 }
-                                (void)value_30;
-                                int32_t* value_33 = &(l);
-                                int32_t value_34 = 0;
+                                (void)value_38;
+                                int32_t* value_43 = &(l);
+                                int32_t value_44 = 0;
                                 {
-                                    int32_t* p = value_33;
-                                    int32_t old = p[0];
-                                    int32_t* value_36 = &(p[0]);
-                                    (*value_36) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_34 = old;
+                                    int32_t* value_46 = value_43;
+                                    int32_t value_47 = value_46[0];
+                                    int32_t* value_48 = &(value_46[0]);
+                                    (*value_48) = (int32_t)((uint32_t)(value_46[0]) + 1u);
+                                    value_44 = value_47;
                                 }
-                                (void)value_34;
+                                (void)value_44;
                             }
                             zir_loop_continue_4: ;
                         }
                         zir_loop_break_4: ;
                     }
-                    int32_t* value_37 = &(m);
-                    int32_t value_38 = 0;
+                    int32_t* value_49 = &(m);
+                    int32_t value_50 = 0;
                     {
-                        int32_t* p = value_37;
-                        int32_t old = p[0];
-                        int32_t* value_40 = &(p[0]);
-                        (*value_40) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_38 = old;
+                        int32_t* value_52 = value_49;
+                        int32_t value_53 = value_52[0];
+                        int32_t* value_54 = &(value_52[0]);
+                        (*value_54) = (int32_t)((uint32_t)(value_52[0]) + 1u);
+                        value_50 = value_53;
                     }
-                    (void)value_38;
+                    (void)value_50;
                 }
             }
-            int32_t* value_41 = &(p);
-            int32_t value_42 = 0;
+            int32_t* value_55 = &(p);
+            int32_t value_56 = 0;
             {
-                int32_t* p = value_41;
-                int32_t old = p[0];
-                int32_t* value_44 = &(p[0]);
-                (*value_44) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_42 = old;
+                int32_t* value_58 = value_55;
+                int32_t value_59 = value_58[0];
+                int32_t* value_60 = &(value_58[0]);
+                (*value_60) = (int32_t)((uint32_t)(value_58[0]) + 1u);
+                value_56 = value_59;
             }
-            (void)value_42;
+            (void)value_56;
         }
     }
-    int32_t value_45 = 0;
+    int32_t value_61 = 0;
     if (failures == 0) {
-        value_45 = 1;
+        value_61 = 1;
     }
-    return value_45;
+    return value_61;
 }
 
 int32_t
@@ -2478,11 +2478,11 @@ compiler_law_runtime_print_json_string(void* out, uint8_t* text)
             uint8_t** value_2 = &(p);
             uint8_t* value_3 = (void *)0;
             {
-                uint8_t** p = value_2;
-                uint8_t* old = p[0];
-                uint8_t** value_5 = &(p[0]);
-                (*value_5) = (uint8_t*)(((size_t)(p[0]) + sizeof(uint8_t)));
-                value_3 = old;
+                uint8_t** value_5 = value_2;
+                uint8_t* value_6 = value_5[0];
+                uint8_t** value_7 = &(value_5[0]);
+                (*value_7) = (uint8_t*)(((size_t)(value_5[0]) + sizeof(uint8_t)));
+                value_3 = value_6;
             }
             (void)value_3;
         }
@@ -2571,11 +2571,11 @@ PrintLawResults(ZirProgram** programs, int32_t count, void* out)
                             int32_t* value_20 = &(l);
                             int32_t value_21 = 0;
                             {
-                                int32_t* p = value_20;
-                                int32_t old = p[0];
-                                int32_t* value_23 = &(p[0]);
-                                (*value_23) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_21 = old;
+                                int32_t* value_23 = value_20;
+                                int32_t value_24 = value_23[0];
+                                int32_t* value_25 = &(value_23[0]);
+                                (*value_25) = (int32_t)((uint32_t)(value_23[0]) + 1u);
+                                value_21 = value_24;
                             }
                             (void)value_21;
                         }
@@ -2588,55 +2588,55 @@ PrintLawResults(ZirProgram** programs, int32_t count, void* out)
                                 break;
                             }
                             ZirLawWaiver* waiver = (ZirLawWaiver*)(((size_t)(module->law_waivers) + ((size_t)(w) * sizeof(ZirLawWaiver))));
-                            void* value_24 = out;
-                            zir_foreign_compiler_law_runtime__fprintf(value_24, compiler_parse_types_ParserCString(StringLiteral("{\"law\":")));
-                            compiler_law_runtime_print_json_string(out, (uint8_t*)(&(waiver->name)));
-                            void* value_25 = out;
-                            zir_foreign_compiler_law_runtime__fprintf(value_25, compiler_parse_types_ParserCString(StringLiteral(",\"kind\":\"waiver\",\"span\":{\"file\":")));
                             void* value_26 = out;
-                            compiler_law_runtime_print_json_string(value_26, zir_foreign_compiler_law_runtime__SpanPath(waiver->span));
+                            zir_foreign_compiler_law_runtime__fprintf(value_26, compiler_parse_types_ParserCString(StringLiteral("{\"law\":")));
+                            compiler_law_runtime_print_json_string(out, (uint8_t*)(&(waiver->name)));
                             void* value_27 = out;
-                            uint8_t* value_28 = compiler_parse_types_ParserCString(StringLiteral(",\"line\":%d,\"column\":%d},"));
-                            zir_foreign_compiler_law_runtime__fprintf(value_27, value_28, waiver->span.line, waiver->span.column);
+                            zir_foreign_compiler_law_runtime__fprintf(value_27, compiler_parse_types_ParserCString(StringLiteral(",\"kind\":\"waiver\",\"span\":{\"file\":")));
+                            void* value_28 = out;
+                            compiler_law_runtime_print_json_string(value_28, zir_foreign_compiler_law_runtime__SpanPath(waiver->span));
                             void* value_29 = out;
-                            zir_foreign_compiler_law_runtime__fprintf(value_29, compiler_parse_types_ParserCString(StringLiteral("\"status\":\"waived\",\"detail\":")));
+                            uint8_t* value_30 = compiler_parse_types_ParserCString(StringLiteral(",\"line\":%d,\"column\":%d},"));
+                            zir_foreign_compiler_law_runtime__fprintf(value_29, value_30, waiver->span.line, waiver->span.column);
+                            void* value_31 = out;
+                            zir_foreign_compiler_law_runtime__fprintf(value_31, compiler_parse_types_ParserCString(StringLiteral("\"status\":\"waived\",\"detail\":")));
                             compiler_law_runtime_print_json_string(out, (uint8_t*)(&(waiver->reason)));
-                            void* value_30 = out;
-                            zir_foreign_compiler_law_runtime__fprintf(value_30, compiler_parse_types_ParserCString(StringLiteral("}\n")));
-                            int32_t* value_31 = &(w);
-                            int32_t value_32 = 0;
+                            void* value_32 = out;
+                            zir_foreign_compiler_law_runtime__fprintf(value_32, compiler_parse_types_ParserCString(StringLiteral("}\n")));
+                            int32_t* value_33 = &(w);
+                            int32_t value_34 = 0;
                             {
-                                int32_t* p = value_31;
-                                int32_t old = p[0];
-                                int32_t* value_34 = &(p[0]);
-                                (*value_34) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_32 = old;
+                                int32_t* value_36 = value_33;
+                                int32_t value_37 = value_36[0];
+                                int32_t* value_38 = &(value_36[0]);
+                                (*value_38) = (int32_t)((uint32_t)(value_36[0]) + 1u);
+                                value_34 = value_37;
                             }
-                            (void)value_32;
+                            (void)value_34;
                         }
                     }
-                    int32_t* value_35 = &(m);
-                    int32_t value_36 = 0;
+                    int32_t* value_39 = &(m);
+                    int32_t value_40 = 0;
                     {
-                        int32_t* p = value_35;
-                        int32_t old = p[0];
-                        int32_t* value_38 = &(p[0]);
-                        (*value_38) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_36 = old;
+                        int32_t* value_42 = value_39;
+                        int32_t value_43 = value_42[0];
+                        int32_t* value_44 = &(value_42[0]);
+                        (*value_44) = (int32_t)((uint32_t)(value_42[0]) + 1u);
+                        value_40 = value_43;
                     }
-                    (void)value_36;
+                    (void)value_40;
                 }
             }
-            int32_t* value_39 = &(p);
-            int32_t value_40 = 0;
+            int32_t* value_45 = &(p);
+            int32_t value_46 = 0;
             {
-                int32_t* p = value_39;
-                int32_t old = p[0];
-                int32_t* value_42 = &(p[0]);
-                (*value_42) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_40 = old;
+                int32_t* value_48 = value_45;
+                int32_t value_49 = value_48[0];
+                int32_t* value_50 = &(value_48[0]);
+                (*value_50) = (int32_t)((uint32_t)(value_48[0]) + 1u);
+                value_46 = value_49;
             }
-            (void)value_40;
+            (void)value_46;
         }
     }
 }
@@ -2658,11 +2658,11 @@ compiler_law_runtime_imported_callee_class(ZirModule* module, uint8_t* name)
             int32_t* value_1 = &(i);
             int32_t value_2 = 0;
             {
-                int32_t* p = value_1;
-                int32_t old = p[0];
-                int32_t* value_4 = &(p[0]);
-                (*value_4) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_2 = old;
+                int32_t* value_4 = value_1;
+                int32_t value_5 = value_4[0];
+                int32_t* value_6 = &(value_4[0]);
+                (*value_6) = (int32_t)((uint32_t)(value_4[0]) + 1u);
+                value_2 = value_5;
             }
             (void)value_2;
         }
@@ -2772,18 +2772,18 @@ compiler_law_runtime_gpu_type_holds_pointer(ZirModule* module, uint8_t* type, in
         int32_t value_1 = zir_foreign_compiler_law_runtime__TypeNextField(record, &(offset), &(field));
         int32_t value_2 = 0;
         {
-            int32_t* p = value_0;
-            int32_t value = value_1;
-            int32_t* value_4 = &(p[0]);
-            (*value_4) = value;
-            value_2 = value;
+            int32_t* value_4 = value_0;
+            int32_t value_5 = value_1;
+            int32_t* value_6 = &(value_4[0]);
+            (*value_6) = value_5;
+            value_2 = value_5;
         }
         bool check_loop_45 = value_2 == 1;
         if (!check_loop_45) {
             break;
         }
-        bool value_5 = (int32_t)((int8_t)((field.type)[0])) == 42;
-        if (value_5 || compiler_law_runtime_gpu_type_holds_pointer(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0) {
+        bool value_7 = (int32_t)((int8_t)((field.type)[0])) == 42;
+        if (value_7 || compiler_law_runtime_gpu_type_holds_pointer(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0) {
             return 1;
         }
     }
@@ -2808,27 +2808,27 @@ compiler_law_runtime_destination_identifier(ZirFunction* fn, int32_t root, uint8
     ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(root) * sizeof(ZirExpr))));
     int32_t value_0 = 0;
     {
-        int32_t* p = through_pointer;
-        int32_t value = 0;
-        int32_t* value_2 = &(p[0]);
-        (*value_2) = value;
-        value_0 = value;
+        int32_t* value_2 = through_pointer;
+        int32_t value_3 = 0;
+        int32_t* value_4 = &(value_2[0]);
+        (*value_4) = value_3;
+        value_0 = value_3;
     }
     (void)value_0;
-    int32_t value_3 = 0;
+    int32_t value_5 = 0;
     {
-        int32_t* p = through_view;
-        int32_t value = 0;
-        int32_t* value_5 = &(p[0]);
-        (*value_5) = value;
-        value_3 = value;
+        int32_t* value_7 = through_view;
+        int32_t value_8 = 0;
+        int32_t* value_9 = &(value_7[0]);
+        (*value_9) = value_8;
+        value_5 = value_8;
     }
-    (void)value_3;
+    (void)value_5;
     if ((int32_t)(((ZirExprKind)(expr->kind))) == 1) {
-        uint8_t* value_6 = out;
-        size_t value_7 = size;
-        uint8_t* value_8 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-        zir_foreign_compiler_law_runtime__snprintf(value_6, value_7, value_8, (uint8_t*)expr->name);
+        uint8_t* value_10 = out;
+        size_t value_11 = size;
+        uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+        zir_foreign_compiler_law_runtime__snprintf(value_10, value_11, value_12, (uint8_t*)expr->name);
         return 1;
     }
     {
@@ -2841,75 +2841,75 @@ compiler_law_runtime_destination_identifier(ZirFunction* fn, int32_t root, uint8
                 }
                 ZirExpr* cursor = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
                 if ((int32_t)(((ZirExprKind)(cursor->kind))) == 1) {
-                    uint8_t* value_9 = out;
-                    size_t value_10 = size;
-                    uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                    zir_foreign_compiler_law_runtime__snprintf(value_9, value_10, value_11, (uint8_t*)cursor->name);
+                    uint8_t* value_13 = out;
+                    size_t value_14 = size;
+                    uint8_t* value_15 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                    zir_foreign_compiler_law_runtime__snprintf(value_13, value_14, value_15, (uint8_t*)cursor->name);
                     return 1;
                 }
                 if ((int32_t)(((ZirExprKind)(cursor->kind))) == 10) {
-                    uint8_t* value_12 = (void *)0;
+                    uint8_t* value_16 = (void *)0;
                     if (cursor->left >= 0 && cursor->left < fn->expr_count) {
-                        value_12 = (uint8_t*)(fn->exprs[cursor->left]).type;
+                        value_16 = (uint8_t*)(fn->exprs[cursor->left]).type;
                     } else {
-                        value_12 = (void *)0;
+                        value_16 = (void *)0;
                     }
-                    uint8_t* base = value_12;
-                    bool value_13 = base == (uint8_t*)(((void *)0));
-                    bool value_14 = value_13;
-                    if (!value_14) {
-                        bool value_15 = zir_foreign_compiler_law_runtime__ArrayElementType(base, (void *)0, (size_t)(0LL), (void *)0) != 0;
-                        value_14 = !value_15;
+                    uint8_t* base = value_16;
+                    bool value_17 = base == (uint8_t*)(((void *)0));
+                    bool value_18 = value_17;
+                    if (!value_18) {
+                        bool value_19 = zir_foreign_compiler_law_runtime__ArrayElementType(base, (void *)0, (size_t)(0LL), (void *)0) != 0;
+                        value_18 = !value_19;
                     }
-                    if (value_14) {
-                        int32_t value_16 = 0;
+                    if (value_18) {
+                        int32_t value_20 = 0;
                         {
-                            int32_t* p = through_view;
-                            int32_t value = 1;
-                            int32_t* value_18 = &(p[0]);
-                            (*value_18) = value;
-                            value_16 = value;
+                            int32_t* value_22 = through_view;
+                            int32_t value_23 = 1;
+                            int32_t* value_24 = &(value_22[0]);
+                            (*value_24) = value_23;
+                            value_20 = value_23;
                         }
-                        (void)value_16;
+                        (void)value_20;
                     }
                     index = cursor->left;
                     goto zir_loop_continue_1;
                 }
-                bool value_19 = (int32_t)(((ZirExprKind)(cursor->kind))) == 9;
-                bool value_20 = value_19;
-                if (!value_20) {
-                    bool value_21 = (int32_t)(((ZirExprKind)(cursor->kind))) == 7;
-                    bool value_22 = value_21;
-                    if (value_22) {
-                        bool value_23 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&(cursor->op)), compiler_parse_types_ParserCString(StringLiteral("*"))) != 0;
-                        value_22 = !value_23;
+                bool value_25 = (int32_t)(((ZirExprKind)(cursor->kind))) == 9;
+                bool value_26 = value_25;
+                if (!value_26) {
+                    bool value_27 = (int32_t)(((ZirExprKind)(cursor->kind))) == 7;
+                    bool value_28 = value_27;
+                    if (value_28) {
+                        bool value_29 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&(cursor->op)), compiler_parse_types_ParserCString(StringLiteral("*"))) != 0;
+                        value_28 = !value_29;
                     }
-                    value_20 = value_22;
+                    value_26 = value_28;
                 }
-                if (value_20) {
-                    int32_t value_24 = 0;
+                if (value_26) {
+                    int32_t value_30 = 0;
                     {
-                        int32_t* p = through_pointer;
-                        int32_t value = 1;
-                        int32_t* value_26 = &(p[0]);
-                        (*value_26) = value;
-                        value_24 = value;
+                        int32_t* value_32 = through_pointer;
+                        int32_t value_33 = 1;
+                        int32_t* value_34 = &(value_32[0]);
+                        (*value_34) = value_33;
+                        value_30 = value_33;
                     }
-                    (void)value_24;
+                    (void)value_30;
                 }
-                bool value_27 = (int32_t)(((ZirExprKind)(cursor->kind))) != 8 && !((int32_t)(((ZirExprKind)(cursor->kind))) == 9);
-                bool value_28 = value_27;
-                bool value_29 = value_28;
-                if (value_29) {
-                    bool value_30 = (int32_t)(((ZirExprKind)(cursor->kind))) == 7;
-                    bool value_31 = value_30;
-                    if (value_31) {
-                        bool value_32 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&(cursor->op)), compiler_parse_types_ParserCString(StringLiteral("*"))) != 0;
-                        value_31 = !value_32;
+                bool value_35 = (int32_t)(((ZirExprKind)(cursor->kind))) != 8 && !((int32_t)(((ZirExprKind)(cursor->kind))) == 9);
+                bool value_36 = value_35;
+                bool value_37 = value_36;
+                if (value_37) {
+                    bool value_38 = (int32_t)(((ZirExprKind)(cursor->kind))) == 7;
+                    bool value_39 = value_38;
+                    if (value_39) {
+                        bool value_40 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&(cursor->op)), compiler_parse_types_ParserCString(StringLiteral("*"))) != 0;
+                        value_39 = !value_40;
                     }
-                    value_29 = !value_31;
+                    value_37 = !value_39;
                 }
-                if (value_29) {
+                if (value_37) {
                     return 0;
                 }
                 index = cursor->left;
@@ -2937,11 +2937,11 @@ compiler_law_runtime_region_declares(ZirFunction* fn, int32_t begin, int32_t end
             int32_t* value_0 = &(i);
             int32_t value_1 = 0;
             {
-                int32_t* p = value_0;
-                int32_t old = p[0];
-                int32_t* value_3 = &(p[0]);
-                (*value_3) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_1 = old;
+                int32_t* value_3 = value_0;
+                int32_t value_4 = value_3[0];
+                int32_t* value_5 = &(value_3[0]);
+                (*value_5) = (int32_t)((uint32_t)(value_3[0]) + 1u);
+                value_1 = value_4;
             }
             (void)value_1;
         }
@@ -3010,11 +3010,11 @@ compiler_law_runtime_binding_type(ZirFunction* fn, int32_t before, uint8_t* name
             int32_t* value_0 = &(s);
             int32_t value_1 = 0;
             {
-                int32_t* p = value_0;
-                int32_t old = p[0];
-                int32_t* value_3 = &(p[0]);
-                (*value_3) = (int32_t)((uint32_t)(p[0]) - 1u);
-                value_1 = old;
+                int32_t* value_3 = value_0;
+                int32_t value_4 = value_3[0];
+                int32_t* value_5 = &(value_3[0]);
+                (*value_5) = (int32_t)((uint32_t)(value_3[0]) - 1u);
+                value_1 = value_4;
             }
             (void)value_1;
         }
@@ -3027,20 +3027,20 @@ compiler_law_runtime_binding_type(ZirFunction* fn, int32_t before, uint8_t* name
             if (!check_loop_50) {
                 break;
             }
-            bool value_4 = (((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name != (uint8_t*)(((void *)0));
-            if (value_4 && zir_foreign_compiler_law_runtime__strcmp((((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name, name) == 0) {
+            bool value_6 = (((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name != (uint8_t*)(((void *)0));
+            if (value_6 && zir_foreign_compiler_law_runtime__strcmp((((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name, name) == 0) {
                 return (((ZirParameter*)(&(parameters->items.items[0])))[p]).value_type;
             }
-            int32_t* value_5 = &(p);
-            int32_t value_6 = 0;
+            int32_t* value_7 = &(p);
+            int32_t value_8 = 0;
             {
-                int32_t* p = value_5;
-                int32_t old = p[0];
-                int32_t* value_8 = &(p[0]);
-                (*value_8) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_6 = old;
+                int32_t* value_10 = value_7;
+                int32_t value_11 = value_10[0];
+                int32_t* value_12 = &(value_10[0]);
+                (*value_12) = (int32_t)((uint32_t)(value_10[0]) + 1u);
+                value_8 = value_11;
             }
-            (void)value_6;
+            (void)value_8;
         }
     }
     return (void *)0;
@@ -3114,11 +3114,11 @@ compiler_law_runtime_type_refers(ZirModule* module, uint8_t* type, int32_t depth
         int32_t value_7 = zir_foreign_compiler_law_runtime__TypeNextField(record, &(offset), &(field));
         int32_t value_8 = 0;
         {
-            int32_t* p = value_6;
-            int32_t value = value_7;
-            int32_t* value_10 = &(p[0]);
-            (*value_10) = value;
-            value_8 = value;
+            int32_t* value_10 = value_6;
+            int32_t value_11 = value_7;
+            int32_t* value_12 = &(value_10[0]);
+            (*value_12) = value_11;
+            value_8 = value_11;
         }
         bool check_loop_51 = value_8 == 1;
         if (!check_loop_51) {
@@ -3128,11 +3128,11 @@ compiler_law_runtime_type_refers(ZirModule* module, uint8_t* type, int32_t depth
             return 1;
         }
     }
-    int32_t value_11 = 0;
+    int32_t value_13 = 0;
     if (status != 0) {
-        value_11 = 1;
+        value_13 = 1;
     }
-    return value_11;
+    return value_13;
 }
 
 static int32_t
@@ -3226,26 +3226,26 @@ compiler_law_runtime_binary_with(ZirFunction* fn, int32_t index, uint8_t* op, in
         int32_t value_1 = expr->right;
         int32_t value_2 = 0;
         {
-            int32_t* p = other;
-            int32_t value = value_1;
-            int32_t* value_4 = &(p[0]);
-            (*value_4) = value;
-            value_2 = value;
+            int32_t* value_4 = other;
+            int32_t value_5 = value_1;
+            int32_t* value_6 = &(value_4[0]);
+            (*value_6) = value_5;
+            value_2 = value_5;
         }
         (void)value_2;
         return 1;
     }
     if (compiler_law_runtime_same_tree(fn, expr->right, operand, 0) != 0) {
-        int32_t value_5 = expr->left;
-        int32_t value_6 = 0;
+        int32_t value_7 = expr->left;
+        int32_t value_8 = 0;
         {
-            int32_t* p = other;
-            int32_t value = value_5;
-            int32_t* value_8 = &(p[0]);
-            (*value_8) = value;
-            value_6 = value;
+            int32_t* value_10 = other;
+            int32_t value_11 = value_7;
+            int32_t* value_12 = &(value_10[0]);
+            (*value_12) = value_11;
+            value_8 = value_11;
         }
-        (void)value_6;
+        (void)value_8;
         return 1;
     }
     return 0;
@@ -3270,40 +3270,38 @@ compiler_law_runtime_region_invariant(ZirFunction* fn, int32_t k, int32_t scan, 
         ZirExprWalk* value_0 = &(walk);
         int32_t value_1 = 0;
         {
-            ZirExprWalk* walk = value_0;
-            int32_t root = k;
-            int32_t* value_3 = &(walk->count);
-            (*value_3) = 0;
-            ZirExprWalk* value_4 = walk;
+            ZirExprWalk* value_3 = value_0;
+            int32_t value_4 = k;
+            int32_t* value_5 = &(value_3->count);
+            (*value_5) = 0;
             {
-                ZirExprWalk* walk = value_4;
-                int32_t index = root;
-                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                    int32_t value_6 = compiler_law_runtime_ParserPost0(&(walk->count));
-                    int32_t* value_7 = &(walk->pending[value_6]);
-                    (*value_7) = index;
+                ZirExprWalk* value_7 = value_3;
+                int32_t value_8 = value_4;
+                if (value_8 >= 0 && value_8 < value_7->fn->expr_count && value_7->count < value_7->fn->expr_count) {
+                    int32_t value_9 = compiler_law_runtime_ParserPost0(&(value_7->count));
+                    int32_t* value_10 = &(value_7->pending[value_9]);
+                    (*value_10) = value_8;
                 }
             }
-            ZirExprWalk* value_8 = walk;
-            int32_t value_9 = 0;
+            int32_t value_11 = 0;
             {
-                ZirExprWalk* walk = value_8;
-                if (walk->count == 0) {
-                    value_9 = -1;
-                    goto value_10;
+                ZirExprWalk* value_13 = value_3;
+                if (value_13->count == 0) {
+                    value_11 = -1;
+                    goto value_12;
                 }
-                int32_t value_11 = compiler_law_runtime_ParserPre8(&(walk->count));
-                int32_t index = walk->pending[value_11];
-                ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                compiler_law_runtime_ExprWalkPush(walk, expr->next_sibling);
-                compiler_law_runtime_ExprWalkPush(walk, expr->third);
-                compiler_law_runtime_ExprWalkPush(walk, expr->right);
-                compiler_law_runtime_ExprWalkPush(walk, expr->left);
-                compiler_law_runtime_ExprWalkPush(walk, expr->first_child);
-                value_9 = index;
-            value_10: ;
+                int32_t value_14 = compiler_law_runtime_ParserPre8(&(value_13->count));
+                int32_t value_15 = value_13->pending[value_14];
+                ZirExpr* value_16 = (ZirExpr*)(((size_t)(value_13->fn->exprs) + ((size_t)(value_15) * sizeof(ZirExpr))));
+                compiler_law_runtime_ExprWalkPush(value_13, value_16->next_sibling);
+                compiler_law_runtime_ExprWalkPush(value_13, value_16->third);
+                compiler_law_runtime_ExprWalkPush(value_13, value_16->right);
+                compiler_law_runtime_ExprWalkPush(value_13, value_16->left);
+                compiler_law_runtime_ExprWalkPush(value_13, value_16->first_child);
+                value_11 = value_15;
+            value_12: ;
             }
-            value_1 = value_9;
+            value_1 = value_11;
         }
         int32_t e = value_1;
         while (true) {
@@ -3312,95 +3310,90 @@ compiler_law_runtime_region_invariant(ZirFunction* fn, int32_t k, int32_t scan, 
                 break;
             }
             ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
-            bool value_12 = (int32_t)(((ZirExprKind)(expr->kind))) == 5;
-            bool value_13 = value_12;
-            if (!value_13) {
-                bool value_14 = (int32_t)(((ZirExprKind)(expr->kind))) == 1;
-                bool value_15 = value_14 && compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)expr->name) != 0;
-                value_13 = value_15;
+            bool value_17 = (int32_t)(((ZirExprKind)(expr->kind))) == 5;
+            bool value_18 = value_17;
+            if (!value_18) {
+                bool value_19 = (int32_t)(((ZirExprKind)(expr->kind))) == 1;
+                bool value_20 = value_19 && compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)expr->name) != 0;
+                value_18 = value_20;
             }
-            if (value_13) {
+            if (value_18) {
                 return 0;
             }
-            ZirExprWalk* value_16 = &(walk);
-            int32_t value_17 = 0;
+            ZirExprWalk* value_21 = &(walk);
+            int32_t value_22 = 0;
             {
-                ZirExprWalk* walk = value_16;
-                if (walk->count == 0) {
-                    value_17 = -1;
-                    goto value_18;
+                ZirExprWalk* value_24 = value_21;
+                if (value_24->count == 0) {
+                    value_22 = -1;
+                    goto value_23;
                 }
-                int32_t* value_19 = &(walk->count);
-                int32_t value_20 = 0;
+                int32_t* value_25 = &(value_24->count);
+                int32_t value_26 = 0;
                 {
-                    int32_t* p = value_19;
-                    int32_t old = p[0];
-                    (void)old;
-                    int32_t* value_22 = &(p[0]);
-                    (*value_22) = (int32_t)((uint32_t)(p[0]) - 1u);
-                    value_20 = p[0];
+                    int32_t* value_28 = value_25;
+                    int32_t value_29 = value_28[0];
+                    (void)value_29;
+                    int32_t* value_30 = &(value_28[0]);
+                    (*value_30) = (int32_t)((uint32_t)(value_28[0]) - 1u);
+                    value_26 = value_28[0];
                 }
-                int32_t index = walk->pending[value_20];
-                ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                ZirExprWalk* value_23 = walk;
-                int32_t value_24 = expr->next_sibling;
+                int32_t value_31 = value_24->pending[value_26];
+                ZirExpr* value_32 = (ZirExpr*)(((size_t)(value_24->fn->exprs) + ((size_t)(value_31) * sizeof(ZirExpr))));
+                int32_t value_33 = value_32->next_sibling;
                 {
-                    ZirExprWalk* walk = value_23;
-                    int32_t index = value_24;
-                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                        int32_t value_26 = compiler_law_runtime_ParserPost0(&(walk->count));
-                        int32_t* value_27 = &(walk->pending[value_26]);
-                        (*value_27) = index;
+                    ZirExprWalk* value_35 = value_24;
+                    int32_t value_36 = value_33;
+                    if (value_36 >= 0 && value_36 < value_35->fn->expr_count && value_35->count < value_35->fn->expr_count) {
+                        int32_t value_37 = compiler_law_runtime_ParserPost0(&(value_35->count));
+                        int32_t* value_38 = &(value_35->pending[value_37]);
+                        (*value_38) = value_36;
                     }
                 }
-                ZirExprWalk* value_28 = walk;
-                int32_t value_29 = expr->third;
+                int32_t value_39 = value_32->third;
                 {
-                    ZirExprWalk* walk = value_28;
-                    int32_t index = value_29;
-                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                        int32_t value_31 = compiler_law_runtime_ParserPost0(&(walk->count));
-                        int32_t* value_32 = &(walk->pending[value_31]);
-                        (*value_32) = index;
+                    ZirExprWalk* value_41 = value_24;
+                    int32_t value_42 = value_39;
+                    if (value_42 >= 0 && value_42 < value_41->fn->expr_count && value_41->count < value_41->fn->expr_count) {
+                        int32_t value_43 = compiler_law_runtime_ParserPost0(&(value_41->count));
+                        int32_t* value_44 = &(value_41->pending[value_43]);
+                        (*value_44) = value_42;
                     }
                 }
-                ZirExprWalk* value_33 = walk;
-                int32_t value_34 = expr->right;
+                int32_t value_45 = value_32->right;
                 {
-                    ZirExprWalk* walk = value_33;
-                    int32_t index = value_34;
-                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                        int32_t value_36 = compiler_law_runtime_ParserPost0(&(walk->count));
-                        int32_t* value_37 = &(walk->pending[value_36]);
-                        (*value_37) = index;
+                    ZirExprWalk* value_47 = value_24;
+                    int32_t value_48 = value_45;
+                    if (value_48 >= 0 && value_48 < value_47->fn->expr_count && value_47->count < value_47->fn->expr_count) {
+                        int32_t value_49 = compiler_law_runtime_ParserPost0(&(value_47->count));
+                        int32_t* value_50 = &(value_47->pending[value_49]);
+                        (*value_50) = value_48;
                     }
                 }
-                ZirExprWalk* value_38 = walk;
-                int32_t value_39 = expr->left;
+                int32_t value_51 = value_32->left;
                 {
-                    ZirExprWalk* walk = value_38;
-                    int32_t index = value_39;
-                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                        int32_t value_41 = compiler_law_runtime_ParserPost0(&(walk->count));
-                        int32_t* value_42 = &(walk->pending[value_41]);
-                        (*value_42) = index;
+                    ZirExprWalk* value_53 = value_24;
+                    int32_t value_54 = value_51;
+                    if (value_54 >= 0 && value_54 < value_53->fn->expr_count && value_53->count < value_53->fn->expr_count) {
+                        int32_t value_55 = compiler_law_runtime_ParserPost0(&(value_53->count));
+                        int32_t* value_56 = &(value_53->pending[value_55]);
+                        (*value_56) = value_54;
                     }
                 }
-                ZirExprWalk* value_43 = walk;
-                int32_t value_44 = expr->first_child;
+                int32_t value_57 = value_32->first_child;
                 {
-                    ZirExprWalk* walk = value_43;
-                    int32_t index = value_44;
-                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                        int32_t value_46 = compiler_law_runtime_ParserPost0(&(walk->count));
-                        int32_t* value_47 = &(walk->pending[value_46]);
-                        (*value_47) = index;
+                    ZirExprWalk* value_59 = value_24;
+                    int32_t value_60 = value_57;
+                    if (value_60 >= 0 && value_60 < value_59->fn->expr_count && value_59->count < value_59->fn->expr_count) {
+                        int32_t value_61 = compiler_law_runtime_ParserPost0(&(value_59->count));
+                        int32_t* value_62 = &(value_59->pending[value_61]);
+                        (*value_62) = value_60;
                     }
                 }
-                value_17 = index;
-            value_18: ;
+                value_22 = value_31;
+            value_23: ;
             }
-            e = value_17;
+            e = value_22;
         }
     }
     return 1;
@@ -3537,11 +3530,11 @@ compiler_law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int
             int32_t* value_8 = &(s);
             int32_t value_9 = 0;
             {
-                int32_t* p = value_8;
-                int32_t old = p[0];
-                int32_t* value_11 = &(p[0]);
-                (*value_11) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_9 = old;
+                int32_t* value_11 = value_8;
+                int32_t value_12 = value_11[0];
+                int32_t* value_13 = &(value_11[0]);
+                (*value_13) = (int32_t)((uint32_t)(value_11[0]) + 1u);
+                value_9 = value_12;
             }
             (void)value_9;
         }
@@ -3555,16 +3548,16 @@ compiler_law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int
                     break;
                 }
                 if (arrays[a] == (uint8_t*)(((void *)0))) {
-                    int32_t* value_12 = &(a);
-                    int32_t value_13 = 0;
+                    int32_t* value_14 = &(a);
+                    int32_t value_15 = 0;
                     {
-                        int32_t* p = value_12;
-                        int32_t old = p[0];
-                        int32_t* value_15 = &(p[0]);
-                        (*value_15) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_13 = old;
+                        int32_t* value_17 = value_14;
+                        int32_t value_18 = value_17[0];
+                        int32_t* value_19 = &(value_17[0]);
+                        (*value_19) = (int32_t)((uint32_t)(value_17[0]) + 1u);
+                        value_15 = value_18;
                     }
-                    (void)value_13;
+                    (void)value_15;
                     goto zir_loop_continue_2;
                 }
                 int32_t uses = 0;
@@ -3578,12 +3571,12 @@ compiler_law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int
                             break;
                         }
                         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
-                        CoreArray2_s32 value_16 = {0};
-                        int32_t value_17[2] = {0};
-                        value_17[0] = st->expr_root;
-                        value_17[1] = st->lhs_root;
-                        memmove(value_16.items, value_17, sizeof(value_16.items));
-                        CoreArray2_s32 roots = value_16;
+                        CoreArray2_s32 value_20 = {0};
+                        int32_t value_21[2] = {0};
+                        value_21[0] = st->expr_root;
+                        value_21[1] = st->lhs_root;
+                        memmove(value_20.items, value_21, sizeof(value_20.items));
+                        CoreArray2_s32 roots = value_20;
                         {
                             int32_t r = 0;
                             while (true) {
@@ -3592,212 +3585,205 @@ compiler_law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int
                                     break;
                                 }
                                 {
-                                    ZirExprWalk* value_18 = &(walk);
-                                    int32_t value_19 = (roots.items)[r];
-                                    int32_t value_20 = 0;
+                                    ZirExprWalk* value_22 = &(walk);
+                                    int32_t value_23 = (roots.items)[r];
+                                    int32_t value_24 = 0;
                                     {
-                                        ZirExprWalk* walk = value_18;
-                                        int32_t root = value_19;
-                                        int32_t* value_22 = &(walk->count);
-                                        (*value_22) = 0;
-                                        ZirExprWalk* value_23 = walk;
+                                        ZirExprWalk* value_26 = value_22;
+                                        int32_t value_27 = value_23;
+                                        int32_t* value_28 = &(value_26->count);
+                                        (*value_28) = 0;
                                         {
-                                            ZirExprWalk* walk = value_23;
-                                            int32_t index = root;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_25 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_26 = &(walk->pending[value_25]);
-                                                (*value_26) = index;
+                                            ZirExprWalk* value_30 = value_26;
+                                            int32_t value_31 = value_27;
+                                            if (value_31 >= 0 && value_31 < value_30->fn->expr_count && value_30->count < value_30->fn->expr_count) {
+                                                int32_t value_32 = compiler_law_runtime_ParserPost0(&(value_30->count));
+                                                int32_t* value_33 = &(value_30->pending[value_32]);
+                                                (*value_33) = value_31;
                                             }
                                         }
-                                        ZirExprWalk* value_27 = walk;
-                                        int32_t value_28 = 0;
+                                        int32_t value_34 = 0;
                                         {
-                                            ZirExprWalk* walk = value_27;
-                                            if (walk->count == 0) {
-                                                value_28 = -1;
-                                                goto value_29;
+                                            ZirExprWalk* value_36 = value_26;
+                                            if (value_36->count == 0) {
+                                                value_34 = -1;
+                                                goto value_35;
                                             }
-                                            int32_t value_30 = compiler_law_runtime_ParserPre8(&(walk->count));
-                                            int32_t index = walk->pending[value_30];
-                                            ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                            compiler_law_runtime_ExprWalkPush(walk, expr->next_sibling);
-                                            compiler_law_runtime_ExprWalkPush(walk, expr->third);
-                                            compiler_law_runtime_ExprWalkPush(walk, expr->right);
-                                            compiler_law_runtime_ExprWalkPush(walk, expr->left);
-                                            compiler_law_runtime_ExprWalkPush(walk, expr->first_child);
-                                            value_28 = index;
-                                        value_29: ;
+                                            int32_t value_37 = compiler_law_runtime_ParserPre8(&(value_36->count));
+                                            int32_t value_38 = value_36->pending[value_37];
+                                            ZirExpr* value_39 = (ZirExpr*)(((size_t)(value_36->fn->exprs) + ((size_t)(value_38) * sizeof(ZirExpr))));
+                                            compiler_law_runtime_ExprWalkPush(value_36, value_39->next_sibling);
+                                            compiler_law_runtime_ExprWalkPush(value_36, value_39->third);
+                                            compiler_law_runtime_ExprWalkPush(value_36, value_39->right);
+                                            compiler_law_runtime_ExprWalkPush(value_36, value_39->left);
+                                            compiler_law_runtime_ExprWalkPush(value_36, value_39->first_child);
+                                            value_34 = value_38;
+                                        value_35: ;
                                         }
-                                        value_20 = value_28;
+                                        value_24 = value_34;
                                     }
-                                    int32_t e = value_20;
+                                    int32_t e = value_24;
                                     while (true) {
                                         bool check_loop_57 = e >= 0;
                                         if (!check_loop_57) {
                                             break;
                                         }
                                         ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
-                                        bool value_31 = (int32_t)(((ZirExprKind)(expr->kind))) == 1;
-                                        if (value_31 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)expr->name, arrays[a]) == 0) {
-                                            int32_t* value_32 = &(uses);
-                                            int32_t value_33 = 0;
+                                        bool value_40 = (int32_t)(((ZirExprKind)(expr->kind))) == 1;
+                                        if (value_40 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)expr->name, arrays[a]) == 0) {
+                                            int32_t* value_41 = &(uses);
+                                            int32_t value_42 = 0;
                                             {
-                                                int32_t* p = value_32;
-                                                int32_t old = p[0];
-                                                int32_t* value_35 = &(p[0]);
-                                                (*value_35) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                                value_33 = old;
+                                                int32_t* value_44 = value_41;
+                                                int32_t value_45 = value_44[0];
+                                                int32_t* value_46 = &(value_44[0]);
+                                                (*value_46) = (int32_t)((uint32_t)(value_44[0]) + 1u);
+                                                value_42 = value_45;
                                             }
-                                            (void)value_33;
+                                            (void)value_42;
                                             if (seen == (ZirStmt*)(((void *)0))) {
                                                 seen = st;
                                             }
                                         }
-                                        bool value_36 = (int32_t)(((ZirExprKind)(expr->kind))) == 10 && expr->left >= 0 && expr->right >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[expr->left]).kind))) == 1;
-                                        bool value_37 = value_36;
-                                        bool value_38 = value_37 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[expr->left]).name, arrays[a]) == 0;
-                                        bool value_39 = value_38 && (int32_t)(((ZirExprKind)((fn->exprs[expr->right]).kind))) == 1;
-                                        if (value_39 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[expr->right]).name, binder) == 0) {
-                                            int32_t* value_40 = &(slots);
-                                            int32_t value_41 = 0;
+                                        bool value_47 = (int32_t)(((ZirExprKind)(expr->kind))) == 10 && expr->left >= 0 && expr->right >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[expr->left]).kind))) == 1;
+                                        bool value_48 = value_47;
+                                        bool value_49 = value_48 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[expr->left]).name, arrays[a]) == 0;
+                                        bool value_50 = value_49 && (int32_t)(((ZirExprKind)((fn->exprs[expr->right]).kind))) == 1;
+                                        if (value_50 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[expr->right]).name, binder) == 0) {
+                                            int32_t* value_51 = &(slots);
+                                            int32_t value_52 = 0;
                                             {
-                                                int32_t* p = value_40;
-                                                int32_t old = p[0];
-                                                int32_t* value_43 = &(p[0]);
-                                                (*value_43) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                                value_41 = old;
+                                                int32_t* value_54 = value_51;
+                                                int32_t value_55 = value_54[0];
+                                                int32_t* value_56 = &(value_54[0]);
+                                                (*value_56) = (int32_t)((uint32_t)(value_54[0]) + 1u);
+                                                value_52 = value_55;
                                             }
-                                            (void)value_41;
+                                            (void)value_52;
                                         }
-                                        ZirExprWalk* value_44 = &(walk);
-                                        int32_t value_45 = 0;
+                                        ZirExprWalk* value_57 = &(walk);
+                                        int32_t value_58 = 0;
                                         {
-                                            ZirExprWalk* walk = value_44;
-                                            if (walk->count == 0) {
-                                                value_45 = -1;
-                                                goto value_46;
+                                            ZirExprWalk* value_60 = value_57;
+                                            if (value_60->count == 0) {
+                                                value_58 = -1;
+                                                goto value_59;
                                             }
-                                            int32_t* value_47 = &(walk->count);
-                                            int32_t value_48 = 0;
+                                            int32_t* value_61 = &(value_60->count);
+                                            int32_t value_62 = 0;
                                             {
-                                                int32_t* p = value_47;
-                                                int32_t old = p[0];
-                                                (void)old;
-                                                int32_t* value_50 = &(p[0]);
-                                                (*value_50) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                                value_48 = p[0];
+                                                int32_t* value_64 = value_61;
+                                                int32_t value_65 = value_64[0];
+                                                (void)value_65;
+                                                int32_t* value_66 = &(value_64[0]);
+                                                (*value_66) = (int32_t)((uint32_t)(value_64[0]) - 1u);
+                                                value_62 = value_64[0];
                                             }
-                                            int32_t index = walk->pending[value_48];
-                                            ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                            ZirExprWalk* value_51 = walk;
-                                            int32_t value_52 = expr->next_sibling;
+                                            int32_t value_67 = value_60->pending[value_62];
+                                            ZirExpr* value_68 = (ZirExpr*)(((size_t)(value_60->fn->exprs) + ((size_t)(value_67) * sizeof(ZirExpr))));
+                                            int32_t value_69 = value_68->next_sibling;
                                             {
-                                                ZirExprWalk* walk = value_51;
-                                                int32_t index = value_52;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_54 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_55 = &(walk->pending[value_54]);
-                                                    (*value_55) = index;
+                                                ZirExprWalk* value_71 = value_60;
+                                                int32_t value_72 = value_69;
+                                                if (value_72 >= 0 && value_72 < value_71->fn->expr_count && value_71->count < value_71->fn->expr_count) {
+                                                    int32_t value_73 = compiler_law_runtime_ParserPost0(&(value_71->count));
+                                                    int32_t* value_74 = &(value_71->pending[value_73]);
+                                                    (*value_74) = value_72;
                                                 }
                                             }
-                                            ZirExprWalk* value_56 = walk;
-                                            int32_t value_57 = expr->third;
+                                            int32_t value_75 = value_68->third;
                                             {
-                                                ZirExprWalk* walk = value_56;
-                                                int32_t index = value_57;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_59 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_60 = &(walk->pending[value_59]);
-                                                    (*value_60) = index;
+                                                ZirExprWalk* value_77 = value_60;
+                                                int32_t value_78 = value_75;
+                                                if (value_78 >= 0 && value_78 < value_77->fn->expr_count && value_77->count < value_77->fn->expr_count) {
+                                                    int32_t value_79 = compiler_law_runtime_ParserPost0(&(value_77->count));
+                                                    int32_t* value_80 = &(value_77->pending[value_79]);
+                                                    (*value_80) = value_78;
                                                 }
                                             }
-                                            ZirExprWalk* value_61 = walk;
-                                            int32_t value_62 = expr->right;
+                                            int32_t value_81 = value_68->right;
                                             {
-                                                ZirExprWalk* walk = value_61;
-                                                int32_t index = value_62;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_64 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_65 = &(walk->pending[value_64]);
-                                                    (*value_65) = index;
+                                                ZirExprWalk* value_83 = value_60;
+                                                int32_t value_84 = value_81;
+                                                if (value_84 >= 0 && value_84 < value_83->fn->expr_count && value_83->count < value_83->fn->expr_count) {
+                                                    int32_t value_85 = compiler_law_runtime_ParserPost0(&(value_83->count));
+                                                    int32_t* value_86 = &(value_83->pending[value_85]);
+                                                    (*value_86) = value_84;
                                                 }
                                             }
-                                            ZirExprWalk* value_66 = walk;
-                                            int32_t value_67 = expr->left;
+                                            int32_t value_87 = value_68->left;
                                             {
-                                                ZirExprWalk* walk = value_66;
-                                                int32_t index = value_67;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_69 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_70 = &(walk->pending[value_69]);
-                                                    (*value_70) = index;
+                                                ZirExprWalk* value_89 = value_60;
+                                                int32_t value_90 = value_87;
+                                                if (value_90 >= 0 && value_90 < value_89->fn->expr_count && value_89->count < value_89->fn->expr_count) {
+                                                    int32_t value_91 = compiler_law_runtime_ParserPost0(&(value_89->count));
+                                                    int32_t* value_92 = &(value_89->pending[value_91]);
+                                                    (*value_92) = value_90;
                                                 }
                                             }
-                                            ZirExprWalk* value_71 = walk;
-                                            int32_t value_72 = expr->first_child;
+                                            int32_t value_93 = value_68->first_child;
                                             {
-                                                ZirExprWalk* walk = value_71;
-                                                int32_t index = value_72;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_74 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_75 = &(walk->pending[value_74]);
-                                                    (*value_75) = index;
+                                                ZirExprWalk* value_95 = value_60;
+                                                int32_t value_96 = value_93;
+                                                if (value_96 >= 0 && value_96 < value_95->fn->expr_count && value_95->count < value_95->fn->expr_count) {
+                                                    int32_t value_97 = compiler_law_runtime_ParserPost0(&(value_95->count));
+                                                    int32_t* value_98 = &(value_95->pending[value_97]);
+                                                    (*value_98) = value_96;
                                                 }
                                             }
-                                            value_45 = index;
-                                        value_46: ;
+                                            value_58 = value_67;
+                                        value_59: ;
                                         }
-                                        e = value_45;
+                                        e = value_58;
                                     }
                                 }
-                                int32_t* value_76 = &(r);
-                                int32_t value_77 = 0;
+                                int32_t* value_99 = &(r);
+                                int32_t value_100 = 0;
                                 {
-                                    int32_t* p = value_76;
-                                    int32_t old = p[0];
-                                    int32_t* value_79 = &(p[0]);
-                                    (*value_79) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_77 = old;
+                                    int32_t* value_102 = value_99;
+                                    int32_t value_103 = value_102[0];
+                                    int32_t* value_104 = &(value_102[0]);
+                                    (*value_104) = (int32_t)((uint32_t)(value_102[0]) + 1u);
+                                    value_100 = value_103;
                                 }
-                                (void)value_77;
+                                (void)value_100;
                             }
                         }
-                        int32_t* value_80 = &(s);
-                        int32_t value_81 = 0;
+                        int32_t* value_105 = &(s);
+                        int32_t value_106 = 0;
                         {
-                            int32_t* p = value_80;
-                            int32_t old = p[0];
-                            int32_t* value_83 = &(p[0]);
-                            (*value_83) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_81 = old;
+                            int32_t* value_108 = value_105;
+                            int32_t value_109 = value_108[0];
+                            int32_t* value_110 = &(value_108[0]);
+                            (*value_110) = (int32_t)((uint32_t)(value_108[0]) + 1u);
+                            value_106 = value_109;
                         }
-                        (void)value_81;
+                        (void)value_106;
                     }
                 }
                 if (uses != slots) {
-                    ZirSourceSpan value_84 = {0};
+                    ZirSourceSpan value_111 = {0};
                     if (seen != (ZirStmt*)(((void *)0))) {
-                        value_84 = seen->span;
+                        value_111 = seen->span;
                     } else {
-                        value_84 = (fn->stmts[while_index]).span;
+                        value_111 = (fn->stmts[while_index]).span;
                     }
-                    ZirSourceSpan value_85 = value_84;
-                    uint8_t* value_86 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                    uint8_t* value_87 = compiler_parse_types_ParserCString(StringLiteral("#parallel uses %s only at %s[%s] when it writes a slot"));
-                    zir_foreign_compiler_law_runtime__Diagnostic(value_85, value_86, value_87, arrays[a], arrays[a], binder);
+                    ZirSourceSpan value_112 = value_111;
+                    uint8_t* value_113 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                    uint8_t* value_114 = compiler_parse_types_ParserCString(StringLiteral("#parallel uses %s only at %s[%s] when it writes a slot"));
+                    zir_foreign_compiler_law_runtime__Diagnostic(value_112, value_113, value_114, arrays[a], arrays[a], binder);
                     return 0;
                 }
-                int32_t* value_88 = &(a);
-                int32_t value_89 = 0;
+                int32_t* value_115 = &(a);
+                int32_t value_116 = 0;
                 {
-                    int32_t* p = value_88;
-                    int32_t old = p[0];
-                    int32_t* value_91 = &(p[0]);
-                    (*value_91) = (int32_t)((uint32_t)(p[0]) + 1u);
-                    value_89 = old;
+                    int32_t* value_118 = value_115;
+                    int32_t value_119 = value_118[0];
+                    int32_t* value_120 = &(value_118[0]);
+                    (*value_120) = (int32_t)((uint32_t)(value_118[0]) + 1u);
+                    value_116 = value_119;
                 }
-                (void)value_89;
+                (void)value_116;
             }
             zir_loop_continue_2: ;
         }
@@ -3836,11 +3822,11 @@ compiler_law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t
                     int32_t* value_3 = &(v);
                     int32_t value_4 = 0;
                     {
-                        int32_t* p = value_3;
-                        int32_t old = p[0];
-                        int32_t* value_6 = &(p[0]);
-                        (*value_6) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_4 = old;
+                        int32_t* value_6 = value_3;
+                        int32_t value_7 = value_6[0];
+                        int32_t* value_8 = &(value_6[0]);
+                        (*value_8) = (int32_t)((uint32_t)(value_6[0]) + 1u);
+                        value_4 = value_7;
                     }
                     (void)value_4;
                 }
@@ -3853,12 +3839,12 @@ compiler_law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t
                         break;
                     }
                     ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
-                    CoreArray2_s32 value_7 = {0};
-                    int32_t value_8[2] = {0};
-                    value_8[0] = st->expr_root;
-                    value_8[1] = st->lhs_root;
-                    memmove(value_7.items, value_8, sizeof(value_7.items));
-                    CoreArray2_s32 roots = value_7;
+                    CoreArray2_s32 value_9 = {0};
+                    int32_t value_10[2] = {0};
+                    value_10[0] = st->expr_root;
+                    value_10[1] = st->lhs_root;
+                    memmove(value_9.items, value_10, sizeof(value_9.items));
+                    CoreArray2_s32 roots = value_9;
                     {
                         int32_t r = 0;
                         while (true) {
@@ -3867,195 +3853,188 @@ compiler_law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t
                                 break;
                             }
                             {
-                                ZirExprWalk* value_9 = &(walk);
-                                int32_t value_10 = (roots.items)[r];
-                                int32_t value_11 = 0;
+                                ZirExprWalk* value_11 = &(walk);
+                                int32_t value_12 = (roots.items)[r];
+                                int32_t value_13 = 0;
                                 {
-                                    ZirExprWalk* walk = value_9;
-                                    int32_t root = value_10;
-                                    int32_t* value_13 = &(walk->count);
-                                    (*value_13) = 0;
-                                    ZirExprWalk* value_14 = walk;
+                                    ZirExprWalk* value_15 = value_11;
+                                    int32_t value_16 = value_12;
+                                    int32_t* value_17 = &(value_15->count);
+                                    (*value_17) = 0;
                                     {
-                                        ZirExprWalk* walk = value_14;
-                                        int32_t index = root;
-                                        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                            int32_t value_16 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                            int32_t* value_17 = &(walk->pending[value_16]);
-                                            (*value_17) = index;
+                                        ZirExprWalk* value_19 = value_15;
+                                        int32_t value_20 = value_16;
+                                        if (value_20 >= 0 && value_20 < value_19->fn->expr_count && value_19->count < value_19->fn->expr_count) {
+                                            int32_t value_21 = compiler_law_runtime_ParserPost0(&(value_19->count));
+                                            int32_t* value_22 = &(value_19->pending[value_21]);
+                                            (*value_22) = value_20;
                                         }
                                     }
-                                    ZirExprWalk* value_18 = walk;
-                                    int32_t value_19 = 0;
+                                    int32_t value_23 = 0;
                                     {
-                                        ZirExprWalk* walk = value_18;
-                                        if (walk->count == 0) {
-                                            value_19 = -1;
-                                            goto value_20;
+                                        ZirExprWalk* value_25 = value_15;
+                                        if (value_25->count == 0) {
+                                            value_23 = -1;
+                                            goto value_24;
                                         }
-                                        int32_t value_21 = compiler_law_runtime_ParserPre8(&(walk->count));
-                                        int32_t index = walk->pending[value_21];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        compiler_law_runtime_ExprWalkPush(walk, expr->next_sibling);
-                                        compiler_law_runtime_ExprWalkPush(walk, expr->third);
-                                        compiler_law_runtime_ExprWalkPush(walk, expr->right);
-                                        compiler_law_runtime_ExprWalkPush(walk, expr->left);
-                                        compiler_law_runtime_ExprWalkPush(walk, expr->first_child);
-                                        value_19 = index;
-                                    value_20: ;
+                                        int32_t value_26 = compiler_law_runtime_ParserPre8(&(value_25->count));
+                                        int32_t value_27 = value_25->pending[value_26];
+                                        ZirExpr* value_28 = (ZirExpr*)(((size_t)(value_25->fn->exprs) + ((size_t)(value_27) * sizeof(ZirExpr))));
+                                        compiler_law_runtime_ExprWalkPush(value_25, value_28->next_sibling);
+                                        compiler_law_runtime_ExprWalkPush(value_25, value_28->third);
+                                        compiler_law_runtime_ExprWalkPush(value_25, value_28->right);
+                                        compiler_law_runtime_ExprWalkPush(value_25, value_28->left);
+                                        compiler_law_runtime_ExprWalkPush(value_25, value_28->first_child);
+                                        value_23 = value_27;
+                                    value_24: ;
                                     }
-                                    value_11 = value_19;
+                                    value_13 = value_23;
                                 }
-                                int32_t e = value_11;
+                                int32_t e = value_13;
                                 while (true) {
                                     bool check_loop_62 = e >= 0;
                                     if (!check_loop_62) {
                                         break;
                                     }
-                                    bool value_22 = (int32_t)(((ZirExprKind)((fn->exprs[e]).kind))) == 1;
-                                    if (value_22 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[e]).name, sources[w]) == 0) {
-                                        int32_t* value_23 = &(uses);
-                                        int32_t value_24 = 0;
+                                    bool value_29 = (int32_t)(((ZirExprKind)((fn->exprs[e]).kind))) == 1;
+                                    if (value_29 && zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[e]).name, sources[w]) == 0) {
+                                        int32_t* value_30 = &(uses);
+                                        int32_t value_31 = 0;
                                         {
-                                            int32_t* p = value_23;
-                                            int32_t old = p[0];
-                                            int32_t* value_26 = &(p[0]);
-                                            (*value_26) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                            value_24 = old;
+                                            int32_t* value_33 = value_30;
+                                            int32_t value_34 = value_33[0];
+                                            int32_t* value_35 = &(value_33[0]);
+                                            (*value_35) = (int32_t)((uint32_t)(value_33[0]) + 1u);
+                                            value_31 = value_34;
                                         }
-                                        (void)value_24;
+                                        (void)value_31;
                                         if (seen == (ZirStmt*)(((void *)0))) {
                                             seen = st;
                                         }
                                     }
-                                    ZirExprWalk* value_27 = &(walk);
-                                    int32_t value_28 = 0;
+                                    ZirExprWalk* value_36 = &(walk);
+                                    int32_t value_37 = 0;
                                     {
-                                        ZirExprWalk* walk = value_27;
-                                        if (walk->count == 0) {
-                                            value_28 = -1;
-                                            goto value_29;
+                                        ZirExprWalk* value_39 = value_36;
+                                        if (value_39->count == 0) {
+                                            value_37 = -1;
+                                            goto value_38;
                                         }
-                                        int32_t* value_30 = &(walk->count);
-                                        int32_t value_31 = 0;
+                                        int32_t* value_40 = &(value_39->count);
+                                        int32_t value_41 = 0;
                                         {
-                                            int32_t* p = value_30;
-                                            int32_t old = p[0];
-                                            (void)old;
-                                            int32_t* value_33 = &(p[0]);
-                                            (*value_33) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                            value_31 = p[0];
+                                            int32_t* value_43 = value_40;
+                                            int32_t value_44 = value_43[0];
+                                            (void)value_44;
+                                            int32_t* value_45 = &(value_43[0]);
+                                            (*value_45) = (int32_t)((uint32_t)(value_43[0]) - 1u);
+                                            value_41 = value_43[0];
                                         }
-                                        int32_t index = walk->pending[value_31];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        ZirExprWalk* value_34 = walk;
-                                        int32_t value_35 = expr->next_sibling;
+                                        int32_t value_46 = value_39->pending[value_41];
+                                        ZirExpr* value_47 = (ZirExpr*)(((size_t)(value_39->fn->exprs) + ((size_t)(value_46) * sizeof(ZirExpr))));
+                                        int32_t value_48 = value_47->next_sibling;
                                         {
-                                            ZirExprWalk* walk = value_34;
-                                            int32_t index = value_35;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_37 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_38 = &(walk->pending[value_37]);
-                                                (*value_38) = index;
+                                            ZirExprWalk* value_50 = value_39;
+                                            int32_t value_51 = value_48;
+                                            if (value_51 >= 0 && value_51 < value_50->fn->expr_count && value_50->count < value_50->fn->expr_count) {
+                                                int32_t value_52 = compiler_law_runtime_ParserPost0(&(value_50->count));
+                                                int32_t* value_53 = &(value_50->pending[value_52]);
+                                                (*value_53) = value_51;
                                             }
                                         }
-                                        ZirExprWalk* value_39 = walk;
-                                        int32_t value_40 = expr->third;
+                                        int32_t value_54 = value_47->third;
                                         {
-                                            ZirExprWalk* walk = value_39;
-                                            int32_t index = value_40;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_42 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_43 = &(walk->pending[value_42]);
-                                                (*value_43) = index;
+                                            ZirExprWalk* value_56 = value_39;
+                                            int32_t value_57 = value_54;
+                                            if (value_57 >= 0 && value_57 < value_56->fn->expr_count && value_56->count < value_56->fn->expr_count) {
+                                                int32_t value_58 = compiler_law_runtime_ParserPost0(&(value_56->count));
+                                                int32_t* value_59 = &(value_56->pending[value_58]);
+                                                (*value_59) = value_57;
                                             }
                                         }
-                                        ZirExprWalk* value_44 = walk;
-                                        int32_t value_45 = expr->right;
+                                        int32_t value_60 = value_47->right;
                                         {
-                                            ZirExprWalk* walk = value_44;
-                                            int32_t index = value_45;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_47 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_48 = &(walk->pending[value_47]);
-                                                (*value_48) = index;
+                                            ZirExprWalk* value_62 = value_39;
+                                            int32_t value_63 = value_60;
+                                            if (value_63 >= 0 && value_63 < value_62->fn->expr_count && value_62->count < value_62->fn->expr_count) {
+                                                int32_t value_64 = compiler_law_runtime_ParserPost0(&(value_62->count));
+                                                int32_t* value_65 = &(value_62->pending[value_64]);
+                                                (*value_65) = value_63;
                                             }
                                         }
-                                        ZirExprWalk* value_49 = walk;
-                                        int32_t value_50 = expr->left;
+                                        int32_t value_66 = value_47->left;
                                         {
-                                            ZirExprWalk* walk = value_49;
-                                            int32_t index = value_50;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_52 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_53 = &(walk->pending[value_52]);
-                                                (*value_53) = index;
+                                            ZirExprWalk* value_68 = value_39;
+                                            int32_t value_69 = value_66;
+                                            if (value_69 >= 0 && value_69 < value_68->fn->expr_count && value_68->count < value_68->fn->expr_count) {
+                                                int32_t value_70 = compiler_law_runtime_ParserPost0(&(value_68->count));
+                                                int32_t* value_71 = &(value_68->pending[value_70]);
+                                                (*value_71) = value_69;
                                             }
                                         }
-                                        ZirExprWalk* value_54 = walk;
-                                        int32_t value_55 = expr->first_child;
+                                        int32_t value_72 = value_47->first_child;
                                         {
-                                            ZirExprWalk* walk = value_54;
-                                            int32_t index = value_55;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_57 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_58 = &(walk->pending[value_57]);
-                                                (*value_58) = index;
+                                            ZirExprWalk* value_74 = value_39;
+                                            int32_t value_75 = value_72;
+                                            if (value_75 >= 0 && value_75 < value_74->fn->expr_count && value_74->count < value_74->fn->expr_count) {
+                                                int32_t value_76 = compiler_law_runtime_ParserPost0(&(value_74->count));
+                                                int32_t* value_77 = &(value_74->pending[value_76]);
+                                                (*value_77) = value_75;
                                             }
                                         }
-                                        value_28 = index;
-                                    value_29: ;
+                                        value_37 = value_46;
+                                    value_38: ;
                                     }
-                                    e = value_28;
+                                    e = value_37;
                                 }
                             }
-                            int32_t* value_59 = &(r);
-                            int32_t value_60 = 0;
+                            int32_t* value_78 = &(r);
+                            int32_t value_79 = 0;
                             {
-                                int32_t* p = value_59;
-                                int32_t old = p[0];
-                                int32_t* value_62 = &(p[0]);
-                                (*value_62) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_60 = old;
+                                int32_t* value_81 = value_78;
+                                int32_t value_82 = value_81[0];
+                                int32_t* value_83 = &(value_81[0]);
+                                (*value_83) = (int32_t)((uint32_t)(value_81[0]) + 1u);
+                                value_79 = value_82;
                             }
-                            (void)value_60;
+                            (void)value_79;
                         }
                     }
-                    int32_t* value_63 = &(s);
-                    int32_t value_64 = 0;
+                    int32_t* value_84 = &(s);
+                    int32_t value_85 = 0;
                     {
-                        int32_t* p = value_63;
-                        int32_t old = p[0];
-                        int32_t* value_66 = &(p[0]);
-                        (*value_66) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_64 = old;
+                        int32_t* value_87 = value_84;
+                        int32_t value_88 = value_87[0];
+                        int32_t* value_89 = &(value_87[0]);
+                        (*value_89) = (int32_t)((uint32_t)(value_87[0]) + 1u);
+                        value_85 = value_88;
                     }
-                    (void)value_64;
+                    (void)value_85;
                 }
             }
             if (uses != windows) {
-                ZirSourceSpan value_67 = {0};
+                ZirSourceSpan value_90 = {0};
                 if (seen != (ZirStmt*)(((void *)0))) {
-                    value_67 = seen->span;
+                    value_90 = seen->span;
                 } else {
-                    value_67 = (fn->stmts[while_index]).span;
+                    value_90 = (fn->stmts[while_index]).span;
                 }
-                ZirSourceSpan value_68 = value_67;
-                uint8_t* value_69 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                uint8_t* value_70 = compiler_parse_types_ParserCString(StringLiteral("#parallel uses %s only through its per-iteration windows"));
-                zir_foreign_compiler_law_runtime__Diagnostic(value_68, value_69, value_70, sources[w]);
+                ZirSourceSpan value_91 = value_90;
+                uint8_t* value_92 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                uint8_t* value_93 = compiler_parse_types_ParserCString(StringLiteral("#parallel uses %s only through its per-iteration windows"));
+                zir_foreign_compiler_law_runtime__Diagnostic(value_91, value_92, value_93, sources[w]);
                 return 0;
             }
-            int32_t* value_71 = &(w);
-            int32_t value_72 = 0;
+            int32_t* value_94 = &(w);
+            int32_t value_95 = 0;
             {
-                int32_t* p = value_71;
-                int32_t old = p[0];
-                int32_t* value_74 = &(p[0]);
-                (*value_74) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_72 = old;
+                int32_t* value_97 = value_94;
+                int32_t value_98 = value_97[0];
+                int32_t* value_99 = &(value_97[0]);
+                (*value_99) = (int32_t)((uint32_t)(value_97[0]) + 1u);
+                value_95 = value_98;
             }
-            (void)value_72;
+            (void)value_95;
         }
     }
     return 1;
@@ -4090,40 +4069,38 @@ compiler_law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32
                         int32_t value_3 = (roots.items)[r];
                         int32_t value_4 = 0;
                         {
-                            ZirExprWalk* walk = value_2;
-                            int32_t root = value_3;
-                            int32_t* value_6 = &(walk->count);
-                            (*value_6) = 0;
-                            ZirExprWalk* value_7 = walk;
+                            ZirExprWalk* value_6 = value_2;
+                            int32_t value_7 = value_3;
+                            int32_t* value_8 = &(value_6->count);
+                            (*value_8) = 0;
                             {
-                                ZirExprWalk* walk = value_7;
-                                int32_t index = root;
-                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                    int32_t value_9 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                    int32_t* value_10 = &(walk->pending[value_9]);
-                                    (*value_10) = index;
+                                ZirExprWalk* value_10 = value_6;
+                                int32_t value_11 = value_7;
+                                if (value_11 >= 0 && value_11 < value_10->fn->expr_count && value_10->count < value_10->fn->expr_count) {
+                                    int32_t value_12 = compiler_law_runtime_ParserPost0(&(value_10->count));
+                                    int32_t* value_13 = &(value_10->pending[value_12]);
+                                    (*value_13) = value_11;
                                 }
                             }
-                            ZirExprWalk* value_11 = walk;
-                            int32_t value_12 = 0;
+                            int32_t value_14 = 0;
                             {
-                                ZirExprWalk* walk = value_11;
-                                if (walk->count == 0) {
-                                    value_12 = -1;
-                                    goto value_13;
+                                ZirExprWalk* value_16 = value_6;
+                                if (value_16->count == 0) {
+                                    value_14 = -1;
+                                    goto value_15;
                                 }
-                                int32_t value_14 = compiler_law_runtime_ParserPre8(&(walk->count));
-                                int32_t index = walk->pending[value_14];
-                                ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                compiler_law_runtime_ExprWalkPush(walk, expr->next_sibling);
-                                compiler_law_runtime_ExprWalkPush(walk, expr->third);
-                                compiler_law_runtime_ExprWalkPush(walk, expr->right);
-                                compiler_law_runtime_ExprWalkPush(walk, expr->left);
-                                compiler_law_runtime_ExprWalkPush(walk, expr->first_child);
-                                value_12 = index;
-                            value_13: ;
+                                int32_t value_17 = compiler_law_runtime_ParserPre8(&(value_16->count));
+                                int32_t value_18 = value_16->pending[value_17];
+                                ZirExpr* value_19 = (ZirExpr*)(((size_t)(value_16->fn->exprs) + ((size_t)(value_18) * sizeof(ZirExpr))));
+                                compiler_law_runtime_ExprWalkPush(value_16, value_19->next_sibling);
+                                compiler_law_runtime_ExprWalkPush(value_16, value_19->third);
+                                compiler_law_runtime_ExprWalkPush(value_16, value_19->right);
+                                compiler_law_runtime_ExprWalkPush(value_16, value_19->left);
+                                compiler_law_runtime_ExprWalkPush(value_16, value_19->first_child);
+                                value_14 = value_18;
+                            value_15: ;
                             }
-                            value_4 = value_12;
+                            value_4 = value_14;
                         }
                         int32_t e = value_4;
                         while (true) {
@@ -4135,97 +4112,92 @@ compiler_law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32
                                 ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                 ZirModule* owner = (void *)0;
                                 ZirFunction* callee = (void *)0;
-                                bool value_15 = (int32_t)(((ZirExprKind)(expr->kind))) == 5 && expr->name[0] != 0;
-                                bool value_16 = value_15 && zir_foreign_compiler_law_runtime__ResolveFunction(module, (uint8_t*)expr->name, &(owner), &(callee)) == 1;
-                                bool value_17 = value_16 && callee != (ZirFunction*)(((void *)0));
-                                if (value_17 && zir_foreign_compiler_law_runtime__effect_rank((uint8_t*)(&(callee->effect_class))) > 0) {
-                                    ZirSourceSpan value_18 = st->span;
-                                    uint8_t* value_19 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                                    uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("#parallel writes through slices need pure callees: %s is %s"));
-                                    zir_foreign_compiler_law_runtime__Diagnostic(value_18, value_19, value_20, (uint8_t*)expr->name, (uint8_t*)(&(callee->effect_class)));
+                                bool value_20 = (int32_t)(((ZirExprKind)(expr->kind))) == 5 && expr->name[0] != 0;
+                                bool value_21 = value_20 && zir_foreign_compiler_law_runtime__ResolveFunction(module, (uint8_t*)expr->name, &(owner), &(callee)) == 1;
+                                bool value_22 = value_21 && callee != (ZirFunction*)(((void *)0));
+                                if (value_22 && zir_foreign_compiler_law_runtime__effect_rank((uint8_t*)(&(callee->effect_class))) > 0) {
+                                    ZirSourceSpan value_23 = st->span;
+                                    uint8_t* value_24 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                                    uint8_t* value_25 = compiler_parse_types_ParserCString(StringLiteral("#parallel writes through slices need pure callees: %s is %s"));
+                                    zir_foreign_compiler_law_runtime__Diagnostic(value_23, value_24, value_25, (uint8_t*)expr->name, (uint8_t*)(&(callee->effect_class)));
                                     return 0;
                                 }
-                                bool value_21 = (int32_t)(((ZirExprKind)(expr->kind))) != 1 || !(expr->name[0] != 0);
-                                if (value_21 || compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)expr->name) != 0) {
-                                    ZirExprWalk* value_22 = &(walk);
-                                    int32_t value_23 = 0;
+                                bool value_26 = (int32_t)(((ZirExprKind)(expr->kind))) != 1 || !(expr->name[0] != 0);
+                                if (value_26 || compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)expr->name) != 0) {
+                                    ZirExprWalk* value_27 = &(walk);
+                                    int32_t value_28 = 0;
                                     {
-                                        ZirExprWalk* walk = value_22;
-                                        if (walk->count == 0) {
-                                            value_23 = -1;
-                                            goto value_24;
+                                        ZirExprWalk* value_30 = value_27;
+                                        if (value_30->count == 0) {
+                                            value_28 = -1;
+                                            goto value_29;
                                         }
-                                        int32_t* value_25 = &(walk->count);
-                                        int32_t value_26 = 0;
+                                        int32_t* value_31 = &(value_30->count);
+                                        int32_t value_32 = 0;
                                         {
-                                            int32_t* p = value_25;
-                                            int32_t old = p[0];
-                                            (void)old;
-                                            int32_t* value_28 = &(p[0]);
-                                            (*value_28) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                            value_26 = p[0];
+                                            int32_t* value_34 = value_31;
+                                            int32_t value_35 = value_34[0];
+                                            (void)value_35;
+                                            int32_t* value_36 = &(value_34[0]);
+                                            (*value_36) = (int32_t)((uint32_t)(value_34[0]) - 1u);
+                                            value_32 = value_34[0];
                                         }
-                                        int32_t index = walk->pending[value_26];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        ZirExprWalk* value_29 = walk;
-                                        int32_t value_30 = expr->next_sibling;
+                                        int32_t value_37 = value_30->pending[value_32];
+                                        ZirExpr* value_38 = (ZirExpr*)(((size_t)(value_30->fn->exprs) + ((size_t)(value_37) * sizeof(ZirExpr))));
+                                        int32_t value_39 = value_38->next_sibling;
                                         {
-                                            ZirExprWalk* walk = value_29;
-                                            int32_t index = value_30;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_32 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_33 = &(walk->pending[value_32]);
-                                                (*value_33) = index;
+                                            ZirExprWalk* value_41 = value_30;
+                                            int32_t value_42 = value_39;
+                                            if (value_42 >= 0 && value_42 < value_41->fn->expr_count && value_41->count < value_41->fn->expr_count) {
+                                                int32_t value_43 = compiler_law_runtime_ParserPost0(&(value_41->count));
+                                                int32_t* value_44 = &(value_41->pending[value_43]);
+                                                (*value_44) = value_42;
                                             }
                                         }
-                                        ZirExprWalk* value_34 = walk;
-                                        int32_t value_35 = expr->third;
+                                        int32_t value_45 = value_38->third;
                                         {
-                                            ZirExprWalk* walk = value_34;
-                                            int32_t index = value_35;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_37 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_38 = &(walk->pending[value_37]);
-                                                (*value_38) = index;
+                                            ZirExprWalk* value_47 = value_30;
+                                            int32_t value_48 = value_45;
+                                            if (value_48 >= 0 && value_48 < value_47->fn->expr_count && value_47->count < value_47->fn->expr_count) {
+                                                int32_t value_49 = compiler_law_runtime_ParserPost0(&(value_47->count));
+                                                int32_t* value_50 = &(value_47->pending[value_49]);
+                                                (*value_50) = value_48;
                                             }
                                         }
-                                        ZirExprWalk* value_39 = walk;
-                                        int32_t value_40 = expr->right;
+                                        int32_t value_51 = value_38->right;
                                         {
-                                            ZirExprWalk* walk = value_39;
-                                            int32_t index = value_40;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_42 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_43 = &(walk->pending[value_42]);
-                                                (*value_43) = index;
+                                            ZirExprWalk* value_53 = value_30;
+                                            int32_t value_54 = value_51;
+                                            if (value_54 >= 0 && value_54 < value_53->fn->expr_count && value_53->count < value_53->fn->expr_count) {
+                                                int32_t value_55 = compiler_law_runtime_ParserPost0(&(value_53->count));
+                                                int32_t* value_56 = &(value_53->pending[value_55]);
+                                                (*value_56) = value_54;
                                             }
                                         }
-                                        ZirExprWalk* value_44 = walk;
-                                        int32_t value_45 = expr->left;
+                                        int32_t value_57 = value_38->left;
                                         {
-                                            ZirExprWalk* walk = value_44;
-                                            int32_t index = value_45;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_47 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_48 = &(walk->pending[value_47]);
-                                                (*value_48) = index;
+                                            ZirExprWalk* value_59 = value_30;
+                                            int32_t value_60 = value_57;
+                                            if (value_60 >= 0 && value_60 < value_59->fn->expr_count && value_59->count < value_59->fn->expr_count) {
+                                                int32_t value_61 = compiler_law_runtime_ParserPost0(&(value_59->count));
+                                                int32_t* value_62 = &(value_59->pending[value_61]);
+                                                (*value_62) = value_60;
                                             }
                                         }
-                                        ZirExprWalk* value_49 = walk;
-                                        int32_t value_50 = expr->first_child;
+                                        int32_t value_63 = value_38->first_child;
                                         {
-                                            ZirExprWalk* walk = value_49;
-                                            int32_t index = value_50;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_52 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_53 = &(walk->pending[value_52]);
-                                                (*value_53) = index;
+                                            ZirExprWalk* value_65 = value_30;
+                                            int32_t value_66 = value_63;
+                                            if (value_66 >= 0 && value_66 < value_65->fn->expr_count && value_65->count < value_65->fn->expr_count) {
+                                                int32_t value_67 = compiler_law_runtime_ParserPost0(&(value_65->count));
+                                                int32_t* value_68 = &(value_65->pending[value_67]);
+                                                (*value_68) = value_66;
                                             }
                                         }
-                                        value_23 = index;
-                                    value_24: ;
+                                        value_28 = value_37;
+                                    value_29: ;
                                     }
-                                    e = value_23;
+                                    e = value_28;
                                     goto zir_loop_continue_3;
                                 }
                                 uint8_t* type = compiler_law_runtime_binding_type(fn, scan, (uint8_t*)expr->name);
@@ -4237,341 +4209,326 @@ compiler_law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32
                                             if (!check_loop_66) {
                                                 break;
                                             }
-                                            bool value_54 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&((module->globals[g]).name)), (uint8_t*)expr->name) != 0;
-                                            if (!value_54) {
+                                            bool value_69 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(&((module->globals[g]).name)), (uint8_t*)expr->name) != 0;
+                                            if (!value_69) {
                                                 type = (uint8_t*)(&((module->globals[g]).type));
                                             }
-                                            int32_t* value_55 = &(g);
-                                            int32_t value_56 = 0;
+                                            int32_t* value_70 = &(g);
+                                            int32_t value_71 = 0;
                                             {
-                                                int32_t* p = value_55;
-                                                int32_t old = p[0];
-                                                int32_t* value_58 = &(p[0]);
-                                                (*value_58) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                                value_56 = old;
+                                                int32_t* value_73 = value_70;
+                                                int32_t value_74 = value_73[0];
+                                                int32_t* value_75 = &(value_73[0]);
+                                                (*value_75) = (int32_t)((uint32_t)(value_73[0]) + 1u);
+                                                value_71 = value_74;
                                             }
-                                            (void)value_56;
+                                            (void)value_71;
                                         }
                                     }
-                                    bool value_59 = type != (uint8_t*)(((void *)0));
-                                    bool value_60 = value_59;
-                                    if (value_60) {
-                                        bool value_61 = compiler_law_runtime_type_refers(module, type, 0) != 0;
-                                        bool value_62 = value_61 || zir_foreign_compiler_law_runtime__ArrayElementType(type, (void *)0, (size_t)(0LL), (void *)0) != 0;
-                                        value_60 = value_62;
+                                    bool value_76 = type != (uint8_t*)(((void *)0));
+                                    bool value_77 = value_76;
+                                    if (value_77) {
+                                        bool value_78 = compiler_law_runtime_type_refers(module, type, 0) != 0;
+                                        bool value_79 = value_78 || zir_foreign_compiler_law_runtime__ArrayElementType(type, (void *)0, (size_t)(0LL), (void *)0) != 0;
+                                        value_77 = value_79;
                                     }
-                                    if (value_60) {
-                                        ZirSourceSpan value_63 = st->span;
-                                        uint8_t* value_64 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                                        uint8_t* value_65 = compiler_parse_types_ParserCString(StringLiteral("#parallel writes through slices cannot read global %s"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_63, value_64, value_65, (uint8_t*)expr->name);
+                                    if (value_77) {
+                                        ZirSourceSpan value_80 = st->span;
+                                        uint8_t* value_81 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                                        uint8_t* value_82 = compiler_parse_types_ParserCString(StringLiteral("#parallel writes through slices cannot read global %s"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_80, value_81, value_82, (uint8_t*)expr->name);
                                         return 0;
                                     }
-                                    ZirExprWalk* value_66 = &(walk);
-                                    int32_t value_67 = 0;
+                                    ZirExprWalk* value_83 = &(walk);
+                                    int32_t value_84 = 0;
                                     {
-                                        ZirExprWalk* walk = value_66;
-                                        if (walk->count == 0) {
-                                            value_67 = -1;
-                                            goto value_68;
+                                        ZirExprWalk* value_86 = value_83;
+                                        if (value_86->count == 0) {
+                                            value_84 = -1;
+                                            goto value_85;
                                         }
-                                        int32_t* value_69 = &(walk->count);
-                                        int32_t value_70 = 0;
+                                        int32_t* value_87 = &(value_86->count);
+                                        int32_t value_88 = 0;
                                         {
-                                            int32_t* p = value_69;
-                                            int32_t old = p[0];
-                                            (void)old;
-                                            int32_t* value_72 = &(p[0]);
-                                            (*value_72) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                            value_70 = p[0];
+                                            int32_t* value_90 = value_87;
+                                            int32_t value_91 = value_90[0];
+                                            (void)value_91;
+                                            int32_t* value_92 = &(value_90[0]);
+                                            (*value_92) = (int32_t)((uint32_t)(value_90[0]) - 1u);
+                                            value_88 = value_90[0];
                                         }
-                                        int32_t index = walk->pending[value_70];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        ZirExprWalk* value_73 = walk;
-                                        int32_t value_74 = expr->next_sibling;
+                                        int32_t value_93 = value_86->pending[value_88];
+                                        ZirExpr* value_94 = (ZirExpr*)(((size_t)(value_86->fn->exprs) + ((size_t)(value_93) * sizeof(ZirExpr))));
+                                        int32_t value_95 = value_94->next_sibling;
                                         {
-                                            ZirExprWalk* walk = value_73;
-                                            int32_t index = value_74;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_76 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_77 = &(walk->pending[value_76]);
-                                                (*value_77) = index;
+                                            ZirExprWalk* value_97 = value_86;
+                                            int32_t value_98 = value_95;
+                                            if (value_98 >= 0 && value_98 < value_97->fn->expr_count && value_97->count < value_97->fn->expr_count) {
+                                                int32_t value_99 = compiler_law_runtime_ParserPost0(&(value_97->count));
+                                                int32_t* value_100 = &(value_97->pending[value_99]);
+                                                (*value_100) = value_98;
                                             }
                                         }
-                                        ZirExprWalk* value_78 = walk;
-                                        int32_t value_79 = expr->third;
+                                        int32_t value_101 = value_94->third;
                                         {
-                                            ZirExprWalk* walk = value_78;
-                                            int32_t index = value_79;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_81 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_82 = &(walk->pending[value_81]);
-                                                (*value_82) = index;
+                                            ZirExprWalk* value_103 = value_86;
+                                            int32_t value_104 = value_101;
+                                            if (value_104 >= 0 && value_104 < value_103->fn->expr_count && value_103->count < value_103->fn->expr_count) {
+                                                int32_t value_105 = compiler_law_runtime_ParserPost0(&(value_103->count));
+                                                int32_t* value_106 = &(value_103->pending[value_105]);
+                                                (*value_106) = value_104;
                                             }
                                         }
-                                        ZirExprWalk* value_83 = walk;
-                                        int32_t value_84 = expr->right;
+                                        int32_t value_107 = value_94->right;
                                         {
-                                            ZirExprWalk* walk = value_83;
-                                            int32_t index = value_84;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_86 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_87 = &(walk->pending[value_86]);
-                                                (*value_87) = index;
+                                            ZirExprWalk* value_109 = value_86;
+                                            int32_t value_110 = value_107;
+                                            if (value_110 >= 0 && value_110 < value_109->fn->expr_count && value_109->count < value_109->fn->expr_count) {
+                                                int32_t value_111 = compiler_law_runtime_ParserPost0(&(value_109->count));
+                                                int32_t* value_112 = &(value_109->pending[value_111]);
+                                                (*value_112) = value_110;
                                             }
                                         }
-                                        ZirExprWalk* value_88 = walk;
-                                        int32_t value_89 = expr->left;
+                                        int32_t value_113 = value_94->left;
                                         {
-                                            ZirExprWalk* walk = value_88;
-                                            int32_t index = value_89;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_91 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_92 = &(walk->pending[value_91]);
-                                                (*value_92) = index;
+                                            ZirExprWalk* value_115 = value_86;
+                                            int32_t value_116 = value_113;
+                                            if (value_116 >= 0 && value_116 < value_115->fn->expr_count && value_115->count < value_115->fn->expr_count) {
+                                                int32_t value_117 = compiler_law_runtime_ParserPost0(&(value_115->count));
+                                                int32_t* value_118 = &(value_115->pending[value_117]);
+                                                (*value_118) = value_116;
                                             }
                                         }
-                                        ZirExprWalk* value_93 = walk;
-                                        int32_t value_94 = expr->first_child;
+                                        int32_t value_119 = value_94->first_child;
                                         {
-                                            ZirExprWalk* walk = value_93;
-                                            int32_t index = value_94;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_96 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_97 = &(walk->pending[value_96]);
-                                                (*value_97) = index;
+                                            ZirExprWalk* value_121 = value_86;
+                                            int32_t value_122 = value_119;
+                                            if (value_122 >= 0 && value_122 < value_121->fn->expr_count && value_121->count < value_121->fn->expr_count) {
+                                                int32_t value_123 = compiler_law_runtime_ParserPost0(&(value_121->count));
+                                                int32_t* value_124 = &(value_121->pending[value_123]);
+                                                (*value_124) = value_122;
                                             }
                                         }
-                                        value_67 = index;
-                                    value_68: ;
+                                        value_84 = value_93;
+                                    value_85: ;
                                     }
-                                    e = value_67;
+                                    e = value_84;
                                     goto zir_loop_continue_3;
                                 }
                                 if (type == (uint8_t*)(((void *)0))) {
-                                    ZirExprWalk* value_98 = &(walk);
-                                    int32_t value_99 = 0;
+                                    ZirExprWalk* value_125 = &(walk);
+                                    int32_t value_126 = 0;
                                     {
-                                        ZirExprWalk* walk = value_98;
-                                        if (walk->count == 0) {
-                                            value_99 = -1;
-                                            goto value_100;
+                                        ZirExprWalk* value_128 = value_125;
+                                        if (value_128->count == 0) {
+                                            value_126 = -1;
+                                            goto value_127;
                                         }
-                                        int32_t* value_101 = &(walk->count);
-                                        int32_t value_102 = 0;
+                                        int32_t* value_129 = &(value_128->count);
+                                        int32_t value_130 = 0;
                                         {
-                                            int32_t* p = value_101;
-                                            int32_t old = p[0];
-                                            (void)old;
-                                            int32_t* value_104 = &(p[0]);
-                                            (*value_104) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                            value_102 = p[0];
+                                            int32_t* value_132 = value_129;
+                                            int32_t value_133 = value_132[0];
+                                            (void)value_133;
+                                            int32_t* value_134 = &(value_132[0]);
+                                            (*value_134) = (int32_t)((uint32_t)(value_132[0]) - 1u);
+                                            value_130 = value_132[0];
                                         }
-                                        int32_t index = walk->pending[value_102];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        ZirExprWalk* value_105 = walk;
-                                        int32_t value_106 = expr->next_sibling;
+                                        int32_t value_135 = value_128->pending[value_130];
+                                        ZirExpr* value_136 = (ZirExpr*)(((size_t)(value_128->fn->exprs) + ((size_t)(value_135) * sizeof(ZirExpr))));
+                                        int32_t value_137 = value_136->next_sibling;
                                         {
-                                            ZirExprWalk* walk = value_105;
-                                            int32_t index = value_106;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_108 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_109 = &(walk->pending[value_108]);
-                                                (*value_109) = index;
+                                            ZirExprWalk* value_139 = value_128;
+                                            int32_t value_140 = value_137;
+                                            if (value_140 >= 0 && value_140 < value_139->fn->expr_count && value_139->count < value_139->fn->expr_count) {
+                                                int32_t value_141 = compiler_law_runtime_ParserPost0(&(value_139->count));
+                                                int32_t* value_142 = &(value_139->pending[value_141]);
+                                                (*value_142) = value_140;
                                             }
                                         }
-                                        ZirExprWalk* value_110 = walk;
-                                        int32_t value_111 = expr->third;
+                                        int32_t value_143 = value_136->third;
                                         {
-                                            ZirExprWalk* walk = value_110;
-                                            int32_t index = value_111;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_113 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_114 = &(walk->pending[value_113]);
-                                                (*value_114) = index;
+                                            ZirExprWalk* value_145 = value_128;
+                                            int32_t value_146 = value_143;
+                                            if (value_146 >= 0 && value_146 < value_145->fn->expr_count && value_145->count < value_145->fn->expr_count) {
+                                                int32_t value_147 = compiler_law_runtime_ParserPost0(&(value_145->count));
+                                                int32_t* value_148 = &(value_145->pending[value_147]);
+                                                (*value_148) = value_146;
                                             }
                                         }
-                                        ZirExprWalk* value_115 = walk;
-                                        int32_t value_116 = expr->right;
+                                        int32_t value_149 = value_136->right;
                                         {
-                                            ZirExprWalk* walk = value_115;
-                                            int32_t index = value_116;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_118 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_119 = &(walk->pending[value_118]);
-                                                (*value_119) = index;
+                                            ZirExprWalk* value_151 = value_128;
+                                            int32_t value_152 = value_149;
+                                            if (value_152 >= 0 && value_152 < value_151->fn->expr_count && value_151->count < value_151->fn->expr_count) {
+                                                int32_t value_153 = compiler_law_runtime_ParserPost0(&(value_151->count));
+                                                int32_t* value_154 = &(value_151->pending[value_153]);
+                                                (*value_154) = value_152;
                                             }
                                         }
-                                        ZirExprWalk* value_120 = walk;
-                                        int32_t value_121 = expr->left;
+                                        int32_t value_155 = value_136->left;
                                         {
-                                            ZirExprWalk* walk = value_120;
-                                            int32_t index = value_121;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_123 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_124 = &(walk->pending[value_123]);
-                                                (*value_124) = index;
+                                            ZirExprWalk* value_157 = value_128;
+                                            int32_t value_158 = value_155;
+                                            if (value_158 >= 0 && value_158 < value_157->fn->expr_count && value_157->count < value_157->fn->expr_count) {
+                                                int32_t value_159 = compiler_law_runtime_ParserPost0(&(value_157->count));
+                                                int32_t* value_160 = &(value_157->pending[value_159]);
+                                                (*value_160) = value_158;
                                             }
                                         }
-                                        ZirExprWalk* value_125 = walk;
-                                        int32_t value_126 = expr->first_child;
+                                        int32_t value_161 = value_136->first_child;
                                         {
-                                            ZirExprWalk* walk = value_125;
-                                            int32_t index = value_126;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_128 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_129 = &(walk->pending[value_128]);
-                                                (*value_129) = index;
+                                            ZirExprWalk* value_163 = value_128;
+                                            int32_t value_164 = value_161;
+                                            if (value_164 >= 0 && value_164 < value_163->fn->expr_count && value_163->count < value_163->fn->expr_count) {
+                                                int32_t value_165 = compiler_law_runtime_ParserPost0(&(value_163->count));
+                                                int32_t* value_166 = &(value_163->pending[value_165]);
+                                                (*value_166) = value_164;
                                             }
                                         }
-                                        value_99 = index;
-                                    value_100: ;
+                                        value_126 = value_135;
+                                    value_127: ;
                                     }
-                                    e = value_99;
+                                    e = value_126;
                                     goto zir_loop_continue_3;
                                 }
                                 CoreArray128_u8 element = {0};
-                                uint8_t* value_130 = type;
-                                bool value_131 = zir_foreign_compiler_law_runtime__strcmp(value_130, compiler_parse_types_ParserCString(StringLiteral("string"))) != 0;
-                                bool value_132 = !value_131;
-                                if (!value_132) {
-                                    bool value_133 = zir_foreign_compiler_law_runtime__SliceElementType(type, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8))) != 0;
-                                    bool value_134 = value_133;
-                                    if (value_134) {
-                                        bool value_135 = compiler_law_runtime_type_refers(module, (uint8_t*)(&(element.items)), 0) != 0;
-                                        value_134 = !value_135;
+                                uint8_t* value_167 = type;
+                                bool value_168 = zir_foreign_compiler_law_runtime__strcmp(value_167, compiler_parse_types_ParserCString(StringLiteral("string"))) != 0;
+                                bool value_169 = !value_168;
+                                if (!value_169) {
+                                    bool value_170 = zir_foreign_compiler_law_runtime__SliceElementType(type, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8))) != 0;
+                                    bool value_171 = value_170;
+                                    if (value_171) {
+                                        bool value_172 = compiler_law_runtime_type_refers(module, (uint8_t*)(&(element.items)), 0) != 0;
+                                        value_171 = !value_172;
                                     }
-                                    value_132 = value_134;
+                                    value_169 = value_171;
                                 }
-                                bool value_136 = value_132;
-                                if (!value_136) {
-                                    bool value_137 = zir_foreign_compiler_law_runtime__ArrayElementType(type, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8)), (void *)0) != 0;
-                                    bool value_138 = value_137;
-                                    if (value_138) {
-                                        bool value_139 = compiler_law_runtime_type_refers(module, (uint8_t*)(&(element.items)), 0) != 0;
-                                        value_138 = !value_139;
+                                bool value_173 = value_169;
+                                if (!value_173) {
+                                    bool value_174 = zir_foreign_compiler_law_runtime__ArrayElementType(type, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8)), (void *)0) != 0;
+                                    bool value_175 = value_174;
+                                    if (value_175) {
+                                        bool value_176 = compiler_law_runtime_type_refers(module, (uint8_t*)(&(element.items)), 0) != 0;
+                                        value_175 = !value_176;
                                     }
-                                    value_136 = value_138;
+                                    value_173 = value_175;
                                 }
-                                int32_t value_140 = 0;
-                                if (value_136) {
-                                    value_140 = 1;
+                                int32_t value_177 = 0;
+                                if (value_173) {
+                                    value_177 = 1;
                                 }
-                                int32_t checked = value_140;
-                                bool value_141 = !(checked != 0);
-                                if (value_141 && compiler_law_runtime_type_refers(module, type, 0) != 0) {
-                                    ZirSourceSpan value_142 = st->span;
-                                    uint8_t* value_143 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                                    uint8_t* value_144 = compiler_parse_types_ParserCString(StringLiteral("#parallel writes through slices; %s refers to storage native code cannot check"));
-                                    zir_foreign_compiler_law_runtime__Diagnostic(value_142, value_143, value_144, (uint8_t*)expr->name);
+                                int32_t checked = value_177;
+                                bool value_178 = !(checked != 0);
+                                if (value_178 && compiler_law_runtime_type_refers(module, type, 0) != 0) {
+                                    ZirSourceSpan value_179 = st->span;
+                                    uint8_t* value_180 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                                    uint8_t* value_181 = compiler_parse_types_ParserCString(StringLiteral("#parallel writes through slices; %s refers to storage native code cannot check"));
+                                    zir_foreign_compiler_law_runtime__Diagnostic(value_179, value_180, value_181, (uint8_t*)expr->name);
                                     return 0;
                                 }
-                                ZirExprWalk* value_145 = &(walk);
-                                int32_t value_146 = 0;
+                                ZirExprWalk* value_182 = &(walk);
+                                int32_t value_183 = 0;
                                 {
-                                    ZirExprWalk* walk = value_145;
-                                    if (walk->count == 0) {
-                                        value_146 = -1;
-                                        goto value_147;
+                                    ZirExprWalk* value_185 = value_182;
+                                    if (value_185->count == 0) {
+                                        value_183 = -1;
+                                        goto value_184;
                                     }
-                                    int32_t* value_148 = &(walk->count);
-                                    int32_t value_149 = 0;
+                                    int32_t* value_186 = &(value_185->count);
+                                    int32_t value_187 = 0;
                                     {
-                                        int32_t* p = value_148;
-                                        int32_t old = p[0];
-                                        (void)old;
-                                        int32_t* value_151 = &(p[0]);
-                                        (*value_151) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                        value_149 = p[0];
+                                        int32_t* value_189 = value_186;
+                                        int32_t value_190 = value_189[0];
+                                        (void)value_190;
+                                        int32_t* value_191 = &(value_189[0]);
+                                        (*value_191) = (int32_t)((uint32_t)(value_189[0]) - 1u);
+                                        value_187 = value_189[0];
                                     }
-                                    int32_t index = walk->pending[value_149];
-                                    ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                    ZirExprWalk* value_152 = walk;
-                                    int32_t value_153 = expr->next_sibling;
+                                    int32_t value_192 = value_185->pending[value_187];
+                                    ZirExpr* value_193 = (ZirExpr*)(((size_t)(value_185->fn->exprs) + ((size_t)(value_192) * sizeof(ZirExpr))));
+                                    int32_t value_194 = value_193->next_sibling;
                                     {
-                                        ZirExprWalk* walk = value_152;
-                                        int32_t index = value_153;
-                                        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                            int32_t value_155 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                            int32_t* value_156 = &(walk->pending[value_155]);
-                                            (*value_156) = index;
+                                        ZirExprWalk* value_196 = value_185;
+                                        int32_t value_197 = value_194;
+                                        if (value_197 >= 0 && value_197 < value_196->fn->expr_count && value_196->count < value_196->fn->expr_count) {
+                                            int32_t value_198 = compiler_law_runtime_ParserPost0(&(value_196->count));
+                                            int32_t* value_199 = &(value_196->pending[value_198]);
+                                            (*value_199) = value_197;
                                         }
                                     }
-                                    ZirExprWalk* value_157 = walk;
-                                    int32_t value_158 = expr->third;
+                                    int32_t value_200 = value_193->third;
                                     {
-                                        ZirExprWalk* walk = value_157;
-                                        int32_t index = value_158;
-                                        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                            int32_t value_160 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                            int32_t* value_161 = &(walk->pending[value_160]);
-                                            (*value_161) = index;
+                                        ZirExprWalk* value_202 = value_185;
+                                        int32_t value_203 = value_200;
+                                        if (value_203 >= 0 && value_203 < value_202->fn->expr_count && value_202->count < value_202->fn->expr_count) {
+                                            int32_t value_204 = compiler_law_runtime_ParserPost0(&(value_202->count));
+                                            int32_t* value_205 = &(value_202->pending[value_204]);
+                                            (*value_205) = value_203;
                                         }
                                     }
-                                    ZirExprWalk* value_162 = walk;
-                                    int32_t value_163 = expr->right;
+                                    int32_t value_206 = value_193->right;
                                     {
-                                        ZirExprWalk* walk = value_162;
-                                        int32_t index = value_163;
-                                        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                            int32_t value_165 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                            int32_t* value_166 = &(walk->pending[value_165]);
-                                            (*value_166) = index;
+                                        ZirExprWalk* value_208 = value_185;
+                                        int32_t value_209 = value_206;
+                                        if (value_209 >= 0 && value_209 < value_208->fn->expr_count && value_208->count < value_208->fn->expr_count) {
+                                            int32_t value_210 = compiler_law_runtime_ParserPost0(&(value_208->count));
+                                            int32_t* value_211 = &(value_208->pending[value_210]);
+                                            (*value_211) = value_209;
                                         }
                                     }
-                                    ZirExprWalk* value_167 = walk;
-                                    int32_t value_168 = expr->left;
+                                    int32_t value_212 = value_193->left;
                                     {
-                                        ZirExprWalk* walk = value_167;
-                                        int32_t index = value_168;
-                                        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                            int32_t value_170 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                            int32_t* value_171 = &(walk->pending[value_170]);
-                                            (*value_171) = index;
+                                        ZirExprWalk* value_214 = value_185;
+                                        int32_t value_215 = value_212;
+                                        if (value_215 >= 0 && value_215 < value_214->fn->expr_count && value_214->count < value_214->fn->expr_count) {
+                                            int32_t value_216 = compiler_law_runtime_ParserPost0(&(value_214->count));
+                                            int32_t* value_217 = &(value_214->pending[value_216]);
+                                            (*value_217) = value_215;
                                         }
                                     }
-                                    ZirExprWalk* value_172 = walk;
-                                    int32_t value_173 = expr->first_child;
+                                    int32_t value_218 = value_193->first_child;
                                     {
-                                        ZirExprWalk* walk = value_172;
-                                        int32_t index = value_173;
-                                        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                            int32_t value_175 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                            int32_t* value_176 = &(walk->pending[value_175]);
-                                            (*value_176) = index;
+                                        ZirExprWalk* value_220 = value_185;
+                                        int32_t value_221 = value_218;
+                                        if (value_221 >= 0 && value_221 < value_220->fn->expr_count && value_220->count < value_220->fn->expr_count) {
+                                            int32_t value_222 = compiler_law_runtime_ParserPost0(&(value_220->count));
+                                            int32_t* value_223 = &(value_220->pending[value_222]);
+                                            (*value_223) = value_221;
                                         }
                                     }
-                                    value_146 = index;
-                                value_147: ;
+                                    value_183 = value_192;
+                                value_184: ;
                                 }
-                                e = value_146;
+                                e = value_183;
                             }
                             zir_loop_continue_3: ;
                         }
                         zir_loop_break_3: ;
                     }
-                    int32_t* value_177 = &(r);
-                    int32_t value_178 = 0;
+                    int32_t* value_224 = &(r);
+                    int32_t value_225 = 0;
                     {
-                        int32_t* p = value_177;
-                        int32_t old = p[0];
-                        int32_t* value_180 = &(p[0]);
-                        (*value_180) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_178 = old;
+                        int32_t* value_227 = value_224;
+                        int32_t value_228 = value_227[0];
+                        int32_t* value_229 = &(value_227[0]);
+                        (*value_229) = (int32_t)((uint32_t)(value_227[0]) + 1u);
+                        value_225 = value_228;
                     }
-                    (void)value_178;
+                    (void)value_225;
                 }
             }
-            int32_t* value_181 = &(s);
-            int32_t value_182 = 0;
+            int32_t* value_230 = &(s);
+            int32_t value_231 = 0;
             {
-                int32_t* p = value_181;
-                int32_t old = p[0];
-                int32_t* value_184 = &(p[0]);
-                (*value_184) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_182 = old;
+                int32_t* value_233 = value_230;
+                int32_t value_234 = value_233[0];
+                int32_t* value_235 = &(value_233[0]);
+                (*value_235) = (int32_t)((uint32_t)(value_233[0]) + 1u);
+                value_231 = value_234;
             }
-            (void)value_182;
+            (void)value_231;
         }
     }
     return 1;
@@ -4621,11 +4578,11 @@ compiler_law_runtime_name_listed(uint8_t** names, int32_t count, uint8_t* name)
             int32_t* value_0 = &(i);
             int32_t value_1 = 0;
             {
-                int32_t* p = value_0;
-                int32_t old = p[0];
-                int32_t* value_3 = &(p[0]);
-                (*value_3) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_1 = old;
+                int32_t* value_3 = value_0;
+                int32_t value_4 = value_3[0];
+                int32_t* value_5 = &(value_3[0]);
+                (*value_5) = (int32_t)((uint32_t)(value_3[0]) + 1u);
+                value_1 = value_4;
             }
             (void)value_1;
         }
@@ -4657,14 +4614,14 @@ compiler_law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, i
     int32_t* value_1 = &(view_count);
     int32_t value_2 = 0;
     {
-        int32_t* p = value_1;
-        int32_t old = p[0];
-        int32_t* value_4 = &(p[0]);
-        (*value_4) = (int32_t)((uint32_t)(p[0]) + 1u);
-        value_2 = old;
+        int32_t* value_4 = value_1;
+        int32_t value_5 = value_4[0];
+        int32_t* value_6 = &(value_4[0]);
+        (*value_6) = (int32_t)((uint32_t)(value_4[0]) + 1u);
+        value_2 = value_5;
     }
-    uint8_t** value_5 = &(views.items[value_2]);
-    (*value_5) = (((ZirParameter*)(&(parameters->items.items[0])))[position]).binding_name;
+    uint8_t** value_7 = &(views.items[value_2]);
+    (*value_7) = (((ZirParameter*)(&(parameters->items.items[0])))[position]).binding_name;
     {
         int32_t changed = 1;
         while (true) {
@@ -4682,58 +4639,58 @@ compiler_law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, i
                             break;
                         }
                         ZirStmt* st = (ZirStmt*)(((size_t)(callee->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
-                        bool value_6 = (int32_t)(((ZirStmtKind)(st->kind))) != 3 || st->expr_root < 0 || ((uint8_t*)st->type) == (uint8_t*)(((void *)0));
-                        bool value_7 = value_6;
-                        bool value_8 = value_7;
-                        if (!value_8) {
-                            bool value_9 = compiler_law_runtime_slice_type((uint8_t*)st->type) != 0;
-                            bool value_10 = !value_9;
-                            if (value_10) {
-                                uint8_t* value_11 = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)st->type);
-                                value_10 = ((int32_t)((int8_t)(value_11[0])) != 42);
+                        bool value_8 = (int32_t)(((ZirStmtKind)(st->kind))) != 3 || st->expr_root < 0 || ((uint8_t*)st->type) == (uint8_t*)(((void *)0));
+                        bool value_9 = value_8;
+                        bool value_10 = value_9;
+                        if (!value_10) {
+                            bool value_11 = compiler_law_runtime_slice_type((uint8_t*)st->type) != 0;
+                            bool value_12 = !value_11;
+                            if (value_12) {
+                                uint8_t* value_13 = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)st->type);
+                                value_12 = ((int32_t)((int8_t)(value_13[0])) != 42);
                             }
-                            value_8 = value_10;
+                            value_10 = value_12;
                         }
-                        bool value_12 = value_8;
-                        if (value_12 || compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)st->names.name) != 0) {
-                            int32_t* value_13 = &(s);
-                            int32_t value_14 = 0;
+                        bool value_14 = value_10;
+                        if (value_14 || compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)st->names.name) != 0) {
+                            int32_t* value_15 = &(s);
+                            int32_t value_16 = 0;
                             {
-                                int32_t* p = value_13;
-                                int32_t old = p[0];
-                                int32_t* value_16 = &(p[0]);
-                                (*value_16) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_14 = old;
+                                int32_t* value_18 = value_15;
+                                int32_t value_19 = value_18[0];
+                                int32_t* value_20 = &(value_18[0]);
+                                (*value_20) = (int32_t)((uint32_t)(value_18[0]) + 1u);
+                                value_16 = value_19;
                             }
-                            (void)value_14;
+                            (void)value_16;
                             goto zir_loop_continue_2;
                         }
                         int32_t root = compiler_law_runtime_storage_root(callee, st->expr_root);
-                        bool value_17 = root >= 0;
-                        if (value_17 && compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)(callee->exprs[root]).name) != 0) {
-                            int32_t* value_18 = &(view_count);
-                            int32_t value_19 = 0;
+                        bool value_21 = root >= 0;
+                        if (value_21 && compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)(callee->exprs[root]).name) != 0) {
+                            int32_t* value_22 = &(view_count);
+                            int32_t value_23 = 0;
                             {
-                                int32_t* p = value_18;
-                                int32_t old = p[0];
-                                int32_t* value_21 = &(p[0]);
-                                (*value_21) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_19 = old;
+                                int32_t* value_25 = value_22;
+                                int32_t value_26 = value_25[0];
+                                int32_t* value_27 = &(value_25[0]);
+                                (*value_27) = (int32_t)((uint32_t)(value_25[0]) + 1u);
+                                value_23 = value_26;
                             }
-                            uint8_t** value_22 = &(views.items[value_19]);
-                            (*value_22) = (uint8_t*)st->names.name;
+                            uint8_t** value_28 = &(views.items[value_23]);
+                            (*value_28) = (uint8_t*)st->names.name;
                             changed = 1;
                         }
-                        int32_t* value_23 = &(s);
-                        int32_t value_24 = 0;
+                        int32_t* value_29 = &(s);
+                        int32_t value_30 = 0;
                         {
-                            int32_t* p = value_23;
-                            int32_t old = p[0];
-                            int32_t* value_26 = &(p[0]);
-                            (*value_26) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_24 = old;
+                            int32_t* value_32 = value_29;
+                            int32_t value_33 = value_32[0];
+                            int32_t* value_34 = &(value_32[0]);
+                            (*value_34) = (int32_t)((uint32_t)(value_32[0]) + 1u);
+                            value_30 = value_33;
                         }
-                        (void)value_24;
+                        (void)value_30;
                     }
                     zir_loop_continue_2: ;
                 }
@@ -4752,22 +4709,22 @@ compiler_law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, i
             CoreArray128_u8 name = {0};
             int32_t through_pointer = 0;
             int32_t through_view = 0;
-            bool value_27 = (int32_t)(((ZirStmtKind)(st->kind))) == 4 && st->lhs_root >= 0;
-            bool value_28 = value_27 && compiler_law_runtime_destination_identifier(callee, st->lhs_root, (uint8_t*)(&(name.items)), (size_t)(sizeof(CoreArray128_u8)), &(through_pointer), &(through_view)) != 0;
-            bool value_29 = value_28 && (through_pointer != 0 || through_view != 0);
-            if (value_29 && compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)(&(name.items))) != 0) {
+            bool value_35 = (int32_t)(((ZirStmtKind)(st->kind))) == 4 && st->lhs_root >= 0;
+            bool value_36 = value_35 && compiler_law_runtime_destination_identifier(callee, st->lhs_root, (uint8_t*)(&(name.items)), (size_t)(sizeof(CoreArray128_u8)), &(through_pointer), &(through_view)) != 0;
+            bool value_37 = value_36 && (through_pointer != 0 || through_view != 0);
+            if (value_37 && compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)(&(name.items))) != 0) {
                 return 1;
             }
-            int32_t* value_30 = &(s);
-            int32_t value_31 = 0;
+            int32_t* value_38 = &(s);
+            int32_t value_39 = 0;
             {
-                int32_t* p = value_30;
-                int32_t old = p[0];
-                int32_t* value_33 = &(p[0]);
-                (*value_33) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_31 = old;
+                int32_t* value_41 = value_38;
+                int32_t value_42 = value_41[0];
+                int32_t* value_43 = &(value_41[0]);
+                (*value_43) = (int32_t)((uint32_t)(value_41[0]) + 1u);
+                value_39 = value_42;
             }
-            (void)value_31;
+            (void)value_39;
         }
     }
     {
@@ -4780,16 +4737,16 @@ compiler_law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, i
                 }
                 ZirExpr* call = (ZirExpr*)(((size_t)(callee->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                 if ((int32_t)(((ZirExprKind)(call->kind))) != 5 || !(call->name[0] != 0)) {
-                    int32_t* value_34 = &(e);
-                    int32_t value_35 = 0;
+                    int32_t* value_44 = &(e);
+                    int32_t value_45 = 0;
                     {
-                        int32_t* p = value_34;
-                        int32_t old = p[0];
-                        int32_t* value_37 = &(p[0]);
-                        (*value_37) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_35 = old;
+                        int32_t* value_47 = value_44;
+                        int32_t value_48 = value_47[0];
+                        int32_t* value_49 = &(value_47[0]);
+                        (*value_49) = (int32_t)((uint32_t)(value_47[0]) + 1u);
+                        value_45 = value_48;
                     }
-                    (void)value_35;
+                    (void)value_45;
                     goto zir_loop_continue_4;
                 }
                 int32_t ordinal = 0;
@@ -4802,86 +4759,86 @@ compiler_law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, i
                                 break;
                             }
                             int32_t root = compiler_law_runtime_storage_root(callee, a);
-                            bool value_38 = root < 0;
-                            bool value_39 = value_38;
-                            if (!value_39) {
-                                bool value_40 = compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)(callee->exprs[root]).name) != 0;
-                                value_39 = !value_40;
+                            bool value_50 = root < 0;
+                            bool value_51 = value_50;
+                            if (!value_51) {
+                                bool value_52 = compiler_law_runtime_name_listed((uint8_t**)(&(views.items)), view_count, (uint8_t*)(callee->exprs[root]).name) != 0;
+                                value_51 = !value_52;
                             }
-                            if (value_39) {
+                            if (value_51) {
                                 a = (callee->exprs[a]).next_sibling;
-                                int32_t* value_41 = &(ordinal);
-                                int32_t value_42 = 0;
+                                int32_t* value_53 = &(ordinal);
+                                int32_t value_54 = 0;
                                 {
-                                    int32_t* p = value_41;
-                                    int32_t old = p[0];
-                                    int32_t* value_44 = &(p[0]);
-                                    (*value_44) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                    value_42 = old;
+                                    int32_t* value_56 = value_53;
+                                    int32_t value_57 = value_56[0];
+                                    int32_t* value_58 = &(value_56[0]);
+                                    (*value_58) = (int32_t)((uint32_t)(value_56[0]) + 1u);
+                                    value_54 = value_57;
                                 }
-                                (void)value_42;
+                                (void)value_54;
                                 goto zir_loop_continue_5;
                             }
                             ZirModule* owner = (void *)0;
                             ZirFunction* next = (void *)0;
-                            bool value_45 = call->slot_type[0] != 0;
-                            bool value_46 = value_45 || zir_foreign_compiler_law_runtime__ResolveFunction(module, (uint8_t*)call->name, &(owner), &(next)) != 1;
-                            if (value_46 || next == (ZirFunction*)(((void *)0))) {
-                                bool value_47 = compiler_law_runtime_vec_operation_name((uint8_t*)call->name) != 0;
-                                bool value_48 = !value_47;
-                                if (!value_48) {
-                                    uint8_t* value_49 = (uint8_t*)call->name;
-                                    bool value_50 = zir_foreign_compiler_law_runtime__strcmp(value_49, compiler_parse_types_ParserCString(StringLiteral("VecGet"))) != 0;
-                                    value_48 = value_50;
+                            bool value_59 = call->slot_type[0] != 0;
+                            bool value_60 = value_59 || zir_foreign_compiler_law_runtime__ResolveFunction(module, (uint8_t*)call->name, &(owner), &(next)) != 1;
+                            if (value_60 || next == (ZirFunction*)(((void *)0))) {
+                                bool value_61 = compiler_law_runtime_vec_operation_name((uint8_t*)call->name) != 0;
+                                bool value_62 = !value_61;
+                                if (!value_62) {
+                                    uint8_t* value_63 = (uint8_t*)call->name;
+                                    bool value_64 = zir_foreign_compiler_law_runtime__strcmp(value_63, compiler_parse_types_ParserCString(StringLiteral("VecGet"))) != 0;
+                                    value_62 = value_64;
                                 }
-                                int32_t value_51 = 0;
-                                if (value_48) {
-                                    value_51 = 1;
+                                int32_t value_65 = 0;
+                                if (value_62) {
+                                    value_65 = 1;
                                 }
-                                return value_51;
+                                return value_65;
                             }
-                            int32_t value_52 = 0;
+                            int32_t value_66 = 0;
                             if ((callee->exprs[a]).argument_index >= 0) {
-                                value_52 = (callee->exprs[a]).argument_index;
+                                value_66 = (callee->exprs[a]).argument_index;
                             } else {
-                                value_52 = ordinal;
+                                value_66 = ordinal;
                             }
-                            int32_t at = value_52;
-                            ZirModule* value_53 = (void *)0;
+                            int32_t at = value_66;
+                            ZirModule* value_67 = (void *)0;
                             if (owner != (ZirModule*)(((void *)0))) {
-                                value_53 = owner;
+                                value_67 = owner;
                             } else {
-                                value_53 = module;
+                                value_67 = module;
                             }
-                            if (compiler_law_runtime_parameter_written(value_53, next, at, (int32_t)((uint32_t)depth + 1u)) != 0) {
+                            if (compiler_law_runtime_parameter_written(value_67, next, at, (int32_t)((uint32_t)depth + 1u)) != 0) {
                                 return 1;
                             }
                             a = (callee->exprs[a]).next_sibling;
-                            int32_t* value_54 = &(ordinal);
-                            int32_t value_55 = 0;
+                            int32_t* value_68 = &(ordinal);
+                            int32_t value_69 = 0;
                             {
-                                int32_t* p = value_54;
-                                int32_t old = p[0];
-                                int32_t* value_57 = &(p[0]);
-                                (*value_57) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_55 = old;
+                                int32_t* value_71 = value_68;
+                                int32_t value_72 = value_71[0];
+                                int32_t* value_73 = &(value_71[0]);
+                                (*value_73) = (int32_t)((uint32_t)(value_71[0]) + 1u);
+                                value_69 = value_72;
                             }
-                            (void)value_55;
+                            (void)value_69;
                         }
                         zir_loop_continue_5: ;
                     }
                     zir_loop_break_5: ;
                 }
-                int32_t* value_58 = &(e);
-                int32_t value_59 = 0;
+                int32_t* value_74 = &(e);
+                int32_t value_75 = 0;
                 {
-                    int32_t* p = value_58;
-                    int32_t old = p[0];
-                    int32_t* value_61 = &(p[0]);
-                    (*value_61) = (int32_t)((uint32_t)(p[0]) + 1u);
-                    value_59 = old;
+                    int32_t* value_77 = value_74;
+                    int32_t value_78 = value_77[0];
+                    int32_t* value_79 = &(value_77[0]);
+                    (*value_79) = (int32_t)((uint32_t)(value_77[0]) + 1u);
+                    value_75 = value_78;
                 }
-                (void)value_59;
+                (void)value_75;
             }
             zir_loop_continue_4: ;
         }
@@ -4928,11 +4885,11 @@ compiler_law_runtime_iteration_storage(ZirModule* module, ZirFunction* fn, int32
             int32_t* value_5 = &(s);
             int32_t value_6 = 0;
             {
-                int32_t* p = value_5;
-                int32_t old = p[0];
-                int32_t* value_8 = &(p[0]);
-                (*value_8) = (int32_t)((uint32_t)(p[0]) - 1u);
-                value_6 = old;
+                int32_t* value_8 = value_5;
+                int32_t value_9 = value_8[0];
+                int32_t* value_10 = &(value_8[0]);
+                (*value_10) = (int32_t)((uint32_t)(value_8[0]) - 1u);
+                value_6 = value_9;
             }
             (void)value_6;
         }
@@ -4974,11 +4931,11 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
             int32_t* value_0 = &(i);
             int32_t value_1 = 0;
             {
-                int32_t* p = value_0;
-                int32_t old = p[0];
-                int32_t* value_3 = &(p[0]);
-                (*value_3) = (int32_t)((uint32_t)(p[0]) - 1u);
-                value_1 = old;
+                int32_t* value_3 = value_0;
+                int32_t value_4 = value_3[0];
+                int32_t* value_5 = &(value_3[0]);
+                (*value_5) = (int32_t)((uint32_t)(value_3[0]) - 1u);
+                value_1 = value_4;
             }
             (void)value_1;
         }
@@ -4993,56 +4950,56 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                 }
                 ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
                 if ((int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 1 || (int32_t)(kind) == 16) {
-                    int32_t* value_4 = &(depth);
-                    int32_t value_5 = 0;
+                    int32_t* value_6 = &(depth);
+                    int32_t value_7 = 0;
                     {
-                        int32_t* p = value_4;
-                        int32_t old = p[0];
-                        int32_t* value_7 = &(p[0]);
-                        (*value_7) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_5 = old;
+                        int32_t* value_9 = value_6;
+                        int32_t value_10 = value_9[0];
+                        int32_t* value_11 = &(value_9[0]);
+                        (*value_11) = (int32_t)((uint32_t)(value_9[0]) + 1u);
+                        value_7 = value_10;
                     }
-                    (void)value_5;
+                    (void)value_7;
                 } else {
-                    bool value_8 = (int32_t)(kind) == 2;
-                    bool value_9 = value_8;
-                    if (value_9) {
-                        int32_t* value_10 = &(depth);
-                        int32_t value_11 = 0;
+                    bool value_12 = (int32_t)(kind) == 2;
+                    bool value_13 = value_12;
+                    if (value_13) {
+                        int32_t* value_14 = &(depth);
+                        int32_t value_15 = 0;
                         {
-                            int32_t* p = value_10;
-                            int32_t old = p[0];
-                            (void)old;
-                            int32_t* value_13 = &(p[0]);
-                            (*value_13) = (int32_t)((uint32_t)(p[0]) - 1u);
-                            value_11 = p[0];
+                            int32_t* value_17 = value_14;
+                            int32_t value_18 = value_17[0];
+                            (void)value_18;
+                            int32_t* value_19 = &(value_17[0]);
+                            (*value_19) = (int32_t)((uint32_t)(value_17[0]) - 1u);
+                            value_15 = value_17[0];
                         }
-                        value_9 = (value_11 == 0);
+                        value_13 = (value_15 == 0);
                     }
-                    if (value_9) {
+                    if (value_13) {
                         close = i;
                         goto zir_loop_break_2;
                     }
                 }
-                int32_t* value_14 = &(i);
-                int32_t value_15 = 0;
+                int32_t* value_20 = &(i);
+                int32_t value_21 = 0;
                 {
-                    int32_t* p = value_14;
-                    int32_t old = p[0];
-                    int32_t* value_17 = &(p[0]);
-                    (*value_17) = (int32_t)((uint32_t)(p[0]) + 1u);
-                    value_15 = old;
+                    int32_t* value_23 = value_20;
+                    int32_t value_24 = value_23[0];
+                    int32_t* value_25 = &(value_23[0]);
+                    (*value_25) = (int32_t)((uint32_t)(value_23[0]) + 1u);
+                    value_21 = value_24;
                 }
-                (void)value_15;
+                (void)value_21;
             }
             zir_loop_continue_2: ;
         }
         zir_loop_break_2: ;
     }
     if (close < 0) {
-        ZirSourceSpan value_18 = (fn->stmts[while_index]).span;
-        uint8_t* value_19 = compiler_parse_types_ParserCString(StringLiteral("parallel.region"));
-        zir_foreign_compiler_law_runtime__Diagnostic(value_18, value_19, compiler_parse_types_ParserCString(StringLiteral("unterminated #parallel region")));
+        ZirSourceSpan value_26 = (fn->stmts[while_index]).span;
+        uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("parallel.region"));
+        zir_foreign_compiler_law_runtime__Diagnostic(value_26, value_27, compiler_parse_types_ParserCString(StringLiteral("unterminated #parallel region")));
         return 0;
     }
     int32_t block_open = -1;
@@ -5058,56 +5015,56 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                 }
                 ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
                 if ((int32_t)(kind) == 2) {
-                    int32_t* value_20 = &(depth);
-                    int32_t value_21 = 0;
+                    int32_t* value_28 = &(depth);
+                    int32_t value_29 = 0;
                     {
-                        int32_t* p = value_20;
-                        int32_t old = p[0];
-                        int32_t* value_23 = &(p[0]);
-                        (*value_23) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_21 = old;
+                        int32_t* value_31 = value_28;
+                        int32_t value_32 = value_31[0];
+                        int32_t* value_33 = &(value_31[0]);
+                        (*value_33) = (int32_t)((uint32_t)(value_31[0]) + 1u);
+                        value_29 = value_32;
                     }
-                    (void)value_21;
+                    (void)value_29;
                 } else {
                     if ((int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16) {
                         if (depth == 0) {
                             block_open = i;
                             goto zir_loop_break_3;
                         }
-                        int32_t* value_24 = &(depth);
-                        int32_t value_25 = 0;
+                        int32_t* value_34 = &(depth);
+                        int32_t value_35 = 0;
                         {
-                            int32_t* p = value_24;
-                            int32_t old = p[0];
-                            int32_t* value_27 = &(p[0]);
-                            (*value_27) = (int32_t)((uint32_t)(p[0]) - 1u);
-                            value_25 = old;
+                            int32_t* value_37 = value_34;
+                            int32_t value_38 = value_37[0];
+                            int32_t* value_39 = &(value_37[0]);
+                            (*value_39) = (int32_t)((uint32_t)(value_37[0]) - 1u);
+                            value_35 = value_38;
                         }
-                        (void)value_25;
+                        (void)value_35;
                     }
                 }
-                int32_t* value_28 = &(i);
-                int32_t value_29 = 0;
+                int32_t* value_40 = &(i);
+                int32_t value_41 = 0;
                 {
-                    int32_t* p = value_28;
-                    int32_t old = p[0];
-                    int32_t* value_31 = &(p[0]);
-                    (*value_31) = (int32_t)((uint32_t)(p[0]) - 1u);
-                    value_29 = old;
+                    int32_t* value_43 = value_40;
+                    int32_t value_44 = value_43[0];
+                    int32_t* value_45 = &(value_43[0]);
+                    (*value_45) = (int32_t)((uint32_t)(value_43[0]) - 1u);
+                    value_41 = value_44;
                 }
-                (void)value_29;
+                (void)value_41;
             }
             zir_loop_continue_3: ;
         }
         zir_loop_break_3: ;
     }
-    int32_t value_32 = 0;
+    int32_t value_46 = 0;
     if (block_open >= 0) {
-        value_32 = (int32_t)((uint32_t)block_open + 1u);
+        value_46 = (int32_t)((uint32_t)block_open + 1u);
     } else {
-        value_32 = 0;
+        value_46 = 0;
     }
-    scan = value_32;
+    scan = value_46;
     if ((fn->stmts[while_index]).is_gpu != 0) {
         {
             int32_t s = scan;
@@ -5117,20 +5074,20 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                     break;
                 }
                 ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
-                bool value_33 = (int32_t)(((ZirStmtKind)(st->kind))) == 3 && (int32_t)((int8_t)(st->type[0])) != 0;
-                if (value_33 && compiler_law_runtime_gpu_type_holds_pointer(module, (uint8_t*)st->type, 0) != 0) {
-                    ZirSourceSpan value_34 = st->span;
-                    uint8_t* value_35 = compiler_parse_types_ParserCString(StringLiteral("gpu.pointer"));
-                    uint8_t* value_36 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu storage cannot hold pointers: %s"));
-                    zir_foreign_compiler_law_runtime__Diagnostic(value_34, value_35, value_36, (uint8_t*)st->names.name);
+                bool value_47 = (int32_t)(((ZirStmtKind)(st->kind))) == 3 && (int32_t)((int8_t)(st->type[0])) != 0;
+                if (value_47 && compiler_law_runtime_gpu_type_holds_pointer(module, (uint8_t*)st->type, 0) != 0) {
+                    ZirSourceSpan value_48 = st->span;
+                    uint8_t* value_49 = compiler_parse_types_ParserCString(StringLiteral("gpu.pointer"));
+                    uint8_t* value_50 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu storage cannot hold pointers: %s"));
+                    zir_foreign_compiler_law_runtime__Diagnostic(value_48, value_49, value_50, (uint8_t*)st->names.name);
                     return 0;
                 }
-                CoreArray2_s32 value_37 = {0};
-                int32_t value_38[2] = {0};
-                value_38[0] = st->expr_root;
-                value_38[1] = st->lhs_root;
-                memmove(value_37.items, value_38, sizeof(value_37.items));
-                CoreArray2_s32 roots = value_37;
+                CoreArray2_s32 value_51 = {0};
+                int32_t value_52[2] = {0};
+                value_52[0] = st->expr_root;
+                value_52[1] = st->lhs_root;
+                memmove(value_51.items, value_52, sizeof(value_51.items));
+                CoreArray2_s32 roots = value_51;
                 {
                     int32_t r = 0;
                     while (true) {
@@ -5139,46 +5096,44 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                             break;
                         }
                         {
-                            ZirExprWalk* value_39 = &(walk);
-                            int32_t value_40 = (roots.items)[r];
-                            int32_t value_41 = 0;
+                            ZirExprWalk* value_53 = &(walk);
+                            int32_t value_54 = (roots.items)[r];
+                            int32_t value_55 = 0;
                             {
-                                ZirExprWalk* walk = value_39;
-                                int32_t root = value_40;
-                                int32_t* value_43 = &(walk->count);
-                                (*value_43) = 0;
-                                ZirExprWalk* value_44 = walk;
+                                ZirExprWalk* value_57 = value_53;
+                                int32_t value_58 = value_54;
+                                int32_t* value_59 = &(value_57->count);
+                                (*value_59) = 0;
                                 {
-                                    ZirExprWalk* walk = value_44;
-                                    int32_t index = root;
-                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                        int32_t value_46 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                        int32_t* value_47 = &(walk->pending[value_46]);
-                                        (*value_47) = index;
+                                    ZirExprWalk* value_61 = value_57;
+                                    int32_t value_62 = value_58;
+                                    if (value_62 >= 0 && value_62 < value_61->fn->expr_count && value_61->count < value_61->fn->expr_count) {
+                                        int32_t value_63 = compiler_law_runtime_ParserPost0(&(value_61->count));
+                                        int32_t* value_64 = &(value_61->pending[value_63]);
+                                        (*value_64) = value_62;
                                     }
                                 }
-                                ZirExprWalk* value_48 = walk;
-                                int32_t value_49 = 0;
+                                int32_t value_65 = 0;
                                 {
-                                    ZirExprWalk* walk = value_48;
-                                    if (walk->count == 0) {
-                                        value_49 = -1;
-                                        goto value_50;
+                                    ZirExprWalk* value_67 = value_57;
+                                    if (value_67->count == 0) {
+                                        value_65 = -1;
+                                        goto value_66;
                                     }
-                                    int32_t value_51 = compiler_law_runtime_ParserPre8(&(walk->count));
-                                    int32_t index = walk->pending[value_51];
-                                    ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->next_sibling);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->third);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->right);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->left);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->first_child);
-                                    value_49 = index;
-                                value_50: ;
+                                    int32_t value_68 = compiler_law_runtime_ParserPre8(&(value_67->count));
+                                    int32_t value_69 = value_67->pending[value_68];
+                                    ZirExpr* value_70 = (ZirExpr*)(((size_t)(value_67->fn->exprs) + ((size_t)(value_69) * sizeof(ZirExpr))));
+                                    compiler_law_runtime_ExprWalkPush(value_67, value_70->next_sibling);
+                                    compiler_law_runtime_ExprWalkPush(value_67, value_70->third);
+                                    compiler_law_runtime_ExprWalkPush(value_67, value_70->right);
+                                    compiler_law_runtime_ExprWalkPush(value_67, value_70->left);
+                                    compiler_law_runtime_ExprWalkPush(value_67, value_70->first_child);
+                                    value_65 = value_69;
+                                value_66: ;
                                 }
-                                value_41 = value_49;
+                                value_55 = value_65;
                             }
-                            int32_t e = value_41;
+                            int32_t e = value_55;
                             while (true) {
                                 {
                                     bool check_loop_80 = e >= 0;
@@ -5188,99 +5143,94 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                                     ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                     int32_t child = 0;
                                     if ((int32_t)(((ZirExprKind)(expr->kind))) != 5 || !(expr->name[0] != 0)) {
-                                        ZirExprWalk* value_52 = &(walk);
-                                        int32_t value_53 = 0;
+                                        ZirExprWalk* value_71 = &(walk);
+                                        int32_t value_72 = 0;
                                         {
-                                            ZirExprWalk* walk = value_52;
-                                            if (walk->count == 0) {
-                                                value_53 = -1;
-                                                goto value_54;
+                                            ZirExprWalk* value_74 = value_71;
+                                            if (value_74->count == 0) {
+                                                value_72 = -1;
+                                                goto value_73;
                                             }
-                                            int32_t* value_55 = &(walk->count);
-                                            int32_t value_56 = 0;
+                                            int32_t* value_75 = &(value_74->count);
+                                            int32_t value_76 = 0;
                                             {
-                                                int32_t* p = value_55;
-                                                int32_t old = p[0];
-                                                (void)old;
-                                                int32_t* value_58 = &(p[0]);
-                                                (*value_58) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                                value_56 = p[0];
+                                                int32_t* value_78 = value_75;
+                                                int32_t value_79 = value_78[0];
+                                                (void)value_79;
+                                                int32_t* value_80 = &(value_78[0]);
+                                                (*value_80) = (int32_t)((uint32_t)(value_78[0]) - 1u);
+                                                value_76 = value_78[0];
                                             }
-                                            int32_t index = walk->pending[value_56];
-                                            ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                            ZirExprWalk* value_59 = walk;
-                                            int32_t value_60 = expr->next_sibling;
+                                            int32_t value_81 = value_74->pending[value_76];
+                                            ZirExpr* value_82 = (ZirExpr*)(((size_t)(value_74->fn->exprs) + ((size_t)(value_81) * sizeof(ZirExpr))));
+                                            int32_t value_83 = value_82->next_sibling;
                                             {
-                                                ZirExprWalk* walk = value_59;
-                                                int32_t index = value_60;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_62 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_63 = &(walk->pending[value_62]);
-                                                    (*value_63) = index;
+                                                ZirExprWalk* value_85 = value_74;
+                                                int32_t value_86 = value_83;
+                                                if (value_86 >= 0 && value_86 < value_85->fn->expr_count && value_85->count < value_85->fn->expr_count) {
+                                                    int32_t value_87 = compiler_law_runtime_ParserPost0(&(value_85->count));
+                                                    int32_t* value_88 = &(value_85->pending[value_87]);
+                                                    (*value_88) = value_86;
                                                 }
                                             }
-                                            ZirExprWalk* value_64 = walk;
-                                            int32_t value_65 = expr->third;
+                                            int32_t value_89 = value_82->third;
                                             {
-                                                ZirExprWalk* walk = value_64;
-                                                int32_t index = value_65;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_67 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_68 = &(walk->pending[value_67]);
-                                                    (*value_68) = index;
+                                                ZirExprWalk* value_91 = value_74;
+                                                int32_t value_92 = value_89;
+                                                if (value_92 >= 0 && value_92 < value_91->fn->expr_count && value_91->count < value_91->fn->expr_count) {
+                                                    int32_t value_93 = compiler_law_runtime_ParserPost0(&(value_91->count));
+                                                    int32_t* value_94 = &(value_91->pending[value_93]);
+                                                    (*value_94) = value_92;
                                                 }
                                             }
-                                            ZirExprWalk* value_69 = walk;
-                                            int32_t value_70 = expr->right;
+                                            int32_t value_95 = value_82->right;
                                             {
-                                                ZirExprWalk* walk = value_69;
-                                                int32_t index = value_70;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_72 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_73 = &(walk->pending[value_72]);
-                                                    (*value_73) = index;
+                                                ZirExprWalk* value_97 = value_74;
+                                                int32_t value_98 = value_95;
+                                                if (value_98 >= 0 && value_98 < value_97->fn->expr_count && value_97->count < value_97->fn->expr_count) {
+                                                    int32_t value_99 = compiler_law_runtime_ParserPost0(&(value_97->count));
+                                                    int32_t* value_100 = &(value_97->pending[value_99]);
+                                                    (*value_100) = value_98;
                                                 }
                                             }
-                                            ZirExprWalk* value_74 = walk;
-                                            int32_t value_75 = expr->left;
+                                            int32_t value_101 = value_82->left;
                                             {
-                                                ZirExprWalk* walk = value_74;
-                                                int32_t index = value_75;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_77 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_78 = &(walk->pending[value_77]);
-                                                    (*value_78) = index;
+                                                ZirExprWalk* value_103 = value_74;
+                                                int32_t value_104 = value_101;
+                                                if (value_104 >= 0 && value_104 < value_103->fn->expr_count && value_103->count < value_103->fn->expr_count) {
+                                                    int32_t value_105 = compiler_law_runtime_ParserPost0(&(value_103->count));
+                                                    int32_t* value_106 = &(value_103->pending[value_105]);
+                                                    (*value_106) = value_104;
                                                 }
                                             }
-                                            ZirExprWalk* value_79 = walk;
-                                            int32_t value_80 = expr->first_child;
+                                            int32_t value_107 = value_82->first_child;
                                             {
-                                                ZirExprWalk* walk = value_79;
-                                                int32_t index = value_80;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_82 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_83 = &(walk->pending[value_82]);
-                                                    (*value_83) = index;
+                                                ZirExprWalk* value_109 = value_74;
+                                                int32_t value_110 = value_107;
+                                                if (value_110 >= 0 && value_110 < value_109->fn->expr_count && value_109->count < value_109->fn->expr_count) {
+                                                    int32_t value_111 = compiler_law_runtime_ParserPost0(&(value_109->count));
+                                                    int32_t* value_112 = &(value_109->pending[value_111]);
+                                                    (*value_112) = value_110;
                                                 }
                                             }
-                                            value_53 = index;
-                                        value_54: ;
+                                            value_72 = value_81;
+                                        value_73: ;
                                         }
-                                        e = value_53;
+                                        e = value_72;
                                         goto zir_loop_continue_6;
                                     }
-                                    bool value_84 = compiler_law_runtime_vec_operation_name((uint8_t*)expr->name) != 0;
-                                    bool value_85 = value_84;
-                                    if (value_85) {
-                                        uint8_t* value_86 = (uint8_t*)expr->name;
-                                        bool value_87 = zir_foreign_compiler_law_runtime__strcmp(value_86, compiler_parse_types_ParserCString(StringLiteral("VecGet"))) != 0;
-                                        value_85 = value_87;
+                                    bool value_113 = compiler_law_runtime_vec_operation_name((uint8_t*)expr->name) != 0;
+                                    bool value_114 = value_113;
+                                    if (value_114) {
+                                        uint8_t* value_115 = (uint8_t*)expr->name;
+                                        bool value_116 = zir_foreign_compiler_law_runtime__strcmp(value_115, compiler_parse_types_ParserCString(StringLiteral("VecGet"))) != 0;
+                                        value_114 = value_116;
                                     }
-                                    if (value_85) {
-                                        ZirSourceSpan value_88 = st->span;
-                                        uint8_t* value_89 = compiler_parse_types_ParserCString(StringLiteral("gpu.allocator"));
-                                        uint8_t* value_90 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu cannot allocate: %s"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_88, value_89, value_90, (uint8_t*)expr->name);
+                                    if (value_114) {
+                                        ZirSourceSpan value_117 = st->span;
+                                        uint8_t* value_118 = compiler_parse_types_ParserCString(StringLiteral("gpu.allocator"));
+                                        uint8_t* value_119 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu cannot allocate: %s"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_117, value_118, value_119, (uint8_t*)expr->name);
                                         return 0;
                                     }
                                     child = expr->first_child;
@@ -5290,122 +5240,117 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                                             break;
                                         }
                                         uint8_t* arg_type = (uint8_t*)(fn->exprs[child]).type;
-                                        bool value_91 = (int32_t)((int8_t)(arg_type[0])) != 0;
-                                        if (value_91 && compiler_law_runtime_gpu_type_holds_pointer(module, arg_type, 0) != 0) {
-                                            ZirSourceSpan value_92 = st->span;
-                                            uint8_t* value_93 = compiler_parse_types_ParserCString(StringLiteral("gpu.pointer"));
-                                            uint8_t* value_94 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu argument holds a pointer in %s"));
-                                            zir_foreign_compiler_law_runtime__Diagnostic(value_92, value_93, value_94, (uint8_t*)expr->name);
+                                        bool value_120 = (int32_t)((int8_t)(arg_type[0])) != 0;
+                                        if (value_120 && compiler_law_runtime_gpu_type_holds_pointer(module, arg_type, 0) != 0) {
+                                            ZirSourceSpan value_121 = st->span;
+                                            uint8_t* value_122 = compiler_parse_types_ParserCString(StringLiteral("gpu.pointer"));
+                                            uint8_t* value_123 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu argument holds a pointer in %s"));
+                                            zir_foreign_compiler_law_runtime__Diagnostic(value_121, value_122, value_123, (uint8_t*)expr->name);
                                             return 0;
                                         }
                                         child = (fn->exprs[child]).next_sibling;
                                     }
-                                    ZirExprWalk* value_95 = &(walk);
-                                    int32_t value_96 = 0;
+                                    ZirExprWalk* value_124 = &(walk);
+                                    int32_t value_125 = 0;
                                     {
-                                        ZirExprWalk* walk = value_95;
-                                        if (walk->count == 0) {
-                                            value_96 = -1;
-                                            goto value_97;
+                                        ZirExprWalk* value_127 = value_124;
+                                        if (value_127->count == 0) {
+                                            value_125 = -1;
+                                            goto value_126;
                                         }
-                                        int32_t* value_98 = &(walk->count);
-                                        int32_t value_99 = 0;
+                                        int32_t* value_128 = &(value_127->count);
+                                        int32_t value_129 = 0;
                                         {
-                                            int32_t* p = value_98;
-                                            int32_t old = p[0];
-                                            (void)old;
-                                            int32_t* value_101 = &(p[0]);
-                                            (*value_101) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                            value_99 = p[0];
+                                            int32_t* value_131 = value_128;
+                                            int32_t value_132 = value_131[0];
+                                            (void)value_132;
+                                            int32_t* value_133 = &(value_131[0]);
+                                            (*value_133) = (int32_t)((uint32_t)(value_131[0]) - 1u);
+                                            value_129 = value_131[0];
                                         }
-                                        int32_t index = walk->pending[value_99];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        ZirExprWalk* value_102 = walk;
-                                        int32_t value_103 = expr->next_sibling;
+                                        int32_t value_134 = value_127->pending[value_129];
+                                        ZirExpr* value_135 = (ZirExpr*)(((size_t)(value_127->fn->exprs) + ((size_t)(value_134) * sizeof(ZirExpr))));
+                                        int32_t value_136 = value_135->next_sibling;
                                         {
-                                            ZirExprWalk* walk = value_102;
-                                            int32_t index = value_103;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_105 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_106 = &(walk->pending[value_105]);
-                                                (*value_106) = index;
+                                            ZirExprWalk* value_138 = value_127;
+                                            int32_t value_139 = value_136;
+                                            if (value_139 >= 0 && value_139 < value_138->fn->expr_count && value_138->count < value_138->fn->expr_count) {
+                                                int32_t value_140 = compiler_law_runtime_ParserPost0(&(value_138->count));
+                                                int32_t* value_141 = &(value_138->pending[value_140]);
+                                                (*value_141) = value_139;
                                             }
                                         }
-                                        ZirExprWalk* value_107 = walk;
-                                        int32_t value_108 = expr->third;
+                                        int32_t value_142 = value_135->third;
                                         {
-                                            ZirExprWalk* walk = value_107;
-                                            int32_t index = value_108;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_110 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_111 = &(walk->pending[value_110]);
-                                                (*value_111) = index;
+                                            ZirExprWalk* value_144 = value_127;
+                                            int32_t value_145 = value_142;
+                                            if (value_145 >= 0 && value_145 < value_144->fn->expr_count && value_144->count < value_144->fn->expr_count) {
+                                                int32_t value_146 = compiler_law_runtime_ParserPost0(&(value_144->count));
+                                                int32_t* value_147 = &(value_144->pending[value_146]);
+                                                (*value_147) = value_145;
                                             }
                                         }
-                                        ZirExprWalk* value_112 = walk;
-                                        int32_t value_113 = expr->right;
+                                        int32_t value_148 = value_135->right;
                                         {
-                                            ZirExprWalk* walk = value_112;
-                                            int32_t index = value_113;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_115 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_116 = &(walk->pending[value_115]);
-                                                (*value_116) = index;
+                                            ZirExprWalk* value_150 = value_127;
+                                            int32_t value_151 = value_148;
+                                            if (value_151 >= 0 && value_151 < value_150->fn->expr_count && value_150->count < value_150->fn->expr_count) {
+                                                int32_t value_152 = compiler_law_runtime_ParserPost0(&(value_150->count));
+                                                int32_t* value_153 = &(value_150->pending[value_152]);
+                                                (*value_153) = value_151;
                                             }
                                         }
-                                        ZirExprWalk* value_117 = walk;
-                                        int32_t value_118 = expr->left;
+                                        int32_t value_154 = value_135->left;
                                         {
-                                            ZirExprWalk* walk = value_117;
-                                            int32_t index = value_118;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_120 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_121 = &(walk->pending[value_120]);
-                                                (*value_121) = index;
+                                            ZirExprWalk* value_156 = value_127;
+                                            int32_t value_157 = value_154;
+                                            if (value_157 >= 0 && value_157 < value_156->fn->expr_count && value_156->count < value_156->fn->expr_count) {
+                                                int32_t value_158 = compiler_law_runtime_ParserPost0(&(value_156->count));
+                                                int32_t* value_159 = &(value_156->pending[value_158]);
+                                                (*value_159) = value_157;
                                             }
                                         }
-                                        ZirExprWalk* value_122 = walk;
-                                        int32_t value_123 = expr->first_child;
+                                        int32_t value_160 = value_135->first_child;
                                         {
-                                            ZirExprWalk* walk = value_122;
-                                            int32_t index = value_123;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_125 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_126 = &(walk->pending[value_125]);
-                                                (*value_126) = index;
+                                            ZirExprWalk* value_162 = value_127;
+                                            int32_t value_163 = value_160;
+                                            if (value_163 >= 0 && value_163 < value_162->fn->expr_count && value_162->count < value_162->fn->expr_count) {
+                                                int32_t value_164 = compiler_law_runtime_ParserPost0(&(value_162->count));
+                                                int32_t* value_165 = &(value_162->pending[value_164]);
+                                                (*value_165) = value_163;
                                             }
                                         }
-                                        value_96 = index;
-                                    value_97: ;
+                                        value_125 = value_134;
+                                    value_126: ;
                                     }
-                                    e = value_96;
+                                    e = value_125;
                                 }
                                 zir_loop_continue_6: ;
                             }
                             zir_loop_break_6: ;
                         }
-                        int32_t* value_127 = &(r);
-                        int32_t value_128 = 0;
+                        int32_t* value_166 = &(r);
+                        int32_t value_167 = 0;
                         {
-                            int32_t* p = value_127;
-                            int32_t old = p[0];
-                            int32_t* value_130 = &(p[0]);
-                            (*value_130) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_128 = old;
+                            int32_t* value_169 = value_166;
+                            int32_t value_170 = value_169[0];
+                            int32_t* value_171 = &(value_169[0]);
+                            (*value_171) = (int32_t)((uint32_t)(value_169[0]) + 1u);
+                            value_167 = value_170;
                         }
-                        (void)value_128;
+                        (void)value_167;
                     }
                 }
-                int32_t* value_131 = &(s);
-                int32_t value_132 = 0;
+                int32_t* value_172 = &(s);
+                int32_t value_173 = 0;
                 {
-                    int32_t* p = value_131;
-                    int32_t old = p[0];
-                    int32_t* value_134 = &(p[0]);
-                    (*value_134) = (int32_t)((uint32_t)(p[0]) + 1u);
-                    value_132 = old;
+                    int32_t* value_175 = value_172;
+                    int32_t value_176 = value_175[0];
+                    int32_t* value_177 = &(value_175[0]);
+                    (*value_177) = (int32_t)((uint32_t)(value_175[0]) + 1u);
+                    value_173 = value_176;
                 }
-                (void)value_132;
+                (void)value_173;
             }
         }
     }
@@ -5413,13 +5358,13 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
     int32_t body_end = (int32_t)((uint32_t)close - 1u);
     uint8_t* cursor_name = (void *)0;
     if (while_index >= 1) {
-        uint8_t* value_135 = (void *)0;
+        uint8_t* value_178 = (void *)0;
         if ((int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)while_index - 1u))]).kind))) == 3) {
-            value_135 = (uint8_t*)((fn->stmts[((int32_t)((uint32_t)while_index - 1u))]).names).name;
+            value_178 = (uint8_t*)((fn->stmts[((int32_t)((uint32_t)while_index - 1u))]).names).name;
         } else {
-            value_135 = (void *)0;
+            value_178 = (void *)0;
         }
-        cursor_name = value_135;
+        cursor_name = value_178;
     }
     while (true) {
         {
@@ -5428,28 +5373,28 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                 break;
             }
             ZirStmt* tail = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)body_end - 1u))) * sizeof(ZirStmt))));
-            bool value_136 = (int32_t)(((ZirStmtKind)(tail->kind))) == 4 && tail->lhs_root >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[tail->lhs_root]).kind))) == 1;
-            bool value_137 = value_136;
-            bool value_138 = value_137;
-            if (value_138) {
-                bool value_139 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[tail->lhs_root]).name, cursor_name) != 0;
-                value_138 = !value_139;
+            bool value_179 = (int32_t)(((ZirStmtKind)(tail->kind))) == 4 && tail->lhs_root >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[tail->lhs_root]).kind))) == 1;
+            bool value_180 = value_179;
+            bool value_181 = value_180;
+            if (value_181) {
+                bool value_182 = zir_foreign_compiler_law_runtime__strcmp((uint8_t*)(fn->exprs[tail->lhs_root]).name, cursor_name) != 0;
+                value_181 = !value_182;
             }
-            if (value_138) {
-                int32_t* value_140 = &(body_end);
-                int32_t value_141 = 0;
+            if (value_181) {
+                int32_t* value_183 = &(body_end);
+                int32_t value_184 = 0;
                 {
-                    int32_t* p = value_140;
-                    int32_t old = p[0];
-                    int32_t* value_143 = &(p[0]);
-                    (*value_143) = (int32_t)((uint32_t)(p[0]) - 1u);
-                    value_141 = old;
+                    int32_t* value_186 = value_183;
+                    int32_t value_187 = value_186[0];
+                    int32_t* value_188 = &(value_186[0]);
+                    (*value_188) = (int32_t)((uint32_t)(value_186[0]) - 1u);
+                    value_184 = value_187;
                 }
-                (void)value_141;
+                (void)value_184;
                 goto zir_loop_continue_8;
             }
-            bool value_144 = (int32_t)(((ZirStmtKind)(tail->kind))) == 2 && (int32_t)((uint32_t)body_end - 2u) > while_index && (int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)body_end - 2u))]).kind))) == 11;
-            if (value_144 && (int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)body_end - 3u))]).kind))) == 6) {
+            bool value_189 = (int32_t)(((ZirStmtKind)(tail->kind))) == 2 && (int32_t)((uint32_t)body_end - 2u) > while_index && (int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)body_end - 2u))]).kind))) == 11;
+            if (value_189 && (int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)body_end - 3u))]).kind))) == 6) {
                 body_end = (int32_t)((uint32_t)body_end - 3u);
                 goto zir_loop_continue_8;
             }
@@ -5469,63 +5414,63 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
             ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
             ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)(st->kind));
             if ((int32_t)(kind) == 7 || (int32_t)(kind) == 8) {
-                int32_t* value_145 = &(nested_loops);
-                int32_t value_146 = 0;
+                int32_t* value_190 = &(nested_loops);
+                int32_t value_191 = 0;
                 {
-                    int32_t* p = value_145;
-                    int32_t old = p[0];
-                    int32_t* value_148 = &(p[0]);
-                    (*value_148) = (int32_t)((uint32_t)(p[0]) + 1u);
-                    value_146 = old;
+                    int32_t* value_193 = value_190;
+                    int32_t value_194 = value_193[0];
+                    int32_t* value_195 = &(value_193[0]);
+                    (*value_195) = (int32_t)((uint32_t)(value_193[0]) + 1u);
+                    value_191 = value_194;
                 }
-                (void)value_146;
+                (void)value_191;
             } else {
                 if ((int32_t)(kind) == 2 && nested_loops > 0) {
-                    int32_t* value_149 = &(nested_loops);
-                    int32_t value_150 = 0;
+                    int32_t* value_196 = &(nested_loops);
+                    int32_t value_197 = 0;
                     {
-                        int32_t* p = value_149;
-                        int32_t old = p[0];
-                        int32_t* value_152 = &(p[0]);
-                        (*value_152) = (int32_t)((uint32_t)(p[0]) - 1u);
-                        value_150 = old;
+                        int32_t* value_199 = value_196;
+                        int32_t value_200 = value_199[0];
+                        int32_t* value_201 = &(value_199[0]);
+                        (*value_201) = (int32_t)((uint32_t)(value_199[0]) - 1u);
+                        value_197 = value_200;
                     }
-                    (void)value_150;
+                    (void)value_197;
                 }
             }
             if ((int32_t)(kind) == 10) {
-                ZirSourceSpan value_153 = st->span;
-                uint8_t* value_154 = compiler_parse_types_ParserCString(StringLiteral("parallel.leave"));
-                zir_foreign_compiler_law_runtime__Diagnostic(value_153, value_154, compiler_parse_types_ParserCString(StringLiteral("#parallel region cannot return from inside")));
+                ZirSourceSpan value_202 = st->span;
+                uint8_t* value_203 = compiler_parse_types_ParserCString(StringLiteral("parallel.leave"));
+                zir_foreign_compiler_law_runtime__Diagnostic(value_202, value_203, compiler_parse_types_ParserCString(StringLiteral("#parallel region cannot return from inside")));
                 return 0;
             }
             if ((int32_t)(kind) == 11 || (int32_t)(kind) == 12) {
                 if (st->target_id == region_loop || (st->target_id == 0 && nested_loops == 0)) {
-                    ZirSourceSpan value_155 = st->span;
-                    uint8_t* value_156 = compiler_parse_types_ParserCString(StringLiteral("parallel.leave"));
-                    zir_foreign_compiler_law_runtime__Diagnostic(value_155, value_156, compiler_parse_types_ParserCString(StringLiteral("#parallel region cannot break or continue out")));
+                    ZirSourceSpan value_204 = st->span;
+                    uint8_t* value_205 = compiler_parse_types_ParserCString(StringLiteral("parallel.leave"));
+                    zir_foreign_compiler_law_runtime__Diagnostic(value_204, value_205, compiler_parse_types_ParserCString(StringLiteral("#parallel region cannot break or continue out")));
                     return 0;
                 }
             }
-            int32_t* value_157 = &(s);
-            int32_t value_158 = 0;
+            int32_t* value_206 = &(s);
+            int32_t value_207 = 0;
             {
-                int32_t* p = value_157;
-                int32_t old = p[0];
-                int32_t* value_160 = &(p[0]);
-                (*value_160) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_158 = old;
+                int32_t* value_209 = value_206;
+                int32_t value_210 = value_209[0];
+                int32_t* value_211 = &(value_209[0]);
+                (*value_211) = (int32_t)((uint32_t)(value_209[0]) + 1u);
+                value_207 = value_210;
             }
-            (void)value_158;
+            (void)value_207;
         }
     }
-    uint8_t* value_161 = (void *)0;
+    uint8_t* value_212 = (void *)0;
     if ((int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)while_index + 1u))]).kind))) == 3) {
-        value_161 = (uint8_t*)((fn->stmts[((int32_t)((uint32_t)while_index + 1u))]).names).name;
+        value_212 = (uint8_t*)((fn->stmts[((int32_t)((uint32_t)while_index + 1u))]).names).name;
     } else {
-        value_161 = (void *)0;
+        value_212 = (void *)0;
     }
-    uint8_t* binder = value_161;
+    uint8_t* binder = value_212;
     CoreArray16__u8 slot_arrays = {0};
     int32_t slot_array_count = 0;
     CoreArray16__u8 window_names = {0};
@@ -5545,66 +5490,66 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
             int32_t through_pointer = 0;
             int32_t through_view = 0;
             CoreArray128_u8 name = {0};
-            int32_t value_162 = 0;
+            int32_t value_213 = 0;
             if (s > while_index && s < close) {
-                value_162 = 1;
+                value_213 = 1;
             }
-            int32_t is_body = value_162;
+            int32_t is_body = value_213;
             if (is_body != 0 && binder != (uint8_t*)(((void *)0)) && (int32_t)(((ZirStmtKind)(st->kind))) == 3 && st->expr_root >= 0) {
                 uint8_t* source = compiler_law_runtime_window_source(fn, st->expr_root, binder, scan, close, walk);
                 if (source != (uint8_t*)(((void *)0)) && window_count < 16) {
-                    uint8_t** value_163 = &(window_names.items[window_count]);
-                    (*value_163) = (uint8_t*)st->names.name;
-                    int32_t* value_164 = &(window_count);
-                    int32_t value_165 = 0;
+                    uint8_t** value_214 = &(window_names.items[window_count]);
+                    (*value_214) = (uint8_t*)st->names.name;
+                    int32_t* value_215 = &(window_count);
+                    int32_t value_216 = 0;
                     {
-                        int32_t* p = value_164;
-                        int32_t old = p[0];
-                        int32_t* value_167 = &(p[0]);
-                        (*value_167) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_165 = old;
+                        int32_t* value_218 = value_215;
+                        int32_t value_219 = value_218[0];
+                        int32_t* value_220 = &(value_218[0]);
+                        (*value_220) = (int32_t)((uint32_t)(value_218[0]) + 1u);
+                        value_216 = value_219;
                     }
-                    uint8_t** value_168 = &(window_sources.items[value_165]);
-                    (*value_168) = source;
+                    uint8_t** value_221 = &(window_sources.items[value_216]);
+                    (*value_221) = source;
                 }
-                bool value_169 = own_count < 64;
-                bool value_170 = value_169;
-                if (value_170) {
-                    bool value_171 = source != (uint8_t*)(((void *)0));
-                    bool value_172 = value_171 || compiler_law_runtime_iteration_storage(module, fn, st->expr_root, scan, close, (uint8_t**)(&(own.items)), own_count) != 0;
-                    value_170 = value_172;
+                bool value_222 = own_count < 64;
+                bool value_223 = value_222;
+                if (value_223) {
+                    bool value_224 = source != (uint8_t*)(((void *)0));
+                    bool value_225 = value_224 || compiler_law_runtime_iteration_storage(module, fn, st->expr_root, scan, close, (uint8_t**)(&(own.items)), own_count) != 0;
+                    value_223 = value_225;
                 }
-                if (value_170) {
-                    int32_t* value_173 = &(own_count);
-                    int32_t value_174 = 0;
+                if (value_223) {
+                    int32_t* value_226 = &(own_count);
+                    int32_t value_227 = 0;
                     {
-                        int32_t* p = value_173;
-                        int32_t old = p[0];
-                        int32_t* value_176 = &(p[0]);
-                        (*value_176) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_174 = old;
+                        int32_t* value_229 = value_226;
+                        int32_t value_230 = value_229[0];
+                        int32_t* value_231 = &(value_229[0]);
+                        (*value_231) = (int32_t)((uint32_t)(value_229[0]) + 1u);
+                        value_227 = value_230;
                     }
-                    uint8_t** value_177 = &(own.items[value_174]);
-                    (*value_177) = (uint8_t*)st->names.name;
+                    uint8_t** value_232 = &(own.items[value_227]);
+                    (*value_232) = (uint8_t*)st->names.name;
                 }
             }
             if ((int32_t)(((ZirStmtKind)(st->kind))) == 7 && st->is_parallel != 0 && is_body != 0) {
-                ZirSourceSpan value_178 = st->span;
-                uint8_t* value_179 = compiler_parse_types_ParserCString(StringLiteral("parallel.nest"));
-                zir_foreign_compiler_law_runtime__Diagnostic(value_178, value_179, compiler_parse_types_ParserCString(StringLiteral("#parallel regions cannot nest")));
+                ZirSourceSpan value_233 = st->span;
+                uint8_t* value_234 = compiler_parse_types_ParserCString(StringLiteral("parallel.nest"));
+                zir_foreign_compiler_law_runtime__Diagnostic(value_233, value_234, compiler_parse_types_ParserCString(StringLiteral("#parallel regions cannot nest")));
                 return 0;
             }
-            int32_t value_180 = 0;
+            int32_t value_235 = 0;
             {
-                ZirStmt* statement = st;
-                bool value_182 = (int32_t)(((ZirStmtKind)(statement->kind))) == 1 && ((uint8_t*)statement->names.assembly_text) != ((void *)0);
-                int32_t value_183 = 0;
-                if (value_182 && statement->names.assembly_text[0] != 0) {
-                    value_183 = 1;
+                ZirStmt* value_237 = st;
+                bool value_238 = (int32_t)(((ZirStmtKind)(value_237->kind))) == 1 && ((uint8_t*)value_237->names.assembly_text) != ((void *)0);
+                int32_t value_239 = 0;
+                if (value_238 && value_237->names.assembly_text[0] != 0) {
+                    value_239 = 1;
                 }
-                value_180 = value_183;
+                value_235 = value_239;
             }
-            if (value_180 != 0 && is_body != 0) {
+            if (value_235 != 0 && is_body != 0) {
                 CoreArray30__u8 names = {0};
                 CoreArray30__u8 types = {0};
                 int32_t outputs = 0;
@@ -5619,59 +5564,59 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                         if (!check_loop_85) {
                             break;
                         }
-                        bool value_184 = operand < outputs;
-                        bool value_185 = value_184;
-                        if (value_185) {
-                            bool value_186 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (names.items)[operand]) != 0;
-                            value_185 = !value_186;
+                        bool value_240 = operand < outputs;
+                        bool value_241 = value_240;
+                        if (value_241) {
+                            bool value_242 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (names.items)[operand]) != 0;
+                            value_241 = !value_242;
                         }
-                        if (value_185) {
-                            ZirSourceSpan value_187 = st->span;
-                            uint8_t* value_188 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                            uint8_t* value_189 = compiler_parse_types_ParserCString(StringLiteral("#parallel assembly outputs need an iteration-local binding: %s"));
-                            zir_foreign_compiler_law_runtime__Diagnostic(value_187, value_188, value_189, (names.items)[operand]);
+                        if (value_241) {
+                            ZirSourceSpan value_243 = st->span;
+                            uint8_t* value_244 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                            uint8_t* value_245 = compiler_parse_types_ParserCString(StringLiteral("#parallel assembly outputs need an iteration-local binding: %s"));
+                            zir_foreign_compiler_law_runtime__Diagnostic(value_243, value_244, value_245, (names.items)[operand]);
                             return 0;
                         }
-                        bool value_190 = (fn->stmts[while_index]).is_gpu != 0;
-                        if (value_190 && compiler_law_runtime_gpu_type_holds_pointer(module, (types.items)[operand], 0) != 0) {
-                            ZirSourceSpan value_191 = st->span;
-                            uint8_t* value_192 = compiler_parse_types_ParserCString(StringLiteral("gpu.pointer"));
-                            uint8_t* value_193 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu assembly operands cannot hold pointers: %s"));
-                            zir_foreign_compiler_law_runtime__Diagnostic(value_191, value_192, value_193, (names.items)[operand]);
+                        bool value_246 = (fn->stmts[while_index]).is_gpu != 0;
+                        if (value_246 && compiler_law_runtime_gpu_type_holds_pointer(module, (types.items)[operand], 0) != 0) {
+                            ZirSourceSpan value_247 = st->span;
+                            uint8_t* value_248 = compiler_parse_types_ParserCString(StringLiteral("gpu.pointer"));
+                            uint8_t* value_249 = compiler_parse_types_ParserCString(StringLiteral("#parallel_gpu assembly operands cannot hold pointers: %s"));
+                            zir_foreign_compiler_law_runtime__Diagnostic(value_247, value_248, value_249, (names.items)[operand]);
                             return 0;
                         }
-                        int32_t* value_194 = &(operand);
-                        int32_t value_195 = 0;
+                        int32_t* value_250 = &(operand);
+                        int32_t value_251 = 0;
                         {
-                            int32_t* p = value_194;
-                            int32_t old = p[0];
-                            int32_t* value_197 = &(p[0]);
-                            (*value_197) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_195 = old;
+                            int32_t* value_253 = value_250;
+                            int32_t value_254 = value_253[0];
+                            int32_t* value_255 = &(value_253[0]);
+                            (*value_255) = (int32_t)((uint32_t)(value_253[0]) + 1u);
+                            value_251 = value_254;
                         }
-                        (void)value_195;
+                        (void)value_251;
                     }
                 }
             }
-            uint8_t* value_198 = (void *)0;
+            uint8_t* value_256 = (void *)0;
             if (binder != (uint8_t*)(((void *)0)) && (int32_t)(((ZirStmtKind)(st->kind))) == 4 && is_body != 0) {
-                uint8_t* value_199 = compiler_law_runtime_slot_write_array(fn, st->lhs_root, binder);
-                value_198 = value_199;
+                uint8_t* value_257 = compiler_law_runtime_slot_write_array(fn, st->lhs_root, binder);
+                value_256 = value_257;
             } else {
-                value_198 = (void *)0;
+                value_256 = (void *)0;
             }
-            uint8_t* slot_array = value_198;
-            bool value_200 = slot_array != (uint8_t*)(((void *)0));
-            bool value_201 = value_200;
-            if (value_201) {
-                bool value_202 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), slot_array) != 0;
-                value_201 = !value_202;
+            uint8_t* slot_array = value_256;
+            bool value_258 = slot_array != (uint8_t*)(((void *)0));
+            bool value_259 = value_258;
+            if (value_259) {
+                bool value_260 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), slot_array) != 0;
+                value_259 = !value_260;
             }
-            bool value_203 = value_201;
-            if (value_203 && compiler_law_runtime_owned_array(fn, scan, slot_array) != 0) {
-                int32_t value_204 = view_writes;
-                int32_t value_205 = compiler_law_runtime_slice_type(compiler_law_runtime_binding_type(fn, scan, slot_array));
-                view_writes = (int32_t)((uint32_t)value_204 | (uint32_t)value_205);
+            bool value_261 = value_259;
+            if (value_261 && compiler_law_runtime_owned_array(fn, scan, slot_array) != 0) {
+                int32_t value_262 = view_writes;
+                int32_t value_263 = compiler_law_runtime_slice_type(compiler_law_runtime_binding_type(fn, scan, slot_array));
+                view_writes = (int32_t)((uint32_t)value_262 | (uint32_t)value_263);
                 int32_t known = 0;
                 {
                     int32_t a = 0;
@@ -5680,52 +5625,52 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                         if (!check_loop_86) {
                             break;
                         }
-                        int32_t value_206 = known;
-                        bool value_207 = zir_foreign_compiler_law_runtime__strcmp((slot_arrays.items)[a], slot_array) == 0;
-                        int32_t value_208 = 0;
-                        if (value_207) {
-                            value_208 = 1;
+                        int32_t value_264 = known;
+                        bool value_265 = zir_foreign_compiler_law_runtime__strcmp((slot_arrays.items)[a], slot_array) == 0;
+                        int32_t value_266 = 0;
+                        if (value_265) {
+                            value_266 = 1;
                         }
-                        known = (int32_t)((uint32_t)value_206 | (uint32_t)value_208);
-                        int32_t* value_209 = &(a);
-                        int32_t value_210 = 0;
+                        known = (int32_t)((uint32_t)value_264 | (uint32_t)value_266);
+                        int32_t* value_267 = &(a);
+                        int32_t value_268 = 0;
                         {
-                            int32_t* p = value_209;
-                            int32_t old = p[0];
-                            int32_t* value_212 = &(p[0]);
-                            (*value_212) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_210 = old;
+                            int32_t* value_270 = value_267;
+                            int32_t value_271 = value_270[0];
+                            int32_t* value_272 = &(value_270[0]);
+                            (*value_272) = (int32_t)((uint32_t)(value_270[0]) + 1u);
+                            value_268 = value_271;
                         }
-                        (void)value_210;
+                        (void)value_268;
                     }
                 }
                 if (!(known != 0) && slot_array_count < 16) {
-                    int32_t* value_213 = &(slot_array_count);
-                    int32_t value_214 = 0;
+                    int32_t* value_273 = &(slot_array_count);
+                    int32_t value_274 = 0;
                     {
-                        int32_t* p = value_213;
-                        int32_t old = p[0];
-                        int32_t* value_216 = &(p[0]);
-                        (*value_216) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_214 = old;
+                        int32_t* value_276 = value_273;
+                        int32_t value_277 = value_276[0];
+                        int32_t* value_278 = &(value_276[0]);
+                        (*value_278) = (int32_t)((uint32_t)(value_276[0]) + 1u);
+                        value_274 = value_277;
                     }
-                    uint8_t** value_217 = &(slot_arrays.items[value_214]);
-                    (*value_217) = slot_array;
+                    uint8_t** value_279 = &(slot_arrays.items[value_274]);
+                    (*value_279) = slot_array;
                 } else {
                     if (!(known != 0)) {
-                        ZirSourceSpan value_218 = st->span;
-                        uint8_t* value_219 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                        zir_foreign_compiler_law_runtime__Diagnostic(value_218, value_219, compiler_parse_types_ParserCString(StringLiteral("#parallel writes slots of more than 16 arrays")));
+                        ZirSourceSpan value_280 = st->span;
+                        uint8_t* value_281 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                        zir_foreign_compiler_law_runtime__Diagnostic(value_280, value_281, compiler_parse_types_ParserCString(StringLiteral("#parallel writes slots of more than 16 arrays")));
                         return 0;
                     }
                 }
             } else {
                 if ((int32_t)(((ZirStmtKind)(st->kind))) == 4 && st->lhs_root >= 0 && is_body != 0) {
-                    bool value_220 = compiler_law_runtime_destination_identifier(fn, st->lhs_root, (uint8_t*)(&(name.items)), (size_t)(sizeof(CoreArray128_u8)), &(through_pointer), &(through_view)) != 0;
-                    if (!value_220) {
-                        ZirSourceSpan value_221 = st->span;
-                        uint8_t* value_222 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                        zir_foreign_compiler_law_runtime__Diagnostic(value_221, value_222, compiler_parse_types_ParserCString(StringLiteral("#parallel writes need an iteration-local binding")));
+                    bool value_282 = compiler_law_runtime_destination_identifier(fn, st->lhs_root, (uint8_t*)(&(name.items)), (size_t)(sizeof(CoreArray128_u8)), &(through_pointer), &(through_view)) != 0;
+                    if (!value_282) {
+                        ZirSourceSpan value_283 = st->span;
+                        uint8_t* value_284 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                        zir_foreign_compiler_law_runtime__Diagnostic(value_283, value_284, compiler_parse_types_ParserCString(StringLiteral("#parallel writes need an iteration-local binding")));
                         return 0;
                     }
                     int32_t window = 0;
@@ -5736,51 +5681,51 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                             if (!check_loop_87) {
                                 break;
                             }
-                            int32_t value_223 = window;
-                            bool value_224 = zir_foreign_compiler_law_runtime__strcmp((window_names.items)[w], (uint8_t*)(&(name.items))) == 0;
-                            int32_t value_225 = 0;
-                            if (value_224) {
-                                value_225 = 1;
+                            int32_t value_285 = window;
+                            bool value_286 = zir_foreign_compiler_law_runtime__strcmp((window_names.items)[w], (uint8_t*)(&(name.items))) == 0;
+                            int32_t value_287 = 0;
+                            if (value_286) {
+                                value_287 = 1;
                             }
-                            window = (int32_t)((uint32_t)value_223 | (uint32_t)value_225);
-                            int32_t* value_226 = &(w);
-                            int32_t value_227 = 0;
+                            window = (int32_t)((uint32_t)value_285 | (uint32_t)value_287);
+                            int32_t* value_288 = &(w);
+                            int32_t value_289 = 0;
                             {
-                                int32_t* p = value_226;
-                                int32_t old = p[0];
-                                int32_t* value_229 = &(p[0]);
-                                (*value_229) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_227 = old;
+                                int32_t* value_291 = value_288;
+                                int32_t value_292 = value_291[0];
+                                int32_t* value_293 = &(value_291[0]);
+                                (*value_293) = (int32_t)((uint32_t)(value_291[0]) + 1u);
+                                value_289 = value_292;
                             }
-                            (void)value_227;
+                            (void)value_289;
                         }
                     }
-                    int32_t value_230 = 0;
+                    int32_t value_294 = 0;
                     if (window != 0 && through_view != 0) {
-                        value_230 = 1;
+                        value_294 = 1;
                     }
-                    view_writes = (int32_t)((uint32_t)view_writes | (uint32_t)value_230);
-                    bool value_231 = through_pointer != 0 || (through_view != 0 && !(window != 0));
-                    bool value_232 = value_231;
-                    if (!value_232) {
-                        bool value_233 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)(&(name.items))) != 0;
-                        value_232 = !value_233;
+                    view_writes = (int32_t)((uint32_t)view_writes | (uint32_t)value_294);
+                    bool value_295 = through_pointer != 0 || (through_view != 0 && !(window != 0));
+                    bool value_296 = value_295;
+                    if (!value_296) {
+                        bool value_297 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)(&(name.items))) != 0;
+                        value_296 = !value_297;
                     }
-                    if (value_232) {
-                        ZirSourceSpan value_234 = st->span;
-                        uint8_t* value_235 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                        zir_foreign_compiler_law_runtime__Diagnostic(value_234, value_235, compiler_parse_types_ParserCString(StringLiteral("#parallel writes need an iteration-local binding: %s")), (uint8_t*)(&(name.items)));
+                    if (value_296) {
+                        ZirSourceSpan value_298 = st->span;
+                        uint8_t* value_299 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                        zir_foreign_compiler_law_runtime__Diagnostic(value_298, value_299, compiler_parse_types_ParserCString(StringLiteral("#parallel writes need an iteration-local binding: %s")), (uint8_t*)(&(name.items)));
                         return 0;
                     }
                 }
             }
             if (st->expr_root >= 0 || st->lhs_root >= 0) {
-                CoreArray2_s32 value_236 = {0};
-                int32_t value_237[2] = {0};
-                value_237[0] = st->expr_root;
-                value_237[1] = st->lhs_root;
-                memmove(value_236.items, value_237, sizeof(value_236.items));
-                CoreArray2_s32 roots = value_236;
+                CoreArray2_s32 value_300 = {0};
+                int32_t value_301[2] = {0};
+                value_301[0] = st->expr_root;
+                value_301[1] = st->lhs_root;
+                memmove(value_300.items, value_301, sizeof(value_300.items));
+                CoreArray2_s32 roots = value_300;
                 {
                     int32_t r = 0;
                     while (true) {
@@ -5789,46 +5734,44 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                             break;
                         }
                         {
-                            ZirExprWalk* value_238 = &(walk);
-                            int32_t value_239 = (roots.items)[r];
-                            int32_t value_240 = 0;
+                            ZirExprWalk* value_302 = &(walk);
+                            int32_t value_303 = (roots.items)[r];
+                            int32_t value_304 = 0;
                             {
-                                ZirExprWalk* walk = value_238;
-                                int32_t root = value_239;
-                                int32_t* value_242 = &(walk->count);
-                                (*value_242) = 0;
-                                ZirExprWalk* value_243 = walk;
+                                ZirExprWalk* value_306 = value_302;
+                                int32_t value_307 = value_303;
+                                int32_t* value_308 = &(value_306->count);
+                                (*value_308) = 0;
                                 {
-                                    ZirExprWalk* walk = value_243;
-                                    int32_t index = root;
-                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                        int32_t value_245 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                        int32_t* value_246 = &(walk->pending[value_245]);
-                                        (*value_246) = index;
+                                    ZirExprWalk* value_310 = value_306;
+                                    int32_t value_311 = value_307;
+                                    if (value_311 >= 0 && value_311 < value_310->fn->expr_count && value_310->count < value_310->fn->expr_count) {
+                                        int32_t value_312 = compiler_law_runtime_ParserPost0(&(value_310->count));
+                                        int32_t* value_313 = &(value_310->pending[value_312]);
+                                        (*value_313) = value_311;
                                     }
                                 }
-                                ZirExprWalk* value_247 = walk;
-                                int32_t value_248 = 0;
+                                int32_t value_314 = 0;
                                 {
-                                    ZirExprWalk* walk = value_247;
-                                    if (walk->count == 0) {
-                                        value_248 = -1;
-                                        goto value_249;
+                                    ZirExprWalk* value_316 = value_306;
+                                    if (value_316->count == 0) {
+                                        value_314 = -1;
+                                        goto value_315;
                                     }
-                                    int32_t value_250 = compiler_law_runtime_ParserPre8(&(walk->count));
-                                    int32_t index = walk->pending[value_250];
-                                    ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->next_sibling);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->third);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->right);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->left);
-                                    compiler_law_runtime_ExprWalkPush(walk, expr->first_child);
-                                    value_248 = index;
-                                value_249: ;
+                                    int32_t value_317 = compiler_law_runtime_ParserPre8(&(value_316->count));
+                                    int32_t value_318 = value_316->pending[value_317];
+                                    ZirExpr* value_319 = (ZirExpr*)(((size_t)(value_316->fn->exprs) + ((size_t)(value_318) * sizeof(ZirExpr))));
+                                    compiler_law_runtime_ExprWalkPush(value_316, value_319->next_sibling);
+                                    compiler_law_runtime_ExprWalkPush(value_316, value_319->third);
+                                    compiler_law_runtime_ExprWalkPush(value_316, value_319->right);
+                                    compiler_law_runtime_ExprWalkPush(value_316, value_319->left);
+                                    compiler_law_runtime_ExprWalkPush(value_316, value_319->first_child);
+                                    value_314 = value_318;
+                                value_315: ;
                                 }
-                                value_240 = value_248;
+                                value_304 = value_314;
                             }
-                            int32_t e = value_240;
+                            int32_t e = value_304;
                             while (true) {
                                 {
                                     bool check_loop_89 = e >= 0;
@@ -5838,341 +5781,326 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                                     ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                     ZirFunction* callee = (void *)0;
                                     if ((int32_t)(((ZirExprKind)(expr->kind))) != 5 || !(expr->name[0] != 0)) {
-                                        ZirExprWalk* value_251 = &(walk);
-                                        int32_t value_252 = 0;
+                                        ZirExprWalk* value_320 = &(walk);
+                                        int32_t value_321 = 0;
                                         {
-                                            ZirExprWalk* walk = value_251;
-                                            if (walk->count == 0) {
-                                                value_252 = -1;
-                                                goto value_253;
+                                            ZirExprWalk* value_323 = value_320;
+                                            if (value_323->count == 0) {
+                                                value_321 = -1;
+                                                goto value_322;
                                             }
-                                            int32_t* value_254 = &(walk->count);
-                                            int32_t value_255 = 0;
+                                            int32_t* value_324 = &(value_323->count);
+                                            int32_t value_325 = 0;
                                             {
-                                                int32_t* p = value_254;
-                                                int32_t old = p[0];
-                                                (void)old;
-                                                int32_t* value_257 = &(p[0]);
-                                                (*value_257) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                                value_255 = p[0];
+                                                int32_t* value_327 = value_324;
+                                                int32_t value_328 = value_327[0];
+                                                (void)value_328;
+                                                int32_t* value_329 = &(value_327[0]);
+                                                (*value_329) = (int32_t)((uint32_t)(value_327[0]) - 1u);
+                                                value_325 = value_327[0];
                                             }
-                                            int32_t index = walk->pending[value_255];
-                                            ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                            ZirExprWalk* value_258 = walk;
-                                            int32_t value_259 = expr->next_sibling;
+                                            int32_t value_330 = value_323->pending[value_325];
+                                            ZirExpr* value_331 = (ZirExpr*)(((size_t)(value_323->fn->exprs) + ((size_t)(value_330) * sizeof(ZirExpr))));
+                                            int32_t value_332 = value_331->next_sibling;
                                             {
-                                                ZirExprWalk* walk = value_258;
-                                                int32_t index = value_259;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_261 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_262 = &(walk->pending[value_261]);
-                                                    (*value_262) = index;
+                                                ZirExprWalk* value_334 = value_323;
+                                                int32_t value_335 = value_332;
+                                                if (value_335 >= 0 && value_335 < value_334->fn->expr_count && value_334->count < value_334->fn->expr_count) {
+                                                    int32_t value_336 = compiler_law_runtime_ParserPost0(&(value_334->count));
+                                                    int32_t* value_337 = &(value_334->pending[value_336]);
+                                                    (*value_337) = value_335;
                                                 }
                                             }
-                                            ZirExprWalk* value_263 = walk;
-                                            int32_t value_264 = expr->third;
+                                            int32_t value_338 = value_331->third;
                                             {
-                                                ZirExprWalk* walk = value_263;
-                                                int32_t index = value_264;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_266 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_267 = &(walk->pending[value_266]);
-                                                    (*value_267) = index;
+                                                ZirExprWalk* value_340 = value_323;
+                                                int32_t value_341 = value_338;
+                                                if (value_341 >= 0 && value_341 < value_340->fn->expr_count && value_340->count < value_340->fn->expr_count) {
+                                                    int32_t value_342 = compiler_law_runtime_ParserPost0(&(value_340->count));
+                                                    int32_t* value_343 = &(value_340->pending[value_342]);
+                                                    (*value_343) = value_341;
                                                 }
                                             }
-                                            ZirExprWalk* value_268 = walk;
-                                            int32_t value_269 = expr->right;
+                                            int32_t value_344 = value_331->right;
                                             {
-                                                ZirExprWalk* walk = value_268;
-                                                int32_t index = value_269;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_271 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_272 = &(walk->pending[value_271]);
-                                                    (*value_272) = index;
+                                                ZirExprWalk* value_346 = value_323;
+                                                int32_t value_347 = value_344;
+                                                if (value_347 >= 0 && value_347 < value_346->fn->expr_count && value_346->count < value_346->fn->expr_count) {
+                                                    int32_t value_348 = compiler_law_runtime_ParserPost0(&(value_346->count));
+                                                    int32_t* value_349 = &(value_346->pending[value_348]);
+                                                    (*value_349) = value_347;
                                                 }
                                             }
-                                            ZirExprWalk* value_273 = walk;
-                                            int32_t value_274 = expr->left;
+                                            int32_t value_350 = value_331->left;
                                             {
-                                                ZirExprWalk* walk = value_273;
-                                                int32_t index = value_274;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_276 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_277 = &(walk->pending[value_276]);
-                                                    (*value_277) = index;
+                                                ZirExprWalk* value_352 = value_323;
+                                                int32_t value_353 = value_350;
+                                                if (value_353 >= 0 && value_353 < value_352->fn->expr_count && value_352->count < value_352->fn->expr_count) {
+                                                    int32_t value_354 = compiler_law_runtime_ParserPost0(&(value_352->count));
+                                                    int32_t* value_355 = &(value_352->pending[value_354]);
+                                                    (*value_355) = value_353;
                                                 }
                                             }
-                                            ZirExprWalk* value_278 = walk;
-                                            int32_t value_279 = expr->first_child;
+                                            int32_t value_356 = value_331->first_child;
                                             {
-                                                ZirExprWalk* walk = value_278;
-                                                int32_t index = value_279;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_281 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_282 = &(walk->pending[value_281]);
-                                                    (*value_282) = index;
+                                                ZirExprWalk* value_358 = value_323;
+                                                int32_t value_359 = value_356;
+                                                if (value_359 >= 0 && value_359 < value_358->fn->expr_count && value_358->count < value_358->fn->expr_count) {
+                                                    int32_t value_360 = compiler_law_runtime_ParserPost0(&(value_358->count));
+                                                    int32_t* value_361 = &(value_358->pending[value_360]);
+                                                    (*value_361) = value_359;
                                                 }
                                             }
-                                            value_252 = index;
-                                        value_253: ;
+                                            value_321 = value_330;
+                                        value_322: ;
                                         }
-                                        e = value_252;
+                                        e = value_321;
                                         goto zir_loop_continue_15;
                                     }
                                     if (expr->slot_type[0] != 0) {
-                                        ZirSourceSpan value_283 = st->span;
-                                        uint8_t* value_284 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
-                                        uint8_t* value_285 = compiler_parse_types_ParserCString(StringLiteral("#parallel cannot call through a procedure value: %s"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_283, value_284, value_285, (uint8_t*)expr->name);
+                                        ZirSourceSpan value_362 = st->span;
+                                        uint8_t* value_363 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
+                                        uint8_t* value_364 = compiler_parse_types_ParserCString(StringLiteral("#parallel cannot call through a procedure value: %s"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_362, value_363, value_364, (uint8_t*)expr->name);
                                         return 0;
                                     }
-                                    bool value_286 = zir_foreign_compiler_law_runtime__MapPrimitiveName((uint8_t*)expr->name) != 0;
-                                    bool value_287 = value_286;
-                                    if (value_287) {
-                                        uint8_t* value_288 = (uint8_t*)expr->name;
-                                        bool value_289 = zir_foreign_compiler_law_runtime__strcmp(value_288, compiler_parse_types_ParserCString(StringLiteral("MapSet"))) != 0;
-                                        bool value_290 = !value_289;
-                                        if (!value_290) {
-                                            uint8_t* value_291 = (uint8_t*)expr->name;
-                                            bool value_292 = zir_foreign_compiler_law_runtime__strcmp(value_291, compiler_parse_types_ParserCString(StringLiteral("MapInit"))) != 0;
-                                            value_290 = !value_292;
+                                    bool value_365 = zir_foreign_compiler_law_runtime__MapPrimitiveName((uint8_t*)expr->name) != 0;
+                                    bool value_366 = value_365;
+                                    if (value_366) {
+                                        uint8_t* value_367 = (uint8_t*)expr->name;
+                                        bool value_368 = zir_foreign_compiler_law_runtime__strcmp(value_367, compiler_parse_types_ParserCString(StringLiteral("MapSet"))) != 0;
+                                        bool value_369 = !value_368;
+                                        if (!value_369) {
+                                            uint8_t* value_370 = (uint8_t*)expr->name;
+                                            bool value_371 = zir_foreign_compiler_law_runtime__strcmp(value_370, compiler_parse_types_ParserCString(StringLiteral("MapInit"))) != 0;
+                                            value_369 = !value_371;
                                         }
-                                        bool value_293 = value_290;
-                                        if (!value_293) {
-                                            uint8_t* value_294 = (uint8_t*)expr->name;
-                                            bool value_295 = zir_foreign_compiler_law_runtime__strcmp(value_294, compiler_parse_types_ParserCString(StringLiteral("MapDelete"))) != 0;
-                                            value_293 = !value_295;
+                                        bool value_372 = value_369;
+                                        if (!value_372) {
+                                            uint8_t* value_373 = (uint8_t*)expr->name;
+                                            bool value_374 = zir_foreign_compiler_law_runtime__strcmp(value_373, compiler_parse_types_ParserCString(StringLiteral("MapDelete"))) != 0;
+                                            value_372 = !value_374;
                                         }
-                                        bool value_296 = value_293;
-                                        if (!value_296) {
-                                            uint8_t* value_297 = (uint8_t*)expr->name;
-                                            bool value_298 = zir_foreign_compiler_law_runtime__strcmp(value_297, compiler_parse_types_ParserCString(StringLiteral("MapClear"))) != 0;
-                                            value_296 = !value_298;
+                                        bool value_375 = value_372;
+                                        if (!value_375) {
+                                            uint8_t* value_376 = (uint8_t*)expr->name;
+                                            bool value_377 = zir_foreign_compiler_law_runtime__strcmp(value_376, compiler_parse_types_ParserCString(StringLiteral("MapClear"))) != 0;
+                                            value_375 = !value_377;
                                         }
-                                        value_287 = value_296;
+                                        value_366 = value_375;
                                     }
-                                    if (value_287) {
-                                        ZirSourceSpan value_299 = st->span;
-                                        uint8_t* value_300 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                                        uint8_t* value_301 = compiler_parse_types_ParserCString(StringLiteral("#parallel cannot mutate shared map storage: %s"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_299, value_300, value_301, (uint8_t*)expr->name);
+                                    if (value_366) {
+                                        ZirSourceSpan value_378 = st->span;
+                                        uint8_t* value_379 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                                        uint8_t* value_380 = compiler_parse_types_ParserCString(StringLiteral("#parallel cannot mutate shared map storage: %s"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_378, value_379, value_380, (uint8_t*)expr->name);
                                         return 0;
                                     }
                                     if (compiler_law_runtime_vec_operation_name((uint8_t*)expr->name) != 0) {
                                         int32_t first = expr->first_child;
-                                        uint8_t* value_302 = (uint8_t*)expr->name;
-                                        bool value_303 = zir_foreign_compiler_law_runtime__strcmp(value_302, compiler_parse_types_ParserCString(StringLiteral("VecGet"))) != 0;
-                                        if (!value_303) {
-                                            ZirExprWalk* value_304 = &(walk);
-                                            int32_t value_305 = 0;
+                                        uint8_t* value_381 = (uint8_t*)expr->name;
+                                        bool value_382 = zir_foreign_compiler_law_runtime__strcmp(value_381, compiler_parse_types_ParserCString(StringLiteral("VecGet"))) != 0;
+                                        if (!value_382) {
+                                            ZirExprWalk* value_383 = &(walk);
+                                            int32_t value_384 = 0;
                                             {
-                                                ZirExprWalk* walk = value_304;
-                                                if (walk->count == 0) {
-                                                    value_305 = -1;
-                                                    goto value_306;
+                                                ZirExprWalk* value_386 = value_383;
+                                                if (value_386->count == 0) {
+                                                    value_384 = -1;
+                                                    goto value_385;
                                                 }
-                                                int32_t* value_307 = &(walk->count);
-                                                int32_t value_308 = 0;
+                                                int32_t* value_387 = &(value_386->count);
+                                                int32_t value_388 = 0;
                                                 {
-                                                    int32_t* p = value_307;
-                                                    int32_t old = p[0];
-                                                    (void)old;
-                                                    int32_t* value_310 = &(p[0]);
-                                                    (*value_310) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                                    value_308 = p[0];
+                                                    int32_t* value_390 = value_387;
+                                                    int32_t value_391 = value_390[0];
+                                                    (void)value_391;
+                                                    int32_t* value_392 = &(value_390[0]);
+                                                    (*value_392) = (int32_t)((uint32_t)(value_390[0]) - 1u);
+                                                    value_388 = value_390[0];
                                                 }
-                                                int32_t index = walk->pending[value_308];
-                                                ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                                ZirExprWalk* value_311 = walk;
-                                                int32_t value_312 = expr->next_sibling;
+                                                int32_t value_393 = value_386->pending[value_388];
+                                                ZirExpr* value_394 = (ZirExpr*)(((size_t)(value_386->fn->exprs) + ((size_t)(value_393) * sizeof(ZirExpr))));
+                                                int32_t value_395 = value_394->next_sibling;
                                                 {
-                                                    ZirExprWalk* walk = value_311;
-                                                    int32_t index = value_312;
-                                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                        int32_t value_314 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                        int32_t* value_315 = &(walk->pending[value_314]);
-                                                        (*value_315) = index;
+                                                    ZirExprWalk* value_397 = value_386;
+                                                    int32_t value_398 = value_395;
+                                                    if (value_398 >= 0 && value_398 < value_397->fn->expr_count && value_397->count < value_397->fn->expr_count) {
+                                                        int32_t value_399 = compiler_law_runtime_ParserPost0(&(value_397->count));
+                                                        int32_t* value_400 = &(value_397->pending[value_399]);
+                                                        (*value_400) = value_398;
                                                     }
                                                 }
-                                                ZirExprWalk* value_316 = walk;
-                                                int32_t value_317 = expr->third;
+                                                int32_t value_401 = value_394->third;
                                                 {
-                                                    ZirExprWalk* walk = value_316;
-                                                    int32_t index = value_317;
-                                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                        int32_t value_319 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                        int32_t* value_320 = &(walk->pending[value_319]);
-                                                        (*value_320) = index;
+                                                    ZirExprWalk* value_403 = value_386;
+                                                    int32_t value_404 = value_401;
+                                                    if (value_404 >= 0 && value_404 < value_403->fn->expr_count && value_403->count < value_403->fn->expr_count) {
+                                                        int32_t value_405 = compiler_law_runtime_ParserPost0(&(value_403->count));
+                                                        int32_t* value_406 = &(value_403->pending[value_405]);
+                                                        (*value_406) = value_404;
                                                     }
                                                 }
-                                                ZirExprWalk* value_321 = walk;
-                                                int32_t value_322 = expr->right;
+                                                int32_t value_407 = value_394->right;
                                                 {
-                                                    ZirExprWalk* walk = value_321;
-                                                    int32_t index = value_322;
-                                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                        int32_t value_324 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                        int32_t* value_325 = &(walk->pending[value_324]);
-                                                        (*value_325) = index;
+                                                    ZirExprWalk* value_409 = value_386;
+                                                    int32_t value_410 = value_407;
+                                                    if (value_410 >= 0 && value_410 < value_409->fn->expr_count && value_409->count < value_409->fn->expr_count) {
+                                                        int32_t value_411 = compiler_law_runtime_ParserPost0(&(value_409->count));
+                                                        int32_t* value_412 = &(value_409->pending[value_411]);
+                                                        (*value_412) = value_410;
                                                     }
                                                 }
-                                                ZirExprWalk* value_326 = walk;
-                                                int32_t value_327 = expr->left;
+                                                int32_t value_413 = value_394->left;
                                                 {
-                                                    ZirExprWalk* walk = value_326;
-                                                    int32_t index = value_327;
-                                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                        int32_t value_329 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                        int32_t* value_330 = &(walk->pending[value_329]);
-                                                        (*value_330) = index;
+                                                    ZirExprWalk* value_415 = value_386;
+                                                    int32_t value_416 = value_413;
+                                                    if (value_416 >= 0 && value_416 < value_415->fn->expr_count && value_415->count < value_415->fn->expr_count) {
+                                                        int32_t value_417 = compiler_law_runtime_ParserPost0(&(value_415->count));
+                                                        int32_t* value_418 = &(value_415->pending[value_417]);
+                                                        (*value_418) = value_416;
                                                     }
                                                 }
-                                                ZirExprWalk* value_331 = walk;
-                                                int32_t value_332 = expr->first_child;
+                                                int32_t value_419 = value_394->first_child;
                                                 {
-                                                    ZirExprWalk* walk = value_331;
-                                                    int32_t index = value_332;
-                                                    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                        int32_t value_334 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                        int32_t* value_335 = &(walk->pending[value_334]);
-                                                        (*value_335) = index;
+                                                    ZirExprWalk* value_421 = value_386;
+                                                    int32_t value_422 = value_419;
+                                                    if (value_422 >= 0 && value_422 < value_421->fn->expr_count && value_421->count < value_421->fn->expr_count) {
+                                                        int32_t value_423 = compiler_law_runtime_ParserPost0(&(value_421->count));
+                                                        int32_t* value_424 = &(value_421->pending[value_423]);
+                                                        (*value_424) = value_422;
                                                     }
                                                 }
-                                                value_305 = index;
-                                            value_306: ;
+                                                value_384 = value_393;
+                                            value_385: ;
                                             }
-                                            e = value_305;
+                                            e = value_384;
                                             goto zir_loop_continue_15;
                                         }
-                                        bool value_336 = first >= 0 && first < fn->expr_count && (int32_t)(((ZirExprKind)((fn->exprs[first]).kind))) == 1;
-                                        bool value_337 = value_336;
-                                        if (value_337) {
-                                            bool value_338 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)(fn->exprs[first]).name) != 0;
-                                            value_337 = !value_338;
+                                        bool value_425 = first >= 0 && first < fn->expr_count && (int32_t)(((ZirExprKind)((fn->exprs[first]).kind))) == 1;
+                                        bool value_426 = value_425;
+                                        if (value_426) {
+                                            bool value_427 = compiler_law_runtime_region_declares(fn, scan, (int32_t)((uint32_t)close + 1u), (uint8_t*)(fn->exprs[first]).name) != 0;
+                                            value_426 = !value_427;
                                         }
-                                        bool value_339 = value_337;
-                                        bool value_340 = value_339;
-                                        if (value_340) {
-                                            bool value_341 = compiler_law_runtime_stmt_declares_name(st, (uint8_t*)(fn->exprs[first]).name) != 0;
-                                            value_340 = !value_341;
+                                        bool value_428 = value_426;
+                                        bool value_429 = value_428;
+                                        if (value_429) {
+                                            bool value_430 = compiler_law_runtime_stmt_declares_name(st, (uint8_t*)(fn->exprs[first]).name) != 0;
+                                            value_429 = !value_430;
                                         }
-                                        if (value_340) {
-                                            ZirSourceSpan value_342 = st->span;
-                                            uint8_t* value_343 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                                            uint8_t* value_344 = compiler_parse_types_ParserCString(StringLiteral("#parallel mutates storage outside the region: %s"));
-                                            zir_foreign_compiler_law_runtime__Diagnostic(value_342, value_343, value_344, (uint8_t*)(fn->exprs[first]).name);
+                                        if (value_429) {
+                                            ZirSourceSpan value_431 = st->span;
+                                            uint8_t* value_432 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                                            uint8_t* value_433 = compiler_parse_types_ParserCString(StringLiteral("#parallel mutates storage outside the region: %s"));
+                                            zir_foreign_compiler_law_runtime__Diagnostic(value_431, value_432, value_433, (uint8_t*)(fn->exprs[first]).name);
                                             return 0;
                                         }
-                                        ZirExprWalk* value_345 = &(walk);
-                                        int32_t value_346 = 0;
+                                        ZirExprWalk* value_434 = &(walk);
+                                        int32_t value_435 = 0;
                                         {
-                                            ZirExprWalk* walk = value_345;
-                                            if (walk->count == 0) {
-                                                value_346 = -1;
-                                                goto value_347;
+                                            ZirExprWalk* value_437 = value_434;
+                                            if (value_437->count == 0) {
+                                                value_435 = -1;
+                                                goto value_436;
                                             }
-                                            int32_t* value_348 = &(walk->count);
-                                            int32_t value_349 = 0;
+                                            int32_t* value_438 = &(value_437->count);
+                                            int32_t value_439 = 0;
                                             {
-                                                int32_t* p = value_348;
-                                                int32_t old = p[0];
-                                                (void)old;
-                                                int32_t* value_351 = &(p[0]);
-                                                (*value_351) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                                value_349 = p[0];
+                                                int32_t* value_441 = value_438;
+                                                int32_t value_442 = value_441[0];
+                                                (void)value_442;
+                                                int32_t* value_443 = &(value_441[0]);
+                                                (*value_443) = (int32_t)((uint32_t)(value_441[0]) - 1u);
+                                                value_439 = value_441[0];
                                             }
-                                            int32_t index = walk->pending[value_349];
-                                            ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                            ZirExprWalk* value_352 = walk;
-                                            int32_t value_353 = expr->next_sibling;
+                                            int32_t value_444 = value_437->pending[value_439];
+                                            ZirExpr* value_445 = (ZirExpr*)(((size_t)(value_437->fn->exprs) + ((size_t)(value_444) * sizeof(ZirExpr))));
+                                            int32_t value_446 = value_445->next_sibling;
                                             {
-                                                ZirExprWalk* walk = value_352;
-                                                int32_t index = value_353;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_355 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_356 = &(walk->pending[value_355]);
-                                                    (*value_356) = index;
+                                                ZirExprWalk* value_448 = value_437;
+                                                int32_t value_449 = value_446;
+                                                if (value_449 >= 0 && value_449 < value_448->fn->expr_count && value_448->count < value_448->fn->expr_count) {
+                                                    int32_t value_450 = compiler_law_runtime_ParserPost0(&(value_448->count));
+                                                    int32_t* value_451 = &(value_448->pending[value_450]);
+                                                    (*value_451) = value_449;
                                                 }
                                             }
-                                            ZirExprWalk* value_357 = walk;
-                                            int32_t value_358 = expr->third;
+                                            int32_t value_452 = value_445->third;
                                             {
-                                                ZirExprWalk* walk = value_357;
-                                                int32_t index = value_358;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_360 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_361 = &(walk->pending[value_360]);
-                                                    (*value_361) = index;
+                                                ZirExprWalk* value_454 = value_437;
+                                                int32_t value_455 = value_452;
+                                                if (value_455 >= 0 && value_455 < value_454->fn->expr_count && value_454->count < value_454->fn->expr_count) {
+                                                    int32_t value_456 = compiler_law_runtime_ParserPost0(&(value_454->count));
+                                                    int32_t* value_457 = &(value_454->pending[value_456]);
+                                                    (*value_457) = value_455;
                                                 }
                                             }
-                                            ZirExprWalk* value_362 = walk;
-                                            int32_t value_363 = expr->right;
+                                            int32_t value_458 = value_445->right;
                                             {
-                                                ZirExprWalk* walk = value_362;
-                                                int32_t index = value_363;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_365 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_366 = &(walk->pending[value_365]);
-                                                    (*value_366) = index;
+                                                ZirExprWalk* value_460 = value_437;
+                                                int32_t value_461 = value_458;
+                                                if (value_461 >= 0 && value_461 < value_460->fn->expr_count && value_460->count < value_460->fn->expr_count) {
+                                                    int32_t value_462 = compiler_law_runtime_ParserPost0(&(value_460->count));
+                                                    int32_t* value_463 = &(value_460->pending[value_462]);
+                                                    (*value_463) = value_461;
                                                 }
                                             }
-                                            ZirExprWalk* value_367 = walk;
-                                            int32_t value_368 = expr->left;
+                                            int32_t value_464 = value_445->left;
                                             {
-                                                ZirExprWalk* walk = value_367;
-                                                int32_t index = value_368;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_370 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_371 = &(walk->pending[value_370]);
-                                                    (*value_371) = index;
+                                                ZirExprWalk* value_466 = value_437;
+                                                int32_t value_467 = value_464;
+                                                if (value_467 >= 0 && value_467 < value_466->fn->expr_count && value_466->count < value_466->fn->expr_count) {
+                                                    int32_t value_468 = compiler_law_runtime_ParserPost0(&(value_466->count));
+                                                    int32_t* value_469 = &(value_466->pending[value_468]);
+                                                    (*value_469) = value_467;
                                                 }
                                             }
-                                            ZirExprWalk* value_372 = walk;
-                                            int32_t value_373 = expr->first_child;
+                                            int32_t value_470 = value_445->first_child;
                                             {
-                                                ZirExprWalk* walk = value_372;
-                                                int32_t index = value_373;
-                                                if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                    int32_t value_375 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                    int32_t* value_376 = &(walk->pending[value_375]);
-                                                    (*value_376) = index;
+                                                ZirExprWalk* value_472 = value_437;
+                                                int32_t value_473 = value_470;
+                                                if (value_473 >= 0 && value_473 < value_472->fn->expr_count && value_472->count < value_472->fn->expr_count) {
+                                                    int32_t value_474 = compiler_law_runtime_ParserPost0(&(value_472->count));
+                                                    int32_t* value_475 = &(value_472->pending[value_474]);
+                                                    (*value_475) = value_473;
                                                 }
                                             }
-                                            value_346 = index;
-                                        value_347: ;
+                                            value_435 = value_444;
+                                        value_436: ;
                                         }
-                                        e = value_346;
+                                        e = value_435;
                                         goto zir_loop_continue_15;
                                     }
-                                    uint8_t* value_377 = compiler_law_runtime_imported_callee_class(module, (uint8_t*)expr->name);
-                                    if (value_377 != (uint8_t*)(((void *)0))) {
-                                        ZirSourceSpan value_378 = st->span;
-                                        uint8_t* value_379 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
-                                        uint8_t* value_380 = compiler_parse_types_ParserCString(StringLiteral("#parallel cannot call foreign code: %s"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_378, value_379, value_380, (uint8_t*)expr->name);
+                                    uint8_t* value_476 = compiler_law_runtime_imported_callee_class(module, (uint8_t*)expr->name);
+                                    if (value_476 != (uint8_t*)(((void *)0))) {
+                                        ZirSourceSpan value_477 = st->span;
+                                        uint8_t* value_478 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
+                                        uint8_t* value_479 = compiler_parse_types_ParserCString(StringLiteral("#parallel cannot call foreign code: %s"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_477, value_478, value_479, (uint8_t*)expr->name);
                                         return 0;
                                     }
-                                    uint8_t* value_381 = (uint8_t*)expr->name;
-                                    bool value_382 = zir_foreign_compiler_law_runtime__strcmp(value_381, compiler_parse_types_ParserCString(StringLiteral("print"))) != 0;
-                                    if (!value_382) {
-                                        ZirSourceSpan value_383 = st->span;
-                                        uint8_t* value_384 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_383, value_384, compiler_parse_types_ParserCString(StringLiteral("#parallel cannot print; output order would depend on scheduling")));
+                                    uint8_t* value_480 = (uint8_t*)expr->name;
+                                    bool value_481 = zir_foreign_compiler_law_runtime__strcmp(value_480, compiler_parse_types_ParserCString(StringLiteral("print"))) != 0;
+                                    if (!value_481) {
+                                        ZirSourceSpan value_482 = st->span;
+                                        uint8_t* value_483 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_482, value_483, compiler_parse_types_ParserCString(StringLiteral("#parallel cannot print; output order would depend on scheduling")));
                                         return 0;
                                     }
                                     callee = compiler_law_runtime_parallel_callee(module, expr);
-                                    bool value_385 = callee != (ZirFunction*)(((void *)0));
-                                    if (value_385 && zir_foreign_compiler_law_runtime__effect_rank((uint8_t*)(&(callee->effect_class))) > 1) {
-                                        ZirSourceSpan value_386 = st->span;
-                                        uint8_t* value_387 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
-                                        uint8_t* value_388 = compiler_parse_types_ParserCString(StringLiteral("#parallel calls %s code: %s"));
-                                        zir_foreign_compiler_law_runtime__Diagnostic(value_386, value_387, value_388, (uint8_t*)(&(callee->effect_class)), (uint8_t*)expr->name);
+                                    bool value_484 = callee != (ZirFunction*)(((void *)0));
+                                    if (value_484 && zir_foreign_compiler_law_runtime__effect_rank((uint8_t*)(&(callee->effect_class))) > 1) {
+                                        ZirSourceSpan value_485 = st->span;
+                                        uint8_t* value_486 = compiler_parse_types_ParserCString(StringLiteral("parallel.effect"));
+                                        uint8_t* value_487 = compiler_parse_types_ParserCString(StringLiteral("#parallel calls %s code: %s"));
+                                        zir_foreign_compiler_law_runtime__Diagnostic(value_485, value_486, value_487, (uint8_t*)(&(callee->effect_class)), (uint8_t*)expr->name);
                                         return 0;
                                     }
                                     ZirModule* callee_owner = (void *)0;
                                     ZirFunction* target = (void *)0;
-                                    bool value_389 = callee != (ZirFunction*)(((void *)0));
-                                    if (value_389 && zir_foreign_compiler_law_runtime__ResolveFunction(module, (uint8_t*)expr->name, &(callee_owner), &(target)) == 1) {
+                                    bool value_488 = callee != (ZirFunction*)(((void *)0));
+                                    if (value_488 && zir_foreign_compiler_law_runtime__ResolveFunction(module, (uint8_t*)expr->name, &(callee_owner), &(target)) == 1) {
                                         int32_t ordinal = 0;
                                         {
                                             int32_t a = expr->first_child;
@@ -6181,174 +6109,169 @@ compiler_law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* mo
                                                 if (!check_loop_90) {
                                                     break;
                                                 }
-                                                int32_t value_390 = 0;
+                                                int32_t value_489 = 0;
                                                 if ((fn->exprs[a]).argument_index >= 0) {
-                                                    value_390 = (fn->exprs[a]).argument_index;
+                                                    value_489 = (fn->exprs[a]).argument_index;
                                                 } else {
-                                                    value_390 = ordinal;
+                                                    value_489 = ordinal;
                                                 }
-                                                int32_t at = value_390;
-                                                ZirModule* value_391 = (void *)0;
+                                                int32_t at = value_489;
+                                                ZirModule* value_490 = (void *)0;
                                                 if (callee_owner != (ZirModule*)(((void *)0))) {
-                                                    value_391 = callee_owner;
+                                                    value_490 = callee_owner;
                                                 } else {
-                                                    value_391 = module;
+                                                    value_490 = module;
                                                 }
-                                                bool value_392 = compiler_law_runtime_parameter_written(value_391, callee, at, 0) != 0;
-                                                bool value_393 = value_392;
-                                                if (value_393) {
-                                                    bool value_394 = compiler_law_runtime_iteration_storage(module, fn, a, scan, close, (uint8_t**)(&(own.items)), own_count) != 0;
-                                                    value_393 = !value_394;
+                                                bool value_491 = compiler_law_runtime_parameter_written(value_490, callee, at, 0) != 0;
+                                                bool value_492 = value_491;
+                                                if (value_492) {
+                                                    bool value_493 = compiler_law_runtime_iteration_storage(module, fn, a, scan, close, (uint8_t**)(&(own.items)), own_count) != 0;
+                                                    value_492 = !value_493;
                                                 }
-                                                if (value_393) {
-                                                    ZirSourceSpan value_395 = st->span;
-                                                    uint8_t* value_396 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
-                                                    uint8_t* value_397 = compiler_parse_types_ParserCString(StringLiteral("#parallel passes shared storage to %s, which writes through it"));
-                                                    zir_foreign_compiler_law_runtime__Diagnostic(value_395, value_396, value_397, (uint8_t*)expr->name);
+                                                if (value_492) {
+                                                    ZirSourceSpan value_494 = st->span;
+                                                    uint8_t* value_495 = compiler_parse_types_ParserCString(StringLiteral("parallel.memory"));
+                                                    uint8_t* value_496 = compiler_parse_types_ParserCString(StringLiteral("#parallel passes shared storage to %s, which writes through it"));
+                                                    zir_foreign_compiler_law_runtime__Diagnostic(value_494, value_495, value_496, (uint8_t*)expr->name);
                                                     return 0;
                                                 }
                                                 a = (fn->exprs[a]).next_sibling;
-                                                int32_t* value_398 = &(ordinal);
-                                                int32_t value_399 = 0;
+                                                int32_t* value_497 = &(ordinal);
+                                                int32_t value_498 = 0;
                                                 {
-                                                    int32_t* p = value_398;
-                                                    int32_t old = p[0];
-                                                    int32_t* value_401 = &(p[0]);
-                                                    (*value_401) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                                    value_399 = old;
+                                                    int32_t* value_500 = value_497;
+                                                    int32_t value_501 = value_500[0];
+                                                    int32_t* value_502 = &(value_500[0]);
+                                                    (*value_502) = (int32_t)((uint32_t)(value_500[0]) + 1u);
+                                                    value_498 = value_501;
                                                 }
-                                                (void)value_399;
+                                                (void)value_498;
                                             }
                                         }
                                     }
-                                    ZirExprWalk* value_402 = &(walk);
-                                    int32_t value_403 = 0;
+                                    ZirExprWalk* value_503 = &(walk);
+                                    int32_t value_504 = 0;
                                     {
-                                        ZirExprWalk* walk = value_402;
-                                        if (walk->count == 0) {
-                                            value_403 = -1;
-                                            goto value_404;
+                                        ZirExprWalk* value_506 = value_503;
+                                        if (value_506->count == 0) {
+                                            value_504 = -1;
+                                            goto value_505;
                                         }
-                                        int32_t* value_405 = &(walk->count);
-                                        int32_t value_406 = 0;
+                                        int32_t* value_507 = &(value_506->count);
+                                        int32_t value_508 = 0;
                                         {
-                                            int32_t* p = value_405;
-                                            int32_t old = p[0];
-                                            (void)old;
-                                            int32_t* value_408 = &(p[0]);
-                                            (*value_408) = (int32_t)((uint32_t)(p[0]) - 1u);
-                                            value_406 = p[0];
+                                            int32_t* value_510 = value_507;
+                                            int32_t value_511 = value_510[0];
+                                            (void)value_511;
+                                            int32_t* value_512 = &(value_510[0]);
+                                            (*value_512) = (int32_t)((uint32_t)(value_510[0]) - 1u);
+                                            value_508 = value_510[0];
                                         }
-                                        int32_t index = walk->pending[value_406];
-                                        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                                        ZirExprWalk* value_409 = walk;
-                                        int32_t value_410 = expr->next_sibling;
+                                        int32_t value_513 = value_506->pending[value_508];
+                                        ZirExpr* value_514 = (ZirExpr*)(((size_t)(value_506->fn->exprs) + ((size_t)(value_513) * sizeof(ZirExpr))));
+                                        int32_t value_515 = value_514->next_sibling;
                                         {
-                                            ZirExprWalk* walk = value_409;
-                                            int32_t index = value_410;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_412 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_413 = &(walk->pending[value_412]);
-                                                (*value_413) = index;
+                                            ZirExprWalk* value_517 = value_506;
+                                            int32_t value_518 = value_515;
+                                            if (value_518 >= 0 && value_518 < value_517->fn->expr_count && value_517->count < value_517->fn->expr_count) {
+                                                int32_t value_519 = compiler_law_runtime_ParserPost0(&(value_517->count));
+                                                int32_t* value_520 = &(value_517->pending[value_519]);
+                                                (*value_520) = value_518;
                                             }
                                         }
-                                        ZirExprWalk* value_414 = walk;
-                                        int32_t value_415 = expr->third;
+                                        int32_t value_521 = value_514->third;
                                         {
-                                            ZirExprWalk* walk = value_414;
-                                            int32_t index = value_415;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_417 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_418 = &(walk->pending[value_417]);
-                                                (*value_418) = index;
+                                            ZirExprWalk* value_523 = value_506;
+                                            int32_t value_524 = value_521;
+                                            if (value_524 >= 0 && value_524 < value_523->fn->expr_count && value_523->count < value_523->fn->expr_count) {
+                                                int32_t value_525 = compiler_law_runtime_ParserPost0(&(value_523->count));
+                                                int32_t* value_526 = &(value_523->pending[value_525]);
+                                                (*value_526) = value_524;
                                             }
                                         }
-                                        ZirExprWalk* value_419 = walk;
-                                        int32_t value_420 = expr->right;
+                                        int32_t value_527 = value_514->right;
                                         {
-                                            ZirExprWalk* walk = value_419;
-                                            int32_t index = value_420;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_422 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_423 = &(walk->pending[value_422]);
-                                                (*value_423) = index;
+                                            ZirExprWalk* value_529 = value_506;
+                                            int32_t value_530 = value_527;
+                                            if (value_530 >= 0 && value_530 < value_529->fn->expr_count && value_529->count < value_529->fn->expr_count) {
+                                                int32_t value_531 = compiler_law_runtime_ParserPost0(&(value_529->count));
+                                                int32_t* value_532 = &(value_529->pending[value_531]);
+                                                (*value_532) = value_530;
                                             }
                                         }
-                                        ZirExprWalk* value_424 = walk;
-                                        int32_t value_425 = expr->left;
+                                        int32_t value_533 = value_514->left;
                                         {
-                                            ZirExprWalk* walk = value_424;
-                                            int32_t index = value_425;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_427 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_428 = &(walk->pending[value_427]);
-                                                (*value_428) = index;
+                                            ZirExprWalk* value_535 = value_506;
+                                            int32_t value_536 = value_533;
+                                            if (value_536 >= 0 && value_536 < value_535->fn->expr_count && value_535->count < value_535->fn->expr_count) {
+                                                int32_t value_537 = compiler_law_runtime_ParserPost0(&(value_535->count));
+                                                int32_t* value_538 = &(value_535->pending[value_537]);
+                                                (*value_538) = value_536;
                                             }
                                         }
-                                        ZirExprWalk* value_429 = walk;
-                                        int32_t value_430 = expr->first_child;
+                                        int32_t value_539 = value_514->first_child;
                                         {
-                                            ZirExprWalk* walk = value_429;
-                                            int32_t index = value_430;
-                                            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                                                int32_t value_432 = compiler_law_runtime_ParserPost0(&(walk->count));
-                                                int32_t* value_433 = &(walk->pending[value_432]);
-                                                (*value_433) = index;
+                                            ZirExprWalk* value_541 = value_506;
+                                            int32_t value_542 = value_539;
+                                            if (value_542 >= 0 && value_542 < value_541->fn->expr_count && value_541->count < value_541->fn->expr_count) {
+                                                int32_t value_543 = compiler_law_runtime_ParserPost0(&(value_541->count));
+                                                int32_t* value_544 = &(value_541->pending[value_543]);
+                                                (*value_544) = value_542;
                                             }
                                         }
-                                        value_403 = index;
-                                    value_404: ;
+                                        value_504 = value_513;
+                                    value_505: ;
                                     }
-                                    e = value_403;
+                                    e = value_504;
                                 }
                                 zir_loop_continue_15: ;
                             }
                             zir_loop_break_15: ;
                         }
-                        int32_t* value_434 = &(r);
-                        int32_t value_435 = 0;
+                        int32_t* value_545 = &(r);
+                        int32_t value_546 = 0;
                         {
-                            int32_t* p = value_434;
-                            int32_t old = p[0];
-                            int32_t* value_437 = &(p[0]);
-                            (*value_437) = (int32_t)((uint32_t)(p[0]) + 1u);
-                            value_435 = old;
+                            int32_t* value_548 = value_545;
+                            int32_t value_549 = value_548[0];
+                            int32_t* value_550 = &(value_548[0]);
+                            (*value_550) = (int32_t)((uint32_t)(value_548[0]) + 1u);
+                            value_546 = value_549;
                         }
-                        (void)value_435;
+                        (void)value_546;
                     }
                 }
             }
-            int32_t* value_438 = &(s);
-            int32_t value_439 = 0;
+            int32_t* value_551 = &(s);
+            int32_t value_552 = 0;
             {
-                int32_t* p = value_438;
-                int32_t old = p[0];
-                int32_t* value_441 = &(p[0]);
-                (*value_441) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_439 = old;
+                int32_t* value_554 = value_551;
+                int32_t value_555 = value_554[0];
+                int32_t* value_556 = &(value_554[0]);
+                (*value_556) = (int32_t)((uint32_t)(value_554[0]) + 1u);
+                value_552 = value_555;
             }
-            (void)value_439;
+            (void)value_552;
         }
     }
     if (slot_array_count == 0 && window_count == 0) {
         return 1;
     }
-    bool value_442 = compiler_law_runtime_check_slot_writes(fn, while_index, close, binder, (uint8_t**)(&(slot_arrays.items)), slot_array_count, walk) != 0;
-    if (!value_442) {
+    bool value_557 = compiler_law_runtime_check_slot_writes(fn, while_index, close, binder, (uint8_t**)(&(slot_arrays.items)), slot_array_count, walk) != 0;
+    if (!value_557) {
         return 0;
     }
-    bool value_443 = compiler_law_runtime_check_windows(fn, while_index, close, (uint8_t**)(&(window_sources.items)), window_count, walk) != 0;
-    bool value_444 = value_443;
-    if (value_444) {
-        bool value_445 = !(view_writes != 0);
-        bool value_446 = value_445 || compiler_law_runtime_check_view_writes(module, fn, while_index, close, scan, walk) != 0;
-        value_444 = value_446;
+    bool value_558 = compiler_law_runtime_check_windows(fn, while_index, close, (uint8_t**)(&(window_sources.items)), window_count, walk) != 0;
+    bool value_559 = value_558;
+    if (value_559) {
+        bool value_560 = !(view_writes != 0);
+        bool value_561 = value_560 || compiler_law_runtime_check_view_writes(module, fn, while_index, close, scan, walk) != 0;
+        value_559 = value_561;
     }
-    int32_t value_447 = 0;
-    if (value_444) {
-        value_447 = 1;
+    int32_t value_562 = 0;
+    if (value_559) {
+        value_562 = 1;
     }
-    return value_447;
+    return value_562;
 }
 
 static int32_t
@@ -6411,49 +6334,49 @@ CheckParallelRegions(ZirProgram** programs, int32_t count)
                                     int32_t* value_3 = &(s);
                                     int32_t value_4 = 0;
                                     {
-                                        int32_t* p = value_3;
-                                        int32_t old = p[0];
-                                        int32_t* value_6 = &(p[0]);
-                                        (*value_6) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                        value_4 = old;
+                                        int32_t* value_6 = value_3;
+                                        int32_t value_7 = value_6[0];
+                                        int32_t* value_8 = &(value_6[0]);
+                                        (*value_8) = (int32_t)((uint32_t)(value_6[0]) + 1u);
+                                        value_4 = value_7;
                                     }
                                     (void)value_4;
                                 }
                             }
-                            int32_t* value_7 = &(f);
-                            int32_t value_8 = 0;
+                            int32_t* value_9 = &(f);
+                            int32_t value_10 = 0;
                             {
-                                int32_t* p = value_7;
-                                int32_t old = p[0];
-                                int32_t* value_10 = &(p[0]);
-                                (*value_10) = (int32_t)((uint32_t)(p[0]) + 1u);
-                                value_8 = old;
+                                int32_t* value_12 = value_9;
+                                int32_t value_13 = value_12[0];
+                                int32_t* value_14 = &(value_12[0]);
+                                (*value_14) = (int32_t)((uint32_t)(value_12[0]) + 1u);
+                                value_10 = value_13;
                             }
-                            (void)value_8;
+                            (void)value_10;
                         }
                     }
-                    int32_t* value_11 = &(m);
-                    int32_t value_12 = 0;
+                    int32_t* value_15 = &(m);
+                    int32_t value_16 = 0;
                     {
-                        int32_t* p = value_11;
-                        int32_t old = p[0];
-                        int32_t* value_14 = &(p[0]);
-                        (*value_14) = (int32_t)((uint32_t)(p[0]) + 1u);
-                        value_12 = old;
+                        int32_t* value_18 = value_15;
+                        int32_t value_19 = value_18[0];
+                        int32_t* value_20 = &(value_18[0]);
+                        (*value_20) = (int32_t)((uint32_t)(value_18[0]) + 1u);
+                        value_16 = value_19;
                     }
-                    (void)value_12;
+                    (void)value_16;
                 }
             }
-            int32_t* value_15 = &(p);
-            int32_t value_16 = 0;
+            int32_t* value_21 = &(p);
+            int32_t value_22 = 0;
             {
-                int32_t* p = value_15;
-                int32_t old = p[0];
-                int32_t* value_18 = &(p[0]);
-                (*value_18) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_16 = old;
+                int32_t* value_24 = value_21;
+                int32_t value_25 = value_24[0];
+                int32_t* value_26 = &(value_24[0]);
+                (*value_26) = (int32_t)((uint32_t)(value_24[0]) + 1u);
+                value_22 = value_25;
             }
-            (void)value_16;
+            (void)value_22;
         }
     }
     return 1;
@@ -6479,101 +6402,96 @@ compiler_law_runtime_ExprWalkFirst(ZirExprWalk* walk, int32_t root)
     (*value_0) = 0;
     ZirExprWalk* value_1 = walk;
     {
-        ZirExprWalk* walk = value_1;
-        int32_t index = root;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_3 = &(walk->count);
-            int32_t value_4 = 0;
+        ZirExprWalk* value_3 = value_1;
+        int32_t value_4 = root;
+        if (value_4 >= 0 && value_4 < value_3->fn->expr_count && value_3->count < value_3->fn->expr_count) {
+            int32_t* value_5 = &(value_3->count);
+            int32_t value_6 = 0;
             {
-                int32_t* p = value_3;
-                int32_t old = p[0];
-                int32_t* value_6 = &(p[0]);
-                (*value_6) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_4 = old;
+                int32_t* value_8 = value_5;
+                int32_t value_9 = value_8[0];
+                int32_t* value_10 = &(value_8[0]);
+                (*value_10) = (int32_t)((uint32_t)(value_8[0]) + 1u);
+                value_6 = value_9;
             }
-            int32_t* value_7 = &(walk->pending[value_4]);
-            (*value_7) = index;
+            int32_t* value_11 = &(value_3->pending[value_6]);
+            (*value_11) = value_4;
         }
     }
-    ZirExprWalk* value_8 = walk;
-    int32_t value_9 = 0;
+    ZirExprWalk* value_12 = walk;
+    int32_t value_13 = 0;
     {
-        ZirExprWalk* walk = value_8;
-        if (walk->count == 0) {
-            value_9 = -1;
-            goto value_10;
+        ZirExprWalk* value_15 = value_12;
+        if (value_15->count == 0) {
+            value_13 = -1;
+            goto value_14;
         }
-        int32_t* value_11 = &(walk->count);
-        int32_t value_12 = 0;
+        int32_t* value_16 = &(value_15->count);
+        int32_t value_17 = 0;
         {
-            int32_t* p = value_11;
-            int32_t old = p[0];
-            (void)old;
-            int32_t* value_14 = &(p[0]);
-            (*value_14) = (int32_t)((uint32_t)(p[0]) - 1u);
-            value_12 = p[0];
+            int32_t* value_19 = value_16;
+            int32_t value_20 = value_19[0];
+            (void)value_20;
+            int32_t* value_21 = &(value_19[0]);
+            (*value_21) = (int32_t)((uint32_t)(value_19[0]) - 1u);
+            value_17 = value_19[0];
         }
-        int32_t index = walk->pending[value_12];
-        ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-        ZirExprWalk* value_15 = walk;
-        int32_t value_16 = expr->next_sibling;
+        int32_t value_22 = value_15->pending[value_17];
+        ZirExpr* value_23 = (ZirExpr*)(((size_t)(value_15->fn->exprs) + ((size_t)(value_22) * sizeof(ZirExpr))));
+        int32_t value_24 = value_23->next_sibling;
         {
-            ZirExprWalk* walk = value_15;
-            int32_t index = value_16;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t value_18 = compiler_law_runtime_ParserPost0(&(walk->count));
-                int32_t* value_19 = &(walk->pending[value_18]);
-                (*value_19) = index;
+            ZirExprWalk* value_26 = value_15;
+            int32_t value_27 = value_24;
+            if (value_27 >= 0 && value_27 < value_26->fn->expr_count && value_26->count < value_26->fn->expr_count) {
+                int32_t value_28 = compiler_law_runtime_ParserPost0(&(value_26->count));
+                int32_t* value_29 = &(value_26->pending[value_28]);
+                (*value_29) = value_27;
             }
         }
-        ZirExprWalk* value_20 = walk;
-        int32_t value_21 = expr->third;
+        int32_t value_30 = value_23->third;
         {
-            ZirExprWalk* walk = value_20;
-            int32_t index = value_21;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t value_23 = compiler_law_runtime_ParserPost0(&(walk->count));
-                int32_t* value_24 = &(walk->pending[value_23]);
-                (*value_24) = index;
+            ZirExprWalk* value_32 = value_15;
+            int32_t value_33 = value_30;
+            if (value_33 >= 0 && value_33 < value_32->fn->expr_count && value_32->count < value_32->fn->expr_count) {
+                int32_t value_34 = compiler_law_runtime_ParserPost0(&(value_32->count));
+                int32_t* value_35 = &(value_32->pending[value_34]);
+                (*value_35) = value_33;
             }
         }
-        ZirExprWalk* value_25 = walk;
-        int32_t value_26 = expr->right;
+        int32_t value_36 = value_23->right;
         {
-            ZirExprWalk* walk = value_25;
-            int32_t index = value_26;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t value_28 = compiler_law_runtime_ParserPost0(&(walk->count));
-                int32_t* value_29 = &(walk->pending[value_28]);
-                (*value_29) = index;
+            ZirExprWalk* value_38 = value_15;
+            int32_t value_39 = value_36;
+            if (value_39 >= 0 && value_39 < value_38->fn->expr_count && value_38->count < value_38->fn->expr_count) {
+                int32_t value_40 = compiler_law_runtime_ParserPost0(&(value_38->count));
+                int32_t* value_41 = &(value_38->pending[value_40]);
+                (*value_41) = value_39;
             }
         }
-        ZirExprWalk* value_30 = walk;
-        int32_t value_31 = expr->left;
+        int32_t value_42 = value_23->left;
         {
-            ZirExprWalk* walk = value_30;
-            int32_t index = value_31;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t value_33 = compiler_law_runtime_ParserPost0(&(walk->count));
-                int32_t* value_34 = &(walk->pending[value_33]);
-                (*value_34) = index;
+            ZirExprWalk* value_44 = value_15;
+            int32_t value_45 = value_42;
+            if (value_45 >= 0 && value_45 < value_44->fn->expr_count && value_44->count < value_44->fn->expr_count) {
+                int32_t value_46 = compiler_law_runtime_ParserPost0(&(value_44->count));
+                int32_t* value_47 = &(value_44->pending[value_46]);
+                (*value_47) = value_45;
             }
         }
-        ZirExprWalk* value_35 = walk;
-        int32_t value_36 = expr->first_child;
+        int32_t value_48 = value_23->first_child;
         {
-            ZirExprWalk* walk = value_35;
-            int32_t index = value_36;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t value_38 = compiler_law_runtime_ParserPost0(&(walk->count));
-                int32_t* value_39 = &(walk->pending[value_38]);
-                (*value_39) = index;
+            ZirExprWalk* value_50 = value_15;
+            int32_t value_51 = value_48;
+            if (value_51 >= 0 && value_51 < value_50->fn->expr_count && value_50->count < value_50->fn->expr_count) {
+                int32_t value_52 = compiler_law_runtime_ParserPost0(&(value_50->count));
+                int32_t* value_53 = &(value_50->pending[value_52]);
+                (*value_53) = value_51;
             }
         }
-        value_9 = index;
-    value_10: ;
+        value_13 = value_22;
+    value_14: ;
     }
-    return value_9;
+    return value_13;
 }
 
 static int32_t
@@ -6585,108 +6503,108 @@ compiler_law_runtime_ExprWalkNext(ZirExprWalk* walk)
     int32_t* value_0 = &(walk->count);
     int32_t value_1 = 0;
     {
-        int32_t* p = value_0;
-        int32_t old = p[0];
-        (void)old;
-        int32_t* value_3 = &(p[0]);
-        (*value_3) = (int32_t)((uint32_t)(p[0]) - 1u);
-        value_1 = p[0];
+        int32_t* value_3 = value_0;
+        int32_t value_4 = value_3[0];
+        (void)value_4;
+        int32_t* value_5 = &(value_3[0]);
+        (*value_5) = (int32_t)((uint32_t)(value_3[0]) - 1u);
+        value_1 = value_3[0];
     }
     int32_t index = walk->pending[value_1];
     ZirExpr* expr = (ZirExpr*)(((size_t)(walk->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    ZirExprWalk* value_4 = walk;
-    int32_t value_5 = expr->next_sibling;
+    ZirExprWalk* value_6 = walk;
+    int32_t value_7 = expr->next_sibling;
     {
-        ZirExprWalk* walk = value_4;
-        int32_t index = value_5;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_7 = &(walk->count);
-            int32_t value_8 = 0;
+        ZirExprWalk* value_9 = value_6;
+        int32_t value_10 = value_7;
+        if (value_10 >= 0 && value_10 < value_9->fn->expr_count && value_9->count < value_9->fn->expr_count) {
+            int32_t* value_11 = &(value_9->count);
+            int32_t value_12 = 0;
             {
-                int32_t* p = value_7;
-                int32_t old = p[0];
-                int32_t* value_10 = &(p[0]);
-                (*value_10) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_8 = old;
+                int32_t* value_14 = value_11;
+                int32_t value_15 = value_14[0];
+                int32_t* value_16 = &(value_14[0]);
+                (*value_16) = (int32_t)((uint32_t)(value_14[0]) + 1u);
+                value_12 = value_15;
             }
-            int32_t* value_11 = &(walk->pending[value_8]);
-            (*value_11) = index;
+            int32_t* value_17 = &(value_9->pending[value_12]);
+            (*value_17) = value_10;
         }
     }
-    ZirExprWalk* value_12 = walk;
-    int32_t value_13 = expr->third;
+    ZirExprWalk* value_18 = walk;
+    int32_t value_19 = expr->third;
     {
-        ZirExprWalk* walk = value_12;
-        int32_t index = value_13;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_15 = &(walk->count);
-            int32_t value_16 = 0;
-            {
-                int32_t* p = value_15;
-                int32_t old = p[0];
-                int32_t* value_18 = &(p[0]);
-                (*value_18) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_16 = old;
-            }
-            int32_t* value_19 = &(walk->pending[value_16]);
-            (*value_19) = index;
-        }
-    }
-    ZirExprWalk* value_20 = walk;
-    int32_t value_21 = expr->right;
-    {
-        ZirExprWalk* walk = value_20;
-        int32_t index = value_21;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_23 = &(walk->count);
+        ZirExprWalk* value_21 = value_18;
+        int32_t value_22 = value_19;
+        if (value_22 >= 0 && value_22 < value_21->fn->expr_count && value_21->count < value_21->fn->expr_count) {
+            int32_t* value_23 = &(value_21->count);
             int32_t value_24 = 0;
             {
-                int32_t* p = value_23;
-                int32_t old = p[0];
-                int32_t* value_26 = &(p[0]);
-                (*value_26) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_24 = old;
+                int32_t* value_26 = value_23;
+                int32_t value_27 = value_26[0];
+                int32_t* value_28 = &(value_26[0]);
+                (*value_28) = (int32_t)((uint32_t)(value_26[0]) + 1u);
+                value_24 = value_27;
             }
-            int32_t* value_27 = &(walk->pending[value_24]);
-            (*value_27) = index;
+            int32_t* value_29 = &(value_21->pending[value_24]);
+            (*value_29) = value_22;
         }
     }
-    ZirExprWalk* value_28 = walk;
-    int32_t value_29 = expr->left;
+    ZirExprWalk* value_30 = walk;
+    int32_t value_31 = expr->right;
     {
-        ZirExprWalk* walk = value_28;
-        int32_t index = value_29;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_31 = &(walk->count);
-            int32_t value_32 = 0;
+        ZirExprWalk* value_33 = value_30;
+        int32_t value_34 = value_31;
+        if (value_34 >= 0 && value_34 < value_33->fn->expr_count && value_33->count < value_33->fn->expr_count) {
+            int32_t* value_35 = &(value_33->count);
+            int32_t value_36 = 0;
             {
-                int32_t* p = value_31;
-                int32_t old = p[0];
-                int32_t* value_34 = &(p[0]);
-                (*value_34) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_32 = old;
+                int32_t* value_38 = value_35;
+                int32_t value_39 = value_38[0];
+                int32_t* value_40 = &(value_38[0]);
+                (*value_40) = (int32_t)((uint32_t)(value_38[0]) + 1u);
+                value_36 = value_39;
             }
-            int32_t* value_35 = &(walk->pending[value_32]);
-            (*value_35) = index;
+            int32_t* value_41 = &(value_33->pending[value_36]);
+            (*value_41) = value_34;
         }
     }
-    ZirExprWalk* value_36 = walk;
-    int32_t value_37 = expr->first_child;
+    ZirExprWalk* value_42 = walk;
+    int32_t value_43 = expr->left;
     {
-        ZirExprWalk* walk = value_36;
-        int32_t index = value_37;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_39 = &(walk->count);
-            int32_t value_40 = 0;
+        ZirExprWalk* value_45 = value_42;
+        int32_t value_46 = value_43;
+        if (value_46 >= 0 && value_46 < value_45->fn->expr_count && value_45->count < value_45->fn->expr_count) {
+            int32_t* value_47 = &(value_45->count);
+            int32_t value_48 = 0;
             {
-                int32_t* p = value_39;
-                int32_t old = p[0];
-                int32_t* value_42 = &(p[0]);
-                (*value_42) = (int32_t)((uint32_t)(p[0]) + 1u);
-                value_40 = old;
+                int32_t* value_50 = value_47;
+                int32_t value_51 = value_50[0];
+                int32_t* value_52 = &(value_50[0]);
+                (*value_52) = (int32_t)((uint32_t)(value_50[0]) + 1u);
+                value_48 = value_51;
             }
-            int32_t* value_43 = &(walk->pending[value_40]);
-            (*value_43) = index;
+            int32_t* value_53 = &(value_45->pending[value_48]);
+            (*value_53) = value_46;
+        }
+    }
+    ZirExprWalk* value_54 = walk;
+    int32_t value_55 = expr->first_child;
+    {
+        ZirExprWalk* value_57 = value_54;
+        int32_t value_58 = value_55;
+        if (value_58 >= 0 && value_58 < value_57->fn->expr_count && value_57->count < value_57->fn->expr_count) {
+            int32_t* value_59 = &(value_57->count);
+            int32_t value_60 = 0;
+            {
+                int32_t* value_62 = value_59;
+                int32_t value_63 = value_62[0];
+                int32_t* value_64 = &(value_62[0]);
+                (*value_64) = (int32_t)((uint32_t)(value_62[0]) + 1u);
+                value_60 = value_63;
+            }
+            int32_t* value_65 = &(value_57->pending[value_60]);
+            (*value_65) = value_58;
         }
     }
     return index;
@@ -6710,13 +6628,13 @@ compiler_law_runtime_ExprWalkPush(ZirExprWalk* walk, int32_t index)
         int32_t* value_0 = &(walk->count);
         int32_t value_1 = 0;
         {
-            int32_t* p = value_0;
-            int32_t old = p[0];
-            int32_t* value_3 = &(p[0]);
-            (*value_3) = (int32_t)((uint32_t)(p[0]) + 1u);
-            value_1 = old;
+            int32_t* value_3 = value_0;
+            int32_t value_4 = value_3[0];
+            int32_t* value_5 = &(value_3[0]);
+            (*value_5) = (int32_t)((uint32_t)(value_3[0]) + 1u);
+            value_1 = value_4;
         }
-        int32_t* value_4 = &(walk->pending[value_1]);
-        (*value_4) = index;
+        int32_t* value_6 = &(walk->pending[value_1]);
+        (*value_6) = index;
     }
 }

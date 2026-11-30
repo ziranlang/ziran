@@ -53,93 +53,93 @@ convert_ConvertScalar(VectorType t, VectorType r)
     VectorType value_4 = r;
     String value_5 = StringView(NULL, 0);
     {
-        VectorType r = value_4;
-        if (r.is_signed) {
-            String value_7 = StringView(NULL, 0);
-            if (r.bits == 32) {
-                value_7 = StringLiteral("2147483648.0");
+        VectorType value_7 = value_4;
+        if (value_7.is_signed) {
+            String value_8 = StringView(NULL, 0);
+            if (value_7.bits == 32) {
+                value_8 = StringLiteral("2147483648.0");
             } else {
-                value_7 = StringLiteral("9223372036854775808.0");
+                value_8 = StringLiteral("9223372036854775808.0");
             }
-            value_5 = value_7;
+            value_5 = value_8;
             goto value_6;
         }
-        String value_8 = StringView(NULL, 0);
-        if (r.bits == 32) {
-            value_8 = StringLiteral("4294967296.0");
+        String value_9 = StringView(NULL, 0);
+        if (value_7.bits == 32) {
+            value_9 = StringLiteral("4294967296.0");
         } else {
-            value_8 = StringLiteral("18446744073709551616.0");
+            value_9 = StringLiteral("18446744073709551616.0");
         }
-        value_5 = value_8;
+        value_5 = value_9;
     value_6: ;
     }
-    String value_9 = StringView(NULL, 0);
+    String value_10 = StringView(NULL, 0);
     if (t.bits == 32) {
-        value_9 = StringLiteral("f");
+        value_10 = StringLiteral("f");
     } else {
-        value_9 = StringLiteral("");
+        value_10 = StringLiteral("");
     }
-    String limit = model_Render(StringLiteral("@0@1"), value_5, value_9, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    String limit = model_Render(StringLiteral("@0@1"), value_5, value_10, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
     {
         int32_t range_first_3 = 0;
         int32_t range_last_3 = (int32_t)((uint32_t)(r.lanes) - 1u);
         int32_t i = range_first_3;
         if (i <= range_last_3) for (;;) {
             if (!t.is_float) {
-                String value_10 = model_Decimal((int64_t)(i));
-                String value_11 = scalar_Lane(StringLiteral("a"), i);
-                String value_12 = model_Render(StringLiteral("\n    ZI_AT(r_, @0) = (@1)@2;"), value_10, r.scalar, value_11, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                bool value_13 = false;
-                if ((value_12).length == 0) {
-                    value_13 = true;
+                String value_11 = model_Decimal((int64_t)(i));
+                String value_12 = scalar_Lane(StringLiteral("a"), i);
+                String value_13 = model_Render(StringLiteral("\n    ZI_AT(r_, @0) = (@1)@2;"), value_11, r.scalar, value_12, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                bool value_14 = false;
+                if ((value_13).length == 0) {
+                    value_14 = true;
                 } else {
-                    void *value_14 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_12).length, sizeof(*(output).data));
-                    if (value_14 != NULL) {
-                        (output).data = (uint8_t *)value_14;
-                        memcpy((output).data + (output).count, (value_12).data, (size_t)(value_12).length);
-                        (output).count += (int64_t)(value_12).length;
-                        value_13 = true;
+                    void *value_15 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_13).length, sizeof(*(output).data));
+                    if (value_15 != NULL) {
+                        (output).data = (uint8_t *)value_15;
+                        memcpy((output).data + (output).count, (value_13).data, (size_t)(value_13).length);
+                        (output).count += (int64_t)(value_13).length;
+                        value_14 = true;
                     }
                 }
-                (void)value_13;
+                (void)value_14;
             } else if (r.is_signed) {
-                String value_15 = StringLiteral("\n    { @0 v_ = @1; ZI_AT(r_, @2) = v_ != v_ \? 0 : v_ >= @3 \? INT@4_MAX : v_ <= -@3 \? INT@4_MIN : (@5)v_; }");
-                String value_16 = scalar_Lane(StringLiteral("a"), i);
-                String value_17 = model_Decimal((int64_t)(i));
-                String value_18 = model_Decimal((int64_t)(r.bits));
-                String value_19 = model_Render(value_15, t.scalar, value_16, value_17, limit, value_18, r.scalar, StringLiteral(""), StringLiteral(""));
-                bool value_20 = false;
-                if ((value_19).length == 0) {
-                    value_20 = true;
+                String value_16 = StringLiteral("\n    { @0 v_ = @1; ZI_AT(r_, @2) = v_ != v_ \? 0 : v_ >= @3 \? INT@4_MAX : v_ <= -@3 \? INT@4_MIN : (@5)v_; }");
+                String value_17 = scalar_Lane(StringLiteral("a"), i);
+                String value_18 = model_Decimal((int64_t)(i));
+                String value_19 = model_Decimal((int64_t)(r.bits));
+                String value_20 = model_Render(value_16, t.scalar, value_17, value_18, limit, value_19, r.scalar, StringLiteral(""), StringLiteral(""));
+                bool value_21 = false;
+                if ((value_20).length == 0) {
+                    value_21 = true;
                 } else {
-                    void *value_21 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_19).length, sizeof(*(output).data));
-                    if (value_21 != NULL) {
-                        (output).data = (uint8_t *)value_21;
-                        memcpy((output).data + (output).count, (value_19).data, (size_t)(value_19).length);
-                        (output).count += (int64_t)(value_19).length;
-                        value_20 = true;
+                    void *value_22 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_20).length, sizeof(*(output).data));
+                    if (value_22 != NULL) {
+                        (output).data = (uint8_t *)value_22;
+                        memcpy((output).data + (output).count, (value_20).data, (size_t)(value_20).length);
+                        (output).count += (int64_t)(value_20).length;
+                        value_21 = true;
                     }
                 }
-                (void)value_20;
+                (void)value_21;
             } else {
-                String value_22 = StringLiteral("\n    { @0 v_ = @1; ZI_AT(r_, @2) = v_ != v_ || v_ <= 0 \? 0 : v_ >= @3 \? UINT@4_MAX : (@5)v_; }");
-                String value_23 = scalar_Lane(StringLiteral("a"), i);
-                String value_24 = model_Decimal((int64_t)(i));
-                String value_25 = model_Decimal((int64_t)(r.bits));
-                String value_26 = model_Render(value_22, t.scalar, value_23, value_24, limit, value_25, r.scalar, StringLiteral(""), StringLiteral(""));
-                bool value_27 = false;
-                if ((value_26).length == 0) {
-                    value_27 = true;
+                String value_23 = StringLiteral("\n    { @0 v_ = @1; ZI_AT(r_, @2) = v_ != v_ || v_ <= 0 \? 0 : v_ >= @3 \? UINT@4_MAX : (@5)v_; }");
+                String value_24 = scalar_Lane(StringLiteral("a"), i);
+                String value_25 = model_Decimal((int64_t)(i));
+                String value_26 = model_Decimal((int64_t)(r.bits));
+                String value_27 = model_Render(value_23, t.scalar, value_24, value_25, limit, value_26, r.scalar, StringLiteral(""), StringLiteral(""));
+                bool value_28 = false;
+                if ((value_27).length == 0) {
+                    value_28 = true;
                 } else {
-                    void *value_28 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_26).length, sizeof(*(output).data));
-                    if (value_28 != NULL) {
-                        (output).data = (uint8_t *)value_28;
-                        memcpy((output).data + (output).count, (value_26).data, (size_t)(value_26).length);
-                        (output).count += (int64_t)(value_26).length;
-                        value_27 = true;
+                    void *value_29 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_27).length, sizeof(*(output).data));
+                    if (value_29 != NULL) {
+                        (output).data = (uint8_t *)value_29;
+                        memcpy((output).data + (output).count, (value_27).data, (size_t)(value_27).length);
+                        (output).count += (int64_t)(value_27).length;
+                        value_28 = true;
                     }
                 }
-                (void)value_27;
+                (void)value_28;
             }
             if (i == range_last_3) {
                 break;
@@ -147,29 +147,29 @@ convert_ConvertScalar(VectorType t, VectorType r)
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bool value_29 = false;
+    bool value_30 = false;
     if ((StringLiteral("\n    return r_;")).length == 0) {
-        value_29 = true;
+        value_30 = true;
     } else {
-        void *value_30 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringLiteral("\n    return r_;")).length, sizeof(*(output).data));
-        if (value_30 != NULL) {
-            (output).data = (uint8_t *)value_30;
+        void *value_31 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringLiteral("\n    return r_;")).length, sizeof(*(output).data));
+        if (value_31 != NULL) {
+            (output).data = (uint8_t *)value_31;
             memcpy((output).data + (output).count, (StringLiteral("\n    return r_;")).data, (size_t)(StringLiteral("\n    return r_;")).length);
             (output).count += (int64_t)(StringLiteral("\n    return r_;")).length;
-            value_29 = true;
+            value_30 = true;
         }
     }
-    (void)value_29;
-    __type_131eebaaeb761e42 value_31 = output;
+    (void)value_30;
+    __type_131eebaaeb761e42 value_32 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    String value_32 = vec_TextDetach(vec_TextFromBuilder(value_31));
+    String value_33 = vec_TextDetach(vec_TextFromBuilder(value_32));
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_32;
+    return value_33;
 }
 
 String
@@ -181,129 +181,129 @@ convert_ConvertGeneric(VectorType t, VectorType r)
     VectorType value_0 = r;
     String value_1 = StringView(NULL, 0);
     {
-        VectorType r = value_0;
-        if (r.is_signed) {
-            String value_3 = StringView(NULL, 0);
-            if (r.bits == 32) {
-                value_3 = StringLiteral("2147483648.0");
+        VectorType value_3 = value_0;
+        if (value_3.is_signed) {
+            String value_4 = StringView(NULL, 0);
+            if (value_3.bits == 32) {
+                value_4 = StringLiteral("2147483648.0");
             } else {
-                value_3 = StringLiteral("9223372036854775808.0");
+                value_4 = StringLiteral("9223372036854775808.0");
             }
-            value_1 = value_3;
+            value_1 = value_4;
             goto value_2;
         }
-        String value_4 = StringView(NULL, 0);
-        if (r.bits == 32) {
-            value_4 = StringLiteral("4294967296.0");
+        String value_5 = StringView(NULL, 0);
+        if (value_3.bits == 32) {
+            value_5 = StringLiteral("4294967296.0");
         } else {
-            value_4 = StringLiteral("18446744073709551616.0");
+            value_5 = StringLiteral("18446744073709551616.0");
         }
-        value_1 = value_4;
+        value_1 = value_5;
     value_2: ;
     }
     String limit = value_1;
-    String value_5 = StringView(NULL, 0);
+    String value_6 = StringView(NULL, 0);
     if (r.is_signed) {
-        String value_6 = model_Render(StringLiteral("-@0"), limit, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        value_5 = value_6;
+        String value_7 = model_Render(StringLiteral("-@0"), limit, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        value_6 = value_7;
     } else {
-        value_5 = StringLiteral("-1.0");
+        value_6 = StringLiteral("-1.0");
     }
-    String low = value_5;
-    String value_7 = StringView(NULL, 0);
+    String low = value_6;
+    String value_8 = StringView(NULL, 0);
     if (r.is_signed) {
-        value_7 = StringLiteral("INT");
+        value_8 = StringLiteral("INT");
     } else {
-        value_7 = StringLiteral("UINT");
+        value_8 = StringLiteral("UINT");
     }
-    String value_8 = value_7;
-    String value_9 = model_Decimal((int64_t)(r.bits));
-    String top = model_Render(StringLiteral("@0@1_MAX"), value_8, value_9, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    String value_9 = value_8;
+    String value_10 = model_Decimal((int64_t)(r.bits));
+    String top = model_Render(StringLiteral("@0@1_MAX"), value_9, value_10, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
     __type_131eebaaeb761e42 output = {0};
-    __type_131eebaaeb761e42* value_10 = &output;
-    VectorType value_11 = model_Unsigned(t);
-    String m = value_11.c;
-    String value_12 = StringLiteral("@0 big_ = (@0)(a >= (@1){0} + (@2)@3), small_ = (@0)(a <= (@1){0} + (@2)@4), nan_ = (@0)(a != a);");
-    String value_13 = model_Render(value_12, m, t.c, t.scalar, limit, low, StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_14 = false;
-    if ((value_13).length == 0) {
-        value_14 = true;
+    __type_131eebaaeb761e42* value_11 = &output;
+    VectorType value_12 = model_Unsigned(t);
+    String m = value_12.c;
+    String value_13 = StringLiteral("@0 big_ = (@0)(a >= (@1){0} + (@2)@3), small_ = (@0)(a <= (@1){0} + (@2)@4), nan_ = (@0)(a != a);");
+    String value_14 = model_Render(value_13, m, t.c, t.scalar, limit, low, StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_15 = false;
+    if ((value_14).length == 0) {
+        value_15 = true;
     } else {
-        void *value_15 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_13).length, sizeof(*(output).data));
-        if (value_15 != NULL) {
-            (output).data = (uint8_t *)value_15;
-            memcpy((output).data + (output).count, (value_13).data, (size_t)(value_13).length);
-            (output).count += (int64_t)(value_13).length;
-            value_14 = true;
+        void *value_16 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_14).length, sizeof(*(output).data));
+        if (value_16 != NULL) {
+            (output).data = (uint8_t *)value_16;
+            memcpy((output).data + (output).count, (value_14).data, (size_t)(value_14).length);
+            (output).count += (int64_t)(value_14).length;
+            value_15 = true;
         }
     }
-    (void)value_14;
-    String value_16 = StringLiteral("\n    @0 safe_ = (@0)((@1)a & ~(big_ | small_ | nan_));\n    @2 r_ = __builtin_convertvector(safe_, @2);");
-    String value_17 = model_Render(value_16, t.c, m, r.c, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_18 = false;
-    if ((value_17).length == 0) {
-        value_18 = true;
+    (void)value_15;
+    String value_17 = StringLiteral("\n    @0 safe_ = (@0)((@1)a & ~(big_ | small_ | nan_));\n    @2 r_ = __builtin_convertvector(safe_, @2);");
+    String value_18 = model_Render(value_17, t.c, m, r.c, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_19 = false;
+    if ((value_18).length == 0) {
+        value_19 = true;
     } else {
-        void *value_19 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_17).length, sizeof(*(output).data));
-        if (value_19 != NULL) {
-            (output).data = (uint8_t *)value_19;
-            memcpy((output).data + (output).count, (value_17).data, (size_t)(value_17).length);
-            (output).count += (int64_t)(value_17).length;
-            value_18 = true;
+        void *value_20 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_18).length, sizeof(*(output).data));
+        if (value_20 != NULL) {
+            (output).data = (uint8_t *)value_20;
+            memcpy((output).data + (output).count, (value_18).data, (size_t)(value_18).length);
+            (output).count += (int64_t)(value_18).length;
+            value_19 = true;
         }
     }
-    (void)value_18;
-    String value_20 = model_UnsignedScalar(r);
-    String value_21 = model_Render(StringLiteral("\n    r_ = (@0)(((@1)r_ & ~big_) | (((@1){0} + (@2)@3) & big_));"), r.c, m, value_20, top, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_22 = false;
-    if ((value_21).length == 0) {
-        value_22 = true;
+    (void)value_19;
+    String value_21 = model_UnsignedScalar(r);
+    String value_22 = model_Render(StringLiteral("\n    r_ = (@0)(((@1)r_ & ~big_) | (((@1){0} + (@2)@3) & big_));"), r.c, m, value_21, top, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_23 = false;
+    if ((value_22).length == 0) {
+        value_23 = true;
     } else {
-        void *value_23 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_21).length, sizeof(*(output).data));
-        if (value_23 != NULL) {
-            (output).data = (uint8_t *)value_23;
-            memcpy((output).data + (output).count, (value_21).data, (size_t)(value_21).length);
-            (output).count += (int64_t)(value_21).length;
-            value_22 = true;
+        void *value_24 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_22).length, sizeof(*(output).data));
+        if (value_24 != NULL) {
+            (output).data = (uint8_t *)value_24;
+            memcpy((output).data + (output).count, (value_22).data, (size_t)(value_22).length);
+            (output).count += (int64_t)(value_22).length;
+            value_23 = true;
         }
     }
-    (void)value_22;
-    String value_24 = StringView(NULL, 0);
+    (void)value_23;
+    String value_25 = StringView(NULL, 0);
     if (r.is_signed) {
-        String value_25 = model_UnsignedScalar(r);
-        String value_26 = model_Decimal((int64_t)(r.bits));
-        String value_27 = model_Render(StringLiteral("(@0)INT@1_MIN"), value_25, value_26, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        value_24 = value_27;
+        String value_26 = model_UnsignedScalar(r);
+        String value_27 = model_Decimal((int64_t)(r.bits));
+        String value_28 = model_Render(StringLiteral("(@0)INT@1_MIN"), value_26, value_27, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        value_25 = value_28;
     } else {
-        value_24 = StringLiteral("0");
+        value_25 = StringLiteral("0");
     }
-    String bottom = value_24;
-    String value_28 = StringLiteral("\n    r_ = (@0)(((@1)r_ & ~small_) | (((@1){0} + (@2)@3) & small_));\n    return (@0)((@1)r_ & ~nan_);");
-    String value_29 = model_UnsignedScalar(r);
-    String value_30 = model_Render(value_28, r.c, m, value_29, bottom, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_31 = false;
-    if ((value_30).length == 0) {
-        value_31 = true;
+    String bottom = value_25;
+    String value_29 = StringLiteral("\n    r_ = (@0)(((@1)r_ & ~small_) | (((@1){0} + (@2)@3) & small_));\n    return (@0)((@1)r_ & ~nan_);");
+    String value_30 = model_UnsignedScalar(r);
+    String value_31 = model_Render(value_29, r.c, m, value_30, bottom, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_32 = false;
+    if ((value_31).length == 0) {
+        value_32 = true;
     } else {
-        void *value_32 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_30).length, sizeof(*(output).data));
-        if (value_32 != NULL) {
-            (output).data = (uint8_t *)value_32;
-            memcpy((output).data + (output).count, (value_30).data, (size_t)(value_30).length);
-            (output).count += (int64_t)(value_30).length;
-            value_31 = true;
+        void *value_33 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_31).length, sizeof(*(output).data));
+        if (value_33 != NULL) {
+            (output).data = (uint8_t *)value_33;
+            memcpy((output).data + (output).count, (value_31).data, (size_t)(value_31).length);
+            (output).count += (int64_t)(value_31).length;
+            value_32 = true;
         }
     }
-    (void)value_31;
-    __type_131eebaaeb761e42 value_33 = output;
+    (void)value_32;
+    __type_131eebaaeb761e42 value_34 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    String value_34 = vec_TextDetach(vec_TextFromBuilder(value_33));
-    free((*value_10).data);
-    (*value_10).data = NULL;
-    (*value_10).capacity = 0;
-    (*value_10).count = 0;
-    return value_34;
+    String value_35 = vec_TextDetach(vec_TextFromBuilder(value_34));
+    free((*value_11).data);
+    (*value_11).data = NULL;
+    (*value_11).capacity = 0;
+    (*value_11).count = 0;
+    return value_35;
 }
 
 Helper

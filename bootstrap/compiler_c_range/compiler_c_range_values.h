@@ -158,80 +158,80 @@ compiler_c_range_values_AddRange_ziran_inline(Range a, Range b, bool subtract, R
         int64_t* value_2 = &(out->low);
         bool value_3 = false;
         {
-            int64_t a = value_0;
-            int64_t b = value_1;
-            int64_t* out = value_2;
-            if ((b < 0LL && a > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)b)) || (b > 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)b))) {
+            int64_t value_5 = value_0;
+            int64_t value_6 = value_1;
+            int64_t* value_7 = value_2;
+            if ((value_6 < 0LL && value_5 > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)value_6)) || (value_6 > 0LL && value_5 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)value_6))) {
                 value_3 = false;
                 goto value_4;
             }
-            int64_t* value_5 = &((*(out)));
-            (*value_5) = (int64_t)((uint64_t)a - (uint64_t)b);
+            int64_t* value_8 = &((*(value_7)));
+            (*value_8) = (int64_t)((uint64_t)value_5 - (uint64_t)value_6);
             value_3 = true;
         value_4: ;
         }
-        bool value_6 = value_3;
-        if (value_6) {
-            int64_t value_7 = a.high;
-            int64_t value_8 = b.low;
-            int64_t* value_9 = &(out->high);
-            bool value_10 = false;
+        bool value_9 = value_3;
+        if (value_9) {
+            int64_t value_10 = a.high;
+            int64_t value_11 = b.low;
+            int64_t* value_12 = &(out->high);
+            bool value_13 = false;
             {
-                int64_t a = value_7;
-                int64_t b = value_8;
-                int64_t* out = value_9;
-                if ((b < 0LL && a > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)b)) || (b > 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)b))) {
-                    value_10 = false;
-                    goto value_11;
+                int64_t value_15 = value_10;
+                int64_t value_16 = value_11;
+                int64_t* value_17 = value_12;
+                if ((value_16 < 0LL && value_15 > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)value_16)) || (value_16 > 0LL && value_15 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)value_16))) {
+                    value_13 = false;
+                    goto value_14;
                 }
-                int64_t* value_12 = &((*(out)));
-                (*value_12) = (int64_t)((uint64_t)a - (uint64_t)b);
-                value_10 = true;
-            value_11: ;
+                int64_t* value_18 = &((*(value_17)));
+                (*value_18) = (int64_t)((uint64_t)value_15 - (uint64_t)value_16);
+                value_13 = true;
+            value_14: ;
             }
-            value_6 = value_10;
+            value_9 = value_13;
         }
-        return value_6;
+        return value_9;
     }
-    int64_t value_13 = a.low;
-    int64_t value_14 = b.low;
-    int64_t* value_15 = &(out->low);
-    bool value_16 = false;
+    int64_t value_19 = a.low;
+    int64_t value_20 = b.low;
+    int64_t* value_21 = &(out->low);
+    bool value_22 = false;
     {
-        int64_t a = value_13;
-        int64_t b = value_14;
-        int64_t* out = value_15;
-        if ((b > 0LL && a > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)b)) || (b < 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)b))) {
-            value_16 = false;
-            goto value_17;
+        int64_t value_24 = value_19;
+        int64_t value_25 = value_20;
+        int64_t* value_26 = value_21;
+        if ((value_25 > 0LL && value_24 > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)value_25)) || (value_25 < 0LL && value_24 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)value_25))) {
+            value_22 = false;
+            goto value_23;
         }
-        int64_t* value_18 = &((*(out)));
-        (*value_18) = (int64_t)((uint64_t)a + (uint64_t)b);
-        value_16 = true;
-    value_17: ;
+        int64_t* value_27 = &((*(value_26)));
+        (*value_27) = (int64_t)((uint64_t)value_24 + (uint64_t)value_25);
+        value_22 = true;
+    value_23: ;
     }
-    bool value_19 = value_16;
-    if (value_19) {
-        int64_t value_20 = a.high;
-        int64_t value_21 = b.high;
-        int64_t* value_22 = &(out->high);
-        bool value_23 = false;
+    bool value_28 = value_22;
+    if (value_28) {
+        int64_t value_29 = a.high;
+        int64_t value_30 = b.high;
+        int64_t* value_31 = &(out->high);
+        bool value_32 = false;
         {
-            int64_t a = value_20;
-            int64_t b = value_21;
-            int64_t* out = value_22;
-            if ((b > 0LL && a > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)b)) || (b < 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)b))) {
-                value_23 = false;
-                goto value_24;
+            int64_t value_34 = value_29;
+            int64_t value_35 = value_30;
+            int64_t* value_36 = value_31;
+            if ((value_35 > 0LL && value_34 > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)value_35)) || (value_35 < 0LL && value_34 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)value_35))) {
+                value_32 = false;
+                goto value_33;
             }
-            int64_t* value_25 = &((*(out)));
-            (*value_25) = (int64_t)((uint64_t)a + (uint64_t)b);
-            value_23 = true;
-        value_24: ;
+            int64_t* value_37 = &((*(value_36)));
+            (*value_37) = (int64_t)((uint64_t)value_34 + (uint64_t)value_35);
+            value_32 = true;
+        value_33: ;
         }
-        value_19 = value_23;
+        value_28 = value_32;
     }
-    return value_19;
+    return value_28;
 }
 
 static inline bool
@@ -341,19 +341,19 @@ compiler_c_range_values_UnchangedBetween_ziran_inline(RangeFacts* f, int32_t ato
     int32_t value_1 = atom;
     int32_t value_2 = 0;
     {
-        RangeFacts* f = value_0;
-        int32_t atom = value_1;
-        if (atom >= (int32_t)(2u * (uint32_t)(f->bindings))) {
-            value_2 = (f->field_base)[((int32_t)((uint32_t)atom - (uint32_t)(2u * (uint32_t)(f->bindings))))];
+        RangeFacts* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 >= (int32_t)(2u * (uint32_t)(value_4->bindings))) {
+            value_2 = (value_4->field_base)[((int32_t)((uint32_t)value_5 - (uint32_t)(2u * (uint32_t)(value_4->bindings))))];
             goto value_3;
         }
-        int32_t value_4 = 0;
-        if (atom >= f->bindings) {
-            value_4 = (int32_t)((uint32_t)atom - (uint32_t)(f->bindings));
+        int32_t value_6 = 0;
+        if (value_5 >= value_4->bindings) {
+            value_6 = (int32_t)((uint32_t)value_5 - (uint32_t)(value_4->bindings));
         } else {
-            value_4 = atom;
+            value_6 = value_5;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     value_3: ;
     }
     int32_t binding = value_2;
@@ -362,12 +362,12 @@ compiler_c_range_values_UnchangedBetween_ziran_inline(RangeFacts* f, int32_t ato
     }
     int32_t s = f->first_write[binding];
     while (s >= 0) {
-        bool value_5 = s > from && s < at;
-        if (value_5) {
-            bool value_6 = compiler_c_range_values_LeavesBefore(f, s, at);
-            value_5 = !value_6;
+        bool value_7 = s > from && s < at;
+        if (value_7) {
+            bool value_8 = compiler_c_range_values_LeavesBefore(f, s, at);
+            value_7 = !value_8;
         }
-        if (value_5) {
+        if (value_7) {
             return false;
         }
         int32_t loop = f->loop_of[at];

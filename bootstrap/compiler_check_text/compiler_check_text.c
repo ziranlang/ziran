@@ -1075,30 +1075,30 @@ compiler_check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunct
     uint8_t* value_3 = field;
     uint8_t* value_4 = (void *)0;
     {
-        TextScope* scope = value_0;
-        ZirFunction* fn = value_1;
-        int32_t parameter = value_2;
-        uint8_t* field = value_3;
-        if (field != (uint8_t*)(((void *)0))) {
-            FieldAnswer* answer = compiler_check_text_field_answer(scope, fn, parameter, field);
-            uint8_t* value_6 = (void *)0;
-            if (answer != ((void *)0)) {
-                value_6 = &(answer->state);
+        TextScope* value_6 = value_0;
+        ZirFunction* value_7 = value_1;
+        int32_t value_8 = value_2;
+        uint8_t* value_9 = value_3;
+        if (value_9 != (uint8_t*)(((void *)0))) {
+            FieldAnswer* value_10 = compiler_check_text_field_answer(value_6, value_7, value_8, value_9);
+            uint8_t* value_11 = (void *)0;
+            if (value_10 != ((void *)0)) {
+                value_11 = &(value_10->state);
             } else {
-                value_6 = (void *)0;
+                value_11 = (void *)0;
             }
-            value_4 = value_6;
+            value_4 = value_11;
             goto value_5;
         }
-        ScopeAnswer* answer = compiler_check_text_answer_for(scope, fn);
-        uint8_t* value_7 = (void *)0;
-        if (answer != ((void *)0)) {
-            uint8_t* value_8 = (uint8_t*)(((size_t)((uint8_t*)(&(answer->state.items))) + ((size_t)(parameter) * sizeof(uint8_t))));
-            value_7 = value_8;
+        ScopeAnswer* value_12 = compiler_check_text_answer_for(value_6, value_7);
+        uint8_t* value_13 = (void *)0;
+        if (value_12 != ((void *)0)) {
+            uint8_t* value_14 = (uint8_t*)(((size_t)((uint8_t*)(&(value_12->state.items))) + ((size_t)(value_8) * sizeof(uint8_t))));
+            value_13 = value_14;
         } else {
-            value_7 = (void *)0;
+            value_13 = (void *)0;
         }
-        value_4 = value_7;
+        value_4 = value_13;
     value_5: ;
     }
     uint8_t* state = value_4;
@@ -1129,85 +1129,85 @@ compiler_check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunct
     compiler_check_types_CheckSet13(state, 1);
     int32_t result = 0;
     int32_t borrowed = scope->borrowed;
-    int32_t* value_9 = &(scope->borrowed);
-    (*value_9) = 1;
+    int32_t* value_15 = &(scope->borrowed);
+    (*value_15) = 1;
     ZirParameters* parameters = zir_foreign_compiler_check_text__ParametersOf(compiler_check_text_FunctionArgs(fn));
-    ZirParameter* value_10 = (void *)0;
+    ZirParameter* value_16 = (void *)0;
     if (parameter < parameters->count) {
-        size_t value_11 = (size_t)((ZirParameter*)(&(parameters->items.items))) + ((size_t)(parameter) * sizeof(ZirParameter));
-        value_10 = (ZirParameter*)(value_11);
+        size_t value_17 = (size_t)((ZirParameter*)(&(parameters->items.items))) + ((size_t)(parameter) * sizeof(ZirParameter));
+        value_16 = (ZirParameter*)(value_17);
     } else {
-        value_10 = (void *)0;
+        value_16 = (void *)0;
     }
-    ZirParameter* item = value_10;
-    uint8_t* value_12 = (void *)0;
+    ZirParameter* item = value_16;
+    uint8_t* value_18 = (void *)0;
     if (item != ((void *)0)) {
-        uint8_t* value_13 = (void *)0;
+        uint8_t* value_19 = (void *)0;
         if (item->binding_name != ((void *)0)) {
-            value_13 = item->binding_name;
+            value_19 = item->binding_name;
         } else {
-            value_13 = item->name;
+            value_19 = item->name;
         }
-        value_12 = value_13;
+        value_18 = value_19;
     } else {
-        value_12 = (void *)0;
+        value_18 = (void *)0;
     }
-    uint8_t* name = value_12;
-    uint8_t* value_14 = (void *)0;
+    uint8_t* name = value_18;
+    uint8_t* value_20 = (void *)0;
     if (item != ((void *)0)) {
-        uint8_t* value_15 = (void *)0;
+        uint8_t* value_21 = (void *)0;
         if (item->value_type != ((void *)0)) {
-            value_15 = item->value_type;
+            value_21 = item->value_type;
         } else {
-            value_15 = item->type;
+            value_21 = item->type;
         }
-        value_14 = value_15;
+        value_20 = value_21;
     } else {
-        value_14 = (void *)0;
+        value_20 = (void *)0;
     }
-    uint8_t* type = value_14;
+    uint8_t* type = value_20;
     if (type != (uint8_t*)(((void *)0))) {
         type = zir_foreign_compiler_check_text__skip_ws(type);
     }
-    bool value_16 = type != (uint8_t*)(((void *)0));
-    bool value_17 = value_16;
-    if (value_17) {
-        int32_t value_18 = 0;
+    bool value_22 = type != (uint8_t*)(((void *)0));
+    bool value_23 = value_22;
+    if (value_23) {
+        int32_t value_24 = 0;
         if (field == (uint8_t*)(((void *)0))) {
-            bool value_19 = StringEqual(compiler_ir_CText(type), StringLiteral("string"));
-            bool value_20 = value_19 || compiler_check_text_byte_view_type(type);
-            int32_t value_21 = 0;
-            if (value_20) {
-                value_21 = 1;
+            bool value_25 = StringEqual(compiler_ir_CText(type), StringLiteral("string"));
+            bool value_26 = value_25 || compiler_check_text_byte_view_type(type);
+            int32_t value_27 = 0;
+            if (value_26) {
+                value_27 = 1;
             }
-            value_18 = value_21;
+            value_24 = value_27;
         } else {
-            bool value_22 = type[0] != 0;
-            bool value_23 = value_22;
-            if (value_23) {
-                uint8_t* value_24 = type;
-                bool value_25 = zir_foreign_compiler_check_text__strcmp(value_24, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
-                value_23 = value_25;
+            bool value_28 = type[0] != 0;
+            bool value_29 = value_28;
+            if (value_29) {
+                uint8_t* value_30 = type;
+                bool value_31 = zir_foreign_compiler_check_text__strcmp(value_30, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
+                value_29 = value_31;
             }
-            bool value_26 = value_23;
-            bool value_27 = value_26;
-            if (value_27) {
-                bool value_28 = compiler_check_text_pointer_type(type) != 0;
-                value_27 = !value_28;
+            bool value_32 = value_29;
+            bool value_33 = value_32;
+            if (value_33) {
+                bool value_34 = compiler_check_text_pointer_type(type) != 0;
+                value_33 = !value_34;
             }
-            int32_t value_29 = 0;
-            if (value_27) {
-                value_29 = 1;
+            int32_t value_35 = 0;
+            if (value_33) {
+                value_35 = 1;
             }
-            value_18 = value_29;
+            value_24 = value_35;
         }
-        value_17 = (value_18 != 0);
+        value_23 = (value_24 != 0);
     }
-    int32_t value_30 = 0;
-    if (value_17) {
-        value_30 = 1;
+    int32_t value_36 = 0;
+    if (value_23) {
+        value_36 = 1;
     }
-    int32_t typed = value_30;
+    int32_t typed = value_36;
     if (name != (uint8_t*)(((void *)0)) && typed != 0 && !(item->is_using != 0)) {
         result = 1;
         {
@@ -1217,29 +1217,29 @@ compiler_check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunct
                 if (!check_loop_277) {
                     break;
                 }
-                bool value_31 = (int32_t)(((ZirStmtKind)((fn->stmts[s]).kind))) == 3 && ((uint8_t*)((fn->stmts[s]).names).name) != ((void *)0);
-                bool value_32 = value_31;
-                bool value_33 = value_32;
-                if (value_33) {
-                    bool value_34 = zir_foreign_compiler_check_text__strcmp((uint8_t*)((fn->stmts[s]).names).name, name) != 0;
-                    value_33 = !value_34;
+                bool value_37 = (int32_t)(((ZirStmtKind)((fn->stmts[s]).kind))) == 3 && ((uint8_t*)((fn->stmts[s]).names).name) != ((void *)0);
+                bool value_38 = value_37;
+                bool value_39 = value_38;
+                if (value_39) {
+                    bool value_40 = zir_foreign_compiler_check_text__strcmp((uint8_t*)((fn->stmts[s]).names).name, name) != 0;
+                    value_39 = !value_40;
                 }
-                if (value_33) {
+                if (value_39) {
                     result = 0;
                 }
                 compiler_check_types_CheckPost0(&(s));
             }
         }
         Parents parents = {0};
-        bool value_35 = result != 0;
-        bool value_36 = value_35;
-        if (value_36) {
-            bool value_37 = compiler_check_text_parents_build(fn, &(parents)) != 0;
-            value_36 = !value_37;
+        bool value_41 = result != 0;
+        bool value_42 = value_41;
+        if (value_42) {
+            bool value_43 = compiler_check_text_parents_build(fn, &(parents)) != 0;
+            value_42 = !value_43;
         }
-        if (value_36) {
-            int32_t* value_38 = &(scope->failed);
-            (*value_38) = 1;
+        if (value_42) {
+            int32_t* value_44 = &(scope->failed);
+            (*value_44) = 1;
             result = 0;
         }
         if (result != 0 && field != (uint8_t*)(((void *)0))) {
@@ -1254,33 +1254,33 @@ compiler_check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunct
                         break;
                     }
                     ZirExpr* e = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(x) * sizeof(ZirExpr))));
-                    bool value_39 = (int32_t)(((ZirExprKind)(e->kind))) != 1 || e->is_this != 0 || !(((uint8_t*)e->name) != ((void *)0));
-                    bool value_40 = value_39;
-                    bool value_41 = value_40 || zir_foreign_compiler_check_text__strcmp((uint8_t*)e->name, name) != 0;
-                    if (value_41 || parents.of[x] == -1) {
+                    bool value_45 = (int32_t)(((ZirExprKind)(e->kind))) != 1 || e->is_this != 0 || !(((uint8_t*)e->name) != ((void *)0));
+                    bool value_46 = value_45;
+                    bool value_47 = value_46 || zir_foreign_compiler_check_text__strcmp((uint8_t*)e->name, name) != 0;
+                    if (value_47 || parents.of[x] == -1) {
                         compiler_check_types_CheckPost0(&(x));
                         goto zir_loop_continue_3;
                     }
-                    int32_t value_42 = result;
-                    int32_t value_43 = compiler_check_text_value_flow(scope, module, fn, &(parents), x);
-                    int32_t value_44 = 0;
+                    int32_t value_48 = result;
+                    int32_t value_49 = compiler_check_text_value_flow(scope, module, fn, &(parents), x);
+                    int32_t value_50 = 0;
                     {
-                        int32_t a = value_42;
-                        int32_t b = value_43;
-                        if (a == 0 || b == 0) {
-                            value_44 = 0;
-                            goto value_45;
+                        int32_t value_52 = value_48;
+                        int32_t value_53 = value_49;
+                        if (value_52 == 0 || value_53 == 0) {
+                            value_50 = 0;
+                            goto value_51;
                         }
-                        int32_t value_46 = 0;
-                        if (a == 2 || b == 2) {
-                            value_46 = 2;
+                        int32_t value_54 = 0;
+                        if (value_52 == 2 || value_53 == 2) {
+                            value_54 = 2;
                         } else {
-                            value_46 = 1;
+                            value_54 = 1;
                         }
-                        value_44 = value_46;
-                    value_45: ;
+                        value_50 = value_54;
+                    value_51: ;
                     }
-                    result = value_44;
+                    result = value_50;
                     compiler_check_types_CheckPost0(&(x));
                 }
                 zir_loop_continue_3: ;
@@ -1289,55 +1289,55 @@ compiler_check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunct
         }
         zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
     }
-    int32_t* value_47 = &(scope->borrowed);
-    (*value_47) = borrowed;
-    TextScope* value_48 = scope;
-    ZirFunction* value_49 = fn;
-    int32_t value_50 = parameter;
-    uint8_t* value_51 = field;
-    uint8_t* value_52 = (void *)0;
+    int32_t* value_55 = &(scope->borrowed);
+    (*value_55) = borrowed;
+    TextScope* value_56 = scope;
+    ZirFunction* value_57 = fn;
+    int32_t value_58 = parameter;
+    uint8_t* value_59 = field;
+    uint8_t* value_60 = (void *)0;
     {
-        TextScope* scope = value_48;
-        ZirFunction* fn = value_49;
-        int32_t parameter = value_50;
-        uint8_t* field = value_51;
-        if (field != (uint8_t*)(((void *)0))) {
-            FieldAnswer* answer = compiler_check_text_field_answer(scope, fn, parameter, field);
-            uint8_t* value_54 = (void *)0;
-            if (answer != ((void *)0)) {
-                value_54 = &(answer->state);
+        TextScope* value_62 = value_56;
+        ZirFunction* value_63 = value_57;
+        int32_t value_64 = value_58;
+        uint8_t* value_65 = value_59;
+        if (value_65 != (uint8_t*)(((void *)0))) {
+            FieldAnswer* value_66 = compiler_check_text_field_answer(value_62, value_63, value_64, value_65);
+            uint8_t* value_67 = (void *)0;
+            if (value_66 != ((void *)0)) {
+                value_67 = &(value_66->state);
             } else {
-                value_54 = (void *)0;
+                value_67 = (void *)0;
             }
-            value_52 = value_54;
-            goto value_53;
+            value_60 = value_67;
+            goto value_61;
         }
-        ScopeAnswer* answer = compiler_check_text_answer_for(scope, fn);
-        uint8_t* value_55 = (void *)0;
-        if (answer != ((void *)0)) {
-            uint8_t* value_56 = (uint8_t*)(((size_t)((uint8_t*)(&(answer->state.items))) + ((size_t)(parameter) * sizeof(uint8_t))));
-            value_55 = value_56;
+        ScopeAnswer* value_68 = compiler_check_text_answer_for(value_62, value_63);
+        uint8_t* value_69 = (void *)0;
+        if (value_68 != ((void *)0)) {
+            uint8_t* value_70 = (uint8_t*)(((size_t)((uint8_t*)(&(value_68->state.items))) + ((size_t)(value_64) * sizeof(uint8_t))));
+            value_69 = value_70;
         } else {
-            value_55 = (void *)0;
+            value_69 = (void *)0;
         }
-        value_52 = value_55;
-    value_53: ;
+        value_60 = value_69;
+    value_61: ;
     }
-    state = value_52;
+    state = value_60;
     if (state != (uint8_t*)(((void *)0))) {
-        int64_t value_57 = 0;
+        int64_t value_71 = 0;
         if (result == 1) {
-            value_57 = 2LL;
+            value_71 = 2LL;
         } else {
-            int64_t value_58 = 0;
+            int64_t value_72 = 0;
             if (result == 2) {
-                value_58 = 4LL;
+                value_72 = 4LL;
             } else {
-                value_58 = 3LL;
+                value_72 = 3LL;
             }
-            value_57 = value_58;
+            value_71 = value_72;
         }
-        compiler_check_types_CheckSet13(state, (uint8_t)(value_57));
+        compiler_check_types_CheckSet13(state, (uint8_t)(value_71));
     }
     return result;
 }
@@ -1483,20 +1483,20 @@ compiler_check_text_pointer_reach(ZirFunction* fn, int32_t index)
         ZirExpr* value_0 = e;
         int32_t value_1 = 0;
         {
-            ZirExpr* e = value_0;
-            int32_t value_3 = 0;
-            if (e->right >= 0) {
-                value_3 = e->right;
+            ZirExpr* value_3 = value_0;
+            int32_t value_4 = 0;
+            if (value_3->right >= 0) {
+                value_4 = value_3->right;
             } else {
-                int32_t value_4 = 0;
-                if (e->left >= 0) {
-                    value_4 = e->left;
+                int32_t value_5 = 0;
+                if (value_3->left >= 0) {
+                    value_5 = value_3->left;
                 } else {
-                    value_4 = e->first_child;
+                    value_5 = value_3->first_child;
                 }
-                value_3 = value_4;
+                value_4 = value_5;
             }
-            value_1 = value_3;
+            value_1 = value_4;
         }
         return compiler_check_text_place_reach(fn, value_1);
     }
@@ -1539,127 +1539,127 @@ compiler_check_text_place_reach(ZirFunction* fn, int32_t index)
             ZirExpr* value_6 = e;
             int32_t value_7 = 0;
             {
-                ZirExpr* e = value_6;
-                int32_t value_9 = 0;
-                if (e->right >= 0) {
-                    value_9 = e->right;
+                ZirExpr* value_9 = value_6;
+                int32_t value_10 = 0;
+                if (value_9->right >= 0) {
+                    value_10 = value_9->right;
                 } else {
-                    int32_t value_10 = 0;
-                    if (e->left >= 0) {
-                        value_10 = e->left;
+                    int32_t value_11 = 0;
+                    if (value_9->left >= 0) {
+                        value_11 = value_9->left;
                     } else {
-                        value_10 = e->first_child;
+                        value_11 = value_9->first_child;
                     }
-                    value_9 = value_10;
+                    value_10 = value_11;
                 }
-                value_7 = value_9;
+                value_7 = value_10;
             }
             value_5 = (value_7 >= 0);
         }
         if (value_5) {
-            ZirFunction* value_11 = fn;
-            ZirExpr* value_12 = e;
-            int32_t value_13 = 0;
+            ZirFunction* value_12 = fn;
+            ZirExpr* value_13 = e;
+            int32_t value_14 = 0;
             {
-                ZirExpr* e = value_12;
-                int32_t value_15 = 0;
-                if (e->right >= 0) {
-                    value_15 = e->right;
+                ZirExpr* value_16 = value_13;
+                int32_t value_17 = 0;
+                if (value_16->right >= 0) {
+                    value_17 = value_16->right;
                 } else {
-                    int32_t value_16 = 0;
-                    if (e->left >= 0) {
-                        value_16 = e->left;
+                    int32_t value_18 = 0;
+                    if (value_16->left >= 0) {
+                        value_18 = value_16->left;
                     } else {
-                        value_16 = e->first_child;
+                        value_18 = value_16->first_child;
                     }
-                    value_15 = value_16;
+                    value_17 = value_18;
                 }
-                value_13 = value_15;
+                value_14 = value_17;
             }
-            int32_t value_17 = 0;
+            int32_t value_19 = 0;
             {
-                ZirFunction* fn = value_11;
-                int32_t index = value_13;
-                ZirExpr* e = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                if (compiler_check_text_address_of(e) != 0) {
-                    ZirExpr* value_19 = e;
-                    int32_t value_20 = 0;
+                ZirFunction* value_21 = value_12;
+                int32_t value_22 = value_14;
+                ZirExpr* value_23 = (ZirExpr*)(((size_t)(value_21->exprs) + ((size_t)(value_22) * sizeof(ZirExpr))));
+                if (compiler_check_text_address_of(value_23) != 0) {
+                    int32_t value_24 = 0;
                     {
-                        ZirExpr* e = value_19;
-                        int32_t value_22 = 0;
-                        if (e->right >= 0) {
-                            value_22 = e->right;
+                        ZirExpr* value_26 = value_23;
+                        int32_t value_27 = 0;
+                        if (value_26->right >= 0) {
+                            value_27 = value_26->right;
                         } else {
-                            int32_t value_23 = 0;
-                            if (e->left >= 0) {
-                                value_23 = e->left;
+                            int32_t value_28 = 0;
+                            if (value_26->left >= 0) {
+                                value_28 = value_26->left;
                             } else {
-                                value_23 = e->first_child;
+                                value_28 = value_26->first_child;
                             }
-                            value_22 = value_23;
+                            value_27 = value_28;
                         }
-                        value_20 = value_22;
+                        value_24 = value_27;
                     }
-                    value_17 = compiler_check_text_place_reach(fn, value_20);
-                    goto value_18;
+                    value_19 = compiler_check_text_place_reach(value_21, value_24);
+                    goto value_20;
                 }
-                if ((int32_t)(((ZirExprKind)(e->kind))) == 1 && !(e->is_global_value != 0) && !(e->is_this != 0) && ((uint8_t*)e->name) != ((void *)0)) {
-                    int32_t p = compiler_check_text_pointer_parameter(fn, (uint8_t*)e->name);
-                    if (p >= 0) {
-                        value_17 = p;
-                        goto value_18;
+                bool value_29 = (int32_t)(((ZirExprKind)(value_23->kind))) == 1 && !(value_23->is_global_value != 0) && !(value_23->is_this != 0);
+                if (value_29 && ((uint8_t*)value_23->name) != ((void *)0)) {
+                    int32_t value_30 = compiler_check_text_pointer_parameter(value_21, (uint8_t*)value_23->name);
+                    if (value_30 >= 0) {
+                        value_19 = value_30;
+                        goto value_20;
                     }
                 }
-                value_17 = -1;
-            value_18: ;
+                value_19 = -1;
+            value_20: ;
             }
-            return value_17;
+            return value_19;
         }
-        bool value_24 = (int32_t)(((ZirExprKind)(e->kind))) != 8 && (int32_t)(((ZirExprKind)(e->kind))) != 10 && (int32_t)(((ZirExprKind)(e->kind))) != 16;
-        if (value_24 || e->left < 0) {
+        bool value_31 = (int32_t)(((ZirExprKind)(e->kind))) != 8 && (int32_t)(((ZirExprKind)(e->kind))) != 10 && (int32_t)(((ZirExprKind)(e->kind))) != 16;
+        if (value_31 || e->left < 0) {
             return -1;
         }
         if (compiler_check_text_pointer_type((uint8_t*)(fn->exprs[e->left]).type) != 0) {
-            ZirFunction* value_25 = fn;
-            int32_t value_26 = e->left;
-            int32_t value_27 = 0;
+            ZirFunction* value_32 = fn;
+            int32_t value_33 = e->left;
+            int32_t value_34 = 0;
             {
-                ZirFunction* fn = value_25;
-                int32_t index = value_26;
-                ZirExpr* e = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                if (compiler_check_text_address_of(e) != 0) {
-                    ZirExpr* value_29 = e;
-                    int32_t value_30 = 0;
+                ZirFunction* value_36 = value_32;
+                int32_t value_37 = value_33;
+                ZirExpr* value_38 = (ZirExpr*)(((size_t)(value_36->exprs) + ((size_t)(value_37) * sizeof(ZirExpr))));
+                if (compiler_check_text_address_of(value_38) != 0) {
+                    int32_t value_39 = 0;
                     {
-                        ZirExpr* e = value_29;
-                        int32_t value_32 = 0;
-                        if (e->right >= 0) {
-                            value_32 = e->right;
+                        ZirExpr* value_41 = value_38;
+                        int32_t value_42 = 0;
+                        if (value_41->right >= 0) {
+                            value_42 = value_41->right;
                         } else {
-                            int32_t value_33 = 0;
-                            if (e->left >= 0) {
-                                value_33 = e->left;
+                            int32_t value_43 = 0;
+                            if (value_41->left >= 0) {
+                                value_43 = value_41->left;
                             } else {
-                                value_33 = e->first_child;
+                                value_43 = value_41->first_child;
                             }
-                            value_32 = value_33;
+                            value_42 = value_43;
                         }
-                        value_30 = value_32;
+                        value_39 = value_42;
                     }
-                    value_27 = compiler_check_text_place_reach(fn, value_30);
-                    goto value_28;
+                    value_34 = compiler_check_text_place_reach(value_36, value_39);
+                    goto value_35;
                 }
-                if ((int32_t)(((ZirExprKind)(e->kind))) == 1 && !(e->is_global_value != 0) && !(e->is_this != 0) && ((uint8_t*)e->name) != ((void *)0)) {
-                    int32_t p = compiler_check_text_pointer_parameter(fn, (uint8_t*)e->name);
-                    if (p >= 0) {
-                        value_27 = p;
-                        goto value_28;
+                bool value_44 = (int32_t)(((ZirExprKind)(value_38->kind))) == 1 && !(value_38->is_global_value != 0) && !(value_38->is_this != 0);
+                if (value_44 && ((uint8_t*)value_38->name) != ((void *)0)) {
+                    int32_t value_45 = compiler_check_text_pointer_parameter(value_36, (uint8_t*)value_38->name);
+                    if (value_45 >= 0) {
+                        value_34 = value_45;
+                        goto value_35;
                     }
                 }
-                value_27 = -1;
-            value_28: ;
+                value_34 = -1;
+            value_35: ;
             }
-            return value_27;
+            return value_34;
         }
         index = e->left;
     }
@@ -1802,35 +1802,35 @@ compiler_check_text_call_writes(TextScope* scope, ZirModule* module, ZirFunction
                 ZirFunction* value_26 = fn;
                 int32_t value_27 = 0;
                 {
-                    ZirFunction* fn = value_26;
-                    int32_t index = arg;
-                    ZirExpr* e = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-                    if (compiler_check_text_address_of(e) != 0) {
-                        ZirExpr* value_29 = e;
-                        int32_t value_30 = 0;
+                    ZirFunction* value_29 = value_26;
+                    int32_t value_30 = arg;
+                    ZirExpr* value_31 = (ZirExpr*)(((size_t)(value_29->exprs) + ((size_t)(value_30) * sizeof(ZirExpr))));
+                    if (compiler_check_text_address_of(value_31) != 0) {
+                        int32_t value_32 = 0;
                         {
-                            ZirExpr* e = value_29;
-                            int32_t value_32 = 0;
-                            if (e->right >= 0) {
-                                value_32 = e->right;
+                            ZirExpr* value_34 = value_31;
+                            int32_t value_35 = 0;
+                            if (value_34->right >= 0) {
+                                value_35 = value_34->right;
                             } else {
-                                int32_t value_33 = 0;
-                                if (e->left >= 0) {
-                                    value_33 = e->left;
+                                int32_t value_36 = 0;
+                                if (value_34->left >= 0) {
+                                    value_36 = value_34->left;
                                 } else {
-                                    value_33 = e->first_child;
+                                    value_36 = value_34->first_child;
                                 }
-                                value_32 = value_33;
+                                value_35 = value_36;
                             }
-                            value_30 = value_32;
+                            value_32 = value_35;
                         }
-                        value_27 = compiler_check_text_place_reach(fn, value_30);
+                        value_27 = compiler_check_text_place_reach(value_29, value_32);
                         goto value_28;
                     }
-                    if ((int32_t)(((ZirExprKind)(e->kind))) == 1 && !(e->is_global_value != 0) && !(e->is_this != 0) && ((uint8_t*)e->name) != ((void *)0)) {
-                        int32_t p = compiler_check_text_pointer_parameter(fn, (uint8_t*)e->name);
-                        if (p >= 0) {
-                            value_27 = p;
+                    bool value_37 = (int32_t)(((ZirExprKind)(value_31->kind))) == 1 && !(value_31->is_global_value != 0) && !(value_31->is_this != 0);
+                    if (value_37 && ((uint8_t*)value_31->name) != ((void *)0)) {
+                        int32_t value_38 = compiler_check_text_pointer_parameter(value_29, (uint8_t*)value_31->name);
+                        if (value_38 >= 0) {
+                            value_27 = value_38;
                             goto value_28;
                         }
                     }
@@ -2017,15 +2017,15 @@ compiler_check_text_function_writes(TextScope* scope, ZirModule* module, ZirFunc
                 uint8_t* value_5 = arguments;
                 int32_t value_6 = 0;
                 {
-                    ZirFunction* fn = value_4;
-                    uint8_t* arguments = value_5;
-                    int32_t index = x;
-                    bool value_8 = arguments != (uint8_t*)(((void *)0)) && index >= 0 && index < fn->expr_count && arguments[index] != 0;
-                    int32_t value_9 = 0;
-                    if (value_8) {
-                        value_9 = 1;
+                    ZirFunction* value_8 = value_4;
+                    uint8_t* value_9 = value_5;
+                    int32_t value_10 = x;
+                    bool value_11 = value_9 != (uint8_t*)(((void *)0)) && value_10 >= 0 && value_10 < value_8->expr_count && value_9[value_10] != 0;
+                    int32_t value_12 = 0;
+                    if (value_11) {
+                        value_12 = 1;
                     }
-                    value_6 = value_9;
+                    value_6 = value_12;
                 }
                 value_3 = !(value_6 != 0);
             }
@@ -2042,16 +2042,16 @@ compiler_check_text_function_writes(TextScope* scope, ZirModule* module, ZirFunc
     zir_foreign_compiler_check_text__CompilerFree((void*)(arguments));
     answer = compiler_check_text_answer_for(scope, fn);
     if (answer != (ScopeAnswer*)(((void *)0))) {
-        uint8_t* value_10 = &(answer->writes);
-        int64_t value_11 = 0;
+        uint8_t* value_13 = &(answer->writes);
+        int64_t value_14 = 0;
         if (global != 0) {
-            value_11 = 3LL;
+            value_14 = 3LL;
         } else {
-            value_11 = 2LL;
+            value_14 = 2LL;
         }
-        (*value_10) = (uint8_t)(value_11);
-        uint64_t* value_12 = &(answer->through);
-        (*value_12) = bits;
+        (*value_13) = (uint8_t)(value_14);
+        uint64_t* value_15 = &(answer->through);
+        (*value_15) = bits;
     }
     compiler_check_types_CheckSet19(through, bits);
     return global;
@@ -2123,20 +2123,20 @@ compiler_check_text_address_taken(ZirFunction* fn, uint8_t* name)
                 ZirExpr* value_4 = e;
                 int32_t value_5 = 0;
                 {
-                    ZirExpr* e = value_4;
-                    int32_t value_7 = 0;
-                    if (e->right >= 0) {
-                        value_7 = e->right;
+                    ZirExpr* value_7 = value_4;
+                    int32_t value_8 = 0;
+                    if (value_7->right >= 0) {
+                        value_8 = value_7->right;
                     } else {
-                        int32_t value_8 = 0;
-                        if (e->left >= 0) {
-                            value_8 = e->left;
+                        int32_t value_9 = 0;
+                        if (value_7->left >= 0) {
+                            value_9 = value_7->left;
                         } else {
-                            value_8 = e->first_child;
+                            value_9 = value_7->first_child;
                         }
-                        value_7 = value_8;
+                        value_8 = value_9;
                     }
-                    value_5 = value_7;
+                    value_5 = value_8;
                 }
                 int32_t place = value_5;
                 while (true) {
@@ -2146,19 +2146,19 @@ compiler_check_text_address_taken(ZirFunction* fn, uint8_t* name)
                     }
                     place = (fn->exprs[place]).left;
                 }
-                bool value_9 = place < 0;
-                bool value_10 = value_9;
-                if (!value_10) {
-                    bool value_11 = (int32_t)(((ZirExprKind)((fn->exprs[place]).kind))) == 1 && ((uint8_t*)(fn->exprs[place]).name) != ((void *)0);
-                    bool value_12 = value_11;
+                bool value_10 = place < 0;
+                bool value_11 = value_10;
+                if (!value_11) {
+                    bool value_12 = (int32_t)(((ZirExprKind)((fn->exprs[place]).kind))) == 1 && ((uint8_t*)(fn->exprs[place]).name) != ((void *)0);
                     bool value_13 = value_12;
-                    if (value_13) {
-                        bool value_14 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(fn->exprs[place]).name, name) != 0;
-                        value_13 = !value_14;
+                    bool value_14 = value_13;
+                    if (value_14) {
+                        bool value_15 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(fn->exprs[place]).name, name) != 0;
+                        value_14 = !value_15;
                     }
-                    value_10 = value_13;
+                    value_11 = value_14;
                 }
-                if (value_10) {
+                if (value_11) {
                     return 1;
                 }
                 compiler_check_types_CheckPost0(&(i));
@@ -2276,20 +2276,20 @@ compiler_check_text_global_address_taken(ZirFunction* fn)
                 ZirExpr* value_4 = e;
                 int32_t value_5 = 0;
                 {
-                    ZirExpr* e = value_4;
-                    int32_t value_7 = 0;
-                    if (e->right >= 0) {
-                        value_7 = e->right;
+                    ZirExpr* value_7 = value_4;
+                    int32_t value_8 = 0;
+                    if (value_7->right >= 0) {
+                        value_8 = value_7->right;
                     } else {
-                        int32_t value_8 = 0;
-                        if (e->left >= 0) {
-                            value_8 = e->left;
+                        int32_t value_9 = 0;
+                        if (value_7->left >= 0) {
+                            value_9 = value_7->left;
                         } else {
-                            value_8 = e->first_child;
+                            value_9 = value_7->first_child;
                         }
-                        value_7 = value_8;
+                        value_8 = value_9;
                     }
-                    value_5 = value_7;
+                    value_5 = value_8;
                 }
                 int32_t place = value_5;
                 while (true) {
@@ -2337,100 +2337,100 @@ compiler_check_text_settled(ZirFunction* fn, int32_t index, int32_t globals)
             ZirExpr* value_2 = e;
             int32_t value_3 = 0;
             {
-                ZirExpr* e = value_2;
-                int32_t value_5 = 0;
-                if (e->right >= 0) {
-                    value_5 = e->right;
+                ZirExpr* value_5 = value_2;
+                int32_t value_6 = 0;
+                if (value_5->right >= 0) {
+                    value_6 = value_5->right;
                 } else {
-                    int32_t value_6 = 0;
-                    if (e->left >= 0) {
-                        value_6 = e->left;
+                    int32_t value_7 = 0;
+                    if (value_5->left >= 0) {
+                        value_7 = value_5->left;
                     } else {
-                        value_6 = e->first_child;
+                        value_7 = value_5->first_child;
                     }
-                    value_5 = value_6;
+                    value_6 = value_7;
                 }
-                value_3 = value_5;
+                value_3 = value_6;
             }
             int32_t operand = value_3;
-            bool value_7 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("&"))) != 0;
-            bool value_8 = !value_7 && operand >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[operand]).kind))) == 1 && ((uint8_t*)(fn->exprs[operand]).name) != (uint8_t*)(((void *)0));
-            if (value_8 && !((fn->exprs[operand]).is_function_value != 0)) {
+            bool value_8 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("&"))) != 0;
+            bool value_9 = !value_8 && operand >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[operand]).kind))) == 1 && ((uint8_t*)(fn->exprs[operand]).name) != (uint8_t*)(((void *)0));
+            if (value_9 && !((fn->exprs[operand]).is_function_value != 0)) {
                 return 1;
             }
-            bool value_9 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("*"))) != 0;
-            if (!value_9) {
-                bool value_10 = globals != 0;
-                bool value_11 = value_10 && compiler_check_text_settled(fn, operand, globals) != 0;
-                int32_t value_12 = 0;
-                if (value_11) {
-                    value_12 = 1;
+            bool value_10 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("*"))) != 0;
+            if (!value_10) {
+                bool value_11 = globals != 0;
+                bool value_12 = value_11 && compiler_check_text_settled(fn, operand, globals) != 0;
+                int32_t value_13 = 0;
+                if (value_12) {
+                    value_13 = 1;
                 }
-                return value_12;
+                return value_13;
             }
-            bool value_13 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
-            bool value_14 = !value_13;
-            if (!value_14) {
-                bool value_15 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("!"))) != 0;
-                value_14 = !value_15;
+            bool value_14 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
+            bool value_15 = !value_14;
+            if (!value_15) {
+                bool value_16 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("!"))) != 0;
+                value_15 = !value_16;
             }
-            bool value_16 = value_14 && compiler_check_text_settled(fn, operand, globals) != 0;
-            int32_t value_17 = 0;
-            if (value_16) {
-                value_17 = 1;
+            bool value_17 = value_15 && compiler_check_text_settled(fn, operand, globals) != 0;
+            int32_t value_18 = 0;
+            if (value_17) {
+                value_18 = 1;
             }
-            return value_17;
+            return value_18;
         } else if (check_choice_296 == ((ZirExprKind)(5))) {
-            uint8_t* value_18 = (uint8_t*)e->name;
-            bool value_19 = zir_foreign_compiler_check_text__strcmp(value_18, compiler_check_types_CheckCString(StringLiteral("TextView"))) != 0;
-            bool value_20 = !value_19 && e->first_child >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[e->first_child]).kind))) == 1;
-            bool value_21 = value_20 && !((fn->exprs[e->first_child]).is_global_value != 0) && ((uint8_t*)(fn->exprs[e->first_child]).name) != (uint8_t*)(((void *)0));
-            bool value_22 = value_21;
+            uint8_t* value_19 = (uint8_t*)e->name;
+            bool value_20 = zir_foreign_compiler_check_text__strcmp(value_19, compiler_check_types_CheckCString(StringLiteral("TextView"))) != 0;
+            bool value_21 = !value_20 && e->first_child >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[e->first_child]).kind))) == 1;
+            bool value_22 = value_21 && !((fn->exprs[e->first_child]).is_global_value != 0) && ((uint8_t*)(fn->exprs[e->first_child]).name) != (uint8_t*)(((void *)0));
             bool value_23 = value_22;
-            if (value_23) {
-                bool value_24 = compiler_check_text_scoped_name((uint8_t*)(fn->exprs[e->first_child]).name) != 0;
-                bool value_25 = value_24;
-                if (!value_25) {
-                    bool value_26 = compiler_check_text_address_taken(fn, (uint8_t*)(fn->exprs[e->first_child]).name) != 0;
-                    value_25 = !value_26;
+            bool value_24 = value_23;
+            if (value_24) {
+                bool value_25 = compiler_check_text_scoped_name((uint8_t*)(fn->exprs[e->first_child]).name) != 0;
+                bool value_26 = value_25;
+                if (!value_26) {
+                    bool value_27 = compiler_check_text_address_taken(fn, (uint8_t*)(fn->exprs[e->first_child]).name) != 0;
+                    value_26 = !value_27;
                 }
-                value_23 = value_25;
+                value_24 = value_26;
             }
-            int32_t value_27 = 0;
-            if (value_23) {
-                value_27 = 1;
+            int32_t value_28 = 0;
+            if (value_24) {
+                value_28 = 1;
             }
-            return value_27;
+            return value_28;
         } else {
-            bool value_28 = check_choice_296 == ((ZirExprKind)(8)) || check_choice_296 == ((ZirExprKind)(10)) || check_choice_296 == ((ZirExprKind)(16));
-            bool value_29 = value_28 || check_choice_296 == ((ZirExprKind)(6)) || check_choice_296 == ((ZirExprKind)(11)) || check_choice_296 == ((ZirExprKind)(15));
-            if (value_29 || check_choice_296 == ((ZirExprKind)(12))) {
-                bool value_30 = (int32_t)(((ZirExprKind)(e->kind))) == 6;
-                bool value_31 = value_30;
-                if (value_31) {
-                    bool value_32 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("&&"))) != 0;
-                    bool value_33 = !value_32;
-                    if (!value_33) {
-                        bool value_34 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("||"))) != 0;
-                        value_33 = !value_34;
+            bool value_29 = check_choice_296 == ((ZirExprKind)(8)) || check_choice_296 == ((ZirExprKind)(10)) || check_choice_296 == ((ZirExprKind)(16));
+            bool value_30 = value_29 || check_choice_296 == ((ZirExprKind)(6)) || check_choice_296 == ((ZirExprKind)(11)) || check_choice_296 == ((ZirExprKind)(15));
+            if (value_30 || check_choice_296 == ((ZirExprKind)(12))) {
+                bool value_31 = (int32_t)(((ZirExprKind)(e->kind))) == 6;
+                bool value_32 = value_31;
+                if (value_32) {
+                    bool value_33 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("&&"))) != 0;
+                    bool value_34 = !value_33;
+                    if (!value_34) {
+                        bool value_35 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("||"))) != 0;
+                        value_34 = !value_35;
                     }
-                    value_31 = value_33;
+                    value_32 = value_34;
                 }
-                if (value_31) {
+                if (value_32) {
                     return 0;
                 }
-                bool value_35 = compiler_check_text_settled(fn, e->left, globals) != 0;
-                bool value_36 = !value_35;
-                if (!value_36) {
-                    bool value_37 = compiler_check_text_settled(fn, e->right, globals) != 0;
-                    value_36 = !value_37;
+                bool value_36 = compiler_check_text_settled(fn, e->left, globals) != 0;
+                bool value_37 = !value_36;
+                if (!value_37) {
+                    bool value_38 = compiler_check_text_settled(fn, e->right, globals) != 0;
+                    value_37 = !value_38;
                 }
-                bool value_38 = value_36;
-                if (!value_38) {
-                    bool value_39 = compiler_check_text_settled(fn, e->third, globals) != 0;
-                    value_38 = !value_39;
+                bool value_39 = value_37;
+                if (!value_39) {
+                    bool value_40 = compiler_check_text_settled(fn, e->third, globals) != 0;
+                    value_39 = !value_40;
                 }
-                if (value_38) {
+                if (value_39) {
                     return 0;
                 }
                 {
@@ -2440,8 +2440,8 @@ compiler_check_text_settled(ZirFunction* fn, int32_t index, int32_t globals)
                         if (!check_loop_297) {
                             break;
                         }
-                        bool value_40 = compiler_check_text_settled(fn, child, globals) != 0;
-                        if (!value_40) {
+                        bool value_41 = compiler_check_text_settled(fn, child, globals) != 0;
+                        if (!value_41) {
                             return 0;
                         }
                         child = (fn->exprs[child]).next_sibling;
@@ -3424,60 +3424,60 @@ compiler_check_text_rewrite_condition(TextScope* scope, ZirModule* module, ZirFu
                 ZirFunction* value_5 = fn;
                 int32_t value_6 = 0;
                 {
-                    TextScope* scope = value_3;
-                    ZirModule* module = value_4;
-                    ZirFunction* fn = value_5;
-                    int32_t index = node;
-                    int32_t argument = 0;
-                    int32_t value_8 = compiler_check_text_tree_writes(scope, module, fn, index, 0, &(argument));
-                    (void)(void)(value_8);
-                    value_6 = argument;
+                    TextScope* value_8 = value_3;
+                    ZirModule* value_9 = value_4;
+                    ZirFunction* value_10 = value_5;
+                    int32_t value_11 = node;
+                    int32_t value_12 = 0;
+                    int32_t value_13 = compiler_check_text_tree_writes(value_8, value_9, value_10, value_11, 0, &(value_12));
+                    (void)(void)(value_13);
+                    value_6 = value_12;
                 }
                 value_2 = (value_6 != 0);
             }
             if (value_2) {
                 return 0;
             }
-            bool value_9 = compiler_check_text_global_address_taken(fn) != 0;
-            bool value_10 = !value_9;
-            if (value_10) {
-                TextScope* value_11 = scope;
-                ZirModule* value_12 = module;
-                ZirFunction* value_13 = fn;
-                int32_t value_14 = 0;
+            bool value_14 = compiler_check_text_global_address_taken(fn) != 0;
+            bool value_15 = !value_14;
+            if (value_15) {
+                TextScope* value_16 = scope;
+                ZirModule* value_17 = module;
+                ZirFunction* value_18 = fn;
+                int32_t value_19 = 0;
                 {
-                    TextScope* scope = value_11;
-                    ZirModule* module = value_12;
-                    ZirFunction* fn = value_13;
-                    int32_t index = node;
-                    int32_t argument = 0;
-                    bool value_16 = compiler_check_text_tree_writes(scope, module, fn, index, 0, &(argument)) != 0;
-                    int32_t value_17 = 0;
-                    if (value_16 || argument != 0) {
-                        value_17 = 1;
+                    TextScope* value_21 = value_16;
+                    ZirModule* value_22 = value_17;
+                    ZirFunction* value_23 = value_18;
+                    int32_t value_24 = node;
+                    int32_t value_25 = 0;
+                    bool value_26 = compiler_check_text_tree_writes(value_21, value_22, value_23, value_24, 0, &(value_25)) != 0;
+                    int32_t value_27 = 0;
+                    if (value_26 || value_25 != 0) {
+                        value_27 = 1;
                     }
-                    value_14 = value_17;
+                    value_19 = value_27;
                 }
-                value_10 = !(value_14 != 0);
+                value_15 = !(value_19 != 0);
             }
-            int32_t value_18 = 0;
-            if (value_10) {
-                value_18 = 1;
+            int32_t value_28 = 0;
+            if (value_15) {
+                value_28 = 1;
             }
-            globals = value_18;
+            globals = value_28;
             if (scope->failed != 0) {
                 return -1;
             }
             int32_t s = compiler_check_text_hoist_statement(fn, parents, node, globals, &(else_if));
             if (s >= 0) {
-                bool value_19 = compiler_check_text_rewrite_arm(fn, node, s, serial) != 0;
-                int32_t value_20 = 0;
-                if (value_19) {
-                    value_20 = 1;
+                bool value_29 = compiler_check_text_rewrite_arm(fn, node, s, serial) != 0;
+                int32_t value_30 = 0;
+                if (value_29) {
+                    value_30 = 1;
                 } else {
-                    value_20 = -1;
+                    value_30 = -1;
                 }
-                return value_20;
+                return value_30;
             }
         }
     }
@@ -3594,31 +3594,31 @@ compiler_check_text_local_flow(TextScope* scope, ZirModule* module, ZirFunction*
                         int32_t value_15 = compiler_check_text_value_flow(scope, module, fn, parents, up);
                         int32_t value_16 = 0;
                         {
-                            int32_t a = value_14;
-                            int32_t b = value_15;
-                            if (a == 0 || b == 0) {
+                            int32_t value_18 = value_14;
+                            int32_t value_19 = value_15;
+                            if (value_18 == 0 || value_19 == 0) {
                                 value_16 = 0;
                                 goto value_17;
                             }
-                            int32_t value_18 = 0;
-                            if (a == 2 || b == 2) {
-                                value_18 = 2;
+                            int32_t value_20 = 0;
+                            if (value_18 == 2 || value_19 == 2) {
+                                value_20 = 2;
                             } else {
-                                value_18 = 1;
+                                value_20 = 1;
                             }
-                            value_16 = value_18;
+                            value_16 = value_20;
                         value_17: ;
                         }
                         result = value_16;
                     } else {
-                        bool value_19 = up >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[up]).kind))) == 8 && (fn->exprs[up]).left == x;
-                        bool value_20 = value_19;
-                        if (value_20) {
-                            uint8_t* value_21 = (uint8_t*)(fn->exprs[up]).name;
-                            bool value_22 = zir_foreign_compiler_check_text__strcmp(value_21, compiler_check_types_CheckCString(StringLiteral("count"))) != 0;
-                            value_20 = !value_22;
+                        bool value_21 = up >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[up]).kind))) == 8 && (fn->exprs[up]).left == x;
+                        bool value_22 = value_21;
+                        if (value_22) {
+                            uint8_t* value_23 = (uint8_t*)(fn->exprs[up]).name;
+                            bool value_24 = zir_foreign_compiler_check_text__strcmp(value_23, compiler_check_types_CheckCString(StringLiteral("count"))) != 0;
+                            value_22 = !value_24;
                         }
-                        if (value_20) {
+                        if (value_22) {
                             compiler_check_types_CheckPost0(&(x));
                             goto zir_loop_continue_2;
                         } else {
@@ -3628,34 +3628,34 @@ compiler_check_text_local_flow(TextScope* scope, ZirModule* module, ZirFunction*
                     compiler_check_types_CheckPost0(&(x));
                     goto zir_loop_continue_2;
                 }
-                int32_t value_23 = result;
-                int32_t value_24 = compiler_check_text_value_flow(scope, module, fn, parents, x);
-                int32_t value_25 = 0;
+                int32_t value_25 = result;
+                int32_t value_26 = compiler_check_text_value_flow(scope, module, fn, parents, x);
+                int32_t value_27 = 0;
                 {
-                    int32_t a = value_23;
-                    int32_t b = value_24;
-                    if (a == 0 || b == 0) {
-                        value_25 = 0;
-                        goto value_26;
+                    int32_t value_29 = value_25;
+                    int32_t value_30 = value_26;
+                    if (value_29 == 0 || value_30 == 0) {
+                        value_27 = 0;
+                        goto value_28;
                     }
-                    int32_t value_27 = 0;
-                    if (a == 2 || b == 2) {
-                        value_27 = 2;
+                    int32_t value_31 = 0;
+                    if (value_29 == 2 || value_30 == 2) {
+                        value_31 = 2;
                     } else {
-                        value_27 = 1;
+                        value_31 = 1;
                     }
-                    value_25 = value_27;
-                value_26: ;
+                    value_27 = value_31;
+                value_28: ;
                 }
-                result = value_25;
+                result = value_27;
                 compiler_check_types_CheckPost0(&(x));
             }
             zir_loop_continue_2: ;
         }
         zir_loop_break_2: ;
     }
-    int32_t* value_28 = &(scope->walking_count);
-    (*value_28) = walking;
+    int32_t* value_32 = &(scope->walking_count);
+    (*value_32) = walking;
     return result;
 }
 
@@ -4129,19 +4129,19 @@ compiler_check_text_local_record_flow(TextScope* scope, ZirModule* module, ZirFu
                 }
                 int32_t value_28 = 0;
                 {
-                    int32_t a = value_24;
-                    int32_t b = value_25;
-                    if (a == 0 || b == 0) {
+                    int32_t value_30 = value_24;
+                    int32_t value_31 = value_25;
+                    if (value_30 == 0 || value_31 == 0) {
                         value_28 = 0;
                         goto value_29;
                     }
-                    int32_t value_30 = 0;
-                    if (a == 2 || b == 2) {
-                        value_30 = 2;
+                    int32_t value_32 = 0;
+                    if (value_30 == 2 || value_31 == 2) {
+                        value_32 = 2;
                     } else {
-                        value_30 = 1;
+                        value_32 = 1;
                     }
-                    value_28 = value_30;
+                    value_28 = value_32;
                 value_29: ;
                 }
                 result = value_28;
@@ -4151,8 +4151,8 @@ compiler_check_text_local_record_flow(TextScope* scope, ZirModule* module, ZirFu
         }
         zir_loop_break_4: ;
     }
-    int32_t* value_31 = &(scope->walking_count);
-    (*value_31) = walking;
+    int32_t* value_33 = &(scope->walking_count);
+    (*value_33) = walking;
     return result;
 }
 
@@ -4478,42 +4478,42 @@ compiler_check_text_infer_local_texts(TextScope* scope, ZirModule* module, ZirFu
                 int32_t value_17 = s;
                 int32_t value_18 = 0;
                 {
-                    TextScope* scope = value_13;
-                    ZirModule* module = value_14;
-                    ZirFunction* fn = value_15;
-                    Parents* parents = value_16;
-                    int32_t s = value_17;
-                    bool value_20 = compiler_check_text_local_flow(scope, module, fn, parents, s) == 1;
-                    int32_t value_21 = 0;
-                    if (value_20) {
-                        value_21 = 1;
+                    TextScope* value_20 = value_13;
+                    ZirModule* value_21 = value_14;
+                    ZirFunction* value_22 = value_15;
+                    Parents* value_23 = value_16;
+                    int32_t value_24 = value_17;
+                    bool value_25 = compiler_check_text_local_flow(value_20, value_21, value_22, value_23, value_24) == 1;
+                    int32_t value_26 = 0;
+                    if (value_25) {
+                        value_26 = 1;
                     }
-                    value_18 = value_21;
+                    value_18 = value_26;
                 }
                 if (!(value_18 != 0)) {
                     compiler_check_types_CheckPost0(&(s));
                     goto zir_loop_continue_1;
                 }
-                int32_t value_22 = 0;
+                int32_t value_27 = 0;
                 if (vec_module != ((void *)0)) {
-                    int32_t value_23 = compiler_check_text_builder_text_call(fn, root, vec_module);
-                    value_22 = value_23;
+                    int32_t value_28 = compiler_check_text_builder_text_call(fn, root, vec_module);
+                    value_27 = value_28;
                 } else {
-                    value_22 = (fn->exprs[root]).first_child;
+                    value_27 = (fn->exprs[root]).first_child;
                 }
-                int32_t call = value_22;
-                bool value_24 = call < 0;
-                if (!value_24) {
-                    bool value_25 = compiler_check_text_keep_local_text(fn, &(parents), s, call) != 0;
-                    value_24 = !value_25;
+                int32_t call = value_27;
+                bool value_29 = call < 0;
+                if (!value_29) {
+                    bool value_30 = compiler_check_text_keep_local_text(fn, &(parents), s, call) != 0;
+                    value_29 = !value_30;
                 }
-                if (value_24) {
+                if (value_29) {
                     zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
                     return 0;
                 }
                 zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
-                int32_t** value_26 = &(parents.of);
-                (*value_26) = (void *)0;
+                int32_t** value_31 = &(parents.of);
+                (*value_31) = (void *)0;
                 compiler_check_types_CheckSet7(changed, 1);
                 compiler_check_types_CheckPost0(&(s));
             }
@@ -4576,74 +4576,74 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
                         Parents* value_10 = &(parents);
                         int32_t value_11 = 0;
                         {
-                            TextScope* scope = value_7;
-                            ZirModule* module = value_8;
-                            ZirFunction* fn = value_9;
-                            Parents* parents = value_10;
-                            int32_t value = x;
-                            bool value_13 = compiler_check_text_value_flow(scope, module, fn, parents, value) == 1;
-                            int32_t value_14 = 0;
-                            if (value_13) {
-                                value_14 = 1;
+                            TextScope* value_13 = value_7;
+                            ZirModule* value_14 = value_8;
+                            ZirFunction* value_15 = value_9;
+                            Parents* value_16 = value_10;
+                            int32_t value_17 = x;
+                            bool value_18 = compiler_check_text_value_flow(value_13, value_14, value_15, value_16, value_17) == 1;
+                            int32_t value_19 = 0;
+                            if (value_18) {
+                                value_19 = 1;
                             }
-                            value_11 = value_14;
+                            value_11 = value_19;
                         }
                         if (!(value_11 != 0)) {
                             compiler_check_types_CheckPost0(&(x));
                             goto zir_loop_continue_2;
                         }
-                        int32_t value_15 = 0;
+                        int32_t value_20 = 0;
                         if (vec_module != ((void *)0)) {
-                            value_15 = x;
+                            value_20 = x;
                         } else {
-                            value_15 = (fn->exprs[x]).first_child;
+                            value_20 = (fn->exprs[x]).first_child;
                         }
-                        int32_t moved = value_15;
-                        TextScope* value_16 = scope;
-                        ZirModule* value_17 = module;
-                        ZirFunction* value_18 = fn;
-                        int32_t value_19 = 0;
+                        int32_t moved = value_20;
+                        TextScope* value_21 = scope;
+                        ZirModule* value_22 = module;
+                        ZirFunction* value_23 = fn;
+                        int32_t value_24 = 0;
                         {
-                            TextScope* scope = value_16;
-                            ZirModule* module = value_17;
-                            ZirFunction* fn = value_18;
-                            int32_t index = moved;
-                            int32_t argument = 0;
-                            int32_t value_21 = compiler_check_text_tree_writes(scope, module, fn, index, 0, &(argument));
-                            (void)(void)(value_21);
-                            value_19 = argument;
+                            TextScope* value_26 = value_21;
+                            ZirModule* value_27 = value_22;
+                            ZirFunction* value_28 = value_23;
+                            int32_t value_29 = moved;
+                            int32_t value_30 = 0;
+                            int32_t value_31 = compiler_check_text_tree_writes(value_26, value_27, value_28, value_29, 0, &(value_30));
+                            (void)(void)(value_31);
+                            value_24 = value_30;
                         }
-                        if (value_19 != 0) {
+                        if (value_24 != 0) {
                             compiler_check_types_CheckPost0(&(x));
                             goto zir_loop_continue_2;
                         }
-                        bool value_22 = compiler_check_text_global_address_taken(fn) != 0;
-                        bool value_23 = !value_22;
-                        if (value_23) {
-                            TextScope* value_24 = scope;
-                            ZirModule* value_25 = module;
-                            ZirFunction* value_26 = fn;
-                            int32_t value_27 = 0;
+                        bool value_32 = compiler_check_text_global_address_taken(fn) != 0;
+                        bool value_33 = !value_32;
+                        if (value_33) {
+                            TextScope* value_34 = scope;
+                            ZirModule* value_35 = module;
+                            ZirFunction* value_36 = fn;
+                            int32_t value_37 = 0;
                             {
-                                TextScope* scope = value_24;
-                                ZirModule* module = value_25;
-                                ZirFunction* fn = value_26;
-                                int32_t index = moved;
-                                int32_t argument = 0;
-                                bool value_29 = compiler_check_text_tree_writes(scope, module, fn, index, 0, &(argument)) != 0;
-                                int32_t value_30 = 0;
-                                if (value_29 || argument != 0) {
-                                    value_30 = 1;
+                                TextScope* value_39 = value_34;
+                                ZirModule* value_40 = value_35;
+                                ZirFunction* value_41 = value_36;
+                                int32_t value_42 = moved;
+                                int32_t value_43 = 0;
+                                bool value_44 = compiler_check_text_tree_writes(value_39, value_40, value_41, value_42, 0, &(value_43)) != 0;
+                                int32_t value_45 = 0;
+                                if (value_44 || value_43 != 0) {
+                                    value_45 = 1;
                                 }
-                                value_27 = value_30;
+                                value_37 = value_45;
                             }
-                            value_23 = !(value_27 != 0);
+                            value_33 = !(value_37 != 0);
                         }
-                        int32_t value_31 = 0;
-                        if (value_23) {
-                            value_31 = 1;
+                        int32_t value_46 = 0;
+                        if (value_33) {
+                            value_46 = 1;
                         }
-                        int32_t globals = value_31;
+                        int32_t globals = value_46;
                         if (scope->failed != 0) {
                             zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
                             return 0;
@@ -4656,28 +4656,28 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
                                 zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
                                 return 0;
                             }
-                            int32_t value_32 = 0;
+                            int32_t value_47 = 0;
                             if (!(rewritten != 0)) {
-                                value_32 = 1;
+                                value_47 = 1;
                             }
-                            done = value_32;
+                            done = value_47;
                             compiler_check_types_CheckPost0(&(x));
                             goto zir_loop_continue_2;
                         }
-                        int32_t value_33 = 0;
+                        int32_t value_48 = 0;
                         if (vec_module != ((void *)0)) {
-                            int32_t value_34 = compiler_check_text_builder_text_call(fn, x, vec_module);
-                            value_33 = value_34;
+                            int32_t value_49 = compiler_check_text_builder_text_call(fn, x, vec_module);
+                            value_48 = value_49;
                         } else {
-                            value_33 = (fn->exprs[x]).first_child;
+                            value_48 = (fn->exprs[x]).first_child;
                         }
-                        int32_t call = value_33;
-                        bool value_35 = call < 0;
-                        if (!value_35) {
-                            bool value_36 = compiler_check_text_scope_text(fn, x, call, s, &(serial)) != 0;
-                            value_35 = !value_36;
+                        int32_t call = value_48;
+                        bool value_50 = call < 0;
+                        if (!value_50) {
+                            bool value_51 = compiler_check_text_scope_text(fn, x, call, s, &(serial)) != 0;
+                            value_50 = !value_51;
                         }
-                        if (value_35) {
+                        if (value_50) {
                             zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
                             return 0;
                         }
@@ -4690,13 +4690,13 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
             }
             zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
             if (done != 0) {
-                bool value_37 = serial == 0 && !(inferred != 0);
-                bool value_38 = value_37 || zir_foreign_compiler_check_text__rebuild_conversion_layout(fn) != 0;
-                int32_t value_39 = 0;
-                if (value_38) {
-                    value_39 = 1;
+                bool value_52 = serial == 0 && !(inferred != 0);
+                bool value_53 = value_52 || zir_foreign_compiler_check_text__rebuild_conversion_layout(fn) != 0;
+                int32_t value_54 = 0;
+                if (value_53) {
+                    value_54 = 1;
                 }
-                return value_39;
+                return value_54;
             }
         }
     }

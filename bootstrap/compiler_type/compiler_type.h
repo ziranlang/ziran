@@ -105,8 +105,8 @@ compiler_type_ProcedureTypeSupported_ziran_inline(String target, bool c_call)
     String value_0 = target;
     bool value_1 = false;
     {
-        String target = value_0;
-        value_1 = StringEqual(target, StringLiteral("c")) || StringEqual(target, StringLiteral("go")) || StringEqual(target, StringLiteral("zx"));
+        String value_3 = value_0;
+        value_1 = StringEqual(value_3, StringLiteral("c")) || StringEqual(value_3, StringLiteral("go")) || StringEqual(value_3, StringLiteral("zx"));
     }
     return value_1;
 }

@@ -235,8 +235,8 @@ compiler_services_AddExpr(ZirFunction* fn, ZirExprKind kind, String text, ZirSou
     String value_0 = text;
     uint8_t* value_1 = (void *)0;
     {
-        String text = value_0;
-        value_1 = ZiranKeepText(text);
+        String value_3 = value_0;
+        value_1 = ZiranKeepText(value_3);
     }
     return zir_foreign_compiler_services__FunctionAddExpr(fn, kind, value_1, span);
 }

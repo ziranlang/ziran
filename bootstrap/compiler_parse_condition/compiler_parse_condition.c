@@ -1714,30 +1714,30 @@ compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirUsing(Zir
             {
                 int32_t range_first_12 = 0;
                 int32_t range_last_12 = (int32_t)((uint32_t)count - 1u);
-                int32_t it = range_first_12;
-                if (it <= range_last_12) for (;;) {
-                    ZirUsing* seen = &(parsed[it]);
-                    bool value_2 = seen->span.line == candidate->span.line;
-                    bool value_3 = value_2;
-                    if (value_3) {
-                        uint8_t* value_4 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
-                        bool value_5 = zir_foreign_compiler_parse_condition__strcmp(value_4, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
-                        value_3 = value_5;
+                int32_t value_2 = range_first_12;
+                if (value_2 <= range_last_12) for (;;) {
+                    ZirUsing* seen = &(parsed[value_2]);
+                    bool value_3 = seen->span.line == candidate->span.line;
+                    bool value_4 = value_3;
+                    if (value_4) {
+                        uint8_t* value_5 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
+                        bool value_6 = zir_foreign_compiler_parse_condition__strcmp(value_5, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
+                        value_4 = value_6;
                     }
-                    if (value_3) {
+                    if (value_4) {
                         present = true;
                         break;
                     }
-                    if (it == range_last_12) {
+                    if (value_2 == range_last_12) {
                         break;
                     }
-                    it = (int32_t)((uint32_t)it + 1u);
+                    value_2 = (int32_t)((uint32_t)value_2 + 1u);
                 }
             }
             if (!present) {
                 zir_foreign_compiler_parse_condition__memcpy((void*)(&(items[visible[0]])), (void*)(candidate), sizeof(ZirUsing));
-                int32_t* value_6 = &(visible[0]);
-                (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+                int32_t* value_7 = &(visible[0]);
+                (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
             }
             if (range_cursor_9 == range_last_9) {
                 break;
@@ -1773,30 +1773,30 @@ compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirImport(Zi
             {
                 int32_t range_first_12 = 0;
                 int32_t range_last_12 = (int32_t)((uint32_t)count - 1u);
-                int32_t it = range_first_12;
-                if (it <= range_last_12) for (;;) {
-                    ZirImport* seen = &(parsed[it]);
-                    bool value_2 = seen->span.line == candidate->span.line;
-                    bool value_3 = value_2;
-                    if (value_3) {
-                        uint8_t* value_4 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
-                        bool value_5 = zir_foreign_compiler_parse_condition__strcmp(value_4, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
-                        value_3 = value_5;
+                int32_t value_2 = range_first_12;
+                if (value_2 <= range_last_12) for (;;) {
+                    ZirImport* seen = &(parsed[value_2]);
+                    bool value_3 = seen->span.line == candidate->span.line;
+                    bool value_4 = value_3;
+                    if (value_4) {
+                        uint8_t* value_5 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
+                        bool value_6 = zir_foreign_compiler_parse_condition__strcmp(value_5, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
+                        value_4 = value_6;
                     }
-                    if (value_3) {
+                    if (value_4) {
                         present = true;
                         break;
                     }
-                    if (it == range_last_12) {
+                    if (value_2 == range_last_12) {
                         break;
                     }
-                    it = (int32_t)((uint32_t)it + 1u);
+                    value_2 = (int32_t)((uint32_t)value_2 + 1u);
                 }
             }
             if (!present) {
                 zir_foreign_compiler_parse_condition__memcpy((void*)(&(items[visible[0]])), (void*)(candidate), sizeof(ZirImport));
-                int32_t* value_6 = &(visible[0]);
-                (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+                int32_t* value_7 = &(visible[0]);
+                (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
             }
             if (range_cursor_9 == range_last_9) {
                 break;
@@ -1832,30 +1832,30 @@ compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirType(ZirT
             {
                 int32_t range_first_12 = 0;
                 int32_t range_last_12 = (int32_t)((uint32_t)count - 1u);
-                int32_t it = range_first_12;
-                if (it <= range_last_12) for (;;) {
-                    ZirType* seen = &(parsed[it]);
-                    bool value_2 = seen->span.line == candidate->span.line;
-                    bool value_3 = value_2;
-                    if (value_3) {
-                        uint8_t* value_4 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
-                        bool value_5 = zir_foreign_compiler_parse_condition__strcmp(value_4, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
-                        value_3 = value_5;
+                int32_t value_2 = range_first_12;
+                if (value_2 <= range_last_12) for (;;) {
+                    ZirType* seen = &(parsed[value_2]);
+                    bool value_3 = seen->span.line == candidate->span.line;
+                    bool value_4 = value_3;
+                    if (value_4) {
+                        uint8_t* value_5 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
+                        bool value_6 = zir_foreign_compiler_parse_condition__strcmp(value_5, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
+                        value_4 = value_6;
                     }
-                    if (value_3) {
+                    if (value_4) {
                         present = true;
                         break;
                     }
-                    if (it == range_last_12) {
+                    if (value_2 == range_last_12) {
                         break;
                     }
-                    it = (int32_t)((uint32_t)it + 1u);
+                    value_2 = (int32_t)((uint32_t)value_2 + 1u);
                 }
             }
             if (!present) {
                 zir_foreign_compiler_parse_condition__memcpy((void*)(&(items[visible[0]])), (void*)(candidate), sizeof(ZirType));
-                int32_t* value_6 = &(visible[0]);
-                (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+                int32_t* value_7 = &(visible[0]);
+                (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
             }
             if (range_cursor_9 == range_last_9) {
                 break;
@@ -1891,30 +1891,30 @@ compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirFunction(
             {
                 int32_t range_first_12 = 0;
                 int32_t range_last_12 = (int32_t)((uint32_t)count - 1u);
-                int32_t it = range_first_12;
-                if (it <= range_last_12) for (;;) {
-                    ZirFunction* seen = &(parsed[it]);
-                    bool value_2 = seen->span.line == candidate->span.line;
-                    bool value_3 = value_2;
-                    if (value_3) {
-                        uint8_t* value_4 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
-                        bool value_5 = zir_foreign_compiler_parse_condition__strcmp(value_4, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
-                        value_3 = value_5;
+                int32_t value_2 = range_first_12;
+                if (value_2 <= range_last_12) for (;;) {
+                    ZirFunction* seen = &(parsed[value_2]);
+                    bool value_3 = seen->span.line == candidate->span.line;
+                    bool value_4 = value_3;
+                    if (value_4) {
+                        uint8_t* value_5 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
+                        bool value_6 = zir_foreign_compiler_parse_condition__strcmp(value_5, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
+                        value_4 = value_6;
                     }
-                    if (value_3) {
+                    if (value_4) {
                         present = true;
                         break;
                     }
-                    if (it == range_last_12) {
+                    if (value_2 == range_last_12) {
                         break;
                     }
-                    it = (int32_t)((uint32_t)it + 1u);
+                    value_2 = (int32_t)((uint32_t)value_2 + 1u);
                 }
             }
             if (!present) {
                 zir_foreign_compiler_parse_condition__memcpy((void*)(&(items[visible[0]])), (void*)(candidate), sizeof(ZirFunction));
-                int32_t* value_6 = &(visible[0]);
-                (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+                int32_t* value_7 = &(visible[0]);
+                (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
             }
             if (range_cursor_9 == range_last_9) {
                 break;
@@ -1950,30 +1950,30 @@ compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirGlobal(Zi
             {
                 int32_t range_first_12 = 0;
                 int32_t range_last_12 = (int32_t)((uint32_t)count - 1u);
-                int32_t it = range_first_12;
-                if (it <= range_last_12) for (;;) {
-                    ZirGlobal* seen = &(parsed[it]);
-                    bool value_2 = seen->span.line == candidate->span.line;
-                    bool value_3 = value_2;
-                    if (value_3) {
-                        uint8_t* value_4 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
-                        bool value_5 = zir_foreign_compiler_parse_condition__strcmp(value_4, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
-                        value_3 = value_5;
+                int32_t value_2 = range_first_12;
+                if (value_2 <= range_last_12) for (;;) {
+                    ZirGlobal* seen = &(parsed[value_2]);
+                    bool value_3 = seen->span.line == candidate->span.line;
+                    bool value_4 = value_3;
+                    if (value_4) {
+                        uint8_t* value_5 = zir_foreign_compiler_parse_condition__SpanPath(seen->span);
+                        bool value_6 = zir_foreign_compiler_parse_condition__strcmp(value_5, zir_foreign_compiler_parse_condition__SpanPath(candidate->span)) == 0;
+                        value_4 = value_6;
                     }
-                    if (value_3) {
+                    if (value_4) {
                         present = true;
                         break;
                     }
-                    if (it == range_last_12) {
+                    if (value_2 == range_last_12) {
                         break;
                     }
-                    it = (int32_t)((uint32_t)it + 1u);
+                    value_2 = (int32_t)((uint32_t)value_2 + 1u);
                 }
             }
             if (!present) {
                 zir_foreign_compiler_parse_condition__memcpy((void*)(&(items[visible[0]])), (void*)(candidate), sizeof(ZirGlobal));
-                int32_t* value_6 = &(visible[0]);
-                (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+                int32_t* value_7 = &(visible[0]);
+                (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
             }
             if (range_cursor_9 == range_last_9) {
                 break;

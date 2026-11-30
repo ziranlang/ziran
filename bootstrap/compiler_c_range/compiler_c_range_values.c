@@ -138,80 +138,80 @@ compiler_c_range_values_AddRange(Range a, Range b, bool subtract, Range* out)
         int64_t* value_2 = &(out->low);
         bool value_3 = false;
         {
-            int64_t a = value_0;
-            int64_t b = value_1;
-            int64_t* out = value_2;
-            if ((b < 0LL && a > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)b)) || (b > 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)b))) {
+            int64_t value_5 = value_0;
+            int64_t value_6 = value_1;
+            int64_t* value_7 = value_2;
+            if ((value_6 < 0LL && value_5 > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)value_6)) || (value_6 > 0LL && value_5 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)value_6))) {
                 value_3 = false;
                 goto value_4;
             }
-            int64_t* value_5 = &((*(out)));
-            (*value_5) = (int64_t)((uint64_t)a - (uint64_t)b);
+            int64_t* value_8 = &((*(value_7)));
+            (*value_8) = (int64_t)((uint64_t)value_5 - (uint64_t)value_6);
             value_3 = true;
         value_4: ;
         }
-        bool value_6 = value_3;
-        if (value_6) {
-            int64_t value_7 = a.high;
-            int64_t value_8 = b.low;
-            int64_t* value_9 = &(out->high);
-            bool value_10 = false;
+        bool value_9 = value_3;
+        if (value_9) {
+            int64_t value_10 = a.high;
+            int64_t value_11 = b.low;
+            int64_t* value_12 = &(out->high);
+            bool value_13 = false;
             {
-                int64_t a = value_7;
-                int64_t b = value_8;
-                int64_t* out = value_9;
-                if ((b < 0LL && a > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)b)) || (b > 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)b))) {
-                    value_10 = false;
-                    goto value_11;
+                int64_t value_15 = value_10;
+                int64_t value_16 = value_11;
+                int64_t* value_17 = value_12;
+                if ((value_16 < 0LL && value_15 > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)value_16)) || (value_16 > 0LL && value_15 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)value_16))) {
+                    value_13 = false;
+                    goto value_14;
                 }
-                int64_t* value_12 = &((*(out)));
-                (*value_12) = (int64_t)((uint64_t)a - (uint64_t)b);
-                value_10 = true;
-            value_11: ;
+                int64_t* value_18 = &((*(value_17)));
+                (*value_18) = (int64_t)((uint64_t)value_15 - (uint64_t)value_16);
+                value_13 = true;
+            value_14: ;
             }
-            value_6 = value_10;
+            value_9 = value_13;
         }
-        return value_6;
+        return value_9;
     }
-    int64_t value_13 = a.low;
-    int64_t value_14 = b.low;
-    int64_t* value_15 = &(out->low);
-    bool value_16 = false;
+    int64_t value_19 = a.low;
+    int64_t value_20 = b.low;
+    int64_t* value_21 = &(out->low);
+    bool value_22 = false;
     {
-        int64_t a = value_13;
-        int64_t b = value_14;
-        int64_t* out = value_15;
-        if ((b > 0LL && a > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)b)) || (b < 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)b))) {
-            value_16 = false;
-            goto value_17;
+        int64_t value_24 = value_19;
+        int64_t value_25 = value_20;
+        int64_t* value_26 = value_21;
+        if ((value_25 > 0LL && value_24 > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)value_25)) || (value_25 < 0LL && value_24 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)value_25))) {
+            value_22 = false;
+            goto value_23;
         }
-        int64_t* value_18 = &((*(out)));
-        (*value_18) = (int64_t)((uint64_t)a + (uint64_t)b);
-        value_16 = true;
-    value_17: ;
+        int64_t* value_27 = &((*(value_26)));
+        (*value_27) = (int64_t)((uint64_t)value_24 + (uint64_t)value_25);
+        value_22 = true;
+    value_23: ;
     }
-    bool value_19 = value_16;
-    if (value_19) {
-        int64_t value_20 = a.high;
-        int64_t value_21 = b.high;
-        int64_t* value_22 = &(out->high);
-        bool value_23 = false;
+    bool value_28 = value_22;
+    if (value_28) {
+        int64_t value_29 = a.high;
+        int64_t value_30 = b.high;
+        int64_t* value_31 = &(out->high);
+        bool value_32 = false;
         {
-            int64_t a = value_20;
-            int64_t b = value_21;
-            int64_t* out = value_22;
-            if ((b > 0LL && a > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)b)) || (b < 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)b))) {
-                value_23 = false;
-                goto value_24;
+            int64_t value_34 = value_29;
+            int64_t value_35 = value_30;
+            int64_t* value_36 = value_31;
+            if ((value_35 > 0LL && value_34 > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)value_35)) || (value_35 < 0LL && value_34 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)value_35))) {
+                value_32 = false;
+                goto value_33;
             }
-            int64_t* value_25 = &((*(out)));
-            (*value_25) = (int64_t)((uint64_t)a + (uint64_t)b);
-            value_23 = true;
-        value_24: ;
+            int64_t* value_37 = &((*(value_36)));
+            (*value_37) = (int64_t)((uint64_t)value_34 + (uint64_t)value_35);
+            value_32 = true;
+        value_33: ;
         }
-        value_19 = value_23;
+        value_28 = value_32;
     }
-    return value_19;
+    return value_28;
 }
 
 bool
@@ -253,150 +253,150 @@ compiler_c_range_values_MultiplyRange(Range a, Range b, Range* out)
     int64_t* value_2 = &(products[0]);
     bool value_3 = false;
     {
-        int64_t a = value_0;
-        int64_t b = value_1;
-        int64_t* out = value_2;
-        bool overflows = false;
-        if (a > 0LL) {
-            if (b > 0LL) {
-                int64_t value_5 = ZiDivS64(9223372036854775807LL, b, INT64_MIN);
-                overflows = a > value_5;
+        int64_t value_5 = value_0;
+        int64_t value_6 = value_1;
+        int64_t* value_7 = value_2;
+        bool value_8 = false;
+        if (value_5 > 0LL) {
+            if (value_6 > 0LL) {
+                int64_t value_9 = ZiDivS64(9223372036854775807LL, value_6, INT64_MIN);
+                value_8 = value_5 > value_9;
             } else {
-                int64_t value_6 = ZiDivS64((-INT64_C(9223372036854775807)-1), a, INT64_MIN);
-                overflows = b < value_6;
+                int64_t value_10 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_5, INT64_MIN);
+                value_8 = value_6 < value_10;
             }
-        } else if (b > 0LL) {
-            int64_t value_7 = ZiDivS64((-INT64_C(9223372036854775807)-1), b, INT64_MIN);
-            overflows = a < value_7;
+        } else if (value_6 > 0LL) {
+            int64_t value_11 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_6, INT64_MIN);
+            value_8 = value_5 < value_11;
         } else {
-            bool value_8 = a != 0LL;
-            if (value_8) {
-                int64_t value_9 = ZiDivS64(9223372036854775807LL, a, INT64_MIN);
-                value_8 = (b < value_9);
+            bool value_12 = value_5 != 0LL;
+            if (value_12) {
+                int64_t value_13 = ZiDivS64(9223372036854775807LL, value_5, INT64_MIN);
+                value_12 = (value_6 < value_13);
             }
-            overflows = value_8;
+            value_8 = value_12;
         }
-        if (!overflows) {
-            int64_t* value_10 = &((*(out)));
-            (*value_10) = (int64_t)((uint64_t)a * (uint64_t)b);
+        if (!value_8) {
+            int64_t* value_14 = &((*(value_7)));
+            (*value_14) = (int64_t)((uint64_t)value_5 * (uint64_t)value_6);
         }
-        value_3 = overflows;
+        value_3 = value_8;
     }
-    bool value_11 = value_3;
-    if (!value_11) {
-        int64_t value_12 = a.low;
-        int64_t value_13 = b.high;
-        int64_t* value_14 = &(products[1]);
-        bool value_15 = false;
+    bool value_15 = value_3;
+    if (!value_15) {
+        int64_t value_16 = a.low;
+        int64_t value_17 = b.high;
+        int64_t* value_18 = &(products[1]);
+        bool value_19 = false;
         {
-            int64_t a = value_12;
-            int64_t b = value_13;
-            int64_t* out = value_14;
-            bool overflows = false;
-            if (a > 0LL) {
-                if (b > 0LL) {
-                    int64_t value_17 = ZiDivS64(9223372036854775807LL, b, INT64_MIN);
-                    overflows = a > value_17;
+            int64_t value_21 = value_16;
+            int64_t value_22 = value_17;
+            int64_t* value_23 = value_18;
+            bool value_24 = false;
+            if (value_21 > 0LL) {
+                if (value_22 > 0LL) {
+                    int64_t value_25 = ZiDivS64(9223372036854775807LL, value_22, INT64_MIN);
+                    value_24 = value_21 > value_25;
                 } else {
-                    int64_t value_18 = ZiDivS64((-INT64_C(9223372036854775807)-1), a, INT64_MIN);
-                    overflows = b < value_18;
+                    int64_t value_26 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_21, INT64_MIN);
+                    value_24 = value_22 < value_26;
                 }
-            } else if (b > 0LL) {
-                int64_t value_19 = ZiDivS64((-INT64_C(9223372036854775807)-1), b, INT64_MIN);
-                overflows = a < value_19;
+            } else if (value_22 > 0LL) {
+                int64_t value_27 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_22, INT64_MIN);
+                value_24 = value_21 < value_27;
             } else {
-                bool value_20 = a != 0LL;
-                if (value_20) {
-                    int64_t value_21 = ZiDivS64(9223372036854775807LL, a, INT64_MIN);
-                    value_20 = (b < value_21);
+                bool value_28 = value_21 != 0LL;
+                if (value_28) {
+                    int64_t value_29 = ZiDivS64(9223372036854775807LL, value_21, INT64_MIN);
+                    value_28 = (value_22 < value_29);
                 }
-                overflows = value_20;
+                value_24 = value_28;
             }
-            if (!overflows) {
-                int64_t* value_22 = &((*(out)));
-                (*value_22) = (int64_t)((uint64_t)a * (uint64_t)b);
+            if (!value_24) {
+                int64_t* value_30 = &((*(value_23)));
+                (*value_30) = (int64_t)((uint64_t)value_21 * (uint64_t)value_22);
             }
-            value_15 = overflows;
+            value_19 = value_24;
         }
-        value_11 = value_15;
+        value_15 = value_19;
     }
-    bool value_23 = value_11;
-    if (!value_23) {
-        int64_t value_24 = a.high;
-        int64_t value_25 = b.low;
-        int64_t* value_26 = &(products[2]);
-        bool value_27 = false;
+    bool value_31 = value_15;
+    if (!value_31) {
+        int64_t value_32 = a.high;
+        int64_t value_33 = b.low;
+        int64_t* value_34 = &(products[2]);
+        bool value_35 = false;
         {
-            int64_t a = value_24;
-            int64_t b = value_25;
-            int64_t* out = value_26;
-            bool overflows = false;
-            if (a > 0LL) {
-                if (b > 0LL) {
-                    int64_t value_29 = ZiDivS64(9223372036854775807LL, b, INT64_MIN);
-                    overflows = a > value_29;
+            int64_t value_37 = value_32;
+            int64_t value_38 = value_33;
+            int64_t* value_39 = value_34;
+            bool value_40 = false;
+            if (value_37 > 0LL) {
+                if (value_38 > 0LL) {
+                    int64_t value_41 = ZiDivS64(9223372036854775807LL, value_38, INT64_MIN);
+                    value_40 = value_37 > value_41;
                 } else {
-                    int64_t value_30 = ZiDivS64((-INT64_C(9223372036854775807)-1), a, INT64_MIN);
-                    overflows = b < value_30;
+                    int64_t value_42 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_37, INT64_MIN);
+                    value_40 = value_38 < value_42;
                 }
-            } else if (b > 0LL) {
-                int64_t value_31 = ZiDivS64((-INT64_C(9223372036854775807)-1), b, INT64_MIN);
-                overflows = a < value_31;
+            } else if (value_38 > 0LL) {
+                int64_t value_43 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_38, INT64_MIN);
+                value_40 = value_37 < value_43;
             } else {
-                bool value_32 = a != 0LL;
-                if (value_32) {
-                    int64_t value_33 = ZiDivS64(9223372036854775807LL, a, INT64_MIN);
-                    value_32 = (b < value_33);
-                }
-                overflows = value_32;
-            }
-            if (!overflows) {
-                int64_t* value_34 = &((*(out)));
-                (*value_34) = (int64_t)((uint64_t)a * (uint64_t)b);
-            }
-            value_27 = overflows;
-        }
-        value_23 = value_27;
-    }
-    bool value_35 = value_23;
-    if (!value_35) {
-        int64_t value_36 = a.high;
-        int64_t value_37 = b.high;
-        int64_t* value_38 = &(products[3]);
-        bool value_39 = false;
-        {
-            int64_t a = value_36;
-            int64_t b = value_37;
-            int64_t* out = value_38;
-            bool overflows = false;
-            if (a > 0LL) {
-                if (b > 0LL) {
-                    int64_t value_41 = ZiDivS64(9223372036854775807LL, b, INT64_MIN);
-                    overflows = a > value_41;
-                } else {
-                    int64_t value_42 = ZiDivS64((-INT64_C(9223372036854775807)-1), a, INT64_MIN);
-                    overflows = b < value_42;
-                }
-            } else if (b > 0LL) {
-                int64_t value_43 = ZiDivS64((-INT64_C(9223372036854775807)-1), b, INT64_MIN);
-                overflows = a < value_43;
-            } else {
-                bool value_44 = a != 0LL;
+                bool value_44 = value_37 != 0LL;
                 if (value_44) {
-                    int64_t value_45 = ZiDivS64(9223372036854775807LL, a, INT64_MIN);
-                    value_44 = (b < value_45);
+                    int64_t value_45 = ZiDivS64(9223372036854775807LL, value_37, INT64_MIN);
+                    value_44 = (value_38 < value_45);
                 }
-                overflows = value_44;
+                value_40 = value_44;
             }
-            if (!overflows) {
-                int64_t* value_46 = &((*(out)));
-                (*value_46) = (int64_t)((uint64_t)a * (uint64_t)b);
+            if (!value_40) {
+                int64_t* value_46 = &((*(value_39)));
+                (*value_46) = (int64_t)((uint64_t)value_37 * (uint64_t)value_38);
             }
-            value_39 = overflows;
+            value_35 = value_40;
         }
-        value_35 = value_39;
+        value_31 = value_35;
     }
-    if (value_35) {
+    bool value_47 = value_31;
+    if (!value_47) {
+        int64_t value_48 = a.high;
+        int64_t value_49 = b.high;
+        int64_t* value_50 = &(products[3]);
+        bool value_51 = false;
+        {
+            int64_t value_53 = value_48;
+            int64_t value_54 = value_49;
+            int64_t* value_55 = value_50;
+            bool value_56 = false;
+            if (value_53 > 0LL) {
+                if (value_54 > 0LL) {
+                    int64_t value_57 = ZiDivS64(9223372036854775807LL, value_54, INT64_MIN);
+                    value_56 = value_53 > value_57;
+                } else {
+                    int64_t value_58 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_53, INT64_MIN);
+                    value_56 = value_54 < value_58;
+                }
+            } else if (value_54 > 0LL) {
+                int64_t value_59 = ZiDivS64((-INT64_C(9223372036854775807)-1), value_54, INT64_MIN);
+                value_56 = value_53 < value_59;
+            } else {
+                bool value_60 = value_53 != 0LL;
+                if (value_60) {
+                    int64_t value_61 = ZiDivS64(9223372036854775807LL, value_53, INT64_MIN);
+                    value_60 = (value_54 < value_61);
+                }
+                value_56 = value_60;
+            }
+            if (!value_56) {
+                int64_t* value_62 = &((*(value_55)));
+                (*value_62) = (int64_t)((uint64_t)value_53 * (uint64_t)value_54);
+            }
+            value_51 = value_56;
+        }
+        value_47 = value_51;
+    }
+    if (value_47) {
         return false;
     }
     compiler_c_range_values_Corners(products, out);
@@ -412,182 +412,182 @@ compiler_c_range_values_RangeMultiply(Range a, Range b, Range* out)
     int64_t* value_2 = &(products[0]);
     bool value_3 = false;
     {
-        int64_t a = value_0;
-        int64_t b = value_1;
-        int64_t* out = value_2;
-        if (a == 0LL || b == 0LL) {
-            int64_t* value_5 = &((*(out)));
-            (*value_5) = 0LL;
+        int64_t value_5 = value_0;
+        int64_t value_6 = value_1;
+        int64_t* value_7 = value_2;
+        if (value_5 == 0LL || value_6 == 0LL) {
+            int64_t* value_8 = &((*(value_7)));
+            (*value_8) = 0LL;
             value_3 = true;
             goto value_4;
         }
-        if (a == (-INT64_C(9223372036854775807)-1) || b == (-INT64_C(9223372036854775807)-1)) {
+        if (value_5 == (-INT64_C(9223372036854775807)-1) || value_6 == (-INT64_C(9223372036854775807)-1)) {
             value_3 = false;
             goto value_4;
         }
-        int64_t value_6 = 0;
-        if (a < 0LL) {
-            value_6 = (int64_t)(UINT64_C(0) - (uint64_t)a);
+        int64_t value_9 = 0;
+        if (value_5 < 0LL) {
+            value_9 = (int64_t)(UINT64_C(0) - (uint64_t)value_5);
         } else {
-            value_6 = a;
+            value_9 = value_5;
         }
-        int64_t magnitude_a = value_6;
-        int64_t value_7 = 0;
-        if (b < 0LL) {
-            value_7 = (int64_t)(UINT64_C(0) - (uint64_t)b);
+        int64_t value_10 = value_9;
+        int64_t value_11 = 0;
+        if (value_6 < 0LL) {
+            value_11 = (int64_t)(UINT64_C(0) - (uint64_t)value_6);
         } else {
-            value_7 = b;
+            value_11 = value_6;
         }
-        int64_t magnitude_b = value_7;
-        int64_t value_8 = ZiDivS64(9223372036854775807LL, magnitude_b, INT64_MIN);
-        if (magnitude_a > value_8) {
+        int64_t value_12 = value_11;
+        int64_t value_13 = ZiDivS64(9223372036854775807LL, value_12, INT64_MIN);
+        if (value_10 > value_13) {
             value_3 = false;
             goto value_4;
         }
-        int64_t* value_9 = &((*(out)));
-        (*value_9) = (int64_t)((uint64_t)a * (uint64_t)b);
+        int64_t* value_14 = &((*(value_7)));
+        (*value_14) = (int64_t)((uint64_t)value_5 * (uint64_t)value_6);
         value_3 = true;
     value_4: ;
     }
-    bool value_10 = !value_3;
-    if (!value_10) {
-        int64_t value_11 = a.low;
-        int64_t value_12 = b.high;
-        int64_t* value_13 = &(products[1]);
-        bool value_14 = false;
+    bool value_15 = !value_3;
+    if (!value_15) {
+        int64_t value_16 = a.low;
+        int64_t value_17 = b.high;
+        int64_t* value_18 = &(products[1]);
+        bool value_19 = false;
         {
-            int64_t a = value_11;
-            int64_t b = value_12;
-            int64_t* out = value_13;
-            if (a == 0LL || b == 0LL) {
-                int64_t* value_16 = &((*(out)));
-                (*value_16) = 0LL;
-                value_14 = true;
-                goto value_15;
+            int64_t value_21 = value_16;
+            int64_t value_22 = value_17;
+            int64_t* value_23 = value_18;
+            if (value_21 == 0LL || value_22 == 0LL) {
+                int64_t* value_24 = &((*(value_23)));
+                (*value_24) = 0LL;
+                value_19 = true;
+                goto value_20;
             }
-            if (a == (-INT64_C(9223372036854775807)-1) || b == (-INT64_C(9223372036854775807)-1)) {
-                value_14 = false;
-                goto value_15;
+            if (value_21 == (-INT64_C(9223372036854775807)-1) || value_22 == (-INT64_C(9223372036854775807)-1)) {
+                value_19 = false;
+                goto value_20;
             }
-            int64_t value_17 = 0;
-            if (a < 0LL) {
-                value_17 = (int64_t)(UINT64_C(0) - (uint64_t)a);
+            int64_t value_25 = 0;
+            if (value_21 < 0LL) {
+                value_25 = (int64_t)(UINT64_C(0) - (uint64_t)value_21);
             } else {
-                value_17 = a;
+                value_25 = value_21;
             }
-            int64_t magnitude_a = value_17;
-            int64_t value_18 = 0;
-            if (b < 0LL) {
-                value_18 = (int64_t)(UINT64_C(0) - (uint64_t)b);
+            int64_t value_26 = value_25;
+            int64_t value_27 = 0;
+            if (value_22 < 0LL) {
+                value_27 = (int64_t)(UINT64_C(0) - (uint64_t)value_22);
             } else {
-                value_18 = b;
+                value_27 = value_22;
             }
-            int64_t magnitude_b = value_18;
-            int64_t value_19 = ZiDivS64(9223372036854775807LL, magnitude_b, INT64_MIN);
-            if (magnitude_a > value_19) {
-                value_14 = false;
-                goto value_15;
+            int64_t value_28 = value_27;
+            int64_t value_29 = ZiDivS64(9223372036854775807LL, value_28, INT64_MIN);
+            if (value_26 > value_29) {
+                value_19 = false;
+                goto value_20;
             }
-            int64_t* value_20 = &((*(out)));
-            (*value_20) = (int64_t)((uint64_t)a * (uint64_t)b);
-            value_14 = true;
-        value_15: ;
+            int64_t* value_30 = &((*(value_23)));
+            (*value_30) = (int64_t)((uint64_t)value_21 * (uint64_t)value_22);
+            value_19 = true;
+        value_20: ;
         }
-        value_10 = !value_14;
+        value_15 = !value_19;
     }
-    bool value_21 = value_10;
-    if (!value_21) {
-        int64_t value_22 = a.high;
-        int64_t value_23 = b.low;
-        int64_t* value_24 = &(products[2]);
-        bool value_25 = false;
+    bool value_31 = value_15;
+    if (!value_31) {
+        int64_t value_32 = a.high;
+        int64_t value_33 = b.low;
+        int64_t* value_34 = &(products[2]);
+        bool value_35 = false;
         {
-            int64_t a = value_22;
-            int64_t b = value_23;
-            int64_t* out = value_24;
-            if (a == 0LL || b == 0LL) {
-                int64_t* value_27 = &((*(out)));
-                (*value_27) = 0LL;
-                value_25 = true;
-                goto value_26;
+            int64_t value_37 = value_32;
+            int64_t value_38 = value_33;
+            int64_t* value_39 = value_34;
+            if (value_37 == 0LL || value_38 == 0LL) {
+                int64_t* value_40 = &((*(value_39)));
+                (*value_40) = 0LL;
+                value_35 = true;
+                goto value_36;
             }
-            if (a == (-INT64_C(9223372036854775807)-1) || b == (-INT64_C(9223372036854775807)-1)) {
-                value_25 = false;
-                goto value_26;
+            if (value_37 == (-INT64_C(9223372036854775807)-1) || value_38 == (-INT64_C(9223372036854775807)-1)) {
+                value_35 = false;
+                goto value_36;
             }
-            int64_t value_28 = 0;
-            if (a < 0LL) {
-                value_28 = (int64_t)(UINT64_C(0) - (uint64_t)a);
+            int64_t value_41 = 0;
+            if (value_37 < 0LL) {
+                value_41 = (int64_t)(UINT64_C(0) - (uint64_t)value_37);
             } else {
-                value_28 = a;
+                value_41 = value_37;
             }
-            int64_t magnitude_a = value_28;
-            int64_t value_29 = 0;
-            if (b < 0LL) {
-                value_29 = (int64_t)(UINT64_C(0) - (uint64_t)b);
+            int64_t value_42 = value_41;
+            int64_t value_43 = 0;
+            if (value_38 < 0LL) {
+                value_43 = (int64_t)(UINT64_C(0) - (uint64_t)value_38);
             } else {
-                value_29 = b;
+                value_43 = value_38;
             }
-            int64_t magnitude_b = value_29;
-            int64_t value_30 = ZiDivS64(9223372036854775807LL, magnitude_b, INT64_MIN);
-            if (magnitude_a > value_30) {
-                value_25 = false;
-                goto value_26;
+            int64_t value_44 = value_43;
+            int64_t value_45 = ZiDivS64(9223372036854775807LL, value_44, INT64_MIN);
+            if (value_42 > value_45) {
+                value_35 = false;
+                goto value_36;
             }
-            int64_t* value_31 = &((*(out)));
-            (*value_31) = (int64_t)((uint64_t)a * (uint64_t)b);
-            value_25 = true;
-        value_26: ;
+            int64_t* value_46 = &((*(value_39)));
+            (*value_46) = (int64_t)((uint64_t)value_37 * (uint64_t)value_38);
+            value_35 = true;
+        value_36: ;
         }
-        value_21 = !value_25;
+        value_31 = !value_35;
     }
-    bool value_32 = value_21;
-    if (!value_32) {
-        int64_t value_33 = a.high;
-        int64_t value_34 = b.high;
-        int64_t* value_35 = &(products[3]);
-        bool value_36 = false;
+    bool value_47 = value_31;
+    if (!value_47) {
+        int64_t value_48 = a.high;
+        int64_t value_49 = b.high;
+        int64_t* value_50 = &(products[3]);
+        bool value_51 = false;
         {
-            int64_t a = value_33;
-            int64_t b = value_34;
-            int64_t* out = value_35;
-            if (a == 0LL || b == 0LL) {
-                int64_t* value_38 = &((*(out)));
-                (*value_38) = 0LL;
-                value_36 = true;
-                goto value_37;
+            int64_t value_53 = value_48;
+            int64_t value_54 = value_49;
+            int64_t* value_55 = value_50;
+            if (value_53 == 0LL || value_54 == 0LL) {
+                int64_t* value_56 = &((*(value_55)));
+                (*value_56) = 0LL;
+                value_51 = true;
+                goto value_52;
             }
-            if (a == (-INT64_C(9223372036854775807)-1) || b == (-INT64_C(9223372036854775807)-1)) {
-                value_36 = false;
-                goto value_37;
+            if (value_53 == (-INT64_C(9223372036854775807)-1) || value_54 == (-INT64_C(9223372036854775807)-1)) {
+                value_51 = false;
+                goto value_52;
             }
-            int64_t value_39 = 0;
-            if (a < 0LL) {
-                value_39 = (int64_t)(UINT64_C(0) - (uint64_t)a);
+            int64_t value_57 = 0;
+            if (value_53 < 0LL) {
+                value_57 = (int64_t)(UINT64_C(0) - (uint64_t)value_53);
             } else {
-                value_39 = a;
+                value_57 = value_53;
             }
-            int64_t magnitude_a = value_39;
-            int64_t value_40 = 0;
-            if (b < 0LL) {
-                value_40 = (int64_t)(UINT64_C(0) - (uint64_t)b);
+            int64_t value_58 = value_57;
+            int64_t value_59 = 0;
+            if (value_54 < 0LL) {
+                value_59 = (int64_t)(UINT64_C(0) - (uint64_t)value_54);
             } else {
-                value_40 = b;
+                value_59 = value_54;
             }
-            int64_t magnitude_b = value_40;
-            int64_t value_41 = ZiDivS64(9223372036854775807LL, magnitude_b, INT64_MIN);
-            if (magnitude_a > value_41) {
-                value_36 = false;
-                goto value_37;
+            int64_t value_60 = value_59;
+            int64_t value_61 = ZiDivS64(9223372036854775807LL, value_60, INT64_MIN);
+            if (value_58 > value_61) {
+                value_51 = false;
+                goto value_52;
             }
-            int64_t* value_42 = &((*(out)));
-            (*value_42) = (int64_t)((uint64_t)a * (uint64_t)b);
-            value_36 = true;
-        value_37: ;
+            int64_t* value_62 = &((*(value_55)));
+            (*value_62) = (int64_t)((uint64_t)value_53 * (uint64_t)value_54);
+            value_51 = true;
+        value_52: ;
         }
-        value_32 = !value_36;
+        value_47 = !value_51;
     }
-    if (value_32) {
+    if (value_47) {
         return false;
     }
     compiler_c_range_values_Corners(products, out);
@@ -805,19 +805,19 @@ compiler_c_range_values_UnchangedBetween(RangeFacts* f, int32_t atom, int32_t fr
     int32_t value_1 = atom;
     int32_t value_2 = 0;
     {
-        RangeFacts* f = value_0;
-        int32_t atom = value_1;
-        if (atom >= (int32_t)(2u * (uint32_t)(f->bindings))) {
-            value_2 = (f->field_base)[((int32_t)((uint32_t)atom - (uint32_t)(2u * (uint32_t)(f->bindings))))];
+        RangeFacts* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 >= (int32_t)(2u * (uint32_t)(value_4->bindings))) {
+            value_2 = (value_4->field_base)[((int32_t)((uint32_t)value_5 - (uint32_t)(2u * (uint32_t)(value_4->bindings))))];
             goto value_3;
         }
-        int32_t value_4 = 0;
-        if (atom >= f->bindings) {
-            value_4 = (int32_t)((uint32_t)atom - (uint32_t)(f->bindings));
+        int32_t value_6 = 0;
+        if (value_5 >= value_4->bindings) {
+            value_6 = (int32_t)((uint32_t)value_5 - (uint32_t)(value_4->bindings));
         } else {
-            value_4 = atom;
+            value_6 = value_5;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     value_3: ;
     }
     int32_t binding = value_2;
@@ -826,12 +826,12 @@ compiler_c_range_values_UnchangedBetween(RangeFacts* f, int32_t atom, int32_t fr
     }
     int32_t s = f->first_write[binding];
     while (s >= 0) {
-        bool value_5 = s > from && s < at;
-        if (value_5) {
-            bool value_6 = compiler_c_range_values_LeavesBefore(f, s, at);
-            value_5 = !value_6;
+        bool value_7 = s > from && s < at;
+        if (value_7) {
+            bool value_8 = compiler_c_range_values_LeavesBefore(f, s, at);
+            value_7 = !value_8;
         }
-        if (value_5) {
+        if (value_7) {
             return false;
         }
         int32_t loop = f->loop_of[at];
@@ -908,9 +908,9 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
         RangeFacts* value_10 = f;
         bool value_11 = false;
         {
-            RangeFacts* f = value_10;
-            int32_t binding = base;
-            value_11 = binding >= 0 && binding < f->bindings && f->unknown[binding] == 0 && f->first_write[binding] < 0;
+            RangeFacts* value_13 = value_10;
+            int32_t value_14 = base;
+            value_11 = value_14 >= 0 && value_14 < value_13->bindings && value_13->unknown[value_14] == 0 && value_13->first_write[value_14] < 0;
         }
         value_9 = !value_11;
     }
@@ -920,23 +920,23 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
     if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8))) {
         uint8_t* record = (uint8_t*)(f->fn->exprs[expr->left]).type;
         int32_t capacity = 0;
-        bool value_13 = record == ((void *)0) || record[0] == 42;
-        bool value_14 = value_13 || compiler_c_range_facts_IsSlice(record);
-        bool value_15 = value_14;
-        bool value_16 = value_15 || compiler_c_range_facts_ArrayCapacity(record, &(capacity));
+        bool value_15 = record == ((void *)0) || record[0] == 42;
+        bool value_16 = value_15 || compiler_c_range_facts_IsSlice(record);
         bool value_17 = value_16;
-        if (value_17 || compiler_c_range_facts_Is(compiler_c_range_facts_Canonical(record), StringLiteral("string"))) {
+        bool value_18 = value_17 || compiler_c_range_facts_ArrayCapacity(record, &(capacity));
+        bool value_19 = value_18;
+        if (value_19 || compiler_c_range_facts_Is(compiler_c_range_facts_Canonical(record), StringLiteral("string"))) {
             return -1;
         }
     }
-    int32_t value_18 = 0;
+    int32_t value_20 = 0;
     if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9))) {
-        int32_t value_19 = compiler_c_range_values_FieldEpoch(f, at);
-        value_18 = value_19;
+        int32_t value_21 = compiler_c_range_values_FieldEpoch(f, at);
+        value_20 = value_21;
     } else {
-        value_18 = 0;
+        value_20 = 0;
     }
-    int32_t epoch = value_18;
+    int32_t epoch = value_20;
     if (epoch < 0) {
         return -1;
     }
@@ -945,10 +945,10 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
         int32_t range_last_21 = (int32_t)((uint32_t)(f->fields) - 1u);
         int32_t k = range_first_21;
         if (k <= range_last_21) for (;;) {
-            bool value_20 = (f->field_base)[k] == base && (f->field_epoch)[k] == epoch;
-            bool value_21 = value_20 && compiler_c_range_facts_Same((f->field_name)[k], (uint8_t*)expr->name);
-            bool value_22 = value_21;
-            if (value_22 && compiler_c_range_facts_Same((f->field_type)[k], (uint8_t*)expr->type)) {
+            bool value_22 = (f->field_base)[k] == base && (f->field_epoch)[k] == epoch;
+            bool value_23 = value_22 && compiler_c_range_facts_Same((f->field_name)[k], (uint8_t*)expr->name);
+            bool value_24 = value_23;
+            if (value_24 && compiler_c_range_facts_Same((f->field_type)[k], (uint8_t*)expr->type)) {
                 return (int32_t)((uint32_t)(2u * (uint32_t)(f->bindings)) + (uint32_t)k);
             }
             if (k == range_last_21) {
@@ -960,16 +960,16 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
     if (f->fields >= 64) {
         return -1;
     }
-    int32_t* value_23 = &(f->field_base[f->fields]);
-    (*value_23) = base;
-    int32_t* value_24 = &(f->field_epoch[f->fields]);
-    (*value_24) = epoch;
-    uint8_t** value_25 = &(f->field_name[f->fields]);
-    (*value_25) = (uint8_t*)expr->name;
-    uint8_t** value_26 = &(f->field_type[f->fields]);
-    (*value_26) = (uint8_t*)expr->type;
-    int32_t* value_27 = &(f->fields);
-    (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
+    int32_t* value_25 = &(f->field_base[f->fields]);
+    (*value_25) = base;
+    int32_t* value_26 = &(f->field_epoch[f->fields]);
+    (*value_26) = epoch;
+    uint8_t** value_27 = &(f->field_name[f->fields]);
+    (*value_27) = (uint8_t*)expr->name;
+    uint8_t** value_28 = &(f->field_type[f->fields]);
+    (*value_28) = (uint8_t*)expr->type;
+    int32_t* value_29 = &(f->fields);
+    (*value_29) = (int32_t)((uint32_t)((*value_29)) + 1u);
     return (int32_t)(((uint32_t)(2u * (uint32_t)(f->bindings)) + (uint32_t)(f->fields)) - 1u);
 }
 
@@ -1158,122 +1158,122 @@ compiler_c_range_values_ConditionInterval(RangeFacts* f, int32_t condition, bool
         int32_t value_11 = depth;
         int32_t value_12 = 0;
         {
-            RangeFacts* f = value_8;
-            int32_t condition = value_9;
-            int32_t child = value_10;
-            int32_t depth = value_11;
-            bool value_14 = compiler_c_range_values_SameChain(f, condition, child);
-            int32_t value_15 = 0;
-            if (value_14) {
-                value_15 = depth;
+            RangeFacts* value_14 = value_8;
+            int32_t value_15 = value_9;
+            int32_t value_16 = value_10;
+            int32_t value_17 = value_11;
+            bool value_18 = compiler_c_range_values_SameChain(value_14, value_15, value_16);
+            int32_t value_19 = 0;
+            if (value_18) {
+                value_19 = value_17;
             } else {
-                value_15 = (int32_t)((uint32_t)depth + 1u);
+                value_19 = (int32_t)((uint32_t)value_17 + 1u);
             }
-            value_12 = value_15;
+            value_12 = value_19;
         }
         bool has_left = compiler_c_range_values_ConditionInterval(value_3, value_4, value_5, value_6, value_7, value_12, &(left));
         if (f->contexts < 32) {
-            RangeFacts* value_16 = f;
-            int32_t value_17 = expr->left;
-            bool value_18 = (expr->op)[0] == 38;
-            int32_t value_19 = statement;
+            RangeFacts* value_20 = f;
+            int32_t value_21 = expr->left;
+            bool value_22 = (expr->op)[0] == 38;
+            int32_t value_23 = statement;
             {
-                RangeFacts* f = value_16;
-                int32_t condition = value_17;
-                bool truth = value_18;
-                int32_t statement = value_19;
-                int32_t* value_21 = &((f->context[f->contexts]).condition);
-                (*value_21) = condition;
-                int32_t* value_22 = &((f->context[f->contexts]).truth);
-                int32_t value_23 = 0;
-                if (truth) {
-                    value_23 = 1;
+                RangeFacts* value_25 = value_20;
+                int32_t value_26 = value_21;
+                bool value_27 = value_22;
+                int32_t value_28 = value_23;
+                int32_t* value_29 = &((value_25->context[value_25->contexts]).condition);
+                (*value_29) = value_26;
+                int32_t* value_30 = &((value_25->context[value_25->contexts]).truth);
+                int32_t value_31 = 0;
+                if (value_27) {
+                    value_31 = 1;
                 } else {
-                    value_23 = 0;
+                    value_31 = 0;
                 }
-                (*value_22) = value_23;
-                int32_t* value_24 = &((f->context[f->contexts]).statement);
-                (*value_24) = statement;
-                int32_t* value_25 = &(f->contexts);
-                (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
+                (*value_30) = value_31;
+                int32_t* value_32 = &((value_25->context[value_25->contexts]).statement);
+                (*value_32) = value_28;
+                int32_t* value_33 = &(value_25->contexts);
+                (*value_33) = (int32_t)((uint32_t)((*value_33)) + 1u);
             }
-            RangeFacts* value_26 = f;
-            int32_t value_27 = expr->right;
-            bool value_28 = truth;
-            int32_t value_29 = binding;
-            int32_t value_30 = statement;
-            RangeFacts* value_31 = f;
-            int32_t value_32 = condition;
-            int32_t value_33 = expr->right;
-            int32_t value_34 = depth;
-            int32_t value_35 = 0;
+            RangeFacts* value_34 = f;
+            int32_t value_35 = expr->right;
+            bool value_36 = truth;
+            int32_t value_37 = binding;
+            int32_t value_38 = statement;
+            RangeFacts* value_39 = f;
+            int32_t value_40 = condition;
+            int32_t value_41 = expr->right;
+            int32_t value_42 = depth;
+            int32_t value_43 = 0;
             {
-                RangeFacts* f = value_31;
-                int32_t condition = value_32;
-                int32_t child = value_33;
-                int32_t depth = value_34;
-                bool value_37 = compiler_c_range_values_SameChain(f, condition, child);
-                int32_t value_38 = 0;
-                if (value_37) {
-                    value_38 = depth;
+                RangeFacts* value_45 = value_39;
+                int32_t value_46 = value_40;
+                int32_t value_47 = value_41;
+                int32_t value_48 = value_42;
+                bool value_49 = compiler_c_range_values_SameChain(value_45, value_46, value_47);
+                int32_t value_50 = 0;
+                if (value_49) {
+                    value_50 = value_48;
                 } else {
-                    value_38 = (int32_t)((uint32_t)depth + 1u);
+                    value_50 = (int32_t)((uint32_t)value_48 + 1u);
                 }
-                value_35 = value_38;
+                value_43 = value_50;
             }
-            has_right = compiler_c_range_values_ConditionInterval(value_26, value_27, value_28, value_29, value_30, value_35, &(right));
-            int32_t* value_39 = &(f->contexts);
-            (*value_39) = (int32_t)((uint32_t)((*value_39)) - 1u);
+            has_right = compiler_c_range_values_ConditionInterval(value_34, value_35, value_36, value_37, value_38, value_43, &(right));
+            int32_t* value_51 = &(f->contexts);
+            (*value_51) = (int32_t)((uint32_t)((*value_51)) - 1u);
         }
         if (both) {
             if (has_left && has_right) {
-                int64_t* value_40 = &(out->low);
-                int64_t value_41 = 0;
+                int64_t* value_52 = &(out->low);
+                int64_t value_53 = 0;
                 if (left.low > right.low) {
-                    value_41 = left.low;
+                    value_53 = left.low;
                 } else {
-                    value_41 = right.low;
+                    value_53 = right.low;
                 }
-                (*value_40) = value_41;
-                int64_t* value_42 = &(out->high);
-                int64_t value_43 = 0;
+                (*value_52) = value_53;
+                int64_t* value_54 = &(out->high);
+                int64_t value_55 = 0;
                 if (left.high < right.high) {
-                    value_43 = left.high;
+                    value_55 = left.high;
                 } else {
-                    value_43 = right.high;
+                    value_55 = right.high;
                 }
-                (*value_42) = value_43;
+                (*value_54) = value_55;
             } else {
-                Range* value_44 = &((*(out)));
-                Range value_45 = {0};
+                Range* value_56 = &((*(out)));
+                Range value_57 = {0};
                 if (has_left) {
-                    value_45 = left;
+                    value_57 = left;
                 } else {
-                    value_45 = right;
+                    value_57 = right;
                 }
-                (*value_44) = value_45;
+                (*value_56) = value_57;
             }
             return has_left || has_right;
         }
         if (!has_left || !has_right) {
             return false;
         }
-        int64_t* value_46 = &(out->low);
-        int64_t value_47 = 0;
+        int64_t* value_58 = &(out->low);
+        int64_t value_59 = 0;
         if (left.low < right.low) {
-            value_47 = left.low;
+            value_59 = left.low;
         } else {
-            value_47 = right.low;
+            value_59 = right.low;
         }
-        (*value_46) = value_47;
-        int64_t* value_48 = &(out->high);
-        int64_t value_49 = 0;
+        (*value_58) = value_59;
+        int64_t* value_60 = &(out->high);
+        int64_t value_61 = 0;
         if (left.high > right.high) {
-            value_49 = left.high;
+            value_61 = left.high;
         } else {
-            value_49 = right.high;
+            value_61 = right.high;
         }
-        (*value_48) = value_49;
+        (*value_60) = value_61;
         return true;
     }
     int32_t op = compiler_c_range_values_Comparison(expr);
@@ -1297,69 +1297,69 @@ compiler_c_range_values_ConditionInterval(RangeFacts* f, int32_t condition, bool
     }
     Range whole = {0};
     Range value = {0};
-    bool value_50 = ((uint8_t*)(f->fn->exprs[self]).type) == ((void *)0) || ((uint8_t*)(f->fn->exprs[other]).type) == ((void *)0);
-    bool value_51 = value_50;
-    bool value_52 = value_51;
-    if (!value_52) {
-        bool value_53 = compiler_c_range_facts_TypeRange(compiler_c_range_values_AtomType(f, binding), &(whole));
-        value_52 = !value_53;
+    bool value_62 = ((uint8_t*)(f->fn->exprs[self]).type) == ((void *)0) || ((uint8_t*)(f->fn->exprs[other]).type) == ((void *)0);
+    bool value_63 = value_62;
+    bool value_64 = value_63;
+    if (!value_64) {
+        bool value_65 = compiler_c_range_facts_TypeRange(compiler_c_range_values_AtomType(f, binding), &(whole));
+        value_64 = !value_65;
     }
-    bool value_54 = value_52;
-    bool value_55 = value_54;
-    if (!value_55) {
-        bool value_56 = compiler_c_range_values_ExprRange(f, other, (int32_t)((uint32_t)depth + 1u), &(value));
-        value_55 = !value_56;
+    bool value_66 = value_64;
+    bool value_67 = value_66;
+    if (!value_67) {
+        bool value_68 = compiler_c_range_values_ExprRange(f, other, (int32_t)((uint32_t)depth + 1u), &(value));
+        value_67 = !value_68;
     }
-    bool value_57 = value_55;
-    bool value_58 = value_57;
-    if (!value_58) {
-        bool value_59 = compiler_c_range_values_ComparesAsOne(f, self, other, value);
-        value_58 = !value_59;
+    bool value_69 = value_67;
+    bool value_70 = value_69;
+    if (!value_70) {
+        bool value_71 = compiler_c_range_values_ComparesAsOne(f, self, other, value);
+        value_70 = !value_71;
     }
-    if (value_58) {
+    if (value_70) {
         return false;
     }
-    Range* value_60 = &((*(out)));
-    (*value_60) = whole;
+    Range* value_72 = &((*(out)));
+    (*value_72) = whole;
     if (op == 0) {
         if (value.high == (-INT64_C(9223372036854775807)-1)) {
             return false;
         }
-        int64_t* value_61 = &(out->high);
-        (*value_61) = (int64_t)((uint64_t)(value.high) - UINT64_C(1));
+        int64_t* value_73 = &(out->high);
+        (*value_73) = (int64_t)((uint64_t)(value.high) - UINT64_C(1));
     } else if (op == 1) {
-        int64_t* value_62 = &(out->high);
-        (*value_62) = value.high;
+        int64_t* value_74 = &(out->high);
+        (*value_74) = value.high;
     } else if (op == 2) {
         if (value.low == 9223372036854775807LL) {
             return false;
         }
-        int64_t* value_63 = &(out->low);
-        (*value_63) = (int64_t)((uint64_t)(value.low) + UINT64_C(1));
+        int64_t* value_75 = &(out->low);
+        (*value_75) = (int64_t)((uint64_t)(value.low) + UINT64_C(1));
     } else if (op == 3) {
-        int64_t* value_64 = &(out->low);
-        (*value_64) = value.low;
+        int64_t* value_76 = &(out->low);
+        (*value_76) = value.low;
     } else if (op == 4) {
-        Range* value_65 = &((*(out)));
-        (*value_65) = value;
+        Range* value_77 = &((*(out)));
+        (*value_77) = value;
     } else {
         return false;
     }
-    int64_t value_66 = out->low;
-    int64_t value_67 = whole.low;
-    if (value_66 < value_67) {
-        int64_t* value_68 = &(out->low);
-        (*value_68) = whole.low;
+    int64_t value_78 = out->low;
+    int64_t value_79 = whole.low;
+    if (value_78 < value_79) {
+        int64_t* value_80 = &(out->low);
+        (*value_80) = whole.low;
     }
-    int64_t value_69 = out->high;
-    int64_t value_70 = whole.high;
-    if (value_69 > value_70) {
-        int64_t* value_71 = &(out->high);
-        (*value_71) = whole.high;
+    int64_t value_81 = out->high;
+    int64_t value_82 = whole.high;
+    if (value_81 > value_82) {
+        int64_t* value_83 = &(out->high);
+        (*value_83) = whole.high;
     }
-    int64_t value_72 = out->low;
-    int64_t value_73 = out->high;
-    return value_72 <= value_73;
+    int64_t value_84 = out->low;
+    int64_t value_85 = out->high;
+    return value_84 <= value_85;
 }
 
 static bool
@@ -1476,35 +1476,35 @@ compiler_c_range_values_NarrowBy(RangeFacts* f, int32_t condition, bool truth, i
         Range* value_0 = value;
         Range value_1 = by;
         {
-            Range* value = value_0;
-            Range by = value_1;
-            int64_t value_3 = by.low;
-            int64_t value_4 = value->low;
-            int64_t value_5 = 0;
-            if (value_3 > value_4) {
-                value_5 = by.low;
+            Range* value_3 = value_0;
+            Range value_4 = value_1;
+            int64_t value_5 = value_4.low;
+            int64_t value_6 = value_3->low;
+            int64_t value_7 = 0;
+            if (value_5 > value_6) {
+                value_7 = value_4.low;
             } else {
-                value_5 = value->low;
+                value_7 = value_3->low;
             }
-            int64_t value_6 = by.high;
-            int64_t value_7 = value->high;
-            int64_t value_8 = 0;
-            if (value_6 < value_7) {
-                value_8 = by.high;
+            int64_t value_8 = value_4.high;
+            int64_t value_9 = value_3->high;
+            int64_t value_10 = 0;
+            if (value_8 < value_9) {
+                value_10 = value_4.high;
             } else {
-                value_8 = value->high;
+                value_10 = value_3->high;
             }
-            Range result = {.low = value_5, .high = value_8};
-            if (result.low <= result.high) {
-                Range* value_9 = &((*(value)));
-                (*value_9) = result;
+            Range value_11 = {.low = value_7, .high = value_10};
+            if (value_11.low <= value_11.high) {
+                Range* value_12 = &((*(value_3)));
+                (*value_12) = value_11;
             }
         }
     }
-    bool value_10 = except->count < 8;
-    if (value_10 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
-        int32_t* value_11 = &(except->count);
-        (*value_11) = (int32_t)((uint32_t)((*value_11)) + 1u);
+    bool value_13 = except->count < 8;
+    if (value_13 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
+        int32_t* value_14 = &(except->count);
+        (*value_14) = (int32_t)((uint32_t)((*value_14)) + 1u);
     }
 }
 
@@ -1519,19 +1519,19 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
         RangeFacts* value_3 = f;
         int32_t value_4 = 0;
         {
-            RangeFacts* f = value_3;
-            int32_t atom = binding;
-            if (atom >= (int32_t)(2u * (uint32_t)(f->bindings))) {
-                value_4 = (f->field_base)[((int32_t)((uint32_t)atom - (uint32_t)(2u * (uint32_t)(f->bindings))))];
+            RangeFacts* value_6 = value_3;
+            int32_t value_7 = binding;
+            if (value_7 >= (int32_t)(2u * (uint32_t)(value_6->bindings))) {
+                value_4 = (value_6->field_base)[((int32_t)((uint32_t)value_7 - (uint32_t)(2u * (uint32_t)(value_6->bindings))))];
                 goto value_5;
             }
-            int32_t value_6 = 0;
-            if (atom >= f->bindings) {
-                value_6 = (int32_t)((uint32_t)atom - (uint32_t)(f->bindings));
+            int32_t value_8 = 0;
+            if (value_7 >= value_6->bindings) {
+                value_8 = (int32_t)((uint32_t)value_7 - (uint32_t)(value_6->bindings));
             } else {
-                value_6 = atom;
+                value_8 = value_7;
             }
-            value_4 = value_6;
+            value_4 = value_8;
         value_5: ;
         }
         value_2 = (f->unknown[value_4] != 0);
@@ -1539,64 +1539,62 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
     if (value_2 || depth > 8) {
         return;
     }
-    uint8_t* value_7 = &(f->busy[binding]);
-    (*value_7) = 1;
+    uint8_t* value_9 = &(f->busy[binding]);
+    (*value_9) = 1;
     {
         int32_t range_first_5 = 0;
         int32_t range_last_5 = (int32_t)((uint32_t)(f->contexts) - 1u);
         int32_t c = range_first_5;
         if (c <= range_last_5) for (;;) {
             if ((f->context[c]).statement == at) {
-                RangeFacts* value_8 = f;
-                int32_t value_9 = (f->context[c]).condition;
-                bool value_10 = (f->context[c]).truth != 0;
-                int32_t value_11 = binding;
-                int32_t value_12 = (int32_t)((uint32_t)depth + 1u);
-                Range* value_13 = value;
-                Excepts* value_14 = &(except);
+                RangeFacts* value_10 = f;
+                int32_t value_11 = (f->context[c]).condition;
+                bool value_12 = (f->context[c]).truth != 0;
+                int32_t value_13 = binding;
+                int32_t value_14 = (int32_t)((uint32_t)depth + 1u);
+                Range* value_15 = value;
+                Excepts* value_16 = &(except);
                 {
-                    RangeFacts* f = value_8;
-                    int32_t condition = value_9;
-                    bool truth = value_10;
-                    int32_t binding = value_11;
-                    int32_t statement = at;
-                    int32_t depth = value_12;
-                    Range* value = value_13;
-                    Excepts* except = value_14;
-                    Range by = {0};
-                    if (compiler_c_range_values_ConditionInterval(f, condition, truth, binding, statement, depth, &(by))) {
-                        Range* value_16 = value;
-                        Range value_17 = by;
+                    RangeFacts* value_18 = value_10;
+                    int32_t value_19 = value_11;
+                    bool value_20 = value_12;
+                    int32_t value_21 = value_13;
+                    int32_t value_22 = at;
+                    int32_t value_23 = value_14;
+                    Range* value_24 = value_15;
+                    Excepts* value_25 = value_16;
+                    Range value_26 = {0};
+                    if (compiler_c_range_values_ConditionInterval(value_18, value_19, value_20, value_21, value_22, value_23, &(value_26))) {
                         {
-                            Range* value = value_16;
-                            Range by = value_17;
-                            int64_t value_19 = by.low;
-                            int64_t value_20 = value->low;
-                            int64_t value_21 = 0;
-                            if (value_19 > value_20) {
-                                value_21 = by.low;
+                            Range* value_28 = value_24;
+                            Range value_29 = value_26;
+                            int64_t value_30 = value_29.low;
+                            int64_t value_31 = value_28->low;
+                            int64_t value_32 = 0;
+                            if (value_30 > value_31) {
+                                value_32 = value_29.low;
                             } else {
-                                value_21 = value->low;
+                                value_32 = value_28->low;
                             }
-                            int64_t value_22 = by.high;
-                            int64_t value_23 = value->high;
-                            int64_t value_24 = 0;
-                            if (value_22 < value_23) {
-                                value_24 = by.high;
+                            int64_t value_33 = value_29.high;
+                            int64_t value_34 = value_28->high;
+                            int64_t value_35 = 0;
+                            if (value_33 < value_34) {
+                                value_35 = value_29.high;
                             } else {
-                                value_24 = value->high;
+                                value_35 = value_28->high;
                             }
-                            Range result = {.low = value_21, .high = value_24};
-                            if (result.low <= result.high) {
-                                Range* value_25 = &((*(value)));
-                                (*value_25) = result;
+                            Range value_36 = {.low = value_32, .high = value_35};
+                            if (value_36.low <= value_36.high) {
+                                Range* value_37 = &((*(value_28)));
+                                (*value_37) = value_36;
                             }
                         }
                     }
-                    bool value_26 = except->count < 8;
-                    if (value_26 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
-                        int32_t* value_27 = &(except->count);
-                        (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
+                    bool value_38 = value_25->count < 8;
+                    if (value_38 && compiler_c_range_values_ConditionExcept(value_18, value_19, value_20, value_21, value_22, value_23, &(value_25->point[value_25->count]))) {
+                        int32_t* value_39 = &(value_25->count);
+                        (*value_39) = (int32_t)((uint32_t)((*value_39)) + 1u);
                     }
                 }
             }
@@ -1609,64 +1607,62 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
     int32_t x = at;
     while (x >= 0) {
         int32_t open = f->parent_of[x];
-        int32_t value_28 = 0;
+        int32_t value_40 = 0;
         if ((f->fn->stmts[x]).for_step != 0) {
-            value_28 = -1;
+            value_40 = -1;
         } else {
-            value_28 = f->prev_guard[x];
+            value_40 = f->prev_guard[x];
         }
-        int32_t guard = value_28;
+        int32_t guard = value_40;
         while (guard >= 0) {
             if (compiler_c_range_values_UnchangedBetween(f, binding, guard, at)) {
-                RangeFacts* value_29 = f;
-                int32_t value_30 = (f->fn->stmts[guard]).expr_root;
-                int32_t value_31 = binding;
-                int32_t value_32 = (int32_t)((uint32_t)depth + 1u);
-                Range* value_33 = value;
-                Excepts* value_34 = &(except);
+                RangeFacts* value_41 = f;
+                int32_t value_42 = (f->fn->stmts[guard]).expr_root;
+                int32_t value_43 = binding;
+                int32_t value_44 = (int32_t)((uint32_t)depth + 1u);
+                Range* value_45 = value;
+                Excepts* value_46 = &(except);
                 {
-                    RangeFacts* f = value_29;
-                    int32_t condition = value_30;
-                    bool truth = false;
-                    int32_t binding = value_31;
-                    int32_t statement = guard;
-                    int32_t depth = value_32;
-                    Range* value = value_33;
-                    Excepts* except = value_34;
-                    Range by = {0};
-                    if (compiler_c_range_values_ConditionInterval(f, condition, truth, binding, statement, depth, &(by))) {
-                        Range* value_36 = value;
-                        Range value_37 = by;
+                    RangeFacts* value_48 = value_41;
+                    int32_t value_49 = value_42;
+                    bool value_50 = false;
+                    int32_t value_51 = value_43;
+                    int32_t value_52 = guard;
+                    int32_t value_53 = value_44;
+                    Range* value_54 = value_45;
+                    Excepts* value_55 = value_46;
+                    Range value_56 = {0};
+                    if (compiler_c_range_values_ConditionInterval(value_48, value_49, value_50, value_51, value_52, value_53, &(value_56))) {
                         {
-                            Range* value = value_36;
-                            Range by = value_37;
-                            int64_t value_39 = by.low;
-                            int64_t value_40 = value->low;
-                            int64_t value_41 = 0;
-                            if (value_39 > value_40) {
-                                value_41 = by.low;
+                            Range* value_58 = value_54;
+                            Range value_59 = value_56;
+                            int64_t value_60 = value_59.low;
+                            int64_t value_61 = value_58->low;
+                            int64_t value_62 = 0;
+                            if (value_60 > value_61) {
+                                value_62 = value_59.low;
                             } else {
-                                value_41 = value->low;
+                                value_62 = value_58->low;
                             }
-                            int64_t value_42 = by.high;
-                            int64_t value_43 = value->high;
-                            int64_t value_44 = 0;
-                            if (value_42 < value_43) {
-                                value_44 = by.high;
+                            int64_t value_63 = value_59.high;
+                            int64_t value_64 = value_58->high;
+                            int64_t value_65 = 0;
+                            if (value_63 < value_64) {
+                                value_65 = value_59.high;
                             } else {
-                                value_44 = value->high;
+                                value_65 = value_58->high;
                             }
-                            Range result = {.low = value_41, .high = value_44};
-                            if (result.low <= result.high) {
-                                Range* value_45 = &((*(value)));
-                                (*value_45) = result;
+                            Range value_66 = {.low = value_62, .high = value_65};
+                            if (value_66.low <= value_66.high) {
+                                Range* value_67 = &((*(value_58)));
+                                (*value_67) = value_66;
                             }
                         }
                     }
-                    bool value_46 = except->count < 8;
-                    if (value_46 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
-                        int32_t* value_47 = &(except->count);
-                        (*value_47) = (int32_t)((uint32_t)((*value_47)) + 1u);
+                    bool value_68 = value_55->count < 8;
+                    if (value_68 && compiler_c_range_values_ConditionExcept(value_48, value_49, value_50, value_51, value_52, value_53, &(value_55->point[value_55->count]))) {
+                        int32_t* value_69 = &(value_55->count);
+                        (*value_69) = (int32_t)((uint32_t)((*value_69)) + 1u);
                     }
                 }
             }
@@ -1676,163 +1672,159 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
             break;
         }
         ZirStmt* st = &(f->fn->stmts[open]);
-        int32_t value_48 = 0;
+        int32_t value_70 = 0;
         if (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6)) && st->is_else != 0) {
-            value_48 = f->prev_branch[open];
+            value_70 = f->prev_branch[open];
         } else {
-            value_48 = -1;
+            value_70 = -1;
         }
-        int32_t branch = value_48;
+        int32_t branch = value_70;
         while (branch >= 0) {
-            bool value_49 = (f->fn->stmts[branch]).expr_root >= 0;
-            if (value_49 && compiler_c_range_values_UnchangedBetween(f, binding, branch, at)) {
-                RangeFacts* value_50 = f;
-                int32_t value_51 = (f->fn->stmts[branch]).expr_root;
-                int32_t value_52 = binding;
-                int32_t value_53 = (int32_t)((uint32_t)depth + 1u);
-                Range* value_54 = value;
-                Excepts* value_55 = &(except);
+            bool value_71 = (f->fn->stmts[branch]).expr_root >= 0;
+            if (value_71 && compiler_c_range_values_UnchangedBetween(f, binding, branch, at)) {
+                RangeFacts* value_72 = f;
+                int32_t value_73 = (f->fn->stmts[branch]).expr_root;
+                int32_t value_74 = binding;
+                int32_t value_75 = (int32_t)((uint32_t)depth + 1u);
+                Range* value_76 = value;
+                Excepts* value_77 = &(except);
                 {
-                    RangeFacts* f = value_50;
-                    int32_t condition = value_51;
-                    bool truth = false;
-                    int32_t binding = value_52;
-                    int32_t statement = branch;
-                    int32_t depth = value_53;
-                    Range* value = value_54;
-                    Excepts* except = value_55;
-                    Range by = {0};
-                    if (compiler_c_range_values_ConditionInterval(f, condition, truth, binding, statement, depth, &(by))) {
-                        Range* value_57 = value;
-                        Range value_58 = by;
+                    RangeFacts* value_79 = value_72;
+                    int32_t value_80 = value_73;
+                    bool value_81 = false;
+                    int32_t value_82 = value_74;
+                    int32_t value_83 = branch;
+                    int32_t value_84 = value_75;
+                    Range* value_85 = value_76;
+                    Excepts* value_86 = value_77;
+                    Range value_87 = {0};
+                    if (compiler_c_range_values_ConditionInterval(value_79, value_80, value_81, value_82, value_83, value_84, &(value_87))) {
                         {
-                            Range* value = value_57;
-                            Range by = value_58;
-                            int64_t value_60 = by.low;
-                            int64_t value_61 = value->low;
-                            int64_t value_62 = 0;
-                            if (value_60 > value_61) {
-                                value_62 = by.low;
+                            Range* value_89 = value_85;
+                            Range value_90 = value_87;
+                            int64_t value_91 = value_90.low;
+                            int64_t value_92 = value_89->low;
+                            int64_t value_93 = 0;
+                            if (value_91 > value_92) {
+                                value_93 = value_90.low;
                             } else {
-                                value_62 = value->low;
+                                value_93 = value_89->low;
                             }
-                            int64_t value_63 = by.high;
-                            int64_t value_64 = value->high;
-                            int64_t value_65 = 0;
-                            if (value_63 < value_64) {
-                                value_65 = by.high;
+                            int64_t value_94 = value_90.high;
+                            int64_t value_95 = value_89->high;
+                            int64_t value_96 = 0;
+                            if (value_94 < value_95) {
+                                value_96 = value_90.high;
                             } else {
-                                value_65 = value->high;
+                                value_96 = value_89->high;
                             }
-                            Range result = {.low = value_62, .high = value_65};
-                            if (result.low <= result.high) {
-                                Range* value_66 = &((*(value)));
-                                (*value_66) = result;
+                            Range value_97 = {.low = value_93, .high = value_96};
+                            if (value_97.low <= value_97.high) {
+                                Range* value_98 = &((*(value_89)));
+                                (*value_98) = value_97;
                             }
                         }
                     }
-                    bool value_67 = except->count < 8;
-                    if (value_67 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
-                        int32_t* value_68 = &(except->count);
-                        (*value_68) = (int32_t)((uint32_t)((*value_68)) + 1u);
+                    bool value_99 = value_86->count < 8;
+                    if (value_99 && compiler_c_range_values_ConditionExcept(value_79, value_80, value_81, value_82, value_83, value_84, &(value_86->point[value_86->count]))) {
+                        int32_t* value_100 = &(value_86->count);
+                        (*value_100) = (int32_t)((uint32_t)((*value_100)) + 1u);
                     }
                 }
             }
-            int32_t value_69 = 0;
+            int32_t value_101 = 0;
             if ((f->fn->stmts[branch]).is_else != 0) {
-                value_69 = f->prev_branch[branch];
+                value_101 = f->prev_branch[branch];
             } else {
-                value_69 = -1;
+                value_101 = -1;
             }
-            branch = value_69;
+            branch = value_101;
         }
-        bool value_70 = st->expr_root >= 0;
-        bool value_71 = value_70;
-        if (value_71) {
-            bool value_72 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6));
-            bool value_73 = value_72 && compiler_c_range_values_UnchangedBetween(f, binding, open, at);
-            bool value_74 = value_73;
-            bool value_75 = value_74;
-            if (!value_75) {
-                bool value_76 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(7));
-                bool value_77 = value_76;
-                if (value_77) {
-                    RangeFacts* value_78 = f;
-                    RangeFacts* value_79 = f;
-                    int32_t value_80 = 0;
+        bool value_102 = st->expr_root >= 0;
+        bool value_103 = value_102;
+        if (value_103) {
+            bool value_104 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6));
+            bool value_105 = value_104 && compiler_c_range_values_UnchangedBetween(f, binding, open, at);
+            bool value_106 = value_105;
+            bool value_107 = value_106;
+            if (!value_107) {
+                bool value_108 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(7));
+                bool value_109 = value_108;
+                if (value_109) {
+                    RangeFacts* value_110 = f;
+                    RangeFacts* value_111 = f;
+                    int32_t value_112 = 0;
                     {
-                        RangeFacts* f = value_79;
-                        int32_t atom = binding;
-                        if (atom >= (int32_t)(2u * (uint32_t)(f->bindings))) {
-                            value_80 = (f->field_base)[((int32_t)((uint32_t)atom - (uint32_t)(2u * (uint32_t)(f->bindings))))];
-                            goto value_81;
+                        RangeFacts* value_114 = value_111;
+                        int32_t value_115 = binding;
+                        if (value_115 >= (int32_t)(2u * (uint32_t)(value_114->bindings))) {
+                            value_112 = (value_114->field_base)[((int32_t)((uint32_t)value_115 - (uint32_t)(2u * (uint32_t)(value_114->bindings))))];
+                            goto value_113;
                         }
-                        int32_t value_82 = 0;
-                        if (atom >= f->bindings) {
-                            value_82 = (int32_t)((uint32_t)atom - (uint32_t)(f->bindings));
+                        int32_t value_116 = 0;
+                        if (value_115 >= value_114->bindings) {
+                            value_116 = (int32_t)((uint32_t)value_115 - (uint32_t)(value_114->bindings));
                         } else {
-                            value_82 = atom;
+                            value_116 = value_115;
                         }
-                        value_80 = value_82;
-                    value_81: ;
+                        value_112 = value_116;
+                    value_113: ;
                     }
-                    bool value_83 = compiler_c_range_values_UnchangedSinceCondition(value_78, value_80, open, at);
-                    value_77 = value_83;
+                    bool value_117 = compiler_c_range_values_UnchangedSinceCondition(value_110, value_112, open, at);
+                    value_109 = value_117;
                 }
-                value_75 = value_77;
+                value_107 = value_109;
             }
-            value_71 = value_75;
+            value_103 = value_107;
         }
-        if (value_71) {
-            RangeFacts* value_84 = f;
-            int32_t value_85 = st->expr_root;
-            int32_t value_86 = binding;
-            int32_t value_87 = (int32_t)((uint32_t)depth + 1u);
-            Range* value_88 = value;
-            Excepts* value_89 = &(except);
+        if (value_103) {
+            RangeFacts* value_118 = f;
+            int32_t value_119 = st->expr_root;
+            int32_t value_120 = binding;
+            int32_t value_121 = (int32_t)((uint32_t)depth + 1u);
+            Range* value_122 = value;
+            Excepts* value_123 = &(except);
             {
-                RangeFacts* f = value_84;
-                int32_t condition = value_85;
-                bool truth = true;
-                int32_t binding = value_86;
-                int32_t statement = open;
-                int32_t depth = value_87;
-                Range* value = value_88;
-                Excepts* except = value_89;
-                Range by = {0};
-                if (compiler_c_range_values_ConditionInterval(f, condition, truth, binding, statement, depth, &(by))) {
-                    Range* value_91 = value;
-                    Range value_92 = by;
+                RangeFacts* value_125 = value_118;
+                int32_t value_126 = value_119;
+                bool value_127 = true;
+                int32_t value_128 = value_120;
+                int32_t value_129 = open;
+                int32_t value_130 = value_121;
+                Range* value_131 = value_122;
+                Excepts* value_132 = value_123;
+                Range value_133 = {0};
+                if (compiler_c_range_values_ConditionInterval(value_125, value_126, value_127, value_128, value_129, value_130, &(value_133))) {
                     {
-                        Range* value = value_91;
-                        Range by = value_92;
-                        int64_t value_94 = by.low;
-                        int64_t value_95 = value->low;
-                        int64_t value_96 = 0;
-                        if (value_94 > value_95) {
-                            value_96 = by.low;
+                        Range* value_135 = value_131;
+                        Range value_136 = value_133;
+                        int64_t value_137 = value_136.low;
+                        int64_t value_138 = value_135->low;
+                        int64_t value_139 = 0;
+                        if (value_137 > value_138) {
+                            value_139 = value_136.low;
                         } else {
-                            value_96 = value->low;
+                            value_139 = value_135->low;
                         }
-                        int64_t value_97 = by.high;
-                        int64_t value_98 = value->high;
-                        int64_t value_99 = 0;
-                        if (value_97 < value_98) {
-                            value_99 = by.high;
+                        int64_t value_140 = value_136.high;
+                        int64_t value_141 = value_135->high;
+                        int64_t value_142 = 0;
+                        if (value_140 < value_141) {
+                            value_142 = value_136.high;
                         } else {
-                            value_99 = value->high;
+                            value_142 = value_135->high;
                         }
-                        Range result = {.low = value_96, .high = value_99};
-                        if (result.low <= result.high) {
-                            Range* value_100 = &((*(value)));
-                            (*value_100) = result;
+                        Range value_143 = {.low = value_139, .high = value_142};
+                        if (value_143.low <= value_143.high) {
+                            Range* value_144 = &((*(value_135)));
+                            (*value_144) = value_143;
                         }
                     }
                 }
-                bool value_101 = except->count < 8;
-                if (value_101 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
-                    int32_t* value_102 = &(except->count);
-                    (*value_102) = (int32_t)((uint32_t)((*value_102)) + 1u);
+                bool value_145 = value_132->count < 8;
+                if (value_145 && compiler_c_range_values_ConditionExcept(value_125, value_126, value_127, value_128, value_129, value_130, &(value_132->point[value_132->count]))) {
+                    int32_t* value_146 = &(value_132->count);
+                    (*value_146) = (int32_t)((uint32_t)((*value_146)) + 1u);
                 }
             }
         }
@@ -1843,33 +1835,33 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
         trimmed = false;
         int32_t i = 0;
         while (true) {
-            bool value_103 = i < except.count;
-            if (value_103) {
-                int64_t value_104 = value->low;
-                int64_t value_105 = value->high;
-                value_103 = (value_104 < value_105);
+            bool value_147 = i < except.count;
+            if (value_147) {
+                int64_t value_148 = value->low;
+                int64_t value_149 = value->high;
+                value_147 = (value_148 < value_149);
             }
-            if (!value_103) { break; }
-            int64_t value_106 = (except.point)[i];
-            int64_t value_107 = value->low;
-            if (value_106 == value_107) {
-                int64_t* value_108 = &(value->low);
-                (*value_108) = (int64_t)((uint64_t)((*value_108)) + UINT64_C(1));
+            if (!value_147) { break; }
+            int64_t value_150 = (except.point)[i];
+            int64_t value_151 = value->low;
+            if (value_150 == value_151) {
+                int64_t* value_152 = &(value->low);
+                (*value_152) = (int64_t)((uint64_t)((*value_152)) + UINT64_C(1));
                 trimmed = true;
             } else {
-                int64_t value_109 = (except.point)[i];
-                int64_t value_110 = value->high;
-                if (value_109 == value_110) {
-                    int64_t* value_111 = &(value->high);
-                    (*value_111) = (int64_t)((uint64_t)((*value_111)) - UINT64_C(1));
+                int64_t value_153 = (except.point)[i];
+                int64_t value_154 = value->high;
+                if (value_153 == value_154) {
+                    int64_t* value_155 = &(value->high);
+                    (*value_155) = (int64_t)((uint64_t)((*value_155)) - UINT64_C(1));
                     trimmed = true;
                 }
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    uint8_t* value_112 = &(f->busy[binding]);
-    (*value_112) = 0;
+    uint8_t* value_156 = &(f->busy[binding]);
+    (*value_156) = 0;
 }
 
 static RangeMemo*
@@ -2029,33 +2021,33 @@ compiler_c_range_values_InitializerRange(RangeFacts* f, int32_t binding, int32_t
     (*value_1) = at;
     if (compiler_c_range_values_ExprRange(f, root, (int32_t)((uint32_t)depth + 1u), &(later))) {
         {
-            Range* value = out;
-            Range by = later;
-            int64_t value_3 = by.low;
-            int64_t value_4 = value->low;
-            int64_t value_5 = 0;
-            if (value_3 > value_4) {
-                value_5 = by.low;
+            Range* value_3 = out;
+            Range value_4 = later;
+            int64_t value_5 = value_4.low;
+            int64_t value_6 = value_3->low;
+            int64_t value_7 = 0;
+            if (value_5 > value_6) {
+                value_7 = value_4.low;
             } else {
-                value_5 = value->low;
+                value_7 = value_3->low;
             }
-            int64_t value_6 = by.high;
-            int64_t value_7 = value->high;
-            int64_t value_8 = 0;
-            if (value_6 < value_7) {
-                value_8 = by.high;
+            int64_t value_8 = value_4.high;
+            int64_t value_9 = value_3->high;
+            int64_t value_10 = 0;
+            if (value_8 < value_9) {
+                value_10 = value_4.high;
             } else {
-                value_8 = value->high;
+                value_10 = value_3->high;
             }
-            Range result = {.low = value_5, .high = value_8};
-            if (result.low <= result.high) {
-                Range* value_9 = &((*(value)));
-                (*value_9) = result;
+            Range value_11 = {.low = value_7, .high = value_10};
+            if (value_11.low <= value_11.high) {
+                Range* value_12 = &((*(value_3)));
+                (*value_12) = value_11;
             }
         }
     }
-    int32_t* value_10 = &(f->read_at);
-    (*value_10) = -1;
+    int32_t* value_13 = &(f->read_at);
+    (*value_13) = -1;
     return true;
 }
 
@@ -2116,95 +2108,95 @@ compiler_c_range_values_BindingBaseRange(RangeFacts* f, int32_t binding, int32_t
             Range* value_2 = &(value);
             Range value_3 = f->seed[((int32_t)((uint32_t)binding - (uint32_t)(f->statements)))];
             {
-                Range* value = value_2;
-                Range by = value_3;
-                int64_t value_5 = by.low;
-                int64_t value_6 = value->low;
-                int64_t value_7 = 0;
-                if (value_5 > value_6) {
-                    value_7 = by.low;
+                Range* value_5 = value_2;
+                Range value_6 = value_3;
+                int64_t value_7 = value_6.low;
+                int64_t value_8 = value_5->low;
+                int64_t value_9 = 0;
+                if (value_7 > value_8) {
+                    value_9 = value_6.low;
                 } else {
-                    value_7 = value->low;
+                    value_9 = value_5->low;
                 }
-                int64_t value_8 = by.high;
-                int64_t value_9 = value->high;
-                int64_t value_10 = 0;
-                if (value_8 < value_9) {
-                    value_10 = by.high;
+                int64_t value_10 = value_6.high;
+                int64_t value_11 = value_5->high;
+                int64_t value_12 = 0;
+                if (value_10 < value_11) {
+                    value_12 = value_6.high;
                 } else {
-                    value_10 = value->high;
+                    value_12 = value_5->high;
                 }
-                Range result = {.low = value_7, .high = value_10};
-                if (result.low <= result.high) {
-                    Range* value_11 = &((*(value)));
-                    (*value_11) = result;
+                Range value_13 = {.low = value_9, .high = value_12};
+                if (value_13.low <= value_13.high) {
+                    Range* value_14 = &((*(value_5)));
+                    (*value_14) = value_13;
                 }
             }
         }
     } else if ((fn->stmts[binding]).expr_root < 0) {
-        int64_t* value_12 = &(value.low);
-        (*value_12) = 0LL;
-        int64_t* value_13 = &(value.high);
-        (*value_13) = 0LL;
+        int64_t* value_15 = &(value.low);
+        (*value_15) = 0LL;
+        int64_t* value_16 = &(value.high);
+        (*value_16) = 0LL;
     } else {
-        RangeFacts* value_14 = f;
-        int32_t value_15 = binding;
-        int32_t value_16 = at;
-        int32_t value_17 = depth;
-        Range* value_18 = &(value);
-        bool value_19 = false;
+        RangeFacts* value_17 = f;
+        int32_t value_18 = binding;
+        int32_t value_19 = at;
+        int32_t value_20 = depth;
+        Range* value_21 = &(value);
+        bool value_22 = false;
         {
-            RangeFacts* f = value_14;
-            int32_t binding = value_15;
-            int32_t at = value_16;
-            int32_t depth = value_17;
-            Range* out = value_18;
-            int32_t root = (f->fn->stmts[binding]).expr_root;
-            Range later = {0};
-            bool value_21 = compiler_c_range_values_ExprRange(f, root, (int32_t)((uint32_t)depth + 1u), out);
-            if (!value_21) {
-                value_19 = false;
-                goto value_20;
+            RangeFacts* value_24 = value_17;
+            int32_t value_25 = value_18;
+            int32_t value_26 = value_19;
+            int32_t value_27 = value_20;
+            Range* value_28 = value_21;
+            int32_t value_29 = (value_24->fn->stmts[value_25]).expr_root;
+            Range value_30 = {0};
+            bool value_31 = compiler_c_range_values_ExprRange(value_24, value_29, (int32_t)((uint32_t)value_27 + 1u), value_28);
+            if (!value_31) {
+                value_22 = false;
+                goto value_23;
             }
-            if (at <= binding || f->read_at >= 0 || f->first_write[binding] >= 0 || f->increment_loop[binding] != -1) {
-                value_19 = true;
-                goto value_20;
+            if (value_26 <= value_25 || value_24->read_at >= 0 || value_24->first_write[value_25] >= 0 || value_24->increment_loop[value_25] != -1) {
+                value_22 = true;
+                goto value_23;
             }
-            int32_t* value_22 = &(f->read_at);
-            (*value_22) = at;
-            if (compiler_c_range_values_ExprRange(f, root, (int32_t)((uint32_t)depth + 1u), &(later))) {
+            int32_t* value_32 = &(value_24->read_at);
+            (*value_32) = value_26;
+            if (compiler_c_range_values_ExprRange(value_24, value_29, (int32_t)((uint32_t)value_27 + 1u), &(value_30))) {
                 {
-                    Range* value = out;
-                    Range by = later;
-                    int64_t value_24 = by.low;
-                    int64_t value_25 = value->low;
-                    int64_t value_26 = 0;
-                    if (value_24 > value_25) {
-                        value_26 = by.low;
+                    Range* value_34 = value_28;
+                    Range value_35 = value_30;
+                    int64_t value_36 = value_35.low;
+                    int64_t value_37 = value_34->low;
+                    int64_t value_38 = 0;
+                    if (value_36 > value_37) {
+                        value_38 = value_35.low;
                     } else {
-                        value_26 = value->low;
+                        value_38 = value_34->low;
                     }
-                    int64_t value_27 = by.high;
-                    int64_t value_28 = value->high;
-                    int64_t value_29 = 0;
-                    if (value_27 < value_28) {
-                        value_29 = by.high;
+                    int64_t value_39 = value_35.high;
+                    int64_t value_40 = value_34->high;
+                    int64_t value_41 = 0;
+                    if (value_39 < value_40) {
+                        value_41 = value_35.high;
                     } else {
-                        value_29 = value->high;
+                        value_41 = value_34->high;
                     }
-                    Range result = {.low = value_26, .high = value_29};
-                    if (result.low <= result.high) {
-                        Range* value_30 = &((*(value)));
-                        (*value_30) = result;
+                    Range value_42 = {.low = value_38, .high = value_41};
+                    if (value_42.low <= value_42.high) {
+                        Range* value_43 = &((*(value_34)));
+                        (*value_43) = value_42;
                     }
                 }
             }
-            int32_t* value_31 = &(f->read_at);
-            (*value_31) = -1;
-            value_19 = true;
-        value_20: ;
+            int32_t* value_44 = &(value_24->read_at);
+            (*value_44) = -1;
+            value_22 = true;
+        value_23: ;
         }
-        if (!value_19) {
+        if (!value_22) {
             return true;
         }
     }
@@ -2212,39 +2204,39 @@ compiler_c_range_values_BindingBaseRange(RangeFacts* f, int32_t binding, int32_t
     int32_t conditional_write = compiler_c_range_values_ConditionalWrite(f, binding, at, &(conditional_branch));
     int32_t s = f->first_write[binding];
     while (s >= 0) {
-        Slice value_32 = {(fn->stmts[s]).assignment_op, 4};
-        if (StringEqual(compiler_ir_BufferText(value_32), StringLiteral("="))) {
+        Slice value_45 = {(fn->stmts[s]).assignment_op, 4};
+        if (StringEqual(compiler_ir_BufferText(value_45), StringLiteral("="))) {
             if ((fn->stmts[s]).expr_root < 0) {
                 return true;
             }
             Range stored = {0};
             bool known = false;
             if (s == conditional_write && f->contexts < 32) {
-                RangeFacts* value_33 = f;
-                int32_t value_34 = (fn->stmts[conditional_branch]).expr_root;
+                RangeFacts* value_46 = f;
+                int32_t value_47 = (fn->stmts[conditional_branch]).expr_root;
                 {
-                    RangeFacts* f = value_33;
-                    int32_t condition = value_34;
-                    bool truth = true;
-                    int32_t statement = s;
-                    int32_t* value_36 = &((f->context[f->contexts]).condition);
-                    (*value_36) = condition;
-                    int32_t* value_37 = &((f->context[f->contexts]).truth);
-                    int32_t value_38 = 0;
-                    if (truth) {
-                        value_38 = 1;
+                    RangeFacts* value_49 = value_46;
+                    int32_t value_50 = value_47;
+                    bool value_51 = true;
+                    int32_t value_52 = s;
+                    int32_t* value_53 = &((value_49->context[value_49->contexts]).condition);
+                    (*value_53) = value_50;
+                    int32_t* value_54 = &((value_49->context[value_49->contexts]).truth);
+                    int32_t value_55 = 0;
+                    if (value_51) {
+                        value_55 = 1;
                     } else {
-                        value_38 = 0;
+                        value_55 = 0;
                     }
-                    (*value_37) = value_38;
-                    int32_t* value_39 = &((f->context[f->contexts]).statement);
-                    (*value_39) = statement;
-                    int32_t* value_40 = &(f->contexts);
-                    (*value_40) = (int32_t)((uint32_t)((*value_40)) + 1u);
+                    (*value_54) = value_55;
+                    int32_t* value_56 = &((value_49->context[value_49->contexts]).statement);
+                    (*value_56) = value_52;
+                    int32_t* value_57 = &(value_49->contexts);
+                    (*value_57) = (int32_t)((uint32_t)((*value_57)) + 1u);
                 }
                 known = compiler_c_range_values_ExprRange(f, (fn->stmts[s]).expr_root, (int32_t)((uint32_t)depth + 1u), &(stored));
-                int32_t* value_41 = &(f->contexts);
-                (*value_41) = (int32_t)((uint32_t)((*value_41)) - 1u);
+                int32_t* value_58 = &(f->contexts);
+                (*value_58) = (int32_t)((uint32_t)((*value_58)) - 1u);
             } else {
                 known = compiler_c_range_values_ExprRange(f, (fn->stmts[s]).expr_root, (int32_t)((uint32_t)depth + 1u), &(stored));
             }
@@ -2253,65 +2245,63 @@ compiler_c_range_values_BindingBaseRange(RangeFacts* f, int32_t binding, int32_t
             }
             if (s == conditional_write) {
                 Excepts except = {0};
-                RangeFacts* value_42 = f;
-                int32_t value_43 = (fn->stmts[conditional_branch]).expr_root;
-                int32_t value_44 = binding;
-                int32_t value_45 = (int32_t)((uint32_t)depth + 1u);
-                Range* value_46 = &(value);
-                Excepts* value_47 = &(except);
+                RangeFacts* value_59 = f;
+                int32_t value_60 = (fn->stmts[conditional_branch]).expr_root;
+                int32_t value_61 = binding;
+                int32_t value_62 = (int32_t)((uint32_t)depth + 1u);
+                Range* value_63 = &(value);
+                Excepts* value_64 = &(except);
                 {
-                    RangeFacts* f = value_42;
-                    int32_t condition = value_43;
-                    bool truth = false;
-                    int32_t binding = value_44;
-                    int32_t statement = s;
-                    int32_t depth = value_45;
-                    Range* value = value_46;
-                    Excepts* except = value_47;
-                    Range by = {0};
-                    if (compiler_c_range_values_ConditionInterval(f, condition, truth, binding, statement, depth, &(by))) {
-                        Range* value_49 = value;
-                        Range value_50 = by;
+                    RangeFacts* value_66 = value_59;
+                    int32_t value_67 = value_60;
+                    bool value_68 = false;
+                    int32_t value_69 = value_61;
+                    int32_t value_70 = s;
+                    int32_t value_71 = value_62;
+                    Range* value_72 = value_63;
+                    Excepts* value_73 = value_64;
+                    Range value_74 = {0};
+                    if (compiler_c_range_values_ConditionInterval(value_66, value_67, value_68, value_69, value_70, value_71, &(value_74))) {
                         {
-                            Range* value = value_49;
-                            Range by = value_50;
-                            int64_t value_52 = by.low;
-                            int64_t value_53 = value->low;
-                            int64_t value_54 = 0;
-                            if (value_52 > value_53) {
-                                value_54 = by.low;
+                            Range* value_76 = value_72;
+                            Range value_77 = value_74;
+                            int64_t value_78 = value_77.low;
+                            int64_t value_79 = value_76->low;
+                            int64_t value_80 = 0;
+                            if (value_78 > value_79) {
+                                value_80 = value_77.low;
                             } else {
-                                value_54 = value->low;
+                                value_80 = value_76->low;
                             }
-                            int64_t value_55 = by.high;
-                            int64_t value_56 = value->high;
-                            int64_t value_57 = 0;
-                            if (value_55 < value_56) {
-                                value_57 = by.high;
+                            int64_t value_81 = value_77.high;
+                            int64_t value_82 = value_76->high;
+                            int64_t value_83 = 0;
+                            if (value_81 < value_82) {
+                                value_83 = value_77.high;
                             } else {
-                                value_57 = value->high;
+                                value_83 = value_76->high;
                             }
-                            Range result = {.low = value_54, .high = value_57};
-                            if (result.low <= result.high) {
-                                Range* value_58 = &((*(value)));
-                                (*value_58) = result;
+                            Range value_84 = {.low = value_80, .high = value_83};
+                            if (value_84.low <= value_84.high) {
+                                Range* value_85 = &((*(value_76)));
+                                (*value_85) = value_84;
                             }
                         }
                     }
-                    bool value_59 = except->count < 8;
-                    if (value_59 && compiler_c_range_values_ConditionExcept(f, condition, truth, binding, statement, depth, &(except->point[except->count]))) {
-                        int32_t* value_60 = &(except->count);
-                        (*value_60) = (int32_t)((uint32_t)((*value_60)) + 1u);
+                    bool value_86 = value_73->count < 8;
+                    if (value_86 && compiler_c_range_values_ConditionExcept(value_66, value_67, value_68, value_69, value_70, value_71, &(value_73->point[value_73->count]))) {
+                        int32_t* value_87 = &(value_73->count);
+                        (*value_87) = (int32_t)((uint32_t)((*value_87)) + 1u);
                     }
                 }
             }
             if (stored.low < value.low) {
-                int64_t* value_61 = &(value.low);
-                (*value_61) = stored.low;
+                int64_t* value_88 = &(value.low);
+                (*value_88) = stored.low;
             }
             if (stored.high > value.high) {
-                int64_t* value_62 = &(value.high);
-                (*value_62) = stored.high;
+                int64_t* value_89 = &(value.high);
+                (*value_89) = stored.high;
             }
         }
         s = f->next_write[s];
@@ -2319,48 +2309,48 @@ compiler_c_range_values_BindingBaseRange(RangeFacts* f, int32_t binding, int32_t
     if (f->increment_loop[binding] != -1) {
         int32_t loop = f->increment_loop[binding];
         int64_t bound = 0;
-        bool value_63 = loop < 0;
-        bool value_64 = value_63;
-        if (!value_64) {
-            bool value_65 = compiler_c_range_values_ConditionBound(f, (fn->stmts[loop]).expr_root, binding, (int32_t)((uint32_t)depth + 1u), &(bound));
-            value_64 = !value_65;
+        bool value_90 = loop < 0;
+        bool value_91 = value_90;
+        if (!value_91) {
+            bool value_92 = compiler_c_range_values_ConditionBound(f, (fn->stmts[loop]).expr_root, binding, (int32_t)((uint32_t)depth + 1u), &(bound));
+            value_91 = !value_92;
         }
-        if (value_64) {
+        if (value_91) {
             return true;
         }
         if (bound < value.high) {
             bound = value.high;
         }
-        int64_t value_66 = (int64_t)((uint64_t)(whole.high) - (uint64_t)(f->step_total[binding]));
-        if (bound > value_66) {
+        int64_t value_93 = (int64_t)((uint64_t)(whole.high) - (uint64_t)(f->step_total[binding]));
+        if (bound > value_93) {
             return true;
         }
-        int64_t* value_67 = &(value.high);
-        (*value_67) = (int64_t)((uint64_t)bound + (uint64_t)(f->step_total[binding]));
+        int64_t* value_94 = &(value.high);
+        (*value_94) = (int64_t)((uint64_t)bound + (uint64_t)(f->step_total[binding]));
     }
-    bool value_68 = compiler_c_range_facts_Within(value, whole);
-    if (!value_68) {
+    bool value_95 = compiler_c_range_facts_Within(value, whole);
+    if (!value_95) {
         return true;
     }
-    int32_t value_69 = 0;
+    int32_t value_96 = 0;
     if (at >= 0) {
-        value_69 = f->loop_of[at];
+        value_96 = f->loop_of[at];
     } else {
-        value_69 = -1;
+        value_96 = -1;
     }
-    int32_t loop = value_69;
+    int32_t loop = value_96;
     while (loop >= 0) {
         int64_t bound = 0;
-        bool value_70 = compiler_c_range_values_ConditionBound(f, (fn->stmts[loop]).expr_root, binding, (int32_t)((uint32_t)depth + 1u), &(bound));
-        bool value_71 = value_70 && compiler_c_range_values_UnchangedSinceCondition(f, binding, loop, at);
-        if (value_71 && bound < value.high) {
-            int64_t* value_72 = &(value.high);
-            (*value_72) = bound;
+        bool value_97 = compiler_c_range_values_ConditionBound(f, (fn->stmts[loop]).expr_root, binding, (int32_t)((uint32_t)depth + 1u), &(bound));
+        bool value_98 = value_97 && compiler_c_range_values_UnchangedSinceCondition(f, binding, loop, at);
+        if (value_98 && bound < value.high) {
+            int64_t* value_99 = &(value.high);
+            (*value_99) = bound;
         }
         loop = f->loop_of[loop];
     }
-    Range* value_73 = &((*(out)));
-    (*value_73) = value;
+    Range* value_100 = &((*(out)));
+    (*value_100) = value;
     return true;
 }
 
@@ -2621,91 +2611,91 @@ compiler_c_range_values_BinaryRange(RangeFacts* f, ZirExpr* expr, bool left, Ran
                     Range* value_18 = out;
                     bool value_19 = false;
                     {
-                        Range a = value_15;
-                        Range b = value_16;
-                        bool subtract = value_17;
-                        Range* out = value_18;
-                        if (subtract) {
-                            int64_t value_21 = a.low;
-                            int64_t value_22 = b.high;
-                            int64_t* value_23 = &(out->low);
-                            bool value_24 = false;
+                        Range value_21 = value_15;
+                        Range value_22 = value_16;
+                        bool value_23 = value_17;
+                        Range* value_24 = value_18;
+                        if (value_23) {
+                            int64_t value_25 = value_21.low;
+                            int64_t value_26 = value_22.high;
+                            int64_t* value_27 = &(value_24->low);
+                            bool value_28 = false;
                             {
-                                int64_t a = value_21;
-                                int64_t b = value_22;
-                                int64_t* out = value_23;
-                                if ((b < 0LL && a > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)b)) || (b > 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)b))) {
-                                    value_24 = false;
-                                    goto value_25;
+                                int64_t value_30 = value_25;
+                                int64_t value_31 = value_26;
+                                int64_t* value_32 = value_27;
+                                if ((value_31 < 0LL && value_30 > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)value_31)) || (value_31 > 0LL && value_30 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)value_31))) {
+                                    value_28 = false;
+                                    goto value_29;
                                 }
-                                int64_t* value_26 = &((*(out)));
-                                (*value_26) = (int64_t)((uint64_t)a - (uint64_t)b);
-                                value_24 = true;
-                            value_25: ;
+                                int64_t* value_33 = &((*(value_32)));
+                                (*value_33) = (int64_t)((uint64_t)value_30 - (uint64_t)value_31);
+                                value_28 = true;
+                            value_29: ;
                             }
-                            bool value_27 = value_24;
-                            if (value_27) {
-                                int64_t value_28 = a.high;
-                                int64_t value_29 = b.low;
-                                int64_t* value_30 = &(out->high);
-                                bool value_31 = false;
+                            bool value_34 = value_28;
+                            if (value_34) {
+                                int64_t value_35 = value_21.high;
+                                int64_t value_36 = value_22.low;
+                                int64_t* value_37 = &(value_24->high);
+                                bool value_38 = false;
                                 {
-                                    int64_t a = value_28;
-                                    int64_t b = value_29;
-                                    int64_t* out = value_30;
-                                    if ((b < 0LL && a > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)b)) || (b > 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)b))) {
-                                        value_31 = false;
-                                        goto value_32;
+                                    int64_t value_40 = value_35;
+                                    int64_t value_41 = value_36;
+                                    int64_t* value_42 = value_37;
+                                    if ((value_41 < 0LL && value_40 > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)value_41)) || (value_41 > 0LL && value_40 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)value_41))) {
+                                        value_38 = false;
+                                        goto value_39;
                                     }
-                                    int64_t* value_33 = &((*(out)));
-                                    (*value_33) = (int64_t)((uint64_t)a - (uint64_t)b);
-                                    value_31 = true;
-                                value_32: ;
+                                    int64_t* value_43 = &((*(value_42)));
+                                    (*value_43) = (int64_t)((uint64_t)value_40 - (uint64_t)value_41);
+                                    value_38 = true;
+                                value_39: ;
                                 }
-                                value_27 = value_31;
+                                value_34 = value_38;
                             }
-                            value_19 = value_27;
+                            value_19 = value_34;
                             goto value_20;
                         }
-                        int64_t value_34 = a.low;
-                        int64_t value_35 = b.low;
-                        int64_t* value_36 = &(out->low);
-                        bool value_37 = false;
+                        int64_t value_44 = value_21.low;
+                        int64_t value_45 = value_22.low;
+                        int64_t* value_46 = &(value_24->low);
+                        bool value_47 = false;
                         {
-                            int64_t a = value_34;
-                            int64_t b = value_35;
-                            int64_t* out = value_36;
-                            if ((b > 0LL && a > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)b)) || (b < 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)b))) {
-                                value_37 = false;
-                                goto value_38;
+                            int64_t value_49 = value_44;
+                            int64_t value_50 = value_45;
+                            int64_t* value_51 = value_46;
+                            if ((value_50 > 0LL && value_49 > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)value_50)) || (value_50 < 0LL && value_49 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)value_50))) {
+                                value_47 = false;
+                                goto value_48;
                             }
-                            int64_t* value_39 = &((*(out)));
-                            (*value_39) = (int64_t)((uint64_t)a + (uint64_t)b);
-                            value_37 = true;
-                        value_38: ;
+                            int64_t* value_52 = &((*(value_51)));
+                            (*value_52) = (int64_t)((uint64_t)value_49 + (uint64_t)value_50);
+                            value_47 = true;
+                        value_48: ;
                         }
-                        bool value_40 = value_37;
-                        if (value_40) {
-                            int64_t value_41 = a.high;
-                            int64_t value_42 = b.high;
-                            int64_t* value_43 = &(out->high);
-                            bool value_44 = false;
+                        bool value_53 = value_47;
+                        if (value_53) {
+                            int64_t value_54 = value_21.high;
+                            int64_t value_55 = value_22.high;
+                            int64_t* value_56 = &(value_24->high);
+                            bool value_57 = false;
                             {
-                                int64_t a = value_41;
-                                int64_t b = value_42;
-                                int64_t* out = value_43;
-                                if ((b > 0LL && a > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)b)) || (b < 0LL && a < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)b))) {
-                                    value_44 = false;
-                                    goto value_45;
+                                int64_t value_59 = value_54;
+                                int64_t value_60 = value_55;
+                                int64_t* value_61 = value_56;
+                                if ((value_60 > 0LL && value_59 > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)value_60)) || (value_60 < 0LL && value_59 < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)value_60))) {
+                                    value_57 = false;
+                                    goto value_58;
                                 }
-                                int64_t* value_46 = &((*(out)));
-                                (*value_46) = (int64_t)((uint64_t)a + (uint64_t)b);
-                                value_44 = true;
-                            value_45: ;
+                                int64_t* value_62 = &((*(value_61)));
+                                (*value_62) = (int64_t)((uint64_t)value_59 + (uint64_t)value_60);
+                                value_57 = true;
+                            value_58: ;
                             }
-                            value_40 = value_44;
+                            value_53 = value_57;
                         }
-                        value_19 = value_40;
+                        value_19 = value_53;
                     value_20: ;
                     }
                     value_14 = value_19;
@@ -2715,24 +2705,24 @@ compiler_c_range_values_BinaryRange(RangeFacts* f, ZirExpr* expr, bool left, Ran
                 known = left && right && compiler_c_range_values_MultiplyRange(a, b, out);
             } else if (compiler_c_range_facts_IsOp(expr, StringLiteral("/"))) {
                 if (left && right && a.low >= 0LL && b.low > 0LL) {
-                    int64_t* value_47 = &(out->low);
-                    (*value_47) = ZiDivS64(a.low, b.high, INT64_MIN);
-                    int64_t* value_48 = &(out->high);
-                    (*value_48) = ZiDivS64(a.high, b.low, INT64_MIN);
+                    int64_t* value_63 = &(out->low);
+                    (*value_63) = ZiDivS64(a.low, b.high, INT64_MIN);
+                    int64_t* value_64 = &(out->high);
+                    (*value_64) = ZiDivS64(a.high, b.low, INT64_MIN);
                     known = true;
                 }
             } else if (compiler_c_range_facts_IsOp(expr, StringLiteral("%"))) {
                 if (left && right && a.low >= 0LL && b.low > 0LL) {
-                    int64_t* value_49 = &(out->low);
-                    (*value_49) = 0LL;
-                    int64_t* value_50 = &(out->high);
-                    int64_t value_51 = 0;
+                    int64_t* value_65 = &(out->low);
+                    (*value_65) = 0LL;
+                    int64_t* value_66 = &(out->high);
+                    int64_t value_67 = 0;
                     if (a.high < (int64_t)((uint64_t)(b.high) - UINT64_C(1))) {
-                        value_51 = a.high;
+                        value_67 = a.high;
                     } else {
-                        value_51 = (int64_t)((uint64_t)(b.high) - UINT64_C(1));
+                        value_67 = (int64_t)((uint64_t)(b.high) - UINT64_C(1));
                     }
-                    (*value_50) = value_51;
+                    (*value_66) = value_67;
                     known = true;
                 }
             } else if (compiler_c_range_facts_IsOp(expr, StringLiteral("<<"))) {
@@ -2743,18 +2733,18 @@ compiler_c_range_values_BinaryRange(RangeFacts* f, ZirExpr* expr, bool left, Ran
             } else if (compiler_c_range_facts_IsOp(expr, StringLiteral(">>"))) {
                 if (right && b.low >= 0LL && b.high < 64LL) {
                     if (left && a.low >= 0LL) {
-                        int64_t* value_52 = &(out->low);
-                        (*value_52) = ZiShrS64(a.low, (uint64_t)(b.high), 64);
-                        int64_t* value_53 = &(out->high);
-                        (*value_53) = ZiShrS64(a.high, (uint64_t)(b.low), 64);
+                        int64_t* value_68 = &(out->low);
+                        (*value_68) = ZiShrS64(a.low, (uint64_t)(b.high), 64);
+                        int64_t* value_69 = &(out->high);
+                        (*value_69) = ZiShrS64(a.high, (uint64_t)(b.low), 64);
                         known = true;
                     } else {
-                        bool value_54 = compiler_c_range_facts_Is(compiler_c_range_facts_Canonical((uint8_t*)(f->fn->exprs[expr->left]).type), StringLiteral("u64"));
-                        if (value_54 && b.low > 0LL) {
-                            int64_t* value_55 = &(out->low);
-                            (*value_55) = 0LL;
-                            int64_t* value_56 = &(out->high);
-                            (*value_56) = (int64_t)((ZiShrU64(18446744073709551615ULL, (uint64_t)((uint64_t)(b.low)), 64)));
+                        bool value_70 = compiler_c_range_facts_Is(compiler_c_range_facts_Canonical((uint8_t*)(f->fn->exprs[expr->left]).type), StringLiteral("u64"));
+                        if (value_70 && b.low > 0LL) {
+                            int64_t* value_71 = &(out->low);
+                            (*value_71) = 0LL;
+                            int64_t* value_72 = &(out->high);
+                            (*value_72) = (int64_t)((ZiShrU64(18446744073709551615ULL, (uint64_t)((uint64_t)(b.low)), 64)));
                             known = true;
                         }
                     }

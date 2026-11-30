@@ -220,12 +220,12 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
                         String value_22 = (headers).data[m];
                         Chunk* value_23 = &(ZIRAN_VEC_INDEX(((ZIRAN_VEC_INDEX((all).data, (all).count, m)).items).data, ((ZIRAN_VEC_INDEX((all).data, (all).count, m)).items).count, i));
                         {
-                            Prune* prune = value_21;
-                            String header = value_22;
-                            Chunk* chunk = value_23;
-                            bool* value_25 = &(chunk->kept);
-                            (*value_25) = true;
-                            compiler_c_prune_NoteWords(prune, StringRangeAt(header, (int64_t)chunk->begin, (int64_t)chunk->end), NoteKind_Header, -1LL, chunk);
+                            Prune* value_25 = value_21;
+                            String value_26 = value_22;
+                            Chunk* value_27 = value_23;
+                            bool* value_28 = &(value_27->kept);
+                            (*value_28) = true;
+                            compiler_c_prune_NoteWords(value_25, StringRangeAt(value_26, (int64_t)value_27->begin, (int64_t)value_27->end), NoteKind_Header, -1LL, value_27);
                         }
                     }
                     if (i == range_last_29) {
@@ -254,45 +254,45 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
                     int64_t i = range_first_39;
                     if (i <= range_last_39) for (;;) {
                         Chunk* chunk = &(ZIRAN_VEC_INDEX(((ZIRAN_VEC_INDEX((all).data, (all).count, m)).items).data, ((ZIRAN_VEC_INDEX((all).data, (all).count, m)).items).count, i));
-                        bool value_26 = chunk->kept;
-                        bool value_27 = value_26;
-                        if (!value_27) {
-                            int64_t value_28 = chunk->kind;
-                            bool value_29 = false;
+                        bool value_29 = chunk->kept;
+                        bool value_30 = value_29;
+                        if (!value_30) {
+                            int64_t value_31 = chunk->kind;
+                            bool value_32 = false;
                             {
-                                int64_t kind = value_28;
-                                value_29 = kind == 68LL || kind == 82LL || kind == 73LL || kind == 74LL;
+                                int64_t value_34 = value_31;
+                                value_32 = value_34 == 68LL || value_34 == 82LL || value_34 == 73LL || value_34 == 74LL;
                             }
-                            value_27 = !value_29;
+                            value_30 = !value_32;
                         }
-                        bool value_31 = value_27;
-                        if (!value_31) {
-                            int64_t value_32 = chunk->kind;
-                            value_31 = (value_32 == 82LL);
+                        bool value_35 = value_30;
+                        if (!value_35) {
+                            int64_t value_36 = chunk->kind;
+                            value_35 = (value_36 == 82LL);
                         }
-                        bool value_33 = value_31;
-                        bool value_34 = value_33;
-                        if (!value_34) {
-                            bool value_35 = compiler_c_prune_ChunkWanted(&(prune), chunk, m);
-                            value_34 = !value_35;
+                        bool value_37 = value_35;
+                        bool value_38 = value_37;
+                        if (!value_38) {
+                            bool value_39 = compiler_c_prune_ChunkWanted(&(prune), chunk, m);
+                            value_38 = !value_39;
                         }
-                        if (value_34) {
+                        if (value_38) {
                             if (i == range_last_39) {
                                 break;
                             }
                             i = (int64_t)((uint64_t)i + UINT64_C(1));
                             continue;
                         }
-                        Prune* value_36 = &(prune);
-                        String value_37 = (headers).data[m];
-                        Chunk* value_38 = chunk;
+                        Prune* value_40 = &(prune);
+                        String value_41 = (headers).data[m];
+                        Chunk* value_42 = chunk;
                         {
-                            Prune* prune = value_36;
-                            String header = value_37;
-                            Chunk* chunk = value_38;
-                            bool* value_40 = &(chunk->kept);
-                            (*value_40) = true;
-                            compiler_c_prune_NoteWords(prune, StringRangeAt(header, (int64_t)chunk->begin, (int64_t)chunk->end), NoteKind_Header, -1LL, chunk);
+                            Prune* value_44 = value_40;
+                            String value_45 = value_41;
+                            Chunk* value_46 = value_42;
+                            bool* value_47 = &(value_46->kept);
+                            (*value_47) = true;
+                            compiler_c_prune_NoteWords(value_44, StringRangeAt(value_45, (int64_t)value_46->begin, (int64_t)value_46->end), NoteKind_Header, -1LL, value_46);
                         }
                         changed = true;
                         if (i == range_last_39) {
@@ -319,23 +319,23 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
                 int64_t i = range_first_50;
                 if (i <= range_last_50) for (;;) {
                     Chunk chunk = (((all).data[m]).items).data[i];
-                    bool value_41 = chunk.kept;
-                    if (value_41) {
-                        int64_t value_42 = chunk.kind;
-                        bool value_43 = false;
+                    bool value_48 = chunk.kept;
+                    if (value_48) {
+                        int64_t value_49 = chunk.kind;
+                        bool value_50 = false;
                         {
-                            int64_t kind = value_42;
-                            value_43 = kind == 68LL || kind == 82LL || kind == 73LL || kind == 74LL;
+                            int64_t value_52 = value_49;
+                            value_50 = value_52 == 68LL || value_52 == 82LL || value_52 == 73LL || value_52 == 74LL;
                         }
-                        value_41 = value_43;
+                        value_48 = value_50;
                     }
-                    if (value_41) {
-                        bool* value_45 = &((ZIRAN_VEC_INDEX((all).data, (all).count, m)).written);
-                        (*value_45) = true;
+                    if (value_48) {
+                        bool* value_53 = &((ZIRAN_VEC_INDEX((all).data, (all).count, m)).written);
+                        (*value_53) = true;
                     }
                     if (chunk.kept && (chunk.kind == 73LL || chunk.kind == 74LL)) {
-                        bool* value_46 = &((ZIRAN_VEC_INDEX((all).data, (all).count, m)).inlines);
-                        (*value_46) = true;
+                        bool* value_54 = &((ZIRAN_VEC_INDEX((all).data, (all).count, m)).inlines);
+                        (*value_54) = true;
                     }
                     if (i == range_last_50) {
                         break;
@@ -360,17 +360,17 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
             }
             if (((all).data[m]).written) {
                 compiler_c_prune_StampHeader(&(prune), (headers).data[m], &(ZIRAN_VEC_INDEX((all).data, (all).count, m)));
-                char ** value_47 = &((modules[m]).final_header);
-                Slice value_48 = {(all).data, (all).count};
-                uint8_t* value_49 = compiler_c_prune_ComposeHeader(&(prune), modules, SliceRangeAt(value_48, 0LL, all.count, sizeof(*(all).data)), m, (headers).data[m]);
-                (*value_47) = (char *)(value_49);
+                char ** value_55 = &((modules[m]).final_header);
+                Slice value_56 = {(all).data, (all).count};
+                uint8_t* value_57 = compiler_c_prune_ComposeHeader(&(prune), modules, SliceRangeAt(value_56, 0LL, all.count, sizeof(*(all).data)), m, (headers).data[m]);
+                (*value_55) = (char *)(value_57);
                 ok = ((uint8_t*)(modules[m]).final_header) != ((void *)0);
             }
             if (ok && ((uint8_t*)(modules[m]).source) != ((void *)0)) {
-                char ** value_50 = &((modules[m]).final_source);
-                Slice value_51 = {(all).data, (all).count};
-                uint8_t* value_52 = compiler_c_prune_ComposeSource(&(prune), modules, SliceRangeAt(value_51, 0LL, all.count, sizeof(*(all).data)), m, (headers).data[m], (sources).data[m]);
-                (*value_50) = (char *)(value_52);
+                char ** value_58 = &((modules[m]).final_source);
+                Slice value_59 = {(all).data, (all).count};
+                uint8_t* value_60 = compiler_c_prune_ComposeSource(&(prune), modules, SliceRangeAt(value_59, 0LL, all.count, sizeof(*(all).data)), m, (headers).data[m], (sources).data[m]);
+                (*value_58) = (char *)(value_60);
                 ok = ((uint8_t*)(modules[m]).final_source) != ((void *)0);
             }
             if (m == range_last_61) {
@@ -379,7 +379,7 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
             m = (int64_t)((uint64_t)m + UINT64_C(1));
         }
     }
-    bool value_53 = ok && !prune.failed;
+    bool value_61 = ok && !prune.failed;
     free((*value_3).data);
     (*value_3).data = NULL;
     (*value_3).capacity = 0;
@@ -388,11 +388,11 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    for (int64_t value_54 = 0; value_54 < ((*value_1)).count; ++value_54) {
-        free((((*value_1)).data[value_54]).items.data);
-        (((*value_1)).data[value_54]).items.data = NULL;
-        (((*value_1)).data[value_54]).items.capacity = 0;
-        (((*value_1)).data[value_54]).items.count = 0;
+    for (int64_t value_62 = 0; value_62 < ((*value_1)).count; ++value_62) {
+        free((((*value_1)).data[value_62]).items.data);
+        (((*value_1)).data[value_62]).items.data = NULL;
+        (((*value_1)).data[value_62]).items.capacity = 0;
+        (((*value_1)).data[value_62]).items.count = 0;
     }
     free((*value_1).data);
     (*value_1).data = NULL;
@@ -418,7 +418,7 @@ compiler_c_prune_PruneProgram(ZirCPruneModule* modules, int32_t count, void* sim
     (prune).words.data = NULL;
     (prune).words.capacity = 0;
     (prune).words.count = 0;
-    return value_53;
+    return value_61;
 }
 
 void
@@ -447,12 +447,12 @@ compiler_c_prune_PruneNoteNames(uint8_t* text, void* names)
         }
         uint8_t* value_0 = (void *)0;
         {
-            String value = word;
-            if ((int64_t)(value).length == 0LL) {
+            String value_2 = word;
+            if ((int64_t)(value_2).length == 0LL) {
                 value_0 = (void *)0;
                 goto value_1;
             }
-            value_0 = ((TextDescriptor*)(&(value)))->data;
+            value_0 = ((TextDescriptor*)(&(value_2)))->data;
         value_1: ;
         }
         zir_foreign_compiler_c_prune__SimdNamesFind(names, value_0, (size_t)((int64_t)(word).length), 1);
@@ -515,38 +515,40 @@ compiler_c_prune_NextIdentifier(String text, int64_t* at)
             uint8_t value_3 = c;
             bool value_4 = false;
             {
-                uint8_t c = value_3;
-                value_4 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95;
+                uint8_t value_6 = value_3;
+                bool value_7 = (value_6 >= 97 && value_6 <= 122) || (value_6 >= 65 && value_6 <= 90) || (value_6 >= 48 && value_6 <= 57);
+                value_4 = value_7 || value_6 == 95;
             }
             if (value_4) {
                 int64_t start = p;
                 while (true) {
-                    bool value_6 = p < end;
-                    if (value_6) {
-                        uint8_t value_7 = (uint8_t)text.data[p];
-                        bool value_8 = false;
+                    bool value_8 = p < end;
+                    if (value_8) {
+                        uint8_t value_9 = (uint8_t)text.data[p];
+                        bool value_10 = false;
                         {
-                            uint8_t c = value_7;
-                            value_8 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95;
+                            uint8_t value_12 = value_9;
+                            bool value_13 = (value_12 >= 97 && value_12 <= 122) || (value_12 >= 65 && value_12 <= 90) || (value_12 >= 48 && value_12 <= 57);
+                            value_10 = value_13 || value_12 == 95;
                         }
-                        value_6 = value_8;
+                        value_8 = value_10;
                     }
-                    if (!value_6) { break; }
+                    if (!value_8) { break; }
                     p = (int64_t)((uint64_t)p + UINT64_C(1));
                 }
                 if (c >= 48 && c <= 57) {
                     continue;
                 }
-                int64_t* value_10 = &((*(at)));
-                (*value_10) = p;
+                int64_t* value_14 = &((*(at)));
+                (*value_14) = p;
                 return StringRangeAt(text, (int64_t)start, (int64_t)p);
             } else {
                 p = (int64_t)((uint64_t)p + UINT64_C(1));
             }
         }
     }
-    int64_t* value_11 = &((*(at)));
-    (*value_11) = p;
+    int64_t* value_15 = &((*(at)));
+    (*value_15) = p;
     return StringLiteral("");
 }
 
@@ -815,8 +817,8 @@ compiler_c_prune_StampHeader(Prune* prune, String header, Chunks* chunks)
                 int64_t value_3 = chunk->kind;
                 bool value_4 = false;
                 {
-                    int64_t kind = value_3;
-                    value_4 = kind == 68LL || kind == 82LL || kind == 73LL || kind == 74LL;
+                    int64_t value_6 = value_3;
+                    value_4 = value_6 == 68LL || value_6 == 82LL || value_6 == 73LL || value_6 == 74LL;
                 }
                 value_2 = value_4;
             }
@@ -835,12 +837,12 @@ compiler_c_prune_StampHeader(Prune* prune, String header, Chunks* chunks)
         int64_t i = range_first_7;
         if (i <= range_last_7) for (;;) {
             Chunk* chunk = &(ZIRAN_VEC_INDEX((chunks->items).data, (chunks->items).count, i));
-            int64_t value_6 = chunk->kind;
-            if (value_6 == 72LL) {
-                bool* value_7 = &(chunk->kept);
-                bool value_8 = !chunk->named;
-                bool value_9 = value_8 || compiler_c_prune_ChunkStamped(prune, *(chunk));
-                (*value_7) = value_9;
+            int64_t value_7 = chunk->kind;
+            if (value_7 == 72LL) {
+                bool* value_8 = &(chunk->kept);
+                bool value_9 = !chunk->named;
+                bool value_10 = value_9 || compiler_c_prune_ChunkStamped(prune, *(chunk));
+                (*value_8) = value_10;
             }
             if (i == range_last_7) {
                 break;
@@ -867,8 +869,8 @@ compiler_c_prune_HeaderNeeded(Prune* prune, Slice all, int64_t b)
                 int64_t value_1 = chunk.kind;
                 bool value_2 = false;
                 {
-                    int64_t kind = value_1;
-                    value_2 = kind == 68LL || kind == 82LL || kind == 73LL || kind == 74LL;
+                    int64_t value_4 = value_1;
+                    value_2 = value_4 == 68LL || value_4 == 82LL || value_4 == 73LL || value_4 == 74LL;
                 }
                 value_0 = value_2;
             }
@@ -1150,20 +1152,20 @@ compiler_c_prune_Finish(__type_131eebaaeb761e42 out, bool ok)
     out.count = 0;
     uint8_t* value_7 = (void *)0;
     {
-        String value = value_6;
-        if ((int64_t)(value).length == 0LL) {
+        String value_9 = value_6;
+        if ((int64_t)(value_9).length == 0LL) {
             value_7 = (void *)0;
             goto value_8;
         }
-        value_7 = ((TextDescriptor*)(&(value)))->data;
+        value_7 = ((TextDescriptor*)(&(value_9)))->data;
     value_8: ;
     }
-    uint8_t* value_9 = value_7;
+    uint8_t* value_10 = value_7;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_9;
+    return value_10;
 }
 
 static uint8_t*

@@ -1316,48 +1316,48 @@ compiler_check_value_integer_expression(ZirModule* module, ZirFunction* expressi
         int64_t value_6 = value[0];
         bool value_7 = false;
         {
-            uint8_t* type = value_5;
-            int64_t value = value_6;
-            int32_t is_signed = 0;
-            int32_t bits = compiler_check_value_integer_bits(type, &(is_signed), 0);
-            if (bits <= 0 || bits > 64) {
+            uint8_t* value_9 = value_5;
+            int64_t value_10 = value_6;
+            int32_t value_11 = 0;
+            int32_t value_12 = compiler_check_value_integer_bits(value_9, &(value_11), 0);
+            if (value_12 <= 0 || value_12 > 64) {
                 value_7 = false;
                 goto value_8;
             }
-            if (is_signed != 0) {
-                if (bits == 64) {
+            if (value_11 != 0) {
+                if (value_12 == 64) {
                     value_7 = true;
                     goto value_8;
                 }
-                int64_t limit = (int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)bits - 1u)))), 64);
-                value_7 = value >= ((int64_t)(UINT64_C(0) - (uint64_t)limit)) && value < limit;
+                int64_t value_13 = (int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)value_12 - 1u)))), 64);
+                value_7 = value_10 >= ((int64_t)(UINT64_C(0) - (uint64_t)value_13)) && value_10 < value_13;
                 goto value_8;
             }
-            if (value < 0LL) {
+            if (value_10 < 0LL) {
                 value_7 = false;
                 goto value_8;
             }
-            bool value_9 = bits == 64;
-            if (!value_9) {
-                int64_t value_10 = (int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(bits)), 64);
-                value_9 = (value < value_10);
+            bool value_14 = value_12 == 64;
+            if (!value_14) {
+                int64_t value_15 = (int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(value_12)), 64);
+                value_14 = (value_10 < value_15);
             }
-            value_7 = value_9;
+            value_7 = value_14;
         value_8: ;
         }
-        int32_t value_11 = 0;
+        int32_t value_16 = 0;
         if (value_7) {
-            value_11 = 1;
+            value_16 = 1;
         } else {
-            value_11 = -1;
+            value_16 = -1;
         }
-        return value_11;
+        return value_16;
     }
     if ((int32_t)(((ZirExprKind)(node->kind))) == 13) {
         size_t size = 0;
         size_t alignment = 0;
-        bool value_12 = zir_foreign_compiler_check_value__layout_type(module, (uint8_t*)node->name, (int32_t)((uint32_t)depth + 1u), &(size), &(alignment)) != 0;
-        if (!value_12 || size > (size_t)(2147483647LL)) {
+        bool value_17 = zir_foreign_compiler_check_value__layout_type(module, (uint8_t*)node->name, (int32_t)((uint32_t)depth + 1u), &(size), &(alignment)) != 0;
+        if (!value_17 || size > (size_t)(2147483647LL)) {
             return -1;
         }
         compiler_check_types_CheckSet1(value, (int64_t)(size));
@@ -1365,8 +1365,8 @@ compiler_check_value_integer_expression(ZirModule* module, ZirFunction* expressi
     }
     if ((int32_t)(((ZirExprKind)(node->kind))) == 2) {
         uint64_t bits = 0;
-        bool value_13 = zir_foreign_compiler_check_value__ZirIntegerLiteral((uint8_t*)node->text, &(bits)) != 0;
-        if (!value_13 || bits > 9223372036854775807ULL || (!(wide != 0) && bits > 2147483647ULL)) {
+        bool value_18 = zir_foreign_compiler_check_value__ZirIntegerLiteral((uint8_t*)node->text, &(bits)) != 0;
+        if (!value_18 || bits > 9223372036854775807ULL || (!(wide != 0) && bits > 2147483647ULL)) {
             return -1;
         }
         compiler_check_types_CheckSet1(value, (int64_t)(bits));
@@ -1379,12 +1379,12 @@ compiler_check_value_integer_expression(ZirModule* module, ZirFunction* expressi
         if (status != 1) {
             return status;
         }
-        bool value_14 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
-        if (!value_14) {
+        bool value_19 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
+        if (!value_19) {
             compiler_check_types_CheckSet1(value, right);
         } else {
-            bool value_15 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
-            if (!value_15 && right != (-9223372036854775807LL - 1)) {
+            bool value_20 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
+            if (!value_20 && right != (-9223372036854775807LL - 1)) {
                 compiler_check_types_CheckSet1(value, (int64_t)(UINT64_C(0) - (uint64_t)right));
             } else {
                 return -1;
@@ -1400,47 +1400,47 @@ compiler_check_value_integer_expression(ZirModule* module, ZirFunction* expressi
             if (status != 1) {
                 return status;
             }
-            bool value_16 = (left == (-2147483648LL) || left == (-9223372036854775807LL - 1)) && right == (-1LL);
-            bool value_17 = value_16;
-            if (value_17) {
-                bool value_18 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("/"))) != 0;
-                bool value_19 = !value_18;
-                if (!value_19) {
-                    bool value_20 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("%"))) != 0;
-                    value_19 = !value_20;
+            bool value_21 = (left == (-2147483648LL) || left == (-9223372036854775807LL - 1)) && right == (-1LL);
+            bool value_22 = value_21;
+            if (value_22) {
+                bool value_23 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("/"))) != 0;
+                bool value_24 = !value_23;
+                if (!value_24) {
+                    bool value_25 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("%"))) != 0;
+                    value_24 = !value_25;
                 }
-                value_17 = value_19;
+                value_22 = value_24;
             }
-            if (value_17) {
+            if (value_22) {
                 return -1;
             }
-            bool value_21 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
-            if (!value_21) {
-                bool value_22 = compiler_check_types___builtin_add_overflow(left, right, value);
-                if (value_22 != false) {
+            bool value_26 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
+            if (!value_26) {
+                bool value_27 = compiler_check_types___builtin_add_overflow(left, right, value);
+                if (value_27 != false) {
                     return -1;
                 }
             } else {
-                bool value_23 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
-                if (!value_23) {
-                    bool value_24 = compiler_check_types___builtin_sub_overflow(left, right, value);
-                    if (value_24 != false) {
+                bool value_28 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
+                if (!value_28) {
+                    bool value_29 = compiler_check_types___builtin_sub_overflow(left, right, value);
+                    if (value_29 != false) {
                         return -1;
                     }
                 } else {
-                    bool value_25 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("*"))) != 0;
-                    if (!value_25) {
-                        bool value_26 = compiler_check_types___builtin_mul_overflow(left, right, value);
-                        if (value_26 != false) {
+                    bool value_30 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("*"))) != 0;
+                    if (!value_30) {
+                        bool value_31 = compiler_check_types___builtin_mul_overflow(left, right, value);
+                        if (value_31 != false) {
                             return -1;
                         }
                     } else {
-                        bool value_27 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("/"))) != 0;
-                        if (!value_27 && right != 0LL) {
+                        bool value_32 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("/"))) != 0;
+                        if (!value_32 && right != 0LL) {
                             compiler_check_types_CheckSet1(value, ZiDivS64(left, right, INT64_MIN));
                         } else {
-                            bool value_28 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("%"))) != 0;
-                            if (!value_28 && right != 0LL) {
+                            bool value_33 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(node->op)), compiler_check_types_CheckCString(StringLiteral("%"))) != 0;
+                            if (!value_33 && right != 0LL) {
                                 compiler_check_types_CheckSet1(value, ZiRemS64(left, right));
                             } else {
                                 return -1;
@@ -1456,19 +1456,19 @@ compiler_check_value_integer_expression(ZirModule* module, ZirFunction* expressi
     if (wide != 0) {
         return 1;
     }
-    int64_t value_29 = value[0];
-    bool value_30 = value_29 >= (-2147483648LL);
-    if (value_30) {
-        int64_t value_31 = value[0];
-        value_30 = (value_31 <= 2147483647LL);
+    int64_t value_34 = value[0];
+    bool value_35 = value_34 >= (-2147483648LL);
+    if (value_35) {
+        int64_t value_36 = value[0];
+        value_35 = (value_36 <= 2147483647LL);
     }
-    int32_t value_32 = 0;
-    if (value_30) {
-        value_32 = 1;
+    int32_t value_37 = 0;
+    if (value_35) {
+        value_37 = 1;
     } else {
-        value_32 = -1;
+        value_37 = -1;
     }
-    return value_32;
+    return value_37;
 }
 
 int32_t
@@ -3539,8 +3539,8 @@ compiler_check_value_literal_declares(ZirFunction* fn, String name)
                         uint8_t value_2 = (uint8_t)parameters.data[end];
                         bool value_3 = false;
                         {
-                            uint8_t byte = value_2;
-                            value_3 = byte == 95 || (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57);
+                            uint8_t value_5 = value_2;
+                            value_3 = value_5 == 95 || (value_5 >= 97 && value_5 <= 122) || (value_5 >= 65 && value_5 <= 90) || (value_5 >= 48 && value_5 <= 57);
                         }
                         value_1 = value_3;
                     }
@@ -3563,9 +3563,9 @@ compiler_check_value_literal_declares(ZirFunction* fn, String name)
         int32_t range_last_25 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
         int32_t index = range_first_25;
         if (index <= range_last_25) for (;;) {
-            bool value_5 = ((ZirStmtKind)((fn->stmts[index]).kind)) == ((ZirStmtKind)(3)) && ((uint8_t*)((fn->stmts[index]).names).name) != ((void *)0);
-            bool value_6 = value_5;
-            if (value_6 && StringEqual(compiler_ir_CText((uint8_t*)((fn->stmts[index]).names).name), name)) {
+            bool value_6 = ((ZirStmtKind)((fn->stmts[index]).kind)) == ((ZirStmtKind)(3)) && ((uint8_t*)((fn->stmts[index]).names).name) != ((void *)0);
+            bool value_7 = value_6;
+            if (value_7 && StringEqual(compiler_ir_CText((uint8_t*)((fn->stmts[index]).names).name), name)) {
                 return true;
             }
             if (index == range_last_25) {
@@ -3701,8 +3701,8 @@ compiler_check_value_literal_free_names(Checker* c, ZirFunction* fn, __type_9f82
                 uint8_t value_6 = (uint8_t)name.data[0];
                 bool value_7 = false;
                 {
-                    uint8_t byte = value_6;
-                    value_7 = byte == 95 || (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57);
+                    uint8_t value_9 = value_6;
+                    value_7 = value_9 == 95 || (value_9 >= 97 && value_9 <= 122) || (value_9 >= 65 && value_9 <= 90) || (value_9 >= 48 && value_9 <= 57);
                 }
                 value_5 = !value_7;
             }
@@ -3716,13 +3716,13 @@ compiler_check_value_literal_free_names(Checker* c, ZirFunction* fn, __type_9f82
             bool qualified = false;
             for (int64_t it_index = 0LL; it_index < (int64_t)(name).length; it_index++) {
                 uint8_t byte = (uint8_t)name.data[it_index];
-                uint8_t value_9 = byte;
-                bool value_10 = false;
+                uint8_t value_10 = byte;
+                bool value_11 = false;
                 {
-                    uint8_t byte = value_9;
-                    value_10 = byte == 95 || (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57);
+                    uint8_t value_13 = value_10;
+                    value_11 = value_13 == 95 || (value_13 >= 97 && value_13 <= 122) || (value_13 >= 65 && value_13 <= 90) || (value_13 >= 48 && value_13 <= 57);
                 }
-                if (!value_10) {
+                if (!value_11) {
                     qualified = true;
                 }
             }
@@ -3733,8 +3733,8 @@ compiler_check_value_literal_free_names(Checker* c, ZirFunction* fn, __type_9f82
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            bool value_12 = compiler_check_value_literal_add(names, name);
-            if (!value_12) {
+            bool value_14 = compiler_check_value_literal_add(names, name);
+            if (!value_14) {
                 return false;
             }
             if (index == range_last_3) {
@@ -3759,26 +3759,26 @@ compiler_check_value_literal_capture_operand(Checker* c, String name, ZirSourceS
         String value_6 = name;
         int32_t value_7 = 0;
         {
-            ZirFunction* fn = value_2;
-            ZirExprKind kind = (ZirExprKind)(value_3);
-            String text = value_4;
-            ZirSourceSpan span = value_5;
-            String name = value_6;
-            int32_t left = -1;
-            int32_t right = -1;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
+            ZirFunction* value_9 = value_2;
+            ZirExprKind value_10 = (ZirExprKind)(value_3);
+            String value_11 = value_4;
+            ZirSourceSpan value_12 = value_5;
+            String value_13 = value_6;
+            int32_t value_14 = -1;
+            int32_t value_15 = -1;
+            ZirExpr* value_16 = compiler_services_AddExpr(value_9, value_10, value_11, value_12);
+            if (value_16 == ((void *)0)) {
                 value_7 = -1;
                 goto value_8;
             }
-            const char ** value_9 = &(node->name);
-            uint8_t* value_10 = compiler_services_KeepName(name);
-            (*value_9) = (const char *)(value_10);
-            int32_t* value_11 = &(node->left);
-            (*value_11) = left;
-            int32_t* value_12 = &(node->right);
-            (*value_12) = right;
-            value_7 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+            const char ** value_17 = &(value_16->name);
+            uint8_t* value_18 = compiler_services_KeepName(value_13);
+            (*value_17) = (const char *)(value_18);
+            int32_t* value_19 = &(value_16->left);
+            (*value_19) = value_14;
+            int32_t* value_20 = &(value_16->right);
+            (*value_20) = value_15;
+            value_7 = (int32_t)((uint32_t)(value_9->expr_count) - 1u);
         value_8: ;
         }
         return value_7;
@@ -3793,8 +3793,8 @@ compiler_check_value_literal_capture_operand(Checker* c, String name, ZirSourceS
     size_t offset = 0;
     ZirTypeField field = {0};
     while (zir_foreign_compiler_check_value__TypeNextField(environment, &(offset), &(field)) == 1) {
-        String value_13 = compiler_ir_CText(&(field.name[0]));
-        if (StringEqual(value_13, name)) {
+        String value_21 = compiler_ir_CText(&(field.name[0]));
+        if (StringEqual(value_21, name)) {
             return compiler_check_value_literal_environment_access(c->fn, name, span, (field.type)[0] == 42);
         }
     }
@@ -3878,26 +3878,26 @@ private_check_bind_literal_environment(ZirFunction* fn, ZirModule* module)
             String value_9 = StringLiteral("__tsx_environment");
             int32_t value_10 = 0;
             {
-                ZirFunction* fn = value_5;
-                ZirExprKind kind = (ZirExprKind)(value_6);
-                String text = value_7;
-                ZirSourceSpan span = value_8;
-                String name = value_9;
-                int32_t left = -1;
-                int32_t right = -1;
-                ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-                if (node == ((void *)0)) {
+                ZirFunction* value_12 = value_5;
+                ZirExprKind value_13 = (ZirExprKind)(value_6);
+                String value_14 = value_7;
+                ZirSourceSpan value_15 = value_8;
+                String value_16 = value_9;
+                int32_t value_17 = -1;
+                int32_t value_18 = -1;
+                ZirExpr* value_19 = compiler_services_AddExpr(value_12, value_13, value_14, value_15);
+                if (value_19 == ((void *)0)) {
                     value_10 = -1;
                     goto value_11;
                 }
-                const char ** value_12 = &(node->name);
-                uint8_t* value_13 = compiler_services_KeepName(name);
-                (*value_12) = (const char *)(value_13);
-                int32_t* value_14 = &(node->left);
-                (*value_14) = left;
-                int32_t* value_15 = &(node->right);
-                (*value_15) = right;
-                value_10 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+                const char ** value_20 = &(value_19->name);
+                uint8_t* value_21 = compiler_services_KeepName(value_16);
+                (*value_20) = (const char *)(value_21);
+                int32_t* value_22 = &(value_19->left);
+                (*value_22) = value_17;
+                int32_t* value_23 = &(value_19->right);
+                (*value_23) = value_18;
+                value_10 = (int32_t)((uint32_t)(value_12->expr_count) - 1u);
             value_11: ;
             }
             int32_t base = value_10;
@@ -3905,70 +3905,70 @@ private_check_bind_literal_environment(ZirFunction* fn, ZirModule* module)
                 return 0;
             }
             if (borrowed) {
-                ZirFunction* value_16 = fn;
-                ZirExprKind value_17 = (ZirExprKind)((ZirExprKind)(8));
-                String value_18 = compiler_check_value_closure_join(StringLiteral("__tsx_environment."), name, StringLiteral(""));
-                ZirSourceSpan value_19 = entry.span;
-                String value_20 = name;
-                int32_t value_21 = 0;
+                ZirFunction* value_24 = fn;
+                ZirExprKind value_25 = (ZirExprKind)((ZirExprKind)(8));
+                String value_26 = compiler_check_value_closure_join(StringLiteral("__tsx_environment."), name, StringLiteral(""));
+                ZirSourceSpan value_27 = entry.span;
+                String value_28 = name;
+                int32_t value_29 = 0;
                 {
-                    ZirFunction* fn = value_16;
-                    ZirExprKind kind = (ZirExprKind)(value_17);
-                    String text = value_18;
-                    ZirSourceSpan span = value_19;
-                    String name = value_20;
-                    int32_t left = base;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        value_21 = -1;
-                        goto value_22;
+                    ZirFunction* value_31 = value_24;
+                    ZirExprKind value_32 = (ZirExprKind)(value_25);
+                    String value_33 = value_26;
+                    ZirSourceSpan value_34 = value_27;
+                    String value_35 = value_28;
+                    int32_t value_36 = base;
+                    int32_t value_37 = -1;
+                    ZirExpr* value_38 = compiler_services_AddExpr(value_31, value_32, value_33, value_34);
+                    if (value_38 == ((void *)0)) {
+                        value_29 = -1;
+                        goto value_30;
                     }
-                    const char ** value_23 = &(node->name);
-                    uint8_t* value_24 = compiler_services_KeepName(name);
-                    (*value_23) = (const char *)(value_24);
-                    int32_t* value_25 = &(node->left);
-                    (*value_25) = left;
-                    int32_t* value_26 = &(node->right);
-                    (*value_26) = right;
-                    value_21 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-                value_22: ;
+                    const char ** value_39 = &(value_38->name);
+                    uint8_t* value_40 = compiler_services_KeepName(value_35);
+                    (*value_39) = (const char *)(value_40);
+                    int32_t* value_41 = &(value_38->left);
+                    (*value_41) = value_36;
+                    int32_t* value_42 = &(value_38->right);
+                    (*value_42) = value_37;
+                    value_29 = (int32_t)((uint32_t)(value_31->expr_count) - 1u);
+                value_30: ;
                 }
-                int32_t member = value_21;
+                int32_t member = value_29;
                 if (member < 0) {
                     return 0;
                 }
-                Slice value_27 = {(fn->exprs[member]).op, 8};
-                compiler_ir_CopyText(value_27, StringLiteral("."));
-                ZirExprKind* value_28 = &((fn->exprs[at]).kind);
-                (*value_28) = (ZirExprKind)(7);
-                const char ** value_29 = &((fn->exprs[at]).name);
-                uint8_t* value_30 = zir_foreign_compiler_check_value__KeepName(compiler_check_types_CheckCString(StringLiteral("")));
-                (*value_29) = (const char *)(value_30);
-                int32_t* value_31 = &((fn->exprs[at]).left);
-                (*value_31) = -1;
-                int32_t* value_32 = &((fn->exprs[at]).right);
-                (*value_32) = member;
-                const char ** value_33 = &((fn->exprs[at]).text);
-                uint8_t* value_34 = compiler_services_Keep(compiler_check_value_closure_join(StringLiteral("*__tsx_environment."), name, StringLiteral("")));
-                (*value_33) = (const char *)(value_34);
-                Slice value_35 = {(fn->exprs[at]).op, 8};
-                compiler_ir_CopyText(value_35, StringLiteral("*"));
+                Slice value_43 = {(fn->exprs[member]).op, 8};
+                compiler_ir_CopyText(value_43, StringLiteral("."));
+                ZirExprKind* value_44 = &((fn->exprs[at]).kind);
+                (*value_44) = (ZirExprKind)(7);
+                const char ** value_45 = &((fn->exprs[at]).name);
+                uint8_t* value_46 = zir_foreign_compiler_check_value__KeepName(compiler_check_types_CheckCString(StringLiteral("")));
+                (*value_45) = (const char *)(value_46);
+                int32_t* value_47 = &((fn->exprs[at]).left);
+                (*value_47) = -1;
+                int32_t* value_48 = &((fn->exprs[at]).right);
+                (*value_48) = member;
+                const char ** value_49 = &((fn->exprs[at]).text);
+                uint8_t* value_50 = compiler_services_Keep(compiler_check_value_closure_join(StringLiteral("*__tsx_environment."), name, StringLiteral("")));
+                (*value_49) = (const char *)(value_50);
+                Slice value_51 = {(fn->exprs[at]).op, 8};
+                compiler_ir_CopyText(value_51, StringLiteral("*"));
                 if (at == range_last_8) {
                     break;
                 }
                 at = (int32_t)((uint32_t)at + 1u);
                 continue;
             }
-            ZirExprKind* value_36 = &((fn->exprs[at]).kind);
-            (*value_36) = (ZirExprKind)(8);
-            int32_t* value_37 = &((fn->exprs[at]).left);
-            (*value_37) = base;
-            const char ** value_38 = &((fn->exprs[at]).text);
-            uint8_t* value_39 = compiler_services_Keep(compiler_check_value_closure_join(StringLiteral("__tsx_environment."), name, StringLiteral("")));
-            (*value_38) = (const char *)(value_39);
-            Slice value_40 = {(fn->exprs[at]).op, 8};
-            compiler_ir_CopyText(value_40, StringLiteral("."));
+            ZirExprKind* value_52 = &((fn->exprs[at]).kind);
+            (*value_52) = (ZirExprKind)(8);
+            int32_t* value_53 = &((fn->exprs[at]).left);
+            (*value_53) = base;
+            const char ** value_54 = &((fn->exprs[at]).text);
+            uint8_t* value_55 = compiler_services_Keep(compiler_check_value_closure_join(StringLiteral("__tsx_environment."), name, StringLiteral("")));
+            (*value_54) = (const char *)(value_55);
+            Slice value_56 = {(fn->exprs[at]).op, 8};
+            compiler_ir_CopyText(value_56, StringLiteral("."));
             if (at == range_last_8) {
                 break;
             }
@@ -3988,100 +3988,100 @@ compiler_check_value_literal_environment_access(ZirFunction* fn, String name, Zi
     String value_4 = StringLiteral("__tsx_environment");
     int32_t value_5 = 0;
     {
-        ZirFunction* fn = value_0;
-        ZirExprKind kind = (ZirExprKind)(value_1);
-        String text = value_2;
-        ZirSourceSpan span = value_3;
-        String name = value_4;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-        if (node == ((void *)0)) {
+        ZirFunction* value_7 = value_0;
+        ZirExprKind value_8 = (ZirExprKind)(value_1);
+        String value_9 = value_2;
+        ZirSourceSpan value_10 = value_3;
+        String value_11 = value_4;
+        int32_t value_12 = -1;
+        int32_t value_13 = -1;
+        ZirExpr* value_14 = compiler_services_AddExpr(value_7, value_8, value_9, value_10);
+        if (value_14 == ((void *)0)) {
             value_5 = -1;
             goto value_6;
         }
-        const char ** value_7 = &(node->name);
-        uint8_t* value_8 = compiler_services_KeepName(name);
-        (*value_7) = (const char *)(value_8);
-        int32_t* value_9 = &(node->left);
-        (*value_9) = left;
-        int32_t* value_10 = &(node->right);
-        (*value_10) = right;
-        value_5 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+        const char ** value_15 = &(value_14->name);
+        uint8_t* value_16 = compiler_services_KeepName(value_11);
+        (*value_15) = (const char *)(value_16);
+        int32_t* value_17 = &(value_14->left);
+        (*value_17) = value_12;
+        int32_t* value_18 = &(value_14->right);
+        (*value_18) = value_13;
+        value_5 = (int32_t)((uint32_t)(value_7->expr_count) - 1u);
     value_6: ;
     }
     int32_t base = value_5;
-    ZirFunction* value_11 = fn;
-    ZirExprKind value_12 = (ZirExprKind)((ZirExprKind)(8));
-    String value_13 = compiler_check_value_closure_join(StringLiteral("__tsx_environment."), name, StringLiteral(""));
-    ZirSourceSpan value_14 = span;
-    String value_15 = name;
-    int32_t value_16 = 0;
+    ZirFunction* value_19 = fn;
+    ZirExprKind value_20 = (ZirExprKind)((ZirExprKind)(8));
+    String value_21 = compiler_check_value_closure_join(StringLiteral("__tsx_environment."), name, StringLiteral(""));
+    ZirSourceSpan value_22 = span;
+    String value_23 = name;
+    int32_t value_24 = 0;
     {
-        ZirFunction* fn = value_11;
-        ZirExprKind kind = (ZirExprKind)(value_12);
-        String text = value_13;
-        ZirSourceSpan span = value_14;
-        String name = value_15;
-        int32_t left = base;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-        if (node == ((void *)0)) {
-            value_16 = -1;
-            goto value_17;
+        ZirFunction* value_26 = value_19;
+        ZirExprKind value_27 = (ZirExprKind)(value_20);
+        String value_28 = value_21;
+        ZirSourceSpan value_29 = value_22;
+        String value_30 = value_23;
+        int32_t value_31 = base;
+        int32_t value_32 = -1;
+        ZirExpr* value_33 = compiler_services_AddExpr(value_26, value_27, value_28, value_29);
+        if (value_33 == ((void *)0)) {
+            value_24 = -1;
+            goto value_25;
         }
-        const char ** value_18 = &(node->name);
-        uint8_t* value_19 = compiler_services_KeepName(name);
-        (*value_18) = (const char *)(value_19);
-        int32_t* value_20 = &(node->left);
-        (*value_20) = left;
-        int32_t* value_21 = &(node->right);
-        (*value_21) = right;
-        value_16 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-    value_17: ;
+        const char ** value_34 = &(value_33->name);
+        uint8_t* value_35 = compiler_services_KeepName(value_30);
+        (*value_34) = (const char *)(value_35);
+        int32_t* value_36 = &(value_33->left);
+        (*value_36) = value_31;
+        int32_t* value_37 = &(value_33->right);
+        (*value_37) = value_32;
+        value_24 = (int32_t)((uint32_t)(value_26->expr_count) - 1u);
+    value_25: ;
     }
-    int32_t member = value_16;
+    int32_t member = value_24;
     if (base < 0 || member < 0) {
         return -1;
     }
-    Slice value_22 = {(fn->exprs[member]).op, 8};
-    compiler_ir_CopyText(value_22, StringLiteral("."));
+    Slice value_38 = {(fn->exprs[member]).op, 8};
+    compiler_ir_CopyText(value_38, StringLiteral("."));
     if (!borrowed) {
         return member;
     }
-    ZirFunction* value_23 = fn;
-    ZirExprKind value_24 = (ZirExprKind)((ZirExprKind)(7));
-    String value_25 = compiler_check_value_closure_join(StringLiteral("*__tsx_environment."), name, StringLiteral(""));
-    ZirSourceSpan value_26 = span;
-    String value_27 = StringLiteral("");
-    int32_t value_28 = 0;
+    ZirFunction* value_39 = fn;
+    ZirExprKind value_40 = (ZirExprKind)((ZirExprKind)(7));
+    String value_41 = compiler_check_value_closure_join(StringLiteral("*__tsx_environment."), name, StringLiteral(""));
+    ZirSourceSpan value_42 = span;
+    String value_43 = StringLiteral("");
+    int32_t value_44 = 0;
     {
-        ZirFunction* fn = value_23;
-        ZirExprKind kind = (ZirExprKind)(value_24);
-        String text = value_25;
-        ZirSourceSpan span = value_26;
-        String name = value_27;
-        int32_t left = -1;
-        int32_t right = member;
-        ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-        if (node == ((void *)0)) {
-            value_28 = -1;
-            goto value_29;
+        ZirFunction* value_46 = value_39;
+        ZirExprKind value_47 = (ZirExprKind)(value_40);
+        String value_48 = value_41;
+        ZirSourceSpan value_49 = value_42;
+        String value_50 = value_43;
+        int32_t value_51 = -1;
+        int32_t value_52 = member;
+        ZirExpr* value_53 = compiler_services_AddExpr(value_46, value_47, value_48, value_49);
+        if (value_53 == ((void *)0)) {
+            value_44 = -1;
+            goto value_45;
         }
-        const char ** value_30 = &(node->name);
-        uint8_t* value_31 = compiler_services_KeepName(name);
-        (*value_30) = (const char *)(value_31);
-        int32_t* value_32 = &(node->left);
-        (*value_32) = left;
-        int32_t* value_33 = &(node->right);
-        (*value_33) = right;
-        value_28 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-    value_29: ;
+        const char ** value_54 = &(value_53->name);
+        uint8_t* value_55 = compiler_services_KeepName(value_50);
+        (*value_54) = (const char *)(value_55);
+        int32_t* value_56 = &(value_53->left);
+        (*value_56) = value_51;
+        int32_t* value_57 = &(value_53->right);
+        (*value_57) = value_52;
+        value_44 = (int32_t)((uint32_t)(value_46->expr_count) - 1u);
+    value_45: ;
     }
-    int32_t place = value_28;
+    int32_t place = value_44;
     if (place >= 0) {
-        Slice value_34 = {(fn->exprs[place]).op, 8};
-        compiler_ir_CopyText(value_34, StringLiteral("*"));
+        Slice value_58 = {(fn->exprs[place]).op, 8};
+        compiler_ir_CopyText(value_58, StringLiteral("*"));
     }
     return place;
 }
@@ -4264,92 +4264,92 @@ compiler_check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t
             String value_30 = StringLiteral("");
             int32_t value_31 = 0;
             {
-                ZirFunction* fn = value_26;
-                ZirExprKind kind = (ZirExprKind)(value_27);
-                String text = value_28;
-                ZirSourceSpan span = value_29;
-                String name = value_30;
-                int32_t left = -1;
-                int32_t right = child;
-                ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-                if (node == ((void *)0)) {
+                ZirFunction* value_33 = value_26;
+                ZirExprKind value_34 = (ZirExprKind)(value_27);
+                String value_35 = value_28;
+                ZirSourceSpan value_36 = value_29;
+                String value_37 = value_30;
+                int32_t value_38 = -1;
+                int32_t value_39 = child;
+                ZirExpr* value_40 = compiler_services_AddExpr(value_33, value_34, value_35, value_36);
+                if (value_40 == ((void *)0)) {
                     value_31 = -1;
                     goto value_32;
                 }
-                const char ** value_33 = &(node->name);
-                uint8_t* value_34 = compiler_services_KeepName(name);
-                (*value_33) = (const char *)(value_34);
-                int32_t* value_35 = &(node->left);
-                (*value_35) = left;
-                int32_t* value_36 = &(node->right);
-                (*value_36) = right;
-                value_31 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+                const char ** value_41 = &(value_40->name);
+                uint8_t* value_42 = compiler_services_KeepName(value_37);
+                (*value_41) = (const char *)(value_42);
+                int32_t* value_43 = &(value_40->left);
+                (*value_43) = value_38;
+                int32_t* value_44 = &(value_40->right);
+                (*value_44) = value_39;
+                value_31 = (int32_t)((uint32_t)(value_33->expr_count) - 1u);
             value_32: ;
             }
             int32_t address = value_31;
             if (address < 0) {
-                Checker* value_37 = c;
-                ZirSourceSpan value_38 = value.span;
-                uint8_t* value_39 = compiler_check_types_CheckCString(StringLiteral("cannot allocate borrowed capture"));
-                zir_foreign_compiler_check_value__error(value_37, value_38, value_39, (uint8_t*)value.name);
+                Checker* value_45 = c;
+                ZirSourceSpan value_46 = value.span;
+                uint8_t* value_47 = compiler_check_types_CheckCString(StringLiteral("cannot allocate borrowed capture"));
+                zir_foreign_compiler_check_value__error(value_45, value_46, value_47, (uint8_t*)value.name);
                 return;
             }
-            Slice value_40 = {(c->fn->exprs[address]).op, 8};
-            compiler_ir_CopyText(value_40, StringLiteral("&"));
-            const char ** value_41 = &((c->fn->exprs[address]).argument_name);
-            (*value_41) = (const char *)(((uint8_t*)operand.argument_name));
-            int32_t* value_42 = &((c->fn->exprs[child]).next_sibling);
-            (*value_42) = -1;
+            Slice value_48 = {(c->fn->exprs[address]).op, 8};
+            compiler_ir_CopyText(value_48, StringLiteral("&"));
+            const char ** value_49 = &((c->fn->exprs[address]).argument_name);
+            (*value_49) = (const char *)(((uint8_t*)operand.argument_name));
+            int32_t* value_50 = &((c->fn->exprs[child]).next_sibling);
+            (*value_50) = -1;
             child = address;
         }
-        String value_43 = body;
-        String value_44 = compiler_ir_CText((uint8_t*)operand.argument_name);
-        body = compiler_check_value_closure_join(value_43, value_44, compiler_check_value_closure_join(StringLiteral(": "), field_type, StringLiteral("; ")));
-        int32_t* value_45 = &((c->fn->exprs[child]).next_sibling);
-        (*value_45) = -1;
-        ZirFunction* value_46 = c->fn;
-        ZirExprKind value_47 = (ZirExprKind)((ZirExprKind)(15));
-        String value_48 = compiler_ir_CText((uint8_t*)operand.text);
-        String value_49 = value_48;
-        ZirSourceSpan value_50 = operand.span;
-        String value_51 = compiler_ir_CText((uint8_t*)operand.argument_name);
-        int32_t value_52 = 0;
+        String value_51 = body;
+        String value_52 = compiler_ir_CText((uint8_t*)operand.argument_name);
+        body = compiler_check_value_closure_join(value_51, value_52, compiler_check_value_closure_join(StringLiteral(": "), field_type, StringLiteral("; ")));
+        int32_t* value_53 = &((c->fn->exprs[child]).next_sibling);
+        (*value_53) = -1;
+        ZirFunction* value_54 = c->fn;
+        ZirExprKind value_55 = (ZirExprKind)((ZirExprKind)(15));
+        String value_56 = compiler_ir_CText((uint8_t*)operand.text);
+        String value_57 = value_56;
+        ZirSourceSpan value_58 = operand.span;
+        String value_59 = compiler_ir_CText((uint8_t*)operand.argument_name);
+        int32_t value_60 = 0;
         {
-            ZirFunction* fn = value_46;
-            ZirExprKind kind = (ZirExprKind)(value_47);
-            String text = value_49;
-            ZirSourceSpan span = value_50;
-            String name = value_51;
-            int32_t left = -1;
-            int32_t right = child;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
-                value_52 = -1;
-                goto value_53;
+            ZirFunction* value_62 = value_54;
+            ZirExprKind value_63 = (ZirExprKind)(value_55);
+            String value_64 = value_57;
+            ZirSourceSpan value_65 = value_58;
+            String value_66 = value_59;
+            int32_t value_67 = -1;
+            int32_t value_68 = child;
+            ZirExpr* value_69 = compiler_services_AddExpr(value_62, value_63, value_64, value_65);
+            if (value_69 == ((void *)0)) {
+                value_60 = -1;
+                goto value_61;
             }
-            const char ** value_54 = &(node->name);
-            uint8_t* value_55 = compiler_services_KeepName(name);
-            (*value_54) = (const char *)(value_55);
-            int32_t* value_56 = &(node->left);
-            (*value_56) = left;
-            int32_t* value_57 = &(node->right);
-            (*value_57) = right;
-            value_52 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-        value_53: ;
+            const char ** value_70 = &(value_69->name);
+            uint8_t* value_71 = compiler_services_KeepName(value_66);
+            (*value_70) = (const char *)(value_71);
+            int32_t* value_72 = &(value_69->left);
+            (*value_72) = value_67;
+            int32_t* value_73 = &(value_69->right);
+            (*value_73) = value_68;
+            value_60 = (int32_t)((uint32_t)(value_62->expr_count) - 1u);
+        value_61: ;
         }
-        int32_t entry = value_52;
+        int32_t entry = value_60;
         if (entry < 0) {
-            Checker* value_58 = c;
-            ZirSourceSpan value_59 = value.span;
-            uint8_t* value_60 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback capture"));
-            zir_foreign_compiler_check_value__error(value_58, value_59, value_60, (uint8_t*)value.name);
+            Checker* value_74 = c;
+            ZirSourceSpan value_75 = value.span;
+            uint8_t* value_76 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback capture"));
+            zir_foreign_compiler_check_value__error(value_74, value_75, value_76, (uint8_t*)value.name);
             return;
         }
-        Slice value_61 = {(c->fn->exprs[entry]).op, 8};
-        compiler_ir_CopyText(value_61, StringLiteral("="));
+        Slice value_77 = {(c->fn->exprs[entry]).op, 8};
+        compiler_ir_CopyText(value_77, StringLiteral("="));
         if (tail >= 0) {
-            int32_t* value_62 = &((c->fn->exprs[tail]).next_sibling);
-            (*value_62) = entry;
+            int32_t* value_78 = &((c->fn->exprs[tail]).next_sibling);
+            (*value_78) = entry;
         } else {
             head = entry;
         }
@@ -4360,83 +4360,83 @@ compiler_check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t
         body = StringLiteral("__unit: u8;");
     }
     bool prepared = (invoke->capture_environment)[0] != 0;
-    bool value_63 = prepared;
-    bool value_64 = value_63;
-    if (value_64) {
-        String value_65 = compiler_ir_CText(&(invoke->capture_environment[0]));
-        value_64 = (!StringEqual(value_65, env_name));
+    bool value_79 = prepared;
+    bool value_80 = value_79;
+    if (value_80) {
+        String value_81 = compiler_ir_CText(&(invoke->capture_environment[0]));
+        value_80 = (!StringEqual(value_81, env_name));
     }
-    if (value_64) {
-        Checker* value_66 = c;
-        ZirSourceSpan value_67 = value.span;
-        uint8_t* value_68 = compiler_check_types_CheckCString(StringLiteral("callback environment changed between checks"));
-        zir_foreign_compiler_check_value__error(value_66, value_67, value_68, (uint8_t*)value.name);
+    if (value_80) {
+        Checker* value_82 = c;
+        ZirSourceSpan value_83 = value.span;
+        uint8_t* value_84 = compiler_check_types_CheckCString(StringLiteral("callback environment changed between checks"));
+        zir_foreign_compiler_check_value__error(value_82, value_83, value_84, (uint8_t*)value.name);
         return;
     }
     if (!prepared) {
-        ZirModule* value_69 = c->module;
-        uint8_t* value_70 = compiler_services_KeepName(env_name);
-        ZirType* env = zir_foreign_compiler_check_value__ModuleAddType(value_69, value_70, value.span);
-        bool value_71 = env == ((void *)0);
-        bool value_72 = value_71;
-        if (!value_72) {
-            Slice value_73 = {env->body, 8192};
-            bool value_74 = compiler_ir_CopyText(value_73, body);
-            value_72 = !value_74;
+        ZirModule* value_85 = c->module;
+        uint8_t* value_86 = compiler_services_KeepName(env_name);
+        ZirType* env = zir_foreign_compiler_check_value__ModuleAddType(value_85, value_86, value.span);
+        bool value_87 = env == ((void *)0);
+        bool value_88 = value_87;
+        if (!value_88) {
+            Slice value_89 = {env->body, 8192};
+            bool value_90 = compiler_ir_CopyText(value_89, body);
+            value_88 = !value_90;
         }
-        if (value_72) {
-            Checker* value_75 = c;
-            ZirSourceSpan value_76 = value.span;
-            uint8_t* value_77 = compiler_check_types_CheckCString(StringLiteral("callback capture record is too large"));
-            zir_foreign_compiler_check_value__error(value_75, value_76, value_77, (uint8_t*)value.name);
+        if (value_88) {
+            Checker* value_91 = c;
+            ZirSourceSpan value_92 = value.span;
+            uint8_t* value_93 = compiler_check_types_CheckCString(StringLiteral("callback capture record is too large"));
+            zir_foreign_compiler_check_value__error(value_91, value_92, value_93, (uint8_t*)value.name);
             return;
         }
-        int32_t* value_78 = &(env->is_public);
-        (*value_78) = 0;
-        int32_t* value_79 = &(env->is_file_private);
-        (*value_79) = 1;
+        int32_t* value_94 = &(env->is_public);
+        (*value_94) = 0;
+        int32_t* value_95 = &(env->is_file_private);
+        (*value_95) = 1;
         compiler_services_LookupsChanged();
     }
-    ZirFunction* value_80 = c->fn;
-    ZirExprKind value_81 = (ZirExprKind)((ZirExprKind)(12));
-    ZirSourceSpan value_82 = value.span;
-    int32_t value_83 = 0;
+    ZirFunction* value_96 = c->fn;
+    ZirExprKind value_97 = (ZirExprKind)((ZirExprKind)(12));
+    ZirSourceSpan value_98 = value.span;
+    int32_t value_99 = 0;
     {
-        ZirFunction* fn = value_80;
-        ZirExprKind kind = (ZirExprKind)(value_81);
-        String text = env_name;
-        ZirSourceSpan span = value_82;
-        String name = env_name;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-        if (node == ((void *)0)) {
-            value_83 = -1;
-            goto value_84;
+        ZirFunction* value_101 = value_96;
+        ZirExprKind value_102 = (ZirExprKind)(value_97);
+        String value_103 = env_name;
+        ZirSourceSpan value_104 = value_98;
+        String value_105 = env_name;
+        int32_t value_106 = -1;
+        int32_t value_107 = -1;
+        ZirExpr* value_108 = compiler_services_AddExpr(value_101, value_102, value_103, value_104);
+        if (value_108 == ((void *)0)) {
+            value_99 = -1;
+            goto value_100;
         }
-        const char ** value_85 = &(node->name);
-        uint8_t* value_86 = compiler_services_KeepName(name);
-        (*value_85) = (const char *)(value_86);
-        int32_t* value_87 = &(node->left);
-        (*value_87) = left;
-        int32_t* value_88 = &(node->right);
-        (*value_88) = right;
-        value_83 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-    value_84: ;
+        const char ** value_109 = &(value_108->name);
+        uint8_t* value_110 = compiler_services_KeepName(value_105);
+        (*value_109) = (const char *)(value_110);
+        int32_t* value_111 = &(value_108->left);
+        (*value_111) = value_106;
+        int32_t* value_112 = &(value_108->right);
+        (*value_112) = value_107;
+        value_99 = (int32_t)((uint32_t)(value_101->expr_count) - 1u);
+    value_100: ;
     }
-    int32_t environment = value_83;
+    int32_t environment = value_99;
     if (environment < 0) {
-        Checker* value_89 = c;
-        ZirSourceSpan value_90 = value.span;
-        uint8_t* value_91 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback environment"));
-        zir_foreign_compiler_check_value__error(value_89, value_90, value_91, (uint8_t*)value.name);
+        Checker* value_113 = c;
+        ZirSourceSpan value_114 = value.span;
+        uint8_t* value_115 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback environment"));
+        zir_foreign_compiler_check_value__error(value_113, value_114, value_115, (uint8_t*)value.name);
         return;
     }
-    int32_t* value_92 = &((c->fn->exprs[environment]).first_child);
-    (*value_92) = head;
-    const char ** value_93 = &((c->fn->exprs[environment]).type);
-    uint8_t* value_94 = compiler_services_KeepName(env_name);
-    (*value_93) = (const char *)(value_94);
+    int32_t* value_116 = &((c->fn->exprs[environment]).first_child);
+    (*value_116) = head;
+    const char ** value_117 = &((c->fn->exprs[environment]).type);
+    uint8_t* value_118 = compiler_services_KeepName(env_name);
+    (*value_117) = (const char *)(value_118);
     if (scoped && !prepared) {
         int32_t count = invoke->expr_count;
         {
@@ -4445,65 +4445,65 @@ compiler_check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t
             int32_t i = range_first_113;
             if (i <= range_last_113) for (;;) {
                 ZirExpr entry = invoke->exprs[i];
-                bool value_95 = ((ZirExprKind)(entry.kind)) != ((ZirExprKind)(8)) || entry.left < 0 || ((ZirExprKind)((invoke->exprs[entry.left]).kind)) != ((ZirExprKind)(1));
-                bool value_96 = value_95;
-                if (value_96 || !StringEqual(compiler_ir_CText((uint8_t*)(invoke->exprs[entry.left]).name), StringLiteral("__tsx_environment"))) {
+                bool value_119 = ((ZirExprKind)(entry.kind)) != ((ZirExprKind)(8)) || entry.left < 0 || ((ZirExprKind)((invoke->exprs[entry.left]).kind)) != ((ZirExprKind)(1));
+                bool value_120 = value_119;
+                if (value_120 || !StringEqual(compiler_ir_CText((uint8_t*)(invoke->exprs[entry.left]).name), StringLiteral("__tsx_environment"))) {
                     if (i == range_last_113) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
                     continue;
                 }
-                ZirFunction* value_97 = invoke;
-                ZirExprKind value_98 = (ZirExprKind)((ZirExprKind)(8));
-                String value_99 = compiler_ir_CText((uint8_t*)entry.text);
-                String value_100 = value_99;
-                ZirSourceSpan value_101 = entry.span;
-                String value_102 = compiler_ir_CText((uint8_t*)entry.name);
-                int32_t value_103 = entry.left;
-                int32_t value_104 = 0;
+                ZirFunction* value_121 = invoke;
+                ZirExprKind value_122 = (ZirExprKind)((ZirExprKind)(8));
+                String value_123 = compiler_ir_CText((uint8_t*)entry.text);
+                String value_124 = value_123;
+                ZirSourceSpan value_125 = entry.span;
+                String value_126 = compiler_ir_CText((uint8_t*)entry.name);
+                int32_t value_127 = entry.left;
+                int32_t value_128 = 0;
                 {
-                    ZirFunction* fn = value_97;
-                    ZirExprKind kind = (ZirExprKind)(value_98);
-                    String text = value_100;
-                    ZirSourceSpan span = value_101;
-                    String name = value_102;
-                    int32_t left = value_103;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        value_104 = -1;
-                        goto value_105;
+                    ZirFunction* value_130 = value_121;
+                    ZirExprKind value_131 = (ZirExprKind)(value_122);
+                    String value_132 = value_124;
+                    ZirSourceSpan value_133 = value_125;
+                    String value_134 = value_126;
+                    int32_t value_135 = value_127;
+                    int32_t value_136 = -1;
+                    ZirExpr* value_137 = compiler_services_AddExpr(value_130, value_131, value_132, value_133);
+                    if (value_137 == ((void *)0)) {
+                        value_128 = -1;
+                        goto value_129;
                     }
-                    const char ** value_106 = &(node->name);
-                    uint8_t* value_107 = compiler_services_KeepName(name);
-                    (*value_106) = (const char *)(value_107);
-                    int32_t* value_108 = &(node->left);
-                    (*value_108) = left;
-                    int32_t* value_109 = &(node->right);
-                    (*value_109) = right;
-                    value_104 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-                value_105: ;
+                    const char ** value_138 = &(value_137->name);
+                    uint8_t* value_139 = compiler_services_KeepName(value_134);
+                    (*value_138) = (const char *)(value_139);
+                    int32_t* value_140 = &(value_137->left);
+                    (*value_140) = value_135;
+                    int32_t* value_141 = &(value_137->right);
+                    (*value_141) = value_136;
+                    value_128 = (int32_t)((uint32_t)(value_130->expr_count) - 1u);
+                value_129: ;
                 }
-                int32_t copied = value_104;
+                int32_t copied = value_128;
                 if (copied < 0) {
-                    Checker* value_110 = c;
-                    ZirSourceSpan value_111 = value.span;
-                    uint8_t* value_112 = compiler_check_types_CheckCString(StringLiteral("cannot allocate borrowed capture access"));
-                    zir_foreign_compiler_check_value__error(value_110, value_111, value_112, (uint8_t*)value.name);
+                    Checker* value_142 = c;
+                    ZirSourceSpan value_143 = value.span;
+                    uint8_t* value_144 = compiler_check_types_CheckCString(StringLiteral("cannot allocate borrowed capture access"));
+                    zir_foreign_compiler_check_value__error(value_142, value_143, value_144, (uint8_t*)value.name);
                     return;
                 }
-                ZirExprKind* value_113 = &((invoke->exprs[i]).kind);
-                (*value_113) = (ZirExprKind)(7);
-                const char ** value_114 = &((invoke->exprs[i]).name);
-                uint8_t* value_115 = compiler_check_types_CheckCString(StringLiteral(""));
-                (*value_114) = (const char *)(value_115);
-                int32_t* value_116 = &((invoke->exprs[i]).left);
-                (*value_116) = -1;
-                int32_t* value_117 = &((invoke->exprs[i]).right);
-                (*value_117) = copied;
-                Slice value_118 = {(invoke->exprs[i]).op, 8};
-                compiler_ir_CopyText(value_118, StringLiteral("*"));
+                ZirExprKind* value_145 = &((invoke->exprs[i]).kind);
+                (*value_145) = (ZirExprKind)(7);
+                const char ** value_146 = &((invoke->exprs[i]).name);
+                uint8_t* value_147 = compiler_check_types_CheckCString(StringLiteral(""));
+                (*value_146) = (const char *)(value_147);
+                int32_t* value_148 = &((invoke->exprs[i]).left);
+                (*value_148) = -1;
+                int32_t* value_149 = &((invoke->exprs[i]).right);
+                (*value_149) = copied;
+                Slice value_150 = {(invoke->exprs[i]).op, 8};
+                compiler_ir_CopyText(value_150, StringLiteral("*"));
                 if (i == range_last_113) {
                     break;
                 }
@@ -4513,293 +4513,293 @@ compiler_check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t
     }
     if (!prepared) {
         String original_args = compiler_ir_CText(compiler_check_value_FunctionArgs(invoke));
-        String value_119 = StringView(NULL, 0);
+        String value_151 = StringView(NULL, 0);
         if ((int64_t)(original_args).length > 0LL) {
-            value_119 = StringLiteral(", ");
+            value_151 = StringLiteral(", ");
         } else {
-            value_119 = StringLiteral("");
+            value_151 = StringLiteral("");
         }
-        String hidden_args = compiler_check_value_closure_join(StringLiteral("__tsx_state:*u8"), value_119, original_args);
-        const char ** value_120 = &(invoke->args_text);
-        uint8_t* value_121 = compiler_services_KeepParameters(hidden_args);
-        (*value_120) = (const char *)(value_121);
-        const char ** value_122 = &(invoke->default_args_text);
-        (*value_122) = (const char *)(((void *)0));
-        Slice value_123 = {invoke->capture_environment, 128};
-        compiler_ir_CopyText(value_123, env_name);
-        ZirExprKind value_124 = (ZirExprKind)((ZirExprKind)(1));
-        String value_125 = StringLiteral("__tsx_state");
-        ZirSourceSpan value_126 = value.span;
-        String value_127 = StringLiteral("__tsx_state");
-        int32_t value_128 = 0;
+        String hidden_args = compiler_check_value_closure_join(StringLiteral("__tsx_state:*u8"), value_151, original_args);
+        const char ** value_152 = &(invoke->args_text);
+        uint8_t* value_153 = compiler_services_KeepParameters(hidden_args);
+        (*value_152) = (const char *)(value_153);
+        const char ** value_154 = &(invoke->default_args_text);
+        (*value_154) = (const char *)(((void *)0));
+        Slice value_155 = {invoke->capture_environment, 128};
+        compiler_ir_CopyText(value_155, env_name);
+        ZirExprKind value_156 = (ZirExprKind)((ZirExprKind)(1));
+        String value_157 = StringLiteral("__tsx_state");
+        ZirSourceSpan value_158 = value.span;
+        String value_159 = StringLiteral("__tsx_state");
+        int32_t value_160 = 0;
         {
-            ZirFunction* fn = invoke;
-            ZirExprKind kind = (ZirExprKind)(value_124);
-            String text = value_125;
-            ZirSourceSpan span = value_126;
-            String name = value_127;
-            int32_t left = -1;
-            int32_t right = -1;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
-                value_128 = -1;
-                goto value_129;
+            ZirFunction* value_162 = invoke;
+            ZirExprKind value_163 = (ZirExprKind)(value_156);
+            String value_164 = value_157;
+            ZirSourceSpan value_165 = value_158;
+            String value_166 = value_159;
+            int32_t value_167 = -1;
+            int32_t value_168 = -1;
+            ZirExpr* value_169 = compiler_services_AddExpr(value_162, value_163, value_164, value_165);
+            if (value_169 == ((void *)0)) {
+                value_160 = -1;
+                goto value_161;
             }
-            const char ** value_130 = &(node->name);
-            uint8_t* value_131 = compiler_services_KeepName(name);
-            (*value_130) = (const char *)(value_131);
-            int32_t* value_132 = &(node->left);
-            (*value_132) = left;
-            int32_t* value_133 = &(node->right);
-            (*value_133) = right;
-            value_128 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-        value_129: ;
+            const char ** value_170 = &(value_169->name);
+            uint8_t* value_171 = compiler_services_KeepName(value_166);
+            (*value_170) = (const char *)(value_171);
+            int32_t* value_172 = &(value_169->left);
+            (*value_172) = value_167;
+            int32_t* value_173 = &(value_169->right);
+            (*value_173) = value_168;
+            value_160 = (int32_t)((uint32_t)(value_162->expr_count) - 1u);
+        value_161: ;
         }
-        int32_t state = value_128;
+        int32_t state = value_160;
         String pointer_type = compiler_check_value_closure_join(StringLiteral("*"), env_name, StringLiteral(""));
-        ZirFunction* value_134 = invoke;
-        ZirExprKind value_135 = (ZirExprKind)((ZirExprKind)(11));
-        String value_136 = compiler_check_value_closure_join(StringLiteral("cast("), pointer_type, StringLiteral(")(__tsx_state)"));
-        ZirSourceSpan value_137 = value.span;
-        int32_t value_138 = 0;
+        ZirFunction* value_174 = invoke;
+        ZirExprKind value_175 = (ZirExprKind)((ZirExprKind)(11));
+        String value_176 = compiler_check_value_closure_join(StringLiteral("cast("), pointer_type, StringLiteral(")(__tsx_state)"));
+        ZirSourceSpan value_177 = value.span;
+        int32_t value_178 = 0;
         {
-            ZirFunction* fn = value_134;
-            ZirExprKind kind = (ZirExprKind)(value_135);
-            String text = value_136;
-            ZirSourceSpan span = value_137;
-            String name = pointer_type;
-            int32_t left = -1;
-            int32_t right = state;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
-                value_138 = -1;
-                goto value_139;
+            ZirFunction* value_180 = value_174;
+            ZirExprKind value_181 = (ZirExprKind)(value_175);
+            String value_182 = value_176;
+            ZirSourceSpan value_183 = value_177;
+            String value_184 = pointer_type;
+            int32_t value_185 = -1;
+            int32_t value_186 = state;
+            ZirExpr* value_187 = compiler_services_AddExpr(value_180, value_181, value_182, value_183);
+            if (value_187 == ((void *)0)) {
+                value_178 = -1;
+                goto value_179;
             }
-            const char ** value_140 = &(node->name);
-            uint8_t* value_141 = compiler_services_KeepName(name);
-            (*value_140) = (const char *)(value_141);
-            int32_t* value_142 = &(node->left);
-            (*value_142) = left;
-            int32_t* value_143 = &(node->right);
-            (*value_143) = right;
-            value_138 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-        value_139: ;
+            const char ** value_188 = &(value_187->name);
+            uint8_t* value_189 = compiler_services_KeepName(value_184);
+            (*value_188) = (const char *)(value_189);
+            int32_t* value_190 = &(value_187->left);
+            (*value_190) = value_185;
+            int32_t* value_191 = &(value_187->right);
+            (*value_191) = value_186;
+            value_178 = (int32_t)((uint32_t)(value_180->expr_count) - 1u);
+        value_179: ;
         }
-        int32_t cast_env = value_138;
+        int32_t cast_env = value_178;
         int32_t old_count = invoke->stmt_count;
         String declaration_text = StringLiteral("__tsx_environment");
         if (invoke->from_ir == 0) {
-            String value_144 = pointer_type;
-            declaration_text = compiler_check_value_closure_join(StringLiteral("__tsx_environment: "), value_144, compiler_check_value_closure_join(StringLiteral(" = cast("), pointer_type, StringLiteral(")(__tsx_state)")));
+            String value_192 = pointer_type;
+            declaration_text = compiler_check_value_closure_join(StringLiteral("__tsx_environment: "), value_192, compiler_check_value_closure_join(StringLiteral(" = cast("), pointer_type, StringLiteral(")(__tsx_state)")));
         }
-        ZirFunction* value_145 = invoke;
-        uint8_t* value_146 = compiler_services_Keep(declaration_text);
-        ZirStmt* declaration = zir_foreign_compiler_check_value__FunctionAddStmt(value_145, (ZirStmtKind)(3), value_146, value.span);
+        ZirFunction* value_193 = invoke;
+        uint8_t* value_194 = compiler_services_Keep(declaration_text);
+        ZirStmt* declaration = zir_foreign_compiler_check_value__FunctionAddStmt(value_193, (ZirStmtKind)(3), value_194, value.span);
         if (declaration == ((void *)0)) {
-            Checker* value_147 = c;
-            ZirSourceSpan value_148 = value.span;
-            uint8_t* value_149 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback environment binding"));
-            zir_foreign_compiler_check_value__error(value_147, value_148, value_149, (uint8_t*)value.name);
+            Checker* value_195 = c;
+            ZirSourceSpan value_196 = value.span;
+            uint8_t* value_197 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback environment binding"));
+            zir_foreign_compiler_check_value__error(value_195, value_196, value_197, (uint8_t*)value.name);
             return;
         }
-        ZirStmtNames* value_150 = &(declaration->names);
-        ZirStmtNames value_151 = {0};
-        uint8_t* value_152 = compiler_services_KeepName(StringLiteral("__tsx_environment"));
-        value_151.name = (const char *)(value_152);
-        (*value_150) = value_151;
-        const char ** value_153 = &(declaration->type);
-        uint8_t* value_154 = compiler_services_KeepName(pointer_type);
-        (*value_153) = (const char *)(value_154);
-        int32_t* value_155 = &(declaration->expr_root);
-        (*value_155) = cast_env;
+        ZirStmtNames* value_198 = &(declaration->names);
+        ZirStmtNames value_199 = {0};
+        uint8_t* value_200 = compiler_services_KeepName(StringLiteral("__tsx_environment"));
+        value_199.name = (const char *)(value_200);
+        (*value_198) = value_199;
+        const char ** value_201 = &(declaration->type);
+        uint8_t* value_202 = compiler_services_KeepName(pointer_type);
+        (*value_201) = (const char *)(value_202);
+        int32_t* value_203 = &(declaration->expr_root);
+        (*value_203) = cast_env;
         ZirStmt saved = declaration[0];
         zir_foreign_compiler_check_value__memmove((void*)(&(invoke->stmts[1])), (void*)(invoke->stmts), (size_t)(old_count) * sizeof(ZirStmt));
-        ZirStmt* value_156 = &(invoke->stmts[0]);
-        (*value_156) = saved;
-        bool value_157 = scoped;
-        if (value_157 && zir_foreign_compiler_check_value__order_using_expressions(invoke) == 0) {
-            Checker* value_158 = c;
-            ZirSourceSpan value_159 = value.span;
-            uint8_t* value_160 = compiler_check_types_CheckCString(StringLiteral("cannot order borrowed callback captures"));
-            zir_foreign_compiler_check_value__error(value_158, value_159, value_160, (uint8_t*)value.name);
+        ZirStmt* value_204 = &(invoke->stmts[0]);
+        (*value_204) = saved;
+        bool value_205 = scoped;
+        if (value_205 && zir_foreign_compiler_check_value__order_using_expressions(invoke) == 0) {
+            Checker* value_206 = c;
+            ZirSourceSpan value_207 = value.span;
+            uint8_t* value_208 = compiler_check_types_CheckCString(StringLiteral("cannot order borrowed callback captures"));
+            zir_foreign_compiler_check_value__error(value_206, value_207, value_208, (uint8_t*)value.name);
             return;
         }
     }
     ZirFunction* release = (void *)0;
-    ZirModule* value_161 = c->module;
-    if (zir_foreign_compiler_check_value__ResolveFunction(value_161, compiler_services_KeepName(drop_name), &(owner), &(release)) != 1) {
-        Checker* value_162 = c;
-        ZirSourceSpan value_163 = value.span;
-        uint8_t* value_164 = compiler_check_types_CheckCString(StringLiteral("callback cleanup declaration is missing"));
-        zir_foreign_compiler_check_value__error(value_162, value_163, value_164, (uint8_t*)value.name);
+    ZirModule* value_209 = c->module;
+    if (zir_foreign_compiler_check_value__ResolveFunction(value_209, compiler_services_KeepName(drop_name), &(owner), &(release)) != 1) {
+        Checker* value_210 = c;
+        ZirSourceSpan value_211 = value.span;
+        uint8_t* value_212 = compiler_check_types_CheckCString(StringLiteral("callback cleanup declaration is missing"));
+        zir_foreign_compiler_check_value__error(value_210, value_211, value_212, (uint8_t*)value.name);
         return;
     }
-    ZirFunction* value_165 = c->fn;
-    ZirExprKind value_166 = (ZirExprKind)((ZirExprKind)(1));
-    ZirSourceSpan value_167 = value.span;
-    int32_t value_168 = 0;
+    ZirFunction* value_213 = c->fn;
+    ZirExprKind value_214 = (ZirExprKind)((ZirExprKind)(1));
+    ZirSourceSpan value_215 = value.span;
+    int32_t value_216 = 0;
     {
-        ZirFunction* fn = value_165;
-        ZirExprKind kind = (ZirExprKind)(value_166);
-        String text = callback_name;
-        ZirSourceSpan span = value_167;
-        String name = callback_name;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-        if (node == ((void *)0)) {
-            value_168 = -1;
-            goto value_169;
+        ZirFunction* value_218 = value_213;
+        ZirExprKind value_219 = (ZirExprKind)(value_214);
+        String value_220 = callback_name;
+        ZirSourceSpan value_221 = value_215;
+        String value_222 = callback_name;
+        int32_t value_223 = -1;
+        int32_t value_224 = -1;
+        ZirExpr* value_225 = compiler_services_AddExpr(value_218, value_219, value_220, value_221);
+        if (value_225 == ((void *)0)) {
+            value_216 = -1;
+            goto value_217;
         }
-        const char ** value_170 = &(node->name);
-        uint8_t* value_171 = compiler_services_KeepName(name);
-        (*value_170) = (const char *)(value_171);
-        int32_t* value_172 = &(node->left);
-        (*value_172) = left;
-        int32_t* value_173 = &(node->right);
-        (*value_173) = right;
-        value_168 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-    value_169: ;
+        const char ** value_226 = &(value_225->name);
+        uint8_t* value_227 = compiler_services_KeepName(value_222);
+        (*value_226) = (const char *)(value_227);
+        int32_t* value_228 = &(value_225->left);
+        (*value_228) = value_223;
+        int32_t* value_229 = &(value_225->right);
+        (*value_229) = value_224;
+        value_216 = (int32_t)((uint32_t)(value_218->expr_count) - 1u);
+    value_217: ;
     }
-    int32_t function_value = value_168;
+    int32_t function_value = value_216;
     private_check_contextual_slot(c, function_value, &(invoke_type[0]));
     if (scoped) {
-        ZirExprKind* value_174 = &((c->fn->exprs[index]).kind);
-        (*value_174) = (ZirExprKind)(22);
-        const char ** value_175 = &((c->fn->exprs[index]).name);
-        uint8_t* value_176 = compiler_services_KeepName(env_name);
-        (*value_175) = (const char *)(value_176);
-        const char ** value_177 = &((c->fn->exprs[index]).type);
-        (*value_177) = (const char *)(expected);
-        int32_t* value_178 = &((c->fn->exprs[index]).left);
-        (*value_178) = environment;
-        int32_t* value_179 = &((c->fn->exprs[index]).right);
-        (*value_179) = function_value;
-        int32_t* value_180 = &((c->fn->exprs[index]).third);
-        (*value_180) = -1;
-        int32_t* value_181 = &((c->fn->exprs[index]).first_child);
-        (*value_181) = -1;
-        int32_t* value_182 = &(c->aggregate_rewritten);
-        (*value_182) = 1;
+        ZirExprKind* value_230 = &((c->fn->exprs[index]).kind);
+        (*value_230) = (ZirExprKind)(22);
+        const char ** value_231 = &((c->fn->exprs[index]).name);
+        uint8_t* value_232 = compiler_services_KeepName(env_name);
+        (*value_231) = (const char *)(value_232);
+        const char ** value_233 = &((c->fn->exprs[index]).type);
+        (*value_233) = (const char *)(expected);
+        int32_t* value_234 = &((c->fn->exprs[index]).left);
+        (*value_234) = environment;
+        int32_t* value_235 = &((c->fn->exprs[index]).right);
+        (*value_235) = function_value;
+        int32_t* value_236 = &((c->fn->exprs[index]).third);
+        (*value_236) = -1;
+        int32_t* value_237 = &((c->fn->exprs[index]).first_child);
+        (*value_237) = -1;
+        int32_t* value_238 = &(c->aggregate_rewritten);
+        (*value_238) = 1;
         return;
     }
     if (!prepared) {
-        ZirExprKind value_183 = (ZirExprKind)((ZirExprKind)(1));
-        String value_184 = StringLiteral("__tsx_state");
-        ZirSourceSpan value_185 = value.span;
-        String value_186 = StringLiteral("__tsx_state");
-        int32_t value_187 = 0;
+        ZirExprKind value_239 = (ZirExprKind)((ZirExprKind)(1));
+        String value_240 = StringLiteral("__tsx_state");
+        ZirSourceSpan value_241 = value.span;
+        String value_242 = StringLiteral("__tsx_state");
+        int32_t value_243 = 0;
         {
-            ZirFunction* fn = release;
-            ZirExprKind kind = (ZirExprKind)(value_183);
-            String text = value_184;
-            ZirSourceSpan span = value_185;
-            String name = value_186;
-            int32_t left = -1;
-            int32_t right = -1;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
-                value_187 = -1;
-                goto value_188;
+            ZirFunction* value_245 = release;
+            ZirExprKind value_246 = (ZirExprKind)(value_239);
+            String value_247 = value_240;
+            ZirSourceSpan value_248 = value_241;
+            String value_249 = value_242;
+            int32_t value_250 = -1;
+            int32_t value_251 = -1;
+            ZirExpr* value_252 = compiler_services_AddExpr(value_245, value_246, value_247, value_248);
+            if (value_252 == ((void *)0)) {
+                value_243 = -1;
+                goto value_244;
             }
-            const char ** value_189 = &(node->name);
-            uint8_t* value_190 = compiler_services_KeepName(name);
-            (*value_189) = (const char *)(value_190);
-            int32_t* value_191 = &(node->left);
-            (*value_191) = left;
-            int32_t* value_192 = &(node->right);
-            (*value_192) = right;
-            value_187 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-        value_188: ;
+            const char ** value_253 = &(value_252->name);
+            uint8_t* value_254 = compiler_services_KeepName(value_249);
+            (*value_253) = (const char *)(value_254);
+            int32_t* value_255 = &(value_252->left);
+            (*value_255) = value_250;
+            int32_t* value_256 = &(value_252->right);
+            (*value_256) = value_251;
+            value_243 = (int32_t)((uint32_t)(value_245->expr_count) - 1u);
+        value_244: ;
         }
-        int32_t release_state = value_187;
-        ZirExprKind value_193 = (ZirExprKind)((ZirExprKind)(19));
-        ZirSourceSpan value_194 = value.span;
-        int32_t value_195 = 0;
+        int32_t release_state = value_243;
+        ZirExprKind value_257 = (ZirExprKind)((ZirExprKind)(19));
+        ZirSourceSpan value_258 = value.span;
+        int32_t value_259 = 0;
         {
-            ZirFunction* fn = release;
-            ZirExprKind kind = (ZirExprKind)(value_193);
-            String text = drop_name;
-            ZirSourceSpan span = value_194;
-            String name = env_name;
-            int32_t left = release_state;
-            int32_t right = -1;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
-                value_195 = -1;
-                goto value_196;
+            ZirFunction* value_261 = release;
+            ZirExprKind value_262 = (ZirExprKind)(value_257);
+            String value_263 = drop_name;
+            ZirSourceSpan value_264 = value_258;
+            String value_265 = env_name;
+            int32_t value_266 = release_state;
+            int32_t value_267 = -1;
+            ZirExpr* value_268 = compiler_services_AddExpr(value_261, value_262, value_263, value_264);
+            if (value_268 == ((void *)0)) {
+                value_259 = -1;
+                goto value_260;
             }
-            const char ** value_197 = &(node->name);
-            uint8_t* value_198 = compiler_services_KeepName(name);
-            (*value_197) = (const char *)(value_198);
-            int32_t* value_199 = &(node->left);
-            (*value_199) = left;
-            int32_t* value_200 = &(node->right);
-            (*value_200) = right;
-            value_195 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-        value_196: ;
+            const char ** value_269 = &(value_268->name);
+            uint8_t* value_270 = compiler_services_KeepName(value_265);
+            (*value_269) = (const char *)(value_270);
+            int32_t* value_271 = &(value_268->left);
+            (*value_271) = value_266;
+            int32_t* value_272 = &(value_268->right);
+            (*value_272) = value_267;
+            value_259 = (int32_t)((uint32_t)(value_261->expr_count) - 1u);
+        value_260: ;
         }
-        int32_t cleanup = value_195;
-        ZirFunction* value_201 = release;
-        uint8_t* value_202 = compiler_services_Keep(drop_name);
-        ZirStmt* st = zir_foreign_compiler_check_value__FunctionAddStmt(value_201, (ZirStmtKind)(5), value_202, value.span);
+        int32_t cleanup = value_259;
+        ZirFunction* value_273 = release;
+        uint8_t* value_274 = compiler_services_Keep(drop_name);
+        ZirStmt* st = zir_foreign_compiler_check_value__FunctionAddStmt(value_273, (ZirStmtKind)(5), value_274, value.span);
         if (st == ((void *)0)) {
-            Checker* value_203 = c;
-            ZirSourceSpan value_204 = value.span;
-            uint8_t* value_205 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback cleanup"));
-            zir_foreign_compiler_check_value__error(value_203, value_204, value_205, (uint8_t*)value.name);
+            Checker* value_275 = c;
+            ZirSourceSpan value_276 = value.span;
+            uint8_t* value_277 = compiler_check_types_CheckCString(StringLiteral("cannot allocate callback cleanup"));
+            zir_foreign_compiler_check_value__error(value_275, value_276, value_277, (uint8_t*)value.name);
             return;
         }
-        int32_t* value_206 = &(st->expr_root);
-        (*value_206) = cleanup;
+        int32_t* value_278 = &(st->expr_root);
+        (*value_278) = cleanup;
     }
-    ZirFunction* value_207 = c->fn;
-    ZirExprKind value_208 = (ZirExprKind)((ZirExprKind)(1));
-    ZirSourceSpan value_209 = value.span;
-    int32_t value_210 = 0;
+    ZirFunction* value_279 = c->fn;
+    ZirExprKind value_280 = (ZirExprKind)((ZirExprKind)(1));
+    ZirSourceSpan value_281 = value.span;
+    int32_t value_282 = 0;
     {
-        ZirFunction* fn = value_207;
-        ZirExprKind kind = (ZirExprKind)(value_208);
-        String text = drop_name;
-        ZirSourceSpan span = value_209;
-        String name = drop_name;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-        if (node == ((void *)0)) {
-            value_210 = -1;
-            goto value_211;
+        ZirFunction* value_284 = value_279;
+        ZirExprKind value_285 = (ZirExprKind)(value_280);
+        String value_286 = drop_name;
+        ZirSourceSpan value_287 = value_281;
+        String value_288 = drop_name;
+        int32_t value_289 = -1;
+        int32_t value_290 = -1;
+        ZirExpr* value_291 = compiler_services_AddExpr(value_284, value_285, value_286, value_287);
+        if (value_291 == ((void *)0)) {
+            value_282 = -1;
+            goto value_283;
         }
-        const char ** value_212 = &(node->name);
-        uint8_t* value_213 = compiler_services_KeepName(name);
-        (*value_212) = (const char *)(value_213);
-        int32_t* value_214 = &(node->left);
-        (*value_214) = left;
-        int32_t* value_215 = &(node->right);
-        (*value_215) = right;
-        value_210 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-    value_211: ;
+        const char ** value_292 = &(value_291->name);
+        uint8_t* value_293 = compiler_services_KeepName(value_288);
+        (*value_292) = (const char *)(value_293);
+        int32_t* value_294 = &(value_291->left);
+        (*value_294) = value_289;
+        int32_t* value_295 = &(value_291->right);
+        (*value_295) = value_290;
+        value_282 = (int32_t)((uint32_t)(value_284->expr_count) - 1u);
+    value_283: ;
     }
-    int32_t release_value = value_210;
+    int32_t release_value = value_282;
     private_check_contextual_slot(c, function_value, &(invoke_type[0]));
     private_check_contextual_slot(c, release_value, &(drop_type[0]));
-    ZirExprKind* value_216 = &((c->fn->exprs[index]).kind);
-    (*value_216) = (ZirExprKind)(18);
-    const char ** value_217 = &((c->fn->exprs[index]).name);
-    uint8_t* value_218 = compiler_services_KeepName(env_name);
-    (*value_217) = (const char *)(value_218);
-    const char ** value_219 = &((c->fn->exprs[index]).type);
-    (*value_219) = (const char *)(expected);
-    int32_t* value_220 = &((c->fn->exprs[index]).left);
-    (*value_220) = environment;
-    int32_t* value_221 = &((c->fn->exprs[index]).right);
-    (*value_221) = function_value;
-    int32_t* value_222 = &((c->fn->exprs[index]).third);
-    (*value_222) = release_value;
-    int32_t* value_223 = &((c->fn->exprs[index]).first_child);
-    (*value_223) = -1;
-    int32_t* value_224 = &(c->aggregate_rewritten);
-    (*value_224) = 1;
+    ZirExprKind* value_296 = &((c->fn->exprs[index]).kind);
+    (*value_296) = (ZirExprKind)(18);
+    const char ** value_297 = &((c->fn->exprs[index]).name);
+    uint8_t* value_298 = compiler_services_KeepName(env_name);
+    (*value_297) = (const char *)(value_298);
+    const char ** value_299 = &((c->fn->exprs[index]).type);
+    (*value_299) = (const char *)(expected);
+    int32_t* value_300 = &((c->fn->exprs[index]).left);
+    (*value_300) = environment;
+    int32_t* value_301 = &((c->fn->exprs[index]).right);
+    (*value_301) = function_value;
+    int32_t* value_302 = &((c->fn->exprs[index]).third);
+    (*value_302) = release_value;
+    int32_t* value_303 = &((c->fn->exprs[index]).first_child);
+    (*value_303) = -1;
+    int32_t* value_304 = &(c->aggregate_rewritten);
+    (*value_304) = 1;
 }
 
 ZirType*
@@ -4850,40 +4850,40 @@ private_check_owned_call_slot(Checker* c, int32_t index, uint8_t* operand_type, 
         String value_7 = compiler_ir_CText((uint8_t*)call.name);
         int32_t value_8 = 0;
         {
-            ZirFunction* fn = value_2;
-            ZirExprKind kind = (ZirExprKind)(value_3);
-            String text = value_5;
-            ZirSourceSpan span = value_6;
-            String name = value_7;
-            int32_t left = -1;
-            int32_t right = -1;
-            ZirExpr* node = compiler_services_AddExpr(fn, kind, text, span);
-            if (node == ((void *)0)) {
+            ZirFunction* value_10 = value_2;
+            ZirExprKind value_11 = (ZirExprKind)(value_3);
+            String value_12 = value_5;
+            ZirSourceSpan value_13 = value_6;
+            String value_14 = value_7;
+            int32_t value_15 = -1;
+            int32_t value_16 = -1;
+            ZirExpr* value_17 = compiler_services_AddExpr(value_10, value_11, value_12, value_13);
+            if (value_17 == ((void *)0)) {
                 value_8 = -1;
                 goto value_9;
             }
-            const char ** value_10 = &(node->name);
-            uint8_t* value_11 = compiler_services_KeepName(name);
-            (*value_10) = (const char *)(value_11);
-            int32_t* value_12 = &(node->left);
-            (*value_12) = left;
-            int32_t* value_13 = &(node->right);
-            (*value_13) = right;
-            value_8 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+            const char ** value_18 = &(value_17->name);
+            uint8_t* value_19 = compiler_services_KeepName(value_14);
+            (*value_18) = (const char *)(value_19);
+            int32_t* value_20 = &(value_17->left);
+            (*value_20) = value_15;
+            int32_t* value_21 = &(value_17->right);
+            (*value_21) = value_16;
+            value_8 = (int32_t)((uint32_t)(value_10->expr_count) - 1u);
         value_9: ;
         }
         int32_t base = value_8;
-        int32_t* value_14 = &((c->fn->exprs[index]).left);
-        (*value_14) = base;
-        int32_t* value_15 = &(c->aggregate_rewritten);
-        (*value_15) = 1;
+        int32_t* value_22 = &((c->fn->exprs[index]).left);
+        (*value_22) = base;
+        int32_t* value_23 = &(c->aggregate_rewritten);
+        (*value_23) = 1;
         zir_foreign_compiler_check_value__expression_type(c, base);
     }
-    const char ** value_16 = &((c->fn->exprs[index]).slot_type);
-    (*value_16) = (const char *)(written);
-    const char ** value_17 = &((c->fn->exprs[index]).name);
-    uint8_t* value_18 = compiler_check_types_CheckCString(StringLiteral(""));
-    (*value_17) = (const char *)(value_18);
+    const char ** value_24 = &((c->fn->exprs[index]).slot_type);
+    (*value_24) = (const char *)(written);
+    const char ** value_25 = &((c->fn->exprs[index]).name);
+    uint8_t* value_26 = compiler_check_types_CheckCString(StringLiteral(""));
+    (*value_25) = (const char *)(value_26);
     return zir_foreign_compiler_check_value__FindType(c->module, &(invoke_type[0]), slot_owner);
 }
 

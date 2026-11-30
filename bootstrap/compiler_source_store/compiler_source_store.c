@@ -912,30 +912,30 @@ KeepText(uint8_t* text)
         CompilerThread* value_1 = thread;
         void* value_2 = memory;
         {
-            CompilerThread* thread = value_1;
-            void* memory = value_2;
-            void** value_4 = &(thread->memory);
-            (*value_4) = memory;
+            CompilerThread* value_4 = value_1;
+            void* value_5 = value_2;
+            void** value_6 = &(value_4->memory);
+            (*value_6) = value_5;
         }
         return result;
     }
     void* memory = compiler_source_store_CompilerThreadPause(thread);
     uint8_t* expanded = RawTextExpand(text);
-    uint8_t* value_5 = (void *)0;
+    uint8_t* value_7 = (void *)0;
     if (expanded != (uint8_t*)(((void *)0))) {
-        value_5 = expanded;
+        value_7 = expanded;
     } else {
-        value_5 = text;
+        value_7 = text;
     }
-    uint8_t* result = compiler_source_store_KeepText_persistent(thread, value_5);
+    uint8_t* result = compiler_source_store_KeepText_persistent(thread, value_7);
     zir_foreign_compiler_source_store__CompilerFree((void*)(expanded));
-    CompilerThread* value_6 = thread;
-    void* value_7 = memory;
+    CompilerThread* value_8 = thread;
+    void* value_9 = memory;
     {
-        CompilerThread* thread = value_6;
-        void* memory = value_7;
-        void** value_9 = &(thread->memory);
-        (*value_9) = memory;
+        CompilerThread* value_11 = value_8;
+        void* value_12 = value_9;
+        void** value_13 = &(value_11->memory);
+        (*value_13) = value_12;
     }
     return result;
 }
@@ -949,10 +949,10 @@ compiler_source_store_keep_cut_paused(uint8_t* text, size_t capacity)
     CompilerThread* value_0 = thread;
     void* value_1 = memory;
     {
-        CompilerThread* thread = value_0;
-        void* memory = value_1;
-        void** value_3 = &(thread->memory);
-        (*value_3) = memory;
+        CompilerThread* value_3 = value_0;
+        void* value_4 = value_1;
+        void** value_5 = &(value_3->memory);
+        (*value_5) = value_4;
     }
     return result;
 }

@@ -139,33 +139,33 @@ compiler_bundle_Word(Codec* codec, uint32_t value)
     if (value_0) {
         Codec* value_2 = codec;
         {
-            Codec* codec = value_2;
-            bool ended = true;
-            if (codec->valid) {
-                bool* value_4 = &(codec->ended);
-                (*value_4) = ended;
+            Codec* value_4 = value_2;
+            bool value_5 = true;
+            if (value_4->valid) {
+                bool* value_6 = &(value_4->ended);
+                (*value_6) = value_5;
             }
-            bool* value_5 = &(codec->valid);
-            (*value_5) = false;
+            bool* value_7 = &(value_4->valid);
+            (*value_7) = false;
         }
         return 0;
     }
-    int64_t* value_6 = &(codec->at);
-    (*value_6) = (int64_t)((uint64_t)((*value_6)) + UINT64_C(4));
+    int64_t* value_8 = &(codec->at);
+    (*value_8) = (int64_t)((uint64_t)((*value_8)) + UINT64_C(4));
     if (codec->reading) {
-        uint32_t value_7 = (uint32_t)((uint32_t)((uint8_t)codec->input.data[at]) | ((uint32_t)((uint8_t)codec->input.data[((int64_t)((uint64_t)at + UINT64_C(1)))]) << 8));
-        uint32_t value_8 = (uint32_t)((uint32_t)value_7 | ((uint32_t)((uint8_t)codec->input.data[((int64_t)((uint64_t)at + UINT64_C(2)))]) << 16));
-        return (uint32_t)((uint32_t)value_8 | ((uint32_t)((uint8_t)codec->input.data[((int64_t)((uint64_t)at + UINT64_C(3)))]) << 24));
+        uint32_t value_9 = (uint32_t)((uint32_t)((uint8_t)codec->input.data[at]) | ((uint32_t)((uint8_t)codec->input.data[((int64_t)((uint64_t)at + UINT64_C(1)))]) << 8));
+        uint32_t value_10 = (uint32_t)((uint32_t)value_9 | ((uint32_t)((uint8_t)codec->input.data[((int64_t)((uint64_t)at + UINT64_C(2)))]) << 16));
+        return (uint32_t)((uint32_t)value_10 | ((uint32_t)((uint8_t)codec->input.data[((int64_t)((uint64_t)at + UINT64_C(3)))]) << 24));
     }
     if (codec->write) {
-        uint8_t* value_9 = &(((uint8_t *)(codec->output).data)[at]);
-        (*value_9) = (uint8_t)(((uint32_t)((uint32_t)value & 255u)));
-        uint8_t* value_10 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + UINT64_C(1)))]);
-        (*value_10) = (uint8_t)(((uint32_t)((uint32_t)((value >> 8)) & 255u)));
-        uint8_t* value_11 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + UINT64_C(2)))]);
-        (*value_11) = (uint8_t)(((uint32_t)((uint32_t)((value >> 16)) & 255u)));
-        uint8_t* value_12 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + UINT64_C(3)))]);
-        (*value_12) = (uint8_t)((value >> 24));
+        uint8_t* value_11 = &(((uint8_t *)(codec->output).data)[at]);
+        (*value_11) = (uint8_t)(((uint32_t)((uint32_t)value & 255u)));
+        uint8_t* value_12 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + UINT64_C(1)))]);
+        (*value_12) = (uint8_t)(((uint32_t)((uint32_t)((value >> 8)) & 255u)));
+        uint8_t* value_13 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + UINT64_C(2)))]);
+        (*value_13) = (uint8_t)(((uint32_t)((uint32_t)((value >> 16)) & 255u)));
+        uint8_t* value_14 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + UINT64_C(3)))]);
+        (*value_14) = (uint8_t)((value >> 24));
     }
     return value;
 }
@@ -176,14 +176,14 @@ compiler_bundle_Count(Codec* codec, int64_t count)
     if (!codec->reading && (count < 0LL || count >= 4294967296LL)) {
         Codec* value_0 = codec;
         {
-            Codec* codec = value_0;
-            bool ended = false;
-            if (codec->valid) {
-                bool* value_2 = &(codec->ended);
-                (*value_2) = ended;
+            Codec* value_2 = value_0;
+            bool value_3 = false;
+            if (value_2->valid) {
+                bool* value_4 = &(value_2->ended);
+                (*value_4) = value_3;
             }
-            bool* value_3 = &(codec->valid);
-            (*value_3) = false;
+            bool* value_5 = &(value_2->valid);
+            (*value_5) = false;
         }
         return 0LL;
     }
@@ -191,8 +191,8 @@ compiler_bundle_Count(Codec* codec, int64_t count)
     if (!codec->reading) {
         value = (uint32_t)(count);
     }
-    uint32_t value_4 = compiler_bundle_Word(codec, value);
-    return (int64_t)(value_4);
+    uint32_t value_6 = compiler_bundle_Word(codec, value);
+    return (int64_t)(value_6);
 }
 
 static String
@@ -202,72 +202,71 @@ compiler_bundle_Bytes(Codec* codec, String text, int64_t limit)
     int64_t value_1 = (int64_t)(text).length;
     int64_t value_2 = 0;
     {
-        Codec* codec = value_0;
-        int64_t count = value_1;
-        if (!codec->reading && (count < 0LL || count >= 4294967296LL)) {
-            Codec* value_4 = codec;
+        Codec* value_4 = value_0;
+        int64_t value_5 = value_1;
+        if (!value_4->reading && (value_5 < 0LL || value_5 >= 4294967296LL)) {
             {
-                Codec* codec = value_4;
-                bool ended = false;
-                if (codec->valid) {
-                    bool* value_6 = &(codec->ended);
-                    (*value_6) = ended;
+                Codec* value_7 = value_4;
+                bool value_8 = false;
+                if (value_7->valid) {
+                    bool* value_9 = &(value_7->ended);
+                    (*value_9) = value_8;
                 }
-                bool* value_7 = &(codec->valid);
-                (*value_7) = false;
+                bool* value_10 = &(value_7->valid);
+                (*value_10) = false;
             }
             value_2 = 0LL;
             goto value_3;
         }
-        uint32_t value = 0;
-        if (!codec->reading) {
-            value = (uint32_t)(count);
+        uint32_t value_11 = 0;
+        if (!value_4->reading) {
+            value_11 = (uint32_t)(value_5);
         }
-        uint32_t value_8 = compiler_bundle_Word(codec, value);
-        value_2 = (int64_t)(value_8);
+        uint32_t value_12 = compiler_bundle_Word(value_4, value_11);
+        value_2 = (int64_t)(value_12);
     value_3: ;
     }
     int64_t length = value_2;
     if (codec->valid && length >= limit) {
-        Codec* value_9 = codec;
+        Codec* value_13 = codec;
         {
-            Codec* codec = value_9;
-            bool ended = false;
-            if (codec->valid) {
-                bool* value_11 = &(codec->ended);
-                (*value_11) = ended;
+            Codec* value_15 = value_13;
+            bool value_16 = false;
+            if (value_15->valid) {
+                bool* value_17 = &(value_15->ended);
+                (*value_17) = value_16;
             }
-            bool* value_12 = &(codec->valid);
-            (*value_12) = false;
+            bool* value_18 = &(value_15->valid);
+            (*value_18) = false;
         }
     }
-    bool value_13 = codec->valid && codec->reading;
-    if (value_13) {
-        int64_t value_14 = (int64_t)((uint64_t)((int64_t)(codec->input).length) - (uint64_t)(codec->at));
-        value_13 = (length > value_14);
+    bool value_19 = codec->valid && codec->reading;
+    if (value_19) {
+        int64_t value_20 = (int64_t)((uint64_t)((int64_t)(codec->input).length) - (uint64_t)(codec->at));
+        value_19 = (length > value_20);
     }
-    if (value_13) {
-        Codec* value_15 = codec;
+    if (value_19) {
+        Codec* value_21 = codec;
         {
-            Codec* codec = value_15;
-            bool ended = true;
-            if (codec->valid) {
-                bool* value_17 = &(codec->ended);
-                (*value_17) = ended;
+            Codec* value_23 = value_21;
+            bool value_24 = true;
+            if (value_23->valid) {
+                bool* value_25 = &(value_23->ended);
+                (*value_25) = value_24;
             }
-            bool* value_18 = &(codec->valid);
-            (*value_18) = false;
+            bool* value_26 = &(value_23->valid);
+            (*value_26) = false;
         }
     }
     if (!codec->valid) {
         return StringLiteral("");
     }
     int64_t at = codec->at;
-    int64_t* value_19 = &(codec->at);
-    (*value_19) = (int64_t)((uint64_t)((*value_19)) + (uint64_t)length);
+    int64_t* value_27 = &(codec->at);
+    (*value_27) = (int64_t)((uint64_t)((*value_27)) + (uint64_t)length);
     if (codec->reading) {
-        String value_20 = codec->input;
-        return StringRangeAt(value_20, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)length)));
+        String value_28 = codec->input;
+        return StringRangeAt(value_28, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)length)));
     }
     if (codec->write) {
         {
@@ -275,8 +274,8 @@ compiler_bundle_Bytes(Codec* codec, String text, int64_t limit)
             int64_t range_last_16 = (int64_t)((uint64_t)length - UINT64_C(1));
             int64_t index = range_first_16;
             if (index <= range_last_16) for (;;) {
-                uint8_t* value_21 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + (uint64_t)index))]);
-                (*value_21) = (uint8_t)text.data[index];
+                uint8_t* value_29 = &(((uint8_t *)(codec->output).data)[((int64_t)((uint64_t)at + (uint64_t)index))]);
+                (*value_29) = (uint8_t)text.data[index];
                 if (index == range_last_16) {
                     break;
                 }
@@ -300,14 +299,14 @@ compiler_bundle_Field(Codec* codec, String text, bool empty, int64_t limit)
     if (value_1) {
         Codec* value_3 = codec;
         {
-            Codec* codec = value_3;
-            bool ended = false;
-            if (codec->valid) {
-                bool* value_5 = &(codec->ended);
-                (*value_5) = ended;
+            Codec* value_5 = value_3;
+            bool value_6 = false;
+            if (value_5->valid) {
+                bool* value_7 = &(value_5->ended);
+                (*value_7) = value_6;
             }
-            bool* value_6 = &(codec->valid);
-            (*value_6) = false;
+            bool* value_8 = &(value_5->valid);
+            (*value_8) = false;
         }
     }
     return field;
@@ -320,29 +319,28 @@ compiler_bundle_Assets(Codec* codec, Slice assets)
     int64_t value_1 = (int64_t)(assets).length;
     int64_t value_2 = 0;
     {
-        Codec* codec = value_0;
-        int64_t count = value_1;
-        if (!codec->reading && (count < 0LL || count >= 4294967296LL)) {
-            Codec* value_4 = codec;
+        Codec* value_4 = value_0;
+        int64_t value_5 = value_1;
+        if (!value_4->reading && (value_5 < 0LL || value_5 >= 4294967296LL)) {
             {
-                Codec* codec = value_4;
-                bool ended = false;
-                if (codec->valid) {
-                    bool* value_6 = &(codec->ended);
-                    (*value_6) = ended;
+                Codec* value_7 = value_4;
+                bool value_8 = false;
+                if (value_7->valid) {
+                    bool* value_9 = &(value_7->ended);
+                    (*value_9) = value_8;
                 }
-                bool* value_7 = &(codec->valid);
-                (*value_7) = false;
+                bool* value_10 = &(value_7->valid);
+                (*value_10) = false;
             }
             value_2 = 0LL;
             goto value_3;
         }
-        uint32_t value = 0;
-        if (!codec->reading) {
-            value = (uint32_t)(count);
+        uint32_t value_11 = 0;
+        if (!value_4->reading) {
+            value_11 = (uint32_t)(value_5);
         }
-        uint32_t value_8 = compiler_bundle_Word(codec, value);
-        value_2 = (int64_t)(value_8);
+        uint32_t value_12 = compiler_bundle_Word(value_4, value_11);
+        value_2 = (int64_t)(value_12);
     value_3: ;
     }
     int64_t count = value_2;
@@ -353,90 +351,89 @@ compiler_bundle_Assets(Codec* codec, Slice assets)
         if (index < (int64_t)(assets).length) {
             asset = ((Asset *)(assets).data)[index];
         }
-        Codec* value_9 = codec;
-        String value_10 = asset.name;
-        String value_11 = StringView(NULL, 0);
+        Codec* value_13 = codec;
+        String value_14 = asset.name;
+        String value_15 = StringView(NULL, 0);
         {
-            Codec* codec = value_9;
-            String text = value_10;
-            bool empty = false;
-            int64_t limit = 4294967296LL;
-            String field = compiler_bundle_Bytes(codec, text, limit);
-            bool value_13 = codec->valid;
-            bool value_14 = value_13;
-            if (value_14) {
-                bool value_15 = compiler_bundle_Fits(field, empty, limit);
-                value_14 = !value_15;
+            Codec* value_17 = value_13;
+            String value_18 = value_14;
+            bool value_19 = false;
+            int64_t value_20 = 4294967296LL;
+            String value_21 = compiler_bundle_Bytes(value_17, value_18, value_20);
+            bool value_22 = value_17->valid;
+            bool value_23 = value_22;
+            if (value_23) {
+                bool value_24 = compiler_bundle_Fits(value_21, value_19, value_20);
+                value_23 = !value_24;
             }
-            if (value_14) {
-                Codec* value_16 = codec;
+            if (value_23) {
                 {
-                    Codec* codec = value_16;
-                    bool ended = false;
-                    if (codec->valid) {
-                        bool* value_18 = &(codec->ended);
-                        (*value_18) = ended;
+                    Codec* value_26 = value_17;
+                    bool value_27 = false;
+                    if (value_26->valid) {
+                        bool* value_28 = &(value_26->ended);
+                        (*value_28) = value_27;
                     }
-                    bool* value_19 = &(codec->valid);
-                    (*value_19) = false;
+                    bool* value_29 = &(value_26->valid);
+                    (*value_29) = false;
                 }
             }
-            value_11 = field;
+            value_15 = value_21;
         }
-        String name = value_11;
-        bool value_20 = codec->valid;
-        bool value_21 = value_20;
-        if (value_21) {
-            bool value_22 = compiler_bundle_AssetName(name);
-            bool value_23 = !value_22;
-            if (!value_23) {
-                bool value_24 = index > 0LL;
-                if (value_24) {
-                    bool value_25 = compiler_bundle_Before(previous, name);
-                    value_24 = !value_25;
+        String name = value_15;
+        bool value_30 = codec->valid;
+        bool value_31 = value_30;
+        if (value_31) {
+            bool value_32 = compiler_bundle_AssetName(name);
+            bool value_33 = !value_32;
+            if (!value_33) {
+                bool value_34 = index > 0LL;
+                if (value_34) {
+                    bool value_35 = compiler_bundle_Before(previous, name);
+                    value_34 = !value_35;
                 }
-                value_23 = value_24;
+                value_33 = value_34;
             }
-            value_21 = value_23;
+            value_31 = value_33;
         }
-        if (value_21) {
-            Codec* value_26 = codec;
+        if (value_31) {
+            Codec* value_36 = codec;
             {
-                Codec* codec = value_26;
-                bool ended = false;
-                if (codec->valid) {
-                    bool* value_28 = &(codec->ended);
-                    (*value_28) = ended;
+                Codec* value_38 = value_36;
+                bool value_39 = false;
+                if (value_38->valid) {
+                    bool* value_40 = &(value_38->ended);
+                    (*value_40) = value_39;
                 }
-                bool* value_29 = &(codec->valid);
-                (*value_29) = false;
+                bool* value_41 = &(value_38->valid);
+                (*value_41) = false;
             }
         }
         String data = compiler_bundle_Bytes(codec, asset.data, 4294967296LL);
         if (codec->reading && index < (int64_t)(assets).length) {
-            Asset* value_30 = &(((Asset *)(assets).data)[index]);
-            (*value_30) = (Asset){.name = name, .data = data};
+            Asset* value_42 = &(((Asset *)(assets).data)[index]);
+            (*value_42) = (Asset){.name = name, .data = data};
         }
         previous = name;
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
-    bool value_31 = codec->reading;
-    if (value_31) {
-        int64_t value_32 = codec->at;
-        int64_t value_33 = (int64_t)(codec->input).length;
-        value_31 = (value_32 != value_33);
+    bool value_43 = codec->reading;
+    if (value_43) {
+        int64_t value_44 = codec->at;
+        int64_t value_45 = (int64_t)(codec->input).length;
+        value_43 = (value_44 != value_45);
     }
-    if (value_31) {
-        Codec* value_34 = codec;
+    if (value_43) {
+        Codec* value_46 = codec;
         {
-            Codec* codec = value_34;
-            bool ended = false;
-            if (codec->valid) {
-                bool* value_36 = &(codec->ended);
-                (*value_36) = ended;
+            Codec* value_48 = value_46;
+            bool value_49 = false;
+            if (value_48->valid) {
+                bool* value_50 = &(value_48->ended);
+                (*value_50) = value_49;
             }
-            bool* value_37 = &(codec->valid);
-            (*value_37) = false;
+            bool* value_51 = &(value_48->valid);
+            (*value_51) = false;
         }
     }
     return count;
@@ -496,54 +493,54 @@ compiler_bundle_ExecutableU8(ExecutableWriter* writer, uint8_t value)
     ExecutableWriter* value_0 = writer;
     int64_t value_1 = 0;
     {
-        ExecutableWriter* writer = value_0;
-        int64_t count = 1LL;
-        if (((ExecutableProblem)(writer->problem)) != ExecutableProblem_None) {
+        ExecutableWriter* value_3 = value_0;
+        int64_t value_4 = 1LL;
+        if (((ExecutableProblem)(value_3->problem)) != ExecutableProblem_None) {
             value_1 = 0LL;
             goto value_2;
         }
-        bool value_3 = count < 0LL;
-        if (!value_3) {
-            int64_t value_4 = writer->at;
-            value_3 = (value_4 < 0LL);
-        }
-        bool value_5 = value_3;
+        bool value_5 = value_4 < 0LL;
         if (!value_5) {
-            int64_t value_6 = (int64_t)(UINT64_C(268435456) - (uint64_t)(writer->at));
-            value_5 = (count > value_6);
+            int64_t value_6 = value_3->at;
+            value_5 = (value_6 < 0LL);
         }
-        if (value_5) {
-            ExecutableProblem* value_7 = &(writer->problem);
-            (*value_7) = ExecutableProblem_Limit;
+        bool value_7 = value_5;
+        if (!value_7) {
+            int64_t value_8 = (int64_t)(UINT64_C(268435456) - (uint64_t)(value_3->at));
+            value_7 = (value_4 > value_8);
+        }
+        if (value_7) {
+            ExecutableProblem* value_9 = &(value_3->problem);
+            (*value_9) = ExecutableProblem_Limit;
             value_1 = 0LL;
             goto value_2;
         }
-        int64_t start = writer->at;
-        int64_t* value_8 = &(writer->at);
-        (*value_8) = (int64_t)((uint64_t)((*value_8)) + (uint64_t)count);
-        int64_t value_9 = (int64_t)(writer->output).length;
-        bool value_10 = value_9 != 0LL;
-        if (value_10) {
-            int64_t value_11 = writer->at;
-            int64_t value_12 = (int64_t)(writer->output).length;
-            value_10 = (value_11 > value_12);
+        int64_t value_10 = value_3->at;
+        int64_t* value_11 = &(value_3->at);
+        (*value_11) = (int64_t)((uint64_t)((*value_11)) + (uint64_t)value_4);
+        int64_t value_12 = (int64_t)(value_3->output).length;
+        bool value_13 = value_12 != 0LL;
+        if (value_13) {
+            int64_t value_14 = value_3->at;
+            int64_t value_15 = (int64_t)(value_3->output).length;
+            value_13 = (value_14 > value_15);
         }
-        if (value_10) {
-            ExecutableProblem* value_13 = &(writer->problem);
-            (*value_13) = ExecutableProblem_Output;
+        if (value_13) {
+            ExecutableProblem* value_16 = &(value_3->problem);
+            (*value_16) = ExecutableProblem_Output;
         }
-        value_1 = start;
+        value_1 = value_10;
     value_2: ;
     }
     int64_t at = value_1;
-    bool value_14 = ((ExecutableProblem)(writer->problem)) == ExecutableProblem_None;
-    if (value_14) {
-        int64_t value_15 = (int64_t)(writer->output).length;
-        value_14 = (value_15 != 0LL);
+    bool value_17 = ((ExecutableProblem)(writer->problem)) == ExecutableProblem_None;
+    if (value_17) {
+        int64_t value_18 = (int64_t)(writer->output).length;
+        value_17 = (value_18 != 0LL);
     }
-    if (value_14) {
-        uint8_t* value_16 = &(((uint8_t *)(writer->output).data)[at]);
-        (*value_16) = value;
+    if (value_17) {
+        uint8_t* value_19 = &(((uint8_t *)(writer->output).data)[at]);
+        (*value_19) = value;
     }
 }
 
@@ -554,59 +551,58 @@ compiler_bundle_ExecutableU32(ExecutableWriter* writer, uint32_t value)
         ExecutableWriter* value_0 = writer;
         uint8_t value_1 = (uint8_t)((ZiShrU32(value, (uint64_t)((uint32_t)(((int64_t)((uint64_t)byte * UINT64_C(8))))), 32)));
         {
-            ExecutableWriter* writer = value_0;
-            uint8_t value = value_1;
-            ExecutableWriter* value_3 = writer;
-            int64_t value_4 = 0;
+            ExecutableWriter* value_3 = value_0;
+            uint8_t value_4 = value_1;
+            int64_t value_5 = 0;
             {
-                ExecutableWriter* writer = value_3;
-                int64_t count = 1LL;
-                if (((ExecutableProblem)(writer->problem)) != ExecutableProblem_None) {
-                    value_4 = 0LL;
-                    goto value_5;
+                ExecutableWriter* value_7 = value_3;
+                int64_t value_8 = 1LL;
+                if (((ExecutableProblem)(value_7->problem)) != ExecutableProblem_None) {
+                    value_5 = 0LL;
+                    goto value_6;
                 }
-                bool value_6 = count < 0LL;
-                if (!value_6) {
-                    int64_t value_7 = writer->at;
-                    value_6 = (value_7 < 0LL);
+                bool value_9 = value_8 < 0LL;
+                if (!value_9) {
+                    int64_t value_10 = value_7->at;
+                    value_9 = (value_10 < 0LL);
                 }
-                bool value_8 = value_6;
-                if (!value_8) {
-                    int64_t value_9 = (int64_t)(UINT64_C(268435456) - (uint64_t)(writer->at));
-                    value_8 = (count > value_9);
+                bool value_11 = value_9;
+                if (!value_11) {
+                    int64_t value_12 = (int64_t)(UINT64_C(268435456) - (uint64_t)(value_7->at));
+                    value_11 = (value_8 > value_12);
                 }
-                if (value_8) {
-                    ExecutableProblem* value_10 = &(writer->problem);
-                    (*value_10) = ExecutableProblem_Limit;
-                    value_4 = 0LL;
-                    goto value_5;
+                if (value_11) {
+                    ExecutableProblem* value_13 = &(value_7->problem);
+                    (*value_13) = ExecutableProblem_Limit;
+                    value_5 = 0LL;
+                    goto value_6;
                 }
-                int64_t start = writer->at;
-                int64_t* value_11 = &(writer->at);
-                (*value_11) = (int64_t)((uint64_t)((*value_11)) + (uint64_t)count);
-                int64_t value_12 = (int64_t)(writer->output).length;
-                bool value_13 = value_12 != 0LL;
-                if (value_13) {
-                    int64_t value_14 = writer->at;
-                    int64_t value_15 = (int64_t)(writer->output).length;
-                    value_13 = (value_14 > value_15);
+                int64_t value_14 = value_7->at;
+                int64_t* value_15 = &(value_7->at);
+                (*value_15) = (int64_t)((uint64_t)((*value_15)) + (uint64_t)value_8);
+                int64_t value_16 = (int64_t)(value_7->output).length;
+                bool value_17 = value_16 != 0LL;
+                if (value_17) {
+                    int64_t value_18 = value_7->at;
+                    int64_t value_19 = (int64_t)(value_7->output).length;
+                    value_17 = (value_18 > value_19);
                 }
-                if (value_13) {
-                    ExecutableProblem* value_16 = &(writer->problem);
-                    (*value_16) = ExecutableProblem_Output;
+                if (value_17) {
+                    ExecutableProblem* value_20 = &(value_7->problem);
+                    (*value_20) = ExecutableProblem_Output;
                 }
-                value_4 = start;
-            value_5: ;
+                value_5 = value_14;
+            value_6: ;
             }
-            int64_t at = value_4;
-            bool value_17 = ((ExecutableProblem)(writer->problem)) == ExecutableProblem_None;
-            if (value_17) {
-                int64_t value_18 = (int64_t)(writer->output).length;
-                value_17 = (value_18 != 0LL);
+            int64_t value_21 = value_5;
+            bool value_22 = ((ExecutableProblem)(value_3->problem)) == ExecutableProblem_None;
+            if (value_22) {
+                int64_t value_23 = (int64_t)(value_3->output).length;
+                value_22 = (value_23 != 0LL);
             }
-            if (value_17) {
-                uint8_t* value_19 = &(((uint8_t *)(writer->output).data)[at]);
-                (*value_19) = value;
+            if (value_22) {
+                uint8_t* value_24 = &(((uint8_t *)(value_3->output).data)[value_21]);
+                (*value_24) = value_4;
             }
         }
     }
@@ -619,59 +615,58 @@ compiler_bundle_ExecutableU64(ExecutableWriter* writer, uint64_t value)
         ExecutableWriter* value_0 = writer;
         uint8_t value_1 = (uint8_t)((ZiShrU64(value, (uint64_t)((uint64_t)(((int64_t)((uint64_t)byte * UINT64_C(8))))), 64)));
         {
-            ExecutableWriter* writer = value_0;
-            uint8_t value = value_1;
-            ExecutableWriter* value_3 = writer;
-            int64_t value_4 = 0;
+            ExecutableWriter* value_3 = value_0;
+            uint8_t value_4 = value_1;
+            int64_t value_5 = 0;
             {
-                ExecutableWriter* writer = value_3;
-                int64_t count = 1LL;
-                if (((ExecutableProblem)(writer->problem)) != ExecutableProblem_None) {
-                    value_4 = 0LL;
-                    goto value_5;
+                ExecutableWriter* value_7 = value_3;
+                int64_t value_8 = 1LL;
+                if (((ExecutableProblem)(value_7->problem)) != ExecutableProblem_None) {
+                    value_5 = 0LL;
+                    goto value_6;
                 }
-                bool value_6 = count < 0LL;
-                if (!value_6) {
-                    int64_t value_7 = writer->at;
-                    value_6 = (value_7 < 0LL);
+                bool value_9 = value_8 < 0LL;
+                if (!value_9) {
+                    int64_t value_10 = value_7->at;
+                    value_9 = (value_10 < 0LL);
                 }
-                bool value_8 = value_6;
-                if (!value_8) {
-                    int64_t value_9 = (int64_t)(UINT64_C(268435456) - (uint64_t)(writer->at));
-                    value_8 = (count > value_9);
+                bool value_11 = value_9;
+                if (!value_11) {
+                    int64_t value_12 = (int64_t)(UINT64_C(268435456) - (uint64_t)(value_7->at));
+                    value_11 = (value_8 > value_12);
                 }
-                if (value_8) {
-                    ExecutableProblem* value_10 = &(writer->problem);
-                    (*value_10) = ExecutableProblem_Limit;
-                    value_4 = 0LL;
-                    goto value_5;
+                if (value_11) {
+                    ExecutableProblem* value_13 = &(value_7->problem);
+                    (*value_13) = ExecutableProblem_Limit;
+                    value_5 = 0LL;
+                    goto value_6;
                 }
-                int64_t start = writer->at;
-                int64_t* value_11 = &(writer->at);
-                (*value_11) = (int64_t)((uint64_t)((*value_11)) + (uint64_t)count);
-                int64_t value_12 = (int64_t)(writer->output).length;
-                bool value_13 = value_12 != 0LL;
-                if (value_13) {
-                    int64_t value_14 = writer->at;
-                    int64_t value_15 = (int64_t)(writer->output).length;
-                    value_13 = (value_14 > value_15);
+                int64_t value_14 = value_7->at;
+                int64_t* value_15 = &(value_7->at);
+                (*value_15) = (int64_t)((uint64_t)((*value_15)) + (uint64_t)value_8);
+                int64_t value_16 = (int64_t)(value_7->output).length;
+                bool value_17 = value_16 != 0LL;
+                if (value_17) {
+                    int64_t value_18 = value_7->at;
+                    int64_t value_19 = (int64_t)(value_7->output).length;
+                    value_17 = (value_18 > value_19);
                 }
-                if (value_13) {
-                    ExecutableProblem* value_16 = &(writer->problem);
-                    (*value_16) = ExecutableProblem_Output;
+                if (value_17) {
+                    ExecutableProblem* value_20 = &(value_7->problem);
+                    (*value_20) = ExecutableProblem_Output;
                 }
-                value_4 = start;
-            value_5: ;
+                value_5 = value_14;
+            value_6: ;
             }
-            int64_t at = value_4;
-            bool value_17 = ((ExecutableProblem)(writer->problem)) == ExecutableProblem_None;
-            if (value_17) {
-                int64_t value_18 = (int64_t)(writer->output).length;
-                value_17 = (value_18 != 0LL);
+            int64_t value_21 = value_5;
+            bool value_22 = ((ExecutableProblem)(value_3->problem)) == ExecutableProblem_None;
+            if (value_22) {
+                int64_t value_23 = (int64_t)(value_3->output).length;
+                value_22 = (value_23 != 0LL);
             }
-            if (value_17) {
-                uint8_t* value_19 = &(((uint8_t *)(writer->output).data)[at]);
-                (*value_19) = value;
+            if (value_22) {
+                uint8_t* value_24 = &(((uint8_t *)(value_3->output).data)[value_21]);
+                (*value_24) = value_4;
             }
         }
     }
@@ -684,59 +679,58 @@ compiler_bundle_ExecutableRaw(ExecutableWriter* writer, String value)
         uint8_t byte = (uint8_t)value.data[it_index];
         ExecutableWriter* value_0 = writer;
         {
-            ExecutableWriter* writer = value_0;
-            uint8_t value = byte;
-            ExecutableWriter* value_2 = writer;
-            int64_t value_3 = 0;
+            ExecutableWriter* value_2 = value_0;
+            uint8_t value_3 = byte;
+            int64_t value_4 = 0;
             {
-                ExecutableWriter* writer = value_2;
-                int64_t count = 1LL;
-                if (((ExecutableProblem)(writer->problem)) != ExecutableProblem_None) {
-                    value_3 = 0LL;
-                    goto value_4;
+                ExecutableWriter* value_6 = value_2;
+                int64_t value_7 = 1LL;
+                if (((ExecutableProblem)(value_6->problem)) != ExecutableProblem_None) {
+                    value_4 = 0LL;
+                    goto value_5;
                 }
-                bool value_5 = count < 0LL;
-                if (!value_5) {
-                    int64_t value_6 = writer->at;
-                    value_5 = (value_6 < 0LL);
+                bool value_8 = value_7 < 0LL;
+                if (!value_8) {
+                    int64_t value_9 = value_6->at;
+                    value_8 = (value_9 < 0LL);
                 }
-                bool value_7 = value_5;
-                if (!value_7) {
-                    int64_t value_8 = (int64_t)(UINT64_C(268435456) - (uint64_t)(writer->at));
-                    value_7 = (count > value_8);
+                bool value_10 = value_8;
+                if (!value_10) {
+                    int64_t value_11 = (int64_t)(UINT64_C(268435456) - (uint64_t)(value_6->at));
+                    value_10 = (value_7 > value_11);
                 }
-                if (value_7) {
-                    ExecutableProblem* value_9 = &(writer->problem);
-                    (*value_9) = ExecutableProblem_Limit;
-                    value_3 = 0LL;
-                    goto value_4;
+                if (value_10) {
+                    ExecutableProblem* value_12 = &(value_6->problem);
+                    (*value_12) = ExecutableProblem_Limit;
+                    value_4 = 0LL;
+                    goto value_5;
                 }
-                int64_t start = writer->at;
-                int64_t* value_10 = &(writer->at);
-                (*value_10) = (int64_t)((uint64_t)((*value_10)) + (uint64_t)count);
-                int64_t value_11 = (int64_t)(writer->output).length;
-                bool value_12 = value_11 != 0LL;
-                if (value_12) {
-                    int64_t value_13 = writer->at;
-                    int64_t value_14 = (int64_t)(writer->output).length;
-                    value_12 = (value_13 > value_14);
+                int64_t value_13 = value_6->at;
+                int64_t* value_14 = &(value_6->at);
+                (*value_14) = (int64_t)((uint64_t)((*value_14)) + (uint64_t)value_7);
+                int64_t value_15 = (int64_t)(value_6->output).length;
+                bool value_16 = value_15 != 0LL;
+                if (value_16) {
+                    int64_t value_17 = value_6->at;
+                    int64_t value_18 = (int64_t)(value_6->output).length;
+                    value_16 = (value_17 > value_18);
                 }
-                if (value_12) {
-                    ExecutableProblem* value_15 = &(writer->problem);
-                    (*value_15) = ExecutableProblem_Output;
+                if (value_16) {
+                    ExecutableProblem* value_19 = &(value_6->problem);
+                    (*value_19) = ExecutableProblem_Output;
                 }
-                value_3 = start;
-            value_4: ;
+                value_4 = value_13;
+            value_5: ;
             }
-            int64_t at = value_3;
-            bool value_16 = ((ExecutableProblem)(writer->problem)) == ExecutableProblem_None;
-            if (value_16) {
-                int64_t value_17 = (int64_t)(writer->output).length;
-                value_16 = (value_17 != 0LL);
+            int64_t value_20 = value_4;
+            bool value_21 = ((ExecutableProblem)(value_2->problem)) == ExecutableProblem_None;
+            if (value_21) {
+                int64_t value_22 = (int64_t)(value_2->output).length;
+                value_21 = (value_22 != 0LL);
             }
-            if (value_16) {
-                uint8_t* value_18 = &(((uint8_t *)(writer->output).data)[at]);
-                (*value_18) = value;
+            if (value_21) {
+                uint8_t* value_23 = &(((uint8_t *)(value_2->output).data)[value_20]);
+                (*value_23) = value_3;
             }
         }
     }
@@ -749,80 +743,79 @@ compiler_bundle_ExecutablePad(ExecutableWriter* writer, int64_t alignment)
     int64_t value_1 = alignment;
     int64_t value_2 = 0;
     {
-        int64_t value = value_0;
-        int64_t alignment = value_1;
-        bool value_4 = value < 0LL || alignment < 1LL || ((int64_t)((uint64_t)alignment & ((uint64_t)alignment - UINT64_C(1)))) != 0LL;
-        if (value_4 || value > (int64_t)(UINT64_C(268435456) - ((uint64_t)alignment - UINT64_C(1)))) {
+        int64_t value_4 = value_0;
+        int64_t value_5 = value_1;
+        bool value_6 = value_4 < 0LL || value_5 < 1LL || ((int64_t)((uint64_t)value_5 & ((uint64_t)value_5 - UINT64_C(1)))) != 0LL;
+        if (value_6 || value_4 > (int64_t)(UINT64_C(268435456) - ((uint64_t)value_5 - UINT64_C(1)))) {
             value_2 = -1LL;
             goto value_3;
         }
-        value_2 = (int64_t)((uint64_t)(((uint64_t)value + (uint64_t)alignment) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)alignment - UINT64_C(1)))));
+        value_2 = (int64_t)((uint64_t)(((uint64_t)value_4 + (uint64_t)value_5) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)value_5 - UINT64_C(1)))));
     value_3: ;
     }
     int64_t end = value_2;
     if (end < 0LL) {
-        ExecutableProblem* value_5 = &(writer->problem);
-        (*value_5) = ExecutableProblem_Limit;
+        ExecutableProblem* value_7 = &(writer->problem);
+        (*value_7) = ExecutableProblem_Limit;
         return;
     }
     while (true) {
-        int64_t value_6 = writer->at;
-        if (!(value_6 < end)) { break; }
-        ExecutableWriter* value_7 = writer;
+        int64_t value_8 = writer->at;
+        if (!(value_8 < end)) { break; }
+        ExecutableWriter* value_9 = writer;
         {
-            ExecutableWriter* writer = value_7;
-            uint8_t value = 0;
-            ExecutableWriter* value_9 = writer;
-            int64_t value_10 = 0;
+            ExecutableWriter* value_11 = value_9;
+            uint8_t value_12 = 0;
+            int64_t value_13 = 0;
             {
-                ExecutableWriter* writer = value_9;
-                int64_t count = 1LL;
-                if (((ExecutableProblem)(writer->problem)) != ExecutableProblem_None) {
-                    value_10 = 0LL;
-                    goto value_11;
+                ExecutableWriter* value_15 = value_11;
+                int64_t value_16 = 1LL;
+                if (((ExecutableProblem)(value_15->problem)) != ExecutableProblem_None) {
+                    value_13 = 0LL;
+                    goto value_14;
                 }
-                bool value_12 = count < 0LL;
-                if (!value_12) {
-                    int64_t value_13 = writer->at;
-                    value_12 = (value_13 < 0LL);
+                bool value_17 = value_16 < 0LL;
+                if (!value_17) {
+                    int64_t value_18 = value_15->at;
+                    value_17 = (value_18 < 0LL);
                 }
-                bool value_14 = value_12;
-                if (!value_14) {
-                    int64_t value_15 = (int64_t)(UINT64_C(268435456) - (uint64_t)(writer->at));
-                    value_14 = (count > value_15);
-                }
-                if (value_14) {
-                    ExecutableProblem* value_16 = &(writer->problem);
-                    (*value_16) = ExecutableProblem_Limit;
-                    value_10 = 0LL;
-                    goto value_11;
-                }
-                int64_t start = writer->at;
-                int64_t* value_17 = &(writer->at);
-                (*value_17) = (int64_t)((uint64_t)((*value_17)) + (uint64_t)count);
-                int64_t value_18 = (int64_t)(writer->output).length;
-                bool value_19 = value_18 != 0LL;
-                if (value_19) {
-                    int64_t value_20 = writer->at;
-                    int64_t value_21 = (int64_t)(writer->output).length;
-                    value_19 = (value_20 > value_21);
+                bool value_19 = value_17;
+                if (!value_19) {
+                    int64_t value_20 = (int64_t)(UINT64_C(268435456) - (uint64_t)(value_15->at));
+                    value_19 = (value_16 > value_20);
                 }
                 if (value_19) {
-                    ExecutableProblem* value_22 = &(writer->problem);
-                    (*value_22) = ExecutableProblem_Output;
+                    ExecutableProblem* value_21 = &(value_15->problem);
+                    (*value_21) = ExecutableProblem_Limit;
+                    value_13 = 0LL;
+                    goto value_14;
                 }
-                value_10 = start;
-            value_11: ;
+                int64_t value_22 = value_15->at;
+                int64_t* value_23 = &(value_15->at);
+                (*value_23) = (int64_t)((uint64_t)((*value_23)) + (uint64_t)value_16);
+                int64_t value_24 = (int64_t)(value_15->output).length;
+                bool value_25 = value_24 != 0LL;
+                if (value_25) {
+                    int64_t value_26 = value_15->at;
+                    int64_t value_27 = (int64_t)(value_15->output).length;
+                    value_25 = (value_26 > value_27);
+                }
+                if (value_25) {
+                    ExecutableProblem* value_28 = &(value_15->problem);
+                    (*value_28) = ExecutableProblem_Output;
+                }
+                value_13 = value_22;
+            value_14: ;
             }
-            int64_t at = value_10;
-            bool value_23 = ((ExecutableProblem)(writer->problem)) == ExecutableProblem_None;
-            if (value_23) {
-                int64_t value_24 = (int64_t)(writer->output).length;
-                value_23 = (value_24 != 0LL);
+            int64_t value_29 = value_13;
+            bool value_30 = ((ExecutableProblem)(value_11->problem)) == ExecutableProblem_None;
+            if (value_30) {
+                int64_t value_31 = (int64_t)(value_11->output).length;
+                value_30 = (value_31 != 0LL);
             }
-            if (value_23) {
-                uint8_t* value_25 = &(((uint8_t *)(writer->output).data)[at]);
-                (*value_25) = value;
+            if (value_30) {
+                uint8_t* value_32 = &(((uint8_t *)(value_11->output).data)[value_29]);
+                (*value_32) = value_12;
             }
         }
     }
@@ -1044,9 +1037,9 @@ compiler_bundle_ExecutableValidateHeader(ExecutableHeader header)
             uint32_t value_3 = previous;
             bool value_4 = false;
             {
-                ExecutableAttachment attachment = value_2;
-                uint32_t previous = value_3;
-                value_4 = attachment.kind >= 2147483904 && attachment.kind > previous && (int64_t)(attachment.data).length >= 0LL;
+                ExecutableAttachment value_6 = value_2;
+                uint32_t value_7 = value_3;
+                value_4 = value_6.kind >= 2147483904 && value_6.kind > value_7 && (int64_t)(value_6.data).length >= 0LL;
             }
             if (!value_4) {
                 return ExecutableProblem_Section;
@@ -1102,38 +1095,38 @@ compiler_bundle_ExecutableTakeU8(ExecutableCursor* cursor)
     ExecutableCursor* value_0 = cursor;
     int64_t value_1 = 0;
     {
-        ExecutableCursor* cursor = value_0;
-        int64_t count = 1LL;
-        if (((ExecutableProblem)(cursor->problem)) != ExecutableProblem_None) {
+        ExecutableCursor* value_3 = value_0;
+        int64_t value_4 = 1LL;
+        if (((ExecutableProblem)(value_3->problem)) != ExecutableProblem_None) {
             value_1 = 0LL;
             goto value_2;
         }
-        bool value_3 = count < 0LL;
-        if (!value_3) {
-            int64_t value_4 = cursor->at;
-            value_3 = (value_4 < 0LL);
-        }
-        bool value_5 = value_3;
+        bool value_5 = value_4 < 0LL;
         if (!value_5) {
-            int64_t value_6 = cursor->at;
-            int64_t value_7 = cursor->end;
-            value_5 = (value_6 > value_7);
+            int64_t value_6 = value_3->at;
+            value_5 = (value_6 < 0LL);
         }
-        bool value_8 = value_5;
-        if (!value_8) {
-            int64_t value_9 = (int64_t)((uint64_t)(cursor->end) - (uint64_t)(cursor->at));
-            value_8 = (count > value_9);
+        bool value_7 = value_5;
+        if (!value_7) {
+            int64_t value_8 = value_3->at;
+            int64_t value_9 = value_3->end;
+            value_7 = (value_8 > value_9);
         }
-        if (value_8) {
-            ExecutableProblem* value_10 = &(cursor->problem);
-            (*value_10) = ExecutableProblem_Truncated;
+        bool value_10 = value_7;
+        if (!value_10) {
+            int64_t value_11 = (int64_t)((uint64_t)(value_3->end) - (uint64_t)(value_3->at));
+            value_10 = (value_4 > value_11);
+        }
+        if (value_10) {
+            ExecutableProblem* value_12 = &(value_3->problem);
+            (*value_12) = ExecutableProblem_Truncated;
             value_1 = 0LL;
             goto value_2;
         }
-        int64_t start = cursor->at;
-        int64_t* value_11 = &(cursor->at);
-        (*value_11) = (int64_t)((uint64_t)((*value_11)) + (uint64_t)count);
-        value_1 = start;
+        int64_t value_13 = value_3->at;
+        int64_t* value_14 = &(value_3->at);
+        (*value_14) = (int64_t)((uint64_t)((*value_14)) + (uint64_t)value_4);
+        value_1 = value_13;
     value_2: ;
     }
     int64_t at = value_1;
@@ -1188,54 +1181,53 @@ compiler_bundle_ExecutableTakeU32(ExecutableCursor* cursor)
         ExecutableCursor* value_1 = cursor;
         uint8_t value_2 = 0;
         {
-            ExecutableCursor* cursor = value_1;
-            ExecutableCursor* value_4 = cursor;
+            ExecutableCursor* value_4 = value_1;
             int64_t value_5 = 0;
             {
-                ExecutableCursor* cursor = value_4;
-                int64_t count = 1LL;
-                if (((ExecutableProblem)(cursor->problem)) != ExecutableProblem_None) {
+                ExecutableCursor* value_7 = value_4;
+                int64_t value_8 = 1LL;
+                if (((ExecutableProblem)(value_7->problem)) != ExecutableProblem_None) {
                     value_5 = 0LL;
                     goto value_6;
                 }
-                bool value_7 = count < 0LL;
-                if (!value_7) {
-                    int64_t value_8 = cursor->at;
-                    value_7 = (value_8 < 0LL);
-                }
-                bool value_9 = value_7;
+                bool value_9 = value_8 < 0LL;
                 if (!value_9) {
-                    int64_t value_10 = cursor->at;
-                    int64_t value_11 = cursor->end;
-                    value_9 = (value_10 > value_11);
+                    int64_t value_10 = value_7->at;
+                    value_9 = (value_10 < 0LL);
                 }
-                bool value_12 = value_9;
-                if (!value_12) {
-                    int64_t value_13 = (int64_t)((uint64_t)(cursor->end) - (uint64_t)(cursor->at));
-                    value_12 = (count > value_13);
+                bool value_11 = value_9;
+                if (!value_11) {
+                    int64_t value_12 = value_7->at;
+                    int64_t value_13 = value_7->end;
+                    value_11 = (value_12 > value_13);
                 }
-                if (value_12) {
-                    ExecutableProblem* value_14 = &(cursor->problem);
-                    (*value_14) = ExecutableProblem_Truncated;
+                bool value_14 = value_11;
+                if (!value_14) {
+                    int64_t value_15 = (int64_t)((uint64_t)(value_7->end) - (uint64_t)(value_7->at));
+                    value_14 = (value_8 > value_15);
+                }
+                if (value_14) {
+                    ExecutableProblem* value_16 = &(value_7->problem);
+                    (*value_16) = ExecutableProblem_Truncated;
                     value_5 = 0LL;
                     goto value_6;
                 }
-                int64_t start = cursor->at;
-                int64_t* value_15 = &(cursor->at);
-                (*value_15) = (int64_t)((uint64_t)((*value_15)) + (uint64_t)count);
-                value_5 = start;
+                int64_t value_17 = value_7->at;
+                int64_t* value_18 = &(value_7->at);
+                (*value_18) = (int64_t)((uint64_t)((*value_18)) + (uint64_t)value_8);
+                value_5 = value_17;
             value_6: ;
             }
-            int64_t at = value_5;
-            if (((ExecutableProblem)(cursor->problem)) != ExecutableProblem_None) {
+            int64_t value_19 = value_5;
+            if (((ExecutableProblem)(value_4->problem)) != ExecutableProblem_None) {
                 value_2 = 0;
                 goto value_3;
             }
-            value_2 = compiler_bundle_ExecutableByte(cursor, at);
+            value_2 = compiler_bundle_ExecutableByte(value_4, value_19);
         value_3: ;
         }
-        uint32_t value_16 = ZiShl32((uint32_t)(value_2), (uint64_t)((uint32_t)(((int64_t)((uint64_t)byte * UINT64_C(8))))), 32);
-        value = (uint32_t)((uint32_t)value_0 | (uint32_t)value_16);
+        uint32_t value_20 = ZiShl32((uint32_t)(value_2), (uint64_t)((uint32_t)(((int64_t)((uint64_t)byte * UINT64_C(8))))), 32);
+        value = (uint32_t)((uint32_t)value_0 | (uint32_t)value_20);
     }
     return value;
 }
@@ -1249,54 +1241,53 @@ compiler_bundle_ExecutableTakeU64(ExecutableCursor* cursor)
         ExecutableCursor* value_1 = cursor;
         uint8_t value_2 = 0;
         {
-            ExecutableCursor* cursor = value_1;
-            ExecutableCursor* value_4 = cursor;
+            ExecutableCursor* value_4 = value_1;
             int64_t value_5 = 0;
             {
-                ExecutableCursor* cursor = value_4;
-                int64_t count = 1LL;
-                if (((ExecutableProblem)(cursor->problem)) != ExecutableProblem_None) {
+                ExecutableCursor* value_7 = value_4;
+                int64_t value_8 = 1LL;
+                if (((ExecutableProblem)(value_7->problem)) != ExecutableProblem_None) {
                     value_5 = 0LL;
                     goto value_6;
                 }
-                bool value_7 = count < 0LL;
-                if (!value_7) {
-                    int64_t value_8 = cursor->at;
-                    value_7 = (value_8 < 0LL);
-                }
-                bool value_9 = value_7;
+                bool value_9 = value_8 < 0LL;
                 if (!value_9) {
-                    int64_t value_10 = cursor->at;
-                    int64_t value_11 = cursor->end;
-                    value_9 = (value_10 > value_11);
+                    int64_t value_10 = value_7->at;
+                    value_9 = (value_10 < 0LL);
                 }
-                bool value_12 = value_9;
-                if (!value_12) {
-                    int64_t value_13 = (int64_t)((uint64_t)(cursor->end) - (uint64_t)(cursor->at));
-                    value_12 = (count > value_13);
+                bool value_11 = value_9;
+                if (!value_11) {
+                    int64_t value_12 = value_7->at;
+                    int64_t value_13 = value_7->end;
+                    value_11 = (value_12 > value_13);
                 }
-                if (value_12) {
-                    ExecutableProblem* value_14 = &(cursor->problem);
-                    (*value_14) = ExecutableProblem_Truncated;
+                bool value_14 = value_11;
+                if (!value_14) {
+                    int64_t value_15 = (int64_t)((uint64_t)(value_7->end) - (uint64_t)(value_7->at));
+                    value_14 = (value_8 > value_15);
+                }
+                if (value_14) {
+                    ExecutableProblem* value_16 = &(value_7->problem);
+                    (*value_16) = ExecutableProblem_Truncated;
                     value_5 = 0LL;
                     goto value_6;
                 }
-                int64_t start = cursor->at;
-                int64_t* value_15 = &(cursor->at);
-                (*value_15) = (int64_t)((uint64_t)((*value_15)) + (uint64_t)count);
-                value_5 = start;
+                int64_t value_17 = value_7->at;
+                int64_t* value_18 = &(value_7->at);
+                (*value_18) = (int64_t)((uint64_t)((*value_18)) + (uint64_t)value_8);
+                value_5 = value_17;
             value_6: ;
             }
-            int64_t at = value_5;
-            if (((ExecutableProblem)(cursor->problem)) != ExecutableProblem_None) {
+            int64_t value_19 = value_5;
+            if (((ExecutableProblem)(value_4->problem)) != ExecutableProblem_None) {
                 value_2 = 0;
                 goto value_3;
             }
-            value_2 = compiler_bundle_ExecutableByte(cursor, at);
+            value_2 = compiler_bundle_ExecutableByte(value_4, value_19);
         value_3: ;
         }
-        uint64_t value_16 = ZiShl64((uint64_t)(value_2), (uint64_t)((uint64_t)(((int64_t)((uint64_t)byte * UINT64_C(8))))), 64);
-        value = (uint64_t)((uint64_t)value_0 | (uint64_t)value_16);
+        uint64_t value_20 = ZiShl64((uint64_t)(value_2), (uint64_t)((uint64_t)(((int64_t)((uint64_t)byte * UINT64_C(8))))), 64);
+        value = (uint64_t)((uint64_t)value_0 | (uint64_t)value_20);
     }
     return value;
 }
@@ -1392,8 +1383,8 @@ compiler_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int6
     bool value_12 = has_module_linkage;
     uint64_t value_13 = 0;
     {
-        bool has_module_linkage = value_12;
-        if (has_module_linkage) {
+        bool value_15 = value_12;
+        if (value_15) {
             value_13 = 3ULL;
             goto value_14;
         }
@@ -1401,34 +1392,34 @@ compiler_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int6
     value_14: ;
     }
     if (value_11 != value_13) {
-        ExecutableProblem* value_15 = &(layout.problem);
-        (*value_15) = ExecutableProblem_Feature;
+        ExecutableProblem* value_16 = &(layout.problem);
+        (*value_16) = ExecutableProblem_Feature;
         return layout;
     }
     if (flags != 0) {
-        ExecutableProblem* value_16 = &(layout.problem);
-        (*value_16) = ExecutableProblem_Flags;
+        ExecutableProblem* value_17 = &(layout.problem);
+        (*value_17) = ExecutableProblem_Flags;
         return layout;
     }
     if (section_count < 3LL || section_count > 1024LL) {
-        ExecutableProblem* value_17 = &(layout.problem);
-        (*value_17) = ExecutableProblem_Limit;
+        ExecutableProblem* value_18 = &(layout.problem);
+        (*value_18) = ExecutableProblem_Limit;
         return layout;
     }
     if (total > (uint64_t)(length)) {
-        ExecutableProblem* value_18 = &(layout.problem);
-        (*value_18) = ExecutableProblem_Truncated;
+        ExecutableProblem* value_19 = &(layout.problem);
+        (*value_19) = ExecutableProblem_Truncated;
         return layout;
     }
     if (total < (uint64_t)(length)) {
-        ExecutableProblem* value_19 = &(layout.problem);
-        (*value_19) = ExecutableProblem_Trailing;
+        ExecutableProblem* value_20 = &(layout.problem);
+        (*value_20) = ExecutableProblem_Trailing;
         return layout;
     }
     int64_t directory_end = (int64_t)(UINT64_C(64) + ((uint64_t)section_count * UINT64_C(32)));
     if (directory_end > length) {
-        ExecutableProblem* value_20 = &(layout.problem);
-        (*value_20) = ExecutableProblem_Truncated;
+        ExecutableProblem* value_21 = &(layout.problem);
+        (*value_21) = ExecutableProblem_Truncated;
         return layout;
     }
     ExecutableRange manifest = {0};
@@ -1446,161 +1437,161 @@ compiler_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int6
             uint32_t section_flags = compiler_bundle_ExecutableTakeU32(&(cursor));
             uint64_t offset_raw = compiler_bundle_ExecutableTakeU64(&(cursor));
             uint64_t size_raw = compiler_bundle_ExecutableTakeU64(&(cursor));
-            uint32_t value_21 = compiler_bundle_ExecutableTakeU32(&(cursor));
-            int64_t alignment = (int64_t)(value_21);
+            uint32_t value_22 = compiler_bundle_ExecutableTakeU32(&(cursor));
+            int64_t alignment = (int64_t)(value_22);
             uint32_t section_reserved = compiler_bundle_ExecutableTakeU32(&(cursor));
             if (((ExecutableProblem)(cursor.problem)) != ExecutableProblem_None) {
-                ExecutableProblem* value_22 = &(layout.problem);
-                (*value_22) = (ExecutableProblem)(cursor.problem);
+                ExecutableProblem* value_23 = &(layout.problem);
+                (*value_23) = (ExecutableProblem)(cursor.problem);
                 return layout;
             }
             if (index > 0LL && kind <= previous) {
-                ExecutableProblem* value_23 = &(layout.problem);
-                (*value_23) = ExecutableProblem_Duplicate;
+                ExecutableProblem* value_24 = &(layout.problem);
+                (*value_24) = ExecutableProblem_Duplicate;
                 return layout;
             }
             previous = kind;
             if (section_reserved != 0 || ((uint32_t)((uint32_t)section_flags & 4294967294u)) != 0) {
-                ExecutableProblem* value_24 = &(layout.problem);
-                (*value_24) = ExecutableProblem_Flags;
+                ExecutableProblem* value_25 = &(layout.problem);
+                (*value_25) = ExecutableProblem_Flags;
                 return layout;
             }
             if (alignment < 1LL || alignment > 4096LL || ((int64_t)((uint64_t)alignment & ((uint64_t)alignment - UINT64_C(1)))) != 0LL) {
-                ExecutableProblem* value_25 = &(layout.problem);
-                (*value_25) = ExecutableProblem_Alignment;
+                ExecutableProblem* value_26 = &(layout.problem);
+                (*value_26) = ExecutableProblem_Alignment;
                 return layout;
             }
-            int64_t value_26 = alignment;
-            int64_t value_27 = 0;
+            int64_t value_27 = alignment;
+            int64_t value_28 = 0;
             {
-                int64_t value = expected;
-                int64_t alignment = value_26;
-                bool value_29 = value < 0LL || alignment < 1LL || ((int64_t)((uint64_t)alignment & ((uint64_t)alignment - UINT64_C(1)))) != 0LL;
-                if (value_29 || value > (int64_t)(UINT64_C(268435456) - ((uint64_t)alignment - UINT64_C(1)))) {
-                    value_27 = -1LL;
-                    goto value_28;
+                int64_t value_30 = expected;
+                int64_t value_31 = value_27;
+                bool value_32 = value_30 < 0LL || value_31 < 1LL || ((int64_t)((uint64_t)value_31 & ((uint64_t)value_31 - UINT64_C(1)))) != 0LL;
+                if (value_32 || value_30 > (int64_t)(UINT64_C(268435456) - ((uint64_t)value_31 - UINT64_C(1)))) {
+                    value_28 = -1LL;
+                    goto value_29;
                 }
-                value_27 = (int64_t)((uint64_t)(((uint64_t)value + (uint64_t)alignment) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)alignment - UINT64_C(1)))));
-            value_28: ;
+                value_28 = (int64_t)((uint64_t)(((uint64_t)value_30 + (uint64_t)value_31) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)value_31 - UINT64_C(1)))));
+            value_29: ;
             }
-            int64_t aligned = value_27;
+            int64_t aligned = value_28;
             if (aligned < 0LL) {
-                ExecutableProblem* value_30 = &(layout.problem);
-                (*value_30) = ExecutableProblem_Limit;
+                ExecutableProblem* value_33 = &(layout.problem);
+                (*value_33) = ExecutableProblem_Limit;
                 return layout;
             }
             if (offset_raw > 9223372036854775807ULL || size_raw > 9223372036854775807ULL) {
-                ExecutableProblem* value_31 = &(layout.problem);
-                (*value_31) = ExecutableProblem_Limit;
+                ExecutableProblem* value_34 = &(layout.problem);
+                (*value_34) = ExecutableProblem_Limit;
                 return layout;
             }
             int64_t offset = (int64_t)(offset_raw);
             int64_t size = (int64_t)(size_raw);
             if (offset < aligned) {
-                ExecutableProblem* value_32 = &(layout.problem);
-                (*value_32) = ExecutableProblem_Overlap;
+                ExecutableProblem* value_35 = &(layout.problem);
+                (*value_35) = ExecutableProblem_Overlap;
                 return layout;
             }
-            bool value_33 = offset > aligned;
-            if (!value_33) {
-                bool value_34 = compiler_bundle_ExecutableZero(&(cursor), expected, offset);
-                value_33 = !value_34;
+            bool value_36 = offset > aligned;
+            if (!value_36) {
+                bool value_37 = compiler_bundle_ExecutableZero(&(cursor), expected, offset);
+                value_36 = !value_37;
             }
-            if (value_33) {
-                ExecutableProblem* value_35 = &(layout.problem);
-                ExecutableProblem value_36 = (ExecutableProblem)(0);
+            if (value_36) {
+                ExecutableProblem* value_38 = &(layout.problem);
+                ExecutableProblem value_39 = (ExecutableProblem)(0);
                 if (((ExecutableProblem)(cursor.problem)) != ExecutableProblem_None) {
-                    value_36 = (ExecutableProblem)(cursor.problem);
+                    value_39 = (ExecutableProblem)(cursor.problem);
                 } else {
-                    value_36 = ExecutableProblem_Alignment;
+                    value_39 = ExecutableProblem_Alignment;
                 }
-                (*value_35) = value_36;
+                (*value_38) = value_39;
                 return layout;
             }
             if (offset > length || size > (int64_t)((uint64_t)length - (uint64_t)offset)) {
-                ExecutableProblem* value_37 = &(layout.problem);
-                (*value_37) = ExecutableProblem_Truncated;
+                ExecutableProblem* value_40 = &(layout.problem);
+                (*value_40) = ExecutableProblem_Truncated;
                 return layout;
             }
             ExecutableRange section = {.at = offset, .size = size};
             bool required = ((uint32_t)((uint32_t)section_flags & 1u)) != 0;
             if (kind == 1) {
                 if (!required || size != 128LL) {
-                    ExecutableProblem* value_38 = &(layout.problem);
-                    (*value_38) = ExecutableProblem_Manifest;
+                    ExecutableProblem* value_41 = &(layout.problem);
+                    (*value_41) = ExecutableProblem_Manifest;
                     return layout;
                 }
                 manifest = section;
                 found_manifest = true;
             } else if (kind == 2) {
                 if (!required || size < 1LL || size > 268435456LL) {
-                    ExecutableProblem* value_39 = &(layout.problem);
-                    (*value_39) = ExecutableProblem_Section;
+                    ExecutableProblem* value_42 = &(layout.problem);
+                    (*value_42) = ExecutableProblem_Section;
                     return layout;
                 }
-                ExecutableRange* value_40 = &(layout.program);
-                (*value_40) = section;
+                ExecutableRange* value_43 = &(layout.program);
+                (*value_43) = section;
                 found_program = true;
             } else if (kind == 3) {
                 if (!required) {
-                    ExecutableProblem* value_41 = &(layout.problem);
-                    (*value_41) = ExecutableProblem_Assets;
+                    ExecutableProblem* value_44 = &(layout.problem);
+                    (*value_44) = ExecutableProblem_Assets;
                     return layout;
                 }
-                ExecutableRange* value_42 = &(layout.asset_section);
-                (*value_42) = section;
+                ExecutableRange* value_45 = &(layout.asset_section);
+                (*value_45) = section;
                 found_assets = true;
             } else if (kind == 5) {
                 if (!has_module_linkage || !required || size == 0LL) {
-                    ExecutableProblem* value_43 = &(layout.problem);
-                    (*value_43) = ExecutableProblem_Section;
+                    ExecutableProblem* value_46 = &(layout.problem);
+                    (*value_46) = ExecutableProblem_Section;
                     return layout;
                 }
                 if (alignment != 8LL) {
-                    ExecutableProblem* value_44 = &(layout.problem);
-                    (*value_44) = ExecutableProblem_Alignment;
+                    ExecutableProblem* value_47 = &(layout.problem);
+                    (*value_47) = ExecutableProblem_Alignment;
                     return layout;
                 }
-                ExecutableRange* value_45 = &(layout.module_linkage);
-                (*value_45) = section;
+                ExecutableRange* value_48 = &(layout.module_linkage);
+                (*value_48) = section;
             } else if (kind == 2147483649) {
-                if (required) {
-                    ExecutableProblem* value_46 = &(layout.problem);
-                    (*value_46) = ExecutableProblem_RequiredSection;
-                    return layout;
-                }
-                ExecutableRange* value_47 = &(layout.debug);
-                (*value_47) = section;
-                int64_t* value_48 = &(layout.optional_sections);
-                (*value_48) = (int64_t)((uint64_t)((*value_48)) + UINT64_C(1));
-            } else if (kind == 2147483650) {
                 if (required) {
                     ExecutableProblem* value_49 = &(layout.problem);
                     (*value_49) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                ExecutableRange* value_50 = &(layout.source);
+                ExecutableRange* value_50 = &(layout.debug);
                 (*value_50) = section;
                 int64_t* value_51 = &(layout.optional_sections);
                 (*value_51) = (int64_t)((uint64_t)((*value_51)) + UINT64_C(1));
-            } else if (kind == 2147483651) {
+            } else if (kind == 2147483650) {
                 if (required) {
                     ExecutableProblem* value_52 = &(layout.problem);
                     (*value_52) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                ExecutableRange* value_53 = &(layout.interface);
+                ExecutableRange* value_53 = &(layout.source);
                 (*value_53) = section;
                 int64_t* value_54 = &(layout.optional_sections);
                 (*value_54) = (int64_t)((uint64_t)((*value_54)) + UINT64_C(1));
-            } else {
+            } else if (kind == 2147483651) {
                 if (required) {
                     ExecutableProblem* value_55 = &(layout.problem);
                     (*value_55) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                int64_t* value_56 = &(layout.optional_sections);
-                (*value_56) = (int64_t)((uint64_t)((*value_56)) + UINT64_C(1));
+                ExecutableRange* value_56 = &(layout.interface);
+                (*value_56) = section;
+                int64_t* value_57 = &(layout.optional_sections);
+                (*value_57) = (int64_t)((uint64_t)((*value_57)) + UINT64_C(1));
+            } else {
+                if (required) {
+                    ExecutableProblem* value_58 = &(layout.problem);
+                    (*value_58) = ExecutableProblem_RequiredSection;
+                    return layout;
+                }
+                int64_t* value_59 = &(layout.optional_sections);
+                (*value_59) = (int64_t)((uint64_t)((*value_59)) + UINT64_C(1));
             }
             expected = (int64_t)((uint64_t)offset + (uint64_t)size);
             if (index == range_last_75) {
@@ -1610,80 +1601,80 @@ compiler_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int6
         }
     }
     if (expected != length) {
-        ExecutableProblem* value_57 = &(layout.problem);
-        ExecutableProblem value_58 = (ExecutableProblem)(0);
+        ExecutableProblem* value_60 = &(layout.problem);
+        ExecutableProblem value_61 = (ExecutableProblem)(0);
         if (expected < length) {
-            value_58 = ExecutableProblem_Trailing;
+            value_61 = ExecutableProblem_Trailing;
         } else {
-            value_58 = ExecutableProblem_Truncated;
+            value_61 = ExecutableProblem_Truncated;
         }
-        (*value_57) = value_58;
+        (*value_60) = value_61;
         return layout;
     }
     if (!found_manifest || !found_program || !found_assets) {
-        ExecutableProblem* value_59 = &(layout.problem);
-        (*value_59) = ExecutableProblem_Section;
+        ExecutableProblem* value_62 = &(layout.problem);
+        (*value_62) = ExecutableProblem_Section;
         return layout;
     }
     if (has_module_linkage && (layout.module_linkage.size == 0LL || layout.interface.size == 0LL)) {
-        ExecutableProblem* value_60 = &(layout.problem);
-        (*value_60) = ExecutableProblem_Section;
+        ExecutableProblem* value_63 = &(layout.problem);
+        (*value_63) = ExecutableProblem_Section;
         return layout;
     }
-    int64_t* value_61 = &(cursor.at);
-    (*value_61) = manifest.at;
-    int64_t* value_62 = &(cursor.end);
-    (*value_62) = (int64_t)((uint64_t)(manifest.at) + (uint64_t)(manifest.size));
+    int64_t* value_64 = &(cursor.at);
+    (*value_64) = manifest.at;
+    int64_t* value_65 = &(cursor.end);
+    (*value_65) = (int64_t)((uint64_t)(manifest.at) + (uint64_t)(manifest.size));
     uint32_t schema = compiler_bundle_ExecutableTakeU32(&(cursor));
     uint32_t lir_schema = compiler_bundle_ExecutableTakeU32(&(cursor));
-    int32_t* value_63 = &(layout.entry);
-    uint32_t value_64 = compiler_bundle_ExecutableTakeU32(&(cursor));
-    (*value_63) = (int32_t)(value_64);
+    int32_t* value_66 = &(layout.entry);
+    uint32_t value_67 = compiler_bundle_ExecutableTakeU32(&(cursor));
+    (*value_66) = (int32_t)(value_67);
     uint32_t capabilities = compiler_bundle_ExecutableTakeU32(&(cursor));
     uint32_t variants = compiler_bundle_ExecutableTakeU32(&(cursor));
-    uint32_t value_65 = compiler_bundle_ExecutableTakeU32(&(cursor));
-    int64_t manifest_assets = (int64_t)(value_65);
+    uint32_t value_68 = compiler_bundle_ExecutableTakeU32(&(cursor));
+    int64_t manifest_assets = (int64_t)(value_68);
     uint32_t proof_status = compiler_bundle_ExecutableTakeU32(&(cursor));
     uint32_t manifest_reserved = compiler_bundle_ExecutableTakeU32(&(cursor));
     if (((ExecutableProblem)(cursor.problem)) != ExecutableProblem_None) {
-        ExecutableProblem* value_66 = &(layout.problem);
-        ExecutableProblem value_67 = (ExecutableProblem)(0);
+        ExecutableProblem* value_69 = &(layout.problem);
+        ExecutableProblem value_70 = (ExecutableProblem)(0);
         if (source == ((void *)0)) {
-            value_67 = ExecutableProblem_Manifest;
+            value_70 = ExecutableProblem_Manifest;
         } else {
-            value_67 = (ExecutableProblem)(cursor.problem);
+            value_70 = (ExecutableProblem)(cursor.problem);
         }
-        (*value_66) = value_67;
+        (*value_69) = value_70;
         return layout;
     }
     if (schema != 1 || lir_schema != 3 || proof_status != 0 || manifest_reserved != 0) {
-        ExecutableProblem* value_68 = &(layout.problem);
-        (*value_68) = ExecutableProblem_Manifest;
+        ExecutableProblem* value_71 = &(layout.problem);
+        (*value_71) = ExecutableProblem_Manifest;
         return layout;
     }
     if (layout.entry < 0) {
-        ExecutableProblem* value_69 = &(layout.problem);
-        (*value_69) = ExecutableProblem_Entry;
+        ExecutableProblem* value_72 = &(layout.problem);
+        (*value_72) = ExecutableProblem_Entry;
         return layout;
     }
     if (capabilities > 4096) {
-        ExecutableProblem* value_70 = &(layout.problem);
-        (*value_70) = ExecutableProblem_Capabilities;
+        ExecutableProblem* value_73 = &(layout.problem);
+        (*value_73) = ExecutableProblem_Capabilities;
         return layout;
     }
-    int64_t* value_71 = &(layout.capabilities);
-    (*value_71) = (int64_t)(capabilities);
+    int64_t* value_74 = &(layout.capabilities);
+    (*value_74) = (int64_t)(capabilities);
     if (variants > 2147483647) {
-        ExecutableProblem* value_72 = &(layout.problem);
-        (*value_72) = ExecutableProblem_Variant;
+        ExecutableProblem* value_75 = &(layout.problem);
+        (*value_75) = ExecutableProblem_Variant;
         return layout;
     }
-    int64_t* value_73 = &(layout.assembly_required);
-    (*value_73) = (int64_t)(variants);
-    ExecutableRange* value_74 = &(layout.identities);
-    (*value_74) = (ExecutableRange){.at = cursor.at, .size = 96LL};
-    int64_t* value_75 = &(layout.assets);
-    (*value_75) = manifest_assets;
+    int64_t* value_76 = &(layout.assembly_required);
+    (*value_76) = (int64_t)(variants);
+    ExecutableRange* value_77 = &(layout.identities);
+    (*value_77) = (ExecutableRange){.at = cursor.at, .size = 96LL};
+    int64_t* value_78 = &(layout.assets);
+    (*value_78) = manifest_assets;
     return layout;
 }
 
@@ -1713,124 +1704,124 @@ compiler_bundle_ExecutableDecodeInternal(String bytes, Slice assets)
     ExecutableRange value_2 = frame.program;
     String value_3 = StringView(NULL, 0);
     {
-        String bytes = value_1;
-        ExecutableRange range = value_2;
-        if (range.at == 0LL) {
+        String value_5 = value_1;
+        ExecutableRange value_6 = value_2;
+        if (value_6.at == 0LL) {
             value_3 = StringLiteral("");
             goto value_4;
         }
-        value_3 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
+        value_3 = StringRangeAt(value_5, (int64_t)value_6.at, (int64_t)((int64_t)((uint64_t)(value_6.at) + (uint64_t)(value_6.size))));
     value_4: ;
     }
     value_0.program = value_3;
-    String value_5 = bytes;
-    ExecutableRange value_6 = frame.debug;
-    String value_7 = StringView(NULL, 0);
+    String value_7 = bytes;
+    ExecutableRange value_8 = frame.debug;
+    String value_9 = StringView(NULL, 0);
     {
-        String bytes = value_5;
-        ExecutableRange range = value_6;
-        if (range.at == 0LL) {
-            value_7 = StringLiteral("");
-            goto value_8;
+        String value_11 = value_7;
+        ExecutableRange value_12 = value_8;
+        if (value_12.at == 0LL) {
+            value_9 = StringLiteral("");
+            goto value_10;
         }
-        value_7 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
-    value_8: ;
+        value_9 = StringRangeAt(value_11, (int64_t)value_12.at, (int64_t)((int64_t)((uint64_t)(value_12.at) + (uint64_t)(value_12.size))));
+    value_10: ;
     }
-    value_0.debug = value_7;
-    String value_9 = bytes;
-    ExecutableRange value_10 = frame.source;
-    String value_11 = StringView(NULL, 0);
-    {
-        String bytes = value_9;
-        ExecutableRange range = value_10;
-        if (range.at == 0LL) {
-            value_11 = StringLiteral("");
-            goto value_12;
-        }
-        value_11 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
-    value_12: ;
-    }
-    value_0.source = value_11;
+    value_0.debug = value_9;
     String value_13 = bytes;
-    ExecutableRange value_14 = frame.interface;
+    ExecutableRange value_14 = frame.source;
     String value_15 = StringView(NULL, 0);
     {
-        String bytes = value_13;
-        ExecutableRange range = value_14;
-        if (range.at == 0LL) {
+        String value_17 = value_13;
+        ExecutableRange value_18 = value_14;
+        if (value_18.at == 0LL) {
             value_15 = StringLiteral("");
             goto value_16;
         }
-        value_15 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
+        value_15 = StringRangeAt(value_17, (int64_t)value_18.at, (int64_t)((int64_t)((uint64_t)(value_18.at) + (uint64_t)(value_18.size))));
     value_16: ;
     }
-    value_0.interface = value_15;
-    String value_17 = bytes;
-    ExecutableRange value_18 = frame.module_linkage;
-    String value_19 = StringView(NULL, 0);
+    value_0.source = value_15;
+    String value_19 = bytes;
+    ExecutableRange value_20 = frame.interface;
+    String value_21 = StringView(NULL, 0);
     {
-        String bytes = value_17;
-        ExecutableRange range = value_18;
-        if (range.at == 0LL) {
-            value_19 = StringLiteral("");
-            goto value_20;
+        String value_23 = value_19;
+        ExecutableRange value_24 = value_20;
+        if (value_24.at == 0LL) {
+            value_21 = StringLiteral("");
+            goto value_22;
         }
-        value_19 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
-    value_20: ;
+        value_21 = StringRangeAt(value_23, (int64_t)value_24.at, (int64_t)((int64_t)((uint64_t)(value_24.at) + (uint64_t)(value_24.size))));
+    value_22: ;
     }
-    value_0.module_linkage = value_19;
+    value_0.interface = value_21;
+    String value_25 = bytes;
+    ExecutableRange value_26 = frame.module_linkage;
+    String value_27 = StringView(NULL, 0);
+    {
+        String value_29 = value_25;
+        ExecutableRange value_30 = value_26;
+        if (value_30.at == 0LL) {
+            value_27 = StringLiteral("");
+            goto value_28;
+        }
+        value_27 = StringRangeAt(value_29, (int64_t)value_30.at, (int64_t)((int64_t)((uint64_t)(value_30.at) + (uint64_t)(value_30.size))));
+    value_28: ;
+    }
+    value_0.module_linkage = value_27;
     ExecutableLayout layout = value_0;
     if (((ExecutableProblem)(frame.problem)) != ExecutableProblem_None) {
         return layout;
     }
-    String value_21 = bytes;
-    ExecutableRange value_22 = frame.identities;
-    String value_23 = StringView(NULL, 0);
+    String value_31 = bytes;
+    ExecutableRange value_32 = frame.identities;
+    String value_33 = StringView(NULL, 0);
     {
-        String bytes = value_21;
-        ExecutableRange range = value_22;
-        if (range.at == 0LL) {
-            value_23 = StringLiteral("");
-            goto value_24;
+        String value_35 = value_31;
+        ExecutableRange value_36 = value_32;
+        if (value_36.at == 0LL) {
+            value_33 = StringLiteral("");
+            goto value_34;
         }
-        value_23 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
-    value_24: ;
+        value_33 = StringRangeAt(value_35, (int64_t)value_36.at, (int64_t)((int64_t)((uint64_t)(value_36.at) + (uint64_t)(value_36.size))));
+    value_34: ;
     }
-    String identities = value_23;
-    String* value_25 = &(layout.program_identity);
-    (*value_25) = StringRangeAt(identities, (int64_t)0LL, (int64_t)32LL);
-    String* value_26 = &(layout.assets_identity);
-    (*value_26) = StringRangeAt(identities, (int64_t)32LL, (int64_t)64LL);
-    String* value_27 = &(layout.content_identity);
-    (*value_27) = StringRangeAt(identities, (int64_t)64LL, (int64_t)96LL);
+    String identities = value_33;
+    String* value_37 = &(layout.program_identity);
+    (*value_37) = StringRangeAt(identities, (int64_t)0LL, (int64_t)32LL);
+    String* value_38 = &(layout.assets_identity);
+    (*value_38) = StringRangeAt(identities, (int64_t)32LL, (int64_t)64LL);
+    String* value_39 = &(layout.content_identity);
+    (*value_39) = StringRangeAt(identities, (int64_t)64LL, (int64_t)96LL);
     Slice output = {0};
-    Codec value_28 = {0};
-    String value_29 = bytes;
-    ExecutableRange value_30 = frame.asset_section;
-    String value_31 = StringView(NULL, 0);
+    Codec value_40 = {0};
+    String value_41 = bytes;
+    ExecutableRange value_42 = frame.asset_section;
+    String value_43 = StringView(NULL, 0);
     {
-        String bytes = value_29;
-        ExecutableRange range = value_30;
-        if (range.at == 0LL) {
-            value_31 = StringLiteral("");
-            goto value_32;
+        String value_45 = value_41;
+        ExecutableRange value_46 = value_42;
+        if (value_46.at == 0LL) {
+            value_43 = StringLiteral("");
+            goto value_44;
         }
-        value_31 = StringRangeAt(bytes, (int64_t)range.at, (int64_t)((int64_t)((uint64_t)(range.at) + (uint64_t)(range.size))));
-    value_32: ;
+        value_43 = StringRangeAt(value_45, (int64_t)value_46.at, (int64_t)((int64_t)((uint64_t)(value_46.at) + (uint64_t)(value_46.size))));
+    value_44: ;
     }
-    value_28.input = value_31;
-    value_28.output = output;
-    value_28.at = 0LL;
-    value_28.reading = true;
-    value_28.write = false;
-    value_28.valid = true;
-    value_28.ended = false;
-    Codec asset_codec = value_28;
-    int64_t* value_33 = &(layout.assets);
-    (*value_33) = compiler_bundle_Assets(&(asset_codec), assets);
+    value_40.input = value_43;
+    value_40.output = output;
+    value_40.at = 0LL;
+    value_40.reading = true;
+    value_40.write = false;
+    value_40.valid = true;
+    value_40.ended = false;
+    Codec asset_codec = value_40;
+    int64_t* value_47 = &(layout.assets);
+    (*value_47) = compiler_bundle_Assets(&(asset_codec), assets);
     if (!asset_codec.valid || layout.assets != frame.assets) {
-        ExecutableProblem* value_34 = &(layout.problem);
-        (*value_34) = ExecutableProblem_Assets;
+        ExecutableProblem* value_48 = &(layout.problem);
+        (*value_48) = ExecutableProblem_Assets;
     }
     return layout;
 }
@@ -1910,14 +1901,14 @@ compiler_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
         if (index <= range_last_9) for (;;) {
             int64_t value_0 = 0;
             {
-                int64_t value = at;
-                int64_t alignment = 8LL;
-                bool value_2 = value < 0LL || alignment < 1LL || ((int64_t)((uint64_t)alignment & ((uint64_t)alignment - UINT64_C(1)))) != 0LL;
-                if (value_2 || value > (int64_t)(UINT64_C(268435456) - ((uint64_t)alignment - UINT64_C(1)))) {
+                int64_t value_2 = at;
+                int64_t value_3 = 8LL;
+                bool value_4 = value_2 < 0LL || value_3 < 1LL || ((int64_t)((uint64_t)value_3 & ((uint64_t)value_3 - UINT64_C(1)))) != 0LL;
+                if (value_4 || value_2 > (int64_t)(UINT64_C(268435456) - ((uint64_t)value_3 - UINT64_C(1)))) {
                     value_0 = -1LL;
                     goto value_1;
                 }
-                value_0 = (int64_t)((uint64_t)(((uint64_t)value + (uint64_t)alignment) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)alignment - UINT64_C(1)))));
+                value_0 = (int64_t)((uint64_t)(((uint64_t)value_2 + (uint64_t)value_3) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)value_3 - UINT64_C(1)))));
             value_1: ;
             }
             at = value_0;
@@ -1944,18 +1935,18 @@ compiler_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
     compiler_bundle_ExecutableU32(&(writer), 30);
     compiler_bundle_ExecutableU32(&(writer), 64);
     compiler_bundle_ExecutableU32(&(writer), 32);
-    bool value_3 = (int64_t)(header.module_linkage).length != 0LL;
-    uint64_t value_4 = 0;
+    bool value_5 = (int64_t)(header.module_linkage).length != 0LL;
+    uint64_t value_6 = 0;
     {
-        bool has_module_linkage = value_3;
-        if (has_module_linkage) {
-            value_4 = 3ULL;
-            goto value_5;
+        bool value_8 = value_5;
+        if (value_8) {
+            value_6 = 3ULL;
+            goto value_7;
         }
-        value_4 = 1ULL;
-    value_5: ;
+        value_6 = 1ULL;
+    value_7: ;
     }
-    compiler_bundle_ExecutableU64(&(writer), value_4);
+    compiler_bundle_ExecutableU64(&(writer), value_6);
     compiler_bundle_ExecutableU64(&(writer), 0ULL);
     compiler_bundle_ExecutableU32(&(writer), (uint32_t)(section_count));
     compiler_bundle_ExecutableU32(&(writer), 0);
@@ -1969,19 +1960,19 @@ compiler_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
         int64_t range_last_38 = (int64_t)((uint64_t)section_count - UINT64_C(1));
         int64_t index = range_first_38;
         if (index <= range_last_38) for (;;) {
-            int64_t value_6 = 0;
+            int64_t value_9 = 0;
             {
-                int64_t value = payload_at;
-                int64_t alignment = 8LL;
-                bool value_8 = value < 0LL || alignment < 1LL || ((int64_t)((uint64_t)alignment & ((uint64_t)alignment - UINT64_C(1)))) != 0LL;
-                if (value_8 || value > (int64_t)(UINT64_C(268435456) - ((uint64_t)alignment - UINT64_C(1)))) {
-                    value_6 = -1LL;
-                    goto value_7;
+                int64_t value_11 = payload_at;
+                int64_t value_12 = 8LL;
+                bool value_13 = value_11 < 0LL || value_12 < 1LL || ((int64_t)((uint64_t)value_12 & ((uint64_t)value_12 - UINT64_C(1)))) != 0LL;
+                if (value_13 || value_11 > (int64_t)(UINT64_C(268435456) - ((uint64_t)value_12 - UINT64_C(1)))) {
+                    value_9 = -1LL;
+                    goto value_10;
                 }
-                value_6 = (int64_t)((uint64_t)(((uint64_t)value + (uint64_t)alignment) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)alignment - UINT64_C(1)))));
-            value_7: ;
+                value_9 = (int64_t)((uint64_t)(((uint64_t)value_11 + (uint64_t)value_12) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)value_12 - UINT64_C(1)))));
+            value_10: ;
             }
-            payload_at = value_6;
+            payload_at = value_9;
             uint32_t kind = compiler_bundle_ExecutableSectionKind(header, index);
             uint32_t required = 0;
             if (index < 3LL || kind == 5) {
@@ -2015,13 +2006,13 @@ compiler_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
         }
     }
     if (((ExecutableProblem)(writer.problem)) != ExecutableProblem_None || writer.at != total) {
-        ExecutableProblem value_9 = (ExecutableProblem)(0);
+        ExecutableProblem value_14 = (ExecutableProblem)(0);
         if (((ExecutableProblem)(writer.problem)) != ExecutableProblem_None) {
-            value_9 = (ExecutableProblem)(writer.problem);
+            value_14 = (ExecutableProblem)(writer.problem);
         } else {
-            value_9 = ExecutableProblem_Invalid;
+            value_14 = ExecutableProblem_Invalid;
         }
-        return (ExecutableResult){.problem = value_9, .size = total, .offset = writer.at};
+        return (ExecutableResult){.problem = value_14, .size = total, .offset = writer.at};
     }
     return (ExecutableResult){.size = total};
 }

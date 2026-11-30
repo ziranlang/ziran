@@ -211,16 +211,16 @@ compiler_go_simd_CheckFormat(int32_t n, size_t size)
         String value_0 = StringLiteral("zir.output");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((compiler_go_simd_StaticText*)(&(value_3)))->data;
         }
-        String value_3 = StringLiteral("generated expression exceeds output limit");
-        uint8_t* value_4 = (void *)0;
+        String value_4 = StringLiteral("generated expression exceeds output limit");
+        uint8_t* value_5 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((compiler_go_simd_StaticText*)(&(value_7)))->data;
         }
-        zir_foreign_compiler_go_simd__Diagnostic(span, value_1, value_4);
+        zir_foreign_compiler_go_simd__Diagnostic(span, value_1, value_5);
         zir_foreign_compiler_go_simd__exit(1);
     }
     return n;
@@ -287,27 +287,27 @@ compiler_go_simd_Remember(uint8_t* start, size_t length)
             String value_3 = StringLiteral("zir_go.global");
             uint8_t* value_4 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_6 = value_3;
+                value_4 = ((compiler_go_simd_StaticText*)(&(value_6)))->data;
             }
-            String value_6 = StringLiteral("zi2go: out of memory");
-            uint8_t* value_7 = (void *)0;
+            String value_7 = StringLiteral("zi2go: out of memory");
+            uint8_t* value_8 = (void *)0;
             {
-                String s = value_6;
-                value_7 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_10 = value_7;
+                value_8 = ((compiler_go_simd_StaticText*)(&(value_10)))->data;
             }
-            zir_foreign_compiler_go_simd__Diagnostic(span, value_4, value_7);
+            zir_foreign_compiler_go_simd__Diagnostic(span, value_4, value_8);
             zir_foreign_compiler_go_simd__exit(1);
         }
         g_go_helpers = grown;
     }
-    void* value_9 = zir_foreign_compiler_go_simd__AllocateOrExit(length + 1);
-    uint8_t* name = (uint8_t*)(value_9);
+    void* value_11 = zir_foreign_compiler_go_simd__AllocateOrExit(length + 1);
+    uint8_t* name = (uint8_t*)(value_11);
     zir_foreign_compiler_go_simd__memcpy((void*)(name), (void*)(start), length);
-    uint8_t* value_10 = &(name[length]);
-    (*value_10) = 0;
-    uint8_t** value_11 = &(g_go_helpers[g_go_helper_count]);
-    (*value_11) = name;
+    uint8_t* value_12 = &(name[length]);
+    (*value_12) = 0;
+    uint8_t** value_13 = &(g_go_helpers[g_go_helper_count]);
+    (*value_13) = name;
     g_go_helper_count = (int32_t)((uint32_t)g_go_helper_count + 1u);
 }
 
@@ -332,28 +332,28 @@ compiler_go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
     String value_1 = StringLiteral("zi_");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((compiler_go_simd_StaticText*)(&(value_4)))->data;
     }
     if (zir_foreign_compiler_go_simd__strncmp(value_0, value_2, 3) != 0) {
         return false;
     }
-    uint8_t* value_4 = name;
-    size_t value_5 = zir_foreign_compiler_go_simd__strlen(name);
-    uint8_t* value_6 = (void *)0;
+    uint8_t* value_5 = name;
+    size_t value_6 = zir_foreign_compiler_go_simd__strlen(name);
+    uint8_t* value_7 = (void *)0;
     {
-        uint8_t* base = value_4;
-        size_t offset = value_5;
-        value_6 = (uint8_t*)(((size_t)(base) + offset));
+        uint8_t* value_9 = value_5;
+        size_t value_10 = value_6;
+        value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
     }
-    uint8_t* end = value_6;
-    uint8_t* value_8 = (void *)0;
+    uint8_t* end = value_7;
+    uint8_t* value_11 = (void *)0;
     {
-        uint8_t* base = name;
-        size_t offset = 3;
-        value_8 = (uint8_t*)(((size_t)(base) + offset));
+        uint8_t* value_13 = name;
+        size_t value_14 = 3;
+        value_11 = (uint8_t*)(((size_t)(value_13) + value_14));
     }
-    uint8_t* base3 = value_8;
+    uint8_t* base3 = value_11;
     {
         int32_t range_first_6 = 0;
         int32_t range_last_6 = 1;
@@ -361,53 +361,53 @@ compiler_go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
         if (types <= range_last_6) for (;;) {
             uint8_t* underscore = end;
             while (true) {
-                bool value_10 = (size_t)(underscore) > (size_t)(base3);
-                bool value_11 = value_10;
-                if (value_11) {
-                    size_t value_12 = (size_t)(-1LL);
-                    uint8_t* value_13 = (void *)0;
+                bool value_15 = (size_t)(underscore) > (size_t)(base3);
+                bool value_16 = value_15;
+                if (value_16) {
+                    size_t value_17 = (size_t)(-1LL);
+                    uint8_t* value_18 = (void *)0;
                     {
-                        uint8_t* base = underscore;
-                        size_t offset = value_12;
-                        value_13 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_20 = underscore;
+                        size_t value_21 = value_17;
+                        value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
                     }
-                    value_11 = (value_13[0] != 95);
+                    value_16 = (value_18[0] != 95);
                 }
-                if (!value_11) { break; }
-                size_t value_15 = (size_t)(-1LL);
-                uint8_t* value_16 = (void *)0;
+                if (!value_16) { break; }
+                size_t value_22 = (size_t)(-1LL);
+                uint8_t* value_23 = (void *)0;
                 {
-                    uint8_t* base = underscore;
-                    size_t offset = value_15;
-                    value_16 = (uint8_t*)(((size_t)(base) + offset));
+                    uint8_t* value_25 = underscore;
+                    size_t value_26 = value_22;
+                    value_23 = (uint8_t*)(((size_t)(value_25) + value_26));
                 }
-                underscore = value_16;
+                underscore = value_23;
             }
             if ((size_t)(underscore) <= (size_t)(base3)) {
                 break;
             }
             SimdVector vector = {0};
-            bool value_18 = compiler_go_simd_VectorComponent(underscore, (size_t)(end) - (size_t)(underscore), &(vector));
-            if (!value_18) {
+            bool value_27 = compiler_go_simd_VectorComponent(underscore, (size_t)(end) - (size_t)(underscore), &(vector));
+            if (!value_27) {
                 break;
             }
             if (types == 0) {
-                SimdVector* value_19 = &(helper->second);
-                (*value_19) = vector;
+                SimdVector* value_28 = &(helper->second);
+                (*value_28) = vector;
             } else {
-                SimdVector* value_20 = &(helper->first);
-                (*value_20) = vector;
+                SimdVector* value_29 = &(helper->first);
+                (*value_29) = vector;
             }
-            int32_t* value_21 = &(helper->types);
-            (*value_21) = (int32_t)((uint32_t)types + 1u);
-            size_t value_22 = (size_t)(-1LL);
-            uint8_t* value_23 = (void *)0;
+            int32_t* value_30 = &(helper->types);
+            (*value_30) = (int32_t)((uint32_t)types + 1u);
+            size_t value_31 = (size_t)(-1LL);
+            uint8_t* value_32 = (void *)0;
             {
-                uint8_t* base = underscore;
-                size_t offset = value_22;
-                value_23 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_34 = underscore;
+                size_t value_35 = value_31;
+                value_32 = (uint8_t*)(((size_t)(value_34) + value_35));
             }
-            end = value_23;
+            end = value_32;
             if (types == range_last_6) {
                 break;
             }
@@ -418,8 +418,8 @@ compiler_go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
         return false;
     }
     if (helper->types == 1) {
-        SimdVector* value_25 = &(helper->first);
-        (*value_25) = helper->second;
+        SimdVector* value_36 = &(helper->first);
+        (*value_36) = helper->second;
     }
     uint8_t snake[64] = {0};
     size_t length = (size_t)(end) - (size_t)(base3);
@@ -427,136 +427,136 @@ compiler_go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
         return false;
     }
     zir_foreign_compiler_go_simd__memcpy((void*)(&(snake[0])), (void*)(base3), length);
-    uint8_t* value_26 = &(snake[length]);
-    (*value_26) = 0;
-    bool value_27 = length > 8;
-    bool value_28 = value_27;
-    if (value_28) {
-        uint8_t* value_29 = &(snake[0]);
-        size_t value_30 = length - 8;
-        uint8_t* value_31 = (void *)0;
+    uint8_t* value_37 = &(snake[length]);
+    (*value_37) = 0;
+    bool value_38 = length > 8;
+    bool value_39 = value_38;
+    if (value_39) {
+        uint8_t* value_40 = &(snake[0]);
+        size_t value_41 = length - 8;
+        uint8_t* value_42 = (void *)0;
         {
-            uint8_t* base = value_29;
-            size_t offset = value_30;
-            value_31 = (uint8_t*)(((size_t)(base) + offset));
+            uint8_t* value_44 = value_40;
+            size_t value_45 = value_41;
+            value_42 = (uint8_t*)(((size_t)(value_44) + value_45));
         }
-        String value_33 = StringLiteral("_checked");
-        uint8_t* value_34 = (void *)0;
+        String value_46 = StringLiteral("_checked");
+        uint8_t* value_47 = (void *)0;
         {
-            String s = value_33;
-            value_34 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_49 = value_46;
+            value_47 = ((compiler_go_simd_StaticText*)(&(value_49)))->data;
         }
-        bool value_36 = zir_foreign_compiler_go_simd__strcmp(value_31, value_34) == 0;
-        value_28 = value_36;
+        bool value_50 = zir_foreign_compiler_go_simd__strcmp(value_42, value_47) == 0;
+        value_39 = value_50;
     }
-    if (value_28) {
-        int32_t* value_37 = &(helper->checked);
-        (*value_37) = 1;
+    if (value_39) {
+        int32_t* value_51 = &(helper->checked);
+        (*value_51) = 1;
         length = length - 8;
-        uint8_t* value_38 = &(snake[length]);
-        (*value_38) = 0;
+        uint8_t* value_52 = &(snake[length]);
+        (*value_52) = 0;
     }
-    bool value_39 = length > 4;
-    bool value_40 = value_39;
-    if (value_40) {
-        uint8_t* value_41 = &(snake[0]);
-        size_t value_42 = length - 4;
-        uint8_t* value_43 = (void *)0;
+    bool value_53 = length > 4;
+    bool value_54 = value_53;
+    if (value_54) {
+        uint8_t* value_55 = &(snake[0]);
+        size_t value_56 = length - 4;
+        uint8_t* value_57 = (void *)0;
         {
-            uint8_t* base = value_41;
-            size_t offset = value_42;
-            value_43 = (uint8_t*)(((size_t)(base) + offset));
+            uint8_t* value_59 = value_55;
+            size_t value_60 = value_56;
+            value_57 = (uint8_t*)(((size_t)(value_59) + value_60));
         }
-        String value_45 = StringLiteral("_ptr");
-        uint8_t* value_46 = (void *)0;
+        String value_61 = StringLiteral("_ptr");
+        uint8_t* value_62 = (void *)0;
         {
-            String s = value_45;
-            value_46 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_64 = value_61;
+            value_62 = ((compiler_go_simd_StaticText*)(&(value_64)))->data;
         }
-        bool value_48 = zir_foreign_compiler_go_simd__strcmp(value_43, value_46) == 0;
-        value_40 = value_48;
+        bool value_65 = zir_foreign_compiler_go_simd__strcmp(value_57, value_62) == 0;
+        value_54 = value_65;
     }
-    if (value_40) {
-        int32_t* value_49 = &(helper->pointer);
-        (*value_49) = 1;
+    if (value_54) {
+        int32_t* value_66 = &(helper->pointer);
+        (*value_66) = 1;
         length = length - 4;
-        uint8_t* value_50 = &(snake[length]);
-        (*value_50) = 0;
+        uint8_t* value_67 = &(snake[length]);
+        (*value_67) = 0;
     }
-    bool value_51 = length > 7;
-    bool value_52 = value_51;
-    if (value_52) {
-        uint8_t* value_53 = &(snake[0]);
-        size_t value_54 = length - 7;
-        uint8_t* value_55 = (void *)0;
+    bool value_68 = length > 7;
+    bool value_69 = value_68;
+    if (value_69) {
+        uint8_t* value_70 = &(snake[0]);
+        size_t value_71 = length - 7;
+        uint8_t* value_72 = (void *)0;
         {
-            uint8_t* base = value_53;
-            size_t offset = value_54;
-            value_55 = (uint8_t*)(((size_t)(base) + offset));
+            uint8_t* value_74 = value_70;
+            size_t value_75 = value_71;
+            value_72 = (uint8_t*)(((size_t)(value_74) + value_75));
         }
-        String value_57 = StringLiteral("_string");
-        uint8_t* value_58 = (void *)0;
+        String value_76 = StringLiteral("_string");
+        uint8_t* value_77 = (void *)0;
         {
-            String s = value_57;
-            value_58 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_79 = value_76;
+            value_77 = ((compiler_go_simd_StaticText*)(&(value_79)))->data;
         }
-        bool value_60 = zir_foreign_compiler_go_simd__strcmp(value_55, value_58) == 0;
-        value_52 = value_60;
+        bool value_80 = zir_foreign_compiler_go_simd__strcmp(value_72, value_77) == 0;
+        value_69 = value_80;
     }
-    if (value_52) {
-        int32_t* value_61 = &(helper->string_mem);
-        (*value_61) = 1;
+    if (value_69) {
+        int32_t* value_81 = &(helper->string_mem);
+        (*value_81) = 1;
         length = length - 7;
-        uint8_t* value_62 = &(snake[length]);
-        (*value_62) = 0;
+        uint8_t* value_82 = &(snake[length]);
+        (*value_82) = 0;
     }
     uint8_t checked[80] = {0};
-    String value_63 = StringLiteral("zi_simd_%s");
-    uint8_t* value_64 = (void *)0;
+    String value_83 = StringLiteral("zi_simd_%s");
+    uint8_t* value_84 = (void *)0;
     {
-        String s = value_63;
-        value_64 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_86 = value_83;
+        value_84 = ((compiler_go_simd_StaticText*)(&(value_86)))->data;
     }
-    compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(checked[0]), 80, value_64, &(snake[0])), 80);
-    SimdOp** value_66 = &(helper->op);
-    SimdOp* value_67 = SimdOpChecked(&(checked[0]));
-    (*value_66) = value_67;
+    compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(checked[0]), 80, value_84, &(snake[0])), 80);
+    SimdOp** value_87 = &(helper->op);
+    SimdOp* value_88 = SimdOpChecked(&(checked[0]));
+    (*value_87) = value_88;
     if (helper->op == ((void *)0)) {
         return false;
     }
-    bool value_68 = helper->string_mem != 0;
-    bool value_69 = value_68;
-    if (value_69) {
-        bool value_70 = ((SimdShape)(helper->op->shape)) != ((SimdShape)(13));
-        bool value_71 = value_70;
-        if (!value_71) {
-            uint8_t* value_72 = helper->first.lane;
-            String value_73 = StringLiteral("u8");
-            uint8_t* value_74 = (void *)0;
+    bool value_89 = helper->string_mem != 0;
+    bool value_90 = value_89;
+    if (value_90) {
+        bool value_91 = ((SimdShape)(helper->op->shape)) != ((SimdShape)(13));
+        bool value_92 = value_91;
+        if (!value_92) {
+            uint8_t* value_93 = helper->first.lane;
+            String value_94 = StringLiteral("u8");
+            uint8_t* value_95 = (void *)0;
             {
-                String s = value_73;
-                value_74 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_97 = value_94;
+                value_95 = ((compiler_go_simd_StaticText*)(&(value_97)))->data;
             }
-            bool value_76 = zir_foreign_compiler_go_simd__strcmp(value_72, value_74) != 0;
-            value_71 = value_76;
+            bool value_98 = zir_foreign_compiler_go_simd__strcmp(value_93, value_95) != 0;
+            value_92 = value_98;
         }
-        value_69 = value_71;
+        value_90 = value_92;
     }
-    if (value_69) {
+    if (value_90) {
         return false;
     }
-    bool value_77 = ((SimdShape)(helper->op->shape)) == ((SimdShape)(18)) || ((SimdShape)(helper->op->shape)) == ((SimdShape)(28));
-    bool two = value_77 || ((SimdShape)(helper->op->shape)) == ((SimdShape)(29)) || ((SimdShape)(helper->op->shape)) == ((SimdShape)(15));
-    bool value_78 = ((SimdShape)(helper->op->shape)) == ((SimdShape)(13)) || ((SimdShape)(helper->op->shape)) == ((SimdShape)(14));
-    bool memory = value_78 || ((SimdShape)(helper->op->shape)) == ((SimdShape)(15));
+    bool value_99 = ((SimdShape)(helper->op->shape)) == ((SimdShape)(18)) || ((SimdShape)(helper->op->shape)) == ((SimdShape)(28));
+    bool two = value_99 || ((SimdShape)(helper->op->shape)) == ((SimdShape)(29)) || ((SimdShape)(helper->op->shape)) == ((SimdShape)(15));
+    bool value_100 = ((SimdShape)(helper->op->shape)) == ((SimdShape)(13)) || ((SimdShape)(helper->op->shape)) == ((SimdShape)(14));
+    bool memory = value_100 || ((SimdShape)(helper->op->shape)) == ((SimdShape)(15));
     if (two != (helper->types == 2) || (helper->pointer != 0 && !memory) || (helper->checked != 0 && (!memory || helper->pointer != 0))) {
         return false;
     }
-    uint32_t value_79 = helper->op->lanes;
-    int32_t value_80 = SimdLaneKind(&(helper->first));
-    bool value_81 = ((uint32_t)((uint32_t)value_79 & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(value_80)), 32))))) == 0;
-    bool value_82 = value_81 && ((SimdShape)(helper->op->shape)) != ((SimdShape)(28)) && ((SimdShape)(helper->op->shape)) != ((SimdShape)(29));
-    if (value_82 && ((SimdShape)(helper->op->shape)) != ((SimdShape)(18)) && ((SimdShape)(helper->op->shape)) != ((SimdShape)(15))) {
+    uint32_t value_101 = helper->op->lanes;
+    int32_t value_102 = SimdLaneKind(&(helper->first));
+    bool value_103 = ((uint32_t)((uint32_t)value_101 & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(value_102)), 32))))) == 0;
+    bool value_104 = value_103 && ((SimdShape)(helper->op->shape)) != ((SimdShape)(28)) && ((SimdShape)(helper->op->shape)) != ((SimdShape)(29));
+    if (value_104 && ((SimdShape)(helper->op->shape)) != ((SimdShape)(18)) && ((SimdShape)(helper->op->shape)) != ((SimdShape)(15))) {
         return false;
     }
     return true;
@@ -579,57 +579,57 @@ GoSimdCollect(uint8_t* text)
                 size_t value_3 = (size_t)(-1LL);
                 uint8_t* value_4 = (void *)0;
                 {
-                    uint8_t* base = p;
-                    size_t offset = value_3;
-                    value_4 = (uint8_t*)(((size_t)(base) + offset));
+                    uint8_t* value_6 = p;
+                    size_t value_7 = value_3;
+                    value_4 = (uint8_t*)(((size_t)(value_6) + value_7));
                 }
-                uint8_t value_6 = value_4[0];
-                bool value_7 = false;
+                uint8_t value_8 = value_4[0];
+                bool value_9 = false;
                 {
-                    uint8_t c = value_6;
-                    value_7 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57);
+                    uint8_t value_11 = value_8;
+                    value_9 = (value_11 >= 97 && value_11 <= 122) || (value_11 >= 65 && value_11 <= 90) || (value_11 >= 48 && value_11 <= 57);
                 }
-                bool value_9 = value_7;
-                if (!value_9) {
-                    size_t value_10 = (size_t)(-1LL);
-                    uint8_t* value_11 = (void *)0;
+                bool value_12 = value_9;
+                if (!value_12) {
+                    size_t value_13 = (size_t)(-1LL);
+                    uint8_t* value_14 = (void *)0;
                     {
-                        uint8_t* base = p;
-                        size_t offset = value_10;
-                        value_11 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_16 = p;
+                        size_t value_17 = value_13;
+                        value_14 = (uint8_t*)(((size_t)(value_16) + value_17));
                     }
-                    value_9 = (value_11[0] == 95);
+                    value_12 = (value_14[0] == 95);
                 }
-                value_2 = value_9;
+                value_2 = value_12;
             }
             value_1 = value_2;
         }
         if (value_1) {
-            uint8_t* value_13 = (void *)0;
+            uint8_t* value_18 = (void *)0;
             {
-                uint8_t* base = p;
-                size_t offset = 1;
-                value_13 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_20 = p;
+                size_t value_21 = 1;
+                value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
             }
-            p = value_13;
+            p = value_18;
             continue;
         }
         uint8_t* start = p;
         while (true) {
-            uint8_t value_15 = p[0];
-            bool value_16 = false;
+            uint8_t value_22 = p[0];
+            bool value_23 = false;
             {
-                uint8_t c = value_15;
-                value_16 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57);
+                uint8_t value_25 = value_22;
+                value_23 = (value_25 >= 97 && value_25 <= 122) || (value_25 >= 65 && value_25 <= 90) || (value_25 >= 48 && value_25 <= 57);
             }
-            if (!(value_16 || p[0] == 95)) { break; }
-            uint8_t* value_18 = (void *)0;
+            if (!(value_23 || p[0] == 95)) { break; }
+            uint8_t* value_26 = (void *)0;
             {
-                uint8_t* base = p;
-                size_t offset = 1;
-                value_18 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_28 = p;
+                size_t value_29 = 1;
+                value_26 = (uint8_t*)(((size_t)(value_28) + value_29));
             }
-            p = value_18;
+            p = value_26;
         }
         size_t length = (size_t)(p) - (size_t)(start);
         uint8_t name[96] = {0};
@@ -638,8 +638,8 @@ GoSimdCollect(uint8_t* text)
             continue;
         }
         zir_foreign_compiler_go_simd__memcpy((void*)(&(name[0])), (void*)(start), length);
-        uint8_t* value_20 = &(name[length]);
-        (*value_20) = 0;
+        uint8_t* value_30 = &(name[length]);
+        (*value_30) = 0;
         if (compiler_go_simd_ParseHelper(&(name[0]), &(helper))) {
             compiler_go_simd_Remember(start, length);
         }
@@ -654,90 +654,90 @@ compiler_go_simd_LaneName(SimdVector* vector)
         String value_0 = StringLiteral("u8");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((compiler_go_simd_StaticText*)(&(value_3)))->data;
         }
         return value_1;
     }
     if (k == 1) {
-        String value_3 = StringLiteral("s8");
-        uint8_t* value_4 = (void *)0;
+        String value_4 = StringLiteral("s8");
+        uint8_t* value_5 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((compiler_go_simd_StaticText*)(&(value_7)))->data;
         }
-        return value_4;
+        return value_5;
     }
     if (k == 2) {
-        String value_6 = StringLiteral("u16");
-        uint8_t* value_7 = (void *)0;
+        String value_8 = StringLiteral("u16");
+        uint8_t* value_9 = (void *)0;
         {
-            String s = value_6;
-            value_7 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_11 = value_8;
+            value_9 = ((compiler_go_simd_StaticText*)(&(value_11)))->data;
         }
-        return value_7;
+        return value_9;
     }
     if (k == 3) {
-        String value_9 = StringLiteral("s16");
-        uint8_t* value_10 = (void *)0;
-        {
-            String s = value_9;
-            value_10 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_10;
-    }
-    if (k == 4) {
-        String value_12 = StringLiteral("u32");
+        String value_12 = StringLiteral("s16");
         uint8_t* value_13 = (void *)0;
         {
-            String s = value_12;
-            value_13 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((compiler_go_simd_StaticText*)(&(value_15)))->data;
         }
         return value_13;
     }
-    if (k == 5) {
-        String value_15 = StringLiteral("s32");
-        uint8_t* value_16 = (void *)0;
+    if (k == 4) {
+        String value_16 = StringLiteral("u32");
+        uint8_t* value_17 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_19 = value_16;
+            value_17 = ((compiler_go_simd_StaticText*)(&(value_19)))->data;
         }
-        return value_16;
+        return value_17;
+    }
+    if (k == 5) {
+        String value_20 = StringLiteral("s32");
+        uint8_t* value_21 = (void *)0;
+        {
+            String value_23 = value_20;
+            value_21 = ((compiler_go_simd_StaticText*)(&(value_23)))->data;
+        }
+        return value_21;
     }
     if (k == 6) {
-        String value_18 = StringLiteral("u64");
-        uint8_t* value_19 = (void *)0;
-        {
-            String s = value_18;
-            value_19 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_19;
-    }
-    if (k == 7) {
-        String value_21 = StringLiteral("s64");
-        uint8_t* value_22 = (void *)0;
-        {
-            String s = value_21;
-            value_22 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_22;
-    }
-    if (k == 8) {
-        String value_24 = StringLiteral("f32");
+        String value_24 = StringLiteral("u64");
         uint8_t* value_25 = (void *)0;
         {
-            String s = value_24;
-            value_25 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_27 = value_24;
+            value_25 = ((compiler_go_simd_StaticText*)(&(value_27)))->data;
         }
         return value_25;
     }
-    String value_27 = StringLiteral("f64");
-    uint8_t* value_28 = (void *)0;
-    {
-        String s = value_27;
-        value_28 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+    if (k == 7) {
+        String value_28 = StringLiteral("s64");
+        uint8_t* value_29 = (void *)0;
+        {
+            String value_31 = value_28;
+            value_29 = ((compiler_go_simd_StaticText*)(&(value_31)))->data;
+        }
+        return value_29;
     }
-    return value_28;
+    if (k == 8) {
+        String value_32 = StringLiteral("f32");
+        uint8_t* value_33 = (void *)0;
+        {
+            String value_35 = value_32;
+            value_33 = ((compiler_go_simd_StaticText*)(&(value_35)))->data;
+        }
+        return value_33;
+    }
+    String value_36 = StringLiteral("f64");
+    uint8_t* value_37 = (void *)0;
+    {
+        String value_39 = value_36;
+        value_37 = ((compiler_go_simd_StaticText*)(&(value_39)))->data;
+    }
+    return value_37;
 }
 
 static uint8_t*
@@ -753,180 +753,180 @@ compiler_go_simd_GoVectorName(int32_t i)
         String value_0 = StringLiteral("u8x16");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((compiler_go_simd_StaticText*)(&(value_3)))->data;
         }
         return value_1;
     }
     if (i == 1) {
-        String value_3 = StringLiteral("s8x16");
-        uint8_t* value_4 = (void *)0;
+        String value_4 = StringLiteral("s8x16");
+        uint8_t* value_5 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((compiler_go_simd_StaticText*)(&(value_7)))->data;
         }
-        return value_4;
+        return value_5;
     }
     if (i == 2) {
-        String value_6 = StringLiteral("u16x8");
-        uint8_t* value_7 = (void *)0;
+        String value_8 = StringLiteral("u16x8");
+        uint8_t* value_9 = (void *)0;
         {
-            String s = value_6;
-            value_7 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_11 = value_8;
+            value_9 = ((compiler_go_simd_StaticText*)(&(value_11)))->data;
         }
-        return value_7;
+        return value_9;
     }
     if (i == 3) {
-        String value_9 = StringLiteral("s16x8");
-        uint8_t* value_10 = (void *)0;
-        {
-            String s = value_9;
-            value_10 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_10;
-    }
-    if (i == 4) {
-        String value_12 = StringLiteral("u32x4");
+        String value_12 = StringLiteral("s16x8");
         uint8_t* value_13 = (void *)0;
         {
-            String s = value_12;
-            value_13 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((compiler_go_simd_StaticText*)(&(value_15)))->data;
         }
         return value_13;
     }
-    if (i == 5) {
-        String value_15 = StringLiteral("s32x4");
-        uint8_t* value_16 = (void *)0;
+    if (i == 4) {
+        String value_16 = StringLiteral("u32x4");
+        uint8_t* value_17 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_19 = value_16;
+            value_17 = ((compiler_go_simd_StaticText*)(&(value_19)))->data;
         }
-        return value_16;
+        return value_17;
+    }
+    if (i == 5) {
+        String value_20 = StringLiteral("s32x4");
+        uint8_t* value_21 = (void *)0;
+        {
+            String value_23 = value_20;
+            value_21 = ((compiler_go_simd_StaticText*)(&(value_23)))->data;
+        }
+        return value_21;
     }
     if (i == 6) {
-        String value_18 = StringLiteral("u64x2");
-        uint8_t* value_19 = (void *)0;
-        {
-            String s = value_18;
-            value_19 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_19;
-    }
-    if (i == 7) {
-        String value_21 = StringLiteral("s64x2");
-        uint8_t* value_22 = (void *)0;
-        {
-            String s = value_21;
-            value_22 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_22;
-    }
-    if (i == 8) {
-        String value_24 = StringLiteral("f32x4");
+        String value_24 = StringLiteral("u64x2");
         uint8_t* value_25 = (void *)0;
         {
-            String s = value_24;
-            value_25 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_27 = value_24;
+            value_25 = ((compiler_go_simd_StaticText*)(&(value_27)))->data;
         }
         return value_25;
     }
+    if (i == 7) {
+        String value_28 = StringLiteral("s64x2");
+        uint8_t* value_29 = (void *)0;
+        {
+            String value_31 = value_28;
+            value_29 = ((compiler_go_simd_StaticText*)(&(value_31)))->data;
+        }
+        return value_29;
+    }
+    if (i == 8) {
+        String value_32 = StringLiteral("f32x4");
+        uint8_t* value_33 = (void *)0;
+        {
+            String value_35 = value_32;
+            value_33 = ((compiler_go_simd_StaticText*)(&(value_35)))->data;
+        }
+        return value_33;
+    }
     if (i == 9) {
-        String value_27 = StringLiteral("f64x2");
-        uint8_t* value_28 = (void *)0;
-        {
-            String s = value_27;
-            value_28 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_28;
-    }
-    if (i == 10) {
-        String value_30 = StringLiteral("u8x32");
-        uint8_t* value_31 = (void *)0;
-        {
-            String s = value_30;
-            value_31 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_31;
-    }
-    if (i == 11) {
-        String value_33 = StringLiteral("s8x32");
-        uint8_t* value_34 = (void *)0;
-        {
-            String s = value_33;
-            value_34 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_34;
-    }
-    if (i == 12) {
-        String value_36 = StringLiteral("u16x16");
+        String value_36 = StringLiteral("f64x2");
         uint8_t* value_37 = (void *)0;
         {
-            String s = value_36;
-            value_37 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_39 = value_36;
+            value_37 = ((compiler_go_simd_StaticText*)(&(value_39)))->data;
         }
         return value_37;
     }
-    if (i == 13) {
-        String value_39 = StringLiteral("s16x16");
-        uint8_t* value_40 = (void *)0;
+    if (i == 10) {
+        String value_40 = StringLiteral("u8x32");
+        uint8_t* value_41 = (void *)0;
         {
-            String s = value_39;
-            value_40 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_43 = value_40;
+            value_41 = ((compiler_go_simd_StaticText*)(&(value_43)))->data;
         }
-        return value_40;
+        return value_41;
     }
-    if (i == 14) {
-        String value_42 = StringLiteral("u32x8");
-        uint8_t* value_43 = (void *)0;
+    if (i == 11) {
+        String value_44 = StringLiteral("s8x32");
+        uint8_t* value_45 = (void *)0;
         {
-            String s = value_42;
-            value_43 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_47 = value_44;
+            value_45 = ((compiler_go_simd_StaticText*)(&(value_47)))->data;
         }
-        return value_43;
+        return value_45;
     }
-    if (i == 15) {
-        String value_45 = StringLiteral("s32x8");
-        uint8_t* value_46 = (void *)0;
-        {
-            String s = value_45;
-            value_46 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        return value_46;
-    }
-    if (i == 16) {
-        String value_48 = StringLiteral("u64x4");
+    if (i == 12) {
+        String value_48 = StringLiteral("u16x16");
         uint8_t* value_49 = (void *)0;
         {
-            String s = value_48;
-            value_49 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_51 = value_48;
+            value_49 = ((compiler_go_simd_StaticText*)(&(value_51)))->data;
         }
         return value_49;
     }
-    if (i == 17) {
-        String value_51 = StringLiteral("s64x4");
-        uint8_t* value_52 = (void *)0;
+    if (i == 13) {
+        String value_52 = StringLiteral("s16x16");
+        uint8_t* value_53 = (void *)0;
         {
-            String s = value_51;
-            value_52 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_55 = value_52;
+            value_53 = ((compiler_go_simd_StaticText*)(&(value_55)))->data;
         }
-        return value_52;
+        return value_53;
+    }
+    if (i == 14) {
+        String value_56 = StringLiteral("u32x8");
+        uint8_t* value_57 = (void *)0;
+        {
+            String value_59 = value_56;
+            value_57 = ((compiler_go_simd_StaticText*)(&(value_59)))->data;
+        }
+        return value_57;
+    }
+    if (i == 15) {
+        String value_60 = StringLiteral("s32x8");
+        uint8_t* value_61 = (void *)0;
+        {
+            String value_63 = value_60;
+            value_61 = ((compiler_go_simd_StaticText*)(&(value_63)))->data;
+        }
+        return value_61;
+    }
+    if (i == 16) {
+        String value_64 = StringLiteral("u64x4");
+        uint8_t* value_65 = (void *)0;
+        {
+            String value_67 = value_64;
+            value_65 = ((compiler_go_simd_StaticText*)(&(value_67)))->data;
+        }
+        return value_65;
+    }
+    if (i == 17) {
+        String value_68 = StringLiteral("s64x4");
+        uint8_t* value_69 = (void *)0;
+        {
+            String value_71 = value_68;
+            value_69 = ((compiler_go_simd_StaticText*)(&(value_71)))->data;
+        }
+        return value_69;
     }
     if (i == 18) {
-        String value_54 = StringLiteral("f32x8");
-        uint8_t* value_55 = (void *)0;
+        String value_72 = StringLiteral("f32x8");
+        uint8_t* value_73 = (void *)0;
         {
-            String s = value_54;
-            value_55 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_75 = value_72;
+            value_73 = ((compiler_go_simd_StaticText*)(&(value_75)))->data;
         }
-        return value_55;
+        return value_73;
     }
-    String value_57 = StringLiteral("f64x4");
-    uint8_t* value_58 = (void *)0;
+    String value_76 = StringLiteral("f64x4");
+    uint8_t* value_77 = (void *)0;
     {
-        String s = value_57;
-        value_58 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_79 = value_76;
+        value_77 = ((compiler_go_simd_StaticText*)(&(value_79)))->data;
     }
-    return value_58;
+    return value_77;
 }
 
 static void
@@ -935,40 +935,40 @@ compiler_go_simd_WriteLaneConv(void* out, String lname, String gtype, String to_
     String value_0 = StringLiteral("\nfunc zi_simd_bits_%s(v %s) uint64 {\n\treturn %s\n}\n\nfunc zi_simd_lane_%s(b uint64) %s {\n\treturn %s\n}\n");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_simd_StaticText*)(&(value_3)))->data;
     }
-    uint8_t* value_3 = (void *)0;
+    uint8_t* value_4 = (void *)0;
     {
-        String s = lname;
-        value_3 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-    }
-    uint8_t* value_5 = (void *)0;
-    {
-        String s = gtype;
-        value_5 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_6 = lname;
+        value_4 = ((compiler_go_simd_StaticText*)(&(value_6)))->data;
     }
     uint8_t* value_7 = (void *)0;
     {
-        String s = to_bits;
-        value_7 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_9 = gtype;
+        value_7 = ((compiler_go_simd_StaticText*)(&(value_9)))->data;
     }
-    uint8_t* value_9 = (void *)0;
+    uint8_t* value_10 = (void *)0;
     {
-        String s = lname;
-        value_9 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-    }
-    uint8_t* value_11 = (void *)0;
-    {
-        String s = gtype;
-        value_11 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_12 = to_bits;
+        value_10 = ((compiler_go_simd_StaticText*)(&(value_12)))->data;
     }
     uint8_t* value_13 = (void *)0;
     {
-        String s = from_bits;
-        value_13 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_15 = lname;
+        value_13 = ((compiler_go_simd_StaticText*)(&(value_15)))->data;
     }
-    zir_foreign_compiler_go_simd__fprintf(out, value_1, value_3, value_5, value_7, value_9, value_11, value_13);
+    uint8_t* value_16 = (void *)0;
+    {
+        String value_18 = gtype;
+        value_16 = ((compiler_go_simd_StaticText*)(&(value_18)))->data;
+    }
+    uint8_t* value_19 = (void *)0;
+    {
+        String value_21 = from_bits;
+        value_19 = ((compiler_go_simd_StaticText*)(&(value_21)))->data;
+    }
+    zir_foreign_compiler_go_simd__fprintf(out, value_1, value_4, value_7, value_10, value_13, value_16, value_19);
 }
 
 static void
@@ -997,8 +997,8 @@ compiler_go_simd_WriteConversions(void* out)
             String value_0 = StringLiteral("\nfunc zi_simd_in_%s(x *zi_lanes, v %s) {\n\tfor i := range v {\n\t\tx[i] = zi_simd_bits_%s(v[i])\n\t}\n}\n\nfunc zi_simd_out_%s(x *zi_lanes) (v %s) {\n\tfor i := range v {\n\t\tv[i] = zi_simd_lane_%s(x[i])\n\t}\n\treturn v\n}\n");
             uint8_t* value_1 = (void *)0;
             {
-                String s = value_0;
-                value_1 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_3 = value_0;
+                value_1 = ((compiler_go_simd_StaticText*)(&(value_3)))->data;
             }
             zir_foreign_compiler_go_simd__fprintf(out, value_1, name, gt, lane, name, gt, lane);
             if (i == range_last_10) {
@@ -1052,119 +1052,119 @@ compiler_go_simd_WriteMemory(void* out, uint8_t* name, GoHelper* helper)
         String value_1 = StringLiteral("unsafe.Slice((*%s)(unsafe.Add(unsafe.Pointer(p), i*%d)), %d)");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((compiler_go_simd_StaticText*)(&(value_4)))->data;
         }
         compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(view[0]), 160, value_2, lt, v->lane_bits / 8, lanes), 160);
     } else {
-        String value_4 = StringLiteral("m[i:i+%d]");
-        uint8_t* value_5 = (void *)0;
+        String value_5 = StringLiteral("m[i:i+%d]");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((compiler_go_simd_StaticText*)(&(value_8)))->data;
         }
-        compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(view[0]), 160, value_5, lanes), 160);
+        compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(view[0]), 160, value_6, lanes), 160);
     }
-    uint8_t* value_7 = (void *)0;
+    uint8_t* value_9 = (void *)0;
     if (helper->pointer != 0) {
-        String value_8 = StringLiteral("p *");
-        uint8_t* value_9 = (void *)0;
+        String value_10 = StringLiteral("p *");
+        uint8_t* value_11 = (void *)0;
         {
-            String s = value_8;
-            value_9 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_13 = value_10;
+            value_11 = ((compiler_go_simd_StaticText*)(&(value_13)))->data;
         }
-        value_7 = value_9;
+        value_9 = value_11;
     } else {
-        String value_11 = StringLiteral("m []");
-        uint8_t* value_12 = (void *)0;
+        String value_14 = StringLiteral("m []");
+        uint8_t* value_15 = (void *)0;
         {
-            String s = value_11;
-            value_12 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_17 = value_14;
+            value_15 = ((compiler_go_simd_StaticText*)(&(value_17)))->data;
         }
-        value_7 = value_12;
+        value_9 = value_15;
     }
-    uint8_t* memory = value_7;
+    uint8_t* memory = value_9;
     if (((SimdShape)(helper->op->shape)) == ((SimdShape)(14))) {
-        void* value_14 = out;
-        String value_15 = StringLiteral("\nfunc %s(%s%s, i int64, v %s) {\n");
-        uint8_t* value_16 = (void *)0;
+        void* value_18 = out;
+        String value_19 = StringLiteral("\nfunc %s(%s%s, i int64, v %s) {\n");
+        uint8_t* value_20 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_22 = value_19;
+            value_20 = ((compiler_go_simd_StaticText*)(&(value_22)))->data;
         }
-        zir_foreign_compiler_go_simd__fprintf(value_14, value_16, name, memory, lt, vt);
+        zir_foreign_compiler_go_simd__fprintf(value_18, value_20, name, memory, lt, vt);
         if (helper->checked != 0) {
-            void* value_18 = out;
-            String value_19 = StringLiteral("\tzi_simd_check(int64(len(m)), i, %d)\n");
-            uint8_t* value_20 = (void *)0;
+            void* value_23 = out;
+            String value_24 = StringLiteral("\tzi_simd_check(int64(len(m)), i, %d)\n");
+            uint8_t* value_25 = (void *)0;
             {
-                String s = value_19;
-                value_20 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_27 = value_24;
+                value_25 = ((compiler_go_simd_StaticText*)(&(value_27)))->data;
             }
-            zir_foreign_compiler_go_simd__fprintf(value_18, value_20, lanes);
+            zir_foreign_compiler_go_simd__fprintf(value_23, value_25, lanes);
         }
-        void* value_22 = out;
-        String value_23 = StringLiteral("\tcopy(%s, v[:%d])\n}\n");
-        uint8_t* value_24 = (void *)0;
+        void* value_28 = out;
+        String value_29 = StringLiteral("\tcopy(%s, v[:%d])\n}\n");
+        uint8_t* value_30 = (void *)0;
         {
-            String s = value_23;
-            value_24 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_32 = value_29;
+            value_30 = ((compiler_go_simd_StaticText*)(&(value_32)))->data;
         }
-        zir_foreign_compiler_go_simd__fprintf(value_22, value_24, &(view[0]), lanes);
+        zir_foreign_compiler_go_simd__fprintf(value_28, value_30, &(view[0]), lanes);
         return;
     }
-    uint8_t* value_26 = (void *)0;
+    uint8_t* value_33 = (void *)0;
     if (helper->string_mem != 0) {
-        String value_27 = StringLiteral("m ");
-        uint8_t* value_28 = (void *)0;
+        String value_34 = StringLiteral("m ");
+        uint8_t* value_35 = (void *)0;
         {
-            String s = value_27;
-            value_28 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_37 = value_34;
+            value_35 = ((compiler_go_simd_StaticText*)(&(value_37)))->data;
         }
-        value_26 = value_28;
+        value_33 = value_35;
     } else {
-        value_26 = memory;
+        value_33 = memory;
     }
-    uint8_t* m_pre = value_26;
-    uint8_t* value_30 = (void *)0;
+    uint8_t* m_pre = value_33;
+    uint8_t* value_38 = (void *)0;
     if (helper->string_mem != 0) {
-        String value_31 = StringLiteral("string");
-        uint8_t* value_32 = (void *)0;
-        {
-            String s = value_31;
-            value_32 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-        }
-        value_30 = value_32;
-    } else {
-        value_30 = lt;
-    }
-    uint8_t* m_typ = value_30;
-    void* value_34 = out;
-    String value_35 = StringLiteral("\nfunc %s(%s%s, i int64) (v %s) {\n");
-    uint8_t* value_36 = (void *)0;
-    {
-        String s = value_35;
-        value_36 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-    }
-    zir_foreign_compiler_go_simd__fprintf(value_34, value_36, name, m_pre, m_typ, vt);
-    if (helper->checked != 0) {
-        void* value_38 = out;
-        String value_39 = StringLiteral("\tzi_simd_check(int64(len(m)), i, %d)\n");
+        String value_39 = StringLiteral("string");
         uint8_t* value_40 = (void *)0;
         {
-            String s = value_39;
-            value_40 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_42 = value_39;
+            value_40 = ((compiler_go_simd_StaticText*)(&(value_42)))->data;
         }
-        zir_foreign_compiler_go_simd__fprintf(value_38, value_40, lanes);
+        value_38 = value_40;
+    } else {
+        value_38 = lt;
     }
-    void* value_42 = out;
-    String value_43 = StringLiteral("\tcopy(v[:%d], %s)\n\treturn v\n}\n");
-    uint8_t* value_44 = (void *)0;
+    uint8_t* m_typ = value_38;
+    void* value_43 = out;
+    String value_44 = StringLiteral("\nfunc %s(%s%s, i int64) (v %s) {\n");
+    uint8_t* value_45 = (void *)0;
     {
-        String s = value_43;
-        value_44 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_47 = value_44;
+        value_45 = ((compiler_go_simd_StaticText*)(&(value_47)))->data;
     }
-    zir_foreign_compiler_go_simd__fprintf(value_42, value_44, lanes, &(view[0]));
+    zir_foreign_compiler_go_simd__fprintf(value_43, value_45, name, m_pre, m_typ, vt);
+    if (helper->checked != 0) {
+        void* value_48 = out;
+        String value_49 = StringLiteral("\tzi_simd_check(int64(len(m)), i, %d)\n");
+        uint8_t* value_50 = (void *)0;
+        {
+            String value_52 = value_49;
+            value_50 = ((compiler_go_simd_StaticText*)(&(value_52)))->data;
+        }
+        zir_foreign_compiler_go_simd__fprintf(value_48, value_50, lanes);
+    }
+    void* value_53 = out;
+    String value_54 = StringLiteral("\tcopy(v[:%d], %s)\n\treturn v\n}\n");
+    uint8_t* value_55 = (void *)0;
+    {
+        String value_57 = value_54;
+        value_55 = ((compiler_go_simd_StaticText*)(&(value_57)))->data;
+    }
+    zir_foreign_compiler_go_simd__fprintf(value_53, value_55, lanes, &(view[0]));
 }
 
 static void
@@ -1178,64 +1178,64 @@ compiler_go_simd_WriteGather(void* out, uint8_t* name, GoHelper* helper)
         String value_1 = StringLiteral("int64(idx[l])");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((compiler_go_simd_StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     } else {
-        String value_4 = StringLiteral("int64(uint32(idx[l]))");
-        uint8_t* value_5 = (void *)0;
+        String value_5 = StringLiteral("int64(uint32(idx[l]))");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((compiler_go_simd_StaticText*)(&(value_8)))->data;
         }
-        value_0 = value_5;
+        value_0 = value_6;
     }
     uint8_t* read = value_0;
     if (helper->pointer != 0) {
-        void* value_7 = out;
-        String value_8 = StringLiteral("\nfunc %s(p *%s, idx %s) (v %s) {\n\tfor l := range v {\n\t\tv[l] = *(*%s)(unsafe.Add(unsafe.Pointer(p), %s*%d))\n\t}\n\treturn v\n}\n");
-        uint8_t* value_9 = (void *)0;
+        void* value_9 = out;
+        String value_10 = StringLiteral("\nfunc %s(p *%s, idx %s) (v %s) {\n\tfor l := range v {\n\t\tv[l] = *(*%s)(unsafe.Add(unsafe.Pointer(p), %s*%d))\n\t}\n\treturn v\n}\n");
+        uint8_t* value_11 = (void *)0;
         {
-            String s = value_8;
-            value_9 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_13 = value_10;
+            value_11 = ((compiler_go_simd_StaticText*)(&(value_13)))->data;
         }
-        uint8_t* value_11 = name;
-        uint8_t* value_12 = lt;
-        uint8_t* value_13 = compiler_go_simd_GoType(index->name);
-        uint8_t* value_14 = compiler_go_simd_GoType(result->name);
-        zir_foreign_compiler_go_simd__fprintf(value_7, value_9, value_11, value_12, value_13, value_14, lt, read, result->lane_bits / 8);
+        uint8_t* value_14 = name;
+        uint8_t* value_15 = lt;
+        uint8_t* value_16 = compiler_go_simd_GoType(index->name);
+        uint8_t* value_17 = compiler_go_simd_GoType(result->name);
+        zir_foreign_compiler_go_simd__fprintf(value_9, value_11, value_14, value_15, value_16, value_17, lt, read, result->lane_bits / 8);
         return;
     }
-    void* value_15 = out;
-    String value_16 = StringLiteral("\nfunc %s(t []%s, idx %s) (v %s) {\n");
-    uint8_t* value_17 = (void *)0;
+    void* value_18 = out;
+    String value_19 = StringLiteral("\nfunc %s(t []%s, idx %s) (v %s) {\n");
+    uint8_t* value_20 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_22 = value_19;
+        value_20 = ((compiler_go_simd_StaticText*)(&(value_22)))->data;
     }
-    uint8_t* value_19 = name;
-    uint8_t* value_20 = lt;
-    uint8_t* value_21 = compiler_go_simd_GoType(index->name);
-    zir_foreign_compiler_go_simd__fprintf(value_15, value_17, value_19, value_20, value_21, compiler_go_simd_GoType(result->name));
+    uint8_t* value_23 = name;
+    uint8_t* value_24 = lt;
+    uint8_t* value_25 = compiler_go_simd_GoType(index->name);
+    zir_foreign_compiler_go_simd__fprintf(value_18, value_20, value_23, value_24, value_25, compiler_go_simd_GoType(result->name));
     if (helper->checked != 0) {
-        void* value_22 = out;
-        String value_23 = StringLiteral("\tfor l := range idx {\n\t\tzi_simd_gather_check(%s, int64(len(t)))\n\t}\n");
-        uint8_t* value_24 = (void *)0;
+        void* value_26 = out;
+        String value_27 = StringLiteral("\tfor l := range idx {\n\t\tzi_simd_gather_check(%s, int64(len(t)))\n\t}\n");
+        uint8_t* value_28 = (void *)0;
         {
-            String s = value_23;
-            value_24 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_30 = value_27;
+            value_28 = ((compiler_go_simd_StaticText*)(&(value_30)))->data;
         }
-        zir_foreign_compiler_go_simd__fprintf(value_22, value_24, read);
+        zir_foreign_compiler_go_simd__fprintf(value_26, value_28, read);
     }
-    void* value_26 = out;
-    String value_27 = StringLiteral("\tfor l := range v {\n\t\tv[l] = t[%s]\n\t}\n\treturn v\n}\n");
-    uint8_t* value_28 = (void *)0;
+    void* value_31 = out;
+    String value_32 = StringLiteral("\tfor l := range v {\n\t\tv[l] = t[%s]\n\t}\n\treturn v\n}\n");
+    uint8_t* value_33 = (void *)0;
     {
-        String s = value_27;
-        value_28 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_35 = value_32;
+        value_33 = ((compiler_go_simd_StaticText*)(&(value_35)))->data;
     }
-    zir_foreign_compiler_go_simd__fprintf(value_26, value_28, read);
+    zir_foreign_compiler_go_simd__fprintf(value_31, value_33, read);
 }
 
 static GoSimdText*
@@ -1268,38 +1268,38 @@ compiler_go_simd_AppendVectorParam(GoValue* value, uint8_t** types, int32_t* cou
         String value_1 = StringLiteral(", ");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((compiler_go_simd_StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     } else {
-        String value_4 = StringLiteral("");
-        uint8_t* value_5 = (void *)0;
+        String value_5 = StringLiteral("");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((compiler_go_simd_StaticText*)(&(value_8)))->data;
         }
-        value_0 = value_5;
+        value_0 = value_6;
     }
     uint8_t* sep = value_0;
-    uint8_t* value_7 = &(value->params[0]);
-    uint8_t* value_8 = (void *)0;
+    uint8_t* value_9 = &(value->params[0]);
+    uint8_t* value_10 = (void *)0;
     {
-        uint8_t* base = value_7;
-        size_t offset = pu;
-        value_8 = (uint8_t*)(((size_t)(base) + offset));
+        uint8_t* value_12 = value_9;
+        size_t value_13 = pu;
+        value_10 = (uint8_t*)(((size_t)(value_12) + value_13));
     }
-    size_t value_10 = 2048 - pu;
-    String value_11 = StringLiteral("%s%s %s");
-    uint8_t* value_12 = (void *)0;
+    size_t value_14 = 2048 - pu;
+    String value_15 = StringLiteral("%s%s %s");
+    uint8_t* value_16 = (void *)0;
     {
-        String s = value_11;
-        value_12 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_18 = value_15;
+        value_16 = ((compiler_go_simd_StaticText*)(&(value_18)))->data;
     }
-    uint8_t* value_14 = sep;
-    uint8_t* value_15 = param;
-    int32_t value_16 = zir_foreign_compiler_go_simd__snprintf(value_8, value_10, value_12, value_14, value_15, compiler_go_simd_GoType(type));
-    compiler_go_simd_CheckFormat(value_16, 2048 - pu);
+    uint8_t* value_19 = sep;
+    uint8_t* value_20 = param;
+    int32_t value_21 = zir_foreign_compiler_go_simd__snprintf(value_10, value_14, value_16, value_19, value_20, compiler_go_simd_GoType(type));
+    compiler_go_simd_CheckFormat(value_21, 2048 - pu);
     size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
     int32_t reg = 120;
     if (*(vectors) == 1) {
@@ -1307,28 +1307,28 @@ compiler_go_simd_AppendVectorParam(GoValue* value, uint8_t** types, int32_t* cou
     } else if (*(vectors) == 2) {
         reg = 122;
     }
-    int32_t* value_17 = &((*(vectors)));
-    (*value_17) = (int32_t)((uint32_t)((*value_17)) + 1u);
-    uint8_t* value_18 = &(value->body[0]);
-    uint8_t* value_19 = (void *)0;
+    int32_t* value_22 = &((*(vectors)));
+    (*value_22) = (int32_t)((uint32_t)((*value_22)) + 1u);
+    uint8_t* value_23 = &(value->body[0]);
+    uint8_t* value_24 = (void *)0;
     {
-        uint8_t* base = value_18;
-        size_t offset = bu;
-        value_19 = (uint8_t*)(((size_t)(base) + offset));
+        uint8_t* value_26 = value_23;
+        size_t value_27 = bu;
+        value_24 = (uint8_t*)(((size_t)(value_26) + value_27));
     }
-    size_t value_21 = 4096 - bu;
-    String value_22 = StringLiteral("\tzi_simd_in_%s(&%c, %s)\n");
-    uint8_t* value_23 = (void *)0;
+    size_t value_28 = 4096 - bu;
+    String value_29 = StringLiteral("\tzi_simd_in_%s(&%c, %s)\n");
+    uint8_t* value_30 = (void *)0;
     {
-        String s = value_22;
-        value_23 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_32 = value_29;
+        value_30 = ((compiler_go_simd_StaticText*)(&(value_32)))->data;
     }
-    int32_t value_25 = zir_foreign_compiler_go_simd__snprintf(value_19, value_21, value_23, type, reg, param);
-    compiler_go_simd_CheckFormat(value_25, 4096 - bu);
-    uint8_t** value_26 = &(types[*(count)]);
-    (*value_26) = type;
-    int32_t* value_27 = &((*(count)));
-    (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
+    int32_t value_33 = zir_foreign_compiler_go_simd__snprintf(value_24, value_28, value_30, type, reg, param);
+    compiler_go_simd_CheckFormat(value_33, 4096 - bu);
+    uint8_t** value_34 = &(types[*(count)]);
+    (*value_34) = type;
+    int32_t* value_35 = &((*(count)));
+    (*value_35) = (int32_t)((uint32_t)((*value_35)) + 1u);
 }
 
 static bool
@@ -1352,389 +1352,389 @@ compiler_go_simd_ValueSignature(GoHelper* helper, GoValue* value)
         String value_6 = StringLiteral("a");
         uint8_t* value_7 = (void *)0;
         {
-            String s = value_6;
-            value_7 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_9 = value_6;
+            value_7 = ((compiler_go_simd_StaticText*)(&(value_9)))->data;
         }
         compiler_go_simd_AppendVectorParam(value_5, &(types[0]), &(count), &(vectors), value_7, v->name);
     } else {
-        bool value_9 = ((SimdShape)(op->shape)) == ((SimdShape)(0)) || ((SimdShape)(op->shape)) == ((SimdShape)(2)) || ((SimdShape)(op->shape)) == ((SimdShape)(5));
-        bool value_10 = value_9 || ((SimdShape)(op->shape)) == ((SimdShape)(19)) || ((SimdShape)(op->shape)) == ((SimdShape)(20));
-        bool value_11 = value_10 || ((SimdShape)(op->shape)) == ((SimdShape)(23)) || ((SimdShape)(op->shape)) == ((SimdShape)(31));
-        if (value_11 || ((SimdShape)(op->shape)) == ((SimdShape)(18))) {
-            GoValue* value_12 = value;
-            String value_13 = StringLiteral("a");
-            uint8_t* value_14 = (void *)0;
+        bool value_10 = ((SimdShape)(op->shape)) == ((SimdShape)(0)) || ((SimdShape)(op->shape)) == ((SimdShape)(2)) || ((SimdShape)(op->shape)) == ((SimdShape)(5));
+        bool value_11 = value_10 || ((SimdShape)(op->shape)) == ((SimdShape)(19)) || ((SimdShape)(op->shape)) == ((SimdShape)(20));
+        bool value_12 = value_11 || ((SimdShape)(op->shape)) == ((SimdShape)(23)) || ((SimdShape)(op->shape)) == ((SimdShape)(31));
+        if (value_12 || ((SimdShape)(op->shape)) == ((SimdShape)(18))) {
+            GoValue* value_13 = value;
+            String value_14 = StringLiteral("a");
+            uint8_t* value_15 = (void *)0;
             {
-                String s = value_13;
-                value_14 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_17 = value_14;
+                value_15 = ((compiler_go_simd_StaticText*)(&(value_17)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_12, &(types[0]), &(count), &(vectors), value_14, v->name);
-            GoValue* value_16 = value;
-            String value_17 = StringLiteral("b");
-            uint8_t* value_18 = (void *)0;
+            compiler_go_simd_AppendVectorParam(value_13, &(types[0]), &(count), &(vectors), value_15, v->name);
+            GoValue* value_18 = value;
+            String value_19 = StringLiteral("b");
+            uint8_t* value_20 = (void *)0;
             {
-                String s = value_17;
-                value_18 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_22 = value_19;
+                value_20 = ((compiler_go_simd_StaticText*)(&(value_22)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_16, &(types[0]), &(count), &(vectors), value_18, v->name);
+            compiler_go_simd_AppendVectorParam(value_18, &(types[0]), &(count), &(vectors), value_20, v->name);
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(21))) {
-            GoValue* value_20 = value;
-            String value_21 = StringLiteral("a");
-            uint8_t* value_22 = (void *)0;
+            GoValue* value_23 = value;
+            String value_24 = StringLiteral("a");
+            uint8_t* value_25 = (void *)0;
             {
-                String s = value_21;
-                value_22 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_27 = value_24;
+                value_25 = ((compiler_go_simd_StaticText*)(&(value_27)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_20, &(types[0]), &(count), &(vectors), value_22, v->name);
-            GoValue* value_24 = value;
-            String value_25 = StringLiteral("b");
-            uint8_t* value_26 = (void *)0;
+            compiler_go_simd_AppendVectorParam(value_23, &(types[0]), &(count), &(vectors), value_25, v->name);
+            GoValue* value_28 = value;
+            String value_29 = StringLiteral("b");
+            uint8_t* value_30 = (void *)0;
             {
-                String s = value_25;
-                value_26 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_32 = value_29;
+                value_30 = ((compiler_go_simd_StaticText*)(&(value_32)))->data;
             }
-            String value_28 = StringLiteral("s8");
-            uint8_t* value_29 = (void *)0;
+            String value_33 = StringLiteral("s8");
+            uint8_t* value_34 = (void *)0;
             {
-                String s = value_28;
-                value_29 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_36 = value_33;
+                value_34 = ((compiler_go_simd_StaticText*)(&(value_36)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_24, &(types[0]), &(count), &(vectors), value_26, zir_foreign_compiler_go_simd__VectorTypeName(value_29, v->lanes));
+            compiler_go_simd_AppendVectorParam(value_28, &(types[0]), &(count), &(vectors), value_30, zir_foreign_compiler_go_simd__VectorTypeName(value_34, v->lanes));
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(26))) {
-            GoValue* value_31 = value;
-            String value_32 = StringLiteral("a");
-            uint8_t* value_33 = (void *)0;
+            GoValue* value_37 = value;
+            String value_38 = StringLiteral("a");
+            uint8_t* value_39 = (void *)0;
             {
-                String s = value_32;
-                value_33 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_41 = value_38;
+                value_39 = ((compiler_go_simd_StaticText*)(&(value_41)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_31, &(types[0]), &(count), &(vectors), value_33, v->name);
-            GoValue* value_35 = value;
-            String value_36 = StringLiteral("b");
-            uint8_t* value_37 = (void *)0;
+            compiler_go_simd_AppendVectorParam(value_37, &(types[0]), &(count), &(vectors), value_39, v->name);
+            GoValue* value_42 = value;
+            String value_43 = StringLiteral("b");
+            uint8_t* value_44 = (void *)0;
             {
-                String s = value_36;
-                value_37 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_46 = value_43;
+                value_44 = ((compiler_go_simd_StaticText*)(&(value_46)))->data;
             }
-            String value_39 = StringLiteral("u8");
-            uint8_t* value_40 = (void *)0;
+            String value_47 = StringLiteral("u8");
+            uint8_t* value_48 = (void *)0;
             {
-                String s = value_39;
-                value_40 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_50 = value_47;
+                value_48 = ((compiler_go_simd_StaticText*)(&(value_50)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_35, &(types[0]), &(count), &(vectors), value_37, zir_foreign_compiler_go_simd__VectorTypeName(value_40, v->lanes));
+            compiler_go_simd_AppendVectorParam(value_42, &(types[0]), &(count), &(vectors), value_44, zir_foreign_compiler_go_simd__VectorTypeName(value_48, v->lanes));
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(3))) {
-            String value_42 = StringLiteral("u%d");
-            uint8_t* value_43 = (void *)0;
+            String value_51 = StringLiteral("u%d");
+            uint8_t* value_52 = (void *)0;
             {
-                String s = value_42;
-                value_43 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_54 = value_51;
+                value_52 = ((compiler_go_simd_StaticText*)(&(value_54)))->data;
             }
-            compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(lane[0]), 8, value_43, v->lane_bits), 8);
-            GoValue* value_45 = value;
-            String value_46 = StringLiteral("m");
-            uint8_t* value_47 = (void *)0;
+            compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(lane[0]), 8, value_52, v->lane_bits), 8);
+            GoValue* value_55 = value;
+            String value_56 = StringLiteral("m");
+            uint8_t* value_57 = (void *)0;
             {
-                String s = value_46;
-                value_47 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_59 = value_56;
+                value_57 = ((compiler_go_simd_StaticText*)(&(value_59)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_45, &(types[0]), &(count), &(vectors), value_47, zir_foreign_compiler_go_simd__VectorTypeName(&(lane[0]), v->lanes));
-            GoValue* value_49 = value;
-            String value_50 = StringLiteral("a");
-            uint8_t* value_51 = (void *)0;
-            {
-                String s = value_50;
-                value_51 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            compiler_go_simd_AppendVectorParam(value_49, &(types[0]), &(count), &(vectors), value_51, v->name);
-            GoValue* value_53 = value;
-            String value_54 = StringLiteral("b");
-            uint8_t* value_55 = (void *)0;
-            {
-                String s = value_54;
-                value_55 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            compiler_go_simd_AppendVectorParam(value_53, &(types[0]), &(count), &(vectors), value_55, v->name);
-        } else if (((SimdShape)(op->shape)) == ((SimdShape)(4))) {
-            GoValue* value_57 = value;
-            String value_58 = StringLiteral("a");
-            uint8_t* value_59 = (void *)0;
-            {
-                String s = value_58;
-                value_59 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            compiler_go_simd_AppendVectorParam(value_57, &(types[0]), &(count), &(vectors), value_59, v->name);
-            size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-            uint8_t* value_61 = &(value->params[0]);
+            compiler_go_simd_AppendVectorParam(value_55, &(types[0]), &(count), &(vectors), value_57, zir_foreign_compiler_go_simd__VectorTypeName(&(lane[0]), v->lanes));
+            GoValue* value_60 = value;
+            String value_61 = StringLiteral("a");
             uint8_t* value_62 = (void *)0;
             {
-                uint8_t* base = value_61;
-                size_t offset = pu;
-                value_62 = (uint8_t*)(((size_t)(base) + offset));
+                String value_64 = value_61;
+                value_62 = ((compiler_go_simd_StaticText*)(&(value_64)))->data;
             }
-            size_t value_64 = 2048 - pu;
-            String value_65 = StringLiteral(", n uint64");
-            uint8_t* value_66 = (void *)0;
+            compiler_go_simd_AppendVectorParam(value_60, &(types[0]), &(count), &(vectors), value_62, v->name);
+            GoValue* value_65 = value;
+            String value_66 = StringLiteral("b");
+            uint8_t* value_67 = (void *)0;
             {
-                String s = value_65;
-                value_66 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_69 = value_66;
+                value_67 = ((compiler_go_simd_StaticText*)(&(value_69)))->data;
             }
-            int32_t value_68 = zir_foreign_compiler_go_simd__snprintf(value_62, value_64, value_66);
-            compiler_go_simd_CheckFormat(value_68, 2048 - pu);
+            compiler_go_simd_AppendVectorParam(value_65, &(types[0]), &(count), &(vectors), value_67, v->name);
+        } else if (((SimdShape)(op->shape)) == ((SimdShape)(4))) {
+            GoValue* value_70 = value;
+            String value_71 = StringLiteral("a");
+            uint8_t* value_72 = (void *)0;
+            {
+                String value_74 = value_71;
+                value_72 = ((compiler_go_simd_StaticText*)(&(value_74)))->data;
+            }
+            compiler_go_simd_AppendVectorParam(value_70, &(types[0]), &(count), &(vectors), value_72, v->name);
+            size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
+            uint8_t* value_75 = &(value->params[0]);
+            uint8_t* value_76 = (void *)0;
+            {
+                uint8_t* value_78 = value_75;
+                size_t value_79 = pu;
+                value_76 = (uint8_t*)(((size_t)(value_78) + value_79));
+            }
+            size_t value_80 = 2048 - pu;
+            String value_81 = StringLiteral(", n uint64");
+            uint8_t* value_82 = (void *)0;
+            {
+                String value_84 = value_81;
+                value_82 = ((compiler_go_simd_StaticText*)(&(value_84)))->data;
+            }
+            int32_t value_85 = zir_foreign_compiler_go_simd__snprintf(value_76, value_80, value_82);
+            compiler_go_simd_CheckFormat(value_85, 2048 - pu);
             size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-            uint8_t* value_69 = &(value->body[0]);
-            uint8_t* value_70 = (void *)0;
+            uint8_t* value_86 = &(value->body[0]);
+            uint8_t* value_87 = (void *)0;
             {
-                uint8_t* base = value_69;
-                size_t offset = bu;
-                value_70 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_89 = value_86;
+                size_t value_90 = bu;
+                value_87 = (uint8_t*)(((size_t)(value_89) + value_90));
             }
-            size_t value_72 = 4096 - bu;
-            String value_73 = StringLiteral("\tk[0] = int64(n)\n");
-            uint8_t* value_74 = (void *)0;
+            size_t value_91 = 4096 - bu;
+            String value_92 = StringLiteral("\tk[0] = int64(n)\n");
+            uint8_t* value_93 = (void *)0;
             {
-                String s = value_73;
-                value_74 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_95 = value_92;
+                value_93 = ((compiler_go_simd_StaticText*)(&(value_95)))->data;
             }
-            int32_t value_76 = zir_foreign_compiler_go_simd__snprintf(value_70, value_72, value_74);
-            compiler_go_simd_CheckFormat(value_76, 4096 - bu);
-            uint8_t** value_77 = &(types[count]);
-            String value_78 = StringLiteral("u64");
-            uint8_t* value_79 = (void *)0;
+            int32_t value_96 = zir_foreign_compiler_go_simd__snprintf(value_87, value_91, value_93);
+            compiler_go_simd_CheckFormat(value_96, 4096 - bu);
+            uint8_t** value_97 = &(types[count]);
+            String value_98 = StringLiteral("u64");
+            uint8_t* value_99 = (void *)0;
             {
-                String s = value_78;
-                value_79 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_101 = value_98;
+                value_99 = ((compiler_go_simd_StaticText*)(&(value_101)))->data;
             }
-            (*value_77) = value_79;
+            (*value_97) = value_99;
             count = (int32_t)((uint32_t)count + 1u);
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(6))) {
-            GoValue* value_81 = value;
-            String value_82 = StringLiteral("a");
-            uint8_t* value_83 = (void *)0;
+            GoValue* value_102 = value;
+            String value_103 = StringLiteral("a");
+            uint8_t* value_104 = (void *)0;
             {
-                String s = value_82;
-                value_83 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_106 = value_103;
+                value_104 = ((compiler_go_simd_StaticText*)(&(value_106)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_81, &(types[0]), &(count), &(vectors), value_83, v->name);
+            compiler_go_simd_AppendVectorParam(value_102, &(types[0]), &(count), &(vectors), value_104, v->name);
             size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-            uint8_t* value_85 = &(value->params[0]);
-            uint8_t* value_86 = (void *)0;
+            uint8_t* value_107 = &(value->params[0]);
+            uint8_t* value_108 = (void *)0;
             {
-                uint8_t* base = value_85;
-                size_t offset = pu;
-                value_86 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_110 = value_107;
+                size_t value_111 = pu;
+                value_108 = (uint8_t*)(((size_t)(value_110) + value_111));
             }
-            size_t value_88 = 2048 - pu;
-            String value_89 = StringLiteral(", n int");
-            uint8_t* value_90 = (void *)0;
-            {
-                String s = value_89;
-                value_90 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            int32_t value_92 = zir_foreign_compiler_go_simd__snprintf(value_86, value_88, value_90);
-            compiler_go_simd_CheckFormat(value_92, 2048 - pu);
-            size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-            uint8_t* value_93 = &(value->body[0]);
-            uint8_t* value_94 = (void *)0;
-            {
-                uint8_t* base = value_93;
-                size_t offset = bu;
-                value_94 = (uint8_t*)(((size_t)(base) + offset));
-            }
-            size_t value_96 = 4096 - bu;
-            String value_97 = StringLiteral("\tk[0] = int64(n)\n");
-            uint8_t* value_98 = (void *)0;
-            {
-                String s = value_97;
-                value_98 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            int32_t value_100 = zir_foreign_compiler_go_simd__snprintf(value_94, value_96, value_98);
-            compiler_go_simd_CheckFormat(value_100, 4096 - bu);
-            uint8_t** value_101 = &(types[count]);
-            String value_102 = StringLiteral("integer");
-            uint8_t* value_103 = (void *)0;
-            {
-                String s = value_102;
-                value_103 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            (*value_101) = value_103;
-            count = (int32_t)((uint32_t)count + 1u);
-        } else if (((SimdShape)(op->shape)) == ((SimdShape)(7))) {
-            GoValue* value_105 = value;
-            String value_106 = StringLiteral("a");
-            uint8_t* value_107 = (void *)0;
-            {
-                String s = value_106;
-                value_107 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            compiler_go_simd_AppendVectorParam(value_105, &(types[0]), &(count), &(vectors), value_107, v->name);
-            GoValue* value_109 = value;
-            String value_110 = StringLiteral("b");
-            uint8_t* value_111 = (void *)0;
-            {
-                String s = value_110;
-                value_111 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            compiler_go_simd_AppendVectorParam(value_109, &(types[0]), &(count), &(vectors), value_111, v->name);
-            size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-            uint8_t* value_113 = &(value->params[0]);
+            size_t value_112 = 2048 - pu;
+            String value_113 = StringLiteral(", n int");
             uint8_t* value_114 = (void *)0;
             {
-                uint8_t* base = value_113;
-                size_t offset = pu;
-                value_114 = (uint8_t*)(((size_t)(base) + offset));
+                String value_116 = value_113;
+                value_114 = ((compiler_go_simd_StaticText*)(&(value_116)))->data;
             }
-            size_t value_116 = 2048 - pu;
-            String value_117 = StringLiteral(", n int");
-            uint8_t* value_118 = (void *)0;
-            {
-                String s = value_117;
-                value_118 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            int32_t value_120 = zir_foreign_compiler_go_simd__snprintf(value_114, value_116, value_118);
-            compiler_go_simd_CheckFormat(value_120, 2048 - pu);
+            int32_t value_117 = zir_foreign_compiler_go_simd__snprintf(value_108, value_112, value_114);
+            compiler_go_simd_CheckFormat(value_117, 2048 - pu);
             size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-            uint8_t* value_121 = &(value->body[0]);
-            uint8_t* value_122 = (void *)0;
+            uint8_t* value_118 = &(value->body[0]);
+            uint8_t* value_119 = (void *)0;
             {
-                uint8_t* base = value_121;
-                size_t offset = bu;
-                value_122 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_121 = value_118;
+                size_t value_122 = bu;
+                value_119 = (uint8_t*)(((size_t)(value_121) + value_122));
             }
-            size_t value_124 = 4096 - bu;
-            String value_125 = StringLiteral("\tk[0] = int64(n)\n");
-            uint8_t* value_126 = (void *)0;
+            size_t value_123 = 4096 - bu;
+            String value_124 = StringLiteral("\tk[0] = int64(n)\n");
+            uint8_t* value_125 = (void *)0;
             {
-                String s = value_125;
-                value_126 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_127 = value_124;
+                value_125 = ((compiler_go_simd_StaticText*)(&(value_127)))->data;
             }
-            int32_t value_128 = zir_foreign_compiler_go_simd__snprintf(value_122, value_124, value_126);
+            int32_t value_128 = zir_foreign_compiler_go_simd__snprintf(value_119, value_123, value_125);
             compiler_go_simd_CheckFormat(value_128, 4096 - bu);
             uint8_t** value_129 = &(types[count]);
             String value_130 = StringLiteral("integer");
             uint8_t* value_131 = (void *)0;
             {
-                String s = value_130;
-                value_131 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_133 = value_130;
+                value_131 = ((compiler_go_simd_StaticText*)(&(value_133)))->data;
             }
             (*value_129) = value_131;
             count = (int32_t)((uint32_t)count + 1u);
-        } else if (((SimdShape)(op->shape)) == ((SimdShape)(11))) {
-            GoValue* value_133 = value;
-            String value_134 = StringLiteral("a");
-            uint8_t* value_135 = (void *)0;
+        } else if (((SimdShape)(op->shape)) == ((SimdShape)(7))) {
+            GoValue* value_134 = value;
+            String value_135 = StringLiteral("a");
+            uint8_t* value_136 = (void *)0;
             {
-                String s = value_134;
-                value_135 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_138 = value_135;
+                value_136 = ((compiler_go_simd_StaticText*)(&(value_138)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_133, &(types[0]), &(count), &(vectors), value_135, v->name);
+            compiler_go_simd_AppendVectorParam(value_134, &(types[0]), &(count), &(vectors), value_136, v->name);
+            GoValue* value_139 = value;
+            String value_140 = StringLiteral("b");
+            uint8_t* value_141 = (void *)0;
+            {
+                String value_143 = value_140;
+                value_141 = ((compiler_go_simd_StaticText*)(&(value_143)))->data;
+            }
+            compiler_go_simd_AppendVectorParam(value_139, &(types[0]), &(count), &(vectors), value_141, v->name);
             size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-            uint8_t* value_137 = &(value->params[0]);
-            uint8_t* value_138 = (void *)0;
+            uint8_t* value_144 = &(value->params[0]);
+            uint8_t* value_145 = (void *)0;
             {
-                uint8_t* base = value_137;
-                size_t offset = pu;
-                value_138 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_147 = value_144;
+                size_t value_148 = pu;
+                value_145 = (uint8_t*)(((size_t)(value_147) + value_148));
             }
-            size_t value_140 = 2048 - pu;
-            String value_141 = StringLiteral(", i int");
-            uint8_t* value_142 = (void *)0;
+            size_t value_149 = 2048 - pu;
+            String value_150 = StringLiteral(", n int");
+            uint8_t* value_151 = (void *)0;
             {
-                String s = value_141;
-                value_142 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_153 = value_150;
+                value_151 = ((compiler_go_simd_StaticText*)(&(value_153)))->data;
             }
-            int32_t value_144 = zir_foreign_compiler_go_simd__snprintf(value_138, value_140, value_142);
-            compiler_go_simd_CheckFormat(value_144, 2048 - pu);
+            int32_t value_154 = zir_foreign_compiler_go_simd__snprintf(value_145, value_149, value_151);
+            compiler_go_simd_CheckFormat(value_154, 2048 - pu);
             size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-            uint8_t* value_145 = &(value->body[0]);
-            uint8_t* value_146 = (void *)0;
+            uint8_t* value_155 = &(value->body[0]);
+            uint8_t* value_156 = (void *)0;
             {
-                uint8_t* base = value_145;
-                size_t offset = bu;
-                value_146 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_158 = value_155;
+                size_t value_159 = bu;
+                value_156 = (uint8_t*)(((size_t)(value_158) + value_159));
             }
-            size_t value_148 = 4096 - bu;
-            String value_149 = StringLiteral("\tk[0] = int64(i)\n");
-            uint8_t* value_150 = (void *)0;
-            {
-                String s = value_149;
-                value_150 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            int32_t value_152 = zir_foreign_compiler_go_simd__snprintf(value_146, value_148, value_150);
-            compiler_go_simd_CheckFormat(value_152, 4096 - bu);
-            uint8_t** value_153 = &(types[count]);
-            String value_154 = StringLiteral("integer");
-            uint8_t* value_155 = (void *)0;
-            {
-                String s = value_154;
-                value_155 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            (*value_153) = value_155;
-            count = (int32_t)((uint32_t)count + 1u);
-        } else if (((SimdShape)(op->shape)) == ((SimdShape)(12))) {
-            GoValue* value_157 = value;
-            String value_158 = StringLiteral("a");
-            uint8_t* value_159 = (void *)0;
-            {
-                String s = value_158;
-                value_159 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            compiler_go_simd_AppendVectorParam(value_157, &(types[0]), &(count), &(vectors), value_159, v->name);
-            size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-            uint8_t* value_161 = &(value->params[0]);
+            size_t value_160 = 4096 - bu;
+            String value_161 = StringLiteral("\tk[0] = int64(n)\n");
             uint8_t* value_162 = (void *)0;
             {
-                uint8_t* base = value_161;
-                size_t offset = pu;
-                value_162 = (uint8_t*)(((size_t)(base) + offset));
+                String value_164 = value_161;
+                value_162 = ((compiler_go_simd_StaticText*)(&(value_164)))->data;
             }
-            size_t value_164 = 2048 - pu;
-            String value_165 = StringLiteral(", i int, l %s");
-            uint8_t* value_166 = (void *)0;
+            int32_t value_165 = zir_foreign_compiler_go_simd__snprintf(value_156, value_160, value_162);
+            compiler_go_simd_CheckFormat(value_165, 4096 - bu);
+            uint8_t** value_166 = &(types[count]);
+            String value_167 = StringLiteral("integer");
+            uint8_t* value_168 = (void *)0;
             {
-                String s = value_165;
-                value_166 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_170 = value_167;
+                value_168 = ((compiler_go_simd_StaticText*)(&(value_170)))->data;
             }
-            int32_t value_168 = zir_foreign_compiler_go_simd__snprintf(value_162, value_164, value_166, compiler_go_simd_GoType(v->lane));
-            compiler_go_simd_CheckFormat(value_168, 2048 - pu);
-            size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-            uint8_t* value_169 = &(value->body[0]);
-            uint8_t* value_170 = (void *)0;
-            {
-                uint8_t* base = value_169;
-                size_t offset = bu;
-                value_170 = (uint8_t*)(((size_t)(base) + offset));
-            }
-            size_t value_172 = 4096 - bu;
-            String value_173 = StringLiteral("\tk[0] = int64(i)\n\ty[0] = zi_simd_bits_%s(l)\n");
-            uint8_t* value_174 = (void *)0;
-            {
-                String s = value_173;
-                value_174 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            int32_t value_176 = zir_foreign_compiler_go_simd__snprintf(value_170, value_172, value_174, compiler_go_simd_LaneName(v));
-            compiler_go_simd_CheckFormat(value_176, 4096 - bu);
-            uint8_t** value_177 = &(types[count]);
-            String value_178 = StringLiteral("integer");
-            uint8_t* value_179 = (void *)0;
-            {
-                String s = value_178;
-                value_179 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            (*value_177) = value_179;
+            (*value_166) = value_168;
             count = (int32_t)((uint32_t)count + 1u);
-            uint8_t** value_181 = &(types[count]);
-            (*value_181) = v->lane;
+        } else if (((SimdShape)(op->shape)) == ((SimdShape)(11))) {
+            GoValue* value_171 = value;
+            String value_172 = StringLiteral("a");
+            uint8_t* value_173 = (void *)0;
+            {
+                String value_175 = value_172;
+                value_173 = ((compiler_go_simd_StaticText*)(&(value_175)))->data;
+            }
+            compiler_go_simd_AppendVectorParam(value_171, &(types[0]), &(count), &(vectors), value_173, v->name);
+            size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
+            uint8_t* value_176 = &(value->params[0]);
+            uint8_t* value_177 = (void *)0;
+            {
+                uint8_t* value_179 = value_176;
+                size_t value_180 = pu;
+                value_177 = (uint8_t*)(((size_t)(value_179) + value_180));
+            }
+            size_t value_181 = 2048 - pu;
+            String value_182 = StringLiteral(", i int");
+            uint8_t* value_183 = (void *)0;
+            {
+                String value_185 = value_182;
+                value_183 = ((compiler_go_simd_StaticText*)(&(value_185)))->data;
+            }
+            int32_t value_186 = zir_foreign_compiler_go_simd__snprintf(value_177, value_181, value_183);
+            compiler_go_simd_CheckFormat(value_186, 2048 - pu);
+            size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
+            uint8_t* value_187 = &(value->body[0]);
+            uint8_t* value_188 = (void *)0;
+            {
+                uint8_t* value_190 = value_187;
+                size_t value_191 = bu;
+                value_188 = (uint8_t*)(((size_t)(value_190) + value_191));
+            }
+            size_t value_192 = 4096 - bu;
+            String value_193 = StringLiteral("\tk[0] = int64(i)\n");
+            uint8_t* value_194 = (void *)0;
+            {
+                String value_196 = value_193;
+                value_194 = ((compiler_go_simd_StaticText*)(&(value_196)))->data;
+            }
+            int32_t value_197 = zir_foreign_compiler_go_simd__snprintf(value_188, value_192, value_194);
+            compiler_go_simd_CheckFormat(value_197, 4096 - bu);
+            uint8_t** value_198 = &(types[count]);
+            String value_199 = StringLiteral("integer");
+            uint8_t* value_200 = (void *)0;
+            {
+                String value_202 = value_199;
+                value_200 = ((compiler_go_simd_StaticText*)(&(value_202)))->data;
+            }
+            (*value_198) = value_200;
+            count = (int32_t)((uint32_t)count + 1u);
+        } else if (((SimdShape)(op->shape)) == ((SimdShape)(12))) {
+            GoValue* value_203 = value;
+            String value_204 = StringLiteral("a");
+            uint8_t* value_205 = (void *)0;
+            {
+                String value_207 = value_204;
+                value_205 = ((compiler_go_simd_StaticText*)(&(value_207)))->data;
+            }
+            compiler_go_simd_AppendVectorParam(value_203, &(types[0]), &(count), &(vectors), value_205, v->name);
+            size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
+            uint8_t* value_208 = &(value->params[0]);
+            uint8_t* value_209 = (void *)0;
+            {
+                uint8_t* value_211 = value_208;
+                size_t value_212 = pu;
+                value_209 = (uint8_t*)(((size_t)(value_211) + value_212));
+            }
+            size_t value_213 = 2048 - pu;
+            String value_214 = StringLiteral(", i int, l %s");
+            uint8_t* value_215 = (void *)0;
+            {
+                String value_217 = value_214;
+                value_215 = ((compiler_go_simd_StaticText*)(&(value_217)))->data;
+            }
+            int32_t value_218 = zir_foreign_compiler_go_simd__snprintf(value_209, value_213, value_215, compiler_go_simd_GoType(v->lane));
+            compiler_go_simd_CheckFormat(value_218, 2048 - pu);
+            size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
+            uint8_t* value_219 = &(value->body[0]);
+            uint8_t* value_220 = (void *)0;
+            {
+                uint8_t* value_222 = value_219;
+                size_t value_223 = bu;
+                value_220 = (uint8_t*)(((size_t)(value_222) + value_223));
+            }
+            size_t value_224 = 4096 - bu;
+            String value_225 = StringLiteral("\tk[0] = int64(i)\n\ty[0] = zi_simd_bits_%s(l)\n");
+            uint8_t* value_226 = (void *)0;
+            {
+                String value_228 = value_225;
+                value_226 = ((compiler_go_simd_StaticText*)(&(value_228)))->data;
+            }
+            int32_t value_229 = zir_foreign_compiler_go_simd__snprintf(value_220, value_224, value_226, compiler_go_simd_LaneName(v));
+            compiler_go_simd_CheckFormat(value_229, 4096 - bu);
+            uint8_t** value_230 = &(types[count]);
+            String value_231 = StringLiteral("integer");
+            uint8_t* value_232 = (void *)0;
+            {
+                String value_234 = value_231;
+                value_232 = ((compiler_go_simd_StaticText*)(&(value_234)))->data;
+            }
+            (*value_230) = value_232;
+            count = (int32_t)((uint32_t)count + 1u);
+            uint8_t** value_235 = &(types[count]);
+            (*value_235) = v->lane;
             count = (int32_t)((uint32_t)count + 1u);
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(27))) {
-            GoValue* value_182 = value;
-            String value_183 = StringLiteral("a");
-            uint8_t* value_184 = (void *)0;
+            GoValue* value_236 = value;
+            String value_237 = StringLiteral("a");
+            uint8_t* value_238 = (void *)0;
             {
-                String s = value_183;
-                value_184 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_240 = value_237;
+                value_238 = ((compiler_go_simd_StaticText*)(&(value_240)))->data;
             }
-            compiler_go_simd_AppendVectorParam(value_182, &(types[0]), &(count), &(vectors), value_184, v->name);
+            compiler_go_simd_AppendVectorParam(value_236, &(types[0]), &(count), &(vectors), value_238, v->name);
             int32_t bl = SimdBlockLanes(v);
             {
                 int32_t range_first_80 = 0;
@@ -1742,47 +1742,47 @@ compiler_go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 int32_t i = range_first_80;
                 if (i <= range_last_80) for (;;) {
                     size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-                    uint8_t* value_186 = &(value->params[0]);
-                    uint8_t* value_187 = (void *)0;
+                    uint8_t* value_241 = &(value->params[0]);
+                    uint8_t* value_242 = (void *)0;
                     {
-                        uint8_t* base = value_186;
-                        size_t offset = pu;
-                        value_187 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_244 = value_241;
+                        size_t value_245 = pu;
+                        value_242 = (uint8_t*)(((size_t)(value_244) + value_245));
                     }
-                    size_t value_189 = 2048 - pu;
-                    String value_190 = StringLiteral(", k%d int");
-                    uint8_t* value_191 = (void *)0;
+                    size_t value_246 = 2048 - pu;
+                    String value_247 = StringLiteral(", k%d int");
+                    uint8_t* value_248 = (void *)0;
                     {
-                        String s = value_190;
-                        value_191 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_250 = value_247;
+                        value_248 = ((compiler_go_simd_StaticText*)(&(value_250)))->data;
                     }
-                    int32_t value_193 = zir_foreign_compiler_go_simd__snprintf(value_187, value_189, value_191, i);
-                    compiler_go_simd_CheckFormat(value_193, 2048 - pu);
+                    int32_t value_251 = zir_foreign_compiler_go_simd__snprintf(value_242, value_246, value_248, i);
+                    compiler_go_simd_CheckFormat(value_251, 2048 - pu);
                     size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-                    uint8_t* value_194 = &(value->body[0]);
-                    uint8_t* value_195 = (void *)0;
+                    uint8_t* value_252 = &(value->body[0]);
+                    uint8_t* value_253 = (void *)0;
                     {
-                        uint8_t* base = value_194;
-                        size_t offset = bu;
-                        value_195 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_255 = value_252;
+                        size_t value_256 = bu;
+                        value_253 = (uint8_t*)(((size_t)(value_255) + value_256));
                     }
-                    size_t value_197 = 4096 - bu;
-                    String value_198 = StringLiteral("\tk[%d] = int64(k%d)\n");
-                    uint8_t* value_199 = (void *)0;
+                    size_t value_257 = 4096 - bu;
+                    String value_258 = StringLiteral("\tk[%d] = int64(k%d)\n");
+                    uint8_t* value_259 = (void *)0;
                     {
-                        String s = value_198;
-                        value_199 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_261 = value_258;
+                        value_259 = ((compiler_go_simd_StaticText*)(&(value_261)))->data;
                     }
-                    int32_t value_201 = zir_foreign_compiler_go_simd__snprintf(value_195, value_197, value_199, i, i);
-                    compiler_go_simd_CheckFormat(value_201, 4096 - bu);
-                    uint8_t** value_202 = &(types[count]);
-                    String value_203 = StringLiteral("integer");
-                    uint8_t* value_204 = (void *)0;
+                    int32_t value_262 = zir_foreign_compiler_go_simd__snprintf(value_253, value_257, value_259, i, i);
+                    compiler_go_simd_CheckFormat(value_262, 4096 - bu);
+                    uint8_t** value_263 = &(types[count]);
+                    String value_264 = StringLiteral("integer");
+                    uint8_t* value_265 = (void *)0;
                     {
-                        String s = value_203;
-                        value_204 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_267 = value_264;
+                        value_265 = ((compiler_go_simd_StaticText*)(&(value_267)))->data;
                     }
-                    (*value_202) = value_204;
+                    (*value_263) = value_265;
                     count = (int32_t)((uint32_t)count + 1u);
                     if (i == range_last_80) {
                         break;
@@ -1797,64 +1797,64 @@ compiler_go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 int32_t i = range_first_90;
                 if (i <= range_last_90) for (;;) {
                     size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-                    uint8_t* value_206 = (void *)0;
+                    uint8_t* value_268 = (void *)0;
                     if (i != 0) {
-                        String value_207 = StringLiteral(", ");
-                        uint8_t* value_208 = (void *)0;
+                        String value_269 = StringLiteral(", ");
+                        uint8_t* value_270 = (void *)0;
                         {
-                            String s = value_207;
-                            value_208 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                            String value_272 = value_269;
+                            value_270 = ((compiler_go_simd_StaticText*)(&(value_272)))->data;
                         }
-                        value_206 = value_208;
+                        value_268 = value_270;
                     } else {
-                        String value_210 = StringLiteral("");
-                        uint8_t* value_211 = (void *)0;
+                        String value_273 = StringLiteral("");
+                        uint8_t* value_274 = (void *)0;
                         {
-                            String s = value_210;
-                            value_211 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                            String value_276 = value_273;
+                            value_274 = ((compiler_go_simd_StaticText*)(&(value_276)))->data;
                         }
-                        value_206 = value_211;
+                        value_268 = value_274;
                     }
-                    uint8_t* sep = value_206;
-                    uint8_t* value_213 = &(value->params[0]);
-                    uint8_t* value_214 = (void *)0;
+                    uint8_t* sep = value_268;
+                    uint8_t* value_277 = &(value->params[0]);
+                    uint8_t* value_278 = (void *)0;
                     {
-                        uint8_t* base = value_213;
-                        size_t offset = pu;
-                        value_214 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_280 = value_277;
+                        size_t value_281 = pu;
+                        value_278 = (uint8_t*)(((size_t)(value_280) + value_281));
                     }
-                    size_t value_216 = 2048 - pu;
-                    String value_217 = StringLiteral("%sl%d %s");
-                    uint8_t* value_218 = (void *)0;
+                    size_t value_282 = 2048 - pu;
+                    String value_283 = StringLiteral("%sl%d %s");
+                    uint8_t* value_284 = (void *)0;
                     {
-                        String s = value_217;
-                        value_218 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_286 = value_283;
+                        value_284 = ((compiler_go_simd_StaticText*)(&(value_286)))->data;
                     }
-                    uint8_t* value_220 = sep;
-                    int32_t value_221 = i;
-                    int32_t value_222 = zir_foreign_compiler_go_simd__snprintf(value_214, value_216, value_218, value_220, value_221, compiler_go_simd_GoType(v->lane));
-                    compiler_go_simd_CheckFormat(value_222, 2048 - pu);
+                    uint8_t* value_287 = sep;
+                    int32_t value_288 = i;
+                    int32_t value_289 = zir_foreign_compiler_go_simd__snprintf(value_278, value_282, value_284, value_287, value_288, compiler_go_simd_GoType(v->lane));
+                    compiler_go_simd_CheckFormat(value_289, 2048 - pu);
                     size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-                    uint8_t* value_223 = &(value->body[0]);
-                    uint8_t* value_224 = (void *)0;
+                    uint8_t* value_290 = &(value->body[0]);
+                    uint8_t* value_291 = (void *)0;
                     {
-                        uint8_t* base = value_223;
-                        size_t offset = bu;
-                        value_224 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_293 = value_290;
+                        size_t value_294 = bu;
+                        value_291 = (uint8_t*)(((size_t)(value_293) + value_294));
                     }
-                    size_t value_226 = 4096 - bu;
-                    String value_227 = StringLiteral("\tx[%d] = zi_simd_bits_%s(l%d)\n");
-                    uint8_t* value_228 = (void *)0;
+                    size_t value_295 = 4096 - bu;
+                    String value_296 = StringLiteral("\tx[%d] = zi_simd_bits_%s(l%d)\n");
+                    uint8_t* value_297 = (void *)0;
                     {
-                        String s = value_227;
-                        value_228 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_299 = value_296;
+                        value_297 = ((compiler_go_simd_StaticText*)(&(value_299)))->data;
                     }
-                    int32_t value_230 = i;
-                    uint8_t* value_231 = compiler_go_simd_LaneName(v);
-                    int32_t value_232 = zir_foreign_compiler_go_simd__snprintf(value_224, value_226, value_228, value_230, value_231, i);
-                    compiler_go_simd_CheckFormat(value_232, 4096 - bu);
-                    uint8_t** value_233 = &(types[count]);
-                    (*value_233) = v->lane;
+                    int32_t value_300 = i;
+                    uint8_t* value_301 = compiler_go_simd_LaneName(v);
+                    int32_t value_302 = zir_foreign_compiler_go_simd__snprintf(value_291, value_295, value_297, value_300, value_301, i);
+                    compiler_go_simd_CheckFormat(value_302, 4096 - bu);
+                    uint8_t** value_303 = &(types[count]);
+                    (*value_303) = v->lane;
                     count = (int32_t)((uint32_t)count + 1u);
                     if (i == range_last_90) {
                         break;
@@ -1864,50 +1864,50 @@ compiler_go_simd_ValueSignature(GoHelper* helper, GoValue* value)
             }
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(9))) {
             size_t pu = zir_foreign_compiler_go_simd__strlen(&(value->params[0]));
-            uint8_t* value_234 = &(value->params[0]);
-            uint8_t* value_235 = (void *)0;
+            uint8_t* value_304 = &(value->params[0]);
+            uint8_t* value_305 = (void *)0;
             {
-                uint8_t* base = value_234;
-                size_t offset = pu;
-                value_235 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_307 = value_304;
+                size_t value_308 = pu;
+                value_305 = (uint8_t*)(((size_t)(value_307) + value_308));
             }
-            size_t value_237 = 2048 - pu;
-            String value_238 = StringLiteral("l %s");
-            uint8_t* value_239 = (void *)0;
+            size_t value_309 = 2048 - pu;
+            String value_310 = StringLiteral("l %s");
+            uint8_t* value_311 = (void *)0;
             {
-                String s = value_238;
-                value_239 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_313 = value_310;
+                value_311 = ((compiler_go_simd_StaticText*)(&(value_313)))->data;
             }
-            int32_t value_241 = zir_foreign_compiler_go_simd__snprintf(value_235, value_237, value_239, compiler_go_simd_GoType(v->lane));
-            compiler_go_simd_CheckFormat(value_241, 2048 - pu);
+            int32_t value_314 = zir_foreign_compiler_go_simd__snprintf(value_305, value_309, value_311, compiler_go_simd_GoType(v->lane));
+            compiler_go_simd_CheckFormat(value_314, 2048 - pu);
             size_t bu = zir_foreign_compiler_go_simd__strlen(&(value->body[0]));
-            uint8_t* value_242 = &(value->body[0]);
-            uint8_t* value_243 = (void *)0;
+            uint8_t* value_315 = &(value->body[0]);
+            uint8_t* value_316 = (void *)0;
             {
-                uint8_t* base = value_242;
-                size_t offset = bu;
-                value_243 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_318 = value_315;
+                size_t value_319 = bu;
+                value_316 = (uint8_t*)(((size_t)(value_318) + value_319));
             }
-            size_t value_245 = 4096 - bu;
-            String value_246 = StringLiteral("\ty[0] = zi_simd_bits_%s(l)\n");
-            uint8_t* value_247 = (void *)0;
+            size_t value_320 = 4096 - bu;
+            String value_321 = StringLiteral("\ty[0] = zi_simd_bits_%s(l)\n");
+            uint8_t* value_322 = (void *)0;
             {
-                String s = value_246;
-                value_247 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_324 = value_321;
+                value_322 = ((compiler_go_simd_StaticText*)(&(value_324)))->data;
             }
-            int32_t value_249 = zir_foreign_compiler_go_simd__snprintf(value_243, value_245, value_247, compiler_go_simd_LaneName(v));
-            compiler_go_simd_CheckFormat(value_249, 4096 - bu);
-            uint8_t** value_250 = &(types[count]);
-            (*value_250) = v->lane;
+            int32_t value_325 = zir_foreign_compiler_go_simd__snprintf(value_316, value_320, value_322, compiler_go_simd_LaneName(v));
+            compiler_go_simd_CheckFormat(value_325, 4096 - bu);
+            uint8_t** value_326 = &(types[count]);
+            (*value_326) = v->lane;
             count = (int32_t)((uint32_t)count + 1u);
         } else if (((SimdShape)(op->shape)) == ((SimdShape)(10))) {
         } else {
             return false;
         }
     }
-    uint8_t** value_251 = &(value->result);
-    uint8_t* value_252 = compiler_go_simd_HelperResult(helper, &(types[0]), count);
-    (*value_251) = value_252;
+    uint8_t** value_327 = &(value->result);
+    uint8_t* value_328 = compiler_go_simd_HelperResult(helper, &(types[0]), count);
+    (*value_327) = value_328;
     return value->result != ((void *)0);
 }
 
@@ -1964,80 +1964,80 @@ compiler_go_simd_WriteValue(void* out, uint8_t* name, uint8_t* suffix, GoHelper*
         String value_11 = StringLiteral("\nfunc %s%s(%s) %s {\n%s}\n");
         uint8_t* value_12 = (void *)0;
         {
-            String s = value_11;
-            value_12 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_14 = value_11;
+            value_12 = ((compiler_go_simd_StaticText*)(&(value_14)))->data;
         }
-        uint8_t* value_14 = name;
-        uint8_t* value_15 = suffix;
-        uint8_t* value_16 = compiler_go_simd_GoType(result);
-        zir_foreign_compiler_go_simd__fprintf(value_10, value_12, value_14, value_15, &(value->params[0]), value_16, typed->text);
+        uint8_t* value_15 = name;
+        uint8_t* value_16 = suffix;
+        uint8_t* value_17 = compiler_go_simd_GoType(result);
+        zir_foreign_compiler_go_simd__fprintf(value_10, value_12, value_15, value_16, &(value->params[0]), value_17, typed->text);
         zir_foreign_compiler_go_simd__free((void*)(value));
         return true;
     }
-    void* value_17 = out;
-    String value_18 = StringLiteral("\nfunc %s%s(%s) %s {\n\tvar x, y, z, o zi_lanes\n\tvar k [32]int64\n%s");
-    uint8_t* value_19 = (void *)0;
+    void* value_18 = out;
+    String value_19 = StringLiteral("\nfunc %s%s(%s) %s {\n\tvar x, y, z, o zi_lanes\n\tvar k [32]int64\n%s");
+    uint8_t* value_20 = (void *)0;
     {
-        String s = value_18;
-        value_19 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_22 = value_19;
+        value_20 = ((compiler_go_simd_StaticText*)(&(value_22)))->data;
     }
-    uint8_t* value_21 = name;
-    uint8_t* value_22 = suffix;
-    zir_foreign_compiler_go_simd__fprintf(value_17, value_19, value_21, value_22, &(value->params[0]), compiler_go_simd_GoType(result), &(value->body[0]));
-    void* value_23 = out;
-    String value_24 = StringLiteral("\tzi_simd_ref(%d, %d, %d, %d, %d, &x, &y, &z, &k, &o)\n");
-    uint8_t* value_25 = (void *)0;
+    uint8_t* value_23 = name;
+    uint8_t* value_24 = suffix;
+    zir_foreign_compiler_go_simd__fprintf(value_18, value_20, value_23, value_24, &(value->params[0]), compiler_go_simd_GoType(result), &(value->body[0]));
+    void* value_25 = out;
+    String value_26 = StringLiteral("\tzi_simd_ref(%d, %d, %d, %d, %d, &x, &y, &z, &k, &o)\n");
+    uint8_t* value_27 = (void *)0;
     {
-        String s = value_24;
-        value_25 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_29 = value_26;
+        value_27 = ((compiler_go_simd_StaticText*)(&(value_29)))->data;
     }
-    int32_t value_27 = op->id;
-    int32_t value_28 = r_kind;
-    int32_t value_29 = r_lanes;
-    int32_t value_30 = SimdLaneKind(&(a));
-    zir_foreign_compiler_go_simd__fprintf(value_23, value_25, value_27, value_28, value_29, value_30, a.lanes);
+    int32_t value_30 = op->id;
+    int32_t value_31 = r_kind;
+    int32_t value_32 = r_lanes;
+    int32_t value_33 = SimdLaneKind(&(a));
+    zir_foreign_compiler_go_simd__fprintf(value_25, value_27, value_30, value_31, value_32, value_33, a.lanes);
     if (vector_result) {
-        void* value_31 = out;
-        String value_32 = StringLiteral("\treturn zi_simd_out_%s(&o)\n}\n");
-        uint8_t* value_33 = (void *)0;
+        void* value_34 = out;
+        String value_35 = StringLiteral("\treturn zi_simd_out_%s(&o)\n}\n");
+        uint8_t* value_36 = (void *)0;
         {
-            String s = value_32;
-            value_33 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_38 = value_35;
+            value_36 = ((compiler_go_simd_StaticText*)(&(value_38)))->data;
         }
-        zir_foreign_compiler_go_simd__fprintf(value_31, value_33, result);
+        zir_foreign_compiler_go_simd__fprintf(value_34, value_36, result);
     } else {
-        uint8_t* value_35 = result;
-        String value_36 = StringLiteral("bool");
-        uint8_t* value_37 = (void *)0;
+        uint8_t* value_39 = result;
+        String value_40 = StringLiteral("bool");
+        uint8_t* value_41 = (void *)0;
         {
-            String s = value_36;
-            value_37 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_43 = value_40;
+            value_41 = ((compiler_go_simd_StaticText*)(&(value_43)))->data;
         }
-        if (zir_foreign_compiler_go_simd__strcmp(value_35, value_37) == 0) {
-            String value_39 = StringLiteral("\treturn o[0] != 0\n}\n");
-            uint8_t* value_40 = (void *)0;
+        if (zir_foreign_compiler_go_simd__strcmp(value_39, value_41) == 0) {
+            String value_44 = StringLiteral("\treturn o[0] != 0\n}\n");
+            uint8_t* value_45 = (void *)0;
             {
-                String s = value_39;
-                value_40 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_47 = value_44;
+                value_45 = ((compiler_go_simd_StaticText*)(&(value_47)))->data;
             }
-            zir_foreign_compiler_go_simd__fputs(value_40, out);
+            zir_foreign_compiler_go_simd__fputs(value_45, out);
         } else if (zir_foreign_compiler_go_simd__strcmp(result, v->lane) == 0) {
-            void* value_42 = out;
-            String value_43 = StringLiteral("\treturn zi_simd_lane_%s(o[0])\n}\n");
-            uint8_t* value_44 = (void *)0;
+            void* value_48 = out;
+            String value_49 = StringLiteral("\treturn zi_simd_lane_%s(o[0])\n}\n");
+            uint8_t* value_50 = (void *)0;
             {
-                String s = value_43;
-                value_44 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_52 = value_49;
+                value_50 = ((compiler_go_simd_StaticText*)(&(value_52)))->data;
             }
-            zir_foreign_compiler_go_simd__fprintf(value_42, value_44, compiler_go_simd_LaneName(v));
+            zir_foreign_compiler_go_simd__fprintf(value_48, value_50, compiler_go_simd_LaneName(v));
         } else {
-            String value_46 = StringLiteral("\treturn int64(o[0])\n}\n");
-            uint8_t* value_47 = (void *)0;
+            String value_53 = StringLiteral("\treturn int64(o[0])\n}\n");
+            uint8_t* value_54 = (void *)0;
             {
-                String s = value_46;
-                value_47 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_56 = value_53;
+                value_54 = ((compiler_go_simd_StaticText*)(&(value_56)))->data;
             }
-            zir_foreign_compiler_go_simd__fputs(value_47, out);
+            zir_foreign_compiler_go_simd__fputs(value_54, out);
         }
     }
     zir_foreign_compiler_go_simd__free((void*)(value));
@@ -2076,41 +2076,41 @@ compiler_go_simd_Calls(uint8_t* text, uint8_t* name)
                 size_t value_3 = (size_t)(-1LL);
                 uint8_t* value_4 = (void *)0;
                 {
-                    uint8_t* base = p;
-                    size_t offset = value_3;
-                    value_4 = (uint8_t*)(((size_t)(base) + offset));
+                    uint8_t* value_6 = p;
+                    size_t value_7 = value_3;
+                    value_4 = (uint8_t*)(((size_t)(value_6) + value_7));
                 }
-                uint8_t value_6 = value_4[0];
-                bool value_7 = false;
+                uint8_t value_8 = value_4[0];
+                bool value_9 = false;
                 {
-                    uint8_t c = value_6;
-                    value_7 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57);
+                    uint8_t value_11 = value_8;
+                    value_9 = (value_11 >= 97 && value_11 <= 122) || (value_11 >= 65 && value_11 <= 90) || (value_11 >= 48 && value_11 <= 57);
                 }
-                bool value_9 = value_7;
-                if (!value_9) {
-                    size_t value_10 = (size_t)(-1LL);
-                    uint8_t* value_11 = (void *)0;
+                bool value_12 = value_9;
+                if (!value_12) {
+                    size_t value_13 = (size_t)(-1LL);
+                    uint8_t* value_14 = (void *)0;
                     {
-                        uint8_t* base = p;
-                        size_t offset = value_10;
-                        value_11 = (uint8_t*)(((size_t)(base) + offset));
+                        uint8_t* value_16 = p;
+                        size_t value_17 = value_13;
+                        value_14 = (uint8_t*)(((size_t)(value_16) + value_17));
                     }
-                    value_9 = (value_11[0] == 95);
+                    value_12 = (value_14[0] == 95);
                 }
-                value_2 = !value_9;
+                value_2 = !value_12;
             }
             value_1 = value_2;
         }
         if (value_1) {
             return true;
         }
-        uint8_t* value_13 = (void *)0;
+        uint8_t* value_18 = (void *)0;
         {
-            uint8_t* base = p;
-            size_t offset = 1;
-            value_13 = (uint8_t*)(((size_t)(base) + offset));
+            uint8_t* value_20 = p;
+            size_t value_21 = 1;
+            value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
         }
-        p = zir_foreign_compiler_go_simd__strstr(value_13, name);
+        p = zir_foreign_compiler_go_simd__strstr(value_18, name);
     }
     return false;
 }
@@ -2163,46 +2163,46 @@ compiler_go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
                 String value_2 = StringLiteral("compiler.internal");
                 uint8_t* value_3 = (void *)0;
                 {
-                    String s = value_2;
-                    value_3 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                    String value_5 = value_2;
+                    value_3 = ((compiler_go_simd_StaticText*)(&(value_5)))->data;
                 }
-                String value_5 = StringLiteral("no typed Go body for %s");
-                uint8_t* value_6 = (void *)0;
+                String value_6 = StringLiteral("no typed Go body for %s");
+                uint8_t* value_7 = (void *)0;
                 {
-                    String s = value_5;
-                    value_6 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                    String value_9 = value_6;
+                    value_7 = ((compiler_go_simd_StaticText*)(&(value_9)))->data;
                 }
-                zir_foreign_compiler_go_simd__Diagnostic(span, value_3, value_6, g_go_helpers[i]);
+                zir_foreign_compiler_go_simd__Diagnostic(span, value_3, value_7, g_go_helpers[i]);
                 zir_foreign_compiler_go_simd__free((void*)(lane_used));
                 return 1;
             }
-            uint8_t* value_8 = typed->text;
-            String value_9 = StringLiteral("math.");
-            uint8_t* value_10 = (void *)0;
+            uint8_t* value_10 = typed->text;
+            String value_11 = StringLiteral("math.");
+            uint8_t* value_12 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_14 = value_11;
+                value_12 = ((compiler_go_simd_StaticText*)(&(value_14)))->data;
             }
-            uint8_t* value_12 = zir_foreign_compiler_go_simd__strstr(value_8, value_10);
-            if (value_12 != ((void *)0)) {
+            uint8_t* value_15 = zir_foreign_compiler_go_simd__strstr(value_10, value_12);
+            if (value_15 != ((void *)0)) {
                 math_imp = 1;
             }
             size_t f = 0;
             while (f < lane_count) {
                 GoSimdText* lf = zir_foreign_compiler_go_simd__ZirGoSimdLaneAt(f);
-                bool value_13 = lane_used[f] == 0;
-                if (value_13 && compiler_go_simd_Calls(typed->text, lf->name)) {
-                    uint8_t* value_14 = &(lane_used[f]);
-                    (*value_14) = 1;
-                    uint8_t* value_15 = lf->text;
-                    String value_16 = StringLiteral("math.");
-                    uint8_t* value_17 = (void *)0;
+                bool value_16 = lane_used[f] == 0;
+                if (value_16 && compiler_go_simd_Calls(typed->text, lf->name)) {
+                    uint8_t* value_17 = &(lane_used[f]);
+                    (*value_17) = 1;
+                    uint8_t* value_18 = lf->text;
+                    String value_19 = StringLiteral("math.");
+                    uint8_t* value_20 = (void *)0;
                     {
-                        String s = value_16;
-                        value_17 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_22 = value_19;
+                        value_20 = ((compiler_go_simd_StaticText*)(&(value_22)))->data;
                     }
-                    uint8_t* value_19 = zir_foreign_compiler_go_simd__strstr(value_15, value_17);
-                    if (value_19 != ((void *)0)) {
+                    uint8_t* value_23 = zir_foreign_compiler_go_simd__strstr(value_18, value_20);
+                    if (value_23 != ((void *)0)) {
                         math_imp = 1;
                     }
                 }
@@ -2216,104 +2216,104 @@ compiler_go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
     }
     uint8_t path[1024] = {0};
     uint8_t temp[1024] = {0};
-    String value_20 = StringLiteral("%s/ziran_simd.go");
-    uint8_t* value_21 = (void *)0;
+    String value_24 = StringLiteral("%s/ziran_simd.go");
+    uint8_t* value_25 = (void *)0;
     {
-        String s = value_20;
-        value_21 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_27 = value_24;
+        value_25 = ((compiler_go_simd_StaticText*)(&(value_27)))->data;
     }
-    compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(path[0]), 1024, value_21, out_dir), 1024);
+    compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(path[0]), 1024, value_25, out_dir), 1024);
     void* out = zir_foreign_compiler_go_simd__GeneratedOutputOpen(&(path[0]), &(temp[0]), 1024);
     if (out == ((void *)0)) {
         ZirSourceSpan span = {0};
-        String value_23 = StringLiteral("zir_go.global");
-        uint8_t* value_24 = (void *)0;
+        String value_28 = StringLiteral("zir_go.global");
+        uint8_t* value_29 = (void *)0;
         {
-            String s = value_23;
-            value_24 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_31 = value_28;
+            value_29 = ((compiler_go_simd_StaticText*)(&(value_31)))->data;
         }
-        String value_26 = StringLiteral("cannot create Go output: %s");
-        uint8_t* value_27 = (void *)0;
+        String value_32 = StringLiteral("cannot create Go output: %s");
+        uint8_t* value_33 = (void *)0;
         {
-            String s = value_26;
-            value_27 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_35 = value_32;
+            value_33 = ((compiler_go_simd_StaticText*)(&(value_35)))->data;
         }
-        zir_foreign_compiler_go_simd__Diagnostic(span, value_24, value_27, &(path[0]));
+        zir_foreign_compiler_go_simd__Diagnostic(span, value_29, value_33, &(path[0]));
         zir_foreign_compiler_go_simd__free((void*)(lane_used));
         return 1;
     }
-    String value_29 = StringLiteral("// Code generated by zi2go from std/simd. DO NOT EDIT.\npackage %s\n");
-    uint8_t* value_30 = (void *)0;
+    String value_36 = StringLiteral("// Code generated by zi2go from std/simd. DO NOT EDIT.\npackage %s\n");
+    uint8_t* value_37 = (void *)0;
     {
-        String s = value_29;
-        value_30 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+        String value_39 = value_36;
+        value_37 = ((compiler_go_simd_StaticText*)(&(value_39)))->data;
     }
-    zir_foreign_compiler_go_simd__fprintf(out, value_30, pkg);
+    zir_foreign_compiler_go_simd__fprintf(out, value_37, pkg);
     if (math_imp != 0 || checks != 0 || pointer != 0) {
-        uint8_t* value_32 = (void *)0;
+        uint8_t* value_40 = (void *)0;
         if (math_imp != 0) {
-            String value_33 = StringLiteral("\t\"math\"\n");
-            uint8_t* value_34 = (void *)0;
+            String value_41 = StringLiteral("\t\"math\"\n");
+            uint8_t* value_42 = (void *)0;
             {
-                String s = value_33;
-                value_34 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_44 = value_41;
+                value_42 = ((compiler_go_simd_StaticText*)(&(value_44)))->data;
             }
-            value_32 = value_34;
+            value_40 = value_42;
         } else {
-            String value_36 = StringLiteral("");
-            uint8_t* value_37 = (void *)0;
+            String value_45 = StringLiteral("");
+            uint8_t* value_46 = (void *)0;
             {
-                String s = value_36;
-                value_37 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_48 = value_45;
+                value_46 = ((compiler_go_simd_StaticText*)(&(value_48)))->data;
             }
-            value_32 = value_37;
+            value_40 = value_46;
         }
-        uint8_t* m_s = value_32;
-        uint8_t* value_39 = (void *)0;
+        uint8_t* m_s = value_40;
+        uint8_t* value_49 = (void *)0;
         if (checks != 0) {
-            String value_40 = StringLiteral("\t\"strconv\"\n");
-            uint8_t* value_41 = (void *)0;
-            {
-                String s = value_40;
-                value_41 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            value_39 = value_41;
-        } else {
-            String value_43 = StringLiteral("");
-            uint8_t* value_44 = (void *)0;
-            {
-                String s = value_43;
-                value_44 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            value_39 = value_44;
-        }
-        uint8_t* c_s = value_39;
-        uint8_t* value_46 = (void *)0;
-        if (pointer != 0) {
-            String value_47 = StringLiteral("\t\"unsafe\"\n");
-            uint8_t* value_48 = (void *)0;
-            {
-                String s = value_47;
-                value_48 = ((compiler_go_simd_StaticText*)(&(s)))->data;
-            }
-            value_46 = value_48;
-        } else {
-            String value_50 = StringLiteral("");
+            String value_50 = StringLiteral("\t\"strconv\"\n");
             uint8_t* value_51 = (void *)0;
             {
-                String s = value_50;
-                value_51 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_53 = value_50;
+                value_51 = ((compiler_go_simd_StaticText*)(&(value_53)))->data;
             }
-            value_46 = value_51;
+            value_49 = value_51;
+        } else {
+            String value_54 = StringLiteral("");
+            uint8_t* value_55 = (void *)0;
+            {
+                String value_57 = value_54;
+                value_55 = ((compiler_go_simd_StaticText*)(&(value_57)))->data;
+            }
+            value_49 = value_55;
         }
-        uint8_t* p_s = value_46;
-        String value_53 = StringLiteral("\nimport (\n%s%s%s)\n");
-        uint8_t* value_54 = (void *)0;
+        uint8_t* c_s = value_49;
+        uint8_t* value_58 = (void *)0;
+        if (pointer != 0) {
+            String value_59 = StringLiteral("\t\"unsafe\"\n");
+            uint8_t* value_60 = (void *)0;
+            {
+                String value_62 = value_59;
+                value_60 = ((compiler_go_simd_StaticText*)(&(value_62)))->data;
+            }
+            value_58 = value_60;
+        } else {
+            String value_63 = StringLiteral("");
+            uint8_t* value_64 = (void *)0;
+            {
+                String value_66 = value_63;
+                value_64 = ((compiler_go_simd_StaticText*)(&(value_66)))->data;
+            }
+            value_58 = value_64;
+        }
+        uint8_t* p_s = value_58;
+        String value_67 = StringLiteral("\nimport (\n%s%s%s)\n");
+        uint8_t* value_68 = (void *)0;
         {
-            String s = value_53;
-            value_54 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_70 = value_67;
+            value_68 = ((compiler_go_simd_StaticText*)(&(value_70)))->data;
         }
-        zir_foreign_compiler_go_simd__fprintf(out, value_54, m_s, c_s, p_s);
+        zir_foreign_compiler_go_simd__fprintf(out, value_68, m_s, c_s, p_s);
     }
     int32_t failed = 0;
     {
@@ -2332,43 +2332,43 @@ compiler_go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
             } else if (((SimdShape)(helper.op->shape)) == ((SimdShape)(15))) {
                 compiler_go_simd_WriteGather(out, name, &(helper));
             } else {
-                String value_56 = StringLiteral("");
-                uint8_t* value_57 = (void *)0;
+                String value_71 = StringLiteral("");
+                uint8_t* value_72 = (void *)0;
                 {
-                    String s = value_56;
-                    value_57 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                    String value_74 = value_71;
+                    value_72 = ((compiler_go_simd_StaticText*)(&(value_74)))->data;
                 }
-                bool value_59 = compiler_go_simd_WriteValue(out, name, value_57, &(helper), compiler_go_simd_TypedBody(name));
-                bool value_60 = !value_59;
-                if (!value_60) {
-                    bool value_61 = check != 0;
-                    if (value_61) {
-                        String value_62 = StringLiteral("_ref");
-                        uint8_t* value_63 = (void *)0;
+                bool value_75 = compiler_go_simd_WriteValue(out, name, value_72, &(helper), compiler_go_simd_TypedBody(name));
+                bool value_76 = !value_75;
+                if (!value_76) {
+                    bool value_77 = check != 0;
+                    if (value_77) {
+                        String value_78 = StringLiteral("_ref");
+                        uint8_t* value_79 = (void *)0;
                         {
-                            String s = value_62;
-                            value_63 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                            String value_81 = value_78;
+                            value_79 = ((compiler_go_simd_StaticText*)(&(value_81)))->data;
                         }
-                        bool value_65 = compiler_go_simd_WriteValue(out, name, value_63, &(helper), (void *)0);
-                        value_61 = !value_65;
+                        bool value_82 = compiler_go_simd_WriteValue(out, name, value_79, &(helper), (void *)0);
+                        value_77 = !value_82;
                     }
-                    value_60 = value_61;
+                    value_76 = value_77;
                 }
-                if (value_60) {
+                if (value_76) {
                     ZirSourceSpan span = {0};
-                    String value_66 = StringLiteral("compiler.internal");
-                    uint8_t* value_67 = (void *)0;
+                    String value_83 = StringLiteral("compiler.internal");
+                    uint8_t* value_84 = (void *)0;
                     {
-                        String s = value_66;
-                        value_67 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_86 = value_83;
+                        value_84 = ((compiler_go_simd_StaticText*)(&(value_86)))->data;
                     }
-                    String value_69 = StringLiteral("no Go helper for %s");
-                    uint8_t* value_70 = (void *)0;
+                    String value_87 = StringLiteral("no Go helper for %s");
+                    uint8_t* value_88 = (void *)0;
                     {
-                        String s = value_69;
-                        value_70 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                        String value_90 = value_87;
+                        value_88 = ((compiler_go_simd_StaticText*)(&(value_90)))->data;
                     }
-                    zir_foreign_compiler_go_simd__Diagnostic(span, value_67, value_70, name);
+                    zir_foreign_compiler_go_simd__Diagnostic(span, value_84, value_88, name);
                     failed = 1;
                 }
             }
@@ -2382,60 +2382,60 @@ compiler_go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
     while (f_idx < lane_count) {
         if (lane_used[f_idx] != 0) {
             GoSimdText* lf = zir_foreign_compiler_go_simd__ZirGoSimdLaneAt(f_idx);
-            String value_72 = StringLiteral("\n%s");
-            uint8_t* value_73 = (void *)0;
+            String value_91 = StringLiteral("\n%s");
+            uint8_t* value_92 = (void *)0;
             {
-                String s = value_72;
-                value_73 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_94 = value_91;
+                value_92 = ((compiler_go_simd_StaticText*)(&(value_94)))->data;
             }
-            zir_foreign_compiler_go_simd__fprintf(out, value_73, lf->text);
+            zir_foreign_compiler_go_simd__fprintf(out, value_92, lf->text);
         }
         f_idx = f_idx + 1;
     }
     zir_foreign_compiler_go_simd__free((void*)(lane_used));
     if (checks != 0) {
-        String value_75 = StringLiteral("\nfunc zi_simd_check(length, index int64, count int) {\n\tif index < 0 || index > length-int64(count) {\n\t\tpanic(\"ziran: SIMD access of \" + strconv.Itoa(count) + \" lanes at \" +\n\t\t\tstrconv.FormatInt(index, 10) + \" out of bounds (length \" +\n\t\t\tstrconv.FormatInt(length, 10) + \")\")\n\t}\n}\n\nfunc zi_simd_gather_check(index, length int64) {\n\tif index < 0 || index >= length {\n\t\tpanic(\"ziran: gather index \" + strconv.FormatInt(index, 10) +\n\t\t\t\" out of bounds (length \" + strconv.FormatInt(length, 10) + \")\")\n\t}\n}\n");
-        uint8_t* value_76 = (void *)0;
+        String value_95 = StringLiteral("\nfunc zi_simd_check(length, index int64, count int) {\n\tif index < 0 || index > length-int64(count) {\n\t\tpanic(\"ziran: SIMD access of \" + strconv.Itoa(count) + \" lanes at \" +\n\t\t\tstrconv.FormatInt(index, 10) + \" out of bounds (length \" +\n\t\t\tstrconv.FormatInt(length, 10) + \")\")\n\t}\n}\n\nfunc zi_simd_gather_check(index, length int64) {\n\tif index < 0 || index >= length {\n\t\tpanic(\"ziran: gather index \" + strconv.FormatInt(index, 10) +\n\t\t\t\" out of bounds (length \" + strconv.FormatInt(length, 10) + \")\")\n\t}\n}\n");
+        uint8_t* value_96 = (void *)0;
         {
-            String s = value_75;
-            value_76 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_98 = value_95;
+            value_96 = ((compiler_go_simd_StaticText*)(&(value_98)))->data;
         }
-        zir_foreign_compiler_go_simd__fputs(value_76, out);
+        zir_foreign_compiler_go_simd__fputs(value_96, out);
     }
     if (check != 0) {
         compiler_go_simd_WriteConversions(out);
-        String value_78 = StringLiteral("\nvar zi_simd_helpers = [][3]any{\n");
-        uint8_t* value_79 = (void *)0;
+        String value_99 = StringLiteral("\nvar zi_simd_helpers = [][3]any{\n");
+        uint8_t* value_100 = (void *)0;
         {
-            String s = value_78;
-            value_79 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_102 = value_99;
+            value_100 = ((compiler_go_simd_StaticText*)(&(value_102)))->data;
         }
-        zir_foreign_compiler_go_simd__fputs(value_79, out);
+        zir_foreign_compiler_go_simd__fputs(value_100, out);
         {
             int32_t range_first_95 = 0;
             int32_t range_last_95 = (int32_t)((uint32_t)g_go_helper_count - 1u);
             int32_t i = range_first_95;
             if (i <= range_last_95) for (;;) {
-                String value_81 = StringLiteral("\t{\"%s\", %s, %s_ref},\n");
-                uint8_t* value_82 = (void *)0;
+                String value_103 = StringLiteral("\t{\"%s\", %s, %s_ref},\n");
+                uint8_t* value_104 = (void *)0;
                 {
-                    String s = value_81;
-                    value_82 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                    String value_106 = value_103;
+                    value_104 = ((compiler_go_simd_StaticText*)(&(value_106)))->data;
                 }
-                zir_foreign_compiler_go_simd__fprintf(out, value_82, g_go_helpers[i], g_go_helpers[i], g_go_helpers[i]);
+                zir_foreign_compiler_go_simd__fprintf(out, value_104, g_go_helpers[i], g_go_helpers[i], g_go_helpers[i]);
                 if (i == range_last_95) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
-        String value_84 = StringLiteral("}\n");
-        uint8_t* value_85 = (void *)0;
+        String value_107 = StringLiteral("}\n");
+        uint8_t* value_108 = (void *)0;
         {
-            String s = value_84;
-            value_85 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+            String value_110 = value_107;
+            value_108 = ((compiler_go_simd_StaticText*)(&(value_110)))->data;
         }
-        zir_foreign_compiler_go_simd__fputs(value_85, out);
+        zir_foreign_compiler_go_simd__fputs(value_108, out);
     }
     if (zir_foreign_compiler_go_simd__ferror(out) != 0) {
         failed = 1;
@@ -2446,19 +2446,19 @@ compiler_go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
     if (failed != 0 || zir_foreign_compiler_go_simd__GeneratedOutputReplace(&(temp[0]), &(path[0])) != 0) {
         if (failed == 0) {
             ZirSourceSpan span = {0};
-            String value_87 = StringLiteral("zir_go.global");
-            uint8_t* value_88 = (void *)0;
+            String value_111 = StringLiteral("zir_go.global");
+            uint8_t* value_112 = (void *)0;
             {
-                String s = value_87;
-                value_88 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_114 = value_111;
+                value_112 = ((compiler_go_simd_StaticText*)(&(value_114)))->data;
             }
-            String value_90 = StringLiteral("cannot finish Go output: %s");
-            uint8_t* value_91 = (void *)0;
+            String value_115 = StringLiteral("cannot finish Go output: %s");
+            uint8_t* value_116 = (void *)0;
             {
-                String s = value_90;
-                value_91 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                String value_118 = value_115;
+                value_116 = ((compiler_go_simd_StaticText*)(&(value_118)))->data;
             }
-            zir_foreign_compiler_go_simd__Diagnostic(span, value_88, value_91, &(path[0]));
+            zir_foreign_compiler_go_simd__Diagnostic(span, value_112, value_116, &(path[0]));
         }
         zir_foreign_compiler_go_simd__remove(&(temp[0]));
         return 1;
@@ -2517,30 +2517,30 @@ GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
                             String value_2 = StringLiteral("zi_%s_%s_%s");
                             uint8_t* value_3 = (void *)0;
                             {
-                                String s = value_2;
-                                value_3 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                                String value_5 = value_2;
+                                value_3 = ((compiler_go_simd_StaticText*)(&(value_5)))->data;
                             }
-                            uint8_t* value_5 = (uint8_t*)op->snake;
-                            uint8_t* value_6 = compiler_go_simd_GoVectorName(i);
-                            compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(name[0]), 96, value_3, value_5, value_6, compiler_go_simd_GoVectorName(j)), 96);
+                            uint8_t* value_6 = (uint8_t*)op->snake;
+                            uint8_t* value_7 = compiler_go_simd_GoVectorName(i);
+                            compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(name[0]), 96, value_3, value_6, value_7, compiler_go_simd_GoVectorName(j)), 96);
                         } else {
-                            String value_7 = StringLiteral("zi_%s_%s");
-                            uint8_t* value_8 = (void *)0;
+                            String value_8 = StringLiteral("zi_%s_%s");
+                            uint8_t* value_9 = (void *)0;
                             {
-                                String s = value_7;
-                                value_8 = ((compiler_go_simd_StaticText*)(&(s)))->data;
+                                String value_11 = value_8;
+                                value_9 = ((compiler_go_simd_StaticText*)(&(value_11)))->data;
                             }
-                            uint8_t* value_10 = (uint8_t*)op->snake;
-                            compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(name[0]), 96, value_8, value_10, compiler_go_simd_GoVectorName(i)), 96);
+                            uint8_t* value_12 = (uint8_t*)op->snake;
+                            compiler_go_simd_CheckFormat(zir_foreign_compiler_go_simd__snprintf(&(name[0]), 96, value_9, value_12, compiler_go_simd_GoVectorName(i)), 96);
                         }
                         GoHelper helper = {0};
-                        bool value_11 = compiler_go_simd_ParseHelper(&(name[0]), &(helper));
-                        bool value_12 = !value_11;
-                        if (!value_12) {
-                            bool value_13 = compiler_go_simd_ValueSignature(&(helper), value);
-                            value_12 = !value_13;
+                        bool value_13 = compiler_go_simd_ParseHelper(&(name[0]), &(helper));
+                        bool value_14 = !value_13;
+                        if (!value_14) {
+                            bool value_15 = compiler_go_simd_ValueSignature(&(helper), value);
+                            value_14 = !value_15;
                         }
-                        if (value_12) {
+                        if (value_14) {
                             if (j == range_last_16) {
                                 break;
                             }
@@ -2548,8 +2548,8 @@ GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
                             continue;
                         }
                         compiler_go_simd_Remember(&(name[0]), zir_foreign_compiler_go_simd__strlen(&(name[0])));
-                        GoSimdText* value_14 = compiler_go_simd_TypedBody(&(name[0]));
-                        if (value_14 == ((void *)0)) {
+                        GoSimdText* value_16 = compiler_go_simd_TypedBody(&(name[0]));
+                        if (value_16 == ((void *)0)) {
                             missing = 1;
                         }
                         if (j == range_last_16) {
@@ -2568,11 +2568,11 @@ GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
     zir_foreign_compiler_go_simd__free((void*)(value));
     int32_t failed = compiler_go_simd_WriteHelpers(out_dir, pkg, 1);
     GoSimdBegin();
-    int32_t value_15 = 0;
+    int32_t value_17 = 0;
     if (failed != 0 || missing != 0) {
-        value_15 = 1;
+        value_17 = 1;
     } else {
-        value_15 = 0;
+        value_17 = 0;
     }
-    return value_15;
+    return value_17;
 }

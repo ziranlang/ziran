@@ -153,30 +153,30 @@ compiler_simd_metadata_SetOp(int32_t idx, int32_t id, String name, String snake,
     const char ** value_1 = &((g_ops[idx]).name);
     uint8_t* value_2 = (void *)0;
     {
-        String s = name;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = name;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     (*value_1) = (const char *)(value_2);
-    const char ** value_4 = &((g_ops[idx]).snake);
-    uint8_t* value_5 = (void *)0;
+    const char ** value_5 = &((g_ops[idx]).snake);
+    uint8_t* value_6 = (void *)0;
     {
-        String s = snake;
-        value_5 = ((StaticText*)(&(s)))->data;
+        String value_8 = snake;
+        value_6 = ((StaticText*)(&(value_8)))->data;
     }
-    (*value_4) = (const char *)(value_5);
-    const char ** value_7 = &((g_ops[idx]).checked);
-    uint8_t* value_8 = (void *)0;
+    (*value_5) = (const char *)(value_6);
+    const char ** value_9 = &((g_ops[idx]).checked);
+    uint8_t* value_10 = (void *)0;
     {
-        String s = checked;
-        value_8 = ((StaticText*)(&(s)))->data;
+        String value_12 = checked;
+        value_10 = ((StaticText*)(&(value_12)))->data;
     }
-    (*value_7) = (const char *)(value_8);
-    SimdShape* value_10 = &((g_ops[idx]).shape);
-    (*value_10) = shape;
-    uint32_t* value_11 = &((g_ops[idx]).lanes);
-    (*value_11) = lanes;
-    int32_t* value_12 = &((g_ops[idx]).type_argument);
-    (*value_12) = typed;
+    (*value_9) = (const char *)(value_10);
+    SimdShape* value_13 = &((g_ops[idx]).shape);
+    (*value_13) = shape;
+    uint32_t* value_14 = &((g_ops[idx]).lanes);
+    (*value_14) = lanes;
+    int32_t* value_15 = &((g_ops[idx]).type_argument);
+    (*value_15) = typed;
 }
 
 static void
@@ -329,100 +329,100 @@ SimdLaneKind(SimdVector* vector)
     String value_1 = StringLiteral("u8");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     if (zir_foreign_compiler_simd_metadata__strcmp(value_0, value_2) == 0) {
         return 0;
     }
-    uint8_t* value_4 = vector->lane;
-    String value_5 = StringLiteral("s8");
-    uint8_t* value_6 = (void *)0;
+    uint8_t* value_5 = vector->lane;
+    String value_6 = StringLiteral("s8");
+    uint8_t* value_7 = (void *)0;
     {
-        String s = value_5;
-        value_6 = ((StaticText*)(&(s)))->data;
+        String value_9 = value_6;
+        value_7 = ((StaticText*)(&(value_9)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_4, value_6) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_5, value_7) == 0) {
         return 1;
     }
-    uint8_t* value_8 = vector->lane;
-    String value_9 = StringLiteral("u16");
-    uint8_t* value_10 = (void *)0;
+    uint8_t* value_10 = vector->lane;
+    String value_11 = StringLiteral("u16");
+    uint8_t* value_12 = (void *)0;
     {
-        String s = value_9;
-        value_10 = ((StaticText*)(&(s)))->data;
+        String value_14 = value_11;
+        value_12 = ((StaticText*)(&(value_14)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_8, value_10) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_10, value_12) == 0) {
         return 2;
     }
-    uint8_t* value_12 = vector->lane;
-    String value_13 = StringLiteral("s16");
-    uint8_t* value_14 = (void *)0;
+    uint8_t* value_15 = vector->lane;
+    String value_16 = StringLiteral("s16");
+    uint8_t* value_17 = (void *)0;
     {
-        String s = value_13;
-        value_14 = ((StaticText*)(&(s)))->data;
+        String value_19 = value_16;
+        value_17 = ((StaticText*)(&(value_19)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_12, value_14) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_15, value_17) == 0) {
         return 3;
     }
-    uint8_t* value_16 = vector->lane;
-    String value_17 = StringLiteral("u32");
-    uint8_t* value_18 = (void *)0;
-    {
-        String s = value_17;
-        value_18 = ((StaticText*)(&(s)))->data;
-    }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_16, value_18) == 0) {
-        return 4;
-    }
     uint8_t* value_20 = vector->lane;
-    String value_21 = StringLiteral("s32");
+    String value_21 = StringLiteral("u32");
     uint8_t* value_22 = (void *)0;
     {
-        String s = value_21;
-        value_22 = ((StaticText*)(&(s)))->data;
+        String value_24 = value_21;
+        value_22 = ((StaticText*)(&(value_24)))->data;
     }
     if (zir_foreign_compiler_simd_metadata__strcmp(value_20, value_22) == 0) {
+        return 4;
+    }
+    uint8_t* value_25 = vector->lane;
+    String value_26 = StringLiteral("s32");
+    uint8_t* value_27 = (void *)0;
+    {
+        String value_29 = value_26;
+        value_27 = ((StaticText*)(&(value_29)))->data;
+    }
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_25, value_27) == 0) {
         return 5;
     }
-    uint8_t* value_24 = vector->lane;
-    String value_25 = StringLiteral("u64");
-    uint8_t* value_26 = (void *)0;
+    uint8_t* value_30 = vector->lane;
+    String value_31 = StringLiteral("u64");
+    uint8_t* value_32 = (void *)0;
     {
-        String s = value_25;
-        value_26 = ((StaticText*)(&(s)))->data;
+        String value_34 = value_31;
+        value_32 = ((StaticText*)(&(value_34)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_24, value_26) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_30, value_32) == 0) {
         return 6;
     }
-    uint8_t* value_28 = vector->lane;
-    String value_29 = StringLiteral("s64");
-    uint8_t* value_30 = (void *)0;
+    uint8_t* value_35 = vector->lane;
+    String value_36 = StringLiteral("s64");
+    uint8_t* value_37 = (void *)0;
     {
-        String s = value_29;
-        value_30 = ((StaticText*)(&(s)))->data;
+        String value_39 = value_36;
+        value_37 = ((StaticText*)(&(value_39)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_28, value_30) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_35, value_37) == 0) {
         return 7;
     }
-    uint8_t* value_32 = vector->lane;
-    String value_33 = StringLiteral("float32");
-    uint8_t* value_34 = (void *)0;
+    uint8_t* value_40 = vector->lane;
+    String value_41 = StringLiteral("float32");
+    uint8_t* value_42 = (void *)0;
     {
-        String s = value_33;
-        value_34 = ((StaticText*)(&(s)))->data;
+        String value_44 = value_41;
+        value_42 = ((StaticText*)(&(value_44)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_32, value_34) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_40, value_42) == 0) {
         return 8;
     }
-    uint8_t* value_36 = vector->lane;
-    String value_37 = StringLiteral("float64");
-    uint8_t* value_38 = (void *)0;
+    uint8_t* value_45 = vector->lane;
+    String value_46 = StringLiteral("float64");
+    uint8_t* value_47 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((StaticText*)(&(s)))->data;
+        String value_49 = value_46;
+        value_47 = ((StaticText*)(&(value_49)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(value_36, value_38) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(value_45, value_47) == 0) {
         return 9;
     }
     return -1;
@@ -474,30 +474,30 @@ SimdOpChecked(uint8_t* name)
         String value_2 = StringLiteral("zi_simd_");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        bool value_5 = zir_foreign_compiler_simd_metadata__strncmp(name, value_3, 8) != 0;
-        value_1 = value_5;
+        bool value_6 = zir_foreign_compiler_simd_metadata__strncmp(name, value_3, 8) != 0;
+        value_1 = value_6;
     }
     if (value_1) {
         return (void *)0;
     }
     zir_foreign_compiler_simd_metadata__ZirSimdInitialize(compiler_simd_metadata_InitializeOps);
-    uint8_t* value_6 = (void *)0;
+    uint8_t* value_7 = (void *)0;
     {
-        uint8_t* base = name;
-        size_t offset = 8;
-        value_6 = (uint8_t*)(((size_t)(base) + offset));
+        uint8_t* value_9 = name;
+        size_t value_10 = 8;
+        value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
     }
-    uint8_t* rest = value_6;
+    uint8_t* rest = value_7;
     {
         int32_t range_first_5 = 0;
         int32_t range_last_5 = 67;
         int32_t i = range_first_5;
         if (i <= range_last_5) for (;;) {
-            bool value_8 = ((g_ops[i]).snake)[0] == rest[0];
-            if (value_8 && zir_foreign_compiler_simd_metadata__strcmp(rest, (uint8_t*)(g_ops[i]).snake) == 0) {
+            bool value_11 = ((g_ops[i]).snake)[0] == rest[0];
+            if (value_11 && zir_foreign_compiler_simd_metadata__strcmp(rest, (uint8_t*)(g_ops[i]).snake) == 0) {
                 return &(g_ops[i]);
             }
             if (i == range_last_5) {
@@ -519,19 +519,19 @@ SimdModule(ZirModule* module)
         String value_2 = StringLiteral("simd");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        bool value_5 = zir_foreign_compiler_simd_metadata__strcmp(&(module->standard_name[0]), value_3) == 0;
-        value_1 = value_5;
+        bool value_6 = zir_foreign_compiler_simd_metadata__strcmp(&(module->standard_name[0]), value_3) == 0;
+        value_1 = value_6;
     }
-    int32_t value_6 = 0;
+    int32_t value_7 = 0;
     if (value_1) {
-        value_6 = 1;
+        value_7 = 1;
     } else {
-        value_6 = 0;
+        value_7 = 0;
     }
-    return value_6;
+    return value_7;
 }
 
 int32_t
@@ -572,67 +572,67 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
     String value_1 = StringLiteral("string");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     if (zir_foreign_compiler_simd_metadata__strcmp(value_0, value_2) == 0) {
         kind = 4;
-        String value_4 = StringLiteral("u8");
-        uint8_t* value_5 = (void *)0;
+        String value_5 = StringLiteral("u8");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        zir_foreign_compiler_simd_metadata__strcpy(&(inner[0]), value_5);
+        zir_foreign_compiler_simd_metadata__strcpy(&(inner[0]), value_6);
     } else if (zir_foreign_compiler_simd_metadata__SliceElementType(type, &(inner[0]), 128) != 0) {
         kind = 1;
     } else if (zir_foreign_compiler_simd_metadata__ArrayElementType(type, &(inner[0]), 128, &(count)) != 0) {
         kind = 2;
     } else {
-        bool value_7 = type[0] == 42;
-        bool value_8 = value_7;
-        if (value_8) {
-            uint8_t* value_9 = (void *)0;
+        bool value_9 = type[0] == 42;
+        bool value_10 = value_9;
+        if (value_10) {
+            uint8_t* value_11 = (void *)0;
             {
-                uint8_t* base = type;
-                size_t offset = 1;
-                value_9 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_13 = type;
+                size_t value_14 = 1;
+                value_11 = (uint8_t*)(((size_t)(value_13) + value_14));
             }
-            bool value_11 = zir_foreign_compiler_simd_metadata__strlen(value_9) < 128;
-            value_8 = value_11;
+            bool value_15 = zir_foreign_compiler_simd_metadata__strlen(value_11) < 128;
+            value_10 = value_15;
         }
-        if (value_8) {
+        if (value_10) {
             kind = 3;
-            uint8_t* value_12 = (void *)0;
+            uint8_t* value_16 = (void *)0;
             {
-                uint8_t* base = type;
-                size_t offset = 1;
-                value_12 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_18 = type;
+                size_t value_19 = 1;
+                value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
             }
-            zir_foreign_compiler_simd_metadata__strcpy(&(inner[0]), value_12);
+            zir_foreign_compiler_simd_metadata__strcpy(&(inner[0]), value_16);
         } else {
             return 0;
         }
     }
     uint8_t* scalar = zir_foreign_compiler_simd_metadata__ScalarType(&(inner[0]));
     if (element != ((void *)0)) {
-        String value_14 = StringLiteral("%s");
-        uint8_t* value_15 = (void *)0;
+        String value_20 = StringLiteral("%s");
+        uint8_t* value_21 = (void *)0;
         {
-            String s = value_14;
-            value_15 = ((StaticText*)(&(s)))->data;
+            String value_23 = value_20;
+            value_21 = ((StaticText*)(&(value_23)))->data;
         }
-        uint8_t* value_17 = (void *)0;
+        uint8_t* value_24 = (void *)0;
         if (scalar[0] != 0) {
-            value_17 = scalar;
+            value_24 = scalar;
         } else {
-            value_17 = &(inner[0]);
+            value_24 = &(inner[0]);
         }
-        zir_foreign_compiler_simd_metadata__snprintf(element, size, value_15, value_17);
+        zir_foreign_compiler_simd_metadata__snprintf(element, size, value_21, value_24);
     }
     if (capacity != ((void *)0)) {
-        int32_t* value_18 = &((*(capacity)));
-        (*value_18) = count;
+        int32_t* value_25 = &((*(capacity)));
+        (*value_25) = count;
     }
     return kind;
 }
@@ -643,37 +643,37 @@ compiler_simd_metadata_IntegerScalar(uint8_t* type)
     String value_0 = StringLiteral("integer");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     if (zir_foreign_compiler_simd_metadata__strcmp(type, value_1) == 0) {
         return true;
     }
     uint8_t* scalar = zir_foreign_compiler_simd_metadata__ScalarType(type);
-    bool value_3 = zir_foreign_compiler_simd_metadata__ScalarWidthZiran((void*)(scalar)) > 0;
-    bool value_4 = value_3;
-    if (!value_4) {
-        String value_5 = StringLiteral("isize");
-        uint8_t* value_6 = (void *)0;
+    bool value_4 = zir_foreign_compiler_simd_metadata__ScalarWidthZiran((void*)(scalar)) > 0;
+    bool value_5 = value_4;
+    if (!value_5) {
+        String value_6 = StringLiteral("isize");
+        uint8_t* value_7 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_9 = value_6;
+            value_7 = ((StaticText*)(&(value_9)))->data;
         }
-        bool value_8 = zir_foreign_compiler_simd_metadata__strcmp(scalar, value_6) == 0;
-        value_4 = value_8;
+        bool value_10 = zir_foreign_compiler_simd_metadata__strcmp(scalar, value_7) == 0;
+        value_5 = value_10;
     }
-    bool value_9 = value_4;
-    if (!value_9) {
-        String value_10 = StringLiteral("usize");
-        uint8_t* value_11 = (void *)0;
+    bool value_11 = value_5;
+    if (!value_11) {
+        String value_12 = StringLiteral("usize");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        bool value_13 = zir_foreign_compiler_simd_metadata__strcmp(scalar, value_11) == 0;
-        value_9 = value_13;
+        bool value_16 = zir_foreign_compiler_simd_metadata__strcmp(scalar, value_13) == 0;
+        value_11 = value_16;
     }
-    return value_9;
+    return value_11;
 }
 
 static bool
@@ -685,97 +685,97 @@ compiler_simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
         String value_0 = StringLiteral("real");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
-        bool value_3 = zir_foreign_compiler_simd_metadata__strcmp(type, value_1) == 0;
-        bool value_4 = value_3;
-        if (!value_4) {
-            String value_5 = StringLiteral("integer");
-            uint8_t* value_6 = (void *)0;
+        bool value_4 = zir_foreign_compiler_simd_metadata__strcmp(type, value_1) == 0;
+        bool value_5 = value_4;
+        if (!value_5) {
+            String value_6 = StringLiteral("integer");
+            uint8_t* value_7 = (void *)0;
             {
-                String s = value_5;
-                value_6 = ((StaticText*)(&(s)))->data;
+                String value_9 = value_6;
+                value_7 = ((StaticText*)(&(value_9)))->data;
             }
-            bool value_8 = zir_foreign_compiler_simd_metadata__strcmp(type, value_6) == 0;
-            value_4 = value_8;
+            bool value_10 = zir_foreign_compiler_simd_metadata__strcmp(type, value_7) == 0;
+            value_5 = value_10;
         }
-        bool value_9 = value_4 || zir_foreign_compiler_simd_metadata__strcmp(scalar, vector->lane) == 0;
-        bool value_10 = value_9;
-        if (!value_10) {
-            String value_11 = StringLiteral("float32");
-            uint8_t* value_12 = (void *)0;
+        bool value_11 = value_5 || zir_foreign_compiler_simd_metadata__strcmp(scalar, vector->lane) == 0;
+        bool value_12 = value_11;
+        if (!value_12) {
+            String value_13 = StringLiteral("float32");
+            uint8_t* value_14 = (void *)0;
             {
-                String s = value_11;
-                value_12 = ((StaticText*)(&(s)))->data;
+                String value_16 = value_13;
+                value_14 = ((StaticText*)(&(value_16)))->data;
             }
-            bool value_14 = zir_foreign_compiler_simd_metadata__strcmp(scalar, value_12) == 0;
-            bool value_15 = value_14;
-            if (value_15) {
-                uint8_t* value_16 = vector->lane;
-                String value_17 = StringLiteral("float64");
-                uint8_t* value_18 = (void *)0;
+            bool value_17 = zir_foreign_compiler_simd_metadata__strcmp(scalar, value_14) == 0;
+            bool value_18 = value_17;
+            if (value_18) {
+                uint8_t* value_19 = vector->lane;
+                String value_20 = StringLiteral("float64");
+                uint8_t* value_21 = (void *)0;
                 {
-                    String s = value_17;
-                    value_18 = ((StaticText*)(&(s)))->data;
+                    String value_23 = value_20;
+                    value_21 = ((StaticText*)(&(value_23)))->data;
                 }
-                bool value_20 = zir_foreign_compiler_simd_metadata__strcmp(value_16, value_18) == 0;
-                value_15 = value_20;
+                bool value_24 = zir_foreign_compiler_simd_metadata__strcmp(value_19, value_21) == 0;
+                value_18 = value_24;
             }
-            value_10 = value_15;
+            value_12 = value_18;
         }
-        return value_10;
+        return value_12;
     }
-    String value_21 = StringLiteral("integer");
-    uint8_t* value_22 = (void *)0;
+    String value_25 = StringLiteral("integer");
+    uint8_t* value_26 = (void *)0;
     {
-        String s = value_21;
-        value_22 = ((StaticText*)(&(s)))->data;
+        String value_28 = value_25;
+        value_26 = ((StaticText*)(&(value_28)))->data;
     }
-    if (zir_foreign_compiler_simd_metadata__strcmp(type, value_22) == 0) {
+    if (zir_foreign_compiler_simd_metadata__strcmp(type, value_26) == 0) {
         if (operand->is_constant == 0) {
             return true;
         }
         if (vector->lane_bits == 64) {
-            bool value_24 = vector->is_signed != 0;
-            if (!value_24) {
-                int64_t value_25 = operand->value;
-                value_24 = (value_25 >= 0LL);
+            bool value_29 = vector->is_signed != 0;
+            if (!value_29) {
+                int64_t value_30 = operand->value;
+                value_29 = (value_30 >= 0LL);
             }
-            return value_24;
+            return value_29;
         }
-        int64_t value_26 = 0;
+        int64_t value_31 = 0;
         if (vector->is_signed != 0) {
-            int64_t value_27 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(vector->lane_bits) - 1u)))), 64))) - UINT64_C(1));
-            value_26 = value_27;
+            int64_t value_32 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(vector->lane_bits) - 1u)))), 64))) - UINT64_C(1));
+            value_31 = value_32;
         } else {
-            int64_t value_28 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(vector->lane_bits)), 64))) - UINT64_C(1));
-            value_26 = value_28;
+            int64_t value_33 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(vector->lane_bits)), 64))) - UINT64_C(1));
+            value_31 = value_33;
         }
-        int64_t high = value_26;
-        int64_t value_29 = 0;
+        int64_t high = value_31;
+        int64_t value_34 = 0;
         if (vector->is_signed != 0) {
-            value_29 = (int64_t)((uint64_t)(UINT64_C(0) - (uint64_t)high) - UINT64_C(1));
+            value_34 = (int64_t)((uint64_t)(UINT64_C(0) - (uint64_t)high) - UINT64_C(1));
         } else {
-            value_29 = 0LL;
+            value_34 = 0LL;
         }
-        int64_t low = value_29;
-        int64_t value_30 = operand->value;
-        bool value_31 = value_30 >= low;
-        if (value_31) {
-            int64_t value_32 = operand->value;
-            value_31 = (value_32 <= high);
+        int64_t low = value_34;
+        int64_t value_35 = operand->value;
+        bool value_36 = value_35 >= low;
+        if (value_36) {
+            int64_t value_37 = operand->value;
+            value_36 = (value_37 <= high);
         }
-        return value_31;
+        return value_36;
     }
-    uint32_t value_33 = 0;
+    uint32_t value_38 = 0;
     if (scalar[0] != 0) {
-        uint32_t value_34 = zir_foreign_compiler_simd_metadata__ScalarWidthZiran((void*)(scalar));
-        value_33 = value_34;
+        uint32_t value_39 = zir_foreign_compiler_simd_metadata__ScalarWidthZiran((void*)(scalar));
+        value_38 = value_39;
     } else {
-        value_33 = 0;
+        value_38 = 0;
     }
-    uint32_t w = value_33;
+    uint32_t w = value_38;
     if (w == 0) {
         return false;
     }
@@ -799,8 +799,8 @@ compiler_simd_metadata_Wider(SimdVector* vector, int32_t lanes)
     String value_1 = StringLiteral("%c%d");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     zir_foreign_compiler_simd_metadata__snprintf(&(lane[0]), 8, value_2, ch, (int32_t)((uint32_t)(vector->lane_bits) * 2u));
     return zir_foreign_compiler_simd_metadata__VectorTypeName(&(lane[0]), lanes);
@@ -822,8 +822,8 @@ compiler_simd_metadata_Fail(uint8_t** message, String text)
     uint8_t** value_0 = &((*(message)));
     uint8_t* value_1 = (void *)0;
     {
-        String s = text;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = text;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     (*value_0) = value_1;
     return (void *)0;
@@ -841,415 +841,415 @@ compiler_simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* opera
     String value_1 = StringLiteral("");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((StaticText*)(&(value_4)))->data;
     }
     (*value_0) = value_2;
-    bool value_4 = op->type_argument != 0 && ((SimdShape)(op->shape)) != SimdShape_SIMD_COUNT;
-    bool value_5 = value_4;
-    if (value_5) {
-        bool value_6 = result == ((void *)0);
-        bool value_7 = value_6 || zir_foreign_compiler_simd_metadata__VectorType(result, &(r)) == 0;
-        value_5 = value_7;
+    bool value_5 = op->type_argument != 0 && ((SimdShape)(op->shape)) != SimdShape_SIMD_COUNT;
+    bool value_6 = value_5;
+    if (value_6) {
+        bool value_7 = result == ((void *)0);
+        bool value_8 = value_7 || zir_foreign_compiler_simd_metadata__VectorType(result, &(r)) == 0;
+        value_6 = value_8;
     }
-    if (value_5) {
-        uint8_t** value_8 = message;
-        String value_9 = StringLiteral("takes a vector type first, such as s16x8");
-        uint8_t* value_10 = (void *)0;
+    if (value_6) {
+        uint8_t** value_9 = message;
+        String value_10 = StringLiteral("takes a vector type first, such as s16x8");
+        uint8_t* value_11 = (void *)0;
         {
-            uint8_t** message = value_8;
-            String text = value_9;
-            uint8_t** value_12 = &((*(message)));
-            uint8_t* value_13 = (void *)0;
+            uint8_t** value_13 = value_9;
+            String value_14 = value_10;
+            uint8_t** value_15 = &((*(value_13)));
+            uint8_t* value_16 = (void *)0;
             {
-                String s = text;
-                value_13 = ((StaticText*)(&(s)))->data;
+                String value_18 = value_14;
+                value_16 = ((StaticText*)(&(value_18)))->data;
             }
-            (*value_12) = value_13;
-            value_10 = (void *)0;
+            (*value_15) = value_16;
+            value_11 = (void *)0;
         }
-        return value_10;
+        return value_11;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_BINARY || ((SimdShape)(op->shape)) == SimdShape_SIMD_COMPARE) {
         if (count != 2) {
-            uint8_t** value_15 = message;
-            String value_16 = StringLiteral("takes two vectors of one type");
-            uint8_t* value_17 = (void *)0;
+            uint8_t** value_19 = message;
+            String value_20 = StringLiteral("takes two vectors of one type");
+            uint8_t* value_21 = (void *)0;
             {
-                uint8_t** message = value_15;
-                String text = value_16;
-                uint8_t** value_19 = &((*(message)));
-                uint8_t* value_20 = (void *)0;
+                uint8_t** value_23 = value_19;
+                String value_24 = value_20;
+                uint8_t** value_25 = &((*(value_23)));
+                uint8_t* value_26 = (void *)0;
                 {
-                    String s = text;
-                    value_20 = ((StaticText*)(&(s)))->data;
+                    String value_28 = value_24;
+                    value_26 = ((StaticText*)(&(value_28)))->data;
                 }
-                (*value_19) = value_20;
-                value_17 = (void *)0;
+                (*value_25) = value_26;
+                value_21 = (void *)0;
             }
-            return value_17;
+            return value_21;
         }
-        bool value_22 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-        if (!value_22) {
-            uint8_t** value_23 = message;
-            uint8_t* value_24 = (void *)0;
-            {
-                uint8_t** message = value_23;
-                String text = unsupported;
-                uint8_t** value_26 = &((*(message)));
-                uint8_t* value_27 = (void *)0;
-                {
-                    String s = text;
-                    value_27 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_26) = value_27;
-                value_24 = (void *)0;
-            }
-            return value_24;
-        }
-        if (zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
-            uint8_t** value_29 = message;
-            String value_30 = StringLiteral("takes two vectors of one type");
+        bool value_29 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+        if (!value_29) {
+            uint8_t** value_30 = message;
             uint8_t* value_31 = (void *)0;
             {
-                uint8_t** message = value_29;
-                String text = value_30;
-                uint8_t** value_33 = &((*(message)));
-                uint8_t* value_34 = (void *)0;
+                uint8_t** value_33 = value_30;
+                String value_34 = unsupported;
+                uint8_t** value_35 = &((*(value_33)));
+                uint8_t* value_36 = (void *)0;
                 {
-                    String s = text;
-                    value_34 = ((StaticText*)(&(s)))->data;
+                    String value_38 = value_34;
+                    value_36 = ((StaticText*)(&(value_38)))->data;
                 }
-                (*value_33) = value_34;
+                (*value_35) = value_36;
                 value_31 = (void *)0;
             }
             return value_31;
         }
+        if (zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+            uint8_t** value_39 = message;
+            String value_40 = StringLiteral("takes two vectors of one type");
+            uint8_t* value_41 = (void *)0;
+            {
+                uint8_t** value_43 = value_39;
+                String value_44 = value_40;
+                uint8_t** value_45 = &((*(value_43)));
+                uint8_t* value_46 = (void *)0;
+                {
+                    String value_48 = value_44;
+                    value_46 = ((StaticText*)(&(value_48)))->data;
+                }
+                (*value_45) = value_46;
+                value_41 = (void *)0;
+            }
+            return value_41;
+        }
         if ((((SimdShape)(op->shape)) == SimdShape_SIMD_COMPARE && a.is_float != 0) || op->id == 66) {
             uint8_t lane[8] = {0};
-            String value_36 = StringLiteral("u%d");
-            uint8_t* value_37 = (void *)0;
+            String value_49 = StringLiteral("u%d");
+            uint8_t* value_50 = (void *)0;
             {
-                String s = value_36;
-                value_37 = ((StaticText*)(&(s)))->data;
+                String value_52 = value_49;
+                value_50 = ((StaticText*)(&(value_52)))->data;
             }
-            zir_foreign_compiler_simd_metadata__snprintf(&(lane[0]), 8, value_37, a.lane_bits);
+            zir_foreign_compiler_simd_metadata__snprintf(&(lane[0]), 8, value_50, a.lane_bits);
             return zir_foreign_compiler_simd_metadata__VectorTypeName(&(lane[0]), a.lanes);
         }
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_UNARY) {
         if (count != 1) {
-            uint8_t** value_39 = message;
-            String value_40 = StringLiteral("takes one vector");
-            uint8_t* value_41 = (void *)0;
+            uint8_t** value_53 = message;
+            String value_54 = StringLiteral("takes one vector");
+            uint8_t* value_55 = (void *)0;
             {
-                uint8_t** message = value_39;
-                String text = value_40;
-                uint8_t** value_43 = &((*(message)));
-                uint8_t* value_44 = (void *)0;
+                uint8_t** value_57 = value_53;
+                String value_58 = value_54;
+                uint8_t** value_59 = &((*(value_57)));
+                uint8_t* value_60 = (void *)0;
                 {
-                    String s = text;
-                    value_44 = ((StaticText*)(&(s)))->data;
+                    String value_62 = value_58;
+                    value_60 = ((StaticText*)(&(value_62)))->data;
                 }
-                (*value_43) = value_44;
-                value_41 = (void *)0;
+                (*value_59) = value_60;
+                value_55 = (void *)0;
             }
-            return value_41;
+            return value_55;
         }
-        bool value_46 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-        if (!value_46) {
-            uint8_t** value_47 = message;
-            uint8_t* value_48 = (void *)0;
+        bool value_63 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+        if (!value_63) {
+            uint8_t** value_64 = message;
+            uint8_t* value_65 = (void *)0;
             {
-                uint8_t** message = value_47;
-                String text = unsupported;
-                uint8_t** value_50 = &((*(message)));
-                uint8_t* value_51 = (void *)0;
+                uint8_t** value_67 = value_64;
+                String value_68 = unsupported;
+                uint8_t** value_69 = &((*(value_67)));
+                uint8_t* value_70 = (void *)0;
                 {
-                    String s = text;
-                    value_51 = ((StaticText*)(&(s)))->data;
+                    String value_72 = value_68;
+                    value_70 = ((StaticText*)(&(value_72)))->data;
                 }
-                (*value_50) = value_51;
-                value_48 = (void *)0;
+                (*value_69) = value_70;
+                value_65 = (void *)0;
             }
-            return value_48;
+            return value_65;
         }
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT) {
         if (count != 3) {
-            uint8_t** value_53 = message;
-            String value_54 = StringLiteral("takes a mask and two vectors of one type");
-            uint8_t* value_55 = (void *)0;
+            uint8_t** value_73 = message;
+            String value_74 = StringLiteral("takes a mask and two vectors of one type");
+            uint8_t* value_75 = (void *)0;
             {
-                uint8_t** message = value_53;
-                String text = value_54;
-                uint8_t** value_57 = &((*(message)));
-                uint8_t* value_58 = (void *)0;
+                uint8_t** value_77 = value_73;
+                String value_78 = value_74;
+                uint8_t** value_79 = &((*(value_77)));
+                uint8_t* value_80 = (void *)0;
                 {
-                    String s = text;
-                    value_58 = ((StaticText*)(&(s)))->data;
+                    String value_82 = value_78;
+                    value_80 = ((StaticText*)(&(value_82)))->data;
                 }
-                (*value_57) = value_58;
-                value_55 = (void *)0;
+                (*value_79) = value_80;
+                value_75 = (void *)0;
             }
-            return value_55;
+            return value_75;
         }
-        bool value_60 = zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(b)) == 0;
-        bool value_61 = value_60 || b.is_float != 0;
-        bool value_62 = value_61;
-        if (!value_62) {
-            bool value_63 = compiler_simd_metadata_VectorOf(op, &(operands[1]), &(a));
-            value_62 = !value_63;
+        bool value_83 = zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(b)) == 0;
+        bool value_84 = value_83 || b.is_float != 0;
+        bool value_85 = value_84;
+        if (!value_85) {
+            bool value_86 = compiler_simd_metadata_VectorOf(op, &(operands[1]), &(a));
+            value_85 = !value_86;
         }
-        bool value_64 = value_62;
-        bool value_65 = value_64 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[1]).type, (uint8_t*)(operands[2]).type) != 0;
-        if (value_65 || b.lanes != a.lanes || b.lane_bits != a.lane_bits) {
-            uint8_t** value_66 = message;
-            String value_67 = StringLiteral("takes an integer mask with the vectors' lane width, then two vectors of one type");
-            uint8_t* value_68 = (void *)0;
+        bool value_87 = value_85;
+        bool value_88 = value_87 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[1]).type, (uint8_t*)(operands[2]).type) != 0;
+        if (value_88 || b.lanes != a.lanes || b.lane_bits != a.lane_bits) {
+            uint8_t** value_89 = message;
+            String value_90 = StringLiteral("takes an integer mask with the vectors' lane width, then two vectors of one type");
+            uint8_t* value_91 = (void *)0;
             {
-                uint8_t** message = value_66;
-                String text = value_67;
-                uint8_t** value_70 = &((*(message)));
-                uint8_t* value_71 = (void *)0;
+                uint8_t** value_93 = value_89;
+                String value_94 = value_90;
+                uint8_t** value_95 = &((*(value_93)));
+                uint8_t* value_96 = (void *)0;
                 {
-                    String s = text;
-                    value_71 = ((StaticText*)(&(s)))->data;
+                    String value_98 = value_94;
+                    value_96 = ((StaticText*)(&(value_98)))->data;
                 }
-                (*value_70) = value_71;
-                value_68 = (void *)0;
+                (*value_95) = value_96;
+                value_91 = (void *)0;
             }
-            return value_68;
+            return value_91;
         }
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT) {
-        bool value_73 = count != 2;
-        if (!value_73) {
-            bool value_74 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_73 = !value_74;
+        bool value_99 = count != 2;
+        if (!value_99) {
+            bool value_100 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_99 = !value_100;
         }
-        bool value_75 = value_73;
-        if (!value_75) {
-            bool value_76 = compiler_simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
-            value_75 = !value_76;
+        bool value_101 = value_99;
+        if (!value_101) {
+            bool value_102 = compiler_simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
+            value_101 = !value_102;
         }
-        if (value_75) {
-            uint8_t** value_77 = message;
-            String value_78 = StringLiteral("takes an integer vector and an integer count");
-            uint8_t* value_79 = (void *)0;
+        if (value_101) {
+            uint8_t** value_103 = message;
+            String value_104 = StringLiteral("takes an integer vector and an integer count");
+            uint8_t* value_105 = (void *)0;
             {
-                uint8_t** message = value_77;
-                String text = value_78;
-                uint8_t** value_81 = &((*(message)));
-                uint8_t* value_82 = (void *)0;
+                uint8_t** value_107 = value_103;
+                String value_108 = value_104;
+                uint8_t** value_109 = &((*(value_107)));
+                uint8_t* value_110 = (void *)0;
                 {
-                    String s = text;
-                    value_82 = ((StaticText*)(&(s)))->data;
+                    String value_112 = value_108;
+                    value_110 = ((StaticText*)(&(value_112)))->data;
                 }
-                (*value_81) = value_82;
-                value_79 = (void *)0;
+                (*value_109) = value_110;
+                value_105 = (void *)0;
             }
-            return value_79;
+            return value_105;
         }
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT_LANES) {
-        bool value_84 = count != 2;
-        if (!value_84) {
-            bool value_85 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_84 = !value_85;
-        }
-        if (value_84 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
-            uint8_t** value_86 = message;
-            String value_87 = StringLiteral("takes an integer vector and a vector of counts of the same type");
-            uint8_t* value_88 = (void *)0;
-            {
-                uint8_t** message = value_86;
-                String text = value_87;
-                uint8_t** value_90 = &((*(message)));
-                uint8_t* value_91 = (void *)0;
-                {
-                    String s = text;
-                    value_91 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_90) = value_91;
-                value_88 = (void *)0;
-            }
-            return value_88;
-        }
-        return a.name;
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHIFT) {
-        bool value_93 = count != 2;
-        if (!value_93) {
-            bool value_94 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_93 = !value_94;
-        }
-        if (value_93) {
-            uint8_t** value_95 = message;
-            String value_96 = StringLiteral("takes an integer vector and a constant byte count");
-            uint8_t* value_97 = (void *)0;
-            {
-                uint8_t** message = value_95;
-                String text = value_96;
-                uint8_t** value_99 = &((*(message)));
-                uint8_t* value_100 = (void *)0;
-                {
-                    String s = text;
-                    value_100 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_99) = value_100;
-                value_97 = (void *)0;
-            }
-            return value_97;
-        }
-        bool value_102 = (operands[1]).is_constant == 0;
-        if (!value_102) {
-            int64_t value_103 = (operands[1]).value;
-            value_102 = (value_103 < 0LL);
-        }
-        bool value_104 = value_102;
-        if (!value_104) {
-            int64_t value_105 = (operands[1]).value;
-            value_104 = (value_105 > 16LL);
-        }
-        if (value_104) {
-            uint8_t** value_106 = message;
-            String value_107 = StringLiteral("takes a constant byte count from 0 to 16");
-            uint8_t* value_108 = (void *)0;
-            {
-                uint8_t** message = value_106;
-                String text = value_107;
-                uint8_t** value_110 = &((*(message)));
-                uint8_t* value_111 = (void *)0;
-                {
-                    String s = text;
-                    value_111 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_110) = value_111;
-                value_108 = (void *)0;
-            }
-            return value_108;
-        }
-        return a.name;
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_ALIGN) {
-        bool value_113 = count != 3;
+        bool value_113 = count != 2;
         if (!value_113) {
             bool value_114 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_113 = !value_114;
         }
         if (value_113 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_115 = message;
-            String value_116 = StringLiteral("takes two integer vectors of one type and a constant byte count");
+            String value_116 = StringLiteral("takes an integer vector and a vector of counts of the same type");
             uint8_t* value_117 = (void *)0;
             {
-                uint8_t** message = value_115;
-                String text = value_116;
-                uint8_t** value_119 = &((*(message)));
-                uint8_t* value_120 = (void *)0;
+                uint8_t** value_119 = value_115;
+                String value_120 = value_116;
+                uint8_t** value_121 = &((*(value_119)));
+                uint8_t* value_122 = (void *)0;
                 {
-                    String s = text;
-                    value_120 = ((StaticText*)(&(s)))->data;
+                    String value_124 = value_120;
+                    value_122 = ((StaticText*)(&(value_124)))->data;
                 }
-                (*value_119) = value_120;
+                (*value_121) = value_122;
                 value_117 = (void *)0;
             }
             return value_117;
         }
-        bool value_122 = (operands[2]).is_constant == 0;
-        if (!value_122) {
-            int64_t value_123 = (operands[2]).value;
-            value_122 = (value_123 < 0LL);
+        return a.name;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHIFT) {
+        bool value_125 = count != 2;
+        if (!value_125) {
+            bool value_126 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_125 = !value_126;
         }
-        bool value_124 = value_122;
-        if (!value_124) {
-            int64_t value_125 = (operands[2]).value;
-            value_124 = (value_125 > 16LL);
-        }
-        if (value_124) {
-            uint8_t** value_126 = message;
-            String value_127 = StringLiteral("takes a constant byte count from 0 to 16");
-            uint8_t* value_128 = (void *)0;
+        if (value_125) {
+            uint8_t** value_127 = message;
+            String value_128 = StringLiteral("takes an integer vector and a constant byte count");
+            uint8_t* value_129 = (void *)0;
             {
-                uint8_t** message = value_126;
-                String text = value_127;
-                uint8_t** value_130 = &((*(message)));
-                uint8_t* value_131 = (void *)0;
+                uint8_t** value_131 = value_127;
+                String value_132 = value_128;
+                uint8_t** value_133 = &((*(value_131)));
+                uint8_t* value_134 = (void *)0;
                 {
-                    String s = text;
-                    value_131 = ((StaticText*)(&(s)))->data;
+                    String value_136 = value_132;
+                    value_134 = ((StaticText*)(&(value_136)))->data;
                 }
-                (*value_130) = value_131;
-                value_128 = (void *)0;
+                (*value_133) = value_134;
+                value_129 = (void *)0;
             }
-            return value_128;
+            return value_129;
+        }
+        bool value_137 = (operands[1]).is_constant == 0;
+        if (!value_137) {
+            int64_t value_138 = (operands[1]).value;
+            value_137 = (value_138 < 0LL);
+        }
+        bool value_139 = value_137;
+        if (!value_139) {
+            int64_t value_140 = (operands[1]).value;
+            value_139 = (value_140 > 16LL);
+        }
+        if (value_139) {
+            uint8_t** value_141 = message;
+            String value_142 = StringLiteral("takes a constant byte count from 0 to 16");
+            uint8_t* value_143 = (void *)0;
+            {
+                uint8_t** value_145 = value_141;
+                String value_146 = value_142;
+                uint8_t** value_147 = &((*(value_145)));
+                uint8_t* value_148 = (void *)0;
+                {
+                    String value_150 = value_146;
+                    value_148 = ((StaticText*)(&(value_150)))->data;
+                }
+                (*value_147) = value_148;
+                value_143 = (void *)0;
+            }
+            return value_143;
+        }
+        return a.name;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_ALIGN) {
+        bool value_151 = count != 3;
+        if (!value_151) {
+            bool value_152 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_151 = !value_152;
+        }
+        if (value_151 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+            uint8_t** value_153 = message;
+            String value_154 = StringLiteral("takes two integer vectors of one type and a constant byte count");
+            uint8_t* value_155 = (void *)0;
+            {
+                uint8_t** value_157 = value_153;
+                String value_158 = value_154;
+                uint8_t** value_159 = &((*(value_157)));
+                uint8_t* value_160 = (void *)0;
+                {
+                    String value_162 = value_158;
+                    value_160 = ((StaticText*)(&(value_162)))->data;
+                }
+                (*value_159) = value_160;
+                value_155 = (void *)0;
+            }
+            return value_155;
+        }
+        bool value_163 = (operands[2]).is_constant == 0;
+        if (!value_163) {
+            int64_t value_164 = (operands[2]).value;
+            value_163 = (value_164 < 0LL);
+        }
+        bool value_165 = value_163;
+        if (!value_165) {
+            int64_t value_166 = (operands[2]).value;
+            value_165 = (value_166 > 16LL);
+        }
+        if (value_165) {
+            uint8_t** value_167 = message;
+            String value_168 = StringLiteral("takes a constant byte count from 0 to 16");
+            uint8_t* value_169 = (void *)0;
+            {
+                uint8_t** value_171 = value_167;
+                String value_172 = value_168;
+                uint8_t** value_173 = &((*(value_171)));
+                uint8_t* value_174 = (void *)0;
+                {
+                    String value_176 = value_172;
+                    value_174 = ((StaticText*)(&(value_176)))->data;
+                }
+                (*value_173) = value_174;
+                value_169 = (void *)0;
+            }
+            return value_169;
         }
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE) {
         int32_t kind = SimdLaneKind(&(r));
         if (((uint32_t)((uint32_t)(op->lanes) & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(kind)), 32))))) == 0) {
-            uint8_t** value_133 = message;
-            uint8_t* value_134 = (void *)0;
+            uint8_t** value_177 = message;
+            uint8_t* value_178 = (void *)0;
             {
-                uint8_t** message = value_133;
-                String text = unsupported;
-                uint8_t** value_136 = &((*(message)));
-                uint8_t* value_137 = (void *)0;
+                uint8_t** value_180 = value_177;
+                String value_181 = unsupported;
+                uint8_t** value_182 = &((*(value_180)));
+                uint8_t* value_183 = (void *)0;
                 {
-                    String s = text;
-                    value_137 = ((StaticText*)(&(s)))->data;
+                    String value_185 = value_181;
+                    value_183 = ((StaticText*)(&(value_185)))->data;
                 }
-                (*value_136) = value_137;
-                value_134 = (void *)0;
+                (*value_182) = value_183;
+                value_178 = (void *)0;
             }
-            return value_134;
+            return value_178;
         }
         if (count != r.lanes) {
-            uint8_t** value_139 = message;
-            String value_140 = StringLiteral("takes the vector type and one value for each lane");
-            uint8_t* value_141 = (void *)0;
+            uint8_t** value_186 = message;
+            String value_187 = StringLiteral("takes the vector type and one value for each lane");
+            uint8_t* value_188 = (void *)0;
             {
-                uint8_t** message = value_139;
-                String text = value_140;
-                uint8_t** value_143 = &((*(message)));
-                uint8_t* value_144 = (void *)0;
+                uint8_t** value_190 = value_186;
+                String value_191 = value_187;
+                uint8_t** value_192 = &((*(value_190)));
+                uint8_t* value_193 = (void *)0;
                 {
-                    String s = text;
-                    value_144 = ((StaticText*)(&(s)))->data;
+                    String value_195 = value_191;
+                    value_193 = ((StaticText*)(&(value_195)))->data;
                 }
-                (*value_143) = value_144;
-                value_141 = (void *)0;
+                (*value_192) = value_193;
+                value_188 = (void *)0;
             }
-            return value_141;
+            return value_188;
         }
         {
             int32_t range_first_82 = 0;
             int32_t range_last_82 = (int32_t)((uint32_t)count - 1u);
             int32_t i = range_first_82;
             if (i <= range_last_82) for (;;) {
-                bool value_146 = compiler_simd_metadata_LaneOperand(&(r), &(operands[i]));
-                if (!value_146) {
-                    uint8_t** value_147 = message;
-                    String value_148 = StringLiteral("takes lane values of the vector's lane type");
-                    uint8_t* value_149 = (void *)0;
+                bool value_196 = compiler_simd_metadata_LaneOperand(&(r), &(operands[i]));
+                if (!value_196) {
+                    uint8_t** value_197 = message;
+                    String value_198 = StringLiteral("takes lane values of the vector's lane type");
+                    uint8_t* value_199 = (void *)0;
                     {
-                        uint8_t** message = value_147;
-                        String text = value_148;
-                        uint8_t** value_151 = &((*(message)));
-                        uint8_t* value_152 = (void *)0;
+                        uint8_t** value_201 = value_197;
+                        String value_202 = value_198;
+                        uint8_t** value_203 = &((*(value_201)));
+                        uint8_t* value_204 = (void *)0;
                         {
-                            String s = text;
-                            value_152 = ((StaticText*)(&(s)))->data;
+                            String value_206 = value_202;
+                            value_204 = ((StaticText*)(&(value_206)))->data;
                         }
-                        (*value_151) = value_152;
-                        value_149 = (void *)0;
+                        (*value_203) = value_204;
+                        value_199 = (void *)0;
                     }
-                    return value_149;
+                    return value_199;
                 }
                 if (i == range_last_82) {
                     break;
@@ -1260,698 +1260,698 @@ compiler_simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* opera
         return r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT) {
-        bool value_154 = count != 1;
-        if (!value_154) {
-            bool value_155 = compiler_simd_metadata_LaneOperand(&(r), &(operands[0]));
-            value_154 = !value_155;
+        bool value_207 = count != 1;
+        if (!value_207) {
+            bool value_208 = compiler_simd_metadata_LaneOperand(&(r), &(operands[0]));
+            value_207 = !value_208;
         }
-        if (value_154) {
-            uint8_t** value_156 = message;
-            String value_157 = StringLiteral("takes the vector type and one value of its lane type");
-            uint8_t* value_158 = (void *)0;
+        if (value_207) {
+            uint8_t** value_209 = message;
+            String value_210 = StringLiteral("takes the vector type and one value of its lane type");
+            uint8_t* value_211 = (void *)0;
             {
-                uint8_t** message = value_156;
-                String text = value_157;
-                uint8_t** value_160 = &((*(message)));
-                uint8_t* value_161 = (void *)0;
+                uint8_t** value_213 = value_209;
+                String value_214 = value_210;
+                uint8_t** value_215 = &((*(value_213)));
+                uint8_t* value_216 = (void *)0;
                 {
-                    String s = text;
-                    value_161 = ((StaticText*)(&(s)))->data;
+                    String value_218 = value_214;
+                    value_216 = ((StaticText*)(&(value_218)))->data;
                 }
-                (*value_160) = value_161;
-                value_158 = (void *)0;
+                (*value_215) = value_216;
+                value_211 = (void *)0;
             }
-            return value_158;
+            return value_211;
         }
         return r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_ZERO) {
         if (count != 0) {
-            uint8_t** value_163 = message;
-            String value_164 = StringLiteral("takes only the vector type");
-            uint8_t* value_165 = (void *)0;
+            uint8_t** value_219 = message;
+            String value_220 = StringLiteral("takes only the vector type");
+            uint8_t* value_221 = (void *)0;
             {
-                uint8_t** message = value_163;
-                String text = value_164;
-                uint8_t** value_167 = &((*(message)));
-                uint8_t* value_168 = (void *)0;
+                uint8_t** value_223 = value_219;
+                String value_224 = value_220;
+                uint8_t** value_225 = &((*(value_223)));
+                uint8_t* value_226 = (void *)0;
                 {
-                    String s = text;
-                    value_168 = ((StaticText*)(&(s)))->data;
+                    String value_228 = value_224;
+                    value_226 = ((StaticText*)(&(value_228)))->data;
                 }
-                (*value_167) = value_168;
-                value_165 = (void *)0;
+                (*value_225) = value_226;
+                value_221 = (void *)0;
             }
-            return value_165;
+            return value_221;
         }
         return r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_LANE) {
-        bool value_170 = count != 2;
-        if (!value_170) {
-            bool value_171 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_170 = !value_171;
+        bool value_229 = count != 2;
+        if (!value_229) {
+            bool value_230 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_229 = !value_230;
         }
-        if (value_170) {
-            uint8_t** value_172 = message;
-            String value_173 = StringLiteral("takes a vector and a constant lane index");
-            uint8_t* value_174 = (void *)0;
+        if (value_229) {
+            uint8_t** value_231 = message;
+            String value_232 = StringLiteral("takes a vector and a constant lane index");
+            uint8_t* value_233 = (void *)0;
             {
-                uint8_t** message = value_172;
-                String text = value_173;
-                uint8_t** value_176 = &((*(message)));
-                uint8_t* value_177 = (void *)0;
+                uint8_t** value_235 = value_231;
+                String value_236 = value_232;
+                uint8_t** value_237 = &((*(value_235)));
+                uint8_t* value_238 = (void *)0;
                 {
-                    String s = text;
-                    value_177 = ((StaticText*)(&(s)))->data;
+                    String value_240 = value_236;
+                    value_238 = ((StaticText*)(&(value_240)))->data;
                 }
-                (*value_176) = value_177;
-                value_174 = (void *)0;
+                (*value_237) = value_238;
+                value_233 = (void *)0;
             }
-            return value_174;
+            return value_233;
         }
-        bool value_179 = (operands[1]).is_constant == 0;
-        if (!value_179) {
-            int64_t value_180 = (operands[1]).value;
-            value_179 = (value_180 < 0LL);
+        bool value_241 = (operands[1]).is_constant == 0;
+        if (!value_241) {
+            int64_t value_242 = (operands[1]).value;
+            value_241 = (value_242 < 0LL);
         }
-        bool value_181 = value_179;
-        if (!value_181) {
-            int64_t value_182 = (operands[1]).value;
-            int64_t value_183 = (int64_t)(a.lanes);
-            value_181 = (value_182 >= value_183);
+        bool value_243 = value_241;
+        if (!value_243) {
+            int64_t value_244 = (operands[1]).value;
+            int64_t value_245 = (int64_t)(a.lanes);
+            value_243 = (value_244 >= value_245);
         }
-        if (value_181) {
-            uint8_t** value_184 = message;
-            String value_185 = StringLiteral("takes a constant lane index below the lane count");
-            uint8_t* value_186 = (void *)0;
+        if (value_243) {
+            uint8_t** value_246 = message;
+            String value_247 = StringLiteral("takes a constant lane index below the lane count");
+            uint8_t* value_248 = (void *)0;
             {
-                uint8_t** message = value_184;
-                String text = value_185;
-                uint8_t** value_188 = &((*(message)));
-                uint8_t* value_189 = (void *)0;
+                uint8_t** value_250 = value_246;
+                String value_251 = value_247;
+                uint8_t** value_252 = &((*(value_250)));
+                uint8_t* value_253 = (void *)0;
                 {
-                    String s = text;
-                    value_189 = ((StaticText*)(&(s)))->data;
+                    String value_255 = value_251;
+                    value_253 = ((StaticText*)(&(value_255)))->data;
                 }
-                (*value_188) = value_189;
-                value_186 = (void *)0;
+                (*value_252) = value_253;
+                value_248 = (void *)0;
             }
-            return value_186;
+            return value_248;
         }
         return a.lane;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
-        bool value_191 = count != 3;
-        if (!value_191) {
-            bool value_192 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_191 = !value_192;
+        bool value_256 = count != 3;
+        if (!value_256) {
+            bool value_257 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_256 = !value_257;
         }
-        if (value_191) {
-            uint8_t** value_193 = message;
-            String value_194 = StringLiteral("takes a vector, a constant lane index and a lane value");
-            uint8_t* value_195 = (void *)0;
+        if (value_256) {
+            uint8_t** value_258 = message;
+            String value_259 = StringLiteral("takes a vector, a constant lane index and a lane value");
+            uint8_t* value_260 = (void *)0;
             {
-                uint8_t** message = value_193;
-                String text = value_194;
-                uint8_t** value_197 = &((*(message)));
-                uint8_t* value_198 = (void *)0;
+                uint8_t** value_262 = value_258;
+                String value_263 = value_259;
+                uint8_t** value_264 = &((*(value_262)));
+                uint8_t* value_265 = (void *)0;
                 {
-                    String s = text;
-                    value_198 = ((StaticText*)(&(s)))->data;
+                    String value_267 = value_263;
+                    value_265 = ((StaticText*)(&(value_267)))->data;
                 }
-                (*value_197) = value_198;
-                value_195 = (void *)0;
+                (*value_264) = value_265;
+                value_260 = (void *)0;
             }
-            return value_195;
+            return value_260;
         }
-        bool value_200 = (operands[1]).is_constant == 0;
-        if (!value_200) {
-            int64_t value_201 = (operands[1]).value;
-            value_200 = (value_201 < 0LL);
+        bool value_268 = (operands[1]).is_constant == 0;
+        if (!value_268) {
+            int64_t value_269 = (operands[1]).value;
+            value_268 = (value_269 < 0LL);
         }
-        bool value_202 = value_200;
-        if (!value_202) {
-            int64_t value_203 = (operands[1]).value;
-            int64_t value_204 = (int64_t)(a.lanes);
-            value_202 = (value_203 >= value_204);
+        bool value_270 = value_268;
+        if (!value_270) {
+            int64_t value_271 = (operands[1]).value;
+            int64_t value_272 = (int64_t)(a.lanes);
+            value_270 = (value_271 >= value_272);
         }
-        if (value_202) {
-            uint8_t** value_205 = message;
-            String value_206 = StringLiteral("takes a constant lane index below the lane count");
-            uint8_t* value_207 = (void *)0;
+        if (value_270) {
+            uint8_t** value_273 = message;
+            String value_274 = StringLiteral("takes a constant lane index below the lane count");
+            uint8_t* value_275 = (void *)0;
             {
-                uint8_t** message = value_205;
-                String text = value_206;
-                uint8_t** value_209 = &((*(message)));
-                uint8_t* value_210 = (void *)0;
+                uint8_t** value_277 = value_273;
+                String value_278 = value_274;
+                uint8_t** value_279 = &((*(value_277)));
+                uint8_t* value_280 = (void *)0;
                 {
-                    String s = text;
-                    value_210 = ((StaticText*)(&(s)))->data;
+                    String value_282 = value_278;
+                    value_280 = ((StaticText*)(&(value_282)))->data;
                 }
-                (*value_209) = value_210;
-                value_207 = (void *)0;
+                (*value_279) = value_280;
+                value_275 = (void *)0;
             }
-            return value_207;
+            return value_275;
         }
-        bool value_212 = compiler_simd_metadata_LaneOperand(&(a), &(operands[2]));
-        if (!value_212) {
-            uint8_t** value_213 = message;
-            String value_214 = StringLiteral("takes a lane value of the vector's lane type");
-            uint8_t* value_215 = (void *)0;
+        bool value_283 = compiler_simd_metadata_LaneOperand(&(a), &(operands[2]));
+        if (!value_283) {
+            uint8_t** value_284 = message;
+            String value_285 = StringLiteral("takes a lane value of the vector's lane type");
+            uint8_t* value_286 = (void *)0;
             {
-                uint8_t** message = value_213;
-                String text = value_214;
-                uint8_t** value_217 = &((*(message)));
-                uint8_t* value_218 = (void *)0;
+                uint8_t** value_288 = value_284;
+                String value_289 = value_285;
+                uint8_t** value_290 = &((*(value_288)));
+                uint8_t* value_291 = (void *)0;
                 {
-                    String s = text;
-                    value_218 = ((StaticText*)(&(s)))->data;
+                    String value_293 = value_289;
+                    value_291 = ((StaticText*)(&(value_293)))->data;
                 }
-                (*value_217) = value_218;
-                value_215 = (void *)0;
+                (*value_290) = value_291;
+                value_286 = (void *)0;
             }
-            return value_215;
+            return value_286;
         }
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD) {
-        bool value_220 = count != 2 || SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0) == 0;
-        bool value_221 = value_220 || zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), r.lane) != 0;
-        bool value_222 = value_221;
-        if (!value_222) {
-            bool value_223 = compiler_simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
-            value_222 = !value_223;
+        bool value_294 = count != 2 || SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0) == 0;
+        bool value_295 = value_294 || zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), r.lane) != 0;
+        bool value_296 = value_295;
+        if (!value_296) {
+            bool value_297 = compiler_simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
+            value_296 = !value_297;
         }
-        if (value_222) {
-            uint8_t** value_224 = message;
-            String value_225 = StringLiteral("takes the vector type, a slice, array or pointer of its lane type (or a string for u8 lanes), and an index");
-            uint8_t* value_226 = (void *)0;
+        if (value_296) {
+            uint8_t** value_298 = message;
+            String value_299 = StringLiteral("takes the vector type, a slice, array or pointer of its lane type (or a string for u8 lanes), and an index");
+            uint8_t* value_300 = (void *)0;
             {
-                uint8_t** message = value_224;
-                String text = value_225;
-                uint8_t** value_228 = &((*(message)));
-                uint8_t* value_229 = (void *)0;
+                uint8_t** value_302 = value_298;
+                String value_303 = value_299;
+                uint8_t** value_304 = &((*(value_302)));
+                uint8_t* value_305 = (void *)0;
                 {
-                    String s = text;
-                    value_229 = ((StaticText*)(&(s)))->data;
+                    String value_307 = value_303;
+                    value_305 = ((StaticText*)(&(value_307)))->data;
                 }
-                (*value_228) = value_229;
-                value_226 = (void *)0;
+                (*value_304) = value_305;
+                value_300 = (void *)0;
             }
-            return value_226;
+            return value_300;
         }
         return r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
-        int32_t value_231 = 0;
+        int32_t value_308 = 0;
         if (count == 3) {
-            int32_t value_232 = SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0);
-            value_231 = value_232;
+            int32_t value_309 = SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0);
+            value_308 = value_309;
         } else {
-            value_231 = 0;
+            value_308 = 0;
         }
-        int32_t memory = value_231;
-        bool value_233 = memory != 1 && memory != 3;
-        if (!value_233) {
-            bool value_234 = compiler_simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
-            value_233 = !value_234;
+        int32_t memory = value_308;
+        bool value_310 = memory != 1 && memory != 3;
+        if (!value_310) {
+            bool value_311 = compiler_simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
+            value_310 = !value_311;
         }
-        bool value_235 = value_233 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[2]).type, &(a)) == 0;
-        if (value_235 || zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), a.lane) != 0) {
-            uint8_t** value_236 = message;
-            String value_237 = StringLiteral("takes a slice or pointer of the vector's lane type, an index and the vector");
-            uint8_t* value_238 = (void *)0;
+        bool value_312 = value_310 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[2]).type, &(a)) == 0;
+        if (value_312 || zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), a.lane) != 0) {
+            uint8_t** value_313 = message;
+            String value_314 = StringLiteral("takes a slice or pointer of the vector's lane type, an index and the vector");
+            uint8_t* value_315 = (void *)0;
             {
-                uint8_t** message = value_236;
-                String text = value_237;
-                uint8_t** value_240 = &((*(message)));
-                uint8_t* value_241 = (void *)0;
+                uint8_t** value_317 = value_313;
+                String value_318 = value_314;
+                uint8_t** value_319 = &((*(value_317)));
+                uint8_t* value_320 = (void *)0;
                 {
-                    String s = text;
-                    value_241 = ((StaticText*)(&(s)))->data;
+                    String value_322 = value_318;
+                    value_320 = ((StaticText*)(&(value_322)))->data;
                 }
-                (*value_240) = value_241;
-                value_238 = (void *)0;
+                (*value_319) = value_320;
+                value_315 = (void *)0;
             }
-            return value_238;
+            return value_315;
         }
-        String value_243 = StringLiteral("void");
-        uint8_t* value_244 = (void *)0;
+        String value_323 = StringLiteral("void");
+        uint8_t* value_324 = (void *)0;
         {
-            String s = value_243;
-            value_244 = ((StaticText*)(&(s)))->data;
+            String value_326 = value_323;
+            value_324 = ((StaticText*)(&(value_326)))->data;
         }
-        return value_244;
+        return value_324;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
-        bool value_246 = count != 2 || SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0) == 0;
-        bool value_247 = value_246;
-        if (!value_247) {
-            bool value_248 = compiler_simd_metadata_VectorOf(op, &(operands[1]), &(a));
-            value_247 = !value_248;
+        bool value_327 = count != 2 || SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0) == 0;
+        bool value_328 = value_327;
+        if (!value_328) {
+            bool value_329 = compiler_simd_metadata_VectorOf(op, &(operands[1]), &(a));
+            value_328 = !value_329;
         }
-        bool value_249 = value_247 || a.lane_bits != 32;
-        bool value_250 = value_249;
-        if (!value_250) {
-            String value_251 = StringLiteral("s32");
-            uint8_t* value_252 = (void *)0;
+        bool value_330 = value_328 || a.lane_bits != 32;
+        bool value_331 = value_330;
+        if (!value_331) {
+            String value_332 = StringLiteral("s32");
+            uint8_t* value_333 = (void *)0;
             {
-                String s = value_251;
-                value_252 = ((StaticText*)(&(s)))->data;
+                String value_335 = value_332;
+                value_333 = ((StaticText*)(&(value_335)))->data;
             }
-            bool value_254 = zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), value_252) != 0;
-            bool value_255 = value_254;
-            if (value_255) {
-                String value_256 = StringLiteral("u32");
-                uint8_t* value_257 = (void *)0;
+            bool value_336 = zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), value_333) != 0;
+            bool value_337 = value_336;
+            if (value_337) {
+                String value_338 = StringLiteral("u32");
+                uint8_t* value_339 = (void *)0;
                 {
-                    String s = value_256;
-                    value_257 = ((StaticText*)(&(s)))->data;
+                    String value_341 = value_338;
+                    value_339 = ((StaticText*)(&(value_341)))->data;
                 }
-                bool value_259 = zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), value_257) != 0;
-                value_255 = value_259;
+                bool value_342 = zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), value_339) != 0;
+                value_337 = value_342;
             }
-            bool value_260 = value_255;
-            if (value_260) {
-                String value_261 = StringLiteral("float32");
-                uint8_t* value_262 = (void *)0;
+            bool value_343 = value_337;
+            if (value_343) {
+                String value_344 = StringLiteral("float32");
+                uint8_t* value_345 = (void *)0;
                 {
-                    String s = value_261;
-                    value_262 = ((StaticText*)(&(s)))->data;
+                    String value_347 = value_344;
+                    value_345 = ((StaticText*)(&(value_347)))->data;
                 }
-                bool value_264 = zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), value_262) != 0;
-                value_260 = value_264;
+                bool value_348 = zir_foreign_compiler_simd_metadata__strcmp(&(element[0]), value_345) != 0;
+                value_343 = value_348;
             }
-            value_250 = value_260;
+            value_331 = value_343;
         }
-        if (value_250) {
-            uint8_t** value_265 = message;
-            String value_266 = StringLiteral("takes a table of s32, u32 or float32 and a vector of s32 or u32 indices");
-            uint8_t* value_267 = (void *)0;
+        if (value_331) {
+            uint8_t** value_349 = message;
+            String value_350 = StringLiteral("takes a table of s32, u32 or float32 and a vector of s32 or u32 indices");
+            uint8_t* value_351 = (void *)0;
             {
-                uint8_t** message = value_265;
-                String text = value_266;
-                uint8_t** value_269 = &((*(message)));
-                uint8_t* value_270 = (void *)0;
+                uint8_t** value_353 = value_349;
+                String value_354 = value_350;
+                uint8_t** value_355 = &((*(value_353)));
+                uint8_t* value_356 = (void *)0;
                 {
-                    String s = text;
-                    value_270 = ((StaticText*)(&(s)))->data;
+                    String value_358 = value_354;
+                    value_356 = ((StaticText*)(&(value_358)))->data;
                 }
-                (*value_269) = value_270;
-                value_267 = (void *)0;
+                (*value_355) = value_356;
+                value_351 = (void *)0;
             }
-            return value_267;
+            return value_351;
         }
         return zir_foreign_compiler_simd_metadata__VectorTypeName(&(element[0]), a.lanes);
     }
-    bool value_272 = ((SimdShape)(op->shape)) == SimdShape_SIMD_WIDEN_HALF || ((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE;
-    if (value_272 || ((SimdShape)(op->shape)) == SimdShape_SIMD_ADD_PAIRS) {
-        int32_t value_273 = 0;
+    bool value_359 = ((SimdShape)(op->shape)) == SimdShape_SIMD_WIDEN_HALF || ((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE;
+    if (value_359 || ((SimdShape)(op->shape)) == SimdShape_SIMD_ADD_PAIRS) {
+        int32_t value_360 = 0;
         if (((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE) {
-            value_273 = 2;
+            value_360 = 2;
         } else {
-            value_273 = 1;
+            value_360 = 1;
         }
-        int32_t need = value_273;
-        bool value_274 = count != need;
-        if (!value_274) {
-            bool value_275 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_274 = !value_275;
+        int32_t need = value_360;
+        bool value_361 = count != need;
+        if (!value_361) {
+            bool value_362 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_361 = !value_362;
         }
-        if (value_274 || (count == 2 && zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0)) {
-            String value_276 = StringView(NULL, 0);
+        if (value_361 || (count == 2 && zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0)) {
+            String value_363 = StringView(NULL, 0);
             if (((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE) {
-                value_276 = StringLiteral("takes two integer vectors of one type with lanes up to 32 bits");
+                value_363 = StringLiteral("takes two integer vectors of one type with lanes up to 32 bits");
             } else {
-                value_276 = StringLiteral("takes an integer vector with lanes up to 32 bits");
+                value_363 = StringLiteral("takes an integer vector with lanes up to 32 bits");
             }
-            String msg = value_276;
-            uint8_t** value_277 = message;
-            uint8_t* value_278 = (void *)0;
+            String msg = value_363;
+            uint8_t** value_364 = message;
+            uint8_t* value_365 = (void *)0;
             {
-                uint8_t** message = value_277;
-                String text = msg;
-                uint8_t** value_280 = &((*(message)));
-                uint8_t* value_281 = (void *)0;
+                uint8_t** value_367 = value_364;
+                String value_368 = msg;
+                uint8_t** value_369 = &((*(value_367)));
+                uint8_t* value_370 = (void *)0;
                 {
-                    String s = text;
-                    value_281 = ((StaticText*)(&(s)))->data;
+                    String value_372 = value_368;
+                    value_370 = ((StaticText*)(&(value_372)))->data;
                 }
-                (*value_280) = value_281;
-                value_278 = (void *)0;
+                (*value_369) = value_370;
+                value_365 = (void *)0;
             }
-            return value_278;
+            return value_365;
         }
         return compiler_simd_metadata_Wider(&(a), a.lanes / 2);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_WIDEN) {
-        bool value_283 = count != 1;
-        if (!value_283) {
-            bool value_284 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_283 = !value_284;
+        bool value_373 = count != 1;
+        if (!value_373) {
+            bool value_374 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_373 = !value_374;
         }
-        if (value_283 || a.bytes != 16) {
-            uint8_t** value_285 = message;
-            String value_286 = StringLiteral("takes a 128-bit integer vector with lanes up to 32 bits");
-            uint8_t* value_287 = (void *)0;
+        if (value_373 || a.bytes != 16) {
+            uint8_t** value_375 = message;
+            String value_376 = StringLiteral("takes a 128-bit integer vector with lanes up to 32 bits");
+            uint8_t* value_377 = (void *)0;
             {
-                uint8_t** message = value_285;
-                String text = value_286;
-                uint8_t** value_289 = &((*(message)));
-                uint8_t* value_290 = (void *)0;
+                uint8_t** value_379 = value_375;
+                String value_380 = value_376;
+                uint8_t** value_381 = &((*(value_379)));
+                uint8_t* value_382 = (void *)0;
                 {
-                    String s = text;
-                    value_290 = ((StaticText*)(&(s)))->data;
+                    String value_384 = value_380;
+                    value_382 = ((StaticText*)(&(value_384)))->data;
                 }
-                (*value_289) = value_290;
-                value_287 = (void *)0;
+                (*value_381) = value_382;
+                value_377 = (void *)0;
             }
-            return value_287;
+            return value_377;
         }
         return compiler_simd_metadata_Wider(&(a), a.lanes);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_NARROW) {
-        bool value_292 = count != 2;
-        if (!value_292) {
-            bool value_293 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_292 = !value_293;
+        bool value_385 = count != 2;
+        if (!value_385) {
+            bool value_386 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_385 = !value_386;
         }
-        bool value_294 = value_292 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0;
-        if (value_294 || r.is_float != 0 || (int32_t)((uint32_t)(r.lane_bits) * 2u) != a.lane_bits || r.lanes != (int32_t)((uint32_t)(a.lanes) * 2u)) {
-            uint8_t** value_295 = message;
-            String value_296 = StringLiteral("takes the narrower result type and two integer vectors of one type");
-            uint8_t* value_297 = (void *)0;
-            {
-                uint8_t** message = value_295;
-                String text = value_296;
-                uint8_t** value_299 = &((*(message)));
-                uint8_t* value_300 = (void *)0;
-                {
-                    String s = text;
-                    value_300 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_299) = value_300;
-                value_297 = (void *)0;
-            }
-            return value_297;
-        }
-        return r.name;
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_MADD) {
-        bool value_302 = count != 2;
-        if (!value_302) {
-            bool value_303 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_302 = !value_303;
-        }
-        if (value_302 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
-            uint8_t** value_304 = message;
-            String value_305 = StringLiteral("takes two s16 vectors of one type");
-            uint8_t* value_306 = (void *)0;
-            {
-                uint8_t** message = value_304;
-                String text = value_305;
-                uint8_t** value_308 = &((*(message)));
-                uint8_t* value_309 = (void *)0;
-                {
-                    String s = text;
-                    value_309 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_308) = value_309;
-                value_306 = (void *)0;
-            }
-            return value_306;
-        }
-        String value_311 = StringLiteral("s32");
-        uint8_t* value_312 = (void *)0;
-        {
-            String s = value_311;
-            value_312 = ((StaticText*)(&(s)))->data;
-        }
-        return zir_foreign_compiler_simd_metadata__VectorTypeName(value_312, a.lanes / 2);
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_MADD_SAT) {
-        bool value_314 = count != 2;
-        if (!value_314) {
-            bool value_315 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_314 = !value_315;
-        }
-        bool value_316 = value_314 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[1]).type, &(b)) == 0;
-        bool value_317 = value_316;
-        if (!value_317) {
-            uint8_t* value_318 = b.lane;
-            String value_319 = StringLiteral("s8");
-            uint8_t* value_320 = (void *)0;
-            {
-                String s = value_319;
-                value_320 = ((StaticText*)(&(s)))->data;
-            }
-            bool value_322 = zir_foreign_compiler_simd_metadata__strcmp(value_318, value_320) != 0;
-            value_317 = value_322;
-        }
-        if (value_317 || b.lanes != a.lanes) {
-            uint8_t** value_323 = message;
-            String value_324 = StringLiteral("takes a u8 vector and an s8 vector of the same width");
-            uint8_t* value_325 = (void *)0;
-            {
-                uint8_t** message = value_323;
-                String text = value_324;
-                uint8_t** value_327 = &((*(message)));
-                uint8_t* value_328 = (void *)0;
-                {
-                    String s = text;
-                    value_328 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_327) = value_328;
-                value_325 = (void *)0;
-            }
-            return value_325;
-        }
-        String value_330 = StringLiteral("s16");
-        uint8_t* value_331 = (void *)0;
-        {
-            String s = value_330;
-            value_331 = ((StaticText*)(&(s)))->data;
-        }
-        return zir_foreign_compiler_simd_metadata__VectorTypeName(value_331, a.lanes / 2);
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SAD) {
-        bool value_333 = count != 2;
-        if (!value_333) {
-            bool value_334 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_333 = !value_334;
-        }
-        if (value_333 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
-            uint8_t** value_335 = message;
-            String value_336 = StringLiteral("takes two u8 vectors of one type");
-            uint8_t* value_337 = (void *)0;
-            {
-                uint8_t** message = value_335;
-                String text = value_336;
-                uint8_t** value_339 = &((*(message)));
-                uint8_t* value_340 = (void *)0;
-                {
-                    String s = text;
-                    value_340 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_339) = value_340;
-                value_337 = (void *)0;
-            }
-            return value_337;
-        }
-        String value_342 = StringLiteral("u64");
-        uint8_t* value_343 = (void *)0;
-        {
-            String s = value_342;
-            value_343 = ((StaticText*)(&(s)))->data;
-        }
-        return zir_foreign_compiler_simd_metadata__VectorTypeName(value_343, a.lanes / 8);
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_REDUCE) {
-        bool value_345 = count != 1;
-        if (!value_345) {
-            bool value_346 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_345 = !value_346;
-        }
-        if (value_345) {
-            uint8_t** value_347 = message;
-            String value_348 = StringLiteral("takes one integer vector");
-            uint8_t* value_349 = (void *)0;
-            {
-                uint8_t** message = value_347;
-                String text = value_348;
-                uint8_t** value_351 = &((*(message)));
-                uint8_t* value_352 = (void *)0;
-                {
-                    String s = text;
-                    value_352 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_351) = value_352;
-                value_349 = (void *)0;
-            }
-            return value_349;
-        }
-        uint8_t* value_354 = (void *)0;
-        if (op->id == 54) {
-            String value_355 = StringLiteral("s64");
-            uint8_t* value_356 = (void *)0;
-            {
-                String s = value_355;
-                value_356 = ((StaticText*)(&(s)))->data;
-            }
-            value_354 = value_356;
-        } else {
-            value_354 = a.lane;
-        }
-        return value_354;
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_ALL_ZERO) {
-        bool value_358 = count != 1;
-        if (!value_358) {
-            bool value_359 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_358 = !value_359;
-        }
-        if (value_358) {
-            uint8_t** value_360 = message;
-            String value_361 = StringLiteral("takes one integer vector");
-            uint8_t* value_362 = (void *)0;
-            {
-                uint8_t** message = value_360;
-                String text = value_361;
-                uint8_t** value_364 = &((*(message)));
-                uint8_t* value_365 = (void *)0;
-                {
-                    String s = text;
-                    value_365 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_364) = value_365;
-                value_362 = (void *)0;
-            }
-            return value_362;
-        }
-        String value_367 = StringLiteral("bool");
-        uint8_t* value_368 = (void *)0;
-        {
-            String s = value_367;
-            value_368 = ((StaticText*)(&(s)))->data;
-        }
-        return value_368;
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHUFFLE) {
-        bool value_370 = count != 2;
-        if (!value_370) {
-            bool value_371 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_370 = !value_371;
-        }
-        bool value_372 = value_370 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[1]).type, &(b)) == 0;
-        bool value_373 = value_372;
-        if (!value_373) {
-            uint8_t* value_374 = b.lane;
-            String value_375 = StringLiteral("u8");
-            uint8_t* value_376 = (void *)0;
-            {
-                String s = value_375;
-                value_376 = ((StaticText*)(&(s)))->data;
-            }
-            bool value_378 = zir_foreign_compiler_simd_metadata__strcmp(value_374, value_376) != 0;
-            value_373 = value_378;
-        }
-        if (value_373 || b.lanes != a.lanes) {
-            uint8_t** value_379 = message;
-            String value_380 = StringLiteral("takes a u8 or s8 table and u8 indices of the same width");
-            uint8_t* value_381 = (void *)0;
-            {
-                uint8_t** message = value_379;
-                String text = value_380;
-                uint8_t** value_383 = &((*(message)));
-                uint8_t* value_384 = (void *)0;
-                {
-                    String s = text;
-                    value_384 = ((StaticText*)(&(s)))->data;
-                }
-                (*value_383) = value_384;
-                value_381 = (void *)0;
-            }
-            return value_381;
-        }
-        return a.name;
-    }
-    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHUFFLE) {
-        bool value_386 = count < 1;
-        if (!value_386) {
-            bool value_387 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_386 = !value_387;
-        }
-        if (value_386) {
+        bool value_387 = value_385 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0;
+        if (value_387 || r.is_float != 0 || (int32_t)((uint32_t)(r.lane_bits) * 2u) != a.lane_bits || r.lanes != (int32_t)((uint32_t)(a.lanes) * 2u)) {
             uint8_t** value_388 = message;
-            String value_389 = StringLiteral("takes a vector and constant lane indices");
+            String value_389 = StringLiteral("takes the narrower result type and two integer vectors of one type");
             uint8_t* value_390 = (void *)0;
             {
-                uint8_t** message = value_388;
-                String text = value_389;
-                uint8_t** value_392 = &((*(message)));
-                uint8_t* value_393 = (void *)0;
+                uint8_t** value_392 = value_388;
+                String value_393 = value_389;
+                uint8_t** value_394 = &((*(value_392)));
+                uint8_t* value_395 = (void *)0;
                 {
-                    String s = text;
-                    value_393 = ((StaticText*)(&(s)))->data;
+                    String value_397 = value_393;
+                    value_395 = ((StaticText*)(&(value_397)))->data;
                 }
-                (*value_392) = value_393;
+                (*value_394) = value_395;
                 value_390 = (void *)0;
             }
             return value_390;
         }
+        return r.name;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_MADD) {
+        bool value_398 = count != 2;
+        if (!value_398) {
+            bool value_399 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_398 = !value_399;
+        }
+        if (value_398 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+            uint8_t** value_400 = message;
+            String value_401 = StringLiteral("takes two s16 vectors of one type");
+            uint8_t* value_402 = (void *)0;
+            {
+                uint8_t** value_404 = value_400;
+                String value_405 = value_401;
+                uint8_t** value_406 = &((*(value_404)));
+                uint8_t* value_407 = (void *)0;
+                {
+                    String value_409 = value_405;
+                    value_407 = ((StaticText*)(&(value_409)))->data;
+                }
+                (*value_406) = value_407;
+                value_402 = (void *)0;
+            }
+            return value_402;
+        }
+        String value_410 = StringLiteral("s32");
+        uint8_t* value_411 = (void *)0;
+        {
+            String value_413 = value_410;
+            value_411 = ((StaticText*)(&(value_413)))->data;
+        }
+        return zir_foreign_compiler_simd_metadata__VectorTypeName(value_411, a.lanes / 2);
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_MADD_SAT) {
+        bool value_414 = count != 2;
+        if (!value_414) {
+            bool value_415 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_414 = !value_415;
+        }
+        bool value_416 = value_414 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[1]).type, &(b)) == 0;
+        bool value_417 = value_416;
+        if (!value_417) {
+            uint8_t* value_418 = b.lane;
+            String value_419 = StringLiteral("s8");
+            uint8_t* value_420 = (void *)0;
+            {
+                String value_422 = value_419;
+                value_420 = ((StaticText*)(&(value_422)))->data;
+            }
+            bool value_423 = zir_foreign_compiler_simd_metadata__strcmp(value_418, value_420) != 0;
+            value_417 = value_423;
+        }
+        if (value_417 || b.lanes != a.lanes) {
+            uint8_t** value_424 = message;
+            String value_425 = StringLiteral("takes a u8 vector and an s8 vector of the same width");
+            uint8_t* value_426 = (void *)0;
+            {
+                uint8_t** value_428 = value_424;
+                String value_429 = value_425;
+                uint8_t** value_430 = &((*(value_428)));
+                uint8_t* value_431 = (void *)0;
+                {
+                    String value_433 = value_429;
+                    value_431 = ((StaticText*)(&(value_433)))->data;
+                }
+                (*value_430) = value_431;
+                value_426 = (void *)0;
+            }
+            return value_426;
+        }
+        String value_434 = StringLiteral("s16");
+        uint8_t* value_435 = (void *)0;
+        {
+            String value_437 = value_434;
+            value_435 = ((StaticText*)(&(value_437)))->data;
+        }
+        return zir_foreign_compiler_simd_metadata__VectorTypeName(value_435, a.lanes / 2);
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SAD) {
+        bool value_438 = count != 2;
+        if (!value_438) {
+            bool value_439 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_438 = !value_439;
+        }
+        if (value_438 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+            uint8_t** value_440 = message;
+            String value_441 = StringLiteral("takes two u8 vectors of one type");
+            uint8_t* value_442 = (void *)0;
+            {
+                uint8_t** value_444 = value_440;
+                String value_445 = value_441;
+                uint8_t** value_446 = &((*(value_444)));
+                uint8_t* value_447 = (void *)0;
+                {
+                    String value_449 = value_445;
+                    value_447 = ((StaticText*)(&(value_449)))->data;
+                }
+                (*value_446) = value_447;
+                value_442 = (void *)0;
+            }
+            return value_442;
+        }
+        String value_450 = StringLiteral("u64");
+        uint8_t* value_451 = (void *)0;
+        {
+            String value_453 = value_450;
+            value_451 = ((StaticText*)(&(value_453)))->data;
+        }
+        return zir_foreign_compiler_simd_metadata__VectorTypeName(value_451, a.lanes / 8);
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_REDUCE) {
+        bool value_454 = count != 1;
+        if (!value_454) {
+            bool value_455 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_454 = !value_455;
+        }
+        if (value_454) {
+            uint8_t** value_456 = message;
+            String value_457 = StringLiteral("takes one integer vector");
+            uint8_t* value_458 = (void *)0;
+            {
+                uint8_t** value_460 = value_456;
+                String value_461 = value_457;
+                uint8_t** value_462 = &((*(value_460)));
+                uint8_t* value_463 = (void *)0;
+                {
+                    String value_465 = value_461;
+                    value_463 = ((StaticText*)(&(value_465)))->data;
+                }
+                (*value_462) = value_463;
+                value_458 = (void *)0;
+            }
+            return value_458;
+        }
+        uint8_t* value_466 = (void *)0;
+        if (op->id == 54) {
+            String value_467 = StringLiteral("s64");
+            uint8_t* value_468 = (void *)0;
+            {
+                String value_470 = value_467;
+                value_468 = ((StaticText*)(&(value_470)))->data;
+            }
+            value_466 = value_468;
+        } else {
+            value_466 = a.lane;
+        }
+        return value_466;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_ALL_ZERO) {
+        bool value_471 = count != 1;
+        if (!value_471) {
+            bool value_472 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_471 = !value_472;
+        }
+        if (value_471) {
+            uint8_t** value_473 = message;
+            String value_474 = StringLiteral("takes one integer vector");
+            uint8_t* value_475 = (void *)0;
+            {
+                uint8_t** value_477 = value_473;
+                String value_478 = value_474;
+                uint8_t** value_479 = &((*(value_477)));
+                uint8_t* value_480 = (void *)0;
+                {
+                    String value_482 = value_478;
+                    value_480 = ((StaticText*)(&(value_482)))->data;
+                }
+                (*value_479) = value_480;
+                value_475 = (void *)0;
+            }
+            return value_475;
+        }
+        String value_483 = StringLiteral("bool");
+        uint8_t* value_484 = (void *)0;
+        {
+            String value_486 = value_483;
+            value_484 = ((StaticText*)(&(value_486)))->data;
+        }
+        return value_484;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHUFFLE) {
+        bool value_487 = count != 2;
+        if (!value_487) {
+            bool value_488 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_487 = !value_488;
+        }
+        bool value_489 = value_487 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[1]).type, &(b)) == 0;
+        bool value_490 = value_489;
+        if (!value_490) {
+            uint8_t* value_491 = b.lane;
+            String value_492 = StringLiteral("u8");
+            uint8_t* value_493 = (void *)0;
+            {
+                String value_495 = value_492;
+                value_493 = ((StaticText*)(&(value_495)))->data;
+            }
+            bool value_496 = zir_foreign_compiler_simd_metadata__strcmp(value_491, value_493) != 0;
+            value_490 = value_496;
+        }
+        if (value_490 || b.lanes != a.lanes) {
+            uint8_t** value_497 = message;
+            String value_498 = StringLiteral("takes a u8 or s8 table and u8 indices of the same width");
+            uint8_t* value_499 = (void *)0;
+            {
+                uint8_t** value_501 = value_497;
+                String value_502 = value_498;
+                uint8_t** value_503 = &((*(value_501)));
+                uint8_t* value_504 = (void *)0;
+                {
+                    String value_506 = value_502;
+                    value_504 = ((StaticText*)(&(value_506)))->data;
+                }
+                (*value_503) = value_504;
+                value_499 = (void *)0;
+            }
+            return value_499;
+        }
+        return a.name;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHUFFLE) {
+        bool value_507 = count < 1;
+        if (!value_507) {
+            bool value_508 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_507 = !value_508;
+        }
+        if (value_507) {
+            uint8_t** value_509 = message;
+            String value_510 = StringLiteral("takes a vector and constant lane indices");
+            uint8_t* value_511 = (void *)0;
+            {
+                uint8_t** value_513 = value_509;
+                String value_514 = value_510;
+                uint8_t** value_515 = &((*(value_513)));
+                uint8_t* value_516 = (void *)0;
+                {
+                    String value_518 = value_514;
+                    value_516 = ((StaticText*)(&(value_518)))->data;
+                }
+                (*value_515) = value_516;
+                value_511 = (void *)0;
+            }
+            return value_511;
+        }
         int32_t block = SimdBlockLanes(&(a));
         if (count != (int32_t)((uint32_t)block + 1u)) {
-            uint8_t** value_395 = message;
-            String value_396 = StringLiteral("takes one constant index for each lane of a 128-bit block");
-            uint8_t* value_397 = (void *)0;
+            uint8_t** value_519 = message;
+            String value_520 = StringLiteral("takes one constant index for each lane of a 128-bit block");
+            uint8_t* value_521 = (void *)0;
             {
-                uint8_t** message = value_395;
-                String text = value_396;
-                uint8_t** value_399 = &((*(message)));
-                uint8_t* value_400 = (void *)0;
+                uint8_t** value_523 = value_519;
+                String value_524 = value_520;
+                uint8_t** value_525 = &((*(value_523)));
+                uint8_t* value_526 = (void *)0;
                 {
-                    String s = text;
-                    value_400 = ((StaticText*)(&(s)))->data;
+                    String value_528 = value_524;
+                    value_526 = ((StaticText*)(&(value_528)))->data;
                 }
-                (*value_399) = value_400;
-                value_397 = (void *)0;
+                (*value_525) = value_526;
+                value_521 = (void *)0;
             }
-            return value_397;
+            return value_521;
         }
         {
             int32_t range_first_205 = 1;
             int32_t range_last_205 = (int32_t)((uint32_t)count - 1u);
             int32_t i = range_first_205;
             if (i <= range_last_205) for (;;) {
-                bool value_402 = (operands[i]).is_constant == 0;
-                if (!value_402) {
-                    int64_t value_403 = (operands[i]).value;
-                    value_402 = (value_403 < 0LL);
+                bool value_529 = (operands[i]).is_constant == 0;
+                if (!value_529) {
+                    int64_t value_530 = (operands[i]).value;
+                    value_529 = (value_530 < 0LL);
                 }
-                bool value_404 = value_402;
-                if (!value_404) {
-                    int64_t value_405 = (operands[i]).value;
-                    int64_t value_406 = (int64_t)(block);
-                    value_404 = (value_405 >= value_406);
+                bool value_531 = value_529;
+                if (!value_531) {
+                    int64_t value_532 = (operands[i]).value;
+                    int64_t value_533 = (int64_t)(block);
+                    value_531 = (value_532 >= value_533);
                 }
-                if (value_404) {
-                    uint8_t** value_407 = message;
-                    String value_408 = StringLiteral("takes constant lane indices within one 128-bit block");
-                    uint8_t* value_409 = (void *)0;
+                if (value_531) {
+                    uint8_t** value_534 = message;
+                    String value_535 = StringLiteral("takes constant lane indices within one 128-bit block");
+                    uint8_t* value_536 = (void *)0;
                     {
-                        uint8_t** message = value_407;
-                        String text = value_408;
-                        uint8_t** value_411 = &((*(message)));
-                        uint8_t* value_412 = (void *)0;
+                        uint8_t** value_538 = value_534;
+                        String value_539 = value_535;
+                        uint8_t** value_540 = &((*(value_538)));
+                        uint8_t* value_541 = (void *)0;
                         {
-                            String s = text;
-                            value_412 = ((StaticText*)(&(s)))->data;
+                            String value_543 = value_539;
+                            value_541 = ((StaticText*)(&(value_543)))->data;
                         }
-                        (*value_411) = value_412;
-                        value_409 = (void *)0;
+                        (*value_540) = value_541;
+                        value_536 = (void *)0;
                     }
-                    return value_409;
+                    return value_536;
                 }
                 if (i == range_last_205) {
                     break;
@@ -1962,169 +1962,169 @@ compiler_simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* opera
         return a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_REINTERPRET) {
-        bool value_414 = count != 1 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(a)) == 0;
-        if (value_414 || a.bytes != r.bytes) {
-            uint8_t** value_415 = message;
-            String value_416 = StringLiteral("takes the result type and a vector of the same width");
-            uint8_t* value_417 = (void *)0;
+        bool value_544 = count != 1 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(a)) == 0;
+        if (value_544 || a.bytes != r.bytes) {
+            uint8_t** value_545 = message;
+            String value_546 = StringLiteral("takes the result type and a vector of the same width");
+            uint8_t* value_547 = (void *)0;
             {
-                uint8_t** message = value_415;
-                String text = value_416;
-                uint8_t** value_419 = &((*(message)));
-                uint8_t* value_420 = (void *)0;
+                uint8_t** value_549 = value_545;
+                String value_550 = value_546;
+                uint8_t** value_551 = &((*(value_549)));
+                uint8_t* value_552 = (void *)0;
                 {
-                    String s = text;
-                    value_420 = ((StaticText*)(&(s)))->data;
+                    String value_554 = value_550;
+                    value_552 = ((StaticText*)(&(value_554)))->data;
                 }
-                (*value_419) = value_420;
-                value_417 = (void *)0;
+                (*value_551) = value_552;
+                value_547 = (void *)0;
             }
-            return value_417;
+            return value_547;
         }
         return r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_CONVERT) {
-        bool value_422 = count != 1 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(a)) == 0;
-        if (value_422 || a.lanes != r.lanes || a.lane_bits != r.lane_bits || a.is_float == r.is_float) {
-            uint8_t** value_423 = message;
-            String value_424 = StringLiteral("converts between integer and float lanes of the same width");
-            uint8_t* value_425 = (void *)0;
+        bool value_555 = count != 1 || zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(a)) == 0;
+        if (value_555 || a.lanes != r.lanes || a.lane_bits != r.lane_bits || a.is_float == r.is_float) {
+            uint8_t** value_556 = message;
+            String value_557 = StringLiteral("converts between integer and float lanes of the same width");
+            uint8_t* value_558 = (void *)0;
             {
-                uint8_t** message = value_423;
-                String text = value_424;
-                uint8_t** value_427 = &((*(message)));
-                uint8_t* value_428 = (void *)0;
+                uint8_t** value_560 = value_556;
+                String value_561 = value_557;
+                uint8_t** value_562 = &((*(value_560)));
+                uint8_t* value_563 = (void *)0;
                 {
-                    String s = text;
-                    value_428 = ((StaticText*)(&(s)))->data;
+                    String value_565 = value_561;
+                    value_563 = ((StaticText*)(&(value_565)))->data;
                 }
-                (*value_427) = value_428;
-                value_425 = (void *)0;
+                (*value_562) = value_563;
+                value_558 = (void *)0;
             }
-            return value_425;
+            return value_558;
         }
         return r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_HALF) {
-        bool value_430 = count != 1;
-        if (!value_430) {
-            bool value_431 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_430 = !value_431;
+        bool value_566 = count != 1;
+        if (!value_566) {
+            bool value_567 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_566 = !value_567;
         }
-        if (value_430 || a.bytes != 32) {
-            uint8_t** value_432 = message;
-            String value_433 = StringLiteral("takes one 256-bit vector");
-            uint8_t* value_434 = (void *)0;
+        if (value_566 || a.bytes != 32) {
+            uint8_t** value_568 = message;
+            String value_569 = StringLiteral("takes one 256-bit vector");
+            uint8_t* value_570 = (void *)0;
             {
-                uint8_t** message = value_432;
-                String text = value_433;
-                uint8_t** value_436 = &((*(message)));
-                uint8_t* value_437 = (void *)0;
+                uint8_t** value_572 = value_568;
+                String value_573 = value_569;
+                uint8_t** value_574 = &((*(value_572)));
+                uint8_t* value_575 = (void *)0;
                 {
-                    String s = text;
-                    value_437 = ((StaticText*)(&(s)))->data;
+                    String value_577 = value_573;
+                    value_575 = ((StaticText*)(&(value_577)))->data;
                 }
-                (*value_436) = value_437;
-                value_434 = (void *)0;
+                (*value_574) = value_575;
+                value_570 = (void *)0;
             }
-            return value_434;
+            return value_570;
         }
         return zir_foreign_compiler_simd_metadata__VectorTypeName(a.lane, a.lanes / 2);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_COMBINE) {
-        bool value_439 = count != 2;
-        if (!value_439) {
-            bool value_440 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
-            value_439 = !value_440;
+        bool value_578 = count != 2;
+        if (!value_578) {
+            bool value_579 = compiler_simd_metadata_VectorOf(op, &(operands[0]), &(a));
+            value_578 = !value_579;
         }
-        bool value_441 = value_439 || a.bytes != 16;
-        if (value_441 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
-            uint8_t** value_442 = message;
-            String value_443 = StringLiteral("takes two 128-bit vectors of one type");
-            uint8_t* value_444 = (void *)0;
+        bool value_580 = value_578 || a.bytes != 16;
+        if (value_580 || zir_foreign_compiler_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+            uint8_t** value_581 = message;
+            String value_582 = StringLiteral("takes two 128-bit vectors of one type");
+            uint8_t* value_583 = (void *)0;
             {
-                uint8_t** message = value_442;
-                String text = value_443;
-                uint8_t** value_446 = &((*(message)));
-                uint8_t* value_447 = (void *)0;
+                uint8_t** value_585 = value_581;
+                String value_586 = value_582;
+                uint8_t** value_587 = &((*(value_585)));
+                uint8_t* value_588 = (void *)0;
                 {
-                    String s = text;
-                    value_447 = ((StaticText*)(&(s)))->data;
+                    String value_590 = value_586;
+                    value_588 = ((StaticText*)(&(value_590)))->data;
                 }
-                (*value_446) = value_447;
-                value_444 = (void *)0;
+                (*value_587) = value_588;
+                value_583 = (void *)0;
             }
-            return value_444;
+            return value_583;
         }
         return zir_foreign_compiler_simd_metadata__VectorTypeName(a.lane, (int32_t)((uint32_t)(a.lanes) * 2u));
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_COUNT) {
-        int32_t value_449 = 0;
+        int32_t value_591 = 0;
         if (op->id == 67) {
-            value_449 = 1;
+            value_591 = 1;
         } else {
-            value_449 = 0;
+            value_591 = 0;
         }
-        int32_t need = value_449;
-        bool value_450 = count != need;
-        if (!value_450) {
-            bool value_451 = count == 1;
-            if (value_451) {
-                bool value_452 = (operands[0]).is_constant == 0;
-                if (!value_452) {
-                    int64_t value_453 = (operands[0]).value;
-                    value_452 = (value_453 < 1LL);
+        int32_t need = value_591;
+        bool value_592 = count != need;
+        if (!value_592) {
+            bool value_593 = count == 1;
+            if (value_593) {
+                bool value_594 = (operands[0]).is_constant == 0;
+                if (!value_594) {
+                    int64_t value_595 = (operands[0]).value;
+                    value_594 = (value_595 < 1LL);
                 }
-                bool value_454 = value_452;
-                if (!value_454) {
-                    int64_t value_455 = (operands[0]).value;
-                    value_454 = (value_455 > 16LL);
+                bool value_596 = value_594;
+                if (!value_596) {
+                    int64_t value_597 = (operands[0]).value;
+                    value_596 = (value_597 > 16LL);
                 }
-                value_451 = value_454;
+                value_593 = value_596;
             }
-            value_450 = value_451;
+            value_592 = value_593;
         }
-        if (value_450) {
-            uint8_t** value_456 = message;
-            String value_457 = StringLiteral("takes one vector type, such as s16xN");
-            uint8_t* value_458 = (void *)0;
+        if (value_592) {
+            uint8_t** value_598 = message;
+            String value_599 = StringLiteral("takes one vector type, such as s16xN");
+            uint8_t* value_600 = (void *)0;
             {
-                uint8_t** message = value_456;
-                String text = value_457;
-                uint8_t** value_460 = &((*(message)));
-                uint8_t* value_461 = (void *)0;
+                uint8_t** value_602 = value_598;
+                String value_603 = value_599;
+                uint8_t** value_604 = &((*(value_602)));
+                uint8_t* value_605 = (void *)0;
                 {
-                    String s = text;
-                    value_461 = ((StaticText*)(&(s)))->data;
+                    String value_607 = value_603;
+                    value_605 = ((StaticText*)(&(value_607)))->data;
                 }
-                (*value_460) = value_461;
-                value_458 = (void *)0;
+                (*value_604) = value_605;
+                value_600 = (void *)0;
             }
-            return value_458;
+            return value_600;
         }
-        String value_463 = StringLiteral("s64");
-        uint8_t* value_464 = (void *)0;
+        String value_608 = StringLiteral("s64");
+        uint8_t* value_609 = (void *)0;
         {
-            String s = value_463;
-            value_464 = ((StaticText*)(&(s)))->data;
+            String value_611 = value_608;
+            value_609 = ((StaticText*)(&(value_611)))->data;
         }
-        return value_464;
+        return value_609;
     }
-    uint8_t** value_466 = message;
-    uint8_t* value_467 = (void *)0;
+    uint8_t** value_612 = message;
+    uint8_t* value_613 = (void *)0;
     {
-        uint8_t** message = value_466;
-        String text = unsupported;
-        uint8_t** value_469 = &((*(message)));
-        uint8_t* value_470 = (void *)0;
+        uint8_t** value_615 = value_612;
+        String value_616 = unsupported;
+        uint8_t** value_617 = &((*(value_615)));
+        uint8_t* value_618 = (void *)0;
         {
-            String s = text;
-            value_470 = ((StaticText*)(&(s)))->data;
+            String value_620 = value_616;
+            value_618 = ((StaticText*)(&(value_620)))->data;
         }
-        (*value_469) = value_470;
-        value_467 = (void *)0;
+        (*value_617) = value_618;
+        value_613 = (void *)0;
     }
-    return value_467;
+    return value_613;
 }
 
 uint8_t*
@@ -2161,77 +2161,77 @@ SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count,
     String value_2 = StringLiteral("");
     uint8_t* value_3 = (void *)0;
     {
-        String s = value_2;
-        value_3 = ((StaticText*)(&(s)))->data;
+        String value_5 = value_2;
+        value_3 = ((StaticText*)(&(value_5)))->data;
     }
     (*value_1) = value_3;
     if (natives != vectors) {
-        uint8_t** value_5 = message;
-        String value_6 = StringLiteral("takes native vectors, such as s16xN, only with other native vectors");
-        uint8_t* value_7 = (void *)0;
+        uint8_t** value_6 = message;
+        String value_7 = StringLiteral("takes native vectors, such as s16xN, only with other native vectors");
+        uint8_t* value_8 = (void *)0;
         {
-            uint8_t** message = value_5;
-            String text = value_6;
-            uint8_t** value_9 = &((*(message)));
-            uint8_t* value_10 = (void *)0;
+            uint8_t** value_10 = value_6;
+            String value_11 = value_7;
+            uint8_t** value_12 = &((*(value_10)));
+            uint8_t* value_13 = (void *)0;
             {
-                String s = text;
-                value_10 = ((StaticText*)(&(s)))->data;
+                String value_15 = value_11;
+                value_13 = ((StaticText*)(&(value_15)))->data;
             }
-            (*value_9) = value_10;
-            value_7 = (void *)0;
+            (*value_12) = value_13;
+            value_8 = (void *)0;
         }
-        return value_7;
+        return value_8;
     }
-    bool value_12 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE;
-    bool value_13 = value_12 || ((SimdShape)(op->shape)) == SimdShape_SIMD_WIDEN || ((SimdShape)(op->shape)) == SimdShape_SIMD_HALF;
-    if (value_13 || ((SimdShape)(op->shape)) == SimdShape_SIMD_COMBINE) {
-        uint8_t** value_14 = message;
-        String value_15 = StringLiteral("does not take native vectors, whose lane count the instruction set picks");
-        uint8_t* value_16 = (void *)0;
+    bool value_16 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE;
+    bool value_17 = value_16 || ((SimdShape)(op->shape)) == SimdShape_SIMD_WIDEN || ((SimdShape)(op->shape)) == SimdShape_SIMD_HALF;
+    if (value_17 || ((SimdShape)(op->shape)) == SimdShape_SIMD_COMBINE) {
+        uint8_t** value_18 = message;
+        String value_19 = StringLiteral("does not take native vectors, whose lane count the instruction set picks");
+        uint8_t* value_20 = (void *)0;
         {
-            uint8_t** message = value_14;
-            String text = value_15;
-            uint8_t** value_18 = &((*(message)));
-            uint8_t* value_19 = (void *)0;
+            uint8_t** value_22 = value_18;
+            String value_23 = value_19;
+            uint8_t** value_24 = &((*(value_22)));
+            uint8_t* value_25 = (void *)0;
             {
-                String s = text;
-                value_19 = ((StaticText*)(&(s)))->data;
+                String value_27 = value_23;
+                value_25 = ((StaticText*)(&(value_27)))->data;
             }
-            (*value_18) = value_19;
-            value_16 = (void *)0;
+            (*value_24) = value_25;
+            value_20 = (void *)0;
         }
-        return value_16;
+        return value_20;
     }
     SimdOperand blocks[40] = {0};
     if (count > 40) {
-        uint8_t** value_21 = message;
-        String value_22 = StringLiteral("takes too many operands");
-        uint8_t* value_23 = (void *)0;
+        uint8_t** value_28 = message;
+        String value_29 = StringLiteral("takes too many operands");
+        uint8_t* value_30 = (void *)0;
         {
-            uint8_t** message = value_21;
-            String text = value_22;
-            uint8_t** value_25 = &((*(message)));
-            uint8_t* value_26 = (void *)0;
+            uint8_t** value_32 = value_28;
+            String value_33 = value_29;
+            uint8_t** value_34 = &((*(value_32)));
+            uint8_t* value_35 = (void *)0;
             {
-                String s = text;
-                value_26 = ((StaticText*)(&(s)))->data;
+                String value_37 = value_33;
+                value_35 = ((StaticText*)(&(value_37)))->data;
             }
-            (*value_25) = value_26;
-            value_23 = (void *)0;
+            (*value_34) = value_35;
+            value_30 = (void *)0;
         }
-        return value_23;
+        return value_30;
     }
     {
         int32_t range_first_27 = 0;
         int32_t range_last_27 = (int32_t)((uint32_t)count - 1u);
         int32_t i = range_first_27;
         if (i <= range_last_27) for (;;) {
-            SimdOperand* value_28 = &(blocks[i]);
-            (*value_28) = operands[i];
+            SimdOperand* value_38 = &(blocks[i]);
+            (*value_38) = operands[i];
             if (zir_foreign_compiler_simd_metadata__VectorType((uint8_t*)(operands[i]).type, &(vector)) != 0) {
-                const char ** value_29 = &((blocks[i]).type);
-                (*value_29) = (const char *)(vector.block);
+                const char ** value_39 = &((blocks[i]).type);
+                (*value_39) = (const char *)(vector.block);
             }
             if (i == range_last_27) {
                 break;
@@ -2240,13 +2240,13 @@ SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count,
         }
     }
     uint8_t* res = result;
-    bool value_30 = res != ((void *)0);
-    if (value_30 && zir_foreign_compiler_simd_metadata__VectorType(res, &(vector)) != 0) {
+    bool value_40 = res != ((void *)0);
+    if (value_40 && zir_foreign_compiler_simd_metadata__VectorType(res, &(vector)) != 0) {
         res = vector.block;
     }
     uint8_t* type = compiler_simd_metadata_Signature(op, res, &(blocks[0]), count, message);
-    bool value_31 = type == ((void *)0);
-    if (value_31 || zir_foreign_compiler_simd_metadata__VectorType(type, &(vector)) == 0) {
+    bool value_41 = type == ((void *)0);
+    if (value_41 || zir_foreign_compiler_simd_metadata__VectorType(type, &(vector)) == 0) {
         return type;
     }
     return zir_foreign_compiler_simd_metadata__NativeVectorName(vector.lane);
@@ -2376,129 +2376,129 @@ SimdHelperWord(uint8_t** word, size_t* length)
         String value_3 = StringLiteral("zi_");
         uint8_t* value_4 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((StaticText*)(&(s)))->data;
+            String value_6 = value_3;
+            value_4 = ((StaticText*)(&(value_6)))->data;
         }
-        bool value_6 = zir_foreign_compiler_simd_metadata__memcmp(value_2, (void*)(value_4), 3) != 0;
-        value_1 = value_6;
+        bool value_7 = zir_foreign_compiler_simd_metadata__memcmp(value_2, (void*)(value_4), 3) != 0;
+        value_1 = value_7;
     }
     if (value_1) {
         return 0;
     }
-    uint8_t** value_7 = &((*(word)));
-    uint8_t* value_8 = *(word);
-    uint8_t* value_9 = (void *)0;
+    uint8_t** value_8 = &((*(word)));
+    uint8_t* value_9 = *(word);
+    uint8_t* value_10 = (void *)0;
     {
-        uint8_t* base = value_8;
-        size_t offset = 3;
-        value_9 = (uint8_t*)(((size_t)(base) + offset));
+        uint8_t* value_12 = value_9;
+        size_t value_13 = 3;
+        value_10 = (uint8_t*)(((size_t)(value_12) + value_13));
     }
-    (*value_7) = value_9;
-    size_t* value_11 = &((*(length)));
-    (*value_11) = (*value_11) - 3;
-    bool value_12 = *(length) > 6;
-    bool value_13 = value_12;
-    if (value_13) {
-        void* value_14 = (void*)(*(word));
-        String value_15 = StringLiteral("ssse3_");
-        uint8_t* value_16 = (void *)0;
+    (*value_8) = value_10;
+    size_t* value_14 = &((*(length)));
+    (*value_14) = (*value_14) - 3;
+    bool value_15 = *(length) > 6;
+    bool value_16 = value_15;
+    if (value_16) {
+        void* value_17 = (void*)(*(word));
+        String value_18 = StringLiteral("ssse3_");
+        uint8_t* value_19 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((StaticText*)(&(s)))->data;
+            String value_21 = value_18;
+            value_19 = ((StaticText*)(&(value_21)))->data;
         }
-        bool value_18 = zir_foreign_compiler_simd_metadata__memcmp(value_14, (void*)(value_16), 6) == 0;
-        value_13 = value_18;
+        bool value_22 = zir_foreign_compiler_simd_metadata__memcmp(value_17, (void*)(value_19), 6) == 0;
+        value_16 = value_22;
     }
-    if (value_13) {
-        uint8_t** value_19 = &((*(word)));
-        uint8_t* value_20 = *(word);
-        uint8_t* value_21 = (void *)0;
+    if (value_16) {
+        uint8_t** value_23 = &((*(word)));
+        uint8_t* value_24 = *(word);
+        uint8_t* value_25 = (void *)0;
         {
-            uint8_t* base = value_20;
-            size_t offset = 6;
-            value_21 = (uint8_t*)(((size_t)(base) + offset));
+            uint8_t* value_27 = value_24;
+            size_t value_28 = 6;
+            value_25 = (uint8_t*)(((size_t)(value_27) + value_28));
         }
-        (*value_19) = value_21;
-        size_t* value_23 = &((*(length)));
-        (*value_23) = (*value_23) - 6;
+        (*value_23) = value_25;
+        size_t* value_29 = &((*(length)));
+        (*value_29) = (*value_29) - 6;
     } else {
-        bool value_24 = *(length) > 6;
-        bool value_25 = value_24;
-        if (value_25) {
-            void* value_26 = (void*)(*(word));
-            String value_27 = StringLiteral("sse41_");
-            uint8_t* value_28 = (void *)0;
+        bool value_30 = *(length) > 6;
+        bool value_31 = value_30;
+        if (value_31) {
+            void* value_32 = (void*)(*(word));
+            String value_33 = StringLiteral("sse41_");
+            uint8_t* value_34 = (void *)0;
             {
-                String s = value_27;
-                value_28 = ((StaticText*)(&(s)))->data;
+                String value_36 = value_33;
+                value_34 = ((StaticText*)(&(value_36)))->data;
             }
-            bool value_30 = zir_foreign_compiler_simd_metadata__memcmp(value_26, (void*)(value_28), 6) == 0;
-            value_25 = value_30;
+            bool value_37 = zir_foreign_compiler_simd_metadata__memcmp(value_32, (void*)(value_34), 6) == 0;
+            value_31 = value_37;
         }
-        if (value_25) {
-            uint8_t** value_31 = &((*(word)));
-            uint8_t* value_32 = *(word);
-            uint8_t* value_33 = (void *)0;
+        if (value_31) {
+            uint8_t** value_38 = &((*(word)));
+            uint8_t* value_39 = *(word);
+            uint8_t* value_40 = (void *)0;
             {
-                uint8_t* base = value_32;
-                size_t offset = 6;
-                value_33 = (uint8_t*)(((size_t)(base) + offset));
+                uint8_t* value_42 = value_39;
+                size_t value_43 = 6;
+                value_40 = (uint8_t*)(((size_t)(value_42) + value_43));
             }
-            (*value_31) = value_33;
-            size_t* value_35 = &((*(length)));
-            (*value_35) = (*value_35) - 6;
+            (*value_38) = value_40;
+            size_t* value_44 = &((*(length)));
+            (*value_44) = (*value_44) - 6;
         } else {
-            bool value_36 = *(length) > 5;
-            bool value_37 = value_36;
-            if (value_37) {
-                void* value_38 = (void*)(*(word));
-                String value_39 = StringLiteral("avx2_");
-                uint8_t* value_40 = (void *)0;
+            bool value_45 = *(length) > 5;
+            bool value_46 = value_45;
+            if (value_46) {
+                void* value_47 = (void*)(*(word));
+                String value_48 = StringLiteral("avx2_");
+                uint8_t* value_49 = (void *)0;
                 {
-                    String s = value_39;
-                    value_40 = ((StaticText*)(&(s)))->data;
+                    String value_51 = value_48;
+                    value_49 = ((StaticText*)(&(value_51)))->data;
                 }
-                bool value_42 = zir_foreign_compiler_simd_metadata__memcmp(value_38, (void*)(value_40), 5) == 0;
-                value_37 = value_42;
+                bool value_52 = zir_foreign_compiler_simd_metadata__memcmp(value_47, (void*)(value_49), 5) == 0;
+                value_46 = value_52;
             }
-            if (value_37) {
-                uint8_t** value_43 = &((*(word)));
-                uint8_t* value_44 = *(word);
-                uint8_t* value_45 = (void *)0;
+            if (value_46) {
+                uint8_t** value_53 = &((*(word)));
+                uint8_t* value_54 = *(word);
+                uint8_t* value_55 = (void *)0;
                 {
-                    uint8_t* base = value_44;
-                    size_t offset = 5;
-                    value_45 = (uint8_t*)(((size_t)(base) + offset));
+                    uint8_t* value_57 = value_54;
+                    size_t value_58 = 5;
+                    value_55 = (uint8_t*)(((size_t)(value_57) + value_58));
                 }
-                (*value_43) = value_45;
-                size_t* value_47 = &((*(length)));
-                (*value_47) = (*value_47) - 5;
+                (*value_53) = value_55;
+                size_t* value_59 = &((*(length)));
+                (*value_59) = (*value_59) - 5;
             }
         }
     }
-    bool value_48 = *(length) > 3;
-    bool value_49 = value_48;
-    if (value_49) {
-        uint8_t* value_50 = *(word);
-        size_t value_51 = *(length) - 3;
-        uint8_t* value_52 = (void *)0;
+    bool value_60 = *(length) > 3;
+    bool value_61 = value_60;
+    if (value_61) {
+        uint8_t* value_62 = *(word);
+        size_t value_63 = *(length) - 3;
+        uint8_t* value_64 = (void *)0;
         {
-            uint8_t* base = value_50;
-            size_t offset = value_51;
-            value_52 = (uint8_t*)(((size_t)(base) + offset));
+            uint8_t* value_66 = value_62;
+            size_t value_67 = value_63;
+            value_64 = (uint8_t*)(((size_t)(value_66) + value_67));
         }
-        String value_54 = StringLiteral("_p_");
-        uint8_t* value_55 = (void *)0;
+        String value_68 = StringLiteral("_p_");
+        uint8_t* value_69 = (void *)0;
         {
-            String s = value_54;
-            value_55 = ((StaticText*)(&(s)))->data;
+            String value_71 = value_68;
+            value_69 = ((StaticText*)(&(value_71)))->data;
         }
-        bool value_57 = zir_foreign_compiler_simd_metadata__memcmp((void*)(value_52), (void*)(value_55), 3) == 0;
-        value_49 = value_57;
+        bool value_72 = zir_foreign_compiler_simd_metadata__memcmp((void*)(value_64), (void*)(value_69), 3) == 0;
+        value_61 = value_72;
     }
-    if (value_49) {
-        size_t* value_58 = &((*(length)));
-        (*value_58) = (*value_58) - 3;
+    if (value_61) {
+        size_t* value_73 = &((*(length)));
+        (*value_73) = (*value_73) - 3;
     }
     return 1;
 }

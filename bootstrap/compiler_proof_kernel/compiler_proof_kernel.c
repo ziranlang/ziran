@@ -67,33 +67,33 @@ compiler_proof_kernel_Compare(uint64_t a, uint64_t b, ProofType type)
     uint32_t value_0 = type.width;
     uint64_t value_1 = 0;
     {
-        uint32_t width = value_0;
-        if (width >= 64) {
+        uint32_t value_3 = value_0;
+        if (value_3 >= 64) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
-        value_1 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
+        value_1 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_3)), 64))) - UINT64_C(1));
     value_2: ;
     }
     uint64_t mask = value_1;
-    uint64_t value_3 = 0;
+    uint64_t value_4 = 0;
     if (type.is_unsigned) {
-        value_3 = 0ULL;
+        value_4 = 0ULL;
     } else {
-        value_3 = (uint64_t)((uint64_t)((mask >> 1)) + UINT64_C(1));
+        value_4 = (uint64_t)((uint64_t)((mask >> 1)) + UINT64_C(1));
     }
-    uint64_t sign = value_3;
+    uint64_t sign = value_4;
     uint64_t x = (uint64_t)(((uint64_t)a & (uint64_t)mask) ^ (uint64_t)sign);
     uint64_t y = (uint64_t)(((uint64_t)b & (uint64_t)mask) ^ (uint64_t)sign);
-    int32_t value_4 = 0;
-    if (x > y) {
-        value_4 = 1;
-    }
     int32_t value_5 = 0;
-    if (x < y) {
+    if (x > y) {
         value_5 = 1;
     }
-    return (int32_t)((uint32_t)value_4 - (uint32_t)value_5);
+    int32_t value_6 = 0;
+    if (x < y) {
+        value_6 = 1;
+    }
+    return (int32_t)((uint32_t)value_5 - (uint32_t)value_6);
 }
 
 static bool
@@ -137,15 +137,15 @@ compiler_proof_kernel_PolyAdd(ProofKernel* k, Polynomial* p, Monomial* m, uint64
     ProofKernel* value_0 = k;
     bool value_1 = false;
     {
-        ProofKernel* k = value_0;
-        int32_t* value_3 = &(k->budget);
-        (*value_3) = (int32_t)((uint32_t)((*value_3)) - 1u);
-        if (k->budget >= 0 && !k->exhausted) {
+        ProofKernel* value_3 = value_0;
+        int32_t* value_4 = &(value_3->budget);
+        (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
+        if (value_3->budget >= 0 && !value_3->exhausted) {
             value_1 = true;
             goto value_2;
         }
-        bool* value_4 = &(k->exhausted);
-        (*value_4) = true;
+        bool* value_5 = &(value_3->exhausted);
+        (*value_5) = true;
         value_1 = false;
     value_2: ;
     }
@@ -161,34 +161,34 @@ compiler_proof_kernel_PolyAdd(ProofKernel* k, Polynomial* p, Monomial* m, uint64
         int64_t range_last_7 = (int64_t)((uint64_t)(p->count) - UINT64_C(1));
         int64_t i = range_first_7;
         if (i <= range_last_7) for (;;) {
-            ProofKernel* value_5 = k;
-            bool value_6 = false;
+            ProofKernel* value_6 = k;
+            bool value_7 = false;
             {
-                ProofKernel* k = value_5;
-                int32_t* value_8 = &(k->budget);
-                (*value_8) = (int32_t)((uint32_t)((*value_8)) - 1u);
-                if (k->budget >= 0 && !k->exhausted) {
-                    value_6 = true;
-                    goto value_7;
+                ProofKernel* value_9 = value_6;
+                int32_t* value_10 = &(value_9->budget);
+                (*value_10) = (int32_t)((uint32_t)((*value_10)) - 1u);
+                if (value_9->budget >= 0 && !value_9->exhausted) {
+                    value_7 = true;
+                    goto value_8;
                 }
-                bool* value_9 = &(k->exhausted);
-                (*value_9) = true;
-                value_6 = false;
-            value_7: ;
+                bool* value_11 = &(value_9->exhausted);
+                (*value_11) = true;
+                value_7 = false;
+            value_8: ;
             }
-            if (!value_6) {
+            if (!value_7) {
                 return false;
             }
             if (compiler_proof_kernel_SameFactors(&(ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, i)), m)) {
-                uint64_t* value_10 = &((ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, i)).coefficient);
-                uint64_t value_11 = (uint64_t)(((uint64_t)(((p->terms).data[i]).coefficient) + (uint64_t)coefficient) & (uint64_t)mask);
-                (*value_10) = value_11;
-                uint64_t value_12 = ((p->terms).data[i]).coefficient;
-                if (value_12 == 0ULL) {
-                    int64_t* value_13 = &(p->count);
-                    (*value_13) = (int64_t)((uint64_t)((*value_13)) - UINT64_C(1));
-                    Monomial* value_14 = &(ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, i));
-                    (*value_14) = (p->terms).data[p->count];
+                uint64_t* value_12 = &((ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, i)).coefficient);
+                uint64_t value_13 = (uint64_t)(((uint64_t)(((p->terms).data[i]).coefficient) + (uint64_t)coefficient) & (uint64_t)mask);
+                (*value_12) = value_13;
+                uint64_t value_14 = ((p->terms).data[i]).coefficient;
+                if (value_14 == 0ULL) {
+                    int64_t* value_15 = &(p->count);
+                    (*value_15) = (int64_t)((uint64_t)((*value_15)) - UINT64_C(1));
+                    Monomial* value_16 = &(ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, i));
+                    (*value_16) = (p->terms).data[p->count];
                 }
                 return true;
             }
@@ -198,38 +198,38 @@ compiler_proof_kernel_PolyAdd(ProofKernel* k, Polynomial* p, Monomial* m, uint64
             i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
     }
-    int64_t value_15 = p->count;
-    if (value_15 == 4096LL) {
-        bool* value_16 = &(k->exhausted);
-        (*value_16) = true;
-        return false;
-    }
     int64_t value_17 = p->count;
-    int64_t value_18 = p->terms.count;
-    bool value_19 = value_17 == value_18;
-    bool value_20 = value_19;
-    if (value_20) {
-        Monomial value_21 = *(m);
-        bool value_22 = false;
-        void *value_23 = ZirVecGrow((void *)(p->terms).data, &(p->terms).capacity, (p->terms).count, sizeof(*(p->terms).data));
-        if (value_23 != NULL) {
-            (p->terms).data = value_23;
-            (p->terms).data[(p->terms).count++] = value_21;
-            value_22 = true;
-        }
-        value_20 = !value_22;
-    }
-    if (value_20) {
-        bool* value_24 = &(k->exhausted);
-        (*value_24) = true;
+    if (value_17 == 4096LL) {
+        bool* value_18 = &(k->exhausted);
+        (*value_18) = true;
         return false;
     }
-    Monomial* value_25 = &(ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, p->count));
-    (*value_25) = *(m);
-    uint64_t* value_26 = &((ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, p->count)).coefficient);
-    (*value_26) = coefficient;
-    int64_t* value_27 = &(p->count);
-    (*value_27) = (int64_t)((uint64_t)((*value_27)) + UINT64_C(1));
+    int64_t value_19 = p->count;
+    int64_t value_20 = p->terms.count;
+    bool value_21 = value_19 == value_20;
+    bool value_22 = value_21;
+    if (value_22) {
+        Monomial value_23 = *(m);
+        bool value_24 = false;
+        void *value_25 = ZirVecGrow((void *)(p->terms).data, &(p->terms).capacity, (p->terms).count, sizeof(*(p->terms).data));
+        if (value_25 != NULL) {
+            (p->terms).data = value_25;
+            (p->terms).data[(p->terms).count++] = value_23;
+            value_24 = true;
+        }
+        value_22 = !value_24;
+    }
+    if (value_22) {
+        bool* value_26 = &(k->exhausted);
+        (*value_26) = true;
+        return false;
+    }
+    Monomial* value_27 = &(ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, p->count));
+    (*value_27) = *(m);
+    uint64_t* value_28 = &((ZIRAN_VEC_INDEX((p->terms).data, (p->terms).count, p->count)).coefficient);
+    (*value_28) = coefficient;
+    int64_t* value_29 = &(p->count);
+    (*value_29) = (int64_t)((uint64_t)((*value_29)) + UINT64_C(1));
     return true;
 }
 
@@ -308,15 +308,15 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
         ProofKernel* value_2 = k;
         bool value_3 = false;
         {
-            ProofKernel* k = value_2;
-            int32_t* value_5 = &(k->budget);
-            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_5 = value_2;
+            int32_t* value_6 = &(value_5->budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_5->budget >= 0 && !value_5->exhausted) {
                 value_3 = true;
                 goto value_4;
             }
-            bool* value_6 = &(k->exhausted);
-            (*value_6) = true;
+            bool* value_7 = &(value_5->exhausted);
+            (*value_7) = true;
             value_3 = false;
         value_4: ;
         }
@@ -329,52 +329,52 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
     if (t.type == 0) {
         return false;
     }
-    uint32_t value_7 = (k->types[t.type]).width;
-    uint64_t value_8 = 0;
+    uint32_t value_8 = (k->types[t.type]).width;
+    uint64_t value_9 = 0;
     {
-        uint32_t width = value_7;
-        if (width >= 64) {
-            value_8 = 18446744073709551615ULL;
-            goto value_9;
+        uint32_t value_11 = value_8;
+        if (value_11 >= 64) {
+            value_9 = 18446744073709551615ULL;
+            goto value_10;
         }
-        value_8 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-    value_9: ;
+        value_9 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_11)), 64))) - UINT64_C(1));
+    value_10: ;
     }
-    uint64_t mask = value_8;
-    ProofOp value_10 = (ProofOp)((ProofOp)(t.op));
-    bool value_11 = false;
+    uint64_t mask = value_9;
+    ProofOp value_12 = (ProofOp)((ProofOp)(t.op));
+    bool value_13 = false;
     {
-        ProofOp op = (ProofOp)(value_10);
-        value_11 = op == ProofOp_Add || op == ProofOp_Sub || op == ProofOp_Mul;
+        ProofOp value_15 = (ProofOp)(value_12);
+        value_13 = value_15 == ProofOp_Add || value_15 == ProofOp_Sub || value_15 == ProofOp_Mul;
     }
-    if (!value_11) {
+    if (!value_13) {
         Monomial m = {0};
-        uint64_t* value_13 = &(m.coefficient);
-        uint64_t value_14 = 0;
+        uint64_t* value_16 = &(m.coefficient);
+        uint64_t value_17 = 0;
         if (((ProofOp)(t.op)) == ProofOp_Const) {
-            value_14 = t.value;
+            value_17 = t.value;
         } else {
-            value_14 = 1ULL;
+            value_17 = 1ULL;
         }
-        (*value_13) = value_14;
+        (*value_16) = value_17;
         if (((ProofOp)(t.op)) != ProofOp_Const) {
-            int32_t* value_15 = &(m.degree);
-            (*value_15) = 1;
-            int32_t* value_16 = &(m.factors[0]);
-            (*value_16) = id;
+            int32_t* value_18 = &(m.degree);
+            (*value_18) = 1;
+            int32_t* value_19 = &(m.factors[0]);
+            (*value_19) = id;
         }
         return compiler_proof_kernel_PolyAdd(k, out, &(m), mask);
     }
     Polynomial a = {0};
     Polynomial b = {0};
-    bool value_17 = compiler_proof_kernel_Normalize(k, t.a, &(a), (int32_t)((uint32_t)depth + 1u));
-    bool value_18 = !value_17;
-    if (!value_18) {
-        bool value_19 = compiler_proof_kernel_Normalize(k, t.b, &(b), (int32_t)((uint32_t)depth + 1u));
-        value_18 = !value_19;
+    bool value_20 = compiler_proof_kernel_Normalize(k, t.a, &(a), (int32_t)((uint32_t)depth + 1u));
+    bool value_21 = !value_20;
+    if (!value_21) {
+        bool value_22 = compiler_proof_kernel_Normalize(k, t.b, &(b), (int32_t)((uint32_t)depth + 1u));
+        value_21 = !value_22;
     }
-    if (value_18) {
-        bool value_20 = false;
+    if (value_21) {
+        bool value_23 = false;
         free((b).terms.data);
         (b).terms.data = NULL;
         (b).terms.capacity = 0;
@@ -383,10 +383,10 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
         (a).terms.data = NULL;
         (a).terms.capacity = 0;
         (a).terms.count = 0;
-        return value_20;
+        return value_23;
     }
     if (((ProofOp)(t.op)) == ProofOp_Mul) {
-        bool value_21 = compiler_proof_kernel_Product(k, out, &(a), &(b), mask);
+        bool value_24 = compiler_proof_kernel_Product(k, out, &(a), &(b), mask);
         free((b).terms.data);
         (b).terms.data = NULL;
         (b).terms.capacity = 0;
@@ -395,16 +395,16 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
         (a).terms.data = NULL;
         (a).terms.capacity = 0;
         (a).terms.count = 0;
-        return value_21;
+        return value_24;
     }
     {
         int64_t range_first_25 = 0LL;
         int64_t range_last_25 = (int64_t)((uint64_t)(a.count) - UINT64_C(1));
         int64_t i = range_first_25;
         if (i <= range_last_25) for (;;) {
-            bool value_22 = compiler_proof_kernel_PolyAdd(k, out, &(ZIRAN_VEC_INDEX((a.terms).data, (a.terms).count, i)), mask);
-            if (!value_22) {
-                bool value_23 = false;
+            bool value_25 = compiler_proof_kernel_PolyAdd(k, out, &(ZIRAN_VEC_INDEX((a.terms).data, (a.terms).count, i)), mask);
+            if (!value_25) {
+                bool value_26 = false;
                 free((b).terms.data);
                 (b).terms.data = NULL;
                 (b).terms.capacity = 0;
@@ -413,7 +413,7 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
                 (a).terms.data = NULL;
                 (a).terms.capacity = 0;
                 (a).terms.count = 0;
-                return value_23;
+                return value_26;
             }
             if (i == range_last_25) {
                 break;
@@ -427,12 +427,12 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
         int64_t i = range_first_30;
         if (i <= range_last_30) for (;;) {
             if (((ProofOp)(t.op)) == ProofOp_Sub) {
-                uint64_t* value_24 = &((ZIRAN_VEC_INDEX((b.terms).data, (b.terms).count, i)).coefficient);
-                (*value_24) = (uint64_t)(UINT64_C(0) - (uint64_t)(((b.terms).data[i]).coefficient));
+                uint64_t* value_27 = &((ZIRAN_VEC_INDEX((b.terms).data, (b.terms).count, i)).coefficient);
+                (*value_27) = (uint64_t)(UINT64_C(0) - (uint64_t)(((b.terms).data[i]).coefficient));
             }
-            bool value_25 = compiler_proof_kernel_PolyAdd(k, out, &(ZIRAN_VEC_INDEX((b.terms).data, (b.terms).count, i)), mask);
-            if (!value_25) {
-                bool value_26 = false;
+            bool value_28 = compiler_proof_kernel_PolyAdd(k, out, &(ZIRAN_VEC_INDEX((b.terms).data, (b.terms).count, i)), mask);
+            if (!value_28) {
+                bool value_29 = false;
                 free((b).terms.data);
                 (b).terms.data = NULL;
                 (b).terms.capacity = 0;
@@ -441,7 +441,7 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
                 (a).terms.data = NULL;
                 (a).terms.capacity = 0;
                 (a).terms.count = 0;
-                return value_26;
+                return value_29;
             }
             if (i == range_last_30) {
                 break;
@@ -449,7 +449,7 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
             i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
     }
-    bool value_27 = true;
+    bool value_30 = true;
     free((b).terms.data);
     (b).terms.data = NULL;
     (b).terms.capacity = 0;
@@ -458,7 +458,7 @@ compiler_proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int
     (a).terms.data = NULL;
     (a).terms.capacity = 0;
     (a).terms.count = 0;
-    return value_27;
+    return value_30;
 }
 
 static int32_t
@@ -512,8 +512,8 @@ compiler_proof_kernel_OrderFact(ProofKernel* k, Order* o, int32_t id, bool truth
     ProofOp value_0 = (ProofOp)((ProofOp)(t.op));
     bool value_1 = false;
     {
-        ProofOp op = (ProofOp)(value_0);
-        value_1 = op == ProofOp_Eq || op == ProofOp_Lt || op == ProofOp_Le;
+        ProofOp value_3 = (ProofOp)(value_0);
+        value_1 = value_3 == ProofOp_Eq || value_3 == ProofOp_Lt || value_3 == ProofOp_Le;
     }
     if (!value_1 || (k->terms[t.a]).type == 0) {
         return;
@@ -524,77 +524,77 @@ compiler_proof_kernel_OrderFact(ProofKernel* k, Order* o, int32_t id, bool truth
         return;
     }
     if (((ProofOp)(t.op)) != ProofOp_Eq) {
-        uint8_t value_3 = 0;
+        uint8_t value_4 = 0;
         if (((ProofOp)(t.op)) == ProofOp_Lt) {
-            value_3 = 2;
+            value_4 = 2;
         } else {
-            value_3 = 1;
+            value_4 = 1;
         }
-        uint8_t strict = value_3;
+        uint8_t strict = value_4;
         if (truth) {
-            Order* value_4 = o;
-            int32_t value_5 = a;
-            int32_t value_6 = b;
+            Order* value_5 = o;
+            int32_t value_6 = a;
+            int32_t value_7 = b;
             {
-                Order* o = value_4;
-                int32_t a = value_5;
-                int32_t b = value_6;
-                uint8_t strength = strict;
-                if (a >= 0 && b >= 0 && (o->edges[a])[b] < strength) {
-                    uint8_t* value_8 = &(o->edges[a][b]);
-                    (*value_8) = strength;
+                Order* value_9 = value_5;
+                int32_t value_10 = value_6;
+                int32_t value_11 = value_7;
+                uint8_t value_12 = strict;
+                if (value_10 >= 0 && value_11 >= 0 && (value_9->edges[value_10])[value_11] < value_12) {
+                    uint8_t* value_13 = &(value_9->edges[value_10][value_11]);
+                    (*value_13) = value_12;
                 }
             }
         } else {
-            Order* value_9 = o;
-            int32_t value_10 = b;
-            int32_t value_11 = a;
-            uint8_t value_12 = (uint8_t)(3u - (uint32_t)strict);
+            Order* value_14 = o;
+            int32_t value_15 = b;
+            int32_t value_16 = a;
+            uint8_t value_17 = (uint8_t)(3u - (uint32_t)strict);
             {
-                Order* o = value_9;
-                int32_t a = value_10;
-                int32_t b = value_11;
-                uint8_t strength = value_12;
-                if (a >= 0 && b >= 0 && (o->edges[a])[b] < strength) {
-                    uint8_t* value_14 = &(o->edges[a][b]);
-                    (*value_14) = strength;
+                Order* value_19 = value_14;
+                int32_t value_20 = value_15;
+                int32_t value_21 = value_16;
+                uint8_t value_22 = value_17;
+                if (value_20 >= 0 && value_21 >= 0 && (value_19->edges[value_20])[value_21] < value_22) {
+                    uint8_t* value_23 = &(value_19->edges[value_20][value_21]);
+                    (*value_23) = value_22;
                 }
             }
         }
     } else if (truth) {
-        Order* value_15 = o;
-        int32_t value_16 = a;
-        int32_t value_17 = b;
+        Order* value_24 = o;
+        int32_t value_25 = a;
+        int32_t value_26 = b;
         {
-            Order* o = value_15;
-            int32_t a = value_16;
-            int32_t b = value_17;
-            uint8_t strength = 1;
-            if (a >= 0 && b >= 0 && (o->edges[a])[b] < strength) {
-                uint8_t* value_19 = &(o->edges[a][b]);
-                (*value_19) = strength;
+            Order* value_28 = value_24;
+            int32_t value_29 = value_25;
+            int32_t value_30 = value_26;
+            uint8_t value_31 = 1;
+            if (value_29 >= 0 && value_30 >= 0 && (value_28->edges[value_29])[value_30] < value_31) {
+                uint8_t* value_32 = &(value_28->edges[value_29][value_30]);
+                (*value_32) = value_31;
             }
         }
-        Order* value_20 = o;
-        int32_t value_21 = b;
-        int32_t value_22 = a;
+        Order* value_33 = o;
+        int32_t value_34 = b;
+        int32_t value_35 = a;
         {
-            Order* o = value_20;
-            int32_t a = value_21;
-            int32_t b = value_22;
-            uint8_t strength = 1;
-            if (a >= 0 && b >= 0 && (o->edges[a])[b] < strength) {
-                uint8_t* value_24 = &(o->edges[a][b]);
-                (*value_24) = strength;
+            Order* value_37 = value_33;
+            int32_t value_38 = value_34;
+            int32_t value_39 = value_35;
+            uint8_t value_40 = 1;
+            if (value_38 >= 0 && value_39 >= 0 && (value_37->edges[value_38])[value_39] < value_40) {
+                uint8_t* value_41 = &(value_37->edges[value_38][value_39]);
+                (*value_41) = value_40;
             }
         }
     } else if (o->diseq_count < 128) {
-        int32_t* value_25 = &(o->diseq[o->diseq_count][0]);
-        (*value_25) = a;
-        int32_t* value_26 = &(o->diseq[o->diseq_count][1]);
-        (*value_26) = b;
-        int32_t* value_27 = &(o->diseq_count);
-        (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
+        int32_t* value_42 = &(o->diseq[o->diseq_count][0]);
+        (*value_42) = a;
+        int32_t* value_43 = &(o->diseq[o->diseq_count][1]);
+        (*value_43) = b;
+        int32_t* value_44 = &(o->diseq_count);
+        (*value_44) = (int32_t)((uint32_t)((*value_44)) + 1u);
     }
 }
 
@@ -620,8 +620,8 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
     ProofOp value_0 = (ProofOp)((ProofOp)(t.op));
     bool value_1 = false;
     {
-        ProofOp op = (ProofOp)(value_0);
-        value_1 = op == ProofOp_Eq || op == ProofOp_Lt || op == ProofOp_Le;
+        ProofOp value_3 = (ProofOp)(value_0);
+        value_1 = value_3 == ProofOp_Eq || value_3 == ProofOp_Lt || value_3 == ProofOp_Le;
     }
     if (value_1) {
         a = compiler_proof_kernel_OrderId(k, &(o), t.a, ring);
@@ -640,62 +640,62 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
                     ProofTerm x = (k->terms)[(o.ids)[i]];
                     ProofTerm y = (k->terms)[(o.ids)[j]];
                     if (x.type == y.type && x.type != 0 && ((ProofOp)(x.op)) == ProofOp_Const && ((ProofOp)(y.op)) == ProofOp_Const) {
-                        uint64_t value_3 = x.value;
-                        uint64_t value_4 = y.value;
-                        ProofType value_5 = (k->types)[x.type];
-                        int32_t value_6 = 0;
+                        uint64_t value_4 = x.value;
+                        uint64_t value_5 = y.value;
+                        ProofType value_6 = (k->types)[x.type];
+                        int32_t value_7 = 0;
                         {
-                            uint64_t a = value_3;
-                            uint64_t b = value_4;
-                            ProofType type = value_5;
-                            uint32_t value_8 = type.width;
-                            uint64_t value_9 = 0;
+                            uint64_t value_9 = value_4;
+                            uint64_t value_10 = value_5;
+                            ProofType value_11 = value_6;
+                            uint32_t value_12 = value_11.width;
+                            uint64_t value_13 = 0;
                             {
-                                uint32_t width = value_8;
-                                if (width >= 64) {
-                                    value_9 = 18446744073709551615ULL;
-                                    goto value_10;
+                                uint32_t value_15 = value_12;
+                                if (value_15 >= 64) {
+                                    value_13 = 18446744073709551615ULL;
+                                    goto value_14;
                                 }
-                                value_9 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-                            value_10: ;
+                                value_13 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_15)), 64))) - UINT64_C(1));
+                            value_14: ;
                             }
-                            uint64_t mask = value_9;
-                            uint64_t value_11 = 0;
-                            if (type.is_unsigned) {
-                                value_11 = 0ULL;
+                            uint64_t value_16 = value_13;
+                            uint64_t value_17 = 0;
+                            if (value_11.is_unsigned) {
+                                value_17 = 0ULL;
                             } else {
-                                value_11 = (uint64_t)((uint64_t)((mask >> 1)) + UINT64_C(1));
+                                value_17 = (uint64_t)((uint64_t)((value_16 >> 1)) + UINT64_C(1));
                             }
-                            uint64_t sign = value_11;
-                            uint64_t x = (uint64_t)(((uint64_t)a & (uint64_t)mask) ^ (uint64_t)sign);
-                            uint64_t y = (uint64_t)(((uint64_t)b & (uint64_t)mask) ^ (uint64_t)sign);
-                            int32_t value_12 = 0;
-                            if (x > y) {
-                                value_12 = 1;
+                            uint64_t value_18 = value_17;
+                            uint64_t value_19 = (uint64_t)(((uint64_t)value_9 & (uint64_t)value_16) ^ (uint64_t)value_18);
+                            uint64_t value_20 = (uint64_t)(((uint64_t)value_10 & (uint64_t)value_16) ^ (uint64_t)value_18);
+                            int32_t value_21 = 0;
+                            if (value_19 > value_20) {
+                                value_21 = 1;
                             }
-                            int32_t value_13 = 0;
-                            if (x < y) {
-                                value_13 = 1;
+                            int32_t value_22 = 0;
+                            if (value_19 < value_20) {
+                                value_22 = 1;
                             }
-                            value_6 = (int32_t)((uint32_t)value_12 - (uint32_t)value_13);
+                            value_7 = (int32_t)((uint32_t)value_21 - (uint32_t)value_22);
                         }
-                        int32_t cmp = value_6;
+                        int32_t cmp = value_7;
                         if (cmp <= 0) {
-                            Order* value_14 = &(o);
-                            uint8_t value_15 = 0;
+                            Order* value_23 = &(o);
+                            uint8_t value_24 = 0;
                             if (cmp < 0) {
-                                value_15 = 2;
+                                value_24 = 2;
                             } else {
-                                value_15 = 1;
+                                value_24 = 1;
                             }
                             {
-                                Order* o = value_14;
-                                int32_t a = i;
-                                int32_t b = j;
-                                uint8_t strength = value_15;
-                                if (a >= 0 && b >= 0 && (o->edges[a])[b] < strength) {
-                                    uint8_t* value_17 = &(o->edges[a][b]);
-                                    (*value_17) = strength;
+                                Order* value_26 = value_23;
+                                int32_t value_27 = i;
+                                int32_t value_28 = j;
+                                uint8_t value_29 = value_24;
+                                if (value_27 >= 0 && value_28 >= 0 && (value_26->edges[value_27])[value_28] < value_29) {
+                                    uint8_t* value_30 = &(value_26->edges[value_27][value_28]);
+                                    (*value_30) = value_29;
                                 }
                             }
                         }
@@ -724,40 +724,40 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
                     int32_t range_last_26 = (int32_t)((uint32_t)(o.count) - 1u);
                     int32_t j = range_first_26;
                     if (j <= range_last_26) for (;;) {
-                        ProofKernel* value_18 = k;
-                        bool value_19 = false;
+                        ProofKernel* value_31 = k;
+                        bool value_32 = false;
                         {
-                            ProofKernel* k = value_18;
-                            int32_t* value_21 = &(k->budget);
-                            (*value_21) = (int32_t)((uint32_t)((*value_21)) - 1u);
-                            if (k->budget >= 0 && !k->exhausted) {
-                                value_19 = true;
-                                goto value_20;
+                            ProofKernel* value_34 = value_31;
+                            int32_t* value_35 = &(value_34->budget);
+                            (*value_35) = (int32_t)((uint32_t)((*value_35)) - 1u);
+                            if (value_34->budget >= 0 && !value_34->exhausted) {
+                                value_32 = true;
+                                goto value_33;
                             }
-                            bool* value_22 = &(k->exhausted);
-                            (*value_22) = true;
-                            value_19 = false;
-                        value_20: ;
+                            bool* value_36 = &(value_34->exhausted);
+                            (*value_36) = true;
+                            value_32 = false;
+                        value_33: ;
                         }
-                        if (!value_19) {
+                        if (!value_32) {
                             break;
                         }
                         if ((o.edges[i])[m] != 0 && (o.edges[m])[j] != 0) {
-                            Order* value_23 = &(o);
-                            uint8_t value_24 = 0;
+                            Order* value_37 = &(o);
+                            uint8_t value_38 = 0;
                             if ((o.edges[i])[m] == 2 || (o.edges[m])[j] == 2) {
-                                value_24 = 2;
+                                value_38 = 2;
                             } else {
-                                value_24 = 1;
+                                value_38 = 1;
                             }
                             {
-                                Order* o = value_23;
-                                int32_t a = i;
-                                int32_t b = j;
-                                uint8_t strength = value_24;
-                                if (a >= 0 && b >= 0 && (o->edges[a])[b] < strength) {
-                                    uint8_t* value_26 = &(o->edges[a][b]);
-                                    (*value_26) = strength;
+                                Order* value_40 = value_37;
+                                int32_t value_41 = i;
+                                int32_t value_42 = j;
+                                uint8_t value_43 = value_38;
+                                if (value_41 >= 0 && value_42 >= 0 && (value_40->edges[value_41])[value_42] < value_43) {
+                                    uint8_t* value_44 = &(value_40->edges[value_41][value_42]);
+                                    (*value_44) = value_43;
                                 }
                             }
                         }
@@ -782,8 +782,8 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
         int32_t i = range_first_38;
         if (i <= range_last_38) for (;;) {
             if ((o.edges[i])[i] == 2) {
-                bool* value_27 = &(result.impossible);
-                (*value_27) = true;
+                bool* value_45 = &(result.impossible);
+                (*value_45) = true;
             }
             if (i == range_last_38) {
                 break;
@@ -799,8 +799,8 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
             int32_t x = (o.diseq[i])[0];
             int32_t y = (o.diseq[i])[1];
             if ((o.edges[x])[y] != 0 && (o.edges[y])[x] != 0) {
-                bool* value_28 = &(result.impossible);
-                (*value_28) = true;
+                bool* value_46 = &(result.impossible);
+                (*value_46) = true;
             }
             if (i == range_last_43) {
                 break;
@@ -815,26 +815,26 @@ compiler_proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
     uint8_t backward = (o.edges[b])[a];
     if (((ProofOp)(t.op)) == ProofOp_Eq) {
         if (forward != 0 && backward != 0) {
-            int32_t* value_29 = &(result.truth);
-            (*value_29) = 1;
+            int32_t* value_47 = &(result.truth);
+            (*value_47) = 1;
         } else if (forward == 2 || backward == 2) {
-            int32_t* value_30 = &(result.truth);
-            (*value_30) = 0;
+            int32_t* value_48 = &(result.truth);
+            (*value_48) = 0;
         }
     } else if (((ProofOp)(t.op)) == ProofOp_Lt) {
         if (forward == 2) {
-            int32_t* value_31 = &(result.truth);
-            (*value_31) = 1;
+            int32_t* value_49 = &(result.truth);
+            (*value_49) = 1;
         } else if (backward != 0) {
-            int32_t* value_32 = &(result.truth);
-            (*value_32) = 0;
+            int32_t* value_50 = &(result.truth);
+            (*value_50) = 0;
         }
     } else if (forward != 0) {
-        int32_t* value_33 = &(result.truth);
-        (*value_33) = 1;
+        int32_t* value_51 = &(result.truth);
+        (*value_51) = 1;
     } else if (backward == 2) {
-        int32_t* value_34 = &(result.truth);
-        (*value_34) = 0;
+        int32_t* value_52 = &(result.truth);
+        (*value_52) = 0;
     }
     if (k->exhausted) {
         return (OrderResult){.truth = -1};
@@ -851,15 +851,15 @@ compiler_proof_kernel_Truth(ProofKernel* k, int32_t id, bool ring, bool order, i
         ProofKernel* value_2 = k;
         bool value_3 = false;
         {
-            ProofKernel* k = value_2;
-            int32_t* value_5 = &(k->budget);
-            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_5 = value_2;
+            int32_t* value_6 = &(value_5->budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_5->budget >= 0 && !value_5->exhausted) {
                 value_3 = true;
                 goto value_4;
             }
-            bool* value_6 = &(k->exhausted);
-            (*value_6) = true;
+            bool* value_7 = &(value_5->exhausted);
+            (*value_7) = true;
             value_3 = false;
         value_4: ;
         }
@@ -881,11 +881,11 @@ compiler_proof_kernel_Truth(ProofKernel* k, int32_t id, bool ring, bool order, i
         int32_t i = range_first_10;
         if (i <= range_last_10) for (;;) {
             if ((k->facts[i]).term == id) {
-                int32_t value_7 = 0;
+                int32_t value_8 = 0;
                 if ((k->facts[i]).truth) {
-                    value_7 = 1;
+                    value_8 = 1;
                 }
-                return value_7;
+                return value_8;
             }
             if (i == range_last_10) {
                 break;
@@ -895,71 +895,71 @@ compiler_proof_kernel_Truth(ProofKernel* k, int32_t id, bool ring, bool order, i
     }
     if (((ProofOp)(t.op)) == ProofOp_Not) {
         int32_t a = compiler_proof_kernel_Truth(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u));
-        int32_t value_8 = 0;
+        int32_t value_9 = 0;
         if (a < 0) {
-            value_8 = -1;
+            value_9 = -1;
         } else {
-            value_8 = (int32_t)(1u - (uint32_t)a);
+            value_9 = (int32_t)(1u - (uint32_t)a);
         }
-        return value_8;
+        return value_9;
     }
     if (((ProofOp)(t.op)) == ProofOp_And || ((ProofOp)(t.op)) == ProofOp_Or) {
         int32_t a = compiler_proof_kernel_Truth(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u));
         int32_t b = compiler_proof_kernel_Truth(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u));
-        int32_t value_9 = 0;
+        int32_t value_10 = 0;
         if (((ProofOp)(t.op)) == ProofOp_And) {
-            value_9 = 0;
+            value_10 = 0;
         } else {
-            value_9 = 1;
+            value_10 = 1;
         }
-        int32_t absorbing = value_9;
+        int32_t absorbing = value_10;
         if (a == absorbing || b == absorbing) {
             return absorbing;
         }
-        int32_t value_10 = 0;
+        int32_t value_11 = 0;
         if (a >= 0 && b >= 0) {
-            value_10 = (int32_t)(1u - (uint32_t)absorbing);
+            value_11 = (int32_t)(1u - (uint32_t)absorbing);
         } else {
-            value_10 = -1;
+            value_11 = -1;
         }
-        return value_10;
+        return value_11;
     }
     if (((ProofOp)(t.op)) == ProofOp_Ite) {
         int32_t c = compiler_proof_kernel_Truth(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u));
         if (c >= 0) {
-            int32_t value_11 = 0;
+            int32_t value_12 = 0;
             if (c == 1) {
-                value_11 = t.b;
+                value_12 = t.b;
             } else {
-                value_11 = t.c;
+                value_12 = t.c;
             }
-            return compiler_proof_kernel_Truth(k, value_11, ring, order, (int32_t)((uint32_t)depth + 1u));
+            return compiler_proof_kernel_Truth(k, value_12, ring, order, (int32_t)((uint32_t)depth + 1u));
         }
         int32_t a = compiler_proof_kernel_Truth(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u));
         int32_t b = compiler_proof_kernel_Truth(k, t.c, ring, order, (int32_t)((uint32_t)depth + 1u));
-        int32_t value_12 = 0;
+        int32_t value_13 = 0;
         if (a == b) {
-            value_12 = a;
+            value_13 = a;
         } else {
-            value_12 = -1;
+            value_13 = -1;
         }
-        return value_12;
+        return value_13;
     }
-    ProofOp value_13 = (ProofOp)((ProofOp)(t.op));
-    bool value_14 = false;
+    ProofOp value_14 = (ProofOp)((ProofOp)(t.op));
+    bool value_15 = false;
     {
-        ProofOp op = (ProofOp)(value_13);
-        value_14 = op == ProofOp_Eq || op == ProofOp_Lt || op == ProofOp_Le;
+        ProofOp value_17 = (ProofOp)(value_14);
+        value_15 = value_17 == ProofOp_Eq || value_17 == ProofOp_Lt || value_17 == ProofOp_Le;
     }
-    if (!value_14) {
+    if (!value_15) {
         return -1;
     }
     if (compiler_proof_kernel_Equal(k, t.a, t.b, ring)) {
-        int32_t value_16 = 0;
+        int32_t value_18 = 0;
         if (((ProofOp)(t.op)) != ProofOp_Lt) {
-            value_16 = 1;
+            value_18 = 1;
         }
-        return value_16;
+        return value_18;
     }
     ProofTerm a = (k->terms)[t.a];
     ProofTerm b = (k->terms)[t.b];
@@ -967,81 +967,81 @@ compiler_proof_kernel_Truth(ProofKernel* k, int32_t id, bool ring, bool order, i
         int32_t x = compiler_proof_kernel_Truth(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u));
         int32_t y = compiler_proof_kernel_Truth(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u));
         if (x >= 0 && y >= 0) {
-            int32_t value_17 = 0;
+            int32_t value_19 = 0;
             if (x == y) {
-                value_17 = 1;
+                value_19 = 1;
             }
-            return value_17;
+            return value_19;
         }
     }
     if (((ProofOp)(a.op)) == ProofOp_Const && ((ProofOp)(b.op)) == ProofOp_Const && a.type == b.type) {
-        int32_t value_18 = 0;
+        int32_t value_20 = 0;
         if (a.value > b.value) {
-            value_18 = 1;
+            value_20 = 1;
         }
-        int32_t value_19 = 0;
+        int32_t value_21 = 0;
         if (a.value < b.value) {
-            value_19 = 1;
+            value_21 = 1;
         }
-        int32_t cmp = (int32_t)((uint32_t)value_18 - (uint32_t)value_19);
+        int32_t cmp = (int32_t)((uint32_t)value_20 - (uint32_t)value_21);
         if (a.type != 0) {
-            uint64_t value_20 = a.value;
-            uint64_t value_21 = b.value;
-            ProofType value_22 = (k->types)[a.type];
-            int32_t value_23 = 0;
+            uint64_t value_22 = a.value;
+            uint64_t value_23 = b.value;
+            ProofType value_24 = (k->types)[a.type];
+            int32_t value_25 = 0;
             {
-                uint64_t a = value_20;
-                uint64_t b = value_21;
-                ProofType type = value_22;
-                uint32_t value_25 = type.width;
-                uint64_t value_26 = 0;
+                uint64_t value_27 = value_22;
+                uint64_t value_28 = value_23;
+                ProofType value_29 = value_24;
+                uint32_t value_30 = value_29.width;
+                uint64_t value_31 = 0;
                 {
-                    uint32_t width = value_25;
-                    if (width >= 64) {
-                        value_26 = 18446744073709551615ULL;
-                        goto value_27;
+                    uint32_t value_33 = value_30;
+                    if (value_33 >= 64) {
+                        value_31 = 18446744073709551615ULL;
+                        goto value_32;
                     }
-                    value_26 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-                value_27: ;
+                    value_31 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_33)), 64))) - UINT64_C(1));
+                value_32: ;
                 }
-                uint64_t mask = value_26;
-                uint64_t value_28 = 0;
-                if (type.is_unsigned) {
-                    value_28 = 0ULL;
+                uint64_t value_34 = value_31;
+                uint64_t value_35 = 0;
+                if (value_29.is_unsigned) {
+                    value_35 = 0ULL;
                 } else {
-                    value_28 = (uint64_t)((uint64_t)((mask >> 1)) + UINT64_C(1));
+                    value_35 = (uint64_t)((uint64_t)((value_34 >> 1)) + UINT64_C(1));
                 }
-                uint64_t sign = value_28;
-                uint64_t x = (uint64_t)(((uint64_t)a & (uint64_t)mask) ^ (uint64_t)sign);
-                uint64_t y = (uint64_t)(((uint64_t)b & (uint64_t)mask) ^ (uint64_t)sign);
-                int32_t value_29 = 0;
-                if (x > y) {
-                    value_29 = 1;
+                uint64_t value_36 = value_35;
+                uint64_t value_37 = (uint64_t)(((uint64_t)value_27 & (uint64_t)value_34) ^ (uint64_t)value_36);
+                uint64_t value_38 = (uint64_t)(((uint64_t)value_28 & (uint64_t)value_34) ^ (uint64_t)value_36);
+                int32_t value_39 = 0;
+                if (value_37 > value_38) {
+                    value_39 = 1;
                 }
-                int32_t value_30 = 0;
-                if (x < y) {
-                    value_30 = 1;
+                int32_t value_40 = 0;
+                if (value_37 < value_38) {
+                    value_40 = 1;
                 }
-                value_23 = (int32_t)((uint32_t)value_29 - (uint32_t)value_30);
+                value_25 = (int32_t)((uint32_t)value_39 - (uint32_t)value_40);
             }
-            cmp = value_23;
+            cmp = value_25;
         }
         if (((ProofOp)(t.op)) == ProofOp_Eq) {
-            int32_t value_31 = 0;
+            int32_t value_41 = 0;
             if (cmp == 0) {
-                value_31 = 1;
+                value_41 = 1;
             }
-            return value_31;
+            return value_41;
         }
-        int32_t value_32 = 0;
+        int32_t value_42 = 0;
         if (cmp < 0 || (((ProofOp)(t.op)) == ProofOp_Le && cmp == 0)) {
-            value_32 = 1;
+            value_42 = 1;
         }
-        return value_32;
+        return value_42;
     }
     if (order && a.type != 0) {
-        OrderResult value_33 = compiler_proof_kernel_DecideOrder(k, id, ring);
-        return value_33.truth;
+        OrderResult value_43 = compiler_proof_kernel_DecideOrder(k, id, ring);
+        return value_43.truth;
     }
     return -1;
 }
@@ -1055,15 +1055,15 @@ compiler_proof_kernel_Reduce(ProofKernel* k, int32_t id, bool ring, bool order, 
         ProofKernel* value_2 = k;
         bool value_3 = false;
         {
-            ProofKernel* k = value_2;
-            int32_t* value_5 = &(k->budget);
-            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_5 = value_2;
+            int32_t* value_6 = &(value_5->budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_5->budget >= 0 && !value_5->exhausted) {
                 value_3 = true;
                 goto value_4;
             }
-            bool* value_6 = &(k->exhausted);
-            (*value_6) = true;
+            bool* value_7 = &(value_5->exhausted);
+            (*value_7) = true;
             value_3 = false;
         value_4: ;
         }
@@ -1079,61 +1079,61 @@ compiler_proof_kernel_Reduce(ProofKernel* k, int32_t id, bool ring, bool order, 
     if (((ProofOp)(t.op)) == ProofOp_Ite) {
         int32_t cond = compiler_proof_kernel_Truth(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u));
         if (cond >= 0) {
-            int32_t value_7 = 0;
+            int32_t value_8 = 0;
             if (cond == 1) {
-                value_7 = t.b;
+                value_8 = t.b;
             } else {
-                value_7 = t.c;
+                value_8 = t.c;
             }
-            return compiler_proof_kernel_Reduce(k, value_7, ring, order, (int32_t)((uint32_t)depth + 1u), split);
+            return compiler_proof_kernel_Reduce(k, value_8, ring, order, (int32_t)((uint32_t)depth + 1u), split);
         }
         if (*(split) < 0) {
-            int32_t* value_8 = &((*(split)));
-            (*value_8) = t.a;
+            int32_t* value_9 = &((*(split)));
+            (*value_9) = t.a;
         }
     }
     int32_t a = compiler_proof_kernel_Reduce(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u), split);
-    int32_t value_9 = 0;
+    int32_t value_10 = 0;
     if (t.b >= 0) {
-        int32_t value_10 = compiler_proof_kernel_Reduce(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u), split);
-        value_9 = value_10;
+        int32_t value_11 = compiler_proof_kernel_Reduce(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u), split);
+        value_10 = value_11;
     } else {
-        value_9 = t.b;
+        value_10 = t.b;
     }
-    int32_t b = value_9;
-    int32_t value_11 = 0;
+    int32_t b = value_10;
+    int32_t value_12 = 0;
     if (t.c >= 0) {
-        int32_t value_12 = compiler_proof_kernel_Reduce(k, t.c, ring, order, (int32_t)((uint32_t)depth + 1u), split);
-        value_11 = value_12;
+        int32_t value_13 = compiler_proof_kernel_Reduce(k, t.c, ring, order, (int32_t)((uint32_t)depth + 1u), split);
+        value_12 = value_13;
     } else {
-        value_11 = t.c;
+        value_12 = t.c;
     }
-    int32_t c = value_11;
+    int32_t c = value_12;
     if (a < 0 || (t.b >= 0 && b < 0) || (t.c >= 0 && c < 0)) {
         return -1;
     }
-    ProofOp value_13 = (ProofOp)((ProofOp)(t.op));
-    bool value_14 = false;
+    ProofOp value_14 = (ProofOp)((ProofOp)(t.op));
+    bool value_15 = false;
     {
-        ProofOp op = (ProofOp)(value_13);
-        value_14 = op == ProofOp_Add || op == ProofOp_Sub || op == ProofOp_Mul;
+        ProofOp value_17 = (ProofOp)(value_14);
+        value_15 = value_17 == ProofOp_Add || value_17 == ProofOp_Sub || value_17 == ProofOp_Mul;
     }
-    if (value_14 && ((ProofOp)((k->terms[a]).op)) == ProofOp_Const && ((ProofOp)((k->terms[b]).op)) == ProofOp_Const) {
+    if (value_15 && ((ProofOp)((k->terms[a]).op)) == ProofOp_Const && ((ProofOp)((k->terms[b]).op)) == ProofOp_Const) {
         uint64_t x = (k->terms[a]).value;
         uint64_t y = (k->terms[b]).value;
-        uint64_t value_16 = 0;
+        uint64_t value_18 = 0;
         if (((ProofOp)(t.op)) == ProofOp_Add) {
-            value_16 = (uint64_t)((uint64_t)x + (uint64_t)y);
+            value_18 = (uint64_t)((uint64_t)x + (uint64_t)y);
         } else {
-            uint64_t value_17 = 0;
+            uint64_t value_19 = 0;
             if (((ProofOp)(t.op)) == ProofOp_Sub) {
-                value_17 = (uint64_t)((uint64_t)x - (uint64_t)y);
+                value_19 = (uint64_t)((uint64_t)x - (uint64_t)y);
             } else {
-                value_17 = (uint64_t)((uint64_t)x * (uint64_t)y);
+                value_19 = (uint64_t)((uint64_t)x * (uint64_t)y);
             }
-            value_16 = value_17;
+            value_18 = value_19;
         }
-        uint64_t value = value_16;
+        uint64_t value = value_18;
         return compiler_proof_kernel_Node(k, ProofOp_Const, t.type, -1, -1, -1, value);
     }
     return compiler_proof_kernel_Node(k, (ProofOp)(t.op), t.type, a, b, c, t.value);
@@ -1147,15 +1147,15 @@ compiler_proof_kernel_Atom(ProofKernel* k, int32_t id, bool ring, bool order, in
         ProofKernel* value_1 = k;
         bool value_2 = false;
         {
-            ProofKernel* k = value_1;
-            int32_t* value_4 = &(k->budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_4 = value_1;
+            int32_t* value_5 = &(value_4->budget);
+            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
+            if (value_4->budget >= 0 && !value_4->exhausted) {
                 value_2 = true;
                 goto value_3;
             }
-            bool* value_5 = &(k->exhausted);
-            (*value_5) = true;
+            bool* value_6 = &(value_4->exhausted);
+            (*value_6) = true;
             value_2 = false;
         value_3: ;
         }
@@ -1168,35 +1168,35 @@ compiler_proof_kernel_Atom(ProofKernel* k, int32_t id, bool ring, bool order, in
     if (t.type != 0 || compiler_proof_kernel_Truth(k, id, ring, order, 0) >= 0) {
         return -1;
     }
-    bool value_6 = ((ProofOp)(t.op)) == ProofOp_Var || ((ProofOp)(t.op)) == ProofOp_Lt || ((ProofOp)(t.op)) == ProofOp_Le;
-    if (value_6 || (((ProofOp)(t.op)) == ProofOp_Eq && (k->terms[t.a]).type != 0)) {
+    bool value_7 = ((ProofOp)(t.op)) == ProofOp_Var || ((ProofOp)(t.op)) == ProofOp_Lt || ((ProofOp)(t.op)) == ProofOp_Le;
+    if (value_7 || (((ProofOp)(t.op)) == ProofOp_Eq && (k->terms[t.a]).type != 0)) {
         return id;
     }
     int32_t a = compiler_proof_kernel_Atom(k, t.a, ring, order, (int32_t)((uint32_t)depth + 1u));
     if (a >= 0) {
         return a;
     }
-    int32_t value_7 = 0;
+    int32_t value_8 = 0;
     if (t.b >= 0) {
-        int32_t value_8 = compiler_proof_kernel_Atom(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u));
-        value_7 = value_8;
+        int32_t value_9 = compiler_proof_kernel_Atom(k, t.b, ring, order, (int32_t)((uint32_t)depth + 1u));
+        value_8 = value_9;
     } else {
-        value_7 = -1;
+        value_8 = -1;
     }
-    int32_t b = value_7;
-    int32_t value_9 = 0;
+    int32_t b = value_8;
+    int32_t value_10 = 0;
     if (b >= 0) {
-        value_9 = b;
+        value_10 = b;
     } else {
-        int32_t value_10 = 0;
+        int32_t value_11 = 0;
         if (((ProofOp)(t.op)) == ProofOp_Eq) {
-            value_10 = id;
+            value_11 = id;
         } else {
-            value_10 = -1;
+            value_11 = -1;
         }
-        value_9 = value_10;
+        value_10 = value_11;
     }
-    return value_9;
+    return value_10;
 }
 
 static bool
@@ -1207,23 +1207,23 @@ compiler_proof_kernel_CloseGoal(ProofKernel* k, int32_t goal, bool ring, bool or
         ProofKernel* value_1 = k;
         bool value_2 = false;
         {
-            ProofKernel* k = value_1;
-            int32_t* value_4 = &(k->budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_4 = value_1;
+            int32_t* value_5 = &(value_4->budget);
+            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
+            if (value_4->budget >= 0 && !value_4->exhausted) {
                 value_2 = true;
                 goto value_3;
             }
-            bool* value_5 = &(k->exhausted);
-            (*value_5) = true;
+            bool* value_6 = &(value_4->exhausted);
+            (*value_6) = true;
             value_2 = false;
         value_3: ;
         }
         value_0 = !value_2;
     }
     if (value_0) {
-        bool* value_6 = &(k->exhausted);
-        (*value_6) = true;
+        bool* value_7 = &(k->exhausted);
+        (*value_7) = true;
         return false;
     }
     int32_t saved = k->fact_count;
@@ -1232,20 +1232,20 @@ compiler_proof_kernel_CloseGoal(ProofKernel* k, int32_t goal, bool ring, bool or
         int32_t range_last_5 = (int32_t)((uint32_t)saved - 1u);
         int32_t i = range_first_5;
         if (i <= range_last_5) for (;;) {
-            int32_t* value_7 = &(k->fact_count);
-            (*value_7) = i;
-            int32_t known = compiler_proof_kernel_Truth(k, (k->facts[i]).term, ring, order, 0);
             int32_t* value_8 = &(k->fact_count);
-            (*value_8) = saved;
-            bool value_9 = known >= 0;
-            if (value_9) {
-                int32_t value_10 = 0;
+            (*value_8) = i;
+            int32_t known = compiler_proof_kernel_Truth(k, (k->facts[i]).term, ring, order, 0);
+            int32_t* value_9 = &(k->fact_count);
+            (*value_9) = saved;
+            bool value_10 = known >= 0;
+            if (value_10) {
+                int32_t value_11 = 0;
                 if ((k->facts[i]).truth) {
-                    value_10 = 1;
+                    value_11 = 1;
                 }
-                value_9 = (known != value_10);
+                value_10 = (known != value_11);
             }
-            if (value_9) {
+            if (value_10) {
                 return true;
             }
             if (i == range_last_5) {
@@ -1254,12 +1254,12 @@ compiler_proof_kernel_CloseGoal(ProofKernel* k, int32_t goal, bool ring, bool or
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bool value_11 = order;
-    if (value_11) {
-        OrderResult value_12 = compiler_proof_kernel_DecideOrder(k, goal, ring);
-        value_11 = value_12.impossible;
+    bool value_12 = order;
+    if (value_12) {
+        OrderResult value_13 = compiler_proof_kernel_DecideOrder(k, goal, ring);
+        value_12 = value_13.impossible;
     }
-    if (value_11) {
+    if (value_12) {
         return true;
     }
     int32_t split = -1;
@@ -1275,23 +1275,23 @@ compiler_proof_kernel_CloseGoal(ProofKernel* k, int32_t goal, bool ring, bool or
         split = compiler_proof_kernel_Atom(k, reduced, ring, order, 0);
     }
     if (saved == 128) {
-        bool* value_13 = &(k->exhausted);
-        (*value_13) = true;
+        bool* value_14 = &(k->exhausted);
+        (*value_14) = true;
         return false;
     }
     if (split < 0) {
         return false;
     }
-    ProofFact* value_14 = &(k->facts[saved]);
-    (*value_14) = (ProofFact){.term = split, .truth = true};
-    int32_t* value_15 = &(k->fact_count);
-    (*value_15) = (int32_t)((uint32_t)((*value_15)) + 1u);
+    ProofFact* value_15 = &(k->facts[saved]);
+    (*value_15) = (ProofFact){.term = split, .truth = true};
+    int32_t* value_16 = &(k->fact_count);
+    (*value_16) = (int32_t)((uint32_t)((*value_16)) + 1u);
     bool yes = compiler_proof_kernel_CloseGoal(k, goal, ring, order, cases, (int32_t)((uint32_t)depth + 1u));
-    bool* value_16 = &((k->facts[saved]).truth);
-    (*value_16) = false;
+    bool* value_17 = &((k->facts[saved]).truth);
+    (*value_17) = false;
     bool no = yes && compiler_proof_kernel_CloseGoal(k, goal, ring, order, cases, (int32_t)((uint32_t)depth + 1u));
-    int32_t* value_17 = &(k->fact_count);
-    (*value_17) = saved;
+    int32_t* value_18 = &(k->fact_count);
+    (*value_18) = saved;
     return yes && no && !k->exhausted;
 }
 
@@ -1348,15 +1348,15 @@ compiler_proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, 
     ProofKernel* value_0 = k;
     bool value_1 = false;
     {
-        ProofKernel* k = value_0;
-        int32_t* value_3 = &(k->budget);
-        (*value_3) = (int32_t)((uint32_t)((*value_3)) - 1u);
-        if (k->budget >= 0 && !k->exhausted) {
+        ProofKernel* value_3 = value_0;
+        int32_t* value_4 = &(value_3->budget);
+        (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
+        if (value_3->budget >= 0 && !value_3->exhausted) {
             value_1 = true;
             goto value_2;
         }
-        bool* value_4 = &(k->exhausted);
-        (*value_4) = true;
+        bool* value_5 = &(value_3->exhausted);
+        (*value_5) = true;
         value_1 = false;
     value_2: ;
     }
@@ -1365,24 +1365,24 @@ compiler_proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, 
     }
     uint64_t bits = value;
     if (op == ProofOp_Const) {
-        uint64_t value_5 = 0;
+        uint64_t value_6 = 0;
         if (type != 0) {
-            uint32_t value_6 = (k->types[type]).width;
-            uint64_t value_7 = 0;
+            uint32_t value_7 = (k->types[type]).width;
+            uint64_t value_8 = 0;
             {
-                uint32_t width = value_6;
-                if (width >= 64) {
-                    value_7 = 18446744073709551615ULL;
-                    goto value_8;
+                uint32_t value_10 = value_7;
+                if (value_10 >= 64) {
+                    value_8 = 18446744073709551615ULL;
+                    goto value_9;
                 }
-                value_7 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-            value_8: ;
+                value_8 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_10)), 64))) - UINT64_C(1));
+            value_9: ;
             }
-            value_5 = value_7;
+            value_6 = value_8;
         } else {
-            value_5 = 1ULL;
+            value_6 = 1ULL;
         }
-        bits = (uint64_t)((uint64_t)bits & (uint64_t)value_5);
+        bits = (uint64_t)((uint64_t)bits & (uint64_t)value_6);
     }
     if (op == ProofOp_Ite && b == c) {
         return b;
@@ -1404,14 +1404,14 @@ compiler_proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, 
         }
     }
     if (k->count == 4096) {
-        bool* value_9 = &(k->exhausted);
-        (*value_9) = true;
+        bool* value_11 = &(k->exhausted);
+        (*value_11) = true;
         return -1;
     }
-    ProofTerm* value_10 = &(k->terms[k->count]);
-    (*value_10) = term;
-    int32_t* value_11 = &(k->count);
-    (*value_11) = (int32_t)((uint32_t)((*value_11)) + 1u);
+    ProofTerm* value_12 = &(k->terms[k->count]);
+    (*value_12) = term;
+    int32_t* value_13 = &(k->count);
+    (*value_13) = (int32_t)((uint32_t)((*value_13)) + 1u);
     return (int32_t)((uint32_t)(k->count) - 1u);
 }
 
@@ -1424,15 +1424,15 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
         ProofKernel* value_2 = k;
         bool value_3 = false;
         {
-            ProofKernel* k = value_2;
-            int32_t* value_5 = &(k->budget);
-            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_5 = value_2;
+            int32_t* value_6 = &(value_5->budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_5->budget >= 0 && !value_5->exhausted) {
                 value_3 = true;
                 goto value_4;
             }
-            bool* value_6 = &(k->exhausted);
-            (*value_6) = true;
+            bool* value_7 = &(value_5->exhausted);
+            (*value_7) = true;
             value_3 = false;
         value_4: ;
         }
@@ -1450,14 +1450,14 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
     }
     Polynomial x = {0};
     Polynomial y = {0};
-    bool value_7 = compiler_proof_kernel_Normalize(k, a, &(x), 0);
-    bool value_8 = !value_7;
-    if (!value_8) {
-        bool value_9 = compiler_proof_kernel_Normalize(k, b, &(y), 0);
-        value_8 = !value_9;
+    bool value_8 = compiler_proof_kernel_Normalize(k, a, &(x), 0);
+    bool value_9 = !value_8;
+    if (!value_9) {
+        bool value_10 = compiler_proof_kernel_Normalize(k, b, &(y), 0);
+        value_9 = !value_10;
     }
-    if (value_8 || x.count != y.count) {
-        bool value_10 = false;
+    if (value_9 || x.count != y.count) {
+        bool value_11 = false;
         free((y).terms.data);
         (y).terms.data = NULL;
         (y).terms.capacity = 0;
@@ -1466,7 +1466,7 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
         (x).terms.data = NULL;
         (x).terms.capacity = 0;
         (x).terms.count = 0;
-        return value_10;
+        return value_11;
     }
     {
         int64_t range_first_15 = 0LL;
@@ -1479,23 +1479,23 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
                 int64_t range_last_17 = (int64_t)((uint64_t)(y.count) - UINT64_C(1));
                 int64_t j = range_first_17;
                 if (j <= range_last_17) for (;;) {
-                    ProofKernel* value_11 = k;
-                    bool value_12 = false;
+                    ProofKernel* value_12 = k;
+                    bool value_13 = false;
                     {
-                        ProofKernel* k = value_11;
-                        int32_t* value_14 = &(k->budget);
-                        (*value_14) = (int32_t)((uint32_t)((*value_14)) - 1u);
-                        if (k->budget >= 0 && !k->exhausted) {
-                            value_12 = true;
-                            goto value_13;
+                        ProofKernel* value_15 = value_12;
+                        int32_t* value_16 = &(value_15->budget);
+                        (*value_16) = (int32_t)((uint32_t)((*value_16)) - 1u);
+                        if (value_15->budget >= 0 && !value_15->exhausted) {
+                            value_13 = true;
+                            goto value_14;
                         }
-                        bool* value_15 = &(k->exhausted);
-                        (*value_15) = true;
-                        value_12 = false;
-                    value_13: ;
+                        bool* value_17 = &(value_15->exhausted);
+                        (*value_17) = true;
+                        value_13 = false;
+                    value_14: ;
                     }
-                    if (!value_12) {
-                        bool value_16 = false;
+                    if (!value_13) {
+                        bool value_18 = false;
                         free((y).terms.data);
                         (y).terms.data = NULL;
                         (y).terms.capacity = 0;
@@ -1504,12 +1504,12 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
                         (x).terms.data = NULL;
                         (x).terms.capacity = 0;
                         (x).terms.count = 0;
-                        return value_16;
+                        return value_18;
                     }
-                    uint64_t value_17 = ((x.terms).data[i]).coefficient;
-                    uint64_t value_18 = ((y.terms).data[j]).coefficient;
-                    bool value_19 = value_17 == value_18;
-                    if (value_19 && compiler_proof_kernel_SameFactors(&(ZIRAN_VEC_INDEX((x.terms).data, (x.terms).count, i)), &(ZIRAN_VEC_INDEX((y.terms).data, (y.terms).count, j)))) {
+                    uint64_t value_19 = ((x.terms).data[i]).coefficient;
+                    uint64_t value_20 = ((y.terms).data[j]).coefficient;
+                    bool value_21 = value_19 == value_20;
+                    if (value_21 && compiler_proof_kernel_SameFactors(&(ZIRAN_VEC_INDEX((x.terms).data, (x.terms).count, i)), &(ZIRAN_VEC_INDEX((y.terms).data, (y.terms).count, j)))) {
                         found = true;
                         break;
                     }
@@ -1520,7 +1520,7 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
                 }
             }
             if (!found) {
-                bool value_20 = false;
+                bool value_22 = false;
                 free((y).terms.data);
                 (y).terms.data = NULL;
                 (y).terms.capacity = 0;
@@ -1529,7 +1529,7 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
                 (x).terms.data = NULL;
                 (x).terms.capacity = 0;
                 (x).terms.count = 0;
-                return value_20;
+                return value_22;
             }
             if (i == range_last_15) {
                 break;
@@ -1537,7 +1537,7 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
             i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
     }
-    bool value_21 = true;
+    bool value_23 = true;
     free((y).terms.data);
     (y).terms.data = NULL;
     (y).terms.capacity = 0;
@@ -1546,7 +1546,7 @@ compiler_proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
     (x).terms.data = NULL;
     (x).terms.capacity = 0;
     (x).terms.count = 0;
-    return value_21;
+    return value_23;
 }
 
 bool
@@ -1564,15 +1564,15 @@ compiler_proof_kernel_Rewrite(ProofKernel* k, int32_t goal, int32_t from, int32_
         ProofKernel* value_1 = k;
         bool value_2 = false;
         {
-            ProofKernel* k = value_1;
-            int32_t* value_4 = &(k->budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (k->budget >= 0 && !k->exhausted) {
+            ProofKernel* value_4 = value_1;
+            int32_t* value_5 = &(value_4->budget);
+            (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
+            if (value_4->budget >= 0 && !value_4->exhausted) {
                 value_2 = true;
                 goto value_3;
             }
-            bool* value_5 = &(k->exhausted);
-            (*value_5) = true;
+            bool* value_6 = &(value_4->exhausted);
+            (*value_6) = true;
             value_2 = false;
         value_3: ;
         }
@@ -1589,22 +1589,22 @@ compiler_proof_kernel_Rewrite(ProofKernel* k, int32_t goal, int32_t from, int32_
         return goal;
     }
     int32_t a = compiler_proof_kernel_Rewrite(k, t.a, from, to, (int32_t)((uint32_t)depth + 1u));
-    int32_t value_6 = 0;
+    int32_t value_7 = 0;
     if (t.b >= 0) {
-        int32_t value_7 = compiler_proof_kernel_Rewrite(k, t.b, from, to, (int32_t)((uint32_t)depth + 1u));
-        value_6 = value_7;
+        int32_t value_8 = compiler_proof_kernel_Rewrite(k, t.b, from, to, (int32_t)((uint32_t)depth + 1u));
+        value_7 = value_8;
     } else {
-        value_6 = t.b;
+        value_7 = t.b;
     }
-    int32_t b = value_6;
-    int32_t value_8 = 0;
+    int32_t b = value_7;
+    int32_t value_9 = 0;
     if (t.c >= 0) {
-        int32_t value_9 = compiler_proof_kernel_Rewrite(k, t.c, from, to, (int32_t)((uint32_t)depth + 1u));
-        value_8 = value_9;
+        int32_t value_10 = compiler_proof_kernel_Rewrite(k, t.c, from, to, (int32_t)((uint32_t)depth + 1u));
+        value_9 = value_10;
     } else {
-        value_8 = t.c;
+        value_9 = t.c;
     }
-    int32_t c = value_8;
+    int32_t c = value_9;
     if (a < 0 || (t.b >= 0 && b < 0) || (t.c >= 0 && c < 0)) {
         return -1;
     }

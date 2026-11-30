@@ -57,12 +57,12 @@ compiler_scalar_Signed_ziran_inline(uint64_t bits, uint32_t width)
     uint32_t value_0 = width;
     uint64_t value_1 = 0;
     {
-        uint32_t width = value_0;
-        if (width == 64) {
+        uint32_t value_3 = value_0;
+        if (value_3 == 64) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
-        value_1 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
+        value_1 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_3)), 64))) - UINT64_C(1));
     value_2: ;
     }
     uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_1);
@@ -70,18 +70,18 @@ compiler_scalar_Signed_ziran_inline(uint64_t bits, uint32_t width)
     if (((uint64_t)((uint64_t)masked & (uint64_t)sign)) == 0ULL) {
         return (int64_t)(masked);
     }
-    uint32_t value_3 = width;
-    uint64_t value_4 = 0;
+    uint32_t value_4 = width;
+    uint64_t value_5 = 0;
     {
-        uint32_t width = value_3;
-        if (width == 64) {
-            value_4 = 18446744073709551615ULL;
-            goto value_5;
+        uint32_t value_7 = value_4;
+        if (value_7 == 64) {
+            value_5 = 18446744073709551615ULL;
+            goto value_6;
         }
-        value_4 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-    value_5: ;
+        value_5 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_7)), 64))) - UINT64_C(1));
+    value_6: ;
     }
-    return (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_4))));
+    return (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_5))));
 }
 
 static inline int64_t
@@ -90,29 +90,29 @@ compiler_scalar_Stored_ziran_inline(uint64_t bits, String type)
     String value_0 = type;
     uint32_t value_1 = 0;
     {
-        String type = value_0;
-        if (StringEqual(type, StringLiteral("int")) || StringEqual(type, StringLiteral("integer"))) {
+        String value_3 = value_0;
+        if (StringEqual(value_3, StringLiteral("int")) || StringEqual(value_3, StringLiteral("integer"))) {
             value_1 = 64;
             goto value_2;
         }
-        if ((int64_t)(type).length < 2LL || ((uint8_t)type.data[0] != 115 && (uint8_t)type.data[0] != 117)) {
+        if ((int64_t)(value_3).length < 2LL || ((uint8_t)value_3.data[0] != 115 && (uint8_t)value_3.data[0] != 117)) {
             value_1 = 0;
             goto value_2;
         }
-        String rest = StringRangeAt(type, (int64_t)1LL, (int64_t)type.length);
-        if (StringEqual(rest, StringLiteral("8"))) {
+        String value_4 = StringRangeAt(value_3, (int64_t)1LL, (int64_t)value_3.length);
+        if (StringEqual(value_4, StringLiteral("8"))) {
             value_1 = 8;
             goto value_2;
         }
-        if (StringEqual(rest, StringLiteral("16"))) {
+        if (StringEqual(value_4, StringLiteral("16"))) {
             value_1 = 16;
             goto value_2;
         }
-        if (StringEqual(rest, StringLiteral("32"))) {
+        if (StringEqual(value_4, StringLiteral("32"))) {
             value_1 = 32;
             goto value_2;
         }
-        if (StringEqual(rest, StringLiteral("64"))) {
+        if (StringEqual(value_4, StringLiteral("64"))) {
             value_1 = 64;
             goto value_2;
         }
@@ -123,96 +123,92 @@ compiler_scalar_Stored_ziran_inline(uint64_t bits, String type)
     if (width == 0) {
         width = 64;
     }
-    uint32_t value_3 = width;
-    uint64_t value_4 = 0;
+    uint32_t value_5 = width;
+    uint64_t value_6 = 0;
     {
-        uint32_t width = value_3;
-        if (width == 64) {
-            value_4 = 18446744073709551615ULL;
-            goto value_5;
+        uint32_t value_8 = value_5;
+        if (value_8 == 64) {
+            value_6 = 18446744073709551615ULL;
+            goto value_7;
         }
-        value_4 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-    value_5: ;
+        value_6 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_8)), 64))) - UINT64_C(1));
+    value_7: ;
     }
-    uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_4);
+    uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_6);
     if ((int64_t)(type).length > 0LL && (uint8_t)type.data[0] == 117) {
         if (width < 64) {
             return (int64_t)(masked);
         }
-        int64_t value_6 = 0;
+        int64_t value_9 = 0;
         {
-            uint64_t bits = masked;
-            uint32_t width = 64;
-            uint32_t value_8 = width;
-            uint64_t value_9 = 0;
+            uint64_t value_11 = masked;
+            uint32_t value_12 = 64;
+            uint64_t value_13 = 0;
             {
-                uint32_t width = value_8;
-                if (width == 64) {
-                    value_9 = 18446744073709551615ULL;
-                    goto value_10;
+                uint32_t value_15 = value_12;
+                if (value_15 == 64) {
+                    value_13 = 18446744073709551615ULL;
+                    goto value_14;
                 }
-                value_9 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-            value_10: ;
+                value_13 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_15)), 64))) - UINT64_C(1));
+            value_14: ;
             }
-            uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_9);
-            uint64_t sign = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)width - 1u)))), 64);
-            if (((uint64_t)((uint64_t)masked & (uint64_t)sign)) == 0ULL) {
-                value_6 = (int64_t)(masked);
-                goto value_7;
+            uint64_t value_16 = (uint64_t)((uint64_t)value_11 & (uint64_t)value_13);
+            uint64_t value_17 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)value_12 - 1u)))), 64);
+            if (((uint64_t)((uint64_t)value_16 & (uint64_t)value_17)) == 0ULL) {
+                value_9 = (int64_t)(value_16);
+                goto value_10;
             }
-            uint32_t value_11 = width;
-            uint64_t value_12 = 0;
+            uint64_t value_18 = 0;
             {
-                uint32_t width = value_11;
-                if (width == 64) {
-                    value_12 = 18446744073709551615ULL;
-                    goto value_13;
+                uint32_t value_20 = value_12;
+                if (value_20 == 64) {
+                    value_18 = 18446744073709551615ULL;
+                    goto value_19;
                 }
-                value_12 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-            value_13: ;
+                value_18 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_20)), 64))) - UINT64_C(1));
+            value_19: ;
             }
-            value_6 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_12))));
-        value_7: ;
+            value_9 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_16)) & (uint64_t)value_18))));
+        value_10: ;
         }
-        return value_6;
+        return value_9;
     }
-    uint32_t value_14 = width;
-    int64_t value_15 = 0;
+    uint32_t value_21 = width;
+    int64_t value_22 = 0;
     {
-        uint64_t bits = masked;
-        uint32_t width = value_14;
-        uint32_t value_17 = width;
-        uint64_t value_18 = 0;
+        uint64_t value_24 = masked;
+        uint32_t value_25 = value_21;
+        uint64_t value_26 = 0;
         {
-            uint32_t width = value_17;
-            if (width == 64) {
-                value_18 = 18446744073709551615ULL;
-                goto value_19;
+            uint32_t value_28 = value_25;
+            if (value_28 == 64) {
+                value_26 = 18446744073709551615ULL;
+                goto value_27;
             }
-            value_18 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-        value_19: ;
+            value_26 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_28)), 64))) - UINT64_C(1));
+        value_27: ;
         }
-        uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_18);
-        uint64_t sign = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)width - 1u)))), 64);
-        if (((uint64_t)((uint64_t)masked & (uint64_t)sign)) == 0ULL) {
-            value_15 = (int64_t)(masked);
-            goto value_16;
+        uint64_t value_29 = (uint64_t)((uint64_t)value_24 & (uint64_t)value_26);
+        uint64_t value_30 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)value_25 - 1u)))), 64);
+        if (((uint64_t)((uint64_t)value_29 & (uint64_t)value_30)) == 0ULL) {
+            value_22 = (int64_t)(value_29);
+            goto value_23;
         }
-        uint32_t value_20 = width;
-        uint64_t value_21 = 0;
+        uint64_t value_31 = 0;
         {
-            uint32_t width = value_20;
-            if (width == 64) {
-                value_21 = 18446744073709551615ULL;
-                goto value_22;
+            uint32_t value_33 = value_25;
+            if (value_33 == 64) {
+                value_31 = 18446744073709551615ULL;
+                goto value_32;
             }
-            value_21 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-        value_22: ;
+            value_31 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_33)), 64))) - UINT64_C(1));
+        value_32: ;
         }
-        value_15 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_21))));
-    value_16: ;
+        value_22 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_29)) & (uint64_t)value_31))));
+    value_23: ;
     }
-    return value_15;
+    return value_22;
 }
 
 static inline int32_t
@@ -221,123 +217,119 @@ compiler_scalar_Compare_ziran_inline(uint64_t a, uint64_t b, uint32_t width, int
     uint32_t value_0 = width;
     uint64_t value_1 = 0;
     {
-        uint32_t width = value_0;
-        if (width == 64) {
+        uint32_t value_3 = value_0;
+        if (value_3 == 64) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
-        value_1 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
+        value_1 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_3)), 64))) - UINT64_C(1));
     value_2: ;
     }
     uint64_t ma = (uint64_t)((uint64_t)a & (uint64_t)value_1);
-    uint32_t value_3 = width;
-    uint64_t value_4 = 0;
+    uint32_t value_4 = width;
+    uint64_t value_5 = 0;
     {
-        uint32_t width = value_3;
-        if (width == 64) {
-            value_4 = 18446744073709551615ULL;
-            goto value_5;
+        uint32_t value_7 = value_4;
+        if (value_7 == 64) {
+            value_5 = 18446744073709551615ULL;
+            goto value_6;
         }
-        value_4 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-    value_5: ;
+        value_5 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_7)), 64))) - UINT64_C(1));
+    value_6: ;
     }
-    uint64_t mb = (uint64_t)((uint64_t)b & (uint64_t)value_4);
+    uint64_t mb = (uint64_t)((uint64_t)b & (uint64_t)value_5);
     if (is_unsigned != 0) {
         if (ma < mb) {
             return -1;
         }
-        int32_t value_6 = 0;
+        int32_t value_8 = 0;
         if (ma > mb) {
-            value_6 = 1;
+            value_8 = 1;
         } else {
-            value_6 = 0;
+            value_8 = 0;
         }
-        return value_6;
+        return value_8;
     }
-    uint32_t value_7 = width;
-    int64_t value_8 = 0;
+    uint32_t value_9 = width;
+    int64_t value_10 = 0;
     {
-        uint64_t bits = ma;
-        uint32_t width = value_7;
-        uint32_t value_10 = width;
-        uint64_t value_11 = 0;
-        {
-            uint32_t width = value_10;
-            if (width == 64) {
-                value_11 = 18446744073709551615ULL;
-                goto value_12;
-            }
-            value_11 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-        value_12: ;
-        }
-        uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_11);
-        uint64_t sign = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)width - 1u)))), 64);
-        if (((uint64_t)((uint64_t)masked & (uint64_t)sign)) == 0ULL) {
-            value_8 = (int64_t)(masked);
-            goto value_9;
-        }
-        uint32_t value_13 = width;
+        uint64_t value_12 = ma;
+        uint32_t value_13 = value_9;
         uint64_t value_14 = 0;
         {
-            uint32_t width = value_13;
-            if (width == 64) {
+            uint32_t value_16 = value_13;
+            if (value_16 == 64) {
                 value_14 = 18446744073709551615ULL;
                 goto value_15;
             }
-            value_14 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
+            value_14 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_16)), 64))) - UINT64_C(1));
         value_15: ;
         }
-        value_8 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_14))));
-    value_9: ;
+        uint64_t value_17 = (uint64_t)((uint64_t)value_12 & (uint64_t)value_14);
+        uint64_t value_18 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)value_13 - 1u)))), 64);
+        if (((uint64_t)((uint64_t)value_17 & (uint64_t)value_18)) == 0ULL) {
+            value_10 = (int64_t)(value_17);
+            goto value_11;
+        }
+        uint64_t value_19 = 0;
+        {
+            uint32_t value_21 = value_13;
+            if (value_21 == 64) {
+                value_19 = 18446744073709551615ULL;
+                goto value_20;
+            }
+            value_19 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_21)), 64))) - UINT64_C(1));
+        value_20: ;
+        }
+        value_10 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_17)) & (uint64_t)value_19))));
+    value_11: ;
     }
-    int64_t x = value_8;
-    uint32_t value_16 = width;
-    int64_t value_17 = 0;
+    int64_t x = value_10;
+    uint32_t value_22 = width;
+    int64_t value_23 = 0;
     {
-        uint64_t bits = mb;
-        uint32_t width = value_16;
-        uint32_t value_19 = width;
-        uint64_t value_20 = 0;
+        uint64_t value_25 = mb;
+        uint32_t value_26 = value_22;
+        uint64_t value_27 = 0;
         {
-            uint32_t width = value_19;
-            if (width == 64) {
-                value_20 = 18446744073709551615ULL;
-                goto value_21;
+            uint32_t value_29 = value_26;
+            if (value_29 == 64) {
+                value_27 = 18446744073709551615ULL;
+                goto value_28;
             }
-            value_20 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-        value_21: ;
+            value_27 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_29)), 64))) - UINT64_C(1));
+        value_28: ;
         }
-        uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_20);
-        uint64_t sign = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)width - 1u)))), 64);
-        if (((uint64_t)((uint64_t)masked & (uint64_t)sign)) == 0ULL) {
-            value_17 = (int64_t)(masked);
-            goto value_18;
+        uint64_t value_30 = (uint64_t)((uint64_t)value_25 & (uint64_t)value_27);
+        uint64_t value_31 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)value_26 - 1u)))), 64);
+        if (((uint64_t)((uint64_t)value_30 & (uint64_t)value_31)) == 0ULL) {
+            value_23 = (int64_t)(value_30);
+            goto value_24;
         }
-        uint32_t value_22 = width;
-        uint64_t value_23 = 0;
+        uint64_t value_32 = 0;
         {
-            uint32_t width = value_22;
-            if (width == 64) {
-                value_23 = 18446744073709551615ULL;
-                goto value_24;
+            uint32_t value_34 = value_26;
+            if (value_34 == 64) {
+                value_32 = 18446744073709551615ULL;
+                goto value_33;
             }
-            value_23 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
-        value_24: ;
+            value_32 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_34)), 64))) - UINT64_C(1));
+        value_33: ;
         }
-        value_17 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_23))));
-    value_18: ;
+        value_23 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_30)) & (uint64_t)value_32))));
+    value_24: ;
     }
-    int64_t y = value_17;
+    int64_t y = value_23;
     if (x < y) {
         return -1;
     }
-    int32_t value_25 = 0;
+    int32_t value_35 = 0;
     if (x > y) {
-        value_25 = 1;
+        value_35 = 1;
     } else {
-        value_25 = 0;
+        value_35 = 0;
     }
-    return value_25;
+    return value_35;
 }
 #endif
 

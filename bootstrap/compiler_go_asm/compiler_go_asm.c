@@ -277,8 +277,8 @@ compiler_go_asm_FunctionArgs(ZirFunction* fn)
         String value_1 = StringLiteral("");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((compiler_go_asm_StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     }
@@ -305,46 +305,46 @@ compiler_go_asm_pointer_free(ZirModule* module, uint8_t* type, int32_t depth)
         String value_2 = StringLiteral("string");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((compiler_go_asm_StaticText*)(&(value_5)))->data;
         }
-        bool value_5 = zir_foreign_compiler_go_asm__strcmp(type, value_3) != 0;
-        value_1 = !value_5;
+        bool value_6 = zir_foreign_compiler_go_asm__strcmp(type, value_3) != 0;
+        value_1 = !value_6;
     }
-    bool value_6 = value_1;
-    bool value_7 = value_6;
-    if (!value_7) {
-        String value_8 = StringLiteral("void");
-        uint8_t* value_9 = (void *)0;
+    bool value_7 = value_1;
+    bool value_8 = value_7;
+    if (!value_8) {
+        String value_9 = StringLiteral("void");
+        uint8_t* value_10 = (void *)0;
         {
-            String s = value_8;
-            value_9 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_12 = value_9;
+            value_10 = ((compiler_go_asm_StaticText*)(&(value_12)))->data;
         }
-        bool value_11 = zir_foreign_compiler_go_asm__strcmp(type, value_9) != 0;
-        value_7 = !value_11;
+        bool value_13 = zir_foreign_compiler_go_asm__strcmp(type, value_10) != 0;
+        value_8 = !value_13;
     }
-    if (value_7) {
+    if (value_8) {
         return 0;
     }
-    uint8_t* value_12 = zir_foreign_compiler_go_asm__ScalarType(type);
-    if (value_12[0] != 0) {
+    uint8_t* value_14 = zir_foreign_compiler_go_asm__ScalarType(type);
+    if (value_14[0] != 0) {
         return 1;
     }
     uint8_t element[128] = {0};
     int32_t capacity = 0;
     if (zir_foreign_compiler_go_asm__ArrayElementType(type, &(element[0]), (128) * (sizeof(uint8_t)), &(capacity)) != 0) {
-        bool value_13 = capacity >= 0;
-        bool value_14 = value_13 && compiler_go_asm_pointer_free(module, &(element[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
-        int32_t value_15 = 0;
-        if (value_14) {
-            value_15 = 1;
+        bool value_15 = capacity >= 0;
+        bool value_16 = value_15 && compiler_go_asm_pointer_free(module, &(element[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
+        int32_t value_17 = 0;
+        if (value_16) {
+            value_17 = 1;
         }
-        return value_15;
+        return value_17;
     }
     ZirModule* owner = (ZirModule*)(((void *)0));
     ZirType* record = zir_foreign_compiler_go_asm__CFindType(module, type, &(owner));
-    bool value_16 = record == (ZirType*)(((void *)0)) || record->is_extern != 0 || record->is_procedure_type != 0 || record->is_map != 0;
-    if (value_16 || record->is_owned_vec != 0 || (record->foreign_target)[0] != 0) {
+    bool value_18 = record == (ZirType*)(((void *)0)) || record->is_extern != 0 || record->is_procedure_type != 0 || record->is_map != 0;
+    if (value_18 || record->is_owned_vec != 0 || (record->foreign_target)[0] != 0) {
         return 0;
     }
     if (record->is_enum != 0) {
@@ -358,22 +358,22 @@ compiler_go_asm_pointer_free(ZirModule* module, uint8_t* type, int32_t depth)
         if (!(status == 1)) {
             break;
         }
-        ZirModule* value_17 = (void *)0;
+        ZirModule* value_19 = (void *)0;
         if (owner != ((void *)0)) {
-            value_17 = owner;
+            value_19 = owner;
         } else {
-            value_17 = module;
+            value_19 = module;
         }
-        bool value_18 = compiler_go_asm_pointer_free(value_17, &(field.type[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
-        if (!value_18) {
+        bool value_20 = compiler_go_asm_pointer_free(value_19, &(field.type[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
+        if (!value_20) {
             return 0;
         }
     }
-    int32_t value_19 = 0;
+    int32_t value_21 = 0;
     if (status == 0) {
-        value_19 = 1;
+        value_21 = 1;
     }
-    return value_19;
+    return value_21;
 }
 
 static int32_t
@@ -391,29 +391,29 @@ compiler_go_asm_bridge_type(ZirModule* module, uint8_t* type)
             String value_5 = StringLiteral("string");
             uint8_t* value_6 = (void *)0;
             {
-                String s = value_5;
-                value_6 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_8 = value_5;
+                value_6 = ((compiler_go_asm_StaticText*)(&(value_8)))->data;
             }
-            bool value_8 = zir_foreign_compiler_go_asm__strcmp(type, value_6) != 0;
-            value_4 = value_8;
+            bool value_9 = zir_foreign_compiler_go_asm__strcmp(type, value_6) != 0;
+            value_4 = value_9;
         }
-        bool value_9 = value_4;
-        bool value_10 = value_9;
-        if (value_10) {
-            String value_11 = StringLiteral("void");
-            uint8_t* value_12 = (void *)0;
+        bool value_10 = value_4;
+        bool value_11 = value_10;
+        if (value_11) {
+            String value_12 = StringLiteral("void");
+            uint8_t* value_13 = (void *)0;
             {
-                String s = value_11;
-                value_12 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_15 = value_12;
+                value_13 = ((compiler_go_asm_StaticText*)(&(value_15)))->data;
             }
-            bool value_14 = zir_foreign_compiler_go_asm__strcmp(type, value_12) != 0;
-            value_10 = value_14;
+            bool value_16 = zir_foreign_compiler_go_asm__strcmp(type, value_13) != 0;
+            value_11 = value_16;
         }
-        int32_t value_15 = 0;
-        if (value_10) {
-            value_15 = 1;
+        int32_t value_17 = 0;
+        if (value_11) {
+            value_17 = 1;
         }
-        value_0 = value_15;
+        value_0 = value_17;
     }
     return value_0;
 }
@@ -426,26 +426,26 @@ compiler_go_asm_c_type(uint8_t* type, uint8_t* out, size_t size)
         String value_1 = StringLiteral("void *");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((compiler_go_asm_StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     } else {
-        uint8_t* value_4 = zir_foreign_compiler_go_asm__ScalarType(type);
-        void* value_5 = zir_foreign_compiler_go_asm__TargetTypeZiran((void*)(value_4), (int32_t)(((ZirTarget)(0))));
-        value_0 = (uint8_t*)(value_5);
+        uint8_t* value_5 = zir_foreign_compiler_go_asm__ScalarType(type);
+        void* value_6 = zir_foreign_compiler_go_asm__TargetTypeZiran((void*)(value_5), (int32_t)(((ZirTarget)(0))));
+        value_0 = (uint8_t*)(value_6);
     }
     uint8_t* native = value_0;
     if (native == (uint8_t*)(((void *)0))) {
         zir_foreign_compiler_go_asm__abort();
     }
-    String value_6 = StringLiteral("%s");
-    uint8_t* value_7 = (void *)0;
+    String value_7 = StringLiteral("%s");
+    uint8_t* value_8 = (void *)0;
     {
-        String s = value_6;
-        value_7 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_10 = value_7;
+        value_8 = ((compiler_go_asm_StaticText*)(&(value_10)))->data;
     }
-    zir_foreign_compiler_go_asm__snprintf(out, size, value_7, native);
+    zir_foreign_compiler_go_asm__snprintf(out, size, value_8, native);
 }
 
 static void
@@ -557,20 +557,20 @@ compiler_go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
     ZirFunction* value_0 = fn;
     uint8_t* value_1 = (void *)0;
     {
-        ZirFunction* fn = value_0;
-        uint8_t* value_3 = (void *)0;
-        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-            value_3 = (uint8_t*)fn->args_text;
+        ZirFunction* value_3 = value_0;
+        uint8_t* value_4 = (void *)0;
+        if (((uint8_t*)value_3->args_text) != ((void *)0)) {
+            value_4 = (uint8_t*)value_3->args_text;
         } else {
-            String value_4 = StringLiteral("");
-            uint8_t* value_5 = (void *)0;
+            String value_5 = StringLiteral("");
+            uint8_t* value_6 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_8 = value_5;
+                value_6 = ((compiler_go_asm_StaticText*)(&(value_8)))->data;
             }
-            value_3 = value_5;
+            value_4 = value_6;
         }
-        value_1 = value_3;
+        value_1 = value_4;
     }
     ZirParameters* parameters = zir_foreign_compiler_go_asm__ParametersOf(value_1);
     {
@@ -580,8 +580,8 @@ compiler_go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
                 break;
             }
             zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (parameters->items[i]).name, &(native[0]), (512) * (sizeof(uint8_t)));
-            bool value_7 = zir_foreign_compiler_go_asm__strcmp(&(native[0]), name) != 0;
-            if (!value_7) {
+            bool value_9 = zir_foreign_compiler_go_asm__strcmp(&(native[0]), name) != 0;
+            if (!value_9) {
                 return 1;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -595,8 +595,8 @@ compiler_go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
             }
             if (((ZirStmtKind)((fn->stmts[i]).kind)) == ((ZirStmtKind)(3))) {
                 zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (uint8_t*)((fn->stmts[i]).names).name, &(native[0]), (512) * (sizeof(uint8_t)));
-                bool value_8 = zir_foreign_compiler_go_asm__strcmp(&(native[0]), name) != 0;
-                if (!value_8) {
+                bool value_10 = zir_foreign_compiler_go_asm__strcmp(&(native[0]), name) != 0;
+                if (!value_10) {
                     return 1;
                 }
             }
@@ -660,21 +660,21 @@ GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
                                         ZirStmt* value_3 = &(fn->stmts[statement]);
                                         int32_t value_4 = 0;
                                         {
-                                            ZirStmt* st = value_3;
-                                            bool value_6 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)st->names.assembly_text) != ((void *)0);
-                                            int32_t value_7 = 0;
-                                            if (value_6 && st->names.assembly_text[0] != 0) {
-                                                value_7 = 1;
+                                            ZirStmt* value_6 = value_3;
+                                            bool value_7 = ((ZirStmtKind)(value_6->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_6->names.assembly_text) != ((void *)0);
+                                            int32_t value_8 = 0;
+                                            if (value_7 && value_6->names.assembly_text[0] != 0) {
+                                                value_8 = 1;
                                             }
-                                            value_4 = value_7;
+                                            value_4 = value_8;
                                         }
-                                        uint8_t* value_8 = (void *)0;
+                                        uint8_t* value_9 = (void *)0;
                                         if (value_4 != 0) {
-                                            value_8 = (uint8_t*)((fn->stmts[statement]).names).assembly_text;
+                                            value_9 = (uint8_t*)((fn->stmts[statement]).names).assembly_text;
                                         } else {
-                                            value_8 = (uint8_t*)(((void *)0));
+                                            value_9 = (uint8_t*)(((void *)0));
                                         }
-                                        value_2 = value_8;
+                                        value_2 = value_9;
                                     }
                                     uint8_t* cursor = value_2;
                                     if (cursor == (uint8_t*)(((void *)0)) || !(cursor[0] != 0)) {
@@ -687,8 +687,8 @@ GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
                                         zir_foreign_compiler_go_asm__abort();
                                     }
                                     int32_t eligible = 1;
-                                    int32_t* value_9 = &(site->by_value);
-                                    (*value_9) = 1;
+                                    int32_t* value_10 = &(site->by_value);
+                                    (*value_10) = 1;
                                     AssemblyVariant variant = site->variant;
                                     while (true) {
                                         {
@@ -698,41 +698,41 @@ GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
                                                     break;
                                                 }
                                                 AssemblyOperand* operand = &(variant.operands[i]);
-                                                int32_t value_10 = eligible;
-                                                eligible = (int32_t)((uint32_t)value_10 & (uint32_t)(compiler_go_asm_bridge_type(module, operand->type)));
+                                                int32_t value_11 = eligible;
+                                                eligible = (int32_t)((uint32_t)value_11 & (uint32_t)(compiler_go_asm_bridge_type(module, operand->type)));
                                                 if (statement >= 0) {
                                                     if (i < variant.outputs) {
-                                                        uint8_t* value_11 = operand->constraint;
-                                                        String value_12 = StringLiteral("=r");
-                                                        uint8_t* value_13 = (void *)0;
+                                                        uint8_t* value_12 = operand->constraint;
+                                                        String value_13 = StringLiteral("=r");
+                                                        uint8_t* value_14 = (void *)0;
                                                         {
-                                                            String s = value_12;
-                                                            value_13 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                                            String value_16 = value_13;
+                                                            value_14 = ((compiler_go_asm_StaticText*)(&(value_16)))->data;
                                                         }
-                                                        bool value_15 = zir_foreign_compiler_go_asm__strcmp(value_11, value_13) != 0;
-                                                        bool value_16 = value_15;
-                                                        if (value_16) {
-                                                            uint8_t* value_17 = operand->constraint;
-                                                            String value_18 = StringLiteral("=&r");
-                                                            uint8_t* value_19 = (void *)0;
+                                                        bool value_17 = zir_foreign_compiler_go_asm__strcmp(value_12, value_14) != 0;
+                                                        bool value_18 = value_17;
+                                                        if (value_18) {
+                                                            uint8_t* value_19 = operand->constraint;
+                                                            String value_20 = StringLiteral("=&r");
+                                                            uint8_t* value_21 = (void *)0;
                                                             {
-                                                                String s = value_18;
-                                                                value_19 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                                                String value_23 = value_20;
+                                                                value_21 = ((compiler_go_asm_StaticText*)(&(value_23)))->data;
                                                             }
-                                                            bool value_21 = zir_foreign_compiler_go_asm__strcmp(value_17, value_19) != 0;
-                                                            value_16 = value_21;
+                                                            bool value_24 = zir_foreign_compiler_go_asm__strcmp(value_19, value_21) != 0;
+                                                            value_18 = value_24;
                                                         }
-                                                        if (value_16) {
-                                                            int32_t* value_22 = &(site->by_value);
-                                                            (*value_22) = 0;
+                                                        if (value_18) {
+                                                            int32_t* value_25 = &(site->by_value);
+                                                            (*value_25) = 0;
                                                         }
                                                         if (operand->type[0] == 42) {
                                                             eligible = 0;
                                                         }
                                                     } else {
                                                         if (zir_foreign_compiler_go_asm__AssemblyInputNeedsStorage(operand->constraint) != 0) {
-                                                            uint8_t* value_23 = &(site->storage[i]);
-                                                            (*value_23) = 1;
+                                                            uint8_t* value_26 = &(site->storage[i]);
+                                                            (*value_26) = 1;
                                                             if (operand->type[0] == 42) {
                                                                 eligible = 0;
                                                             }
@@ -745,8 +745,8 @@ GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
                                                 i = (int32_t)((uint32_t)i + 1u);
                                             }
                                         }
-                                        bool value_24 = zir_foreign_compiler_go_asm__AssemblyVariantNext(module, fn, statement, &(cursor), &(variant)) == 1;
-                                        if (!value_24) {
+                                        bool value_27 = zir_foreign_compiler_go_asm__AssemblyVariantNext(module, fn, statement, &(cursor), &(variant)) == 1;
+                                        if (!value_27) {
                                             break;
                                         }
                                     }
@@ -754,114 +754,114 @@ GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
                                         statement = (int32_t)((uint32_t)statement + 1u);
                                         continue;
                                     }
-                                    uint8_t* value_25 = (void *)0;
+                                    uint8_t* value_28 = (void *)0;
                                     if (statement < 0) {
-                                        value_25 = (uint8_t*)fn->assembly_text;
+                                        value_28 = (uint8_t*)fn->assembly_text;
                                     } else {
-                                        value_25 = (uint8_t*)((fn->stmts[statement]).names).assembly_text;
+                                        value_28 = (uint8_t*)((fn->stmts[statement]).names).assembly_text;
                                     }
-                                    cursor = value_25;
+                                    cursor = value_28;
                                     while (true) {
-                                        bool value_26 = zir_foreign_compiler_go_asm__AssemblyVariantNext(module, fn, statement, &(cursor), &(variant)) == 1;
-                                        if (!value_26) {
+                                        bool value_29 = zir_foreign_compiler_go_asm__AssemblyVariantNext(module, fn, statement, &(cursor), &(variant)) == 1;
+                                        if (!value_29) {
                                             break;
                                         }
-                                        int32_t value_27 = 0;
+                                        int32_t value_30 = 0;
                                         if (statement >= 0) {
-                                            value_27 = 1;
+                                            value_30 = 1;
                                         }
-                                        GoAmd64Plan* plan = zir_foreign_compiler_go_asm__GoAmd64Prepare(&(variant), value_27, site->by_value, &(site->storage[0]));
+                                        GoAmd64Plan* plan = zir_foreign_compiler_go_asm__GoAmd64Prepare(&(variant), value_30, site->by_value, &(site->storage[0]));
                                         if (plan == (GoAmd64Plan*)(((void *)0))) {
                                             continue;
                                         }
-                                        void* value_28 = zir_foreign_compiler_go_asm__realloc((void*)(site->direct), (size_t)(((int32_t)((uint32_t)(site->direct_count) + 1u))) * sizeof(void *));
-                                        GoAmd64Plan** plans = (GoAmd64Plan**)(value_28);
+                                        void* value_31 = zir_foreign_compiler_go_asm__realloc((void*)(site->direct), (size_t)(((int32_t)((uint32_t)(site->direct_count) + 1u))) * sizeof(void *));
+                                        GoAmd64Plan** plans = (GoAmd64Plan**)(value_31);
                                         if (plans == (GoAmd64Plan**)(((void *)0))) {
                                             zir_foreign_compiler_go_asm__GoAmd64Close(plan);
                                             break;
                                         }
-                                        GoAmd64Plan*** value_29 = &(site->direct);
-                                        (*value_29) = plans;
+                                        GoAmd64Plan*** value_32 = &(site->direct);
+                                        (*value_32) = plans;
                                         int32_t post1 = site->direct_count;
-                                        int32_t* value_30 = &(site->direct_count);
-                                        (*value_30) = (int32_t)((uint32_t)((*value_30)) + 1u);
-                                        GoAmd64Plan** value_31 = &(site->direct[post1]);
-                                        (*value_31) = plan;
+                                        int32_t* value_33 = &(site->direct_count);
+                                        (*value_33) = (int32_t)((uint32_t)((*value_33)) + 1u);
+                                        GoAmd64Plan** value_34 = &(site->direct[post1]);
+                                        (*value_34) = plan;
                                     }
-                                    ZirFunction** value_32 = &(site->function);
-                                    (*value_32) = fn;
-                                    int32_t* value_33 = &(site->statement);
-                                    (*value_33) = statement;
+                                    ZirFunction** value_35 = &(site->function);
+                                    (*value_35) = fn;
+                                    int32_t* value_36 = &(site->statement);
+                                    (*value_36) = statement;
                                     {
                                         int32_t serial = 0;
                                         while (true) {
                                             uint8_t handler[136] = {0};
-                                            String value_34 = StringLiteral("__ziranAssembly%d_%d_%d");
-                                            uint8_t* value_35 = (void *)0;
-                                            {
-                                                String s = value_34;
-                                                value_35 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                                            }
-                                            zir_foreign_compiler_go_asm__snprintf(&(site->name[0]), (128) * (sizeof(uint8_t)), value_35, global, (int32_t)((uint32_t)statement + 1u), serial);
-                                            String value_37 = StringLiteral("%sNative");
+                                            String value_37 = StringLiteral("__ziranAssembly%d_%d_%d");
                                             uint8_t* value_38 = (void *)0;
                                             {
-                                                String s = value_37;
-                                                value_38 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                                String value_40 = value_37;
+                                                value_38 = ((compiler_go_asm_StaticText*)(&(value_40)))->data;
                                             }
-                                            zir_foreign_compiler_go_asm__snprintf(&(handler[0]), (136) * (sizeof(uint8_t)), value_38, &(site->name[0]));
-                                            bool value_40 = compiler_go_asm_name_used(programs, count, &(site->name[0])) != 0;
-                                            bool value_41 = !value_40;
-                                            if (value_41) {
-                                                bool value_42 = compiler_go_asm_name_used(programs, count, &(handler[0])) != 0;
-                                                value_41 = !value_42;
+                                            zir_foreign_compiler_go_asm__snprintf(&(site->name[0]), (128) * (sizeof(uint8_t)), value_38, global, (int32_t)((uint32_t)statement + 1u), serial);
+                                            String value_41 = StringLiteral("%sNative");
+                                            uint8_t* value_42 = (void *)0;
+                                            {
+                                                String value_44 = value_41;
+                                                value_42 = ((compiler_go_asm_StaticText*)(&(value_44)))->data;
                                             }
-                                            bool value_43 = value_41;
-                                            if (value_43) {
-                                                bool value_44 = compiler_go_asm_local_name_used(fn, &(site->name[0])) != 0;
-                                                value_43 = !value_44;
+                                            zir_foreign_compiler_go_asm__snprintf(&(handler[0]), (136) * (sizeof(uint8_t)), value_42, &(site->name[0]));
+                                            bool value_45 = compiler_go_asm_name_used(programs, count, &(site->name[0])) != 0;
+                                            bool value_46 = !value_45;
+                                            if (value_46) {
+                                                bool value_47 = compiler_go_asm_name_used(programs, count, &(handler[0])) != 0;
+                                                value_46 = !value_47;
                                             }
-                                            if (value_43) {
+                                            bool value_48 = value_46;
+                                            if (value_48) {
+                                                bool value_49 = compiler_go_asm_local_name_used(fn, &(site->name[0])) != 0;
+                                                value_48 = !value_49;
+                                            }
+                                            if (value_48) {
                                                 break;
                                             }
                                             serial = (int32_t)((uint32_t)serial + 1u);
                                         }
                                     }
                                     if (assembly->count == capacity) {
-                                        int32_t value_45 = 0;
+                                        int32_t value_50 = 0;
                                         if (capacity != 0) {
-                                            value_45 = (int32_t)((uint32_t)capacity * 2u);
+                                            value_50 = (int32_t)((uint32_t)capacity * 2u);
                                         } else {
-                                            value_45 = 8;
+                                            value_50 = 8;
                                         }
-                                        capacity = value_45;
-                                        void* value_46 = zir_foreign_compiler_go_asm__realloc((void*)(assembly->sites), (size_t)(capacity) * sizeof(GoAssemblySite));
-                                        GoAssemblySite* sites = (GoAssemblySite*)(value_46);
+                                        capacity = value_50;
+                                        void* value_51 = zir_foreign_compiler_go_asm__realloc((void*)(assembly->sites), (size_t)(capacity) * sizeof(GoAssemblySite));
+                                        GoAssemblySite* sites = (GoAssemblySite*)(value_51);
                                         if (sites == (GoAssemblySite*)(((void *)0))) {
-                                            ZirSourceSpan value_47 = module->span;
-                                            String value_48 = StringLiteral("zir_go.body");
-                                            uint8_t* value_49 = (void *)0;
+                                            ZirSourceSpan value_52 = module->span;
+                                            String value_53 = StringLiteral("zir_go.body");
+                                            uint8_t* value_54 = (void *)0;
                                             {
-                                                String s = value_48;
-                                                value_49 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                                String value_56 = value_53;
+                                                value_54 = ((compiler_go_asm_StaticText*)(&(value_56)))->data;
                                             }
-                                            String value_51 = StringLiteral("out of memory preparing assembly bridges");
-                                            uint8_t* value_52 = (void *)0;
+                                            String value_57 = StringLiteral("out of memory preparing assembly bridges");
+                                            uint8_t* value_58 = (void *)0;
                                             {
-                                                String s = value_51;
-                                                value_52 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                                String value_60 = value_57;
+                                                value_58 = ((compiler_go_asm_StaticText*)(&(value_60)))->data;
                                             }
-                                            zir_foreign_compiler_go_asm__Diagnostic(value_47, value_49, value_52);
+                                            zir_foreign_compiler_go_asm__Diagnostic(value_52, value_54, value_58);
                                             zir_foreign_compiler_go_asm__exit(1);
                                         }
-                                        GoAssemblySite** value_54 = &(assembly->sites);
-                                        (*value_54) = sites;
+                                        GoAssemblySite** value_61 = &(assembly->sites);
+                                        (*value_61) = sites;
                                     }
                                     int32_t post2 = assembly->count;
-                                    int32_t* value_55 = &(assembly->count);
-                                    (*value_55) = (int32_t)((uint32_t)((*value_55)) + 1u);
-                                    GoAssemblySite* value_56 = &(assembly->sites[post2]);
-                                    (*value_56) = candidate;
+                                    int32_t* value_62 = &(assembly->count);
+                                    (*value_62) = (int32_t)((uint32_t)((*value_62)) + 1u);
+                                    GoAssemblySite* value_63 = &(assembly->sites[post2]);
+                                    (*value_63) = candidate;
                                     statement = (int32_t)((uint32_t)statement + 1u);
                                 }
                             }
@@ -904,26 +904,26 @@ compiler_go_asm_bridge_go_type(uint8_t* type, uint8_t* out, size_t size)
         String value_1 = StringLiteral("unsafe.Pointer");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((compiler_go_asm_StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     } else {
-        uint8_t* value_4 = zir_foreign_compiler_go_asm__ScalarType(type);
-        void* value_5 = zir_foreign_compiler_go_asm__TargetTypeZiran((void*)(value_4), (int32_t)(((ZirTarget)(1))));
-        value_0 = (uint8_t*)(value_5);
+        uint8_t* value_5 = zir_foreign_compiler_go_asm__ScalarType(type);
+        void* value_6 = zir_foreign_compiler_go_asm__TargetTypeZiran((void*)(value_5), (int32_t)(((ZirTarget)(1))));
+        value_0 = (uint8_t*)(value_6);
     }
     uint8_t* native = value_0;
     if (native == (uint8_t*)(((void *)0))) {
         zir_foreign_compiler_go_asm__abort();
     }
-    String value_6 = StringLiteral("%s");
-    uint8_t* value_7 = (void *)0;
+    String value_7 = StringLiteral("%s");
+    uint8_t* value_8 = (void *)0;
     {
-        String s = value_6;
-        value_7 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_10 = value_7;
+        value_8 = ((compiler_go_asm_StaticText*)(&(value_10)))->data;
     }
-    zir_foreign_compiler_go_asm__snprintf(out, size, value_7, native);
+    zir_foreign_compiler_go_asm__snprintf(out, size, value_8, native);
 }
 
 static void
@@ -955,75 +955,75 @@ compiler_go_asm_go_signature(void* out, ZirModule* module, GoAssemblySite* site,
             String value_3 = StringLiteral("%s");
             uint8_t* value_4 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_6 = value_3;
+                value_4 = ((compiler_go_asm_StaticText*)(&(value_6)))->data;
             }
-            uint8_t* value_6 = (void *)0;
+            uint8_t* value_7 = (void *)0;
             if (i > first) {
-                String value_7 = StringLiteral(", ");
-                uint8_t* value_8 = (void *)0;
+                String value_8 = StringLiteral(", ");
+                uint8_t* value_9 = (void *)0;
                 {
-                    String s = value_7;
-                    value_8 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_11 = value_8;
+                    value_9 = ((compiler_go_asm_StaticText*)(&(value_11)))->data;
                 }
-                value_6 = value_8;
+                value_7 = value_9;
             } else {
-                String value_10 = StringLiteral("");
-                uint8_t* value_11 = (void *)0;
+                String value_12 = StringLiteral("");
+                uint8_t* value_13 = (void *)0;
                 {
-                    String s = value_10;
-                    value_11 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_15 = value_12;
+                    value_13 = ((compiler_go_asm_StaticText*)(&(value_15)))->data;
                 }
-                value_6 = value_11;
+                value_7 = value_13;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_2, value_4, value_6);
+            zir_foreign_compiler_go_asm__fprintf(value_2, value_4, value_7);
             if (named != 0) {
-                void* value_13 = out;
-                String value_14 = StringLiteral("a%d ");
-                uint8_t* value_15 = (void *)0;
+                void* value_16 = out;
+                String value_17 = StringLiteral("a%d ");
+                uint8_t* value_18 = (void *)0;
                 {
-                    String s = value_14;
-                    value_15 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_20 = value_17;
+                    value_18 = ((compiler_go_asm_StaticText*)(&(value_20)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_13, value_15, i);
+                zir_foreign_compiler_go_asm__fprintf(value_16, value_18, i);
             }
-            void* value_17 = out;
-            String value_18 = StringLiteral("%s%s");
-            uint8_t* value_19 = (void *)0;
+            void* value_21 = out;
+            String value_22 = StringLiteral("%s%s");
+            uint8_t* value_23 = (void *)0;
             {
-                String s = value_18;
-                value_19 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_25 = value_22;
+                value_23 = ((compiler_go_asm_StaticText*)(&(value_25)))->data;
             }
-            uint8_t* value_21 = (void *)0;
+            uint8_t* value_26 = (void *)0;
             if (block != 0 && (i < v->outputs || (site->storage)[i] != 0)) {
-                String value_22 = StringLiteral("*");
-                uint8_t* value_23 = (void *)0;
+                String value_27 = StringLiteral("*");
+                uint8_t* value_28 = (void *)0;
                 {
-                    String s = value_22;
-                    value_23 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_30 = value_27;
+                    value_28 = ((compiler_go_asm_StaticText*)(&(value_30)))->data;
                 }
-                value_21 = value_23;
+                value_26 = value_28;
             } else {
-                String value_25 = StringLiteral("");
-                uint8_t* value_26 = (void *)0;
+                String value_31 = StringLiteral("");
+                uint8_t* value_32 = (void *)0;
                 {
-                    String s = value_25;
-                    value_26 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_34 = value_31;
+                    value_32 = ((compiler_go_asm_StaticText*)(&(value_34)))->data;
                 }
-                value_21 = value_26;
+                value_26 = value_32;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_17, value_19, value_21, &(type[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_21, value_23, value_26, &(type[0]));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     if ((!(block != 0) || site->by_value != 0) && v->outputs != 0) {
-        String value_28 = StringLiteral(") (");
-        uint8_t* value_29 = (void *)0;
+        String value_35 = StringLiteral(") (");
+        uint8_t* value_36 = (void *)0;
         {
-            String s = value_28;
-            value_29 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_38 = value_35;
+            value_36 = ((compiler_go_asm_StaticText*)(&(value_38)))->data;
         }
-        zir_foreign_compiler_go_asm__fputs(value_29, out);
+        zir_foreign_compiler_go_asm__fputs(value_36, out);
         {
             int32_t i = 0;
             while (true) {
@@ -1032,32 +1032,32 @@ compiler_go_asm_go_signature(void* out, ZirModule* module, GoAssemblySite* site,
                 }
                 uint8_t type[512] = {0};
                 compiler_go_asm_bridge_go_type((v->operands[i]).type, &(type[0]), (512) * (sizeof(uint8_t)));
-                void* value_31 = out;
-                String value_32 = StringLiteral("%s, ");
-                uint8_t* value_33 = (void *)0;
+                void* value_39 = out;
+                String value_40 = StringLiteral("%s, ");
+                uint8_t* value_41 = (void *)0;
                 {
-                    String s = value_32;
-                    value_33 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_43 = value_40;
+                    value_41 = ((compiler_go_asm_StaticText*)(&(value_43)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_31, value_33, &(type[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_39, value_41, &(type[0]));
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
-        String value_35 = StringLiteral("bool)");
-        uint8_t* value_36 = (void *)0;
+        String value_44 = StringLiteral("bool)");
+        uint8_t* value_45 = (void *)0;
         {
-            String s = value_35;
-            value_36 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_47 = value_44;
+            value_45 = ((compiler_go_asm_StaticText*)(&(value_47)))->data;
         }
-        zir_foreign_compiler_go_asm__fputs(value_36, out);
+        zir_foreign_compiler_go_asm__fputs(value_45, out);
     } else {
-        String value_38 = StringLiteral(") bool");
-        uint8_t* value_39 = (void *)0;
+        String value_48 = StringLiteral(") bool");
+        uint8_t* value_49 = (void *)0;
         {
-            String s = value_38;
-            value_39 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_51 = value_48;
+            value_49 = ((compiler_go_asm_StaticText*)(&(value_51)))->data;
         }
-        zir_foreign_compiler_go_asm__fputs(value_39, out);
+        zir_foreign_compiler_go_asm__fputs(value_49, out);
     }
 }
 
@@ -1076,8 +1076,8 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
     String value_1 = StringLiteral("    if zirGoAssemblyEnabled && %s != nil {\n        if ");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((compiler_go_asm_StaticText*)(&(value_4)))->data;
     }
     zir_foreign_compiler_go_asm__fprintf(value_0, value_2, &(site->name[0]));
     {
@@ -1088,43 +1088,43 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
             }
             uint8_t value[128] = {0};
             zir_foreign_compiler_go_asm__ArrayAbiName(function, (int32_t)(600001u + (uint32_t)i), &(value[0]), (128) * (sizeof(uint8_t)));
-            void* value_4 = out;
-            String value_5 = StringLiteral("%s, ");
-            uint8_t* value_6 = (void *)0;
+            void* value_5 = out;
+            String value_6 = StringLiteral("%s, ");
+            uint8_t* value_7 = (void *)0;
             {
-                String s = value_5;
-                value_6 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_9 = value_6;
+                value_7 = ((compiler_go_asm_StaticText*)(&(value_9)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_4, value_6, &(value[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_5, value_7, &(value[0]));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    void* value_8 = out;
-    String value_9 = StringLiteral("%s := %s(");
-    uint8_t* value_10 = (void *)0;
-    {
-        String s = value_9;
-        value_10 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-    }
-    zir_foreign_compiler_go_asm__fprintf(value_8, value_10, &(available[0]), &(site->name[0]));
+    void* value_10 = out;
+    String value_11 = StringLiteral("%s := %s(");
     uint8_t* value_12 = (void *)0;
     {
-        ZirFunction* fn = function;
-        uint8_t* value_14 = (void *)0;
-        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-            value_14 = (uint8_t*)fn->args_text;
-        } else {
-            String value_15 = StringLiteral("");
-            uint8_t* value_16 = (void *)0;
-            {
-                String s = value_15;
-                value_16 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-            }
-            value_14 = value_16;
-        }
-        value_12 = value_14;
+        String value_14 = value_11;
+        value_12 = ((compiler_go_asm_StaticText*)(&(value_14)))->data;
     }
-    ZirParameters* parameters = zir_foreign_compiler_go_asm__ParametersOf(value_12);
+    zir_foreign_compiler_go_asm__fprintf(value_10, value_12, &(available[0]), &(site->name[0]));
+    uint8_t* value_15 = (void *)0;
+    {
+        ZirFunction* value_17 = function;
+        uint8_t* value_18 = (void *)0;
+        if (((uint8_t*)value_17->args_text) != ((void *)0)) {
+            value_18 = (uint8_t*)value_17->args_text;
+        } else {
+            String value_19 = StringLiteral("");
+            uint8_t* value_20 = (void *)0;
+            {
+                String value_22 = value_19;
+                value_20 = ((compiler_go_asm_StaticText*)(&(value_22)))->data;
+            }
+            value_18 = value_20;
+        }
+        value_15 = value_18;
+    }
+    ZirParameters* parameters = zir_foreign_compiler_go_asm__ParametersOf(value_15);
     {
         int32_t i = 0;
         while (true) {
@@ -1133,92 +1133,92 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
             }
             uint8_t name[512] = {0};
             zir_foreign_compiler_go_asm__TargetBindingName(function, (int32_t)(((ZirTarget)(1))), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
-            void* value_18 = out;
-            String value_19 = StringLiteral("%s%s%s%s");
-            uint8_t* value_20 = (void *)0;
+            void* value_23 = out;
+            String value_24 = StringLiteral("%s%s%s%s");
+            uint8_t* value_25 = (void *)0;
             {
-                String s = value_19;
-                value_20 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_27 = value_24;
+                value_25 = ((compiler_go_asm_StaticText*)(&(value_27)))->data;
             }
-            uint8_t* value_22 = (void *)0;
+            uint8_t* value_28 = (void *)0;
             if (i != 0) {
-                String value_23 = StringLiteral(", ");
-                uint8_t* value_24 = (void *)0;
+                String value_29 = StringLiteral(", ");
+                uint8_t* value_30 = (void *)0;
                 {
-                    String s = value_23;
-                    value_24 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_32 = value_29;
+                    value_30 = ((compiler_go_asm_StaticText*)(&(value_32)))->data;
                 }
-                value_22 = value_24;
+                value_28 = value_30;
             } else {
-                String value_26 = StringLiteral("");
-                uint8_t* value_27 = (void *)0;
+                String value_33 = StringLiteral("");
+                uint8_t* value_34 = (void *)0;
                 {
-                    String s = value_26;
-                    value_27 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_36 = value_33;
+                    value_34 = ((compiler_go_asm_StaticText*)(&(value_36)))->data;
                 }
-                value_22 = value_27;
+                value_28 = value_34;
             }
-            uint8_t* value_29 = value_22;
-            uint8_t* value_30 = (void *)0;
-            if (((parameters->items[i]).type)[0] == 42) {
-                String value_31 = StringLiteral("unsafe.Pointer(");
-                uint8_t* value_32 = (void *)0;
-                {
-                    String s = value_31;
-                    value_32 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                value_30 = value_32;
-            } else {
-                String value_34 = StringLiteral("");
-                uint8_t* value_35 = (void *)0;
-                {
-                    String s = value_34;
-                    value_35 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                value_30 = value_35;
-            }
-            uint8_t* value_37 = value_30;
+            uint8_t* value_37 = value_28;
             uint8_t* value_38 = (void *)0;
             if (((parameters->items[i]).type)[0] == 42) {
-                String value_39 = StringLiteral(")");
+                String value_39 = StringLiteral("unsafe.Pointer(");
                 uint8_t* value_40 = (void *)0;
                 {
-                    String s = value_39;
-                    value_40 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_42 = value_39;
+                    value_40 = ((compiler_go_asm_StaticText*)(&(value_42)))->data;
                 }
                 value_38 = value_40;
             } else {
-                String value_42 = StringLiteral("");
-                uint8_t* value_43 = (void *)0;
+                String value_43 = StringLiteral("");
+                uint8_t* value_44 = (void *)0;
                 {
-                    String s = value_42;
-                    value_43 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_46 = value_43;
+                    value_44 = ((compiler_go_asm_StaticText*)(&(value_46)))->data;
                 }
-                value_38 = value_43;
+                value_38 = value_44;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_18, value_20, value_29, value_37, &(name[0]), value_38);
+            uint8_t* value_47 = value_38;
+            uint8_t* value_48 = (void *)0;
+            if (((parameters->items[i]).type)[0] == 42) {
+                String value_49 = StringLiteral(")");
+                uint8_t* value_50 = (void *)0;
+                {
+                    String value_52 = value_49;
+                    value_50 = ((compiler_go_asm_StaticText*)(&(value_52)))->data;
+                }
+                value_48 = value_50;
+            } else {
+                String value_53 = StringLiteral("");
+                uint8_t* value_54 = (void *)0;
+                {
+                    String value_56 = value_53;
+                    value_54 = ((compiler_go_asm_StaticText*)(&(value_56)))->data;
+                }
+                value_48 = value_54;
+            }
+            zir_foreign_compiler_go_asm__fprintf(value_23, value_25, value_37, value_47, &(name[0]), value_48);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    void* value_45 = out;
-    String value_46 = StringLiteral("); %s { return");
-    uint8_t* value_47 = (void *)0;
+    void* value_57 = out;
+    String value_58 = StringLiteral("); %s { return");
+    uint8_t* value_59 = (void *)0;
     {
-        String s = value_46;
-        value_47 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_61 = value_58;
+        value_59 = ((compiler_go_asm_StaticText*)(&(value_61)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_45, value_47, &(available[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_57, value_59, &(available[0]));
     if (v->record != 0) {
         uint8_t type[512] = {0};
         compiler_go_asm_go_type(assembly->module, &(function->return_type[0]), &(type[0]), (512) * (sizeof(uint8_t)));
-        void* value_49 = out;
-        String value_50 = StringLiteral(" %s{");
-        uint8_t* value_51 = (void *)0;
+        void* value_62 = out;
+        String value_63 = StringLiteral(" %s{");
+        uint8_t* value_64 = (void *)0;
         {
-            String s = value_50;
-            value_51 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_66 = value_63;
+            value_64 = ((compiler_go_asm_StaticText*)(&(value_66)))->data;
         }
-        zir_foreign_compiler_go_asm__fprintf(value_49, value_51, &(type[0]));
+        zir_foreign_compiler_go_asm__fprintf(value_62, value_64, &(type[0]));
     }
     ZirModule* owner = (ZirModule*)(((void *)0));
     if (v->record != 0) {
@@ -1236,51 +1236,51 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
             if (v->record != 0) {
                 uint8_t field[128] = {0};
                 zir_foreign_compiler_go_asm__camel_ident((v->operands[i]).binding, &(field[0]), (128) * (sizeof(uint8_t)));
-                void* value_53 = out;
-                String value_54 = StringLiteral("%s%s: ");
-                uint8_t* value_55 = (void *)0;
+                void* value_67 = out;
+                String value_68 = StringLiteral("%s%s: ");
+                uint8_t* value_69 = (void *)0;
                 {
-                    String s = value_54;
-                    value_55 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_71 = value_68;
+                    value_69 = ((compiler_go_asm_StaticText*)(&(value_71)))->data;
                 }
-                uint8_t* value_57 = (void *)0;
+                uint8_t* value_72 = (void *)0;
                 if (i != 0) {
-                    String value_58 = StringLiteral(", ");
-                    uint8_t* value_59 = (void *)0;
+                    String value_73 = StringLiteral(", ");
+                    uint8_t* value_74 = (void *)0;
                     {
-                        String s = value_58;
-                        value_59 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                        String value_76 = value_73;
+                        value_74 = ((compiler_go_asm_StaticText*)(&(value_76)))->data;
                     }
-                    value_57 = value_59;
+                    value_72 = value_74;
                 } else {
-                    String value_61 = StringLiteral("");
-                    uint8_t* value_62 = (void *)0;
+                    String value_77 = StringLiteral("");
+                    uint8_t* value_78 = (void *)0;
                     {
-                        String s = value_61;
-                        value_62 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                        String value_80 = value_77;
+                        value_78 = ((compiler_go_asm_StaticText*)(&(value_80)))->data;
                     }
-                    value_57 = value_62;
+                    value_72 = value_78;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_53, value_55, value_57, &(field[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_67, value_69, value_72, &(field[0]));
             } else {
                 zir_foreign_compiler_go_asm__fputc(32, out);
             }
             if (((v->operands[i]).type)[0] == 42) {
-                ZirModule* value_64 = (void *)0;
+                ZirModule* value_81 = (void *)0;
                 if (owner != ((void *)0)) {
-                    value_64 = owner;
+                    value_81 = owner;
                 } else {
-                    value_64 = assembly->module;
+                    value_81 = assembly->module;
                 }
-                compiler_go_asm_go_type(value_64, (v->operands[i]).type, &(type[0]), (512) * (sizeof(uint8_t)));
-                void* value_65 = out;
-                String value_66 = StringLiteral("(%s)(%s)");
-                uint8_t* value_67 = (void *)0;
+                compiler_go_asm_go_type(value_81, (v->operands[i]).type, &(type[0]), (512) * (sizeof(uint8_t)));
+                void* value_82 = out;
+                String value_83 = StringLiteral("(%s)(%s)");
+                uint8_t* value_84 = (void *)0;
                 {
-                    String s = value_66;
-                    value_67 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_86 = value_83;
+                    value_84 = ((compiler_go_asm_StaticText*)(&(value_86)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_65, value_67, &(type[0]), &(value[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_82, value_84, &(type[0]), &(value[0]));
             } else {
                 zir_foreign_compiler_go_asm__fputs(&(value[0]), out);
             }
@@ -1290,13 +1290,13 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
     if (v->record != 0) {
         zir_foreign_compiler_go_asm__fputc(125, out);
     }
-    String value_69 = StringLiteral(" }\n    }\n");
-    uint8_t* value_70 = (void *)0;
+    String value_87 = StringLiteral(" }\n    }\n");
+    uint8_t* value_88 = (void *)0;
     {
-        String s = value_69;
-        value_70 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_90 = value_87;
+        value_88 = ((compiler_go_asm_StaticText*)(&(value_90)))->data;
     }
-    zir_foreign_compiler_go_asm__fputs(value_70, out);
+    zir_foreign_compiler_go_asm__fputs(value_88, out);
 }
 
 int32_t
@@ -1317,8 +1317,8 @@ GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement
     String value_1 = StringLiteral("    {\n        %s := false\n        if zirGoAssemblyEnabled && %s != nil {\n            ");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((compiler_go_asm_StaticText*)(&(value_4)))->data;
     }
     zir_foreign_compiler_go_asm__fprintf(value_0, value_2, &(done[0]), &(site->name[0]));
     if (site->by_value != 0) {
@@ -1330,33 +1330,33 @@ GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement
                 }
                 uint8_t value[128] = {0};
                 zir_foreign_compiler_go_asm__ArrayAbiName(fn, (int32_t)((uint32_t)(700002u + ((uint32_t)statement * 32u)) + (uint32_t)i), &(value[0]), (128) * (sizeof(uint8_t)));
-                void* value_4 = out;
-                String value_5 = StringLiteral("%s, ");
-                uint8_t* value_6 = (void *)0;
+                void* value_5 = out;
+                String value_6 = StringLiteral("%s, ");
+                uint8_t* value_7 = (void *)0;
                 {
-                    String s = value_5;
-                    value_6 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_9 = value_6;
+                    value_7 = ((compiler_go_asm_StaticText*)(&(value_9)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_4, value_6, &(value[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_5, value_7, &(value[0]));
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
     }
-    void* value_8 = out;
-    String value_9 = StringLiteral("%s := %s(");
-    uint8_t* value_10 = (void *)0;
+    void* value_10 = out;
+    String value_11 = StringLiteral("%s := %s(");
+    uint8_t* value_12 = (void *)0;
     {
-        String s = value_9;
-        value_10 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_14 = value_11;
+        value_12 = ((compiler_go_asm_StaticText*)(&(value_14)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_8, value_10, &(ok[0]), &(site->name[0]));
-    int32_t value_12 = 0;
+    zir_foreign_compiler_go_asm__fprintf(value_10, value_12, &(ok[0]), &(site->name[0]));
+    int32_t value_15 = 0;
     if (site->by_value != 0) {
-        value_12 = v->outputs;
+        value_15 = v->outputs;
     } else {
-        value_12 = 0;
+        value_15 = 0;
     }
-    int32_t first = value_12;
+    int32_t first = value_15;
     {
         int32_t i = first;
         while (true) {
@@ -1365,93 +1365,93 @@ GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement
             }
             uint8_t name[512] = {0};
             zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (v->operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
-            void* value_13 = out;
-            String value_14 = StringLiteral("%s%s%s%s");
-            uint8_t* value_15 = (void *)0;
+            void* value_16 = out;
+            String value_17 = StringLiteral("%s%s%s%s");
+            uint8_t* value_18 = (void *)0;
             {
-                String s = value_14;
-                value_15 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_20 = value_17;
+                value_18 = ((compiler_go_asm_StaticText*)(&(value_20)))->data;
             }
-            uint8_t* value_17 = (void *)0;
+            uint8_t* value_21 = (void *)0;
             if (i > first) {
-                String value_18 = StringLiteral(", ");
-                uint8_t* value_19 = (void *)0;
+                String value_22 = StringLiteral(", ");
+                uint8_t* value_23 = (void *)0;
                 {
-                    String s = value_18;
-                    value_19 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_25 = value_22;
+                    value_23 = ((compiler_go_asm_StaticText*)(&(value_25)))->data;
                 }
-                value_17 = value_19;
+                value_21 = value_23;
             } else {
-                String value_21 = StringLiteral("");
-                uint8_t* value_22 = (void *)0;
-                {
-                    String s = value_21;
-                    value_22 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                value_17 = value_22;
-            }
-            uint8_t* value_24 = value_17;
-            uint8_t* value_25 = (void *)0;
-            if (i < v->outputs || (site->storage)[i] != 0) {
-                String value_26 = StringLiteral("&");
+                String value_26 = StringLiteral("");
                 uint8_t* value_27 = (void *)0;
                 {
-                    String s = value_26;
-                    value_27 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_29 = value_26;
+                    value_27 = ((compiler_go_asm_StaticText*)(&(value_29)))->data;
                 }
-                value_25 = value_27;
+                value_21 = value_27;
+            }
+            uint8_t* value_30 = value_21;
+            uint8_t* value_31 = (void *)0;
+            if (i < v->outputs || (site->storage)[i] != 0) {
+                String value_32 = StringLiteral("&");
+                uint8_t* value_33 = (void *)0;
+                {
+                    String value_35 = value_32;
+                    value_33 = ((compiler_go_asm_StaticText*)(&(value_35)))->data;
+                }
+                value_31 = value_33;
             } else {
-                uint8_t* value_29 = (void *)0;
+                uint8_t* value_36 = (void *)0;
                 if (((v->operands[i]).type)[0] == 42) {
-                    String value_30 = StringLiteral("unsafe.Pointer(");
-                    uint8_t* value_31 = (void *)0;
+                    String value_37 = StringLiteral("unsafe.Pointer(");
+                    uint8_t* value_38 = (void *)0;
                     {
-                        String s = value_30;
-                        value_31 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                        String value_40 = value_37;
+                        value_38 = ((compiler_go_asm_StaticText*)(&(value_40)))->data;
                     }
-                    value_29 = value_31;
+                    value_36 = value_38;
                 } else {
-                    String value_33 = StringLiteral("");
-                    uint8_t* value_34 = (void *)0;
+                    String value_41 = StringLiteral("");
+                    uint8_t* value_42 = (void *)0;
                     {
-                        String s = value_33;
-                        value_34 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                        String value_44 = value_41;
+                        value_42 = ((compiler_go_asm_StaticText*)(&(value_44)))->data;
                     }
-                    value_29 = value_34;
+                    value_36 = value_42;
                 }
-                value_25 = value_29;
+                value_31 = value_36;
             }
-            uint8_t* value_36 = value_25;
-            uint8_t* value_37 = (void *)0;
+            uint8_t* value_45 = value_31;
+            uint8_t* value_46 = (void *)0;
             if (((v->operands[i]).type)[0] == 42) {
-                String value_38 = StringLiteral(")");
-                uint8_t* value_39 = (void *)0;
+                String value_47 = StringLiteral(")");
+                uint8_t* value_48 = (void *)0;
                 {
-                    String s = value_38;
-                    value_39 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_50 = value_47;
+                    value_48 = ((compiler_go_asm_StaticText*)(&(value_50)))->data;
                 }
-                value_37 = value_39;
+                value_46 = value_48;
             } else {
-                String value_41 = StringLiteral("");
-                uint8_t* value_42 = (void *)0;
+                String value_51 = StringLiteral("");
+                uint8_t* value_52 = (void *)0;
                 {
-                    String s = value_41;
-                    value_42 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_54 = value_51;
+                    value_52 = ((compiler_go_asm_StaticText*)(&(value_54)))->data;
                 }
-                value_37 = value_42;
+                value_46 = value_52;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_13, value_15, value_24, value_36, &(name[0]), value_37);
+            zir_foreign_compiler_go_asm__fprintf(value_16, value_18, value_30, value_45, &(name[0]), value_46);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    void* value_44 = out;
-    String value_45 = StringLiteral(")\n            if %s {\n");
-    uint8_t* value_46 = (void *)0;
+    void* value_55 = out;
+    String value_56 = StringLiteral(")\n            if %s {\n");
+    uint8_t* value_57 = (void *)0;
     {
-        String s = value_45;
-        value_46 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_59 = value_56;
+        value_57 = ((compiler_go_asm_StaticText*)(&(value_59)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_44, value_46, &(ok[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_55, value_57, &(ok[0]));
     if (site->by_value != 0) {
         {
             int32_t i = 0;
@@ -1463,26 +1463,26 @@ GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement
                 uint8_t name[512] = {0};
                 zir_foreign_compiler_go_asm__ArrayAbiName(fn, (int32_t)((uint32_t)(700002u + ((uint32_t)statement * 32u)) + (uint32_t)i), &(value[0]), (128) * (sizeof(uint8_t)));
                 zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (v->operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
-                void* value_48 = out;
-                String value_49 = StringLiteral("                %s = %s\n");
-                uint8_t* value_50 = (void *)0;
+                void* value_60 = out;
+                String value_61 = StringLiteral("                %s = %s\n");
+                uint8_t* value_62 = (void *)0;
                 {
-                    String s = value_49;
-                    value_50 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_64 = value_61;
+                    value_62 = ((compiler_go_asm_StaticText*)(&(value_64)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_48, value_50, &(name[0]), &(value[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_60, value_62, &(name[0]), &(value[0]));
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
     }
-    void* value_52 = out;
-    String value_53 = StringLiteral("                %s = true\n            }\n        }\n        if !%s {\n");
-    uint8_t* value_54 = (void *)0;
+    void* value_65 = out;
+    String value_66 = StringLiteral("                %s = true\n            }\n        }\n        if !%s {\n");
+    uint8_t* value_67 = (void *)0;
     {
-        String s = value_53;
-        value_54 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_69 = value_66;
+        value_67 = ((compiler_go_asm_StaticText*)(&(value_69)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_52, value_54, &(done[0]), &(done[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_65, value_67, &(done[0]), &(done[0]));
     return 1;
 }
 
@@ -1506,38 +1506,38 @@ compiler_go_asm_native_record(void* out, ZirModule* module, GoAssemblySite* site
     String value_2 = StringLiteral("#ifndef %s_DEFINED\n#define %s_DEFINED\ntypedef struct %s {\n");
     uint8_t* value_3 = (void *)0;
     {
-        String s = value_2;
-        value_3 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_5 = value_2;
+        value_3 = ((compiler_go_asm_StaticText*)(&(value_5)))->data;
     }
     zir_foreign_compiler_go_asm__fprintf(value_1, value_3, type, type, type);
     size_t offset = (size_t)(0LL);
     ZirTypeField field = {0};
     while (true) {
-        bool value_5 = zir_foreign_compiler_go_asm__TypeNextField(record, &(offset), &(field)) == 1;
-        if (!value_5) {
+        bool value_6 = zir_foreign_compiler_go_asm__TypeNextField(record, &(offset), &(field)) == 1;
+        if (!value_6) {
             break;
         }
         uint8_t scalar[128] = {0};
         uint8_t name[512] = {0};
         compiler_go_asm_c_type(&(field.type[0]), &(scalar[0]), (128) * (sizeof(uint8_t)));
         zir_foreign_compiler_go_asm__TargetFieldName(record, (int32_t)(((ZirTarget)(0))), &(field.name[0]), &(name[0]), (512) * (sizeof(uint8_t)));
-        void* value_6 = out;
-        String value_7 = StringLiteral("    %s %s;\n");
-        uint8_t* value_8 = (void *)0;
+        void* value_7 = out;
+        String value_8 = StringLiteral("    %s %s;\n");
+        uint8_t* value_9 = (void *)0;
         {
-            String s = value_7;
-            value_8 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_11 = value_8;
+            value_9 = ((compiler_go_asm_StaticText*)(&(value_11)))->data;
         }
-        zir_foreign_compiler_go_asm__fprintf(value_6, value_8, &(scalar[0]), &(name[0]));
+        zir_foreign_compiler_go_asm__fprintf(value_7, value_9, &(scalar[0]), &(name[0]));
     }
-    void* value_10 = out;
-    String value_11 = StringLiteral("} %s;\n#endif\n");
-    uint8_t* value_12 = (void *)0;
+    void* value_12 = out;
+    String value_13 = StringLiteral("} %s;\n#endif\n");
+    uint8_t* value_14 = (void *)0;
     {
-        String s = value_11;
-        value_12 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_16 = value_13;
+        value_14 = ((compiler_go_asm_StaticText*)(&(value_16)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_10, value_12, type);
+    zir_foreign_compiler_go_asm__fprintf(value_12, value_14, type);
 }
 
 static void
@@ -1547,30 +1547,30 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
     ZirFunction* value_0 = fn;
     uint8_t* value_1 = (void *)0;
     {
-        ZirFunction* fn = value_0;
-        uint8_t* value_3 = (void *)0;
-        if (((uint8_t*)fn->args_text) != ((void *)0)) {
-            value_3 = (uint8_t*)fn->args_text;
+        ZirFunction* value_3 = value_0;
+        uint8_t* value_4 = (void *)0;
+        if (((uint8_t*)value_3->args_text) != ((void *)0)) {
+            value_4 = (uint8_t*)value_3->args_text;
         } else {
-            String value_4 = StringLiteral("");
-            uint8_t* value_5 = (void *)0;
+            String value_5 = StringLiteral("");
+            uint8_t* value_6 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_8 = value_5;
+                value_6 = ((compiler_go_asm_StaticText*)(&(value_8)))->data;
             }
-            value_3 = value_5;
+            value_4 = value_6;
         }
-        value_1 = value_3;
+        value_1 = value_4;
     }
     ZirParameters* parameters = zir_foreign_compiler_go_asm__ParametersOf(value_1);
     uint8_t result_type[512] = {0};
     uint8_t available[128] = {0};
     compiler_go_asm_native_record(out, module, site, &(result_type[0]), (512) * (sizeof(uint8_t)));
     zir_foreign_compiler_go_asm__ArrayAbiName(fn, 900000, &(available[0]), (128) * (sizeof(uint8_t)));
-    void* value_7 = zir_foreign_compiler_go_asm__AllocateOrExit((size_t)(19200LL));
-    uint8_t* args = (uint8_t*)(value_7);
-    uint8_t* value_8 = &(args[0]);
-    (*value_8) = 0;
+    void* value_9 = zir_foreign_compiler_go_asm__AllocateOrExit((size_t)(19200LL));
+    uint8_t* args = (uint8_t*)(value_9);
+    uint8_t* value_10 = &(args[0]);
+    (*value_10) = 0;
     size_t used = (size_t)(0LL);
     size_t capacity = (size_t)(19200LL);
     {
@@ -1583,33 +1583,33 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             uint8_t name[512] = {0};
             compiler_go_asm_c_type((parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
             zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(0))), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
-            uint8_t* value_9 = (uint8_t*)(((size_t)(args) + ((size_t)(used) * sizeof(uint8_t))));
-            size_t value_10 = capacity - used;
-            String value_11 = StringLiteral("%s%s %s");
-            uint8_t* value_12 = (void *)0;
-            {
-                String s = value_11;
-                value_12 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-            }
+            uint8_t* value_11 = (uint8_t*)(((size_t)(args) + ((size_t)(used) * sizeof(uint8_t))));
+            size_t value_12 = capacity - used;
+            String value_13 = StringLiteral("%s%s %s");
             uint8_t* value_14 = (void *)0;
+            {
+                String value_16 = value_13;
+                value_14 = ((compiler_go_asm_StaticText*)(&(value_16)))->data;
+            }
+            uint8_t* value_17 = (void *)0;
             if (i != 0) {
-                String value_15 = StringLiteral(", ");
-                uint8_t* value_16 = (void *)0;
-                {
-                    String s = value_15;
-                    value_16 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                value_14 = value_16;
-            } else {
-                String value_18 = StringLiteral("");
+                String value_18 = StringLiteral(", ");
                 uint8_t* value_19 = (void *)0;
                 {
-                    String s = value_18;
-                    value_19 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_21 = value_18;
+                    value_19 = ((compiler_go_asm_StaticText*)(&(value_21)))->data;
                 }
-                value_14 = value_19;
+                value_17 = value_19;
+            } else {
+                String value_22 = StringLiteral("");
+                uint8_t* value_23 = (void *)0;
+                {
+                    String value_25 = value_22;
+                    value_23 = ((compiler_go_asm_StaticText*)(&(value_25)))->data;
+                }
+                value_17 = value_23;
             }
-            int32_t n = zir_foreign_compiler_go_asm__snprintf(value_9, value_10, value_12, value_14, &(type[0]), &(name[0]));
+            int32_t n = zir_foreign_compiler_go_asm__snprintf(value_11, value_12, value_14, value_17, &(type[0]), &(name[0]));
             if (n < 0 || (size_t)(n) >= capacity - used) {
                 zir_foreign_compiler_go_asm__abort();
             }
@@ -1617,42 +1617,42 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    uint8_t* value_21 = (uint8_t*)(((size_t)(args) + ((size_t)(used) * sizeof(uint8_t))));
-    size_t value_22 = capacity - used;
-    String value_23 = StringLiteral("%sint *%s");
-    uint8_t* value_24 = (void *)0;
+    uint8_t* value_26 = (uint8_t*)(((size_t)(args) + ((size_t)(used) * sizeof(uint8_t))));
+    size_t value_27 = capacity - used;
+    String value_28 = StringLiteral("%sint *%s");
+    uint8_t* value_29 = (void *)0;
     {
-        String s = value_23;
-        value_24 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_31 = value_28;
+        value_29 = ((compiler_go_asm_StaticText*)(&(value_31)))->data;
     }
-    uint8_t* value_26 = (void *)0;
+    uint8_t* value_32 = (void *)0;
     if (used != 0) {
-        String value_27 = StringLiteral(", ");
-        uint8_t* value_28 = (void *)0;
+        String value_33 = StringLiteral(", ");
+        uint8_t* value_34 = (void *)0;
         {
-            String s = value_27;
-            value_28 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_36 = value_33;
+            value_34 = ((compiler_go_asm_StaticText*)(&(value_36)))->data;
         }
-        value_26 = value_28;
+        value_32 = value_34;
     } else {
-        String value_30 = StringLiteral("");
-        uint8_t* value_31 = (void *)0;
+        String value_37 = StringLiteral("");
+        uint8_t* value_38 = (void *)0;
         {
-            String s = value_30;
-            value_31 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_40 = value_37;
+            value_38 = ((compiler_go_asm_StaticText*)(&(value_40)))->data;
         }
-        value_26 = value_31;
+        value_32 = value_38;
     }
-    zir_foreign_compiler_go_asm__snprintf(value_21, value_22, value_24, value_26, &(available[0]));
+    zir_foreign_compiler_go_asm__snprintf(value_26, value_27, value_29, value_32, &(available[0]));
     zir_foreign_compiler_go_asm__EmitAssemblyTryHelpers(out, module, fn, (int32_t)(((ZirTarget)(0))), &(result_type[0]), args, &(available[0]));
-    void* value_33 = out;
-    String value_34 = StringLiteral("static %s %sAsm(%s) {\n    *%s = 0;\n");
-    uint8_t* value_35 = (void *)0;
+    void* value_41 = out;
+    String value_42 = StringLiteral("static %s %sAsm(%s) {\n    *%s = 0;\n");
+    uint8_t* value_43 = (void *)0;
     {
-        String s = value_34;
-        value_35 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_45 = value_42;
+        value_43 = ((compiler_go_asm_StaticText*)(&(value_45)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_33, value_35, &(result_type[0]), &(site->name[0]), args, &(available[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_41, value_43, &(result_type[0]), &(site->name[0]), args, &(available[0]));
     {
         int32_t i = 0;
         while (true) {
@@ -1661,51 +1661,51 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             }
             uint8_t name[512] = {0};
             zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(0))), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
-            void* value_37 = out;
-            String value_38 = StringLiteral("    (void)%s;\n");
-            uint8_t* value_39 = (void *)0;
+            void* value_46 = out;
+            String value_47 = StringLiteral("    (void)%s;\n");
+            uint8_t* value_48 = (void *)0;
             {
-                String s = value_38;
-                value_39 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_50 = value_47;
+                value_48 = ((compiler_go_asm_StaticText*)(&(value_50)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_37, value_39, &(name[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_46, value_48, &(name[0]));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     zir_foreign_compiler_go_asm__EmitAssemblyTry(out, module, fn, (int32_t)(((ZirTarget)(0))), &(result_type[0]), &(available[0]));
-    String value_41 = StringLiteral("void");
-    uint8_t* value_42 = (void *)0;
+    String value_51 = StringLiteral("void");
+    uint8_t* value_52 = (void *)0;
     {
-        String s = value_41;
-        value_42 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_54 = value_51;
+        value_52 = ((compiler_go_asm_StaticText*)(&(value_54)))->data;
     }
-    bool value_44 = zir_foreign_compiler_go_asm__strcmp(&(fn->return_type[0]), value_42) != 0;
-    if (!value_44) {
-        String value_45 = StringLiteral("    return;\n}\n");
-        uint8_t* value_46 = (void *)0;
+    bool value_55 = zir_foreign_compiler_go_asm__strcmp(&(fn->return_type[0]), value_52) != 0;
+    if (!value_55) {
+        String value_56 = StringLiteral("    return;\n}\n");
+        uint8_t* value_57 = (void *)0;
         {
-            String s = value_45;
-            value_46 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_59 = value_56;
+            value_57 = ((compiler_go_asm_StaticText*)(&(value_59)))->data;
         }
-        zir_foreign_compiler_go_asm__fputs(value_46, out);
+        zir_foreign_compiler_go_asm__fputs(value_57, out);
     } else {
-        void* value_48 = out;
-        String value_49 = StringLiteral("    return (%s){0};\n}\n");
-        uint8_t* value_50 = (void *)0;
+        void* value_60 = out;
+        String value_61 = StringLiteral("    return (%s){0};\n}\n");
+        uint8_t* value_62 = (void *)0;
         {
-            String s = value_49;
-            value_50 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_64 = value_61;
+            value_62 = ((compiler_go_asm_StaticText*)(&(value_64)))->data;
         }
-        zir_foreign_compiler_go_asm__fprintf(value_48, value_50, &(result_type[0]));
+        zir_foreign_compiler_go_asm__fprintf(value_60, value_62, &(result_type[0]));
     }
-    void* value_52 = out;
-    String value_53 = StringLiteral("typedef struct { int available;\n");
-    uint8_t* value_54 = (void *)0;
+    void* value_65 = out;
+    String value_66 = StringLiteral("typedef struct { int available;\n");
+    uint8_t* value_67 = (void *)0;
     {
-        String s = value_53;
-        value_54 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_69 = value_66;
+        value_67 = ((compiler_go_asm_StaticText*)(&(value_69)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_52, value_54);
+    zir_foreign_compiler_go_asm__fprintf(value_65, value_67);
     {
         int32_t i = 0;
         while (true) {
@@ -1714,25 +1714,25 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             }
             uint8_t type[128] = {0};
             compiler_go_asm_c_type((site->variant.operands[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
-            void* value_56 = out;
-            String value_57 = StringLiteral("    %s v%d;\n");
-            uint8_t* value_58 = (void *)0;
+            void* value_70 = out;
+            String value_71 = StringLiteral("    %s v%d;\n");
+            uint8_t* value_72 = (void *)0;
             {
-                String s = value_57;
-                value_58 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_74 = value_71;
+                value_72 = ((compiler_go_asm_StaticText*)(&(value_74)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_56, value_58, &(type[0]), i);
+            zir_foreign_compiler_go_asm__fprintf(value_70, value_72, &(type[0]), i);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    void* value_60 = out;
-    String value_61 = StringLiteral("} %sResult;\nstatic %sResult %sC(");
-    uint8_t* value_62 = (void *)0;
+    void* value_75 = out;
+    String value_76 = StringLiteral("} %sResult;\nstatic %sResult %sC(");
+    uint8_t* value_77 = (void *)0;
     {
-        String s = value_61;
-        value_62 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_79 = value_76;
+        value_77 = ((compiler_go_asm_StaticText*)(&(value_79)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_60, value_62, &(site->name[0]), &(site->name[0]), &(site->name[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_75, value_77, &(site->name[0]), &(site->name[0]), &(site->name[0]));
     {
         int32_t i = 0;
         while (true) {
@@ -1741,138 +1741,138 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             }
             uint8_t type[128] = {0};
             compiler_go_asm_c_type((parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
-            void* value_64 = out;
-            String value_65 = StringLiteral("%s%s a%d");
-            uint8_t* value_66 = (void *)0;
+            void* value_80 = out;
+            String value_81 = StringLiteral("%s%s a%d");
+            uint8_t* value_82 = (void *)0;
             {
-                String s = value_65;
-                value_66 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_84 = value_81;
+                value_82 = ((compiler_go_asm_StaticText*)(&(value_84)))->data;
             }
-            uint8_t* value_68 = (void *)0;
+            uint8_t* value_85 = (void *)0;
             if (i != 0) {
-                String value_69 = StringLiteral(", ");
-                uint8_t* value_70 = (void *)0;
+                String value_86 = StringLiteral(", ");
+                uint8_t* value_87 = (void *)0;
                 {
-                    String s = value_69;
-                    value_70 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_89 = value_86;
+                    value_87 = ((compiler_go_asm_StaticText*)(&(value_89)))->data;
                 }
-                value_68 = value_70;
+                value_85 = value_87;
             } else {
-                String value_72 = StringLiteral("");
-                uint8_t* value_73 = (void *)0;
+                String value_90 = StringLiteral("");
+                uint8_t* value_91 = (void *)0;
                 {
-                    String s = value_72;
-                    value_73 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_93 = value_90;
+                    value_91 = ((compiler_go_asm_StaticText*)(&(value_93)))->data;
                 }
-                value_68 = value_73;
+                value_85 = value_91;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_64, value_66, value_68, &(type[0]), i);
+            zir_foreign_compiler_go_asm__fprintf(value_80, value_82, value_85, &(type[0]), i);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     if (!(parameters->count != 0)) {
-        String value_75 = StringLiteral("void");
-        uint8_t* value_76 = (void *)0;
+        String value_94 = StringLiteral("void");
+        uint8_t* value_95 = (void *)0;
         {
-            String s = value_75;
-            value_76 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_97 = value_94;
+            value_95 = ((compiler_go_asm_StaticText*)(&(value_97)))->data;
         }
-        zir_foreign_compiler_go_asm__fputs(value_76, out);
+        zir_foreign_compiler_go_asm__fputs(value_95, out);
     }
-    void* value_78 = out;
-    String value_79 = StringLiteral(") {\n    %sResult result = {0};\n    ");
-    uint8_t* value_80 = (void *)0;
+    void* value_98 = out;
+    String value_99 = StringLiteral(") {\n    %sResult result = {0};\n    ");
+    uint8_t* value_100 = (void *)0;
     {
-        String s = value_79;
-        value_80 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_102 = value_99;
+        value_100 = ((compiler_go_asm_StaticText*)(&(value_102)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_78, value_80, &(site->name[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_98, value_100, &(site->name[0]));
     if (site->variant.outputs != 0) {
-        void* value_82 = out;
-        String value_83 = StringLiteral("%s value = ");
-        uint8_t* value_84 = (void *)0;
+        void* value_103 = out;
+        String value_104 = StringLiteral("%s value = ");
+        uint8_t* value_105 = (void *)0;
         {
-            String s = value_83;
-            value_84 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_107 = value_104;
+            value_105 = ((compiler_go_asm_StaticText*)(&(value_107)))->data;
         }
-        zir_foreign_compiler_go_asm__fprintf(value_82, value_84, &(result_type[0]));
+        zir_foreign_compiler_go_asm__fprintf(value_103, value_105, &(result_type[0]));
     }
-    void* value_86 = out;
-    String value_87 = StringLiteral("%sAsm(");
-    uint8_t* value_88 = (void *)0;
+    void* value_108 = out;
+    String value_109 = StringLiteral("%sAsm(");
+    uint8_t* value_110 = (void *)0;
     {
-        String s = value_87;
-        value_88 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_112 = value_109;
+        value_110 = ((compiler_go_asm_StaticText*)(&(value_112)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_86, value_88, &(site->name[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_108, value_110, &(site->name[0]));
     {
         int32_t i = 0;
         while (true) {
             if (!(i < parameters->count)) {
                 break;
             }
-            void* value_90 = out;
-            String value_91 = StringLiteral("a%d, ");
-            uint8_t* value_92 = (void *)0;
+            void* value_113 = out;
+            String value_114 = StringLiteral("a%d, ");
+            uint8_t* value_115 = (void *)0;
             {
-                String s = value_91;
-                value_92 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_117 = value_114;
+                value_115 = ((compiler_go_asm_StaticText*)(&(value_117)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_90, value_92, i);
+            zir_foreign_compiler_go_asm__fprintf(value_113, value_115, i);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    String value_94 = StringLiteral("&result.available);\n");
-    uint8_t* value_95 = (void *)0;
+    String value_118 = StringLiteral("&result.available);\n");
+    uint8_t* value_119 = (void *)0;
     {
-        String s = value_94;
-        value_95 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_121 = value_118;
+        value_119 = ((compiler_go_asm_StaticText*)(&(value_121)))->data;
     }
-    zir_foreign_compiler_go_asm__fputs(value_95, out);
+    zir_foreign_compiler_go_asm__fputs(value_119, out);
     {
         int32_t i = 0;
         while (true) {
             if (!(i < site->variant.outputs)) {
                 break;
             }
-            void* value_97 = out;
-            String value_98 = StringLiteral("    result.v%d = value");
-            uint8_t* value_99 = (void *)0;
+            void* value_122 = out;
+            String value_123 = StringLiteral("    result.v%d = value");
+            uint8_t* value_124 = (void *)0;
             {
-                String s = value_98;
-                value_99 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_126 = value_123;
+                value_124 = ((compiler_go_asm_StaticText*)(&(value_126)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_97, value_99, i);
+            zir_foreign_compiler_go_asm__fprintf(value_122, value_124, i);
             if (site->variant.record != 0) {
                 ZirType* record = zir_foreign_compiler_go_asm__CFindType(module, &(fn->return_type[0]), (ZirModule**)(((void *)0)));
                 uint8_t name[512] = {0};
                 zir_foreign_compiler_go_asm__TargetFieldName(record, (int32_t)(((ZirTarget)(0))), (site->variant.operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
-                void* value_101 = out;
-                String value_102 = StringLiteral(".%s");
-                uint8_t* value_103 = (void *)0;
+                void* value_127 = out;
+                String value_128 = StringLiteral(".%s");
+                uint8_t* value_129 = (void *)0;
                 {
-                    String s = value_102;
-                    value_103 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_131 = value_128;
+                    value_129 = ((compiler_go_asm_StaticText*)(&(value_131)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_101, value_103, &(name[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_127, value_129, &(name[0]));
             }
-            String value_105 = StringLiteral(";\n");
-            uint8_t* value_106 = (void *)0;
+            String value_132 = StringLiteral(";\n");
+            uint8_t* value_133 = (void *)0;
             {
-                String s = value_105;
-                value_106 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_135 = value_132;
+                value_133 = ((compiler_go_asm_StaticText*)(&(value_135)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_106, out);
+            zir_foreign_compiler_go_asm__fputs(value_133, out);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    String value_108 = StringLiteral("    return result;\n}\n\n");
-    uint8_t* value_109 = (void *)0;
+    String value_136 = StringLiteral("    return result;\n}\n\n");
+    uint8_t* value_137 = (void *)0;
     {
-        String s = value_108;
-        value_109 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_139 = value_136;
+        value_137 = ((compiler_go_asm_StaticText*)(&(value_139)))->data;
     }
-    zir_foreign_compiler_go_asm__fputs(value_109, out);
+    zir_foreign_compiler_go_asm__fputs(value_137, out);
     zir_foreign_compiler_go_asm__free((void*)(args));
 }
 
@@ -1886,18 +1886,18 @@ compiler_go_asm_go_conversion(void* out, ZirModule* module, uint8_t* type, int32
         String value_0 = StringLiteral("(%s)(unsafe.Pointer(result.v%d))");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((compiler_go_asm_StaticText*)(&(value_3)))->data;
         }
         zir_foreign_compiler_go_asm__fprintf(out, value_1, &(native[0]), i);
     } else {
-        String value_3 = StringLiteral("%s(result.v%d)");
-        uint8_t* value_4 = (void *)0;
+        String value_4 = StringLiteral("%s(result.v%d)");
+        uint8_t* value_5 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((compiler_go_asm_StaticText*)(&(value_7)))->data;
         }
-        zir_foreign_compiler_go_asm__fprintf(out, value_4, &(native[0]), i);
+        zir_foreign_compiler_go_asm__fprintf(out, value_5, &(native[0]), i);
     }
 }
 
@@ -1927,47 +1927,47 @@ compiler_go_asm_block_operand(void* context, int32_t operand, uint8_t* out, size
     String value_2 = StringLiteral("%s%s%s");
     uint8_t* value_3 = (void *)0;
     {
-        String s = value_2;
-        value_3 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_5 = value_2;
+        value_3 = ((compiler_go_asm_StaticText*)(&(value_5)))->data;
     }
-    uint8_t* value_5 = (void *)0;
+    uint8_t* value_6 = (void *)0;
     if ((output != 0 && !(site->by_value != 0)) || (site->storage)[operand] != 0) {
-        String value_6 = StringLiteral("(*");
-        uint8_t* value_7 = (void *)0;
+        String value_7 = StringLiteral("(*");
+        uint8_t* value_8 = (void *)0;
         {
-            String s = value_6;
-            value_7 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_10 = value_7;
+            value_8 = ((compiler_go_asm_StaticText*)(&(value_10)))->data;
         }
-        value_5 = value_7;
+        value_6 = value_8;
     } else {
-        String value_9 = StringLiteral("");
-        uint8_t* value_10 = (void *)0;
+        String value_11 = StringLiteral("");
+        uint8_t* value_12 = (void *)0;
         {
-            String s = value_9;
-            value_10 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_14 = value_11;
+            value_12 = ((compiler_go_asm_StaticText*)(&(value_14)))->data;
         }
-        value_5 = value_10;
+        value_6 = value_12;
     }
-    uint8_t* value_12 = value_5;
-    uint8_t* value_13 = (void *)0;
+    uint8_t* value_15 = value_6;
+    uint8_t* value_16 = (void *)0;
     if ((output != 0 && !(site->by_value != 0)) || (site->storage)[operand] != 0) {
-        String value_14 = StringLiteral(")");
-        uint8_t* value_15 = (void *)0;
-        {
-            String s = value_14;
-            value_15 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-        }
-        value_13 = value_15;
-    } else {
-        String value_17 = StringLiteral("");
+        String value_17 = StringLiteral(")");
         uint8_t* value_18 = (void *)0;
         {
-            String s = value_17;
-            value_18 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_20 = value_17;
+            value_18 = ((compiler_go_asm_StaticText*)(&(value_20)))->data;
         }
-        value_13 = value_18;
+        value_16 = value_18;
+    } else {
+        String value_21 = StringLiteral("");
+        uint8_t* value_22 = (void *)0;
+        {
+            String value_24 = value_21;
+            value_22 = ((compiler_go_asm_StaticText*)(&(value_24)))->data;
+        }
+        value_16 = value_22;
     }
-    zir_foreign_compiler_go_asm__snprintf(out, size, value_3, value_12, &(name[0]), value_13);
+    zir_foreign_compiler_go_asm__snprintf(out, size, value_3, value_15, &(name[0]), value_16);
 }
 
 static void
@@ -2001,8 +2001,8 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
                 String value_2 = StringLiteral("#ifndef %s_DECLARED\n#define %s_DECLARED\ntypedef struct %s %s;\n#endif\n");
                 uint8_t* value_3 = (void *)0;
                 {
-                    String s = value_2;
-                    value_3 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_5 = value_2;
+                    value_3 = ((compiler_go_asm_StaticText*)(&(value_5)))->data;
                 }
                 zir_foreign_compiler_go_asm__fprintf(value_1, value_3, &(native[0]), &(native[0]), &(native[0]), &(native[0]));
             }
@@ -2010,14 +2010,14 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
         }
     }
     zir_foreign_compiler_go_asm__EmitAssemblyBlockHelpersAt(out, module, fn, site->statement);
-    void* value_5 = out;
-    String value_6 = StringLiteral("typedef struct { int available;\n");
-    uint8_t* value_7 = (void *)0;
+    void* value_6 = out;
+    String value_7 = StringLiteral("typedef struct { int available;\n");
+    uint8_t* value_8 = (void *)0;
     {
-        String s = value_6;
-        value_7 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_10 = value_7;
+        value_8 = ((compiler_go_asm_StaticText*)(&(value_10)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_5, value_7);
+    zir_foreign_compiler_go_asm__fprintf(value_6, value_8);
     if (site->by_value != 0) {
         {
             int32_t i = 0;
@@ -2027,33 +2027,33 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
                 }
                 uint8_t type[128] = {0};
                 compiler_go_asm_c_type((v->operands[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
-                void* value_9 = out;
-                String value_10 = StringLiteral("    %s v%d;\n");
-                uint8_t* value_11 = (void *)0;
+                void* value_11 = out;
+                String value_12 = StringLiteral("    %s v%d;\n");
+                uint8_t* value_13 = (void *)0;
                 {
-                    String s = value_10;
-                    value_11 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_15 = value_12;
+                    value_13 = ((compiler_go_asm_StaticText*)(&(value_15)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_9, value_11, &(type[0]), i);
+                zir_foreign_compiler_go_asm__fprintf(value_11, value_13, &(type[0]), i);
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
     }
-    void* value_13 = out;
-    String value_14 = StringLiteral("} %sResult;\nstatic %sResult %sC(");
-    uint8_t* value_15 = (void *)0;
+    void* value_16 = out;
+    String value_17 = StringLiteral("} %sResult;\nstatic %sResult %sC(");
+    uint8_t* value_18 = (void *)0;
     {
-        String s = value_14;
-        value_15 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_20 = value_17;
+        value_18 = ((compiler_go_asm_StaticText*)(&(value_20)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_13, value_15, &(site->name[0]), &(site->name[0]), &(site->name[0]));
-    int32_t value_17 = 0;
+    zir_foreign_compiler_go_asm__fprintf(value_16, value_18, &(site->name[0]), &(site->name[0]), &(site->name[0]));
+    int32_t value_21 = 0;
     if (site->by_value != 0) {
-        value_17 = v->outputs;
+        value_21 = v->outputs;
     } else {
-        value_17 = 0;
+        value_21 = 0;
     }
-    int32_t first = value_17;
+    int32_t first = value_21;
     {
         int32_t i = first;
         while (true) {
@@ -2064,71 +2064,71 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
             uint8_t name[128] = {0};
             compiler_go_asm_c_type((v->operands[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
             compiler_go_asm_block_parameter(fn, site->statement, i, &(name[0]), (128) * (sizeof(uint8_t)));
-            void* value_18 = out;
-            String value_19 = StringLiteral("%s%s %s%s");
-            uint8_t* value_20 = (void *)0;
+            void* value_22 = out;
+            String value_23 = StringLiteral("%s%s %s%s");
+            uint8_t* value_24 = (void *)0;
             {
-                String s = value_19;
-                value_20 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_26 = value_23;
+                value_24 = ((compiler_go_asm_StaticText*)(&(value_26)))->data;
             }
-            uint8_t* value_22 = (void *)0;
+            uint8_t* value_27 = (void *)0;
             if (i > first) {
-                String value_23 = StringLiteral(", ");
-                uint8_t* value_24 = (void *)0;
+                String value_28 = StringLiteral(", ");
+                uint8_t* value_29 = (void *)0;
                 {
-                    String s = value_23;
-                    value_24 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_31 = value_28;
+                    value_29 = ((compiler_go_asm_StaticText*)(&(value_31)))->data;
                 }
-                value_22 = value_24;
+                value_27 = value_29;
             } else {
-                String value_26 = StringLiteral("");
-                uint8_t* value_27 = (void *)0;
+                String value_32 = StringLiteral("");
+                uint8_t* value_33 = (void *)0;
                 {
-                    String s = value_26;
-                    value_27 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_35 = value_32;
+                    value_33 = ((compiler_go_asm_StaticText*)(&(value_35)))->data;
                 }
-                value_22 = value_27;
+                value_27 = value_33;
             }
-            uint8_t* value_29 = value_22;
-            uint8_t* value_30 = (void *)0;
+            uint8_t* value_36 = value_27;
+            uint8_t* value_37 = (void *)0;
             if (i < v->outputs || (site->storage)[i] != 0) {
-                String value_31 = StringLiteral("*");
-                uint8_t* value_32 = (void *)0;
+                String value_38 = StringLiteral("*");
+                uint8_t* value_39 = (void *)0;
                 {
-                    String s = value_31;
-                    value_32 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_41 = value_38;
+                    value_39 = ((compiler_go_asm_StaticText*)(&(value_41)))->data;
                 }
-                value_30 = value_32;
+                value_37 = value_39;
             } else {
-                String value_34 = StringLiteral("");
-                uint8_t* value_35 = (void *)0;
+                String value_42 = StringLiteral("");
+                uint8_t* value_43 = (void *)0;
                 {
-                    String s = value_34;
-                    value_35 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_45 = value_42;
+                    value_43 = ((compiler_go_asm_StaticText*)(&(value_45)))->data;
                 }
-                value_30 = value_35;
+                value_37 = value_43;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_18, value_20, value_29, &(type[0]), value_30, &(name[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_22, value_24, value_36, &(type[0]), value_37, &(name[0]));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     if (first == (int32_t)((uint32_t)(v->outputs) + (uint32_t)(v->inputs))) {
-        String value_37 = StringLiteral("void");
-        uint8_t* value_38 = (void *)0;
+        String value_46 = StringLiteral("void");
+        uint8_t* value_47 = (void *)0;
         {
-            String s = value_37;
-            value_38 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_49 = value_46;
+            value_47 = ((compiler_go_asm_StaticText*)(&(value_49)))->data;
         }
-        zir_foreign_compiler_go_asm__fputs(value_38, out);
+        zir_foreign_compiler_go_asm__fputs(value_47, out);
     }
-    void* value_40 = out;
-    String value_41 = StringLiteral(") {\n");
-    uint8_t* value_42 = (void *)0;
+    void* value_50 = out;
+    String value_51 = StringLiteral(") {\n");
+    uint8_t* value_52 = (void *)0;
     {
-        String s = value_41;
-        value_42 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_54 = value_51;
+        value_52 = ((compiler_go_asm_StaticText*)(&(value_54)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_40, value_42);
+    zir_foreign_compiler_go_asm__fprintf(value_50, value_52);
     if (site->by_value != 0) {
         {
             int32_t i = 0;
@@ -2140,14 +2140,14 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
                 uint8_t name[128] = {0};
                 compiler_go_asm_c_type((v->operands[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
                 compiler_go_asm_block_parameter(fn, site->statement, (int32_t)(30u + (uint32_t)i), &(name[0]), (128) * (sizeof(uint8_t)));
-                void* value_44 = out;
-                String value_45 = StringLiteral("    %s %s = {0};\n");
-                uint8_t* value_46 = (void *)0;
+                void* value_55 = out;
+                String value_56 = StringLiteral("    %s %s = {0};\n");
+                uint8_t* value_57 = (void *)0;
                 {
-                    String s = value_45;
-                    value_46 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_59 = value_56;
+                    value_57 = ((compiler_go_asm_StaticText*)(&(value_59)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_44, value_46, &(type[0]), &(name[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_55, value_57, &(type[0]), &(name[0]));
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
@@ -2160,37 +2160,37 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
             }
             uint8_t parameter[128] = {0};
             compiler_go_asm_block_parameter(fn, site->statement, i, &(parameter[0]), (128) * (sizeof(uint8_t)));
-            void* value_48 = out;
-            String value_49 = StringLiteral("    (void)%s;\n");
-            uint8_t* value_50 = (void *)0;
+            void* value_60 = out;
+            String value_61 = StringLiteral("    (void)%s;\n");
+            uint8_t* value_62 = (void *)0;
             {
-                String s = value_49;
-                value_50 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_64 = value_61;
+                value_62 = ((compiler_go_asm_StaticText*)(&(value_64)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_48, value_50, &(parameter[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_60, value_62, &(parameter[0]));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bool value_52 = zir_foreign_compiler_go_asm__EmitAssemblyBlockMapped(out, module, fn, site->statement, compiler_go_asm_block_operand, (void*)(site)) != 0;
-    if (!value_52) {
+    bool value_65 = zir_foreign_compiler_go_asm__EmitAssemblyBlockMapped(out, module, fn, site->statement, compiler_go_asm_block_operand, (void*)(site)) != 0;
+    if (!value_65) {
         zir_foreign_compiler_go_asm__abort();
     }
-    void* value_53 = out;
-    String value_54 = StringLiteral("            return (%sResult){0};\n    }\n    }\n");
-    uint8_t* value_55 = (void *)0;
+    void* value_66 = out;
+    String value_67 = StringLiteral("            return (%sResult){0};\n    }\n    }\n");
+    uint8_t* value_68 = (void *)0;
     {
-        String s = value_54;
-        value_55 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_70 = value_67;
+        value_68 = ((compiler_go_asm_StaticText*)(&(value_70)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_53, value_55, &(site->name[0]));
-    void* value_57 = out;
-    String value_58 = StringLiteral("    return (%sResult){1");
-    uint8_t* value_59 = (void *)0;
+    zir_foreign_compiler_go_asm__fprintf(value_66, value_68, &(site->name[0]));
+    void* value_71 = out;
+    String value_72 = StringLiteral("    return (%sResult){1");
+    uint8_t* value_73 = (void *)0;
     {
-        String s = value_58;
-        value_59 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_75 = value_72;
+        value_73 = ((compiler_go_asm_StaticText*)(&(value_75)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_57, value_59, &(site->name[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_71, value_73, &(site->name[0]));
     if (site->by_value != 0) {
         {
             int32_t i = 0;
@@ -2200,32 +2200,32 @@ compiler_go_asm_c_block(void* out, ZirModule* module, GoAssemblySite* site)
                 }
                 uint8_t name[128] = {0};
                 compiler_go_asm_block_parameter(fn, site->statement, (int32_t)(30u + (uint32_t)i), &(name[0]), (128) * (sizeof(uint8_t)));
-                void* value_61 = out;
-                String value_62 = StringLiteral(", %s");
-                uint8_t* value_63 = (void *)0;
+                void* value_76 = out;
+                String value_77 = StringLiteral(", %s");
+                uint8_t* value_78 = (void *)0;
                 {
-                    String s = value_62;
-                    value_63 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_80 = value_77;
+                    value_78 = ((compiler_go_asm_StaticText*)(&(value_80)))->data;
                 }
-                zir_foreign_compiler_go_asm__fprintf(value_61, value_63, &(name[0]));
+                zir_foreign_compiler_go_asm__fprintf(value_76, value_78, &(name[0]));
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
     }
-    String value_65 = StringLiteral("};\n");
-    uint8_t* value_66 = (void *)0;
+    String value_81 = StringLiteral("};\n");
+    uint8_t* value_82 = (void *)0;
     {
-        String s = value_65;
-        value_66 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_84 = value_81;
+        value_82 = ((compiler_go_asm_StaticText*)(&(value_84)))->data;
     }
-    zir_foreign_compiler_go_asm__fputs(value_66, out);
-    String value_68 = StringLiteral("}\n\n");
-    uint8_t* value_69 = (void *)0;
+    zir_foreign_compiler_go_asm__fputs(value_82, out);
+    String value_85 = StringLiteral("}\n\n");
+    uint8_t* value_86 = (void *)0;
     {
-        String s = value_68;
-        value_69 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_88 = value_85;
+        value_86 = ((compiler_go_asm_StaticText*)(&(value_88)))->data;
     }
-    zir_foreign_compiler_go_asm__fputs(value_69, out);
+    zir_foreign_compiler_go_asm__fputs(value_86, out);
 }
 
 static int32_t
@@ -2266,33 +2266,33 @@ compiler_go_asm_write_direct(GoAssembly* assembly, uint8_t* path, uint8_t* packa
     String value_0 = StringLiteral("%.*s.assembly_direct_amd64.go");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_asm_StaticText*)(&(value_3)))->data;
     }
     zir_foreign_compiler_go_asm__snprintf(&(declaration[0]), (1024) * (sizeof(uint8_t)), value_1, (int32_t)((uint32_t)(length) - 3u), path);
-    String value_3 = StringLiteral("%.*s.assembly_direct_amd64.s");
-    uint8_t* value_4 = (void *)0;
+    String value_4 = StringLiteral("%.*s.assembly_direct_amd64.s");
+    uint8_t* value_5 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_7 = value_4;
+        value_5 = ((compiler_go_asm_StaticText*)(&(value_7)))->data;
     }
-    zir_foreign_compiler_go_asm__snprintf(&(instruction[0]), (1024) * (sizeof(uint8_t)), value_4, (int32_t)((uint32_t)(length) - 3u), path);
+    zir_foreign_compiler_go_asm__snprintf(&(instruction[0]), (1024) * (sizeof(uint8_t)), value_5, (int32_t)((uint32_t)(length) - 3u), path);
     zir_foreign_compiler_go_asm__GeneratedOutputRecord(&(declaration[0]));
     zir_foreign_compiler_go_asm__GeneratedOutputRecord(&(instruction[0]));
-    String value_6 = StringLiteral("wb");
-    uint8_t* value_7 = (void *)0;
+    String value_8 = StringLiteral("wb");
+    uint8_t* value_9 = (void *)0;
     {
-        String s = value_6;
-        value_7 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_11 = value_8;
+        value_9 = ((compiler_go_asm_StaticText*)(&(value_11)))->data;
     }
-    void* go = zir_foreign_compiler_go_asm__fopen(&(declaration[0]), value_7);
-    String value_9 = StringLiteral("wb");
-    uint8_t* value_10 = (void *)0;
+    void* go = zir_foreign_compiler_go_asm__fopen(&(declaration[0]), value_9);
+    String value_12 = StringLiteral("wb");
+    uint8_t* value_13 = (void *)0;
     {
-        String s = value_9;
-        value_10 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_15 = value_12;
+        value_13 = ((compiler_go_asm_StaticText*)(&(value_15)))->data;
     }
-    void* native = zir_foreign_compiler_go_asm__fopen(&(instruction[0]), value_10);
+    void* native = zir_foreign_compiler_go_asm__fopen(&(instruction[0]), value_13);
     if (go == ((void *)0) || native == ((void *)0)) {
         if (go != ((void *)0)) {
             zir_foreign_compiler_go_asm__fclose(go);
@@ -2300,38 +2300,38 @@ compiler_go_asm_write_direct(GoAssembly* assembly, uint8_t* path, uint8_t* packa
         if (native != ((void *)0)) {
             zir_foreign_compiler_go_asm__fclose(native);
         }
-        ZirSourceSpan value_12 = assembly->module->span;
-        String value_13 = StringLiteral("zir_go.body");
-        uint8_t* value_14 = (void *)0;
+        ZirSourceSpan value_16 = assembly->module->span;
+        String value_17 = StringLiteral("zir_go.body");
+        uint8_t* value_18 = (void *)0;
         {
-            String s = value_13;
-            value_14 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_20 = value_17;
+            value_18 = ((compiler_go_asm_StaticText*)(&(value_20)))->data;
         }
-        String value_16 = StringLiteral("cannot create direct assembly companions");
-        uint8_t* value_17 = (void *)0;
+        String value_21 = StringLiteral("cannot create direct assembly companions");
+        uint8_t* value_22 = (void *)0;
         {
-            String s = value_16;
-            value_17 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_24 = value_21;
+            value_22 = ((compiler_go_asm_StaticText*)(&(value_24)))->data;
         }
-        zir_foreign_compiler_go_asm__Diagnostic(value_12, value_14, value_17);
+        zir_foreign_compiler_go_asm__Diagnostic(value_16, value_18, value_22);
         return 1;
     }
-    void* value_19 = go;
-    String value_20 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build !cgo && ziran_asm && amd64\n\npackage %s\n\n");
-    uint8_t* value_21 = (void *)0;
+    void* value_25 = go;
+    String value_26 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build !cgo && ziran_asm && amd64\n\npackage %s\n\n");
+    uint8_t* value_27 = (void *)0;
     {
-        String s = value_20;
-        value_21 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_29 = value_26;
+        value_27 = ((compiler_go_asm_StaticText*)(&(value_29)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_19, value_21, &(assembly->module->source_path[0]), package);
-    void* value_23 = native;
-    String value_24 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build !cgo && ziran_asm && amd64\n\n#include \"textflag.h\"\n\n");
-    uint8_t* value_25 = (void *)0;
+    zir_foreign_compiler_go_asm__fprintf(value_25, value_27, &(assembly->module->source_path[0]), package);
+    void* value_30 = native;
+    String value_31 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build !cgo && ziran_asm && amd64\n\n#include \"textflag.h\"\n\n");
+    uint8_t* value_32 = (void *)0;
     {
-        String s = value_24;
-        value_25 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_34 = value_31;
+        value_32 = ((compiler_go_asm_StaticText*)(&(value_34)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_23, value_25, &(assembly->module->source_path[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_30, value_32, &(assembly->module->source_path[0]));
     zir_foreign_compiler_go_asm__GoAmd64Cpu(go, native, &(first->name[0]));
     {
         int32_t i = 0;
@@ -2353,13 +2353,13 @@ compiler_go_asm_write_direct(GoAssembly* assembly, uint8_t* path, uint8_t* packa
                     }
                     if (zir_foreign_compiler_go_asm__GoAmd64Supported(site->direct[j]) != 0) {
                         uint8_t name[160] = {0};
-                        String value_27 = StringLiteral("%sDirectAmd64%d");
-                        uint8_t* value_28 = (void *)0;
+                        String value_35 = StringLiteral("%sDirectAmd64%d");
+                        uint8_t* value_36 = (void *)0;
                         {
-                            String s = value_27;
-                            value_28 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_38 = value_35;
+                            value_36 = ((compiler_go_asm_StaticText*)(&(value_38)))->data;
                         }
-                        zir_foreign_compiler_go_asm__snprintf(&(name[0]), (160) * (sizeof(uint8_t)), value_28, &(site->name[0]), j);
+                        zir_foreign_compiler_go_asm__snprintf(&(name[0]), (160) * (sizeof(uint8_t)), value_36, &(site->name[0]), j);
                         zir_foreign_compiler_go_asm__GoAmd64Write(go, native, site->direct[j], &(name[0]));
                         supported = 1;
                     }
@@ -2370,13 +2370,13 @@ compiler_go_asm_write_direct(GoAssembly* assembly, uint8_t* path, uint8_t* packa
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            String value_30 = StringLiteral("var _ = func() bool {\n");
-            uint8_t* value_31 = (void *)0;
+            String value_39 = StringLiteral("var _ = func() bool {\n");
+            uint8_t* value_40 = (void *)0;
             {
-                String s = value_30;
-                value_31 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_42 = value_39;
+                value_40 = ((compiler_go_asm_StaticText*)(&(value_42)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_31, go);
+            zir_foreign_compiler_go_asm__fputs(value_40, go);
             {
                 int32_t j = 0;
                 while (true) {
@@ -2384,91 +2384,91 @@ compiler_go_asm_write_direct(GoAssembly* assembly, uint8_t* path, uint8_t* packa
                         break;
                     }
                     uint64_t mask = zir_foreign_compiler_go_asm__GoAmd64Features(site->direct[j]);
-                    void* value_33 = go;
-                    String value_34 = StringLiteral("    %sif %sFeatures & 0x%llx == 0x%llx {\n");
-                    uint8_t* value_35 = (void *)0;
+                    void* value_43 = go;
+                    String value_44 = StringLiteral("    %sif %sFeatures & 0x%llx == 0x%llx {\n");
+                    uint8_t* value_45 = (void *)0;
                     {
-                        String s = value_34;
-                        value_35 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                        String value_47 = value_44;
+                        value_45 = ((compiler_go_asm_StaticText*)(&(value_47)))->data;
                     }
-                    uint8_t* value_37 = (void *)0;
+                    uint8_t* value_48 = (void *)0;
                     if (j != 0) {
-                        String value_38 = StringLiteral("} else ");
-                        uint8_t* value_39 = (void *)0;
+                        String value_49 = StringLiteral("} else ");
+                        uint8_t* value_50 = (void *)0;
                         {
-                            String s = value_38;
-                            value_39 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_52 = value_49;
+                            value_50 = ((compiler_go_asm_StaticText*)(&(value_52)))->data;
                         }
-                        value_37 = value_39;
+                        value_48 = value_50;
                     } else {
-                        String value_41 = StringLiteral("");
-                        uint8_t* value_42 = (void *)0;
+                        String value_53 = StringLiteral("");
+                        uint8_t* value_54 = (void *)0;
                         {
-                            String s = value_41;
-                            value_42 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_56 = value_53;
+                            value_54 = ((compiler_go_asm_StaticText*)(&(value_56)))->data;
                         }
-                        value_37 = value_42;
+                        value_48 = value_54;
                     }
-                    zir_foreign_compiler_go_asm__fprintf(value_33, value_35, value_37, &(first->name[0]), mask, mask);
+                    zir_foreign_compiler_go_asm__fprintf(value_43, value_45, value_48, &(first->name[0]), mask, mask);
                     if (zir_foreign_compiler_go_asm__GoAmd64Supported(site->direct[j]) != 0) {
-                        void* value_44 = go;
-                        String value_45 = StringLiteral("        %s = %sDirectAmd64%d\n");
-                        uint8_t* value_46 = (void *)0;
+                        void* value_57 = go;
+                        String value_58 = StringLiteral("        %s = %sDirectAmd64%d\n");
+                        uint8_t* value_59 = (void *)0;
                         {
-                            String s = value_45;
-                            value_46 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_61 = value_58;
+                            value_59 = ((compiler_go_asm_StaticText*)(&(value_61)))->data;
                         }
-                        zir_foreign_compiler_go_asm__fprintf(value_44, value_46, &(site->name[0]), &(site->name[0]), j);
+                        zir_foreign_compiler_go_asm__fprintf(value_57, value_59, &(site->name[0]), &(site->name[0]), j);
                     }
                     j = (int32_t)((uint32_t)j + 1u);
                 }
             }
-            String value_48 = StringLiteral("    }\n    return true\n}()\n\n");
-            uint8_t* value_49 = (void *)0;
+            String value_62 = StringLiteral("    }\n    return true\n}()\n\n");
+            uint8_t* value_63 = (void *)0;
             {
-                String s = value_48;
-                value_49 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_65 = value_62;
+                value_63 = ((compiler_go_asm_StaticText*)(&(value_65)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_49, go);
+            zir_foreign_compiler_go_asm__fputs(value_63, go);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bool value_51 = zir_foreign_compiler_go_asm__ferror(go) != 0;
-    bool value_52 = value_51 || zir_foreign_compiler_go_asm__ferror(native) != 0;
-    int32_t value_53 = 0;
-    if (value_52) {
-        value_53 = 1;
+    bool value_66 = zir_foreign_compiler_go_asm__ferror(go) != 0;
+    bool value_67 = value_66 || zir_foreign_compiler_go_asm__ferror(native) != 0;
+    int32_t value_68 = 0;
+    if (value_67) {
+        value_68 = 1;
     }
-    int32_t failed = value_53;
-    int32_t value_54 = failed;
-    bool value_55 = zir_foreign_compiler_go_asm__fclose(go) != 0;
-    int32_t value_56 = 0;
-    if (value_55) {
-        value_56 = 1;
+    int32_t failed = value_68;
+    int32_t value_69 = failed;
+    bool value_70 = zir_foreign_compiler_go_asm__fclose(go) != 0;
+    int32_t value_71 = 0;
+    if (value_70) {
+        value_71 = 1;
     }
-    failed = (int32_t)((uint32_t)value_54 | (uint32_t)value_56);
-    int32_t value_57 = failed;
-    bool value_58 = zir_foreign_compiler_go_asm__fclose(native) != 0;
-    int32_t value_59 = 0;
-    if (value_58) {
-        value_59 = 1;
+    failed = (int32_t)((uint32_t)value_69 | (uint32_t)value_71);
+    int32_t value_72 = failed;
+    bool value_73 = zir_foreign_compiler_go_asm__fclose(native) != 0;
+    int32_t value_74 = 0;
+    if (value_73) {
+        value_74 = 1;
     }
-    failed = (int32_t)((uint32_t)value_57 | (uint32_t)value_59);
+    failed = (int32_t)((uint32_t)value_72 | (uint32_t)value_74);
     if (failed != 0) {
-        ZirSourceSpan value_60 = assembly->module->span;
-        String value_61 = StringLiteral("zir_go.body");
-        uint8_t* value_62 = (void *)0;
+        ZirSourceSpan value_75 = assembly->module->span;
+        String value_76 = StringLiteral("zir_go.body");
+        uint8_t* value_77 = (void *)0;
         {
-            String s = value_61;
-            value_62 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_79 = value_76;
+            value_77 = ((compiler_go_asm_StaticText*)(&(value_79)))->data;
         }
-        String value_64 = StringLiteral("cannot finish direct assembly companions");
-        uint8_t* value_65 = (void *)0;
+        String value_80 = StringLiteral("cannot finish direct assembly companions");
+        uint8_t* value_81 = (void *)0;
         {
-            String s = value_64;
-            value_65 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_83 = value_80;
+            value_81 = ((compiler_go_asm_StaticText*)(&(value_83)))->data;
         }
-        zir_foreign_compiler_go_asm__Diagnostic(value_60, value_62, value_65);
+        zir_foreign_compiler_go_asm__Diagnostic(value_75, value_77, value_81);
     }
     return failed;
 }
@@ -2490,48 +2490,48 @@ GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
     String value_0 = StringLiteral("%.*s.assembly.h");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_asm_StaticText*)(&(value_3)))->data;
     }
     zir_foreign_compiler_go_asm__snprintf(&(header[0]), (1024) * (sizeof(uint8_t)), value_1, (int32_t)((uint32_t)(length) - 3u), path);
-    String value_3 = StringLiteral("%.*s.assembly.go");
-    uint8_t* value_4 = (void *)0;
+    String value_4 = StringLiteral("%.*s.assembly.go");
+    uint8_t* value_5 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_7 = value_4;
+        value_5 = ((compiler_go_asm_StaticText*)(&(value_7)))->data;
     }
-    zir_foreign_compiler_go_asm__snprintf(&(companion[0]), (1024) * (sizeof(uint8_t)), value_4, (int32_t)((uint32_t)(length) - 3u), path);
-    String value_6 = StringLiteral("%.*s.assembly_dispatch.go");
-    uint8_t* value_7 = (void *)0;
+    zir_foreign_compiler_go_asm__snprintf(&(companion[0]), (1024) * (sizeof(uint8_t)), value_5, (int32_t)((uint32_t)(length) - 3u), path);
+    String value_8 = StringLiteral("%.*s.assembly_dispatch.go");
+    uint8_t* value_9 = (void *)0;
     {
-        String s = value_6;
-        value_7 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_11 = value_8;
+        value_9 = ((compiler_go_asm_StaticText*)(&(value_11)))->data;
     }
-    zir_foreign_compiler_go_asm__snprintf(&(dispatch[0]), (1024) * (sizeof(uint8_t)), value_7, (int32_t)((uint32_t)(length) - 3u), path);
+    zir_foreign_compiler_go_asm__snprintf(&(dispatch[0]), (1024) * (sizeof(uint8_t)), value_9, (int32_t)((uint32_t)(length) - 3u), path);
     zir_foreign_compiler_go_asm__GeneratedOutputRecord(&(header[0]));
     zir_foreign_compiler_go_asm__GeneratedOutputRecord(&(companion[0]));
     zir_foreign_compiler_go_asm__GeneratedOutputRecord(&(dispatch[0]));
-    String value_9 = StringLiteral("wb");
-    uint8_t* value_10 = (void *)0;
-    {
-        String s = value_9;
-        value_10 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-    }
-    void* c = zir_foreign_compiler_go_asm__fopen(&(header[0]), value_10);
     String value_12 = StringLiteral("wb");
     uint8_t* value_13 = (void *)0;
     {
-        String s = value_12;
-        value_13 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_15 = value_12;
+        value_13 = ((compiler_go_asm_StaticText*)(&(value_15)))->data;
     }
-    void* go = zir_foreign_compiler_go_asm__fopen(&(companion[0]), value_13);
-    String value_15 = StringLiteral("wb");
-    uint8_t* value_16 = (void *)0;
+    void* c = zir_foreign_compiler_go_asm__fopen(&(header[0]), value_13);
+    String value_16 = StringLiteral("wb");
+    uint8_t* value_17 = (void *)0;
     {
-        String s = value_15;
-        value_16 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_19 = value_16;
+        value_17 = ((compiler_go_asm_StaticText*)(&(value_19)))->data;
     }
-    void* decl = zir_foreign_compiler_go_asm__fopen(&(dispatch[0]), value_16);
+    void* go = zir_foreign_compiler_go_asm__fopen(&(companion[0]), value_17);
+    String value_20 = StringLiteral("wb");
+    uint8_t* value_21 = (void *)0;
+    {
+        String value_23 = value_20;
+        value_21 = ((compiler_go_asm_StaticText*)(&(value_23)))->data;
+    }
+    void* decl = zir_foreign_compiler_go_asm__fopen(&(dispatch[0]), value_21);
     if (c == ((void *)0) || go == ((void *)0) || decl == ((void *)0)) {
         if (c != ((void *)0)) {
             zir_foreign_compiler_go_asm__fclose(c);
@@ -2542,54 +2542,54 @@ GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
         if (decl != ((void *)0)) {
             zir_foreign_compiler_go_asm__fclose(decl);
         }
-        ZirSourceSpan value_18 = assembly->module->span;
-        String value_19 = StringLiteral("zir_go.body");
-        uint8_t* value_20 = (void *)0;
+        ZirSourceSpan value_24 = assembly->module->span;
+        String value_25 = StringLiteral("zir_go.body");
+        uint8_t* value_26 = (void *)0;
         {
-            String s = value_19;
-            value_20 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_28 = value_25;
+            value_26 = ((compiler_go_asm_StaticText*)(&(value_28)))->data;
         }
-        String value_22 = StringLiteral("cannot create assembly companions");
-        uint8_t* value_23 = (void *)0;
+        String value_29 = StringLiteral("cannot create assembly companions");
+        uint8_t* value_30 = (void *)0;
         {
-            String s = value_22;
-            value_23 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_32 = value_29;
+            value_30 = ((compiler_go_asm_StaticText*)(&(value_32)))->data;
         }
-        zir_foreign_compiler_go_asm__Diagnostic(value_18, value_20, value_23);
+        zir_foreign_compiler_go_asm__Diagnostic(value_24, value_26, value_30);
         return 1;
     }
-    void* value_25 = c;
-    String value_26 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n");
-    uint8_t* value_27 = (void *)0;
+    void* value_33 = c;
+    String value_34 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n");
+    uint8_t* value_35 = (void *)0;
     {
-        String s = value_26;
-        value_27 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_37 = value_34;
+        value_35 = ((compiler_go_asm_StaticText*)(&(value_37)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_25, value_27, &(assembly->module->source_path[0]));
+    zir_foreign_compiler_go_asm__fprintf(value_33, value_35, &(assembly->module->source_path[0]));
     uint8_t* base = zir_foreign_compiler_go_asm__strrchr(&(header[0]), 47);
-    uint8_t* value_29 = (void *)0;
+    uint8_t* value_38 = (void *)0;
     if (base != ((void *)0)) {
-        value_29 = (uint8_t*)(((size_t)(base) + ((size_t)(1LL) * sizeof(uint8_t))));
+        value_38 = (uint8_t*)(((size_t)(base) + ((size_t)(1LL) * sizeof(uint8_t))));
     } else {
-        value_29 = &(header[0]);
+        value_38 = &(header[0]);
     }
-    base = value_29;
-    void* value_30 = go;
-    String value_31 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build cgo && ziran_asm\n\npackage %s\n\n/*\n#include \"%s\"\n*/\nimport \"C\"\nimport \"unsafe\"\n\nvar _ unsafe.Pointer\n\n");
-    uint8_t* value_32 = (void *)0;
+    base = value_38;
+    void* value_39 = go;
+    String value_40 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build cgo && ziran_asm\n\npackage %s\n\n/*\n#include \"%s\"\n*/\nimport \"C\"\nimport \"unsafe\"\n\nvar _ unsafe.Pointer\n\n");
+    uint8_t* value_41 = (void *)0;
     {
-        String s = value_31;
-        value_32 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_43 = value_40;
+        value_41 = ((compiler_go_asm_StaticText*)(&(value_43)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_30, value_32, &(assembly->module->source_path[0]), package, base);
-    void* value_34 = decl;
-    String value_35 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\npackage %s\n\nimport \"unsafe\"\nvar _ unsafe.Pointer\n\n");
-    uint8_t* value_36 = (void *)0;
+    zir_foreign_compiler_go_asm__fprintf(value_39, value_41, &(assembly->module->source_path[0]), package, base);
+    void* value_44 = decl;
+    String value_45 = StringLiteral("// Code generated by zi2go from %s. DO NOT EDIT.\npackage %s\n\nimport \"unsafe\"\nvar _ unsafe.Pointer\n\n");
+    uint8_t* value_46 = (void *)0;
     {
-        String s = value_35;
-        value_36 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+        String value_48 = value_45;
+        value_46 = ((compiler_go_asm_StaticText*)(&(value_48)))->data;
     }
-    zir_foreign_compiler_go_asm__fprintf(value_34, value_36, &(assembly->module->source_path[0]), package);
+    zir_foreign_compiler_go_asm__fprintf(value_44, value_46, &(assembly->module->source_path[0]), package);
     {
         int32_t i = 0;
         while (true) {
@@ -2597,73 +2597,73 @@ GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
                 break;
             }
             GoAssemblySite* site = &(assembly->sites[i]);
-            void* value_38 = decl;
-            String value_39 = StringLiteral("// Native assembly is installed only when a variant is available.\nvar %s func(");
-            uint8_t* value_40 = (void *)0;
+            void* value_49 = decl;
+            String value_50 = StringLiteral("// Native assembly is installed only when a variant is available.\nvar %s func(");
+            uint8_t* value_51 = (void *)0;
             {
-                String s = value_39;
-                value_40 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_53 = value_50;
+                value_51 = ((compiler_go_asm_StaticText*)(&(value_53)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_38, value_40, &(site->name[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_49, value_51, &(site->name[0]));
             compiler_go_asm_go_signature(decl, assembly->module, site, 0);
-            String value_42 = StringLiteral("\n\n");
-            uint8_t* value_43 = (void *)0;
+            String value_54 = StringLiteral("\n\n");
+            uint8_t* value_55 = (void *)0;
             {
-                String s = value_42;
-                value_43 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_57 = value_54;
+                value_55 = ((compiler_go_asm_StaticText*)(&(value_57)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_43, decl);
+            zir_foreign_compiler_go_asm__fputs(value_55, decl);
             AssemblyVariant* v = &(site->variant);
             if (site->statement < 0) {
                 compiler_go_asm_c_function(c, assembly->module, site);
             } else {
                 compiler_go_asm_c_block(c, assembly->module, site);
             }
-            void* value_45 = c;
-            String value_46 = StringLiteral("static int %sAvailable(void) {\n");
-            uint8_t* value_47 = (void *)0;
+            void* value_58 = c;
+            String value_59 = StringLiteral("static int %sAvailable(void) {\n");
+            uint8_t* value_60 = (void *)0;
             {
-                String s = value_46;
-                value_47 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_62 = value_59;
+                value_60 = ((compiler_go_asm_StaticText*)(&(value_62)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_45, value_47, &(site->name[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_58, value_60, &(site->name[0]));
             zir_foreign_compiler_go_asm__EmitAssemblyAvailable(c, site->function, site->statement);
-            String value_49 = StringLiteral("}\n\n");
-            uint8_t* value_50 = (void *)0;
+            String value_63 = StringLiteral("}\n\n");
+            uint8_t* value_64 = (void *)0;
             {
-                String s = value_49;
-                value_50 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_66 = value_63;
+                value_64 = ((compiler_go_asm_StaticText*)(&(value_66)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_50, c);
-            void* value_52 = go;
-            String value_53 = StringLiteral("var _ = func() bool { if C.%sAvailable() != 0 { %s = %sNative }; return true }()\nfunc %sNative(");
-            uint8_t* value_54 = (void *)0;
+            zir_foreign_compiler_go_asm__fputs(value_64, c);
+            void* value_67 = go;
+            String value_68 = StringLiteral("var _ = func() bool { if C.%sAvailable() != 0 { %s = %sNative }; return true }()\nfunc %sNative(");
+            uint8_t* value_69 = (void *)0;
             {
-                String s = value_53;
-                value_54 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_71 = value_68;
+                value_69 = ((compiler_go_asm_StaticText*)(&(value_71)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_52, value_54, &(site->name[0]), &(site->name[0]), &(site->name[0]), &(site->name[0]));
+            zir_foreign_compiler_go_asm__fprintf(value_67, value_69, &(site->name[0]), &(site->name[0]), &(site->name[0]), &(site->name[0]));
             compiler_go_asm_go_signature(go, assembly->module, site, 1);
-            void* value_56 = go;
-            String value_57 = StringLiteral(" {\n    result := C.%sC(");
-            uint8_t* value_58 = (void *)0;
+            void* value_72 = go;
+            String value_73 = StringLiteral(" {\n    result := C.%sC(");
+            uint8_t* value_74 = (void *)0;
             {
-                String s = value_57;
-                value_58 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_76 = value_73;
+                value_74 = ((compiler_go_asm_StaticText*)(&(value_76)))->data;
             }
-            zir_foreign_compiler_go_asm__fprintf(value_56, value_58, &(site->name[0]));
-            int32_t value_60 = 0;
+            zir_foreign_compiler_go_asm__fprintf(value_72, value_74, &(site->name[0]));
+            int32_t value_77 = 0;
             if (site->statement >= 0) {
-                value_60 = 1;
+                value_77 = 1;
             }
-            int32_t block = value_60;
-            int32_t value_61 = 0;
+            int32_t block = value_77;
+            int32_t value_78 = 0;
             if (block != 0 && !(site->by_value != 0)) {
-                value_61 = 0;
+                value_78 = 0;
             } else {
-                value_61 = v->outputs;
+                value_78 = v->outputs;
             }
-            int32_t first = value_61;
+            int32_t first = value_78;
             {
                 int32_t p = first;
                 while (true) {
@@ -2672,58 +2672,58 @@ GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
                     }
                     uint8_t* type = (v->operands[p]).type;
                     if (p > first) {
-                        String value_62 = StringLiteral(", ");
-                        uint8_t* value_63 = (void *)0;
+                        String value_79 = StringLiteral(", ");
+                        uint8_t* value_80 = (void *)0;
                         {
-                            String s = value_62;
-                            value_63 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_82 = value_79;
+                            value_80 = ((compiler_go_asm_StaticText*)(&(value_82)))->data;
                         }
-                        zir_foreign_compiler_go_asm__fputs(value_63, go);
+                        zir_foreign_compiler_go_asm__fputs(value_80, go);
                     }
                     if (block != 0 && (p < v->outputs || (site->storage)[p] != 0)) {
                         uint8_t native[128] = {0};
                         compiler_go_asm_c_type(type, &(native[0]), (128) * (sizeof(uint8_t)));
-                        void* value_65 = go;
-                        String value_66 = StringLiteral("(*C.%s)(unsafe.Pointer(a%d))");
-                        uint8_t* value_67 = (void *)0;
+                        void* value_83 = go;
+                        String value_84 = StringLiteral("(*C.%s)(unsafe.Pointer(a%d))");
+                        uint8_t* value_85 = (void *)0;
                         {
-                            String s = value_66;
-                            value_67 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_87 = value_84;
+                            value_85 = ((compiler_go_asm_StaticText*)(&(value_87)))->data;
                         }
-                        zir_foreign_compiler_go_asm__fprintf(value_65, value_67, &(native[0]), p);
+                        zir_foreign_compiler_go_asm__fprintf(value_83, value_85, &(native[0]), p);
                     } else {
                         if (type[0] == 42) {
-                            void* value_69 = go;
-                            String value_70 = StringLiteral("unsafe.Pointer(a%d)");
-                            uint8_t* value_71 = (void *)0;
+                            void* value_88 = go;
+                            String value_89 = StringLiteral("unsafe.Pointer(a%d)");
+                            uint8_t* value_90 = (void *)0;
                             {
-                                String s = value_70;
-                                value_71 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                String value_92 = value_89;
+                                value_90 = ((compiler_go_asm_StaticText*)(&(value_92)))->data;
                             }
-                            zir_foreign_compiler_go_asm__fprintf(value_69, value_71, p);
+                            zir_foreign_compiler_go_asm__fprintf(value_88, value_90, p);
                         } else {
                             uint8_t native[128] = {0};
                             compiler_go_asm_c_type(type, &(native[0]), (128) * (sizeof(uint8_t)));
-                            void* value_73 = go;
-                            String value_74 = StringLiteral("C.%s(a%d)");
-                            uint8_t* value_75 = (void *)0;
+                            void* value_93 = go;
+                            String value_94 = StringLiteral("C.%s(a%d)");
+                            uint8_t* value_95 = (void *)0;
                             {
-                                String s = value_74;
-                                value_75 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                                String value_97 = value_94;
+                                value_95 = ((compiler_go_asm_StaticText*)(&(value_97)))->data;
                             }
-                            zir_foreign_compiler_go_asm__fprintf(value_73, value_75, &(native[0]), p);
+                            zir_foreign_compiler_go_asm__fprintf(value_93, value_95, &(native[0]), p);
                         }
                     }
                     p = (int32_t)((uint32_t)p + 1u);
                 }
             }
-            String value_77 = StringLiteral(")\n    return ");
-            uint8_t* value_78 = (void *)0;
+            String value_98 = StringLiteral(")\n    return ");
+            uint8_t* value_99 = (void *)0;
             {
-                String s = value_77;
-                value_78 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_101 = value_98;
+                value_99 = ((compiler_go_asm_StaticText*)(&(value_101)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_78, go);
+            zir_foreign_compiler_go_asm__fputs(value_99, go);
             if (!(block != 0) || site->by_value != 0) {
                 {
                     int32_t p = 0;
@@ -2732,79 +2732,79 @@ GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
                             break;
                         }
                         compiler_go_asm_go_conversion(go, assembly->module, (v->operands[p]).type, p);
-                        String value_80 = StringLiteral(", ");
-                        uint8_t* value_81 = (void *)0;
+                        String value_102 = StringLiteral(", ");
+                        uint8_t* value_103 = (void *)0;
                         {
-                            String s = value_80;
-                            value_81 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                            String value_105 = value_102;
+                            value_103 = ((compiler_go_asm_StaticText*)(&(value_105)))->data;
                         }
-                        zir_foreign_compiler_go_asm__fputs(value_81, go);
+                        zir_foreign_compiler_go_asm__fputs(value_103, go);
                         p = (int32_t)((uint32_t)p + 1u);
                     }
                 }
             }
-            String value_83 = StringLiteral("result.available != 0\n}\n\n");
-            uint8_t* value_84 = (void *)0;
+            String value_106 = StringLiteral("result.available != 0\n}\n\n");
+            uint8_t* value_107 = (void *)0;
             {
-                String s = value_83;
-                value_84 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_109 = value_106;
+                value_107 = ((compiler_go_asm_StaticText*)(&(value_109)))->data;
             }
-            zir_foreign_compiler_go_asm__fputs(value_84, go);
+            zir_foreign_compiler_go_asm__fputs(value_107, go);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bool value_86 = zir_foreign_compiler_go_asm__ferror(c) != 0;
-    bool value_87 = value_86 || zir_foreign_compiler_go_asm__ferror(go) != 0;
-    bool value_88 = value_87 || zir_foreign_compiler_go_asm__ferror(decl) != 0;
-    int32_t value_89 = 0;
-    if (value_88) {
-        value_89 = 1;
+    bool value_110 = zir_foreign_compiler_go_asm__ferror(c) != 0;
+    bool value_111 = value_110 || zir_foreign_compiler_go_asm__ferror(go) != 0;
+    bool value_112 = value_111 || zir_foreign_compiler_go_asm__ferror(decl) != 0;
+    int32_t value_113 = 0;
+    if (value_112) {
+        value_113 = 1;
     }
-    int32_t failed = value_89;
-    int32_t value_90 = failed;
-    bool value_91 = zir_foreign_compiler_go_asm__fclose(c) != 0;
-    int32_t value_92 = 0;
-    if (value_91) {
-        value_92 = 1;
+    int32_t failed = value_113;
+    int32_t value_114 = failed;
+    bool value_115 = zir_foreign_compiler_go_asm__fclose(c) != 0;
+    int32_t value_116 = 0;
+    if (value_115) {
+        value_116 = 1;
     }
-    failed = (int32_t)((uint32_t)value_90 | (uint32_t)value_92);
-    int32_t value_93 = failed;
-    bool value_94 = zir_foreign_compiler_go_asm__fclose(go) != 0;
-    int32_t value_95 = 0;
-    if (value_94) {
-        value_95 = 1;
+    failed = (int32_t)((uint32_t)value_114 | (uint32_t)value_116);
+    int32_t value_117 = failed;
+    bool value_118 = zir_foreign_compiler_go_asm__fclose(go) != 0;
+    int32_t value_119 = 0;
+    if (value_118) {
+        value_119 = 1;
     }
-    failed = (int32_t)((uint32_t)value_93 | (uint32_t)value_95);
-    int32_t value_96 = failed;
-    bool value_97 = zir_foreign_compiler_go_asm__fclose(decl) != 0;
-    int32_t value_98 = 0;
-    if (value_97) {
-        value_98 = 1;
+    failed = (int32_t)((uint32_t)value_117 | (uint32_t)value_119);
+    int32_t value_120 = failed;
+    bool value_121 = zir_foreign_compiler_go_asm__fclose(decl) != 0;
+    int32_t value_122 = 0;
+    if (value_121) {
+        value_122 = 1;
     }
-    failed = (int32_t)((uint32_t)value_96 | (uint32_t)value_98);
+    failed = (int32_t)((uint32_t)value_120 | (uint32_t)value_122);
     if (failed != 0) {
-        ZirSourceSpan value_99 = assembly->module->span;
-        String value_100 = StringLiteral("zir_go.body");
-        uint8_t* value_101 = (void *)0;
+        ZirSourceSpan value_123 = assembly->module->span;
+        String value_124 = StringLiteral("zir_go.body");
+        uint8_t* value_125 = (void *)0;
         {
-            String s = value_100;
-            value_101 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_127 = value_124;
+            value_125 = ((compiler_go_asm_StaticText*)(&(value_127)))->data;
         }
-        String value_103 = StringLiteral("cannot finish assembly companions");
-        uint8_t* value_104 = (void *)0;
+        String value_128 = StringLiteral("cannot finish assembly companions");
+        uint8_t* value_129 = (void *)0;
         {
-            String s = value_103;
-            value_104 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+            String value_131 = value_128;
+            value_129 = ((compiler_go_asm_StaticText*)(&(value_131)))->data;
         }
-        zir_foreign_compiler_go_asm__Diagnostic(value_99, value_101, value_104);
+        zir_foreign_compiler_go_asm__Diagnostic(value_123, value_125, value_129);
     }
-    bool value_106 = failed != 0;
-    bool value_107 = value_106 || compiler_go_asm_write_direct(assembly, path, package) != 0;
-    int32_t value_108 = 0;
-    if (value_107) {
-        value_108 = 1;
+    bool value_132 = failed != 0;
+    bool value_133 = value_132 || compiler_go_asm_write_direct(assembly, path, package) != 0;
+    int32_t value_134 = 0;
+    if (value_133) {
+        value_134 = 1;
     }
-    return value_108;
+    return value_134;
 }
 
 void
@@ -2852,138 +2852,138 @@ GoAssemblyAvailability(uint8_t* directory, uint8_t* package, ZirSourceSpan span)
             String value_0 = StringLiteral("%s/zi2go.assembly_%s.go");
             uint8_t* value_1 = (void *)0;
             {
-                String s = value_0;
-                value_1 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_3 = value_0;
+                value_1 = ((compiler_go_asm_StaticText*)(&(value_3)))->data;
             }
-            uint8_t* value_3 = (void *)0;
+            uint8_t* value_4 = (void *)0;
             if (enabled != 0) {
-                String value_4 = StringLiteral("enabled");
-                uint8_t* value_5 = (void *)0;
+                String value_5 = StringLiteral("enabled");
+                uint8_t* value_6 = (void *)0;
                 {
-                    String s = value_4;
-                    value_5 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_8 = value_5;
+                    value_6 = ((compiler_go_asm_StaticText*)(&(value_8)))->data;
                 }
-                value_3 = value_5;
+                value_4 = value_6;
             } else {
-                String value_7 = StringLiteral("disabled");
-                uint8_t* value_8 = (void *)0;
+                String value_9 = StringLiteral("disabled");
+                uint8_t* value_10 = (void *)0;
                 {
-                    String s = value_7;
-                    value_8 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_12 = value_9;
+                    value_10 = ((compiler_go_asm_StaticText*)(&(value_12)))->data;
                 }
-                value_3 = value_8;
+                value_4 = value_10;
             }
-            int32_t n = zir_foreign_compiler_go_asm__snprintf(&(path[0]), (1024) * (sizeof(uint8_t)), value_1, directory, value_3);
+            int32_t n = zir_foreign_compiler_go_asm__snprintf(&(path[0]), (1024) * (sizeof(uint8_t)), value_1, directory, value_4);
             if (n < 0 || (size_t)(n) >= ((1024) * (sizeof(uint8_t)))) {
-                String value_10 = StringLiteral("zir_go.body");
-                uint8_t* value_11 = (void *)0;
-                {
-                    String s = value_10;
-                    value_11 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                String value_13 = StringLiteral("assembly availability path exceeds limit");
+                String value_13 = StringLiteral("zir_go.body");
                 uint8_t* value_14 = (void *)0;
                 {
-                    String s = value_13;
-                    value_14 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_16 = value_13;
+                    value_14 = ((compiler_go_asm_StaticText*)(&(value_16)))->data;
                 }
-                zir_foreign_compiler_go_asm__Diagnostic(span, value_11, value_14);
+                String value_17 = StringLiteral("assembly availability path exceeds limit");
+                uint8_t* value_18 = (void *)0;
+                {
+                    String value_20 = value_17;
+                    value_18 = ((compiler_go_asm_StaticText*)(&(value_20)))->data;
+                }
+                zir_foreign_compiler_go_asm__Diagnostic(span, value_14, value_18);
                 return 1;
             }
             zir_foreign_compiler_go_asm__GeneratedOutputRecord(&(path[0]));
-            String value_16 = StringLiteral("wb");
-            uint8_t* value_17 = (void *)0;
+            String value_21 = StringLiteral("wb");
+            uint8_t* value_22 = (void *)0;
             {
-                String s = value_16;
-                value_17 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                String value_24 = value_21;
+                value_22 = ((compiler_go_asm_StaticText*)(&(value_24)))->data;
             }
-            void* out = zir_foreign_compiler_go_asm__fopen(&(path[0]), value_17);
+            void* out = zir_foreign_compiler_go_asm__fopen(&(path[0]), value_22);
             if (out == ((void *)0)) {
-                String value_19 = StringLiteral("zir_go.body");
-                uint8_t* value_20 = (void *)0;
+                String value_25 = StringLiteral("zir_go.body");
+                uint8_t* value_26 = (void *)0;
                 {
-                    String s = value_19;
-                    value_20 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_28 = value_25;
+                    value_26 = ((compiler_go_asm_StaticText*)(&(value_28)))->data;
                 }
-                String value_22 = StringLiteral("cannot create assembly availability: %s");
-                uint8_t* value_23 = (void *)0;
-                {
-                    String s = value_22;
-                    value_23 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_compiler_go_asm__Diagnostic(span, value_20, value_23, &(path[0]));
-                return 1;
-            }
-            String value_25 = StringLiteral("// Code generated by zi2go from assembly availability. DO NOT EDIT.\n//go:build %s\n\npackage %s\n\nconst zirGoAssemblyEnabled = %s\n");
-            uint8_t* value_26 = (void *)0;
-            {
-                String s = value_25;
-                value_26 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-            }
-            uint8_t* value_28 = (void *)0;
-            if (enabled != 0) {
-                String value_29 = StringLiteral("ziran_asm && (cgo || amd64)");
+                String value_29 = StringLiteral("cannot create assembly availability: %s");
                 uint8_t* value_30 = (void *)0;
                 {
-                    String s = value_29;
-                    value_30 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_32 = value_29;
+                    value_30 = ((compiler_go_asm_StaticText*)(&(value_32)))->data;
                 }
-                value_28 = value_30;
-            } else {
-                String value_32 = StringLiteral("!ziran_asm || (!cgo && !amd64)");
-                uint8_t* value_33 = (void *)0;
-                {
-                    String s = value_32;
-                    value_33 = ((compiler_go_asm_StaticText*)(&(s)))->data;
-                }
-                value_28 = value_33;
+                zir_foreign_compiler_go_asm__Diagnostic(span, value_26, value_30, &(path[0]));
+                return 1;
             }
-            uint8_t* value_35 = value_28;
-            uint8_t* value_36 = (void *)0;
+            String value_33 = StringLiteral("// Code generated by zi2go from assembly availability. DO NOT EDIT.\n//go:build %s\n\npackage %s\n\nconst zirGoAssemblyEnabled = %s\n");
+            uint8_t* value_34 = (void *)0;
+            {
+                String value_36 = value_33;
+                value_34 = ((compiler_go_asm_StaticText*)(&(value_36)))->data;
+            }
+            uint8_t* value_37 = (void *)0;
             if (enabled != 0) {
-                String value_37 = StringLiteral("true");
-                uint8_t* value_38 = (void *)0;
+                String value_38 = StringLiteral("ziran_asm && (cgo || amd64)");
+                uint8_t* value_39 = (void *)0;
                 {
-                    String s = value_37;
-                    value_38 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_41 = value_38;
+                    value_39 = ((compiler_go_asm_StaticText*)(&(value_41)))->data;
                 }
-                value_36 = value_38;
+                value_37 = value_39;
             } else {
-                String value_40 = StringLiteral("false");
-                uint8_t* value_41 = (void *)0;
+                String value_42 = StringLiteral("!ziran_asm || (!cgo && !amd64)");
+                uint8_t* value_43 = (void *)0;
                 {
-                    String s = value_40;
-                    value_41 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_45 = value_42;
+                    value_43 = ((compiler_go_asm_StaticText*)(&(value_45)))->data;
                 }
-                value_36 = value_41;
+                value_37 = value_43;
             }
-            zir_foreign_compiler_go_asm__fprintf(out, value_26, value_35, package, value_36);
-            bool value_43 = zir_foreign_compiler_go_asm__ferror(out) != 0;
-            int32_t value_44 = 0;
-            if (value_43) {
-                value_44 = 1;
+            uint8_t* value_46 = value_37;
+            uint8_t* value_47 = (void *)0;
+            if (enabled != 0) {
+                String value_48 = StringLiteral("true");
+                uint8_t* value_49 = (void *)0;
+                {
+                    String value_51 = value_48;
+                    value_49 = ((compiler_go_asm_StaticText*)(&(value_51)))->data;
+                }
+                value_47 = value_49;
+            } else {
+                String value_52 = StringLiteral("false");
+                uint8_t* value_53 = (void *)0;
+                {
+                    String value_55 = value_52;
+                    value_53 = ((compiler_go_asm_StaticText*)(&(value_55)))->data;
+                }
+                value_47 = value_53;
             }
-            int32_t failed = value_44;
-            bool value_45 = zir_foreign_compiler_go_asm__fclose(out) != 0;
-            int32_t value_46 = 0;
-            if (value_45) {
-                value_46 = 1;
+            zir_foreign_compiler_go_asm__fprintf(out, value_34, value_46, package, value_47);
+            bool value_56 = zir_foreign_compiler_go_asm__ferror(out) != 0;
+            int32_t value_57 = 0;
+            if (value_56) {
+                value_57 = 1;
             }
-            failed = (int32_t)((uint32_t)failed | (uint32_t)value_46);
+            int32_t failed = value_57;
+            bool value_58 = zir_foreign_compiler_go_asm__fclose(out) != 0;
+            int32_t value_59 = 0;
+            if (value_58) {
+                value_59 = 1;
+            }
+            failed = (int32_t)((uint32_t)failed | (uint32_t)value_59);
             if (failed != 0) {
-                String value_47 = StringLiteral("zir_go.body");
-                uint8_t* value_48 = (void *)0;
+                String value_60 = StringLiteral("zir_go.body");
+                uint8_t* value_61 = (void *)0;
                 {
-                    String s = value_47;
-                    value_48 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_63 = value_60;
+                    value_61 = ((compiler_go_asm_StaticText*)(&(value_63)))->data;
                 }
-                String value_50 = StringLiteral("cannot finish assembly availability: %s");
-                uint8_t* value_51 = (void *)0;
+                String value_64 = StringLiteral("cannot finish assembly availability: %s");
+                uint8_t* value_65 = (void *)0;
                 {
-                    String s = value_50;
-                    value_51 = ((compiler_go_asm_StaticText*)(&(s)))->data;
+                    String value_67 = value_64;
+                    value_65 = ((compiler_go_asm_StaticText*)(&(value_67)))->data;
                 }
-                zir_foreign_compiler_go_asm__Diagnostic(span, value_48, value_51, &(path[0]));
+                zir_foreign_compiler_go_asm__Diagnostic(span, value_61, value_65, &(path[0]));
                 return 1;
             }
             enabled = (int32_t)((uint32_t)enabled + 1u);

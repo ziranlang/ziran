@@ -57,32 +57,32 @@ compiler_profile_Report(void)
     String value_0 = StringLiteral("{\"schema_version\":1,\"pid\":%lld,\"profile_elapsed_ms\":%.6f,");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     int32_t used = zir_foreign_compiler_profile__snprintf(&(record[0]), 8192, value_1, zir_foreign_compiler_profile__ProfilePid(), (double)(elapsed) / 1000000.0);
     size_t narrow = 8192 - 1;
     if (used > 0 && (size_t)(used) < 8192) {
-        int32_t value_3 = used;
-        String value_4 = StringLiteral("\"max_rss_kib\":%lld,\"workspace_allocation_calls\":%llu,");
-        uint8_t* value_5 = (void *)0;
+        int32_t value_4 = used;
+        String value_5 = StringLiteral("\"max_rss_kib\":%lld,\"workspace_allocation_calls\":%llu,");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        int32_t value_7 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_5, rss, profile_allocation_calls);
-        used = (int32_t)((uint32_t)value_3 + (uint32_t)value_7);
+        int32_t value_9 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_6, rss, profile_allocation_calls);
+        used = (int32_t)((uint32_t)value_4 + (uint32_t)value_9);
     }
     if (used > 0 && (size_t)(used) < 8192) {
-        int32_t value_8 = used;
-        String value_9 = StringLiteral("\"workspace_allocation_bytes\":%llu,\"phases\":[");
-        uint8_t* value_10 = (void *)0;
+        int32_t value_10 = used;
+        String value_11 = StringLiteral("\"workspace_allocation_bytes\":%llu,\"phases\":[");
+        uint8_t* value_12 = (void *)0;
         {
-            String s = value_9;
-            value_10 = ((StaticText*)(&(s)))->data;
+            String value_14 = value_11;
+            value_12 = ((StaticText*)(&(value_14)))->data;
         }
-        int32_t value_12 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_10, profile_allocation_bytes);
-        used = (int32_t)((uint32_t)value_8 + (uint32_t)value_12);
+        int32_t value_15 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_12, profile_allocation_bytes);
+        used = (int32_t)((uint32_t)value_10 + (uint32_t)value_15);
     }
     {
         int64_t range_first_20 = 0LL;
@@ -93,31 +93,31 @@ compiler_profile_Report(void)
                 break;
             }
             ProfileSample* value = &(profile_phases[(size_t)(i)]);
-            String value_13 = StringLiteral("");
-            uint8_t* value_14 = (void *)0;
+            String value_16 = StringLiteral("");
+            uint8_t* value_17 = (void *)0;
             {
-                String s = value_13;
-                value_14 = ((StaticText*)(&(s)))->data;
+                String value_19 = value_16;
+                value_17 = ((StaticText*)(&(value_19)))->data;
             }
-            uint8_t* separator = value_14;
+            uint8_t* separator = value_17;
             if (i != 0LL) {
-                String value_16 = StringLiteral(",");
-                uint8_t* value_17 = (void *)0;
+                String value_20 = StringLiteral(",");
+                uint8_t* value_21 = (void *)0;
                 {
-                    String s = value_16;
-                    value_17 = ((StaticText*)(&(s)))->data;
+                    String value_23 = value_20;
+                    value_21 = ((StaticText*)(&(value_23)))->data;
                 }
-                separator = value_17;
+                separator = value_21;
             }
-            int32_t value_19 = used;
-            String value_20 = StringLiteral("%s{\"name\":\"%s\",\"calls\":%llu,\"inclusive_ms\":%.6f}");
-            uint8_t* value_21 = (void *)0;
+            int32_t value_24 = used;
+            String value_25 = StringLiteral("%s{\"name\":\"%s\",\"calls\":%llu,\"inclusive_ms\":%.6f}");
+            uint8_t* value_26 = (void *)0;
             {
-                String s = value_20;
-                value_21 = ((StaticText*)(&(s)))->data;
+                String value_28 = value_25;
+                value_26 = ((StaticText*)(&(value_28)))->data;
             }
-            int32_t value_23 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_21, separator, value->name, value->calls, (double)(value->elapsed_ns) / 1000000.0);
-            used = (int32_t)((uint32_t)value_19 + (uint32_t)value_23);
+            int32_t value_29 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_26, separator, value->name, value->calls, (double)(value->elapsed_ns) / 1000000.0);
+            used = (int32_t)((uint32_t)value_24 + (uint32_t)value_29);
             if (i == range_last_20) {
                 break;
             }
@@ -125,15 +125,15 @@ compiler_profile_Report(void)
         }
     }
     if (used > 0 && (size_t)(used) < 8192) {
-        int32_t value_24 = used;
-        String value_25 = StringLiteral("],\"counters\":{");
-        uint8_t* value_26 = (void *)0;
+        int32_t value_30 = used;
+        String value_31 = StringLiteral("],\"counters\":{");
+        uint8_t* value_32 = (void *)0;
         {
-            String s = value_25;
-            value_26 = ((StaticText*)(&(s)))->data;
+            String value_34 = value_31;
+            value_32 = ((StaticText*)(&(value_34)))->data;
         }
-        int32_t value_28 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_26);
-        used = (int32_t)((uint32_t)value_24 + (uint32_t)value_28);
+        int32_t value_35 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_32);
+        used = (int32_t)((uint32_t)value_30 + (uint32_t)value_35);
     }
     {
         int64_t range_first_34 = 0LL;
@@ -144,31 +144,31 @@ compiler_profile_Report(void)
                 break;
             }
             ProfileSample* value = &(profile_counters[(size_t)(i)]);
-            String value_29 = StringLiteral("");
-            uint8_t* value_30 = (void *)0;
-            {
-                String s = value_29;
-                value_30 = ((StaticText*)(&(s)))->data;
-            }
-            uint8_t* separator = value_30;
-            if (i != 0LL) {
-                String value_32 = StringLiteral(",");
-                uint8_t* value_33 = (void *)0;
-                {
-                    String s = value_32;
-                    value_33 = ((StaticText*)(&(s)))->data;
-                }
-                separator = value_33;
-            }
-            int32_t value_35 = used;
-            String value_36 = StringLiteral("%s\"%s\":%llu");
+            String value_36 = StringLiteral("");
             uint8_t* value_37 = (void *)0;
             {
-                String s = value_36;
-                value_37 = ((StaticText*)(&(s)))->data;
+                String value_39 = value_36;
+                value_37 = ((StaticText*)(&(value_39)))->data;
             }
-            int32_t value_39 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_37, separator, value->name, value->calls);
-            used = (int32_t)((uint32_t)value_35 + (uint32_t)value_39);
+            uint8_t* separator = value_37;
+            if (i != 0LL) {
+                String value_40 = StringLiteral(",");
+                uint8_t* value_41 = (void *)0;
+                {
+                    String value_43 = value_40;
+                    value_41 = ((StaticText*)(&(value_43)))->data;
+                }
+                separator = value_41;
+            }
+            int32_t value_44 = used;
+            String value_45 = StringLiteral("%s\"%s\":%llu");
+            uint8_t* value_46 = (void *)0;
+            {
+                String value_48 = value_45;
+                value_46 = ((StaticText*)(&(value_48)))->data;
+            }
+            int32_t value_49 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_46, separator, value->name, value->calls);
+            used = (int32_t)((uint32_t)value_44 + (uint32_t)value_49);
             if (i == range_last_34) {
                 break;
             }
@@ -176,15 +176,15 @@ compiler_profile_Report(void)
         }
     }
     if (used > 0 && (size_t)(used) < 8192) {
-        int32_t value_40 = used;
-        String value_41 = StringLiteral("}}\n");
-        uint8_t* value_42 = (void *)0;
+        int32_t value_50 = used;
+        String value_51 = StringLiteral("}}\n");
+        uint8_t* value_52 = (void *)0;
         {
-            String s = value_41;
-            value_42 = ((StaticText*)(&(s)))->data;
+            String value_54 = value_51;
+            value_52 = ((StaticText*)(&(value_54)))->data;
         }
-        int32_t value_44 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_42);
-        used = (int32_t)((uint32_t)value_40 + (uint32_t)value_44);
+        int32_t value_55 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_52);
+        used = (int32_t)((uint32_t)value_50 + (uint32_t)value_55);
     }
     bool failed = false;
     if (used > 0 && (size_t)(used) < 8192) {
@@ -196,26 +196,26 @@ compiler_profile_Report(void)
     zir_foreign_compiler_profile__S15IntStore((void*)(&(profile_state)), 2);
     compiler_profile_UnlockProfile();
     if (failed) {
-        String value_45 = StringLiteral("");
-        uint8_t* value_46 = (void *)0;
+        String value_56 = StringLiteral("");
+        uint8_t* value_57 = (void *)0;
         {
-            String s = value_45;
-            value_46 = ((StaticText*)(&(s)))->data;
+            String value_59 = value_56;
+            value_57 = ((StaticText*)(&(value_59)))->data;
         }
-        ZirSourceSpan value_48 = zir_foreign_compiler_profile__Span(value_46, 0, 0);
-        String value_49 = StringLiteral("zir.output");
-        uint8_t* value_50 = (void *)0;
+        ZirSourceSpan value_60 = zir_foreign_compiler_profile__Span(value_57, 0, 0);
+        String value_61 = StringLiteral("zir.output");
+        uint8_t* value_62 = (void *)0;
         {
-            String s = value_49;
-            value_50 = ((StaticText*)(&(s)))->data;
+            String value_64 = value_61;
+            value_62 = ((StaticText*)(&(value_64)))->data;
         }
-        String value_52 = StringLiteral("cannot finish compiler profile");
-        uint8_t* value_53 = (void *)0;
+        String value_65 = StringLiteral("cannot finish compiler profile");
+        uint8_t* value_66 = (void *)0;
         {
-            String s = value_52;
-            value_53 = ((StaticText*)(&(s)))->data;
+            String value_68 = value_65;
+            value_66 = ((StaticText*)(&(value_68)))->data;
         }
-        zir_foreign_compiler_profile__Diagnostic(value_48, value_50, value_53);
+        zir_foreign_compiler_profile__Diagnostic(value_60, value_62, value_66);
     }
 }
 
@@ -233,35 +233,35 @@ compiler_profile_Enabled(void)
         String value_0 = StringLiteral("ZIRAN_PROFILE");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         uint8_t* path = zir_foreign_compiler_profile__getenv(value_1);
         if (path != ((void *)0) && path[0] != 0) {
-            String value_3 = StringLiteral("ab");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("ab");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            profile_output = zir_foreign_compiler_profile__fopen(path, value_4);
+            profile_output = zir_foreign_compiler_profile__fopen(path, value_5);
             if (profile_output == ((void *)0)) {
                 zir_foreign_compiler_profile__S15IntStore((void*)(&(profile_state)), 2);
                 compiler_profile_UnlockProfile();
-                ZirSourceSpan value_6 = zir_foreign_compiler_profile__Span(path, 1, 1);
-                String value_7 = StringLiteral("zir.output");
-                uint8_t* value_8 = (void *)0;
+                ZirSourceSpan value_8 = zir_foreign_compiler_profile__Span(path, 1, 1);
+                String value_9 = StringLiteral("zir.output");
+                uint8_t* value_10 = (void *)0;
                 {
-                    String s = value_7;
-                    value_8 = ((StaticText*)(&(s)))->data;
+                    String value_12 = value_9;
+                    value_10 = ((StaticText*)(&(value_12)))->data;
                 }
-                String value_10 = StringLiteral("cannot open compiler profile");
-                uint8_t* value_11 = (void *)0;
+                String value_13 = StringLiteral("cannot open compiler profile");
+                uint8_t* value_14 = (void *)0;
                 {
-                    String s = value_10;
-                    value_11 = ((StaticText*)(&(s)))->data;
+                    String value_16 = value_13;
+                    value_14 = ((StaticText*)(&(value_16)))->data;
                 }
-                zir_foreign_compiler_profile__Diagnostic(value_6, value_8, value_11);
+                zir_foreign_compiler_profile__Diagnostic(value_8, value_10, value_14);
                 zir_foreign_compiler_profile__exit(1);
             }
             profile_started = zir_foreign_compiler_profile__ProfileNow();

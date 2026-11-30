@@ -74,24 +74,24 @@ compiler_c_range_poly_PolyAtom_ziran_inline(Poly* p, int32_t atom)
 {
     Poly* value_0 = p;
     {
-        Poly* p = value_0;
-        int64_t low = 0LL;
-        int64_t high = 0LL;
-        int64_t* value_2 = &(p->k.low);
-        (*value_2) = low;
-        int64_t* value_3 = &(p->k.high);
-        (*value_3) = high;
-        int32_t* value_4 = &(p->count);
-        (*value_4) = 0;
+        Poly* value_2 = value_0;
+        int64_t value_3 = 0LL;
+        int64_t value_4 = 0LL;
+        int64_t* value_5 = &(value_2->k.low);
+        (*value_5) = value_3;
+        int64_t* value_6 = &(value_2->k.high);
+        (*value_6) = value_4;
+        int32_t* value_7 = &(value_2->count);
+        (*value_7) = 0;
     }
-    int32_t* value_5 = &(p->count);
-    (*value_5) = 1;
-    int64_t* value_6 = &((p->term[0]).coef);
-    (*value_6) = 1LL;
-    int32_t* value_7 = &((p->term[0]).degree);
-    (*value_7) = 1;
-    int32_t* value_8 = &(((p->term[0]).atom)[0]);
-    (*value_8) = atom;
+    int32_t* value_8 = &(p->count);
+    (*value_8) = 1;
+    int64_t* value_9 = &((p->term[0]).coef);
+    (*value_9) = 1LL;
+    int32_t* value_10 = &((p->term[0]).degree);
+    (*value_10) = 1;
+    int32_t* value_11 = &(((p->term[0]).atom)[0]);
+    (*value_11) = atom;
 }
 #endif
 

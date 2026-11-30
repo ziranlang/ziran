@@ -81,14 +81,14 @@ compiler_text_NameDistance(String a, String b, int32_t limit)
         {
             int64_t range_first_36 = 0LL;
             int64_t range_last_36 = (int64_t)(b).length;
-            int64_t j = range_first_36;
-            if (j <= range_last_36) for (;;) {
-                int32_t* value_6 = &(previous[j]);
-                (*value_6) = (current)[j];
-                if (j == range_last_36) {
+            int64_t value_6 = range_first_36;
+            if (value_6 <= range_last_36) for (;;) {
+                int32_t* value_7 = &(previous[value_6]);
+                (*value_7) = (current)[value_6];
+                if (value_6 == range_last_36) {
                     break;
                 }
-                j = (int64_t)((uint64_t)j + UINT64_C(1));
+                value_6 = (int64_t)((uint64_t)value_6 + UINT64_C(1));
             }
         }
         i = (int64_t)((uint64_t)i + UINT64_C(1));
@@ -125,8 +125,8 @@ compiler_text_SkipSpace(String source, int64_t at, bool inline_only)
             uint8_t value_0 = byte;
             bool value_1 = false;
             {
-                uint8_t byte = value_0;
-                value_1 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_3 = value_0;
+                value_1 = value_3 == 32 || (value_3 >= 9 && value_3 <= 13);
             }
             if (!value_1) {
                 break;
@@ -148,8 +148,8 @@ compiler_text_TrimRange(String source)
             uint8_t value_1 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
             bool value_2 = false;
             {
-                uint8_t byte = value_1;
-                value_2 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_4 = value_1;
+                value_2 = value_4 == 32 || (value_4 >= 9 && value_4 <= 13);
             }
             value_0 = value_2;
         }
@@ -189,17 +189,17 @@ compiler_text_IntegerLiteral(String source)
         uint8_t value_0 = byte;
         int32_t value_1 = 0;
         {
-            uint8_t byte = value_0;
-            if (byte >= 48 && byte <= 57) {
-                value_1 = (int32_t)((uint32_t)(byte) - 48u);
+            uint8_t value_3 = value_0;
+            if (value_3 >= 48 && value_3 <= 57) {
+                value_1 = (int32_t)((uint32_t)(value_3) - 48u);
                 goto value_2;
             }
-            if (byte >= 97 && byte <= 102) {
-                value_1 = (int32_t)(((uint32_t)(byte) - 97u) + 10u);
+            if (value_3 >= 97 && value_3 <= 102) {
+                value_1 = (int32_t)(((uint32_t)(value_3) - 97u) + 10u);
                 goto value_2;
             }
-            if (byte >= 65 && byte <= 70) {
-                value_1 = (int32_t)(((uint32_t)(byte) - 65u) + 10u);
+            if (value_3 >= 65 && value_3 <= 70) {
+                value_1 = (int32_t)(((uint32_t)(value_3) - 65u) + 10u);
                 goto value_2;
             }
             value_1 = -1;
@@ -209,8 +209,8 @@ compiler_text_IntegerLiteral(String source)
         if (digit < 0 || (uint64_t)(digit) >= base) {
             return (LiteralBits){0};
         }
-        uint64_t value_3 = ZiDivU64(((uint64_t)(UINT64_C(18446744073709551615) - (uint64_t)(digit))), base);
-        if (value > value_3) {
+        uint64_t value_4 = ZiDivU64(((uint64_t)(UINT64_C(18446744073709551615) - (uint64_t)(digit))), base);
+        if (value > value_4) {
             return (LiteralBits){0};
         }
         value = (uint64_t)(((uint64_t)value * (uint64_t)base) + (uint64_t)(digit));
@@ -232,8 +232,8 @@ compiler_text_BlockHeaderEnd(String source)
             uint8_t value_1 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
             bool value_2 = false;
             {
-                uint8_t byte = value_1;
-                value_2 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_4 = value_1;
+                value_2 = value_4 == 32 || (value_4 >= 9 && value_4 <= 13);
             }
             value_0 = value_2;
         }
@@ -244,17 +244,17 @@ compiler_text_BlockHeaderEnd(String source)
         end = (int64_t)((uint64_t)end - UINT64_C(1));
     }
     while (true) {
-        bool value_4 = end > 0LL;
-        if (value_4) {
-            uint8_t value_5 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
-            bool value_6 = false;
+        bool value_5 = end > 0LL;
+        if (value_5) {
+            uint8_t value_6 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
+            bool value_7 = false;
             {
-                uint8_t byte = value_5;
-                value_6 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_9 = value_6;
+                value_7 = value_9 == 32 || (value_9 >= 9 && value_9 <= 13);
             }
-            value_4 = value_6;
+            value_5 = value_7;
         }
-        if (!value_4) { break; }
+        if (!value_5) { break; }
         end = (int64_t)((uint64_t)end - UINT64_C(1));
     }
     return end;
@@ -441,28 +441,28 @@ compiler_text_TopLevelAssignment(String source)
                     int64_t value_2 = (int64_t)((uint64_t)at + UINT64_C(1));
                     uint8_t value_3 = 0;
                     {
-                        String source = value_1;
-                        int64_t at = value_2;
-                        if (at < 0LL || at >= (int64_t)(source).length) {
+                        String value_5 = value_1;
+                        int64_t value_6 = value_2;
+                        if (value_6 < 0LL || value_6 >= (int64_t)(value_5).length) {
                             value_3 = 0;
                             goto value_4;
                         }
-                        value_3 = (uint8_t)source.data[at];
+                        value_3 = (uint8_t)value_5.data[value_6];
                     value_4: ;
                     }
                     value_0 = (value_3 != 61);
                 }
-                bool value_5 = value_0;
-                if (value_5) {
-                    bool value_6 = at == 0LL;
-                    if (!value_6) {
-                        bool value_7 = (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 61 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 33;
-                        bool value_8 = value_7 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 60 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 62;
-                        value_6 = value_8;
+                bool value_7 = value_0;
+                if (value_7) {
+                    bool value_8 = at == 0LL;
+                    if (!value_8) {
+                        bool value_9 = (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 61 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 33;
+                        bool value_10 = value_9 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 60 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 62;
+                        value_8 = value_10;
                     }
-                    value_5 = value_6;
+                    value_7 = value_8;
                 }
-                if (value_5) {
+                if (value_7) {
                     return at;
                 }
             }
@@ -535,17 +535,17 @@ compiler_text_DecodeString(String source, Slice output)
                         uint8_t value_0 = (uint8_t)source.data[at];
                         int32_t value_1 = 0;
                         {
-                            uint8_t byte = value_0;
-                            if (byte >= 48 && byte <= 57) {
-                                value_1 = (int32_t)((uint32_t)(byte) - 48u);
+                            uint8_t value_3 = value_0;
+                            if (value_3 >= 48 && value_3 <= 57) {
+                                value_1 = (int32_t)((uint32_t)(value_3) - 48u);
                                 goto value_2;
                             }
-                            if (byte >= 97 && byte <= 102) {
-                                value_1 = (int32_t)(((uint32_t)(byte) - 97u) + 10u);
+                            if (value_3 >= 97 && value_3 <= 102) {
+                                value_1 = (int32_t)(((uint32_t)(value_3) - 97u) + 10u);
                                 goto value_2;
                             }
-                            if (byte >= 65 && byte <= 70) {
-                                value_1 = (int32_t)(((uint32_t)(byte) - 65u) + 10u);
+                            if (value_3 >= 65 && value_3 <= 70) {
+                                value_1 = (int32_t)(((uint32_t)(value_3) - 65u) + 10u);
                                 goto value_2;
                             }
                             value_1 = -1;
@@ -570,33 +570,33 @@ compiler_text_DecodeString(String source, Slice output)
             return (DecodedLiteral){.valid = false, .count = 0LL};
         }
         uint8_t bytes[4] = {0};
-        uint8_t* value_3 = &(bytes[0]);
-        (*value_3) = (uint8_t)(value);
+        uint8_t* value_4 = &(bytes[0]);
+        (*value_4) = (uint8_t)(value);
         int32_t count = 1;
         if (unicode_escape && value >= 128) {
             if (value < 2048) {
-                uint8_t* value_4 = &(bytes[0]);
-                (*value_4) = (uint8_t)(((uint32_t)(192u | (uint32_t)((value >> 6)))));
-                uint8_t* value_5 = &(bytes[1]);
-                (*value_5) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
+                uint8_t* value_5 = &(bytes[0]);
+                (*value_5) = (uint8_t)(((uint32_t)(192u | (uint32_t)((value >> 6)))));
+                uint8_t* value_6 = &(bytes[1]);
+                (*value_6) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
                 count = 2;
             } else if (value < 65536) {
-                uint8_t* value_6 = &(bytes[0]);
-                (*value_6) = (uint8_t)(((uint32_t)(224u | (uint32_t)((value >> 12)))));
-                uint8_t* value_7 = &(bytes[1]);
-                (*value_7) = (uint8_t)(((uint32_t)(128u | ((uint32_t)((value >> 6)) & 63u))));
-                uint8_t* value_8 = &(bytes[2]);
-                (*value_8) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
+                uint8_t* value_7 = &(bytes[0]);
+                (*value_7) = (uint8_t)(((uint32_t)(224u | (uint32_t)((value >> 12)))));
+                uint8_t* value_8 = &(bytes[1]);
+                (*value_8) = (uint8_t)(((uint32_t)(128u | ((uint32_t)((value >> 6)) & 63u))));
+                uint8_t* value_9 = &(bytes[2]);
+                (*value_9) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
                 count = 3;
             } else {
-                uint8_t* value_9 = &(bytes[0]);
-                (*value_9) = (uint8_t)(((uint32_t)(240u | (uint32_t)((value >> 18)))));
-                uint8_t* value_10 = &(bytes[1]);
-                (*value_10) = (uint8_t)(((uint32_t)(128u | ((uint32_t)((value >> 12)) & 63u))));
-                uint8_t* value_11 = &(bytes[2]);
-                (*value_11) = (uint8_t)(((uint32_t)(128u | ((uint32_t)((value >> 6)) & 63u))));
-                uint8_t* value_12 = &(bytes[3]);
-                (*value_12) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
+                uint8_t* value_10 = &(bytes[0]);
+                (*value_10) = (uint8_t)(((uint32_t)(240u | (uint32_t)((value >> 18)))));
+                uint8_t* value_11 = &(bytes[1]);
+                (*value_11) = (uint8_t)(((uint32_t)(128u | ((uint32_t)((value >> 12)) & 63u))));
+                uint8_t* value_12 = &(bytes[2]);
+                (*value_12) = (uint8_t)(((uint32_t)(128u | ((uint32_t)((value >> 6)) & 63u))));
+                uint8_t* value_13 = &(bytes[3]);
+                (*value_13) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
                 count = 4;
             }
         }
@@ -635,8 +635,8 @@ compiler_text_DecodeString(String source, Slice output)
                 if (used >= (int64_t)(output).length) {
                     return (DecodedLiteral){.valid = false, .count = 0LL};
                 }
-                uint8_t* value_13 = &(((uint8_t *)(output).data)[used]);
-                (*value_13) = byte;
+                uint8_t* value_14 = &(((uint8_t *)(output).data)[used]);
+                (*value_14) = byte;
                 used = (int64_t)((uint64_t)used + UINT64_C(1));
                 if (index == range_last_82) {
                     break;

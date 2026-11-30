@@ -317,63 +317,63 @@ compiler_c_range_callers_SpliceExprs(Callers* c, RangeFacts* f, ZirFunction* cal
             int32_t* value_1 = &(expr->left);
             int32_t value_2 = site->offset;
             {
-                int32_t* link = value_1;
-                int32_t offset = value_2;
-                if (*(link) >= 0) {
-                    int32_t* value_4 = &((*(link)));
-                    (*value_4) = (int32_t)((uint32_t)((*value_4)) + (uint32_t)offset);
+                int32_t* value_4 = value_1;
+                int32_t value_5 = value_2;
+                if (*(value_4) >= 0) {
+                    int32_t* value_6 = &((*(value_4)));
+                    (*value_6) = (int32_t)((uint32_t)((*value_6)) + (uint32_t)value_5);
                 }
             }
-            int32_t* value_5 = &(expr->right);
-            int32_t value_6 = site->offset;
+            int32_t* value_7 = &(expr->right);
+            int32_t value_8 = site->offset;
             {
-                int32_t* link = value_5;
-                int32_t offset = value_6;
-                if (*(link) >= 0) {
-                    int32_t* value_8 = &((*(link)));
-                    (*value_8) = (int32_t)((uint32_t)((*value_8)) + (uint32_t)offset);
+                int32_t* value_10 = value_7;
+                int32_t value_11 = value_8;
+                if (*(value_10) >= 0) {
+                    int32_t* value_12 = &((*(value_10)));
+                    (*value_12) = (int32_t)((uint32_t)((*value_12)) + (uint32_t)value_11);
                 }
             }
-            int32_t* value_9 = &(expr->first_child);
-            int32_t value_10 = site->offset;
-            {
-                int32_t* link = value_9;
-                int32_t offset = value_10;
-                if (*(link) >= 0) {
-                    int32_t* value_12 = &((*(link)));
-                    (*value_12) = (int32_t)((uint32_t)((*value_12)) + (uint32_t)offset);
-                }
-            }
-            int32_t* value_13 = &(expr->next_sibling);
+            int32_t* value_13 = &(expr->first_child);
             int32_t value_14 = site->offset;
             {
-                int32_t* link = value_13;
-                int32_t offset = value_14;
-                if (*(link) >= 0) {
-                    int32_t* value_16 = &((*(link)));
-                    (*value_16) = (int32_t)((uint32_t)((*value_16)) + (uint32_t)offset);
+                int32_t* value_16 = value_13;
+                int32_t value_17 = value_14;
+                if (*(value_16) >= 0) {
+                    int32_t* value_18 = &((*(value_16)));
+                    (*value_18) = (int32_t)((uint32_t)((*value_18)) + (uint32_t)value_17);
                 }
             }
-            int32_t* value_17 = &(expr->third);
-            int32_t value_18 = site->offset;
+            int32_t* value_19 = &(expr->next_sibling);
+            int32_t value_20 = site->offset;
             {
-                int32_t* link = value_17;
-                int32_t offset = value_18;
-                if (*(link) >= 0) {
-                    int32_t* value_20 = &((*(link)));
-                    (*value_20) = (int32_t)((uint32_t)((*value_20)) + (uint32_t)offset);
+                int32_t* value_22 = value_19;
+                int32_t value_23 = value_20;
+                if (*(value_22) >= 0) {
+                    int32_t* value_24 = &((*(value_22)));
+                    (*value_24) = (int32_t)((uint32_t)((*value_24)) + (uint32_t)value_23);
+                }
+            }
+            int32_t* value_25 = &(expr->third);
+            int32_t value_26 = site->offset;
+            {
+                int32_t* value_28 = value_25;
+                int32_t value_29 = value_26;
+                if (*(value_28) >= 0) {
+                    int32_t* value_30 = &((*(value_28)));
+                    (*value_30) = (int32_t)((uint32_t)((*value_30)) + (uint32_t)value_29);
                 }
             }
             if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1)) && binding >= 0) {
                 if (binding >= f->statements && alias[((int32_t)((uint32_t)binding - (uint32_t)(f->statements)))] >= 0) {
-                    const char ** value_21 = &(expr->name);
-                    uint8_t* value_22 = (uint8_t*)(caller->exprs[argument[((int32_t)((uint32_t)binding - (uint32_t)(f->statements)))]]).name;
-                    (*value_21) = (const char *)(value_22);
+                    const char ** value_31 = &(expr->name);
+                    uint8_t* value_32 = (uint8_t*)(caller->exprs[argument[((int32_t)((uint32_t)binding - (uint32_t)(f->statements)))]]).name;
+                    (*value_31) = (const char *)(value_32);
                 } else {
-                    const char ** value_23 = &(expr->name);
-                    Callers* value_24 = c;
-                    uint8_t* value_25 = compiler_c_range_callers_SplicedName(value_24, compiler_c_range_callers_BindingName(f, binding));
-                    (*value_23) = (const char *)(value_25);
+                    const char ** value_33 = &(expr->name);
+                    Callers* value_34 = c;
+                    uint8_t* value_35 = compiler_c_range_callers_SplicedName(value_34, compiler_c_range_callers_BindingName(f, binding));
+                    (*value_33) = (const char *)(value_35);
                     if (((uint8_t*)expr->name) == ((void *)0)) {
                         return false;
                     }
@@ -492,11 +492,11 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
                 ZirStmt* value_27 = &(copy->stmts[k]);
                 uint8_t* value_28 = name;
                 {
-                    ZirStmt* st = value_27;
-                    uint8_t* name = value_28;
-                    uint8_t** slot = (uint8_t**)(&(st->names));
-                    uint8_t** value_30 = &((*(slot)));
-                    (*value_30) = name;
+                    ZirStmt* value_30 = value_27;
+                    uint8_t* value_31 = value_28;
+                    uint8_t** value_32 = (uint8_t**)(&(value_30->names));
+                    uint8_t** value_33 = &((*(value_32)));
+                    (*value_33) = value_31;
                 }
                 k = (int32_t)((uint32_t)k + 1u);
             }
@@ -513,40 +513,40 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
         if (s2 <= range_last_53) for (;;) {
             ZirStmt* into = &(copy->stmts[k]);
             k = (int32_t)((uint32_t)k + 1u);
-            ZirStmt* value_31 = &((*(into)));
-            (*value_31) = callee->stmts[s2];
+            ZirStmt* value_34 = &((*(into)));
+            (*value_34) = callee->stmts[s2];
             if (into->expr_root >= 0) {
-                int32_t* value_32 = &(into->expr_root);
-                (*value_32) = (int32_t)((uint32_t)((*value_32)) + (uint32_t)(site->offset));
+                int32_t* value_35 = &(into->expr_root);
+                (*value_35) = (int32_t)((uint32_t)((*value_35)) + (uint32_t)(site->offset));
             }
             if (into->lhs_root >= 0) {
-                int32_t* value_33 = &(into->lhs_root);
-                (*value_33) = (int32_t)((uint32_t)((*value_33)) + (uint32_t)(site->offset));
+                int32_t* value_36 = &(into->lhs_root);
+                (*value_36) = (int32_t)((uint32_t)((*value_36)) + (uint32_t)(site->offset));
             }
             if (into->loop_id > 0) {
-                int32_t* value_34 = &(into->loop_id);
-                (*value_34) = (int32_t)((uint32_t)((*value_34)) + (uint32_t)loops);
+                int32_t* value_37 = &(into->loop_id);
+                (*value_37) = (int32_t)((uint32_t)((*value_37)) + (uint32_t)loops);
             }
             if (into->target_id > 0) {
-                int32_t* value_35 = &(into->target_id);
-                (*value_35) = (int32_t)((uint32_t)((*value_35)) + (uint32_t)loops);
+                int32_t* value_38 = &(into->target_id);
+                (*value_38) = (int32_t)((uint32_t)((*value_38)) + (uint32_t)loops);
             }
             if (into->for_step > 0) {
-                int32_t* value_36 = &(into->for_step);
-                (*value_36) = (int32_t)((uint32_t)((*value_36)) + (uint32_t)loops);
+                int32_t* value_39 = &(into->for_step);
+                (*value_39) = (int32_t)((uint32_t)((*value_39)) + (uint32_t)loops);
             }
             if (((ZirStmtKind)(into->kind)) == ((ZirStmtKind)(3)) && ((uint8_t*)into->names.name) != ((void *)0)) {
                 uint8_t* name = compiler_c_range_callers_SplicedName(c, (uint8_t*)into->names.name);
                 if (name == ((void *)0)) {
                     return false;
                 }
-                uint8_t* value_37 = name;
+                uint8_t* value_40 = name;
                 {
-                    ZirStmt* st = into;
-                    uint8_t* name = value_37;
-                    uint8_t** slot = (uint8_t**)(&(st->names));
-                    uint8_t** value_39 = &((*(slot)));
-                    (*value_39) = name;
+                    ZirStmt* value_42 = into;
+                    uint8_t* value_43 = value_40;
+                    uint8_t** value_44 = (uint8_t**)(&(value_42->names));
+                    uint8_t** value_45 = &((*(value_44)));
+                    (*value_45) = value_43;
                 }
             }
             if (s2 == range_last_53) {
@@ -555,18 +555,18 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
             s2 = (int32_t)((uint32_t)s2 + 1u);
         }
     }
-    ZirStmt* value_40 = &(copy->stmts[k]);
-    (*value_40) = plain;
-    ZirStmtKind* value_41 = &((copy->stmts[k]).kind);
-    (*value_41) = (ZirStmtKind)(2);
+    ZirStmt* value_46 = &(copy->stmts[k]);
+    (*value_46) = plain;
+    ZirStmtKind* value_47 = &((copy->stmts[k]).kind);
+    (*value_47) = (ZirStmtKind)(2);
     k = (int32_t)((uint32_t)k + 1u);
     {
         int32_t range_first_83 = s;
         int32_t range_last_83 = (int32_t)((uint32_t)(caller->stmt_count) - 1u);
         int32_t s2 = range_first_83;
         if (s2 <= range_last_83) for (;;) {
-            ZirStmt* value_42 = &(copy->stmts[k]);
-            (*value_42) = caller->stmts[s2];
+            ZirStmt* value_48 = &(copy->stmts[k]);
+            (*value_48) = caller->stmts[s2];
             k = (int32_t)((uint32_t)k + 1u);
             if (s2 == range_last_83) {
                 break;
@@ -574,14 +574,14 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
             s2 = (int32_t)((uint32_t)s2 + 1u);
         }
     }
-    int32_t* value_43 = &(copy->stmt_count);
-    (*value_43) = k;
-    int32_t* value_44 = &(copy->stmt_cap);
-    (*value_44) = k;
-    int32_t* value_45 = &(copy->expr_count);
-    (*value_45) = next;
-    int32_t* value_46 = &(copy->expr_cap);
-    (*value_46) = next;
+    int32_t* value_49 = &(copy->stmt_count);
+    (*value_49) = k;
+    int32_t* value_50 = &(copy->stmt_cap);
+    (*value_50) = k;
+    int32_t* value_51 = &(copy->expr_count);
+    (*value_51) = next;
+    int32_t* value_52 = &(copy->expr_cap);
+    (*value_52) = next;
     return true;
 }
 
@@ -686,19 +686,21 @@ compiler_c_range_callers_NamesWord(uint8_t* text, uint8_t* name)
                 uint8_t after = value_1;
                 bool value_2 = false;
                 {
-                    uint8_t byte = before;
-                    value_2 = (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57) || byte == 95;
+                    uint8_t value_4 = before;
+                    bool value_5 = (value_4 >= 97 && value_4 <= 122) || (value_4 >= 65 && value_4 <= 90) || (value_4 >= 48 && value_4 <= 57);
+                    value_2 = value_5 || value_4 == 95;
                 }
-                bool value_4 = !value_2;
-                if (value_4) {
-                    bool value_5 = false;
+                bool value_6 = !value_2;
+                if (value_6) {
+                    bool value_7 = false;
                     {
-                        uint8_t byte = after;
-                        value_5 = (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57) || byte == 95;
+                        uint8_t value_9 = after;
+                        bool value_10 = (value_9 >= 97 && value_9 <= 122) || (value_9 >= 65 && value_9 <= 90) || (value_9 >= 48 && value_9 <= 57);
+                        value_7 = value_10 || value_9 == 95;
                     }
-                    value_4 = !value_5;
+                    value_6 = !value_7;
                 }
-                if (value_4) {
+                if (value_6) {
                     return true;
                 }
             }

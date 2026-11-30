@@ -160,19 +160,19 @@ go_helpers_Saturate(LaneFunctions* functions, VectorType r)
     VectorType value_5 = r;
     int64_t value_6 = 0;
     {
-        VectorType r = value_5;
-        int32_t value_8 = 0;
-        if (r.is_signed) {
-            value_8 = 1;
+        VectorType value_8 = value_5;
+        int32_t value_9 = 0;
+        if (value_8.is_signed) {
+            value_9 = 1;
         } else {
-            value_8 = 0;
+            value_9 = 0;
         }
-        value_6 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - (uint32_t)value_8)))), 64))) - UINT64_C(1));
+        value_6 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_8.bits) - (uint32_t)value_9)))), 64))) - UINT64_C(1));
     }
-    String value_9 = model_Decimal(value_6);
-    String value_10 = go_helpers_GoLane(r);
-    String value_11 = model_Render(value_3, value_4, value_9, value_10, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    return go_helpers_LaneFunction(functions, StringLiteral("sat"), r, StringLiteral("v int64"), value_2, value_11);
+    String value_10 = model_Decimal(value_6);
+    String value_11 = go_helpers_GoLane(r);
+    String value_12 = model_Render(value_3, value_4, value_10, value_11, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    return go_helpers_LaneFunction(functions, StringLiteral("sat"), r, StringLiteral("v int64"), value_2, value_12);
 }
 
 String
@@ -182,19 +182,19 @@ go_helpers_SaturateUnsigned(LaneFunctions* functions, VectorType r)
     VectorType value_1 = r;
     int64_t value_2 = 0;
     {
-        VectorType r = value_1;
-        int32_t value_4 = 0;
-        if (r.is_signed) {
-            value_4 = 1;
+        VectorType value_4 = value_1;
+        int32_t value_5 = 0;
+        if (value_4.is_signed) {
+            value_5 = 1;
         } else {
-            value_4 = 0;
+            value_5 = 0;
         }
-        value_2 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - (uint32_t)value_4)))), 64))) - UINT64_C(1));
+        value_2 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_4.bits) - (uint32_t)value_5)))), 64))) - UINT64_C(1));
     }
-    String value_5 = model_Decimal(value_2);
-    String value_6 = go_helpers_GoLane(r);
-    String value_7 = model_Render(StringLiteral("\tif v > @0 {\n\t\treturn @0\n\t}\n\treturn @1(v)\n"), value_5, value_6, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    return go_helpers_LaneFunction(functions, StringLiteral("satu"), r, StringLiteral("v uint64"), value_0, value_7);
+    String value_6 = model_Decimal(value_2);
+    String value_7 = go_helpers_GoLane(r);
+    String value_8 = model_Render(StringLiteral("\tif v > @0 {\n\t\treturn @0\n\t}\n\treturn @1(v)\n"), value_6, value_7, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    return go_helpers_LaneFunction(functions, StringLiteral("satu"), r, StringLiteral("v uint64"), value_0, value_8);
 }
 
 String
@@ -1527,7 +1527,7 @@ go_helpers_GoEntries(LaneFunctions* functions)
                 while (loop_cursor_11 < loop_count_11) {
                     int64_t loop_index_11 = loop_cursor_11;
                     VectorType t = ((VectorType *)(loop_view_11).data)[loop_index_11];
-                    int64_t it_index = loop_index_11;
+                    int64_t value_10 = loop_index_11;
                     if (StringEqual(op, StringLiteral("narrow"))) {
                         if (t.is_float || t.bits == 8) {
                             loop_cursor_11 = (int64_t)((uint64_t)loop_cursor_11 + UINT64_C(1));
@@ -1535,29 +1535,29 @@ go_helpers_GoEntries(LaneFunctions* functions)
                         }
                         for (int64_t sign = 0LL; sign <= 1LL; sign++) {
                             VectorType r = model_Type((int32_t)((uint32_t)(((uint32_t)(t.lane) - (uint32_t)((t.lane % 2))) - 2u) + (uint32_t)(sign)), t.wide);
-                            String value_10 = model_Render(StringLiteral("narrow_@0_@1"), t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                            go_helpers_AddEntry(&(output), functions, op, t, r, value_10);
+                            String value_11 = model_Render(StringLiteral("narrow_@0_@1"), t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                            go_helpers_AddEntry(&(output), functions, op, t, r, value_11);
                         }
                     } else if (StringEqual(op, StringLiteral("reinterpret")) || StringEqual(op, StringLiteral("convert"))) {
-                        for (int64_t it_index = 0LL; it_index < types.count; it_index++) {
-                            VectorType r = (types).data[it_index];
+                        for (int64_t value_12 = 0LL; value_12 < types.count; value_12++) {
+                            VectorType r = (types).data[value_12];
                             if ((StringEqual(op, StringLiteral("reinterpret")) && r.bytes == t.bytes) || (StringEqual(op, StringLiteral("convert")) && r.lanes == t.lanes && r.bits == t.bits && r.is_float != t.is_float)) {
-                                String value_11 = model_Render(StringLiteral("@0_@1_@2"), op, t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                                go_helpers_AddEntry(&(output), functions, op, t, r, value_11);
+                                String value_13 = model_Render(StringLiteral("@0_@1_@2"), op, t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                                go_helpers_AddEntry(&(output), functions, op, t, r, value_13);
                             }
                         }
                     } else {
-                        bool value_12 = text_tools_TextHasSuffix(op, StringLiteral("_bytes"));
-                        bool value_13 = value_12 && !t.is_float;
-                        if (!value_13) {
-                            bool value_14 = text_tools_TextHasSuffix(op, StringLiteral("_bytes"));
-                            bool value_15 = !value_14 && operations_Supported(op, t);
-                            value_13 = value_15;
+                        bool value_14 = text_tools_TextHasSuffix(op, StringLiteral("_bytes"));
+                        bool value_15 = value_14 && !t.is_float;
+                        if (!value_15) {
+                            bool value_16 = text_tools_TextHasSuffix(op, StringLiteral("_bytes"));
+                            bool value_17 = !value_16 && operations_Supported(op, t);
+                            value_15 = value_17;
                         }
-                        if (value_13) {
-                            VectorType value_16 = operations_ResultType(op, t);
-                            String value_17 = model_Render(StringLiteral("@0_@1"), op, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                            go_helpers_AddEntry(&(output), functions, op, t, value_16, value_17);
+                        if (value_15) {
+                            VectorType value_18 = operations_ResultType(op, t);
+                            String value_19 = model_Render(StringLiteral("@0_@1"), op, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                            go_helpers_AddEntry(&(output), functions, op, t, value_18, value_19);
                         }
                     }
                     loop_cursor_11 = (int64_t)((uint64_t)loop_cursor_11 + UINT64_C(1));
@@ -1566,11 +1566,11 @@ go_helpers_GoEntries(LaneFunctions* functions)
             loop_cursor_7 = (int64_t)((uint64_t)loop_cursor_7 + UINT64_C(1));
         }
     }
-    __type_7fa229285bfd385d value_18 = output;
+    __type_7fa229285bfd385d value_20 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    __type_7fa229285bfd385d value_19 = value_18;
+    __type_7fa229285bfd385d value_21 = value_20;
     free((*value_5).data);
     (*value_5).data = NULL;
     (*value_5).capacity = 0;
@@ -1583,7 +1583,7 @@ go_helpers_GoEntries(LaneFunctions* functions)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_19;
+    return value_21;
 }
 
 String

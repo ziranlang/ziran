@@ -218,74 +218,74 @@ compiler_go_asm_x64_width(uint8_t* type)
     String value_0 = StringLiteral("bool");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_asm_x64_StaticText*)(&(value_3)))->data;
     }
-    bool value_3 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_1) != 0;
-    if (!value_3) {
+    bool value_4 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_1) != 0;
+    if (!value_4) {
         return 8;
     }
-    String value_4 = StringLiteral("float32");
-    uint8_t* value_5 = (void *)0;
+    String value_5 = StringLiteral("float32");
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((compiler_go_asm_x64_StaticText*)(&(value_8)))->data;
     }
-    bool value_7 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_5) != 0;
-    if (!value_7) {
+    bool value_9 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_6) != 0;
+    if (!value_9) {
         return 32;
     }
-    String value_8 = StringLiteral("float64");
-    uint8_t* value_9 = (void *)0;
+    String value_10 = StringLiteral("float64");
+    uint8_t* value_11 = (void *)0;
     {
-        String s = value_8;
-        value_9 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_13 = value_10;
+        value_11 = ((compiler_go_asm_x64_StaticText*)(&(value_13)))->data;
     }
-    bool value_11 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_9) != 0;
-    bool value_12 = !value_11;
-    if (!value_12) {
-        String value_13 = StringLiteral("real");
-        uint8_t* value_14 = (void *)0;
+    bool value_14 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_11) != 0;
+    bool value_15 = !value_14;
+    if (!value_15) {
+        String value_16 = StringLiteral("real");
+        uint8_t* value_17 = (void *)0;
         {
-            String s = value_13;
-            value_14 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_19 = value_16;
+            value_17 = ((compiler_go_asm_x64_StaticText*)(&(value_19)))->data;
         }
-        bool value_16 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_14) != 0;
-        value_12 = !value_16;
+        bool value_20 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_17) != 0;
+        value_15 = !value_20;
     }
-    if (value_12) {
+    if (value_15) {
         return 64;
     }
-    String value_17 = StringLiteral("isize");
-    uint8_t* value_18 = (void *)0;
+    String value_21 = StringLiteral("isize");
+    uint8_t* value_22 = (void *)0;
     {
-        String s = value_17;
-        value_18 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_24 = value_21;
+        value_22 = ((compiler_go_asm_x64_StaticText*)(&(value_24)))->data;
     }
-    bool value_20 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_18) != 0;
-    bool value_21 = !value_20;
-    if (!value_21) {
-        String value_22 = StringLiteral("usize");
-        uint8_t* value_23 = (void *)0;
+    bool value_25 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_22) != 0;
+    bool value_26 = !value_25;
+    if (!value_26) {
+        String value_27 = StringLiteral("usize");
+        uint8_t* value_28 = (void *)0;
         {
-            String s = value_22;
-            value_23 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_30 = value_27;
+            value_28 = ((compiler_go_asm_x64_StaticText*)(&(value_30)))->data;
         }
-        bool value_25 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_23) != 0;
-        value_21 = !value_25;
+        bool value_31 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_28) != 0;
+        value_26 = !value_31;
     }
-    if (value_21) {
+    if (value_26) {
         return 64;
     }
-    uint32_t value_26 = zir_foreign_compiler_go_asm_x64__ScalarWidthZiran((void*)(type));
-    int32_t bits = (int32_t)(value_26);
-    int32_t value_27 = 0;
+    uint32_t value_32 = zir_foreign_compiler_go_asm_x64__ScalarWidthZiran((void*)(type));
+    int32_t bits = (int32_t)(value_32);
+    int32_t value_33 = 0;
     if (bits == 8 || bits == 16 || bits == 32 || bits == 64) {
-        value_27 = bits;
+        value_33 = bits;
     } else {
-        value_27 = 0;
+        value_33 = 0;
     }
-    return value_27;
+    return value_33;
 }
 
 static int32_t
@@ -294,37 +294,37 @@ compiler_go_asm_x64_floating(uint8_t* type)
     String value_0 = StringLiteral("float32");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_asm_x64_StaticText*)(&(value_3)))->data;
     }
-    bool value_3 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_1) != 0;
-    bool value_4 = !value_3;
-    if (!value_4) {
-        String value_5 = StringLiteral("float64");
-        uint8_t* value_6 = (void *)0;
+    bool value_4 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_1) != 0;
+    bool value_5 = !value_4;
+    if (!value_5) {
+        String value_6 = StringLiteral("float64");
+        uint8_t* value_7 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_9 = value_6;
+            value_7 = ((compiler_go_asm_x64_StaticText*)(&(value_9)))->data;
         }
-        bool value_8 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_6) != 0;
-        value_4 = !value_8;
+        bool value_10 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_7) != 0;
+        value_5 = !value_10;
     }
-    bool value_9 = value_4;
-    if (!value_9) {
-        String value_10 = StringLiteral("real");
-        uint8_t* value_11 = (void *)0;
+    bool value_11 = value_5;
+    if (!value_11) {
+        String value_12 = StringLiteral("real");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((compiler_go_asm_x64_StaticText*)(&(value_15)))->data;
         }
-        bool value_13 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_11) != 0;
-        value_9 = !value_13;
+        bool value_16 = zir_foreign_compiler_go_asm_x64__strcmp(type, value_13) != 0;
+        value_11 = !value_16;
     }
-    int32_t value_14 = 0;
-    if (value_9) {
-        value_14 = 1;
+    int32_t value_17 = 0;
+    if (value_11) {
+        value_17 = 1;
     }
-    return value_14;
+    return value_17;
 }
 
 static int32_t
@@ -335,362 +335,362 @@ compiler_go_asm_x64_physical(uint8_t* name, int32_t* bits)
     String value_2 = StringLiteral("al");
     uint8_t* value_3 = (void *)0;
     {
-        String s = value_2;
-        value_3 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_5 = value_2;
+        value_3 = ((compiler_go_asm_x64_StaticText*)(&(value_5)))->data;
     }
     value_1[0] = value_3;
-    String value_5 = StringLiteral("ax");
-    uint8_t* value_6 = (void *)0;
+    String value_6 = StringLiteral("ax");
+    uint8_t* value_7 = (void *)0;
     {
-        String s = value_5;
-        value_6 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_9 = value_6;
+        value_7 = ((compiler_go_asm_x64_StaticText*)(&(value_9)))->data;
     }
-    value_1[1] = value_6;
-    String value_8 = StringLiteral("eax");
-    uint8_t* value_9 = (void *)0;
+    value_1[1] = value_7;
+    String value_10 = StringLiteral("eax");
+    uint8_t* value_11 = (void *)0;
     {
-        String s = value_8;
-        value_9 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_13 = value_10;
+        value_11 = ((compiler_go_asm_x64_StaticText*)(&(value_13)))->data;
     }
-    value_1[2] = value_9;
-    String value_11 = StringLiteral("rax");
-    uint8_t* value_12 = (void *)0;
+    value_1[2] = value_11;
+    String value_14 = StringLiteral("rax");
+    uint8_t* value_15 = (void *)0;
     {
-        String s = value_11;
-        value_12 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_17 = value_14;
+        value_15 = ((compiler_go_asm_x64_StaticText*)(&(value_17)))->data;
     }
-    value_1[3] = value_12;
+    value_1[3] = value_15;
     memmove(value_0[0], value_1, sizeof(value_0[0]));
-    uint8_t* value_14[4] = {0};
-    String value_15 = StringLiteral("bl");
-    uint8_t* value_16 = (void *)0;
+    uint8_t* value_18[4] = {0};
+    String value_19 = StringLiteral("bl");
+    uint8_t* value_20 = (void *)0;
     {
-        String s = value_15;
-        value_16 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_22 = value_19;
+        value_20 = ((compiler_go_asm_x64_StaticText*)(&(value_22)))->data;
     }
-    value_14[0] = value_16;
-    String value_18 = StringLiteral("bx");
-    uint8_t* value_19 = (void *)0;
+    value_18[0] = value_20;
+    String value_23 = StringLiteral("bx");
+    uint8_t* value_24 = (void *)0;
     {
-        String s = value_18;
-        value_19 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_26 = value_23;
+        value_24 = ((compiler_go_asm_x64_StaticText*)(&(value_26)))->data;
     }
-    value_14[1] = value_19;
-    String value_21 = StringLiteral("ebx");
-    uint8_t* value_22 = (void *)0;
+    value_18[1] = value_24;
+    String value_27 = StringLiteral("ebx");
+    uint8_t* value_28 = (void *)0;
     {
-        String s = value_21;
-        value_22 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_30 = value_27;
+        value_28 = ((compiler_go_asm_x64_StaticText*)(&(value_30)))->data;
     }
-    value_14[2] = value_22;
-    String value_24 = StringLiteral("rbx");
-    uint8_t* value_25 = (void *)0;
-    {
-        String s = value_24;
-        value_25 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_14[3] = value_25;
-    memmove(value_0[1], value_14, sizeof(value_0[1]));
-    uint8_t* value_27[4] = {0};
-    String value_28 = StringLiteral("cl");
-    uint8_t* value_29 = (void *)0;
-    {
-        String s = value_28;
-        value_29 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_27[0] = value_29;
-    String value_31 = StringLiteral("cx");
+    value_18[2] = value_28;
+    String value_31 = StringLiteral("rbx");
     uint8_t* value_32 = (void *)0;
     {
-        String s = value_31;
-        value_32 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_34 = value_31;
+        value_32 = ((compiler_go_asm_x64_StaticText*)(&(value_34)))->data;
     }
-    value_27[1] = value_32;
-    String value_34 = StringLiteral("ecx");
-    uint8_t* value_35 = (void *)0;
+    value_18[3] = value_32;
+    memmove(value_0[1], value_18, sizeof(value_0[1]));
+    uint8_t* value_35[4] = {0};
+    String value_36 = StringLiteral("cl");
+    uint8_t* value_37 = (void *)0;
     {
-        String s = value_34;
-        value_35 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_39 = value_36;
+        value_37 = ((compiler_go_asm_x64_StaticText*)(&(value_39)))->data;
     }
-    value_27[2] = value_35;
-    String value_37 = StringLiteral("rcx");
-    uint8_t* value_38 = (void *)0;
+    value_35[0] = value_37;
+    String value_40 = StringLiteral("cx");
+    uint8_t* value_41 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_43 = value_40;
+        value_41 = ((compiler_go_asm_x64_StaticText*)(&(value_43)))->data;
     }
-    value_27[3] = value_38;
-    memmove(value_0[2], value_27, sizeof(value_0[2]));
-    uint8_t* value_40[4] = {0};
-    String value_41 = StringLiteral("dl");
-    uint8_t* value_42 = (void *)0;
-    {
-        String s = value_41;
-        value_42 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_40[0] = value_42;
-    String value_44 = StringLiteral("dx");
+    value_35[1] = value_41;
+    String value_44 = StringLiteral("ecx");
     uint8_t* value_45 = (void *)0;
     {
-        String s = value_44;
-        value_45 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_47 = value_44;
+        value_45 = ((compiler_go_asm_x64_StaticText*)(&(value_47)))->data;
     }
-    value_40[1] = value_45;
-    String value_47 = StringLiteral("edx");
-    uint8_t* value_48 = (void *)0;
+    value_35[2] = value_45;
+    String value_48 = StringLiteral("rcx");
+    uint8_t* value_49 = (void *)0;
     {
-        String s = value_47;
-        value_48 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_51 = value_48;
+        value_49 = ((compiler_go_asm_x64_StaticText*)(&(value_51)))->data;
     }
-    value_40[2] = value_48;
-    String value_50 = StringLiteral("rdx");
-    uint8_t* value_51 = (void *)0;
+    value_35[3] = value_49;
+    memmove(value_0[2], value_35, sizeof(value_0[2]));
+    uint8_t* value_52[4] = {0};
+    String value_53 = StringLiteral("dl");
+    uint8_t* value_54 = (void *)0;
     {
-        String s = value_50;
-        value_51 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_56 = value_53;
+        value_54 = ((compiler_go_asm_x64_StaticText*)(&(value_56)))->data;
     }
-    value_40[3] = value_51;
-    memmove(value_0[3], value_40, sizeof(value_0[3]));
-    uint8_t* value_53[4] = {0};
-    String value_54 = StringLiteral("sil");
-    uint8_t* value_55 = (void *)0;
-    {
-        String s = value_54;
-        value_55 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_53[0] = value_55;
-    String value_57 = StringLiteral("si");
+    value_52[0] = value_54;
+    String value_57 = StringLiteral("dx");
     uint8_t* value_58 = (void *)0;
     {
-        String s = value_57;
-        value_58 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_60 = value_57;
+        value_58 = ((compiler_go_asm_x64_StaticText*)(&(value_60)))->data;
     }
-    value_53[1] = value_58;
-    String value_60 = StringLiteral("esi");
-    uint8_t* value_61 = (void *)0;
+    value_52[1] = value_58;
+    String value_61 = StringLiteral("edx");
+    uint8_t* value_62 = (void *)0;
     {
-        String s = value_60;
-        value_61 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_64 = value_61;
+        value_62 = ((compiler_go_asm_x64_StaticText*)(&(value_64)))->data;
     }
-    value_53[2] = value_61;
-    String value_63 = StringLiteral("rsi");
-    uint8_t* value_64 = (void *)0;
+    value_52[2] = value_62;
+    String value_65 = StringLiteral("rdx");
+    uint8_t* value_66 = (void *)0;
     {
-        String s = value_63;
-        value_64 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_68 = value_65;
+        value_66 = ((compiler_go_asm_x64_StaticText*)(&(value_68)))->data;
     }
-    value_53[3] = value_64;
-    memmove(value_0[4], value_53, sizeof(value_0[4]));
-    uint8_t* value_66[4] = {0};
-    String value_67 = StringLiteral("dil");
-    uint8_t* value_68 = (void *)0;
-    {
-        String s = value_67;
-        value_68 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_66[0] = value_68;
-    String value_70 = StringLiteral("di");
+    value_52[3] = value_66;
+    memmove(value_0[3], value_52, sizeof(value_0[3]));
+    uint8_t* value_69[4] = {0};
+    String value_70 = StringLiteral("sil");
     uint8_t* value_71 = (void *)0;
     {
-        String s = value_70;
-        value_71 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_73 = value_70;
+        value_71 = ((compiler_go_asm_x64_StaticText*)(&(value_73)))->data;
     }
-    value_66[1] = value_71;
-    String value_73 = StringLiteral("edi");
-    uint8_t* value_74 = (void *)0;
+    value_69[0] = value_71;
+    String value_74 = StringLiteral("si");
+    uint8_t* value_75 = (void *)0;
     {
-        String s = value_73;
-        value_74 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_77 = value_74;
+        value_75 = ((compiler_go_asm_x64_StaticText*)(&(value_77)))->data;
     }
-    value_66[2] = value_74;
-    String value_76 = StringLiteral("rdi");
-    uint8_t* value_77 = (void *)0;
+    value_69[1] = value_75;
+    String value_78 = StringLiteral("esi");
+    uint8_t* value_79 = (void *)0;
     {
-        String s = value_76;
-        value_77 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_81 = value_78;
+        value_79 = ((compiler_go_asm_x64_StaticText*)(&(value_81)))->data;
     }
-    value_66[3] = value_77;
-    memmove(value_0[5], value_66, sizeof(value_0[5]));
-    uint8_t* value_79[4] = {0};
-    String value_80 = StringLiteral("r8b");
-    uint8_t* value_81 = (void *)0;
+    value_69[2] = value_79;
+    String value_82 = StringLiteral("rsi");
+    uint8_t* value_83 = (void *)0;
     {
-        String s = value_80;
-        value_81 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_85 = value_82;
+        value_83 = ((compiler_go_asm_x64_StaticText*)(&(value_85)))->data;
     }
-    value_79[0] = value_81;
-    String value_83 = StringLiteral("r8w");
-    uint8_t* value_84 = (void *)0;
+    value_69[3] = value_83;
+    memmove(value_0[4], value_69, sizeof(value_0[4]));
+    uint8_t* value_86[4] = {0};
+    String value_87 = StringLiteral("dil");
+    uint8_t* value_88 = (void *)0;
     {
-        String s = value_83;
-        value_84 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_90 = value_87;
+        value_88 = ((compiler_go_asm_x64_StaticText*)(&(value_90)))->data;
     }
-    value_79[1] = value_84;
-    String value_86 = StringLiteral("r8d");
-    uint8_t* value_87 = (void *)0;
+    value_86[0] = value_88;
+    String value_91 = StringLiteral("di");
+    uint8_t* value_92 = (void *)0;
     {
-        String s = value_86;
-        value_87 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_94 = value_91;
+        value_92 = ((compiler_go_asm_x64_StaticText*)(&(value_94)))->data;
     }
-    value_79[2] = value_87;
-    String value_89 = StringLiteral("r8");
-    uint8_t* value_90 = (void *)0;
+    value_86[1] = value_92;
+    String value_95 = StringLiteral("edi");
+    uint8_t* value_96 = (void *)0;
     {
-        String s = value_89;
-        value_90 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_98 = value_95;
+        value_96 = ((compiler_go_asm_x64_StaticText*)(&(value_98)))->data;
     }
-    value_79[3] = value_90;
-    memmove(value_0[6], value_79, sizeof(value_0[6]));
-    uint8_t* value_92[4] = {0};
-    String value_93 = StringLiteral("r9b");
-    uint8_t* value_94 = (void *)0;
-    {
-        String s = value_93;
-        value_94 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_92[0] = value_94;
-    String value_96 = StringLiteral("r9w");
-    uint8_t* value_97 = (void *)0;
-    {
-        String s = value_96;
-        value_97 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_92[1] = value_97;
-    String value_99 = StringLiteral("r9d");
+    value_86[2] = value_96;
+    String value_99 = StringLiteral("rdi");
     uint8_t* value_100 = (void *)0;
     {
-        String s = value_99;
-        value_100 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_102 = value_99;
+        value_100 = ((compiler_go_asm_x64_StaticText*)(&(value_102)))->data;
     }
-    value_92[2] = value_100;
-    String value_102 = StringLiteral("r9");
-    uint8_t* value_103 = (void *)0;
+    value_86[3] = value_100;
+    memmove(value_0[5], value_86, sizeof(value_0[5]));
+    uint8_t* value_103[4] = {0};
+    String value_104 = StringLiteral("r8b");
+    uint8_t* value_105 = (void *)0;
     {
-        String s = value_102;
-        value_103 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_107 = value_104;
+        value_105 = ((compiler_go_asm_x64_StaticText*)(&(value_107)))->data;
     }
-    value_92[3] = value_103;
-    memmove(value_0[7], value_92, sizeof(value_0[7]));
-    uint8_t* value_105[4] = {0};
-    String value_106 = StringLiteral("r10b");
-    uint8_t* value_107 = (void *)0;
+    value_103[0] = value_105;
+    String value_108 = StringLiteral("r8w");
+    uint8_t* value_109 = (void *)0;
     {
-        String s = value_106;
-        value_107 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_111 = value_108;
+        value_109 = ((compiler_go_asm_x64_StaticText*)(&(value_111)))->data;
     }
-    value_105[0] = value_107;
-    String value_109 = StringLiteral("r10w");
-    uint8_t* value_110 = (void *)0;
-    {
-        String s = value_109;
-        value_110 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_105[1] = value_110;
-    String value_112 = StringLiteral("r10d");
+    value_103[1] = value_109;
+    String value_112 = StringLiteral("r8d");
     uint8_t* value_113 = (void *)0;
     {
-        String s = value_112;
-        value_113 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_115 = value_112;
+        value_113 = ((compiler_go_asm_x64_StaticText*)(&(value_115)))->data;
     }
-    value_105[2] = value_113;
-    String value_115 = StringLiteral("r10");
-    uint8_t* value_116 = (void *)0;
+    value_103[2] = value_113;
+    String value_116 = StringLiteral("r8");
+    uint8_t* value_117 = (void *)0;
     {
-        String s = value_115;
-        value_116 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_119 = value_116;
+        value_117 = ((compiler_go_asm_x64_StaticText*)(&(value_119)))->data;
     }
-    value_105[3] = value_116;
-    memmove(value_0[8], value_105, sizeof(value_0[8]));
-    uint8_t* value_118[4] = {0};
-    String value_119 = StringLiteral("r11b");
-    uint8_t* value_120 = (void *)0;
+    value_103[3] = value_117;
+    memmove(value_0[6], value_103, sizeof(value_0[6]));
+    uint8_t* value_120[4] = {0};
+    String value_121 = StringLiteral("r9b");
+    uint8_t* value_122 = (void *)0;
     {
-        String s = value_119;
-        value_120 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_124 = value_121;
+        value_122 = ((compiler_go_asm_x64_StaticText*)(&(value_124)))->data;
     }
-    value_118[0] = value_120;
-    String value_122 = StringLiteral("r11w");
-    uint8_t* value_123 = (void *)0;
-    {
-        String s = value_122;
-        value_123 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_118[1] = value_123;
-    String value_125 = StringLiteral("r11d");
+    value_120[0] = value_122;
+    String value_125 = StringLiteral("r9w");
     uint8_t* value_126 = (void *)0;
     {
-        String s = value_125;
-        value_126 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_128 = value_125;
+        value_126 = ((compiler_go_asm_x64_StaticText*)(&(value_128)))->data;
     }
-    value_118[2] = value_126;
-    String value_128 = StringLiteral("r11");
-    uint8_t* value_129 = (void *)0;
+    value_120[1] = value_126;
+    String value_129 = StringLiteral("r9d");
+    uint8_t* value_130 = (void *)0;
     {
-        String s = value_128;
-        value_129 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_132 = value_129;
+        value_130 = ((compiler_go_asm_x64_StaticText*)(&(value_132)))->data;
     }
-    value_118[3] = value_129;
-    memmove(value_0[9], value_118, sizeof(value_0[9]));
-    uint8_t* value_131[4] = {0};
-    String value_132 = StringLiteral("r12b");
-    uint8_t* value_133 = (void *)0;
+    value_120[2] = value_130;
+    String value_133 = StringLiteral("r9");
+    uint8_t* value_134 = (void *)0;
     {
-        String s = value_132;
-        value_133 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_136 = value_133;
+        value_134 = ((compiler_go_asm_x64_StaticText*)(&(value_136)))->data;
     }
-    value_131[0] = value_133;
-    String value_135 = StringLiteral("r12w");
-    uint8_t* value_136 = (void *)0;
-    {
-        String s = value_135;
-        value_136 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_131[1] = value_136;
-    String value_138 = StringLiteral("r12d");
+    value_120[3] = value_134;
+    memmove(value_0[7], value_120, sizeof(value_0[7]));
+    uint8_t* value_137[4] = {0};
+    String value_138 = StringLiteral("r10b");
     uint8_t* value_139 = (void *)0;
     {
-        String s = value_138;
-        value_139 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_141 = value_138;
+        value_139 = ((compiler_go_asm_x64_StaticText*)(&(value_141)))->data;
     }
-    value_131[2] = value_139;
-    String value_141 = StringLiteral("r12");
-    uint8_t* value_142 = (void *)0;
+    value_137[0] = value_139;
+    String value_142 = StringLiteral("r10w");
+    uint8_t* value_143 = (void *)0;
     {
-        String s = value_141;
-        value_142 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_145 = value_142;
+        value_143 = ((compiler_go_asm_x64_StaticText*)(&(value_145)))->data;
     }
-    value_131[3] = value_142;
-    memmove(value_0[10], value_131, sizeof(value_0[10]));
-    uint8_t* value_144[4] = {0};
-    String value_145 = StringLiteral("r13b");
-    uint8_t* value_146 = (void *)0;
+    value_137[1] = value_143;
+    String value_146 = StringLiteral("r10d");
+    uint8_t* value_147 = (void *)0;
     {
-        String s = value_145;
-        value_146 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_149 = value_146;
+        value_147 = ((compiler_go_asm_x64_StaticText*)(&(value_149)))->data;
     }
-    value_144[0] = value_146;
-    String value_148 = StringLiteral("r13w");
-    uint8_t* value_149 = (void *)0;
+    value_137[2] = value_147;
+    String value_150 = StringLiteral("r10");
+    uint8_t* value_151 = (void *)0;
     {
-        String s = value_148;
-        value_149 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_153 = value_150;
+        value_151 = ((compiler_go_asm_x64_StaticText*)(&(value_153)))->data;
     }
-    value_144[1] = value_149;
-    String value_151 = StringLiteral("r13d");
-    uint8_t* value_152 = (void *)0;
+    value_137[3] = value_151;
+    memmove(value_0[8], value_137, sizeof(value_0[8]));
+    uint8_t* value_154[4] = {0};
+    String value_155 = StringLiteral("r11b");
+    uint8_t* value_156 = (void *)0;
     {
-        String s = value_151;
-        value_152 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_158 = value_155;
+        value_156 = ((compiler_go_asm_x64_StaticText*)(&(value_158)))->data;
     }
-    value_144[2] = value_152;
-    String value_154 = StringLiteral("r13");
-    uint8_t* value_155 = (void *)0;
+    value_154[0] = value_156;
+    String value_159 = StringLiteral("r11w");
+    uint8_t* value_160 = (void *)0;
     {
-        String s = value_154;
-        value_155 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_162 = value_159;
+        value_160 = ((compiler_go_asm_x64_StaticText*)(&(value_162)))->data;
     }
-    value_144[3] = value_155;
-    memmove(value_0[11], value_144, sizeof(value_0[11]));
+    value_154[1] = value_160;
+    String value_163 = StringLiteral("r11d");
+    uint8_t* value_164 = (void *)0;
+    {
+        String value_166 = value_163;
+        value_164 = ((compiler_go_asm_x64_StaticText*)(&(value_166)))->data;
+    }
+    value_154[2] = value_164;
+    String value_167 = StringLiteral("r11");
+    uint8_t* value_168 = (void *)0;
+    {
+        String value_170 = value_167;
+        value_168 = ((compiler_go_asm_x64_StaticText*)(&(value_170)))->data;
+    }
+    value_154[3] = value_168;
+    memmove(value_0[9], value_154, sizeof(value_0[9]));
+    uint8_t* value_171[4] = {0};
+    String value_172 = StringLiteral("r12b");
+    uint8_t* value_173 = (void *)0;
+    {
+        String value_175 = value_172;
+        value_173 = ((compiler_go_asm_x64_StaticText*)(&(value_175)))->data;
+    }
+    value_171[0] = value_173;
+    String value_176 = StringLiteral("r12w");
+    uint8_t* value_177 = (void *)0;
+    {
+        String value_179 = value_176;
+        value_177 = ((compiler_go_asm_x64_StaticText*)(&(value_179)))->data;
+    }
+    value_171[1] = value_177;
+    String value_180 = StringLiteral("r12d");
+    uint8_t* value_181 = (void *)0;
+    {
+        String value_183 = value_180;
+        value_181 = ((compiler_go_asm_x64_StaticText*)(&(value_183)))->data;
+    }
+    value_171[2] = value_181;
+    String value_184 = StringLiteral("r12");
+    uint8_t* value_185 = (void *)0;
+    {
+        String value_187 = value_184;
+        value_185 = ((compiler_go_asm_x64_StaticText*)(&(value_187)))->data;
+    }
+    value_171[3] = value_185;
+    memmove(value_0[10], value_171, sizeof(value_0[10]));
+    uint8_t* value_188[4] = {0};
+    String value_189 = StringLiteral("r13b");
+    uint8_t* value_190 = (void *)0;
+    {
+        String value_192 = value_189;
+        value_190 = ((compiler_go_asm_x64_StaticText*)(&(value_192)))->data;
+    }
+    value_188[0] = value_190;
+    String value_193 = StringLiteral("r13w");
+    uint8_t* value_194 = (void *)0;
+    {
+        String value_196 = value_193;
+        value_194 = ((compiler_go_asm_x64_StaticText*)(&(value_196)))->data;
+    }
+    value_188[1] = value_194;
+    String value_197 = StringLiteral("r13d");
+    uint8_t* value_198 = (void *)0;
+    {
+        String value_200 = value_197;
+        value_198 = ((compiler_go_asm_x64_StaticText*)(&(value_200)))->data;
+    }
+    value_188[2] = value_198;
+    String value_201 = StringLiteral("r13");
+    uint8_t* value_202 = (void *)0;
+    {
+        String value_204 = value_201;
+        value_202 = ((compiler_go_asm_x64_StaticText*)(&(value_204)))->data;
+    }
+    value_188[3] = value_202;
+    memmove(value_0[11], value_188, sizeof(value_0[11]));
     uint8_t* aliases[12][4] = {0};
     memmove(aliases, value_0, sizeof(aliases));
     {
@@ -705,10 +705,10 @@ compiler_go_asm_x64_physical(uint8_t* name, int32_t* bits)
                     if (!(w < 4)) {
                         break;
                     }
-                    bool value_157 = zir_foreign_compiler_go_asm_x64__strcmp(name, (aliases[r])[w]) != 0;
-                    if (!value_157) {
-                        int32_t* value_158 = &(bits[0]);
-                        (*value_158) = (int32_t)ZiShl32(8, (uint64_t)(w), 32);
+                    bool value_205 = zir_foreign_compiler_go_asm_x64__strcmp(name, (aliases[r])[w]) != 0;
+                    if (!value_205) {
+                        int32_t* value_206 = &(bits[0]);
+                        (*value_206) = (int32_t)ZiShl32(8, (uint64_t)(w), 32);
                         return r;
                     }
                     w = (int32_t)((uint32_t)w + 1u);
@@ -724,17 +724,17 @@ compiler_go_asm_x64_physical(uint8_t* name, int32_t* bits)
                 break;
             }
             uint8_t xmm[16] = {0};
-            String value_159 = StringLiteral("xmm%d");
-            uint8_t* value_160 = (void *)0;
+            String value_207 = StringLiteral("xmm%d");
+            uint8_t* value_208 = (void *)0;
             {
-                String s = value_159;
-                value_160 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_210 = value_207;
+                value_208 = ((compiler_go_asm_x64_StaticText*)(&(value_210)))->data;
             }
-            zir_foreign_compiler_go_asm_x64__snprintf(&(xmm[0]), (16) * (sizeof(uint8_t)), value_160, r);
-            bool value_162 = zir_foreign_compiler_go_asm_x64__strcmp(name, &(xmm[0])) != 0;
-            if (!value_162) {
-                int32_t* value_163 = &(bits[0]);
-                (*value_163) = 128;
+            zir_foreign_compiler_go_asm_x64__snprintf(&(xmm[0]), (16) * (sizeof(uint8_t)), value_208, r);
+            bool value_211 = zir_foreign_compiler_go_asm_x64__strcmp(name, &(xmm[0])) != 0;
+            if (!value_211) {
+                int32_t* value_212 = &(bits[0]);
+                (*value_212) = 128;
                 return (int32_t)(12u + (uint32_t)r);
             }
             r = (int32_t)((uint32_t)r + 1u);
@@ -760,31 +760,31 @@ compiler_go_asm_x64_feature_mask(uint8_t* target, uint64_t* mask)
         String value_3 = StringLiteral("x86_64");
         uint8_t* value_4 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_6 = value_3;
+            value_4 = ((compiler_go_asm_x64_StaticText*)(&(value_6)))->data;
         }
-        bool value_6 = zir_foreign_compiler_go_asm_x64__strncmp(target, value_4, (size_t)(6LL)) != 0;
-        value_2 = value_6;
+        bool value_7 = zir_foreign_compiler_go_asm_x64__strncmp(target, value_4, (size_t)(6LL)) != 0;
+        value_2 = value_7;
     }
     if (value_2) {
         return 0;
     }
-    uint64_t* value_7 = &(mask[0]);
-    (*value_7) = 0ULL;
+    uint64_t* value_8 = &(mask[0]);
+    (*value_8) = 0ULL;
     while (true) {
         if (!(next != ((void *)0))) {
             break;
         }
         uint8_t* start = (uint8_t*)(((size_t)(next) + ((size_t)(1LL) * sizeof(uint8_t))));
         next = zir_foreign_compiler_go_asm_x64__strchr(start, 43);
-        size_t value_8 = 0;
+        size_t value_9 = 0;
         if (next != ((void *)0)) {
-            value_8 = (size_t)(((ptrdiff_t)(((size_t)(next) - (size_t)(start))) / (ptrdiff_t)(sizeof(uint8_t))));
+            value_9 = (size_t)(((ptrdiff_t)(((size_t)(next) - (size_t)(start))) / (ptrdiff_t)(sizeof(uint8_t))));
         } else {
-            size_t value_9 = zir_foreign_compiler_go_asm_x64__strlen(start);
-            value_8 = value_9;
+            size_t value_10 = zir_foreign_compiler_go_asm_x64__strlen(start);
+            value_9 = value_10;
         }
-        size_t length = value_8;
+        size_t length = value_9;
         int32_t found = 0;
         {
             size_t i = (size_t)(0LL);
@@ -792,15 +792,15 @@ compiler_go_asm_x64_feature_mask(uint8_t* target, uint64_t* mask)
                 if (!(i < ((14) * (sizeof(void *))) / sizeof(void *))) {
                     break;
                 }
-                bool value_10 = zir_foreign_compiler_go_asm_x64__strlen((feature_names)[i]) == length;
-                bool value_11 = value_10;
-                if (value_11) {
-                    bool value_12 = zir_foreign_compiler_go_asm_x64__strncmp(start, (feature_names)[i], length) != 0;
-                    value_11 = !value_12;
+                bool value_11 = zir_foreign_compiler_go_asm_x64__strlen((feature_names)[i]) == length;
+                bool value_12 = value_11;
+                if (value_12) {
+                    bool value_13 = zir_foreign_compiler_go_asm_x64__strncmp(start, (feature_names)[i], length) != 0;
+                    value_12 = !value_13;
                 }
-                if (value_11) {
-                    uint64_t* value_13 = &(mask[0]);
-                    (*value_13) = (uint64_t)((uint64_t)(mask[0]) | (uint64_t)(((size_t)(1LL) << i)));
+                if (value_12) {
+                    uint64_t* value_14 = &(mask[0]);
+                    (*value_14) = (uint64_t)((uint64_t)(mask[0]) | (uint64_t)(((size_t)(1LL) << i)));
                     found = 1;
                     break;
                 }
@@ -842,23 +842,23 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
             String value_2 = StringLiteral("cc");
             uint8_t* value_3 = (void *)0;
             {
-                String s = value_2;
-                value_3 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_5 = value_2;
+                value_3 = ((compiler_go_asm_x64_StaticText*)(&(value_5)))->data;
             }
-            bool value_5 = zir_foreign_compiler_go_asm_x64__strcmp(value_1, value_3) != 0;
-            bool value_6 = value_5;
-            if (value_6) {
-                uint8_t* value_7 = name;
-                String value_8 = StringLiteral("memory");
-                uint8_t* value_9 = (void *)0;
+            bool value_6 = zir_foreign_compiler_go_asm_x64__strcmp(value_1, value_3) != 0;
+            bool value_7 = value_6;
+            if (value_7) {
+                uint8_t* value_8 = name;
+                String value_9 = StringLiteral("memory");
+                uint8_t* value_10 = (void *)0;
                 {
-                    String s = value_8;
-                    value_9 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_12 = value_9;
+                    value_10 = ((compiler_go_asm_x64_StaticText*)(&(value_12)))->data;
                 }
-                bool value_11 = zir_foreign_compiler_go_asm_x64__strcmp(value_7, value_9) != 0;
-                value_6 = value_11;
+                bool value_13 = zir_foreign_compiler_go_asm_x64__strcmp(value_8, value_10) != 0;
+                value_7 = value_13;
             }
-            if (value_6) {
+            if (value_7) {
                 int32_t bits = 0;
                 int32_t reg = compiler_go_asm_x64_physical(name, &(bits));
                 if (reg < 0) {
@@ -866,13 +866,13 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                 }
                 excluded = (uint32_t)((uint32_t)excluded | (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))));
             }
-            uint8_t* value_12 = (void *)0;
+            uint8_t* value_14 = (void *)0;
             if (end != ((void *)0)) {
-                value_12 = (uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t))));
+                value_14 = (uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t))));
             } else {
-                value_12 = (uint8_t*)(((void *)0));
+                value_14 = (uint8_t*)(((void *)0));
             }
-            item = value_12;
+            item = value_14;
         }
     }
     {
@@ -888,8 +888,8 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
             at = (uint8_t*)(((size_t)(at) + ((size_t)(2LL) * sizeof(uint8_t))));
             uint8_t* start = at;
             while (true) {
-                bool value_13 = zir_foreign_compiler_go_asm_x64__isalnum((int32_t)(at[0])) != 0;
-                if (!value_13) {
+                bool value_15 = zir_foreign_compiler_go_asm_x64__isalnum((int32_t)(at[0])) != 0;
+                if (!value_15) {
                     break;
                 }
                 at = (uint8_t*)(((size_t)(at) + sizeof(uint8_t)));
@@ -900,8 +900,8 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                 return 0;
             }
             zir_foreign_compiler_go_asm_x64__memcpy((void*)(&(name[0])), (void*)(start), length);
-            uint8_t* value_14 = &(name[length]);
-            (*value_14) = 0;
+            uint8_t* value_16 = &(name[length]);
+            (*value_16) = 0;
             int32_t bits = 0;
             int32_t reg = compiler_go_asm_x64_physical(&(name[0]), &(bits));
             if (reg < 0) {
@@ -919,33 +919,33 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                 break;
             }
             GoOperand* operand = &(plan->operands[i]);
-            int32_t* value_15 = &(operand->tied);
-            (*value_15) = -1;
-            int32_t* value_16 = &(operand->reg);
-            (*value_16) = operand->tied;
+            int32_t* value_17 = &(operand->tied);
+            (*value_17) = -1;
+            int32_t* value_18 = &(operand->reg);
+            (*value_18) = operand->tied;
             uint8_t* constraint = zir_foreign_compiler_go_asm_x64__AssemblyConstraintAlternative((source->operands[i]).constraint, column);
             while (true) {
-                bool value_17 = constraint[0] != 0;
-                bool value_18 = value_17;
-                if (value_18) {
-                    String value_19 = StringLiteral("=&%!*\?");
-                    uint8_t* value_20 = (void *)0;
+                bool value_19 = constraint[0] != 0;
+                bool value_20 = value_19;
+                if (value_20) {
+                    String value_21 = StringLiteral("=&%!*\?");
+                    uint8_t* value_22 = (void *)0;
                     {
-                        String s = value_19;
-                        value_20 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_24 = value_21;
+                        value_22 = ((compiler_go_asm_x64_StaticText*)(&(value_24)))->data;
                     }
-                    uint8_t* value_22 = zir_foreign_compiler_go_asm_x64__strchr(value_20, (int32_t)(constraint[0]));
-                    value_18 = (value_22 != ((void *)0));
+                    uint8_t* value_25 = zir_foreign_compiler_go_asm_x64__strchr(value_22, (int32_t)(constraint[0]));
+                    value_20 = (value_25 != ((void *)0));
                 }
-                if (!value_18) {
+                if (!value_20) {
                     break;
                 }
                 constraint = (uint8_t*)(((size_t)(constraint) + sizeof(uint8_t)));
             }
             if (i >= source->outputs) {
-                int32_t* value_23 = &(operand->tied);
-                int32_t value_24 = zir_foreign_compiler_go_asm_x64__AssemblyTiedOutput(source, constraint);
-                (*value_23) = value_24;
+                int32_t* value_26 = &(operand->tied);
+                int32_t value_27 = zir_foreign_compiler_go_asm_x64__AssemblyTiedOutput(source, constraint);
+                (*value_26) = value_27;
                 if (operand->tied >= 0) {
                     GoOperand* output = &(plan->operands[operand->tied]);
                     if (output->width != operand->width || output->floating != operand->floating) {
@@ -969,21 +969,21 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
             }
             int32_t reg = -1;
             if (zir_foreign_compiler_go_asm_x64__strlen(constraint) == (size_t)(1LL)) {
-                String value_25 = StringLiteral("abcdSD");
-                uint8_t* value_26 = (void *)0;
+                String value_28 = StringLiteral("abcdSD");
+                uint8_t* value_29 = (void *)0;
                 {
-                    String s = value_25;
-                    value_26 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_31 = value_28;
+                    value_29 = ((compiler_go_asm_x64_StaticText*)(&(value_31)))->data;
                 }
-                uint8_t* classes = value_26;
-                uint8_t* value_28 = (void *)0;
+                uint8_t* classes = value_29;
+                uint8_t* value_32 = (void *)0;
                 if (constraint[0] != 0) {
-                    uint8_t* value_29 = zir_foreign_compiler_go_asm_x64__strchr(classes, (int32_t)(constraint[0]));
-                    value_28 = value_29;
+                    uint8_t* value_33 = zir_foreign_compiler_go_asm_x64__strchr(classes, (int32_t)(constraint[0]));
+                    value_32 = value_33;
                 } else {
-                    value_28 = (uint8_t*)(((void *)0));
+                    value_32 = (uint8_t*)(((void *)0));
                 }
-                uint8_t* fixed = value_28;
+                uint8_t* fixed = value_32;
                 if (fixed != ((void *)0)) {
                     reg = (int32_t)(((ptrdiff_t)(((size_t)(fixed) - (size_t)(classes))) / (ptrdiff_t)(sizeof(uint8_t))));
                 }
@@ -992,45 +992,45 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                 if (operand->floating != 0 || ((uint32_t)(((uint32_t)excluded | (uint32_t)used) & (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))))) != 0) {
                     return 0;
                 }
-                int32_t* value_30 = &(operand->reg);
-                (*value_30) = reg;
+                int32_t* value_34 = &(operand->reg);
+                (*value_34) = reg;
                 used = (uint32_t)((uint32_t)used | (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))));
             } else {
-                bool value_31 = false;
+                bool value_35 = false;
                 if (operand->floating != 0) {
-                    uint8_t* value_32 = constraint;
-                    String value_33 = StringLiteral("x");
-                    uint8_t* value_34 = (void *)0;
+                    uint8_t* value_36 = constraint;
+                    String value_37 = StringLiteral("x");
+                    uint8_t* value_38 = (void *)0;
                     {
-                        String s = value_33;
-                        value_34 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_40 = value_37;
+                        value_38 = ((compiler_go_asm_x64_StaticText*)(&(value_40)))->data;
                     }
-                    bool value_36 = zir_foreign_compiler_go_asm_x64__strcmp(value_32, value_34) != 0;
-                    bool value_37 = value_36;
-                    if (value_37) {
-                        uint8_t* value_38 = constraint;
-                        String value_39 = StringLiteral("v");
-                        uint8_t* value_40 = (void *)0;
+                    bool value_41 = zir_foreign_compiler_go_asm_x64__strcmp(value_36, value_38) != 0;
+                    bool value_42 = value_41;
+                    if (value_42) {
+                        uint8_t* value_43 = constraint;
+                        String value_44 = StringLiteral("v");
+                        uint8_t* value_45 = (void *)0;
                         {
-                            String s = value_39;
-                            value_40 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                            String value_47 = value_44;
+                            value_45 = ((compiler_go_asm_x64_StaticText*)(&(value_47)))->data;
                         }
-                        bool value_42 = zir_foreign_compiler_go_asm_x64__strcmp(value_38, value_40) != 0;
-                        value_37 = value_42;
+                        bool value_48 = zir_foreign_compiler_go_asm_x64__strcmp(value_43, value_45) != 0;
+                        value_42 = value_48;
                     }
-                    value_31 = value_37;
+                    value_35 = value_42;
                 } else {
-                    uint8_t* value_43 = constraint;
-                    String value_44 = StringLiteral("rgXqQ");
-                    uint8_t* value_45 = (void *)0;
+                    uint8_t* value_49 = constraint;
+                    String value_50 = StringLiteral("rgXqQ");
+                    uint8_t* value_51 = (void *)0;
                     {
-                        String s = value_44;
-                        value_45 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_53 = value_50;
+                        value_51 = ((compiler_go_asm_x64_StaticText*)(&(value_53)))->data;
                     }
-                    uint8_t* value_47 = zir_foreign_compiler_go_asm_x64__strpbrk(value_43, value_45);
-                    value_31 = !(value_47 != ((void *)0));
+                    uint8_t* value_54 = zir_foreign_compiler_go_asm_x64__strpbrk(value_49, value_51);
+                    value_35 = !(value_54 != ((void *)0));
                 }
-                if (value_31) {
+                if (value_35) {
                     return 0;
                 }
             }
@@ -1048,8 +1048,8 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
             }
             GoOperand* operand = &(plan->operands[i]);
             if (operand->tied >= 0) {
-                int32_t* value_48 = &(operand->reg);
-                (*value_48) = (plan->operands[operand->tied]).reg;
+                int32_t* value_55 = &(operand->reg);
+                (*value_55) = (plan->operands[operand->tied]).reg;
                 if (operand->reg < 0) {
                     return 0;
                 }
@@ -1061,29 +1061,29 @@ compiler_go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                 continue;
             }
             {
-                int32_t value_49 = 0;
+                int32_t value_56 = 0;
                 if (operand->floating != 0) {
-                    value_49 = 12;
+                    value_56 = 12;
                 } else {
-                    value_49 = 0;
+                    value_56 = 0;
                 }
-                int32_t reg = value_49;
+                int32_t reg = value_56;
                 while (true) {
-                    int32_t value_50 = 0;
+                    int32_t value_57 = 0;
                     if (operand->floating != 0) {
-                        value_50 = 27;
+                        value_57 = 27;
                     } else {
-                        value_50 = 12;
+                        value_57 = 12;
                     }
-                    if (!(reg < value_50)) {
+                    if (!(reg < value_57)) {
                         break;
                     }
                     if (((uint32_t)((uint32_t)(((uint32_t)excluded | (uint32_t)literal) | (uint32_t)used) & (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))))) != 0) {
                         reg = (int32_t)((uint32_t)reg + 1u);
                         continue;
                     }
-                    int32_t* value_51 = &(operand->reg);
-                    (*value_51) = reg;
+                    int32_t* value_58 = &(operand->reg);
+                    (*value_58) = reg;
                     used = (uint32_t)((uint32_t)used | (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))));
                     break;
                 }
@@ -1385,37 +1385,37 @@ compiler_go_asm_x64_argument(GoAmd64Plan* plan, uint8_t* source, GoArgument* arg
                 String value_5 = StringLiteral("bwhkq");
                 uint8_t* value_6 = (void *)0;
                 {
-                    String s = value_5;
-                    value_6 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_8 = value_5;
+                    value_6 = ((compiler_go_asm_x64_StaticText*)(&(value_8)))->data;
                 }
-                uint8_t* value_8 = zir_foreign_compiler_go_asm_x64__strchr(value_6, (int32_t)(at[0]));
-                value_4 = (value_8 != ((void *)0));
+                uint8_t* value_9 = zir_foreign_compiler_go_asm_x64__strchr(value_6, (int32_t)(at[0]));
+                value_4 = (value_9 != ((void *)0));
             }
             if (value_4) {
-                int32_t value_9 = 0;
-                if (at[0] == 104) {
-                    value_9 = 1;
-                }
-                high = value_9;
                 int32_t value_10 = 0;
-                if (at[0] == 98 || high != 0) {
-                    value_10 = 8;
-                } else {
-                    int32_t value_11 = 0;
-                    if (at[0] == 119) {
-                        value_11 = 16;
-                    } else {
-                        int32_t value_12 = 0;
-                        if (at[0] == 107) {
-                            value_12 = 32;
-                        } else {
-                            value_12 = 64;
-                        }
-                        value_11 = value_12;
-                    }
-                    value_10 = value_11;
+                if (at[0] == 104) {
+                    value_10 = 1;
                 }
-                bits = value_10;
+                high = value_10;
+                int32_t value_11 = 0;
+                if (at[0] == 98 || high != 0) {
+                    value_11 = 8;
+                } else {
+                    int32_t value_12 = 0;
+                    if (at[0] == 119) {
+                        value_12 = 16;
+                    } else {
+                        int32_t value_13 = 0;
+                        if (at[0] == 107) {
+                            value_13 = 32;
+                        } else {
+                            value_13 = 64;
+                        }
+                        value_12 = value_13;
+                    }
+                    value_11 = value_12;
+                }
+                bits = value_11;
                 at = (uint8_t*)(((size_t)(at) + sizeof(uint8_t)));
             }
             int32_t index = -1;
@@ -1430,14 +1430,14 @@ compiler_go_asm_x64_argument(GoAmd64Plan* plan, uint8_t* source, GoArgument* arg
                         if (!(i < (int32_t)((uint32_t)(plan->source.outputs) + (uint32_t)(plan->source.inputs)))) {
                             break;
                         }
-                        size_t value_13 = zir_foreign_compiler_go_asm_x64__strlen((plan->source.operands[i]).alias);
-                        bool value_14 = value_13 == length - (size_t)(2LL);
-                        bool value_15 = value_14;
-                        if (value_15) {
-                            bool value_16 = zir_foreign_compiler_go_asm_x64__strncmp((plan->source.operands[i]).alias, (uint8_t*)(((size_t)(at) + ((size_t)(1LL) * sizeof(uint8_t)))), length - (size_t)(2LL)) != 0;
-                            value_15 = !value_16;
+                        size_t value_14 = zir_foreign_compiler_go_asm_x64__strlen((plan->source.operands[i]).alias);
+                        bool value_15 = value_14 == length - (size_t)(2LL);
+                        bool value_16 = value_15;
+                        if (value_16) {
+                            bool value_17 = zir_foreign_compiler_go_asm_x64__strncmp((plan->source.operands[i]).alias, (uint8_t*)(((size_t)(at) + ((size_t)(1LL) * sizeof(uint8_t)))), length - (size_t)(2LL)) != 0;
+                            value_16 = !value_17;
                         }
-                        if (value_15) {
+                        if (value_16) {
                             index = i;
                             break;
                         }
@@ -1464,21 +1464,21 @@ compiler_go_asm_x64_argument(GoAmd64Plan* plan, uint8_t* source, GoArgument* arg
     if (reg < 0 || (high != 0 && reg >= 4)) {
         return 0;
     }
-    String value_17 = StringLiteral("%s");
-    uint8_t* value_18 = (void *)0;
+    String value_18 = StringLiteral("%s");
+    uint8_t* value_19 = (void *)0;
     {
-        String s = value_17;
-        value_18 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_21 = value_18;
+        value_19 = ((compiler_go_asm_x64_StaticText*)(&(value_21)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__snprintf(&(argument->text[0]), (128) * (sizeof(uint8_t)), value_18, (registers)[reg]);
+    zir_foreign_compiler_go_asm_x64__snprintf(&(argument->text[0]), (128) * (sizeof(uint8_t)), value_19, (registers)[reg]);
     if (high != 0) {
-        uint8_t* value_20 = &(argument->text[1]);
-        (*value_20) = 72;
+        uint8_t* value_22 = &(argument->text[1]);
+        (*value_22) = 72;
     }
-    int32_t* value_21 = &(argument->reg);
-    (*value_21) = reg;
-    int32_t* value_22 = &(argument->width);
-    (*value_22) = bits;
+    int32_t* value_23 = &(argument->reg);
+    (*value_23) = reg;
+    int32_t* value_24 = &(argument->width);
+    (*value_24) = bits;
     return 1;
 }
 
@@ -1490,386 +1490,386 @@ compiler_go_asm_x64_condition(uint8_t* name)
     String value_2 = StringLiteral("e");
     uint8_t* value_3 = (void *)0;
     {
-        String s = value_2;
-        value_3 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_5 = value_2;
+        value_3 = ((compiler_go_asm_x64_StaticText*)(&(value_5)))->data;
     }
     value_1.gnu = value_3;
-    String value_5 = StringLiteral("EQ");
-    uint8_t* value_6 = (void *)0;
+    String value_6 = StringLiteral("EQ");
+    uint8_t* value_7 = (void *)0;
     {
-        String s = value_5;
-        value_6 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_9 = value_6;
+        value_7 = ((compiler_go_asm_x64_StaticText*)(&(value_9)))->data;
     }
-    value_1.go = value_6;
+    value_1.go = value_7;
     value_0[0] = value_1;
-    GoConditionMapping value_8 = {0};
-    String value_9 = StringLiteral("z");
-    uint8_t* value_10 = (void *)0;
+    GoConditionMapping value_10 = {0};
+    String value_11 = StringLiteral("z");
+    uint8_t* value_12 = (void *)0;
     {
-        String s = value_9;
-        value_10 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_14 = value_11;
+        value_12 = ((compiler_go_asm_x64_StaticText*)(&(value_14)))->data;
     }
-    value_8.gnu = value_10;
-    String value_12 = StringLiteral("EQ");
-    uint8_t* value_13 = (void *)0;
+    value_10.gnu = value_12;
+    String value_15 = StringLiteral("EQ");
+    uint8_t* value_16 = (void *)0;
     {
-        String s = value_12;
-        value_13 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_18 = value_15;
+        value_16 = ((compiler_go_asm_x64_StaticText*)(&(value_18)))->data;
     }
-    value_8.go = value_13;
-    value_0[1] = value_8;
-    GoConditionMapping value_15 = {0};
-    String value_16 = StringLiteral("ne");
-    uint8_t* value_17 = (void *)0;
+    value_10.go = value_16;
+    value_0[1] = value_10;
+    GoConditionMapping value_19 = {0};
+    String value_20 = StringLiteral("ne");
+    uint8_t* value_21 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_23 = value_20;
+        value_21 = ((compiler_go_asm_x64_StaticText*)(&(value_23)))->data;
     }
-    value_15.gnu = value_17;
-    String value_19 = StringLiteral("NE");
-    uint8_t* value_20 = (void *)0;
+    value_19.gnu = value_21;
+    String value_24 = StringLiteral("NE");
+    uint8_t* value_25 = (void *)0;
     {
-        String s = value_19;
-        value_20 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_27 = value_24;
+        value_25 = ((compiler_go_asm_x64_StaticText*)(&(value_27)))->data;
     }
-    value_15.go = value_20;
-    value_0[2] = value_15;
-    GoConditionMapping value_22 = {0};
-    String value_23 = StringLiteral("nz");
-    uint8_t* value_24 = (void *)0;
+    value_19.go = value_25;
+    value_0[2] = value_19;
+    GoConditionMapping value_28 = {0};
+    String value_29 = StringLiteral("nz");
+    uint8_t* value_30 = (void *)0;
     {
-        String s = value_23;
-        value_24 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_32 = value_29;
+        value_30 = ((compiler_go_asm_x64_StaticText*)(&(value_32)))->data;
     }
-    value_22.gnu = value_24;
-    String value_26 = StringLiteral("NE");
-    uint8_t* value_27 = (void *)0;
-    {
-        String s = value_26;
-        value_27 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_22.go = value_27;
-    value_0[3] = value_22;
-    GoConditionMapping value_29 = {0};
-    String value_30 = StringLiteral("l");
-    uint8_t* value_31 = (void *)0;
-    {
-        String s = value_30;
-        value_31 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_29.gnu = value_31;
-    String value_33 = StringLiteral("LT");
+    value_28.gnu = value_30;
+    String value_33 = StringLiteral("NE");
     uint8_t* value_34 = (void *)0;
     {
-        String s = value_33;
-        value_34 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_36 = value_33;
+        value_34 = ((compiler_go_asm_x64_StaticText*)(&(value_36)))->data;
     }
-    value_29.go = value_34;
-    value_0[4] = value_29;
-    GoConditionMapping value_36 = {0};
-    String value_37 = StringLiteral("ge");
-    uint8_t* value_38 = (void *)0;
+    value_28.go = value_34;
+    value_0[3] = value_28;
+    GoConditionMapping value_37 = {0};
+    String value_38 = StringLiteral("l");
+    uint8_t* value_39 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_41 = value_38;
+        value_39 = ((compiler_go_asm_x64_StaticText*)(&(value_41)))->data;
     }
-    value_36.gnu = value_38;
-    String value_40 = StringLiteral("GE");
-    uint8_t* value_41 = (void *)0;
+    value_37.gnu = value_39;
+    String value_42 = StringLiteral("LT");
+    uint8_t* value_43 = (void *)0;
     {
-        String s = value_40;
-        value_41 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_45 = value_42;
+        value_43 = ((compiler_go_asm_x64_StaticText*)(&(value_45)))->data;
     }
-    value_36.go = value_41;
-    value_0[5] = value_36;
-    GoConditionMapping value_43 = {0};
-    String value_44 = StringLiteral("le");
-    uint8_t* value_45 = (void *)0;
-    {
-        String s = value_44;
-        value_45 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_43.gnu = value_45;
-    String value_47 = StringLiteral("LE");
+    value_37.go = value_43;
+    value_0[4] = value_37;
+    GoConditionMapping value_46 = {0};
+    String value_47 = StringLiteral("ge");
     uint8_t* value_48 = (void *)0;
     {
-        String s = value_47;
-        value_48 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_50 = value_47;
+        value_48 = ((compiler_go_asm_x64_StaticText*)(&(value_50)))->data;
     }
-    value_43.go = value_48;
-    value_0[6] = value_43;
-    GoConditionMapping value_50 = {0};
-    String value_51 = StringLiteral("g");
+    value_46.gnu = value_48;
+    String value_51 = StringLiteral("GE");
     uint8_t* value_52 = (void *)0;
     {
-        String s = value_51;
-        value_52 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_54 = value_51;
+        value_52 = ((compiler_go_asm_x64_StaticText*)(&(value_54)))->data;
     }
-    value_50.gnu = value_52;
-    String value_54 = StringLiteral("GT");
-    uint8_t* value_55 = (void *)0;
+    value_46.go = value_52;
+    value_0[5] = value_46;
+    GoConditionMapping value_55 = {0};
+    String value_56 = StringLiteral("le");
+    uint8_t* value_57 = (void *)0;
     {
-        String s = value_54;
-        value_55 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_59 = value_56;
+        value_57 = ((compiler_go_asm_x64_StaticText*)(&(value_59)))->data;
     }
-    value_50.go = value_55;
-    value_0[7] = value_50;
-    GoConditionMapping value_57 = {0};
-    String value_58 = StringLiteral("b");
-    uint8_t* value_59 = (void *)0;
+    value_55.gnu = value_57;
+    String value_60 = StringLiteral("LE");
+    uint8_t* value_61 = (void *)0;
     {
-        String s = value_58;
-        value_59 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_63 = value_60;
+        value_61 = ((compiler_go_asm_x64_StaticText*)(&(value_63)))->data;
     }
-    value_57.gnu = value_59;
-    String value_61 = StringLiteral("CS");
-    uint8_t* value_62 = (void *)0;
-    {
-        String s = value_61;
-        value_62 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_57.go = value_62;
-    value_0[8] = value_57;
+    value_55.go = value_61;
+    value_0[6] = value_55;
     GoConditionMapping value_64 = {0};
-    String value_65 = StringLiteral("c");
+    String value_65 = StringLiteral("g");
     uint8_t* value_66 = (void *)0;
     {
-        String s = value_65;
-        value_66 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_68 = value_65;
+        value_66 = ((compiler_go_asm_x64_StaticText*)(&(value_68)))->data;
     }
     value_64.gnu = value_66;
-    String value_68 = StringLiteral("CS");
-    uint8_t* value_69 = (void *)0;
+    String value_69 = StringLiteral("GT");
+    uint8_t* value_70 = (void *)0;
     {
-        String s = value_68;
-        value_69 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_72 = value_69;
+        value_70 = ((compiler_go_asm_x64_StaticText*)(&(value_72)))->data;
     }
-    value_64.go = value_69;
-    value_0[9] = value_64;
-    GoConditionMapping value_71 = {0};
-    String value_72 = StringLiteral("nae");
-    uint8_t* value_73 = (void *)0;
+    value_64.go = value_70;
+    value_0[7] = value_64;
+    GoConditionMapping value_73 = {0};
+    String value_74 = StringLiteral("b");
+    uint8_t* value_75 = (void *)0;
     {
-        String s = value_72;
-        value_73 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_77 = value_74;
+        value_75 = ((compiler_go_asm_x64_StaticText*)(&(value_77)))->data;
     }
-    value_71.gnu = value_73;
-    String value_75 = StringLiteral("CS");
-    uint8_t* value_76 = (void *)0;
+    value_73.gnu = value_75;
+    String value_78 = StringLiteral("CS");
+    uint8_t* value_79 = (void *)0;
     {
-        String s = value_75;
-        value_76 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_81 = value_78;
+        value_79 = ((compiler_go_asm_x64_StaticText*)(&(value_81)))->data;
     }
-    value_71.go = value_76;
-    value_0[10] = value_71;
-    GoConditionMapping value_78 = {0};
-    String value_79 = StringLiteral("ae");
-    uint8_t* value_80 = (void *)0;
+    value_73.go = value_79;
+    value_0[8] = value_73;
+    GoConditionMapping value_82 = {0};
+    String value_83 = StringLiteral("c");
+    uint8_t* value_84 = (void *)0;
     {
-        String s = value_79;
-        value_80 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_86 = value_83;
+        value_84 = ((compiler_go_asm_x64_StaticText*)(&(value_86)))->data;
     }
-    value_78.gnu = value_80;
-    String value_82 = StringLiteral("CC");
-    uint8_t* value_83 = (void *)0;
+    value_82.gnu = value_84;
+    String value_87 = StringLiteral("CS");
+    uint8_t* value_88 = (void *)0;
     {
-        String s = value_82;
-        value_83 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_90 = value_87;
+        value_88 = ((compiler_go_asm_x64_StaticText*)(&(value_90)))->data;
     }
-    value_78.go = value_83;
-    value_0[11] = value_78;
-    GoConditionMapping value_85 = {0};
-    String value_86 = StringLiteral("nb");
-    uint8_t* value_87 = (void *)0;
+    value_82.go = value_88;
+    value_0[9] = value_82;
+    GoConditionMapping value_91 = {0};
+    String value_92 = StringLiteral("nae");
+    uint8_t* value_93 = (void *)0;
     {
-        String s = value_86;
-        value_87 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_95 = value_92;
+        value_93 = ((compiler_go_asm_x64_StaticText*)(&(value_95)))->data;
     }
-    value_85.gnu = value_87;
-    String value_89 = StringLiteral("CC");
-    uint8_t* value_90 = (void *)0;
-    {
-        String s = value_89;
-        value_90 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_85.go = value_90;
-    value_0[12] = value_85;
-    GoConditionMapping value_92 = {0};
-    String value_93 = StringLiteral("nc");
-    uint8_t* value_94 = (void *)0;
-    {
-        String s = value_93;
-        value_94 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_92.gnu = value_94;
-    String value_96 = StringLiteral("CC");
+    value_91.gnu = value_93;
+    String value_96 = StringLiteral("CS");
     uint8_t* value_97 = (void *)0;
     {
-        String s = value_96;
-        value_97 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_99 = value_96;
+        value_97 = ((compiler_go_asm_x64_StaticText*)(&(value_99)))->data;
     }
-    value_92.go = value_97;
-    value_0[13] = value_92;
-    GoConditionMapping value_99 = {0};
-    String value_100 = StringLiteral("be");
-    uint8_t* value_101 = (void *)0;
+    value_91.go = value_97;
+    value_0[10] = value_91;
+    GoConditionMapping value_100 = {0};
+    String value_101 = StringLiteral("ae");
+    uint8_t* value_102 = (void *)0;
     {
-        String s = value_100;
-        value_101 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_104 = value_101;
+        value_102 = ((compiler_go_asm_x64_StaticText*)(&(value_104)))->data;
     }
-    value_99.gnu = value_101;
-    String value_103 = StringLiteral("LS");
-    uint8_t* value_104 = (void *)0;
+    value_100.gnu = value_102;
+    String value_105 = StringLiteral("CC");
+    uint8_t* value_106 = (void *)0;
     {
-        String s = value_103;
-        value_104 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_108 = value_105;
+        value_106 = ((compiler_go_asm_x64_StaticText*)(&(value_108)))->data;
     }
-    value_99.go = value_104;
-    value_0[14] = value_99;
-    GoConditionMapping value_106 = {0};
-    String value_107 = StringLiteral("na");
-    uint8_t* value_108 = (void *)0;
-    {
-        String s = value_107;
-        value_108 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_106.gnu = value_108;
-    String value_110 = StringLiteral("LS");
+    value_100.go = value_106;
+    value_0[11] = value_100;
+    GoConditionMapping value_109 = {0};
+    String value_110 = StringLiteral("nb");
     uint8_t* value_111 = (void *)0;
     {
-        String s = value_110;
-        value_111 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_113 = value_110;
+        value_111 = ((compiler_go_asm_x64_StaticText*)(&(value_113)))->data;
     }
-    value_106.go = value_111;
-    value_0[15] = value_106;
-    GoConditionMapping value_113 = {0};
-    String value_114 = StringLiteral("a");
+    value_109.gnu = value_111;
+    String value_114 = StringLiteral("CC");
     uint8_t* value_115 = (void *)0;
     {
-        String s = value_114;
-        value_115 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_117 = value_114;
+        value_115 = ((compiler_go_asm_x64_StaticText*)(&(value_117)))->data;
     }
-    value_113.gnu = value_115;
-    String value_117 = StringLiteral("HI");
-    uint8_t* value_118 = (void *)0;
+    value_109.go = value_115;
+    value_0[12] = value_109;
+    GoConditionMapping value_118 = {0};
+    String value_119 = StringLiteral("nc");
+    uint8_t* value_120 = (void *)0;
     {
-        String s = value_117;
-        value_118 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_122 = value_119;
+        value_120 = ((compiler_go_asm_x64_StaticText*)(&(value_122)))->data;
     }
-    value_113.go = value_118;
-    value_0[16] = value_113;
-    GoConditionMapping value_120 = {0};
-    String value_121 = StringLiteral("nbe");
-    uint8_t* value_122 = (void *)0;
+    value_118.gnu = value_120;
+    String value_123 = StringLiteral("CC");
+    uint8_t* value_124 = (void *)0;
     {
-        String s = value_121;
-        value_122 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_126 = value_123;
+        value_124 = ((compiler_go_asm_x64_StaticText*)(&(value_126)))->data;
     }
-    value_120.gnu = value_122;
-    String value_124 = StringLiteral("HI");
-    uint8_t* value_125 = (void *)0;
-    {
-        String s = value_124;
-        value_125 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_120.go = value_125;
-    value_0[17] = value_120;
+    value_118.go = value_124;
+    value_0[13] = value_118;
     GoConditionMapping value_127 = {0};
-    String value_128 = StringLiteral("s");
+    String value_128 = StringLiteral("be");
     uint8_t* value_129 = (void *)0;
     {
-        String s = value_128;
-        value_129 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_131 = value_128;
+        value_129 = ((compiler_go_asm_x64_StaticText*)(&(value_131)))->data;
     }
     value_127.gnu = value_129;
-    String value_131 = StringLiteral("MI");
-    uint8_t* value_132 = (void *)0;
+    String value_132 = StringLiteral("LS");
+    uint8_t* value_133 = (void *)0;
     {
-        String s = value_131;
-        value_132 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_135 = value_132;
+        value_133 = ((compiler_go_asm_x64_StaticText*)(&(value_135)))->data;
     }
-    value_127.go = value_132;
-    value_0[18] = value_127;
-    GoConditionMapping value_134 = {0};
-    String value_135 = StringLiteral("ns");
-    uint8_t* value_136 = (void *)0;
+    value_127.go = value_133;
+    value_0[14] = value_127;
+    GoConditionMapping value_136 = {0};
+    String value_137 = StringLiteral("na");
+    uint8_t* value_138 = (void *)0;
     {
-        String s = value_135;
-        value_136 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_140 = value_137;
+        value_138 = ((compiler_go_asm_x64_StaticText*)(&(value_140)))->data;
     }
-    value_134.gnu = value_136;
-    String value_138 = StringLiteral("PL");
-    uint8_t* value_139 = (void *)0;
+    value_136.gnu = value_138;
+    String value_141 = StringLiteral("LS");
+    uint8_t* value_142 = (void *)0;
     {
-        String s = value_138;
-        value_139 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_144 = value_141;
+        value_142 = ((compiler_go_asm_x64_StaticText*)(&(value_144)))->data;
     }
-    value_134.go = value_139;
-    value_0[19] = value_134;
-    GoConditionMapping value_141 = {0};
-    String value_142 = StringLiteral("o");
-    uint8_t* value_143 = (void *)0;
+    value_136.go = value_142;
+    value_0[15] = value_136;
+    GoConditionMapping value_145 = {0};
+    String value_146 = StringLiteral("a");
+    uint8_t* value_147 = (void *)0;
     {
-        String s = value_142;
-        value_143 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_149 = value_146;
+        value_147 = ((compiler_go_asm_x64_StaticText*)(&(value_149)))->data;
     }
-    value_141.gnu = value_143;
-    String value_145 = StringLiteral("OS");
-    uint8_t* value_146 = (void *)0;
+    value_145.gnu = value_147;
+    String value_150 = StringLiteral("HI");
+    uint8_t* value_151 = (void *)0;
     {
-        String s = value_145;
-        value_146 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_153 = value_150;
+        value_151 = ((compiler_go_asm_x64_StaticText*)(&(value_153)))->data;
     }
-    value_141.go = value_146;
-    value_0[20] = value_141;
-    GoConditionMapping value_148 = {0};
-    String value_149 = StringLiteral("no");
-    uint8_t* value_150 = (void *)0;
+    value_145.go = value_151;
+    value_0[16] = value_145;
+    GoConditionMapping value_154 = {0};
+    String value_155 = StringLiteral("nbe");
+    uint8_t* value_156 = (void *)0;
     {
-        String s = value_149;
-        value_150 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_158 = value_155;
+        value_156 = ((compiler_go_asm_x64_StaticText*)(&(value_158)))->data;
     }
-    value_148.gnu = value_150;
-    String value_152 = StringLiteral("OC");
-    uint8_t* value_153 = (void *)0;
-    {
-        String s = value_152;
-        value_153 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_148.go = value_153;
-    value_0[21] = value_148;
-    GoConditionMapping value_155 = {0};
-    String value_156 = StringLiteral("p");
-    uint8_t* value_157 = (void *)0;
-    {
-        String s = value_156;
-        value_157 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_155.gnu = value_157;
-    String value_159 = StringLiteral("PS");
+    value_154.gnu = value_156;
+    String value_159 = StringLiteral("HI");
     uint8_t* value_160 = (void *)0;
     {
-        String s = value_159;
-        value_160 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_162 = value_159;
+        value_160 = ((compiler_go_asm_x64_StaticText*)(&(value_162)))->data;
     }
-    value_155.go = value_160;
-    value_0[22] = value_155;
-    GoConditionMapping value_162 = {0};
-    String value_163 = StringLiteral("np");
-    uint8_t* value_164 = (void *)0;
+    value_154.go = value_160;
+    value_0[17] = value_154;
+    GoConditionMapping value_163 = {0};
+    String value_164 = StringLiteral("s");
+    uint8_t* value_165 = (void *)0;
     {
-        String s = value_163;
-        value_164 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_167 = value_164;
+        value_165 = ((compiler_go_asm_x64_StaticText*)(&(value_167)))->data;
     }
-    value_162.gnu = value_164;
-    String value_166 = StringLiteral("PC");
-    uint8_t* value_167 = (void *)0;
+    value_163.gnu = value_165;
+    String value_168 = StringLiteral("MI");
+    uint8_t* value_169 = (void *)0;
     {
-        String s = value_166;
-        value_167 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_171 = value_168;
+        value_169 = ((compiler_go_asm_x64_StaticText*)(&(value_171)))->data;
     }
-    value_162.go = value_167;
-    value_0[23] = value_162;
+    value_163.go = value_169;
+    value_0[18] = value_163;
+    GoConditionMapping value_172 = {0};
+    String value_173 = StringLiteral("ns");
+    uint8_t* value_174 = (void *)0;
+    {
+        String value_176 = value_173;
+        value_174 = ((compiler_go_asm_x64_StaticText*)(&(value_176)))->data;
+    }
+    value_172.gnu = value_174;
+    String value_177 = StringLiteral("PL");
+    uint8_t* value_178 = (void *)0;
+    {
+        String value_180 = value_177;
+        value_178 = ((compiler_go_asm_x64_StaticText*)(&(value_180)))->data;
+    }
+    value_172.go = value_178;
+    value_0[19] = value_172;
+    GoConditionMapping value_181 = {0};
+    String value_182 = StringLiteral("o");
+    uint8_t* value_183 = (void *)0;
+    {
+        String value_185 = value_182;
+        value_183 = ((compiler_go_asm_x64_StaticText*)(&(value_185)))->data;
+    }
+    value_181.gnu = value_183;
+    String value_186 = StringLiteral("OS");
+    uint8_t* value_187 = (void *)0;
+    {
+        String value_189 = value_186;
+        value_187 = ((compiler_go_asm_x64_StaticText*)(&(value_189)))->data;
+    }
+    value_181.go = value_187;
+    value_0[20] = value_181;
+    GoConditionMapping value_190 = {0};
+    String value_191 = StringLiteral("no");
+    uint8_t* value_192 = (void *)0;
+    {
+        String value_194 = value_191;
+        value_192 = ((compiler_go_asm_x64_StaticText*)(&(value_194)))->data;
+    }
+    value_190.gnu = value_192;
+    String value_195 = StringLiteral("OC");
+    uint8_t* value_196 = (void *)0;
+    {
+        String value_198 = value_195;
+        value_196 = ((compiler_go_asm_x64_StaticText*)(&(value_198)))->data;
+    }
+    value_190.go = value_196;
+    value_0[21] = value_190;
+    GoConditionMapping value_199 = {0};
+    String value_200 = StringLiteral("p");
+    uint8_t* value_201 = (void *)0;
+    {
+        String value_203 = value_200;
+        value_201 = ((compiler_go_asm_x64_StaticText*)(&(value_203)))->data;
+    }
+    value_199.gnu = value_201;
+    String value_204 = StringLiteral("PS");
+    uint8_t* value_205 = (void *)0;
+    {
+        String value_207 = value_204;
+        value_205 = ((compiler_go_asm_x64_StaticText*)(&(value_207)))->data;
+    }
+    value_199.go = value_205;
+    value_0[22] = value_199;
+    GoConditionMapping value_208 = {0};
+    String value_209 = StringLiteral("np");
+    uint8_t* value_210 = (void *)0;
+    {
+        String value_212 = value_209;
+        value_210 = ((compiler_go_asm_x64_StaticText*)(&(value_212)))->data;
+    }
+    value_208.gnu = value_210;
+    String value_213 = StringLiteral("PC");
+    uint8_t* value_214 = (void *)0;
+    {
+        String value_216 = value_213;
+        value_214 = ((compiler_go_asm_x64_StaticText*)(&(value_216)))->data;
+    }
+    value_208.go = value_214;
+    value_0[23] = value_208;
     GoConditionMapping conditions[24] = {0};
     memmove(conditions, value_0, sizeof(conditions));
     {
@@ -1878,8 +1878,8 @@ compiler_go_asm_x64_condition(uint8_t* name)
             if (!(i < ((24) * (sizeof(GoConditionMapping))) / sizeof(GoConditionMapping))) {
                 break;
             }
-            bool value_169 = zir_foreign_compiler_go_asm_x64__strcmp(name, (conditions[i]).gnu) != 0;
-            if (!value_169) {
+            bool value_217 = zir_foreign_compiler_go_asm_x64__strcmp(name, (conditions[i]).gnu) != 0;
+            if (!value_217) {
                 return (conditions[i]).go;
             }
             i = i + 1;
@@ -1895,233 +1895,233 @@ compiler_go_asm_x64_arity(uint8_t* name)
     String value_1 = StringLiteral("inc");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((compiler_go_asm_x64_StaticText*)(&(value_4)))->data;
     }
     value_0[0] = value_2;
-    String value_4 = StringLiteral("dec");
-    uint8_t* value_5 = (void *)0;
+    String value_5 = StringLiteral("dec");
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((compiler_go_asm_x64_StaticText*)(&(value_8)))->data;
     }
-    value_0[1] = value_5;
-    String value_7 = StringLiteral("neg");
-    uint8_t* value_8 = (void *)0;
+    value_0[1] = value_6;
+    String value_9 = StringLiteral("neg");
+    uint8_t* value_10 = (void *)0;
     {
-        String s = value_7;
-        value_8 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_12 = value_9;
+        value_10 = ((compiler_go_asm_x64_StaticText*)(&(value_12)))->data;
     }
-    value_0[2] = value_8;
-    String value_10 = StringLiteral("not");
-    uint8_t* value_11 = (void *)0;
-    {
-        String s = value_10;
-        value_11 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[3] = value_11;
-    String value_13 = StringLiteral("div");
+    value_0[2] = value_10;
+    String value_13 = StringLiteral("not");
     uint8_t* value_14 = (void *)0;
     {
-        String s = value_13;
-        value_14 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_16 = value_13;
+        value_14 = ((compiler_go_asm_x64_StaticText*)(&(value_16)))->data;
     }
-    value_0[4] = value_14;
-    String value_16 = StringLiteral("idiv");
-    uint8_t* value_17 = (void *)0;
+    value_0[3] = value_14;
+    String value_17 = StringLiteral("div");
+    uint8_t* value_18 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_20 = value_17;
+        value_18 = ((compiler_go_asm_x64_StaticText*)(&(value_20)))->data;
     }
-    value_0[5] = value_17;
-    String value_19 = StringLiteral("mul");
-    uint8_t* value_20 = (void *)0;
+    value_0[4] = value_18;
+    String value_21 = StringLiteral("idiv");
+    uint8_t* value_22 = (void *)0;
     {
-        String s = value_19;
-        value_20 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_24 = value_21;
+        value_22 = ((compiler_go_asm_x64_StaticText*)(&(value_24)))->data;
     }
-    value_0[6] = value_20;
-    String value_22 = StringLiteral("bswap");
-    uint8_t* value_23 = (void *)0;
+    value_0[5] = value_22;
+    String value_25 = StringLiteral("mul");
+    uint8_t* value_26 = (void *)0;
     {
-        String s = value_22;
-        value_23 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_28 = value_25;
+        value_26 = ((compiler_go_asm_x64_StaticText*)(&(value_28)))->data;
     }
-    value_0[7] = value_23;
-    uint8_t* unary[8] = {0};
-    memmove(unary, value_0, sizeof(unary));
-    uint8_t* value_25[23] = {0};
-    String value_26 = StringLiteral("mov");
-    uint8_t* value_27 = (void *)0;
-    {
-        String s = value_26;
-        value_27 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_25[0] = value_27;
-    String value_29 = StringLiteral("add");
+    value_0[6] = value_26;
+    String value_29 = StringLiteral("bswap");
     uint8_t* value_30 = (void *)0;
     {
-        String s = value_29;
-        value_30 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_32 = value_29;
+        value_30 = ((compiler_go_asm_x64_StaticText*)(&(value_32)))->data;
     }
-    value_25[1] = value_30;
-    String value_32 = StringLiteral("sub");
-    uint8_t* value_33 = (void *)0;
+    value_0[7] = value_30;
+    uint8_t* unary[8] = {0};
+    memmove(unary, value_0, sizeof(unary));
+    uint8_t* value_33[23] = {0};
+    String value_34 = StringLiteral("mov");
+    uint8_t* value_35 = (void *)0;
     {
-        String s = value_32;
-        value_33 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_37 = value_34;
+        value_35 = ((compiler_go_asm_x64_StaticText*)(&(value_37)))->data;
     }
-    value_25[2] = value_33;
-    String value_35 = StringLiteral("adc");
-    uint8_t* value_36 = (void *)0;
-    {
-        String s = value_35;
-        value_36 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_25[3] = value_36;
-    String value_38 = StringLiteral("sbb");
+    value_33[0] = value_35;
+    String value_38 = StringLiteral("add");
     uint8_t* value_39 = (void *)0;
     {
-        String s = value_38;
-        value_39 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_41 = value_38;
+        value_39 = ((compiler_go_asm_x64_StaticText*)(&(value_41)))->data;
     }
-    value_25[4] = value_39;
-    String value_41 = StringLiteral("and");
-    uint8_t* value_42 = (void *)0;
+    value_33[1] = value_39;
+    String value_42 = StringLiteral("sub");
+    uint8_t* value_43 = (void *)0;
     {
-        String s = value_41;
-        value_42 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_45 = value_42;
+        value_43 = ((compiler_go_asm_x64_StaticText*)(&(value_45)))->data;
     }
-    value_25[5] = value_42;
-    String value_44 = StringLiteral("or");
-    uint8_t* value_45 = (void *)0;
+    value_33[2] = value_43;
+    String value_46 = StringLiteral("adc");
+    uint8_t* value_47 = (void *)0;
     {
-        String s = value_44;
-        value_45 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_49 = value_46;
+        value_47 = ((compiler_go_asm_x64_StaticText*)(&(value_49)))->data;
     }
-    value_25[6] = value_45;
-    String value_47 = StringLiteral("xor");
-    uint8_t* value_48 = (void *)0;
-    {
-        String s = value_47;
-        value_48 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_25[7] = value_48;
-    String value_50 = StringLiteral("cmp");
+    value_33[3] = value_47;
+    String value_50 = StringLiteral("sbb");
     uint8_t* value_51 = (void *)0;
     {
-        String s = value_50;
-        value_51 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_53 = value_50;
+        value_51 = ((compiler_go_asm_x64_StaticText*)(&(value_53)))->data;
     }
-    value_25[8] = value_51;
-    String value_53 = StringLiteral("test");
-    uint8_t* value_54 = (void *)0;
+    value_33[4] = value_51;
+    String value_54 = StringLiteral("and");
+    uint8_t* value_55 = (void *)0;
     {
-        String s = value_53;
-        value_54 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_57 = value_54;
+        value_55 = ((compiler_go_asm_x64_StaticText*)(&(value_57)))->data;
     }
-    value_25[9] = value_54;
-    String value_56 = StringLiteral("lea");
-    uint8_t* value_57 = (void *)0;
+    value_33[5] = value_55;
+    String value_58 = StringLiteral("or");
+    uint8_t* value_59 = (void *)0;
     {
-        String s = value_56;
-        value_57 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_61 = value_58;
+        value_59 = ((compiler_go_asm_x64_StaticText*)(&(value_61)))->data;
     }
-    value_25[10] = value_57;
-    String value_59 = StringLiteral("imul");
-    uint8_t* value_60 = (void *)0;
-    {
-        String s = value_59;
-        value_60 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_25[11] = value_60;
-    String value_62 = StringLiteral("shl");
+    value_33[6] = value_59;
+    String value_62 = StringLiteral("xor");
     uint8_t* value_63 = (void *)0;
     {
-        String s = value_62;
-        value_63 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_65 = value_62;
+        value_63 = ((compiler_go_asm_x64_StaticText*)(&(value_65)))->data;
     }
-    value_25[12] = value_63;
-    String value_65 = StringLiteral("shr");
-    uint8_t* value_66 = (void *)0;
+    value_33[7] = value_63;
+    String value_66 = StringLiteral("cmp");
+    uint8_t* value_67 = (void *)0;
     {
-        String s = value_65;
-        value_66 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_69 = value_66;
+        value_67 = ((compiler_go_asm_x64_StaticText*)(&(value_69)))->data;
     }
-    value_25[13] = value_66;
-    String value_68 = StringLiteral("sar");
-    uint8_t* value_69 = (void *)0;
+    value_33[8] = value_67;
+    String value_70 = StringLiteral("test");
+    uint8_t* value_71 = (void *)0;
     {
-        String s = value_68;
-        value_69 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_73 = value_70;
+        value_71 = ((compiler_go_asm_x64_StaticText*)(&(value_73)))->data;
     }
-    value_25[14] = value_69;
-    String value_71 = StringLiteral("rol");
-    uint8_t* value_72 = (void *)0;
-    {
-        String s = value_71;
-        value_72 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_25[15] = value_72;
-    String value_74 = StringLiteral("ror");
+    value_33[9] = value_71;
+    String value_74 = StringLiteral("lea");
     uint8_t* value_75 = (void *)0;
     {
-        String s = value_74;
-        value_75 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_77 = value_74;
+        value_75 = ((compiler_go_asm_x64_StaticText*)(&(value_77)))->data;
     }
-    value_25[16] = value_75;
-    String value_77 = StringLiteral("popcnt");
-    uint8_t* value_78 = (void *)0;
+    value_33[10] = value_75;
+    String value_78 = StringLiteral("imul");
+    uint8_t* value_79 = (void *)0;
     {
-        String s = value_77;
-        value_78 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_81 = value_78;
+        value_79 = ((compiler_go_asm_x64_StaticText*)(&(value_81)))->data;
     }
-    value_25[17] = value_78;
-    String value_80 = StringLiteral("lzcnt");
-    uint8_t* value_81 = (void *)0;
+    value_33[11] = value_79;
+    String value_82 = StringLiteral("shl");
+    uint8_t* value_83 = (void *)0;
     {
-        String s = value_80;
-        value_81 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_85 = value_82;
+        value_83 = ((compiler_go_asm_x64_StaticText*)(&(value_85)))->data;
     }
-    value_25[18] = value_81;
-    String value_83 = StringLiteral("tzcnt");
-    uint8_t* value_84 = (void *)0;
-    {
-        String s = value_83;
-        value_84 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_25[19] = value_84;
-    String value_86 = StringLiteral("bsf");
+    value_33[12] = value_83;
+    String value_86 = StringLiteral("shr");
     uint8_t* value_87 = (void *)0;
     {
-        String s = value_86;
-        value_87 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_89 = value_86;
+        value_87 = ((compiler_go_asm_x64_StaticText*)(&(value_89)))->data;
     }
-    value_25[20] = value_87;
-    String value_89 = StringLiteral("bsr");
-    uint8_t* value_90 = (void *)0;
+    value_33[13] = value_87;
+    String value_90 = StringLiteral("sar");
+    uint8_t* value_91 = (void *)0;
     {
-        String s = value_89;
-        value_90 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_93 = value_90;
+        value_91 = ((compiler_go_asm_x64_StaticText*)(&(value_93)))->data;
     }
-    value_25[21] = value_90;
-    String value_92 = StringLiteral("xchg");
-    uint8_t* value_93 = (void *)0;
+    value_33[14] = value_91;
+    String value_94 = StringLiteral("rol");
+    uint8_t* value_95 = (void *)0;
     {
-        String s = value_92;
-        value_93 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_97 = value_94;
+        value_95 = ((compiler_go_asm_x64_StaticText*)(&(value_97)))->data;
     }
-    value_25[22] = value_93;
+    value_33[15] = value_95;
+    String value_98 = StringLiteral("ror");
+    uint8_t* value_99 = (void *)0;
+    {
+        String value_101 = value_98;
+        value_99 = ((compiler_go_asm_x64_StaticText*)(&(value_101)))->data;
+    }
+    value_33[16] = value_99;
+    String value_102 = StringLiteral("popcnt");
+    uint8_t* value_103 = (void *)0;
+    {
+        String value_105 = value_102;
+        value_103 = ((compiler_go_asm_x64_StaticText*)(&(value_105)))->data;
+    }
+    value_33[17] = value_103;
+    String value_106 = StringLiteral("lzcnt");
+    uint8_t* value_107 = (void *)0;
+    {
+        String value_109 = value_106;
+        value_107 = ((compiler_go_asm_x64_StaticText*)(&(value_109)))->data;
+    }
+    value_33[18] = value_107;
+    String value_110 = StringLiteral("tzcnt");
+    uint8_t* value_111 = (void *)0;
+    {
+        String value_113 = value_110;
+        value_111 = ((compiler_go_asm_x64_StaticText*)(&(value_113)))->data;
+    }
+    value_33[19] = value_111;
+    String value_114 = StringLiteral("bsf");
+    uint8_t* value_115 = (void *)0;
+    {
+        String value_117 = value_114;
+        value_115 = ((compiler_go_asm_x64_StaticText*)(&(value_117)))->data;
+    }
+    value_33[20] = value_115;
+    String value_118 = StringLiteral("bsr");
+    uint8_t* value_119 = (void *)0;
+    {
+        String value_121 = value_118;
+        value_119 = ((compiler_go_asm_x64_StaticText*)(&(value_121)))->data;
+    }
+    value_33[21] = value_119;
+    String value_122 = StringLiteral("xchg");
+    uint8_t* value_123 = (void *)0;
+    {
+        String value_125 = value_122;
+        value_123 = ((compiler_go_asm_x64_StaticText*)(&(value_125)))->data;
+    }
+    value_33[22] = value_123;
     uint8_t* binary[23] = {0};
-    memmove(binary, value_25, sizeof(binary));
+    memmove(binary, value_33, sizeof(binary));
     {
         size_t i = (size_t)(0LL);
         while (true) {
             if (!(i < ((8) * (sizeof(void *))) / sizeof(void *))) {
                 break;
             }
-            bool value_95 = zir_foreign_compiler_go_asm_x64__strcmp(name, (unary)[i]) != 0;
-            if (!value_95) {
+            bool value_126 = zir_foreign_compiler_go_asm_x64__strcmp(name, (unary)[i]) != 0;
+            if (!value_126) {
                 return 1;
             }
             i = i + 1;
@@ -2133,8 +2133,8 @@ compiler_go_asm_x64_arity(uint8_t* name)
             if (!(i < ((23) * (sizeof(void *))) / sizeof(void *))) {
                 break;
             }
-            bool value_96 = zir_foreign_compiler_go_asm_x64__strcmp(name, (binary)[i]) != 0;
-            if (!value_96) {
+            bool value_127 = zir_foreign_compiler_go_asm_x64__strcmp(name, (binary)[i]) != 0;
+            if (!value_127) {
                 return 2;
             }
             i = i + 1;
@@ -2171,89 +2171,89 @@ compiler_go_asm_x64_instruction(GoAmd64Plan* plan, void* out, uint8_t* line, siz
         String value_4 = StringLiteral("jmp");
         uint8_t* value_5 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((compiler_go_asm_x64_StaticText*)(&(value_7)))->data;
         }
-        bool value_7 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_5) != 0;
-        uint8_t* value_8 = (void *)0;
-        if (!value_7) {
-            String value_9 = StringLiteral("MP");
-            uint8_t* value_10 = (void *)0;
+        bool value_8 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_5) != 0;
+        uint8_t* value_9 = (void *)0;
+        if (!value_8) {
+            String value_10 = StringLiteral("MP");
+            uint8_t* value_11 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_13 = value_10;
+                value_11 = ((compiler_go_asm_x64_StaticText*)(&(value_13)))->data;
             }
-            value_8 = value_10;
+            value_9 = value_11;
         } else {
-            uint8_t* value_12 = compiler_go_asm_x64_condition((uint8_t*)(((size_t)(&(mnemonic[0])) + ((size_t)(1LL) * sizeof(uint8_t)))));
-            value_8 = value_12;
+            uint8_t* value_14 = compiler_go_asm_x64_condition((uint8_t*)(((size_t)(&(mnemonic[0])) + ((size_t)(1LL) * sizeof(uint8_t)))));
+            value_9 = value_14;
         }
-        uint8_t* suffix = value_8;
+        uint8_t* suffix = value_9;
         int32_t label = compiler_go_asm_x64_label_reference(plan, at, position);
         if (suffix == (uint8_t*)(((void *)0)) || label < 0) {
             return 0;
         }
-        String value_13 = StringLiteral("\tJ%s zlabel%d\n");
-        uint8_t* value_14 = (void *)0;
+        String value_15 = StringLiteral("\tJ%s zlabel%d\n");
+        uint8_t* value_16 = (void *)0;
         {
-            String s = value_13;
-            value_14 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_18 = value_15;
+            value_16 = ((compiler_go_asm_x64_StaticText*)(&(value_18)))->data;
         }
-        zir_foreign_compiler_go_asm_x64__fprintf(out, value_14, suffix, label);
+        zir_foreign_compiler_go_asm_x64__fprintf(out, value_16, suffix, label);
         return 1;
     }
-    String value_16 = StringLiteral("nop");
-    uint8_t* value_17 = (void *)0;
+    String value_19 = StringLiteral("nop");
+    uint8_t* value_20 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_22 = value_19;
+        value_20 = ((compiler_go_asm_x64_StaticText*)(&(value_22)))->data;
     }
-    bool value_19 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_17) != 0;
-    bool value_20 = !value_19;
-    if (!value_20) {
-        String value_21 = StringLiteral("pause");
-        uint8_t* value_22 = (void *)0;
+    bool value_23 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_20) != 0;
+    bool value_24 = !value_23;
+    if (!value_24) {
+        String value_25 = StringLiteral("pause");
+        uint8_t* value_26 = (void *)0;
         {
-            String s = value_21;
-            value_22 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_28 = value_25;
+            value_26 = ((compiler_go_asm_x64_StaticText*)(&(value_28)))->data;
         }
-        bool value_24 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_22) != 0;
-        value_20 = !value_24;
+        bool value_29 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_26) != 0;
+        value_24 = !value_29;
     }
-    bool value_25 = value_20;
-    if (!value_25) {
-        String value_26 = StringLiteral("lfence");
-        uint8_t* value_27 = (void *)0;
-        {
-            String s = value_26;
-            value_27 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        bool value_29 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_27) != 0;
-        value_25 = !value_29;
-    }
-    bool value_30 = value_25;
+    bool value_30 = value_24;
     if (!value_30) {
-        String value_31 = StringLiteral("mfence");
+        String value_31 = StringLiteral("lfence");
         uint8_t* value_32 = (void *)0;
         {
-            String s = value_31;
-            value_32 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_34 = value_31;
+            value_32 = ((compiler_go_asm_x64_StaticText*)(&(value_34)))->data;
         }
-        bool value_34 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_32) != 0;
-        value_30 = !value_34;
+        bool value_35 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_32) != 0;
+        value_30 = !value_35;
     }
-    bool value_35 = value_30;
-    if (!value_35) {
-        String value_36 = StringLiteral("sfence");
-        uint8_t* value_37 = (void *)0;
+    bool value_36 = value_30;
+    if (!value_36) {
+        String value_37 = StringLiteral("mfence");
+        uint8_t* value_38 = (void *)0;
         {
-            String s = value_36;
-            value_37 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_40 = value_37;
+            value_38 = ((compiler_go_asm_x64_StaticText*)(&(value_40)))->data;
         }
-        bool value_39 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_37) != 0;
-        value_35 = !value_39;
+        bool value_41 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_38) != 0;
+        value_36 = !value_41;
     }
-    if (value_35) {
+    bool value_42 = value_36;
+    if (!value_42) {
+        String value_43 = StringLiteral("sfence");
+        uint8_t* value_44 = (void *)0;
+        {
+            String value_46 = value_43;
+            value_44 = ((compiler_go_asm_x64_StaticText*)(&(value_46)))->data;
+        }
+        bool value_47 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_44) != 0;
+        value_42 = !value_47;
+    }
+    if (value_42) {
         if (at[0] != 0) {
             return 0;
         }
@@ -2263,19 +2263,19 @@ compiler_go_asm_x64_instruction(GoAmd64Plan* plan, void* out, uint8_t* line, siz
                 if (!(p[0] != 0)) {
                     break;
                 }
-                uint8_t* value_40 = &(p[0]);
-                int32_t value_41 = zir_foreign_compiler_go_asm_x64__toupper((int32_t)(p[0]));
-                (*value_40) = (uint8_t)(value_41);
+                uint8_t* value_48 = &(p[0]);
+                int32_t value_49 = zir_foreign_compiler_go_asm_x64__toupper((int32_t)(p[0]));
+                (*value_48) = (uint8_t)(value_49);
                 p = (uint8_t*)(((size_t)(p) + sizeof(uint8_t)));
             }
         }
-        String value_42 = StringLiteral("\t%s\n");
-        uint8_t* value_43 = (void *)0;
+        String value_50 = StringLiteral("\t%s\n");
+        uint8_t* value_51 = (void *)0;
         {
-            String s = value_42;
-            value_43 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_53 = value_50;
+            value_51 = ((compiler_go_asm_x64_StaticText*)(&(value_53)))->data;
         }
-        zir_foreign_compiler_go_asm_x64__fprintf(out, value_43, &(mnemonic[0]));
+        zir_foreign_compiler_go_asm_x64__fprintf(out, value_51, &(mnemonic[0]));
         return 1;
     }
     GoArgument args[3] = {0};
@@ -2306,430 +2306,430 @@ compiler_go_asm_x64_instruction(GoAmd64Plan* plan, void* out, uint8_t* line, siz
         if (count >= 3 || nesting != 0) {
             return 0;
         }
-        int32_t value_45 = 0;
+        int32_t value_54 = 0;
         if (end[0] != 0) {
-            value_45 = 1;
+            value_54 = 1;
         }
-        int32_t more = value_45;
+        int32_t more = value_54;
         if (more != 0) {
-            uint8_t* value_46 = &(end[0]);
-            (*value_46) = 0;
+            uint8_t* value_55 = &(end[0]);
+            (*value_55) = 0;
         }
         uint8_t* part = zir_foreign_compiler_go_asm_x64__trim_in_place(at);
-        String value_47 = StringLiteral("lea");
-        uint8_t* value_48 = (void *)0;
+        String value_56 = StringLiteral("lea");
+        uint8_t* value_57 = (void *)0;
         {
-            String s = value_47;
-            value_48 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_59 = value_56;
+            value_57 = ((compiler_go_asm_x64_StaticText*)(&(value_59)))->data;
         }
-        bool value_50 = zir_foreign_compiler_go_asm_x64__strncmp(&(mnemonic[0]), value_48, (size_t)(3LL)) != 0;
-        if (!value_50 && count == 0) {
+        bool value_60 = zir_foreign_compiler_go_asm_x64__strncmp(&(mnemonic[0]), value_57, (size_t)(3LL)) != 0;
+        if (!value_60 && count == 0) {
             uint8_t* open = zir_foreign_compiler_go_asm_x64__strchr(part, 40);
             uint8_t* close = zir_foreign_compiler_go_asm_x64__strrchr(part, 41);
             if (open == (uint8_t*)(((void *)0)) || close == (uint8_t*)(((void *)0)) || close[1] != 0) {
                 return 0;
             }
-            uint8_t* value_51 = &(close[0]);
-            (*value_51) = 0;
-            uint8_t* value_52 = &(open[0]);
-            (*value_52) = close[0];
+            uint8_t* value_61 = &(close[0]);
+            (*value_61) = 0;
+            uint8_t* value_62 = &(open[0]);
+            (*value_62) = close[0];
             uint8_t* tail = (void *)0;
             zir_foreign_compiler_go_asm_x64__strtol(part, &(tail), 0);
             if (tail == part || tail[0] != 0) {
                 return 0;
             }
             GoArgument base = {0};
-            bool value_53 = compiler_go_asm_x64_argument(plan, (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))), &(base)) != 0;
-            if (!value_53 || base.reg < 0 || base.reg >= 12) {
+            bool value_63 = compiler_go_asm_x64_argument(plan, (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))), &(base)) != 0;
+            if (!value_63 || base.reg < 0 || base.reg >= 12) {
                 return 0;
             }
-            GoArgument* value_54 = &(args[count]);
-            (*value_54) = (GoArgument){.reg = -1, .width = 64, .memory = 1};
-            String value_55 = StringLiteral("%s(%s)");
-            uint8_t* value_56 = (void *)0;
+            GoArgument* value_64 = &(args[count]);
+            (*value_64) = (GoArgument){.reg = -1, .width = 64, .memory = 1};
+            String value_65 = StringLiteral("%s(%s)");
+            uint8_t* value_66 = (void *)0;
             {
-                String s = value_55;
-                value_56 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_68 = value_65;
+                value_66 = ((compiler_go_asm_x64_StaticText*)(&(value_68)))->data;
             }
-            if (zir_foreign_compiler_go_asm_x64__snprintf(&(((args[count]).text)[0]), (128) * (sizeof(uint8_t)), value_56, part, &(base.text[0])) >= (int32_t)(((128) * (sizeof(uint8_t))))) {
+            if (zir_foreign_compiler_go_asm_x64__snprintf(&(((args[count]).text)[0]), (128) * (sizeof(uint8_t)), value_66, part, &(base.text[0])) >= (int32_t)(((128) * (sizeof(uint8_t))))) {
                 return 0;
             }
         } else {
-            bool value_58 = compiler_go_asm_x64_argument(plan, part, &(args[count])) != 0;
-            if (!value_58) {
+            bool value_69 = compiler_go_asm_x64_argument(plan, part, &(args[count])) != 0;
+            if (!value_69) {
                 return 0;
             }
         }
         count = (int32_t)((uint32_t)count + 1u);
-        uint8_t* value_59 = (void *)0;
+        uint8_t* value_70 = (void *)0;
         if (more != 0) {
-            uint8_t* value_60 = zir_foreign_compiler_go_asm_x64__trim_in_place((uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t)))));
-            value_59 = value_60;
+            uint8_t* value_71 = zir_foreign_compiler_go_asm_x64__trim_in_place((uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t)))));
+            value_70 = value_71;
         } else {
-            value_59 = end;
+            value_70 = end;
         }
-        at = value_59;
+        at = value_70;
     }
     uint8_t op[32] = {0};
-    String value_61 = StringLiteral("set");
-    uint8_t* value_62 = (void *)0;
+    String value_72 = StringLiteral("set");
+    uint8_t* value_73 = (void *)0;
     {
-        String s = value_61;
-        value_62 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_75 = value_72;
+        value_73 = ((compiler_go_asm_x64_StaticText*)(&(value_75)))->data;
     }
-    bool value_64 = zir_foreign_compiler_go_asm_x64__strncmp(&(mnemonic[0]), value_62, (size_t)(3LL)) != 0;
-    if (!value_64) {
+    bool value_76 = zir_foreign_compiler_go_asm_x64__strncmp(&(mnemonic[0]), value_73, (size_t)(3LL)) != 0;
+    if (!value_76) {
         uint8_t* suffix = compiler_go_asm_x64_condition((uint8_t*)(((size_t)(&(mnemonic[0])) + ((size_t)(3LL) * sizeof(uint8_t)))));
         if (suffix == (uint8_t*)(((void *)0)) || count != 1 || (args[0]).reg < 0 || (args[0]).reg >= 12) {
             return 0;
         }
-        String value_65 = StringLiteral("SET%s");
-        uint8_t* value_66 = (void *)0;
-        {
-            String s = value_65;
-            value_66 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        zir_foreign_compiler_go_asm_x64__snprintf(&(op[0]), (32) * (sizeof(uint8_t)), value_66, suffix);
-    } else {
-        GoInstructionMapping value_68[21] = {0};
-        GoInstructionMapping value_69 = {0};
-        String value_70 = StringLiteral("movzbl");
-        uint8_t* value_71 = (void *)0;
-        {
-            String s = value_70;
-            value_71 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_69.gnu = value_71;
-        String value_73 = StringLiteral("MOVBLZX");
-        uint8_t* value_74 = (void *)0;
-        {
-            String s = value_73;
-            value_74 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_69.go = value_74;
-        value_68[0] = value_69;
-        GoInstructionMapping value_76 = {0};
-        String value_77 = StringLiteral("movzbq");
+        String value_77 = StringLiteral("SET%s");
         uint8_t* value_78 = (void *)0;
         {
-            String s = value_77;
-            value_78 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_80 = value_77;
+            value_78 = ((compiler_go_asm_x64_StaticText*)(&(value_80)))->data;
         }
-        value_76.gnu = value_78;
-        String value_80 = StringLiteral("MOVBQZX");
-        uint8_t* value_81 = (void *)0;
+        zir_foreign_compiler_go_asm_x64__snprintf(&(op[0]), (32) * (sizeof(uint8_t)), value_78, suffix);
+    } else {
+        GoInstructionMapping value_81[21] = {0};
+        GoInstructionMapping value_82 = {0};
+        String value_83 = StringLiteral("movzbl");
+        uint8_t* value_84 = (void *)0;
         {
-            String s = value_80;
-            value_81 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_86 = value_83;
+            value_84 = ((compiler_go_asm_x64_StaticText*)(&(value_86)))->data;
         }
-        value_76.go = value_81;
-        value_68[1] = value_76;
-        GoInstructionMapping value_83 = {0};
-        String value_84 = StringLiteral("movzwl");
-        uint8_t* value_85 = (void *)0;
-        {
-            String s = value_84;
-            value_85 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_83.gnu = value_85;
-        String value_87 = StringLiteral("MOVWLZX");
+        value_82.gnu = value_84;
+        String value_87 = StringLiteral("MOVBLZX");
         uint8_t* value_88 = (void *)0;
         {
-            String s = value_87;
-            value_88 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_90 = value_87;
+            value_88 = ((compiler_go_asm_x64_StaticText*)(&(value_90)))->data;
         }
-        value_83.go = value_88;
-        value_68[2] = value_83;
-        GoInstructionMapping value_90 = {0};
-        String value_91 = StringLiteral("movzwq");
-        uint8_t* value_92 = (void *)0;
+        value_82.go = value_88;
+        value_81[0] = value_82;
+        GoInstructionMapping value_91 = {0};
+        String value_92 = StringLiteral("movzbq");
+        uint8_t* value_93 = (void *)0;
         {
-            String s = value_91;
-            value_92 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_95 = value_92;
+            value_93 = ((compiler_go_asm_x64_StaticText*)(&(value_95)))->data;
         }
-        value_90.gnu = value_92;
-        String value_94 = StringLiteral("MOVWQZX");
-        uint8_t* value_95 = (void *)0;
+        value_91.gnu = value_93;
+        String value_96 = StringLiteral("MOVBQZX");
+        uint8_t* value_97 = (void *)0;
         {
-            String s = value_94;
-            value_95 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_99 = value_96;
+            value_97 = ((compiler_go_asm_x64_StaticText*)(&(value_99)))->data;
         }
-        value_90.go = value_95;
-        value_68[3] = value_90;
-        GoInstructionMapping value_97 = {0};
-        String value_98 = StringLiteral("movsbl");
-        uint8_t* value_99 = (void *)0;
-        {
-            String s = value_98;
-            value_99 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_97.gnu = value_99;
-        String value_101 = StringLiteral("MOVBLSX");
+        value_91.go = value_97;
+        value_81[1] = value_91;
+        GoInstructionMapping value_100 = {0};
+        String value_101 = StringLiteral("movzwl");
         uint8_t* value_102 = (void *)0;
         {
-            String s = value_101;
-            value_102 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_104 = value_101;
+            value_102 = ((compiler_go_asm_x64_StaticText*)(&(value_104)))->data;
         }
-        value_97.go = value_102;
-        value_68[4] = value_97;
-        GoInstructionMapping value_104 = {0};
-        String value_105 = StringLiteral("movsbq");
+        value_100.gnu = value_102;
+        String value_105 = StringLiteral("MOVWLZX");
         uint8_t* value_106 = (void *)0;
         {
-            String s = value_105;
-            value_106 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_108 = value_105;
+            value_106 = ((compiler_go_asm_x64_StaticText*)(&(value_108)))->data;
         }
-        value_104.gnu = value_106;
-        String value_108 = StringLiteral("MOVBQSX");
-        uint8_t* value_109 = (void *)0;
+        value_100.go = value_106;
+        value_81[2] = value_100;
+        GoInstructionMapping value_109 = {0};
+        String value_110 = StringLiteral("movzwq");
+        uint8_t* value_111 = (void *)0;
         {
-            String s = value_108;
-            value_109 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_113 = value_110;
+            value_111 = ((compiler_go_asm_x64_StaticText*)(&(value_113)))->data;
         }
-        value_104.go = value_109;
-        value_68[5] = value_104;
-        GoInstructionMapping value_111 = {0};
-        String value_112 = StringLiteral("movswl");
-        uint8_t* value_113 = (void *)0;
+        value_109.gnu = value_111;
+        String value_114 = StringLiteral("MOVWQZX");
+        uint8_t* value_115 = (void *)0;
         {
-            String s = value_112;
-            value_113 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_117 = value_114;
+            value_115 = ((compiler_go_asm_x64_StaticText*)(&(value_117)))->data;
         }
-        value_111.gnu = value_113;
-        String value_115 = StringLiteral("MOVWLSX");
-        uint8_t* value_116 = (void *)0;
-        {
-            String s = value_115;
-            value_116 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_111.go = value_116;
-        value_68[6] = value_111;
+        value_109.go = value_115;
+        value_81[3] = value_109;
         GoInstructionMapping value_118 = {0};
-        String value_119 = StringLiteral("movswq");
+        String value_119 = StringLiteral("movsbl");
         uint8_t* value_120 = (void *)0;
         {
-            String s = value_119;
-            value_120 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_122 = value_119;
+            value_120 = ((compiler_go_asm_x64_StaticText*)(&(value_122)))->data;
         }
         value_118.gnu = value_120;
-        String value_122 = StringLiteral("MOVWQSX");
-        uint8_t* value_123 = (void *)0;
+        String value_123 = StringLiteral("MOVBLSX");
+        uint8_t* value_124 = (void *)0;
         {
-            String s = value_122;
-            value_123 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_126 = value_123;
+            value_124 = ((compiler_go_asm_x64_StaticText*)(&(value_126)))->data;
         }
-        value_118.go = value_123;
-        value_68[7] = value_118;
-        GoInstructionMapping value_125 = {0};
-        String value_126 = StringLiteral("movslq");
-        uint8_t* value_127 = (void *)0;
+        value_118.go = value_124;
+        value_81[4] = value_118;
+        GoInstructionMapping value_127 = {0};
+        String value_128 = StringLiteral("movsbq");
+        uint8_t* value_129 = (void *)0;
         {
-            String s = value_126;
-            value_127 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_131 = value_128;
+            value_129 = ((compiler_go_asm_x64_StaticText*)(&(value_131)))->data;
         }
-        value_125.gnu = value_127;
-        String value_129 = StringLiteral("MOVLQSX");
-        uint8_t* value_130 = (void *)0;
+        value_127.gnu = value_129;
+        String value_132 = StringLiteral("MOVBQSX");
+        uint8_t* value_133 = (void *)0;
         {
-            String s = value_129;
-            value_130 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_135 = value_132;
+            value_133 = ((compiler_go_asm_x64_StaticText*)(&(value_135)))->data;
         }
-        value_125.go = value_130;
-        value_68[8] = value_125;
-        GoInstructionMapping value_132 = {0};
-        String value_133 = StringLiteral("movss");
-        uint8_t* value_134 = (void *)0;
+        value_127.go = value_133;
+        value_81[5] = value_127;
+        GoInstructionMapping value_136 = {0};
+        String value_137 = StringLiteral("movswl");
+        uint8_t* value_138 = (void *)0;
         {
-            String s = value_133;
-            value_134 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_140 = value_137;
+            value_138 = ((compiler_go_asm_x64_StaticText*)(&(value_140)))->data;
         }
-        value_132.gnu = value_134;
-        String value_136 = StringLiteral("MOVSS");
-        uint8_t* value_137 = (void *)0;
+        value_136.gnu = value_138;
+        String value_141 = StringLiteral("MOVWLSX");
+        uint8_t* value_142 = (void *)0;
         {
-            String s = value_136;
-            value_137 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_144 = value_141;
+            value_142 = ((compiler_go_asm_x64_StaticText*)(&(value_144)))->data;
         }
-        value_132.go = value_137;
-        value_68[9] = value_132;
-        GoInstructionMapping value_139 = {0};
-        String value_140 = StringLiteral("movsd");
-        uint8_t* value_141 = (void *)0;
+        value_136.go = value_142;
+        value_81[6] = value_136;
+        GoInstructionMapping value_145 = {0};
+        String value_146 = StringLiteral("movswq");
+        uint8_t* value_147 = (void *)0;
         {
-            String s = value_140;
-            value_141 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_149 = value_146;
+            value_147 = ((compiler_go_asm_x64_StaticText*)(&(value_149)))->data;
         }
-        value_139.gnu = value_141;
-        String value_143 = StringLiteral("MOVSD");
-        uint8_t* value_144 = (void *)0;
-        {
-            String s = value_143;
-            value_144 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_139.go = value_144;
-        value_68[10] = value_139;
-        GoInstructionMapping value_146 = {0};
-        String value_147 = StringLiteral("addss");
-        uint8_t* value_148 = (void *)0;
-        {
-            String s = value_147;
-            value_148 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_146.gnu = value_148;
-        String value_150 = StringLiteral("ADDSS");
+        value_145.gnu = value_147;
+        String value_150 = StringLiteral("MOVWQSX");
         uint8_t* value_151 = (void *)0;
         {
-            String s = value_150;
-            value_151 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_153 = value_150;
+            value_151 = ((compiler_go_asm_x64_StaticText*)(&(value_153)))->data;
         }
-        value_146.go = value_151;
-        value_68[11] = value_146;
-        GoInstructionMapping value_153 = {0};
-        String value_154 = StringLiteral("addsd");
-        uint8_t* value_155 = (void *)0;
+        value_145.go = value_151;
+        value_81[7] = value_145;
+        GoInstructionMapping value_154 = {0};
+        String value_155 = StringLiteral("movslq");
+        uint8_t* value_156 = (void *)0;
         {
-            String s = value_154;
-            value_155 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_158 = value_155;
+            value_156 = ((compiler_go_asm_x64_StaticText*)(&(value_158)))->data;
         }
-        value_153.gnu = value_155;
-        String value_157 = StringLiteral("ADDSD");
-        uint8_t* value_158 = (void *)0;
+        value_154.gnu = value_156;
+        String value_159 = StringLiteral("MOVLQSX");
+        uint8_t* value_160 = (void *)0;
         {
-            String s = value_157;
-            value_158 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_162 = value_159;
+            value_160 = ((compiler_go_asm_x64_StaticText*)(&(value_162)))->data;
         }
-        value_153.go = value_158;
-        value_68[12] = value_153;
-        GoInstructionMapping value_160 = {0};
-        String value_161 = StringLiteral("subss");
-        uint8_t* value_162 = (void *)0;
-        {
-            String s = value_161;
-            value_162 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_160.gnu = value_162;
-        String value_164 = StringLiteral("SUBSS");
+        value_154.go = value_160;
+        value_81[8] = value_154;
+        GoInstructionMapping value_163 = {0};
+        String value_164 = StringLiteral("movss");
         uint8_t* value_165 = (void *)0;
         {
-            String s = value_164;
-            value_165 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_167 = value_164;
+            value_165 = ((compiler_go_asm_x64_StaticText*)(&(value_167)))->data;
         }
-        value_160.go = value_165;
-        value_68[13] = value_160;
-        GoInstructionMapping value_167 = {0};
-        String value_168 = StringLiteral("subsd");
+        value_163.gnu = value_165;
+        String value_168 = StringLiteral("MOVSS");
         uint8_t* value_169 = (void *)0;
         {
-            String s = value_168;
-            value_169 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_171 = value_168;
+            value_169 = ((compiler_go_asm_x64_StaticText*)(&(value_171)))->data;
         }
-        value_167.gnu = value_169;
-        String value_171 = StringLiteral("SUBSD");
-        uint8_t* value_172 = (void *)0;
+        value_163.go = value_169;
+        value_81[9] = value_163;
+        GoInstructionMapping value_172 = {0};
+        String value_173 = StringLiteral("movsd");
+        uint8_t* value_174 = (void *)0;
         {
-            String s = value_171;
-            value_172 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_176 = value_173;
+            value_174 = ((compiler_go_asm_x64_StaticText*)(&(value_176)))->data;
         }
-        value_167.go = value_172;
-        value_68[14] = value_167;
-        GoInstructionMapping value_174 = {0};
-        String value_175 = StringLiteral("mulss");
-        uint8_t* value_176 = (void *)0;
+        value_172.gnu = value_174;
+        String value_177 = StringLiteral("MOVSD");
+        uint8_t* value_178 = (void *)0;
         {
-            String s = value_175;
-            value_176 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_180 = value_177;
+            value_178 = ((compiler_go_asm_x64_StaticText*)(&(value_180)))->data;
         }
-        value_174.gnu = value_176;
-        String value_178 = StringLiteral("MULSS");
-        uint8_t* value_179 = (void *)0;
-        {
-            String s = value_178;
-            value_179 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_174.go = value_179;
-        value_68[15] = value_174;
+        value_172.go = value_178;
+        value_81[10] = value_172;
         GoInstructionMapping value_181 = {0};
-        String value_182 = StringLiteral("mulsd");
+        String value_182 = StringLiteral("addss");
         uint8_t* value_183 = (void *)0;
         {
-            String s = value_182;
-            value_183 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_185 = value_182;
+            value_183 = ((compiler_go_asm_x64_StaticText*)(&(value_185)))->data;
         }
         value_181.gnu = value_183;
-        String value_185 = StringLiteral("MULSD");
-        uint8_t* value_186 = (void *)0;
+        String value_186 = StringLiteral("ADDSS");
+        uint8_t* value_187 = (void *)0;
         {
-            String s = value_185;
-            value_186 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_189 = value_186;
+            value_187 = ((compiler_go_asm_x64_StaticText*)(&(value_189)))->data;
         }
-        value_181.go = value_186;
-        value_68[16] = value_181;
-        GoInstructionMapping value_188 = {0};
-        String value_189 = StringLiteral("divss");
-        uint8_t* value_190 = (void *)0;
+        value_181.go = value_187;
+        value_81[11] = value_181;
+        GoInstructionMapping value_190 = {0};
+        String value_191 = StringLiteral("addsd");
+        uint8_t* value_192 = (void *)0;
         {
-            String s = value_189;
-            value_190 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_194 = value_191;
+            value_192 = ((compiler_go_asm_x64_StaticText*)(&(value_194)))->data;
         }
-        value_188.gnu = value_190;
-        String value_192 = StringLiteral("DIVSS");
-        uint8_t* value_193 = (void *)0;
+        value_190.gnu = value_192;
+        String value_195 = StringLiteral("ADDSD");
+        uint8_t* value_196 = (void *)0;
         {
-            String s = value_192;
-            value_193 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_198 = value_195;
+            value_196 = ((compiler_go_asm_x64_StaticText*)(&(value_198)))->data;
         }
-        value_188.go = value_193;
-        value_68[17] = value_188;
-        GoInstructionMapping value_195 = {0};
-        String value_196 = StringLiteral("divsd");
-        uint8_t* value_197 = (void *)0;
+        value_190.go = value_196;
+        value_81[12] = value_190;
+        GoInstructionMapping value_199 = {0};
+        String value_200 = StringLiteral("subss");
+        uint8_t* value_201 = (void *)0;
         {
-            String s = value_196;
-            value_197 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_203 = value_200;
+            value_201 = ((compiler_go_asm_x64_StaticText*)(&(value_203)))->data;
         }
-        value_195.gnu = value_197;
-        String value_199 = StringLiteral("DIVSD");
-        uint8_t* value_200 = (void *)0;
+        value_199.gnu = value_201;
+        String value_204 = StringLiteral("SUBSS");
+        uint8_t* value_205 = (void *)0;
         {
-            String s = value_199;
-            value_200 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_207 = value_204;
+            value_205 = ((compiler_go_asm_x64_StaticText*)(&(value_207)))->data;
         }
-        value_195.go = value_200;
-        value_68[18] = value_195;
-        GoInstructionMapping value_202 = {0};
-        String value_203 = StringLiteral("sqrtss");
-        uint8_t* value_204 = (void *)0;
+        value_199.go = value_205;
+        value_81[13] = value_199;
+        GoInstructionMapping value_208 = {0};
+        String value_209 = StringLiteral("subsd");
+        uint8_t* value_210 = (void *)0;
         {
-            String s = value_203;
-            value_204 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_212 = value_209;
+            value_210 = ((compiler_go_asm_x64_StaticText*)(&(value_212)))->data;
         }
-        value_202.gnu = value_204;
-        String value_206 = StringLiteral("SQRTSS");
-        uint8_t* value_207 = (void *)0;
-        {
-            String s = value_206;
-            value_207 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_202.go = value_207;
-        value_68[19] = value_202;
-        GoInstructionMapping value_209 = {0};
-        String value_210 = StringLiteral("sqrtsd");
-        uint8_t* value_211 = (void *)0;
-        {
-            String s = value_210;
-            value_211 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-        }
-        value_209.gnu = value_211;
-        String value_213 = StringLiteral("SQRTSD");
+        value_208.gnu = value_210;
+        String value_213 = StringLiteral("SUBSD");
         uint8_t* value_214 = (void *)0;
         {
-            String s = value_213;
-            value_214 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+            String value_216 = value_213;
+            value_214 = ((compiler_go_asm_x64_StaticText*)(&(value_216)))->data;
         }
-        value_209.go = value_214;
-        value_68[20] = value_209;
+        value_208.go = value_214;
+        value_81[14] = value_208;
+        GoInstructionMapping value_217 = {0};
+        String value_218 = StringLiteral("mulss");
+        uint8_t* value_219 = (void *)0;
+        {
+            String value_221 = value_218;
+            value_219 = ((compiler_go_asm_x64_StaticText*)(&(value_221)))->data;
+        }
+        value_217.gnu = value_219;
+        String value_222 = StringLiteral("MULSS");
+        uint8_t* value_223 = (void *)0;
+        {
+            String value_225 = value_222;
+            value_223 = ((compiler_go_asm_x64_StaticText*)(&(value_225)))->data;
+        }
+        value_217.go = value_223;
+        value_81[15] = value_217;
+        GoInstructionMapping value_226 = {0};
+        String value_227 = StringLiteral("mulsd");
+        uint8_t* value_228 = (void *)0;
+        {
+            String value_230 = value_227;
+            value_228 = ((compiler_go_asm_x64_StaticText*)(&(value_230)))->data;
+        }
+        value_226.gnu = value_228;
+        String value_231 = StringLiteral("MULSD");
+        uint8_t* value_232 = (void *)0;
+        {
+            String value_234 = value_231;
+            value_232 = ((compiler_go_asm_x64_StaticText*)(&(value_234)))->data;
+        }
+        value_226.go = value_232;
+        value_81[16] = value_226;
+        GoInstructionMapping value_235 = {0};
+        String value_236 = StringLiteral("divss");
+        uint8_t* value_237 = (void *)0;
+        {
+            String value_239 = value_236;
+            value_237 = ((compiler_go_asm_x64_StaticText*)(&(value_239)))->data;
+        }
+        value_235.gnu = value_237;
+        String value_240 = StringLiteral("DIVSS");
+        uint8_t* value_241 = (void *)0;
+        {
+            String value_243 = value_240;
+            value_241 = ((compiler_go_asm_x64_StaticText*)(&(value_243)))->data;
+        }
+        value_235.go = value_241;
+        value_81[17] = value_235;
+        GoInstructionMapping value_244 = {0};
+        String value_245 = StringLiteral("divsd");
+        uint8_t* value_246 = (void *)0;
+        {
+            String value_248 = value_245;
+            value_246 = ((compiler_go_asm_x64_StaticText*)(&(value_248)))->data;
+        }
+        value_244.gnu = value_246;
+        String value_249 = StringLiteral("DIVSD");
+        uint8_t* value_250 = (void *)0;
+        {
+            String value_252 = value_249;
+            value_250 = ((compiler_go_asm_x64_StaticText*)(&(value_252)))->data;
+        }
+        value_244.go = value_250;
+        value_81[18] = value_244;
+        GoInstructionMapping value_253 = {0};
+        String value_254 = StringLiteral("sqrtss");
+        uint8_t* value_255 = (void *)0;
+        {
+            String value_257 = value_254;
+            value_255 = ((compiler_go_asm_x64_StaticText*)(&(value_257)))->data;
+        }
+        value_253.gnu = value_255;
+        String value_258 = StringLiteral("SQRTSS");
+        uint8_t* value_259 = (void *)0;
+        {
+            String value_261 = value_258;
+            value_259 = ((compiler_go_asm_x64_StaticText*)(&(value_261)))->data;
+        }
+        value_253.go = value_259;
+        value_81[19] = value_253;
+        GoInstructionMapping value_262 = {0};
+        String value_263 = StringLiteral("sqrtsd");
+        uint8_t* value_264 = (void *)0;
+        {
+            String value_266 = value_263;
+            value_264 = ((compiler_go_asm_x64_StaticText*)(&(value_266)))->data;
+        }
+        value_262.gnu = value_264;
+        String value_267 = StringLiteral("SQRTSD");
+        uint8_t* value_268 = (void *)0;
+        {
+            String value_270 = value_267;
+            value_268 = ((compiler_go_asm_x64_StaticText*)(&(value_270)))->data;
+        }
+        value_262.go = value_268;
+        value_81[20] = value_262;
         GoInstructionMapping special[21] = {0};
-        memmove(special, value_68, sizeof(special));
+        memmove(special, value_81, sizeof(special));
         uint8_t* mapped = (uint8_t*)(((void *)0));
         {
             size_t i = (size_t)(0LL);
@@ -2737,8 +2737,8 @@ compiler_go_asm_x64_instruction(GoAmd64Plan* plan, void* out, uint8_t* line, siz
                 if (!(i < ((21) * (sizeof(GoInstructionMapping))) / sizeof(GoInstructionMapping))) {
                     break;
                 }
-                bool value_216 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), (special[i]).gnu) != 0;
-                if (!value_216) {
+                bool value_271 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), (special[i]).gnu) != 0;
+                if (!value_271) {
                     mapped = (special[i]).go;
                 }
                 i = i + 1;
@@ -2748,129 +2748,129 @@ compiler_go_asm_x64_instruction(GoAmd64Plan* plan, void* out, uint8_t* line, siz
             if (count != 2) {
                 return 0;
             }
-            String value_217 = StringLiteral("%s");
-            uint8_t* value_218 = (void *)0;
+            String value_272 = StringLiteral("%s");
+            uint8_t* value_273 = (void *)0;
             {
-                String s = value_217;
-                value_218 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_275 = value_272;
+                value_273 = ((compiler_go_asm_x64_StaticText*)(&(value_275)))->data;
             }
-            zir_foreign_compiler_go_asm_x64__snprintf(&(op[0]), (32) * (sizeof(uint8_t)), value_218, mapped);
+            zir_foreign_compiler_go_asm_x64__snprintf(&(op[0]), (32) * (sizeof(uint8_t)), value_273, mapped);
         } else {
-            int32_t value_220 = 0;
+            int32_t value_276 = 0;
             if (count != 0) {
-                value_220 = (args[((int32_t)((uint32_t)count - 1u))]).width;
+                value_276 = (args[((int32_t)((uint32_t)count - 1u))]).width;
             } else {
-                value_220 = 0;
+                value_276 = 0;
             }
-            int32_t bits = value_220;
+            int32_t bits = value_276;
             size_t n = zir_foreign_compiler_go_asm_x64__strlen(&(mnemonic[0]));
             int32_t operands = compiler_go_asm_x64_arity(&(mnemonic[0]));
-            bool value_221 = !(operands != 0) && n != 0;
-            if (value_221) {
-                String value_222 = StringLiteral("bwlq");
-                uint8_t* value_223 = (void *)0;
+            bool value_277 = !(operands != 0) && n != 0;
+            if (value_277) {
+                String value_278 = StringLiteral("bwlq");
+                uint8_t* value_279 = (void *)0;
                 {
-                    String s = value_222;
-                    value_223 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_281 = value_278;
+                    value_279 = ((compiler_go_asm_x64_StaticText*)(&(value_281)))->data;
                 }
-                uint8_t* value_225 = zir_foreign_compiler_go_asm_x64__strchr(value_223, (int32_t)((mnemonic)[(n - (size_t)(1LL))]));
-                value_221 = (value_225 != ((void *)0));
+                uint8_t* value_282 = zir_foreign_compiler_go_asm_x64__strchr(value_279, (int32_t)((mnemonic)[(n - (size_t)(1LL))]));
+                value_277 = (value_282 != ((void *)0));
             }
-            if (value_221) {
-                int32_t value_226 = 0;
+            if (value_277) {
+                int32_t value_283 = 0;
                 if ((mnemonic)[(n - (size_t)(1LL))] == 98) {
-                    value_226 = 8;
+                    value_283 = 8;
                 } else {
-                    int32_t value_227 = 0;
+                    int32_t value_284 = 0;
                     if ((mnemonic)[(n - (size_t)(1LL))] == 119) {
-                        value_227 = 16;
+                        value_284 = 16;
                     } else {
-                        int32_t value_228 = 0;
+                        int32_t value_285 = 0;
                         if ((mnemonic)[(n - (size_t)(1LL))] == 108) {
-                            value_228 = 32;
+                            value_285 = 32;
                         } else {
-                            value_228 = 64;
+                            value_285 = 64;
                         }
-                        value_227 = value_228;
+                        value_284 = value_285;
                     }
-                    value_226 = value_227;
+                    value_283 = value_284;
                 }
-                bits = value_226;
+                bits = value_283;
                 n = n - 1;
-                uint8_t* value_229 = &(mnemonic[n]);
-                (*value_229) = 0;
+                uint8_t* value_286 = &(mnemonic[n]);
+                (*value_286) = 0;
                 operands = compiler_go_asm_x64_arity(&(mnemonic[0]));
             }
             if (!(operands != 0) || count != operands || (bits != 8 && bits != 16 && bits != 32 && bits != 64)) {
                 return 0;
             }
-            String value_230 = StringLiteral("shl");
-            uint8_t* value_231 = (void *)0;
+            String value_287 = StringLiteral("shl");
+            uint8_t* value_288 = (void *)0;
             {
-                String s = value_230;
-                value_231 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_290 = value_287;
+                value_288 = ((compiler_go_asm_x64_StaticText*)(&(value_290)))->data;
             }
-            bool value_233 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_231) != 0;
-            bool value_234 = !value_233;
-            if (!value_234) {
-                String value_235 = StringLiteral("shr");
-                uint8_t* value_236 = (void *)0;
+            bool value_291 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_288) != 0;
+            bool value_292 = !value_291;
+            if (!value_292) {
+                String value_293 = StringLiteral("shr");
+                uint8_t* value_294 = (void *)0;
                 {
-                    String s = value_235;
-                    value_236 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_296 = value_293;
+                    value_294 = ((compiler_go_asm_x64_StaticText*)(&(value_296)))->data;
                 }
-                bool value_238 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_236) != 0;
-                value_234 = !value_238;
+                bool value_297 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_294) != 0;
+                value_292 = !value_297;
             }
-            bool value_239 = value_234;
-            if (!value_239) {
-                String value_240 = StringLiteral("sar");
-                uint8_t* value_241 = (void *)0;
+            bool value_298 = value_292;
+            if (!value_298) {
+                String value_299 = StringLiteral("sar");
+                uint8_t* value_300 = (void *)0;
                 {
-                    String s = value_240;
-                    value_241 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_302 = value_299;
+                    value_300 = ((compiler_go_asm_x64_StaticText*)(&(value_302)))->data;
                 }
-                bool value_243 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_241) != 0;
-                value_239 = !value_243;
+                bool value_303 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_300) != 0;
+                value_298 = !value_303;
             }
-            bool value_244 = value_239;
-            if (!value_244) {
-                String value_245 = StringLiteral("rol");
-                uint8_t* value_246 = (void *)0;
+            bool value_304 = value_298;
+            if (!value_304) {
+                String value_305 = StringLiteral("rol");
+                uint8_t* value_306 = (void *)0;
                 {
-                    String s = value_245;
-                    value_246 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_308 = value_305;
+                    value_306 = ((compiler_go_asm_x64_StaticText*)(&(value_308)))->data;
                 }
-                bool value_248 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_246) != 0;
-                value_244 = !value_248;
+                bool value_309 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_306) != 0;
+                value_304 = !value_309;
             }
-            bool value_249 = value_244;
-            if (!value_249) {
-                String value_250 = StringLiteral("ror");
-                uint8_t* value_251 = (void *)0;
+            bool value_310 = value_304;
+            if (!value_310) {
+                String value_311 = StringLiteral("ror");
+                uint8_t* value_312 = (void *)0;
                 {
-                    String s = value_250;
-                    value_251 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_314 = value_311;
+                    value_312 = ((compiler_go_asm_x64_StaticText*)(&(value_314)))->data;
                 }
-                bool value_253 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_251) != 0;
-                value_249 = !value_253;
+                bool value_315 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_312) != 0;
+                value_310 = !value_315;
             }
-            if (value_249 && !((args[0]).immediate != 0) && (args[0]).reg != 2) {
+            if (value_310 && !((args[0]).immediate != 0) && (args[0]).reg != 2) {
                 return 0;
             }
-            String value_254 = StringLiteral("cmp");
-            uint8_t* value_255 = (void *)0;
+            String value_316 = StringLiteral("cmp");
+            uint8_t* value_317 = (void *)0;
             {
-                String s = value_254;
-                value_255 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_319 = value_316;
+                value_317 = ((compiler_go_asm_x64_StaticText*)(&(value_319)))->data;
             }
-            bool value_257 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_255) != 0;
-            if (!value_257) {
+            bool value_320 = zir_foreign_compiler_go_asm_x64__strcmp(&(mnemonic[0]), value_317) != 0;
+            if (!value_320) {
                 GoArgument swap = (args)[0];
-                GoArgument* value_258 = &(args[0]);
-                (*value_258) = (args)[1];
-                GoArgument* value_259 = &(args[1]);
-                (*value_259) = swap;
+                GoArgument* value_321 = &(args[0]);
+                (*value_321) = (args)[1];
+                GoArgument* value_322 = &(args[1]);
+                (*value_322) = swap;
             }
             {
                 size_t i = (size_t)(0LL);
@@ -2878,76 +2878,76 @@ compiler_go_asm_x64_instruction(GoAmd64Plan* plan, void* out, uint8_t* line, siz
                     if (!(i < n)) {
                         break;
                     }
-                    uint8_t* value_260 = &(op[i]);
-                    int32_t value_261 = zir_foreign_compiler_go_asm_x64__toupper((int32_t)((mnemonic)[i]));
-                    (*value_260) = (uint8_t)(value_261);
+                    uint8_t* value_323 = &(op[i]);
+                    int32_t value_324 = zir_foreign_compiler_go_asm_x64__toupper((int32_t)((mnemonic)[i]));
+                    (*value_323) = (uint8_t)(value_324);
                     i = i + 1;
                 }
             }
             size_t post6 = n;
             n = n + 1;
-            uint8_t* value_262 = &(op[post6]);
-            uint8_t value_263 = 0;
+            uint8_t* value_325 = &(op[post6]);
+            uint8_t value_326 = 0;
             if (bits == 8) {
-                value_263 = 66;
+                value_326 = 66;
             } else {
-                uint8_t value_264 = 0;
+                uint8_t value_327 = 0;
                 if (bits == 16) {
-                    value_264 = 87;
+                    value_327 = 87;
                 } else {
-                    uint8_t value_265 = 0;
+                    uint8_t value_328 = 0;
                     if (bits == 32) {
-                        value_265 = 76;
+                        value_328 = 76;
                     } else {
-                        value_265 = 81;
+                        value_328 = 81;
                     }
-                    value_264 = value_265;
+                    value_327 = value_328;
                 }
-                value_263 = value_264;
+                value_326 = value_327;
             }
-            (*value_262) = value_263;
-            uint8_t* value_266 = &(op[n]);
-            (*value_266) = 0;
+            (*value_325) = value_326;
+            uint8_t* value_329 = &(op[n]);
+            (*value_329) = 0;
         }
     }
-    String value_267 = StringLiteral("\t%s ");
-    uint8_t* value_268 = (void *)0;
+    String value_330 = StringLiteral("\t%s ");
+    uint8_t* value_331 = (void *)0;
     {
-        String s = value_267;
-        value_268 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_333 = value_330;
+        value_331 = ((compiler_go_asm_x64_StaticText*)(&(value_333)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fprintf(out, value_268, &(op[0]));
+    zir_foreign_compiler_go_asm_x64__fprintf(out, value_331, &(op[0]));
     {
         int32_t i = 0;
         while (true) {
             if (!(i < count)) {
                 break;
             }
-            String value_270 = StringLiteral("%s%s");
-            uint8_t* value_271 = (void *)0;
+            String value_334 = StringLiteral("%s%s");
+            uint8_t* value_335 = (void *)0;
             {
-                String s = value_270;
-                value_271 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_337 = value_334;
+                value_335 = ((compiler_go_asm_x64_StaticText*)(&(value_337)))->data;
             }
-            uint8_t* value_273 = (void *)0;
+            uint8_t* value_338 = (void *)0;
             if (i != 0) {
-                String value_274 = StringLiteral(", ");
-                uint8_t* value_275 = (void *)0;
+                String value_339 = StringLiteral(", ");
+                uint8_t* value_340 = (void *)0;
                 {
-                    String s = value_274;
-                    value_275 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_342 = value_339;
+                    value_340 = ((compiler_go_asm_x64_StaticText*)(&(value_342)))->data;
                 }
-                value_273 = value_275;
+                value_338 = value_340;
             } else {
-                String value_277 = StringLiteral("");
-                uint8_t* value_278 = (void *)0;
+                String value_343 = StringLiteral("");
+                uint8_t* value_344 = (void *)0;
                 {
-                    String s = value_277;
-                    value_278 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_346 = value_343;
+                    value_344 = ((compiler_go_asm_x64_StaticText*)(&(value_346)))->data;
                 }
-                value_273 = value_278;
+                value_338 = value_344;
             }
-            zir_foreign_compiler_go_asm_x64__fprintf(out, value_271, value_273, &(((args[i]).text)[0]));
+            zir_foreign_compiler_go_asm_x64__fprintf(out, value_335, value_338, &(((args[i]).text)[0]));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
@@ -3046,8 +3046,8 @@ compiler_go_asm_x64_translate(GoAmd64Plan* plan)
                 String value_8 = StringLiteral("zlabel%d:\n");
                 uint8_t* value_9 = (void *)0;
                 {
-                    String s = value_8;
-                    value_9 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_11 = value_8;
+                    value_9 = ((compiler_go_asm_x64_StaticText*)(&(value_11)))->data;
                 }
                 zir_foreign_compiler_go_asm_x64__fprintf(out, value_9, id);
                 at = (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t))));
@@ -3061,11 +3061,11 @@ compiler_go_asm_x64_translate(GoAmd64Plan* plan)
                 end = (uint8_t*)(((size_t)(end) + sizeof(uint8_t)));
             }
             uint8_t saved = end[0];
-            uint8_t* value_11 = &(end[0]);
-            (*value_11) = 0;
-            valid = compiler_go_asm_x64_instruction(plan, out, zir_foreign_compiler_go_asm_x64__trim_in_place(at), (size_t)(((ptrdiff_t)(((size_t)(at) - (size_t)(text))) / (ptrdiff_t)(sizeof(uint8_t)))));
             uint8_t* value_12 = &(end[0]);
-            (*value_12) = saved;
+            (*value_12) = 0;
+            valid = compiler_go_asm_x64_instruction(plan, out, zir_foreign_compiler_go_asm_x64__trim_in_place(at), (size_t)(((ptrdiff_t)(((size_t)(at) - (size_t)(text))) / (ptrdiff_t)(sizeof(uint8_t)))));
+            uint8_t* value_13 = &(end[0]);
+            (*value_13) = saved;
             at = end;
             if (at[0] == 35) {
                 while (true) {
@@ -3082,8 +3082,8 @@ compiler_go_asm_x64_translate(GoAmd64Plan* plan)
     }
     zir_foreign_compiler_go_asm_x64__free((void*)(text));
     if (valid != 0) {
-        uint8_t** value_13 = &(plan->text);
-        (*value_13) = output;
+        uint8_t** value_14 = &(plan->text);
+        (*value_14) = output;
     } else {
         zir_foreign_compiler_go_asm_x64__free((void*)(output));
     }
@@ -3242,8 +3242,8 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
     String value_0 = StringLiteral("//go:noescape\nfunc ");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_asm_x64_StaticText*)(&(value_3)))->data;
     }
     zir_foreign_compiler_go_asm_x64__fputs(value_1, go);
     zir_foreign_compiler_go_asm_x64__fputs(name, go);
@@ -3254,100 +3254,100 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
             if (!(i < (int32_t)((uint32_t)(source->outputs) + (uint32_t)(source->inputs)))) {
                 break;
             }
-            void* value_3 = go;
-            String value_4 = StringLiteral("%sa%d %s%s");
-            uint8_t* value_5 = (void *)0;
+            void* value_4 = go;
+            String value_5 = StringLiteral("%sa%d %s%s");
+            uint8_t* value_6 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_8 = value_5;
+                value_6 = ((compiler_go_asm_x64_StaticText*)(&(value_8)))->data;
             }
-            uint8_t* value_7 = (void *)0;
+            uint8_t* value_9 = (void *)0;
             if (i > source->outputs) {
-                String value_8 = StringLiteral(", ");
-                uint8_t* value_9 = (void *)0;
+                String value_10 = StringLiteral(", ");
+                uint8_t* value_11 = (void *)0;
                 {
-                    String s = value_8;
-                    value_9 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_13 = value_10;
+                    value_11 = ((compiler_go_asm_x64_StaticText*)(&(value_13)))->data;
                 }
-                value_7 = value_9;
+                value_9 = value_11;
             } else {
-                String value_11 = StringLiteral("");
-                uint8_t* value_12 = (void *)0;
+                String value_14 = StringLiteral("");
+                uint8_t* value_15 = (void *)0;
                 {
-                    String s = value_11;
-                    value_12 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_17 = value_14;
+                    value_15 = ((compiler_go_asm_x64_StaticText*)(&(value_17)))->data;
                 }
-                value_7 = value_12;
+                value_9 = value_15;
             }
-            uint8_t* value_14 = value_7;
-            int32_t value_15 = i;
-            uint8_t* value_16 = (void *)0;
+            uint8_t* value_18 = value_9;
+            int32_t value_19 = i;
+            uint8_t* value_20 = (void *)0;
             if ((plan->operands[i]).storage != 0) {
-                String value_17 = StringLiteral("*");
-                uint8_t* value_18 = (void *)0;
+                String value_21 = StringLiteral("*");
+                uint8_t* value_22 = (void *)0;
                 {
-                    String s = value_17;
-                    value_18 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_24 = value_21;
+                    value_22 = ((compiler_go_asm_x64_StaticText*)(&(value_24)))->data;
                 }
-                value_16 = value_18;
+                value_20 = value_22;
             } else {
-                String value_20 = StringLiteral("");
-                uint8_t* value_21 = (void *)0;
+                String value_25 = StringLiteral("");
+                uint8_t* value_26 = (void *)0;
                 {
-                    String s = value_20;
-                    value_21 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_28 = value_25;
+                    value_26 = ((compiler_go_asm_x64_StaticText*)(&(value_28)))->data;
                 }
-                value_16 = value_21;
+                value_20 = value_26;
             }
-            uint8_t* value_23 = value_16;
-            uint8_t* value_24 = zir_foreign_compiler_go_asm_x64__ScalarType((source->operands[i]).type);
-            void* value_25 = zir_foreign_compiler_go_asm_x64__TargetTypeZiran((void*)(value_24), (int32_t)(((ZirTarget)(1))));
-            zir_foreign_compiler_go_asm_x64__fprintf(value_3, value_5, value_14, value_15, value_23, (uint8_t*)(value_25));
+            uint8_t* value_29 = value_20;
+            uint8_t* value_30 = zir_foreign_compiler_go_asm_x64__ScalarType((source->operands[i]).type);
+            void* value_31 = zir_foreign_compiler_go_asm_x64__TargetTypeZiran((void*)(value_30), (int32_t)(((ZirTarget)(1))));
+            zir_foreign_compiler_go_asm_x64__fprintf(value_4, value_6, value_18, value_19, value_29, (uint8_t*)(value_31));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    String value_26 = StringLiteral(") (");
-    uint8_t* value_27 = (void *)0;
+    String value_32 = StringLiteral(") (");
+    uint8_t* value_33 = (void *)0;
     {
-        String s = value_26;
-        value_27 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_35 = value_32;
+        value_33 = ((compiler_go_asm_x64_StaticText*)(&(value_35)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fputs(value_27, go);
+    zir_foreign_compiler_go_asm_x64__fputs(value_33, go);
     {
         int32_t i = 0;
         while (true) {
             if (!(i < source->outputs)) {
                 break;
             }
-            void* value_29 = go;
-            String value_30 = StringLiteral("r%d %s, ");
-            uint8_t* value_31 = (void *)0;
+            void* value_36 = go;
+            String value_37 = StringLiteral("r%d %s, ");
+            uint8_t* value_38 = (void *)0;
             {
-                String s = value_30;
-                value_31 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_40 = value_37;
+                value_38 = ((compiler_go_asm_x64_StaticText*)(&(value_40)))->data;
             }
-            int32_t value_33 = i;
-            uint8_t* value_34 = zir_foreign_compiler_go_asm_x64__ScalarType((source->operands[i]).type);
-            void* value_35 = zir_foreign_compiler_go_asm_x64__TargetTypeZiran((void*)(value_34), (int32_t)(((ZirTarget)(1))));
-            zir_foreign_compiler_go_asm_x64__fprintf(value_29, value_31, value_33, (uint8_t*)(value_35));
+            int32_t value_41 = i;
+            uint8_t* value_42 = zir_foreign_compiler_go_asm_x64__ScalarType((source->operands[i]).type);
+            void* value_43 = zir_foreign_compiler_go_asm_x64__TargetTypeZiran((void*)(value_42), (int32_t)(((ZirTarget)(1))));
+            zir_foreign_compiler_go_asm_x64__fprintf(value_36, value_38, value_41, (uint8_t*)(value_43));
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    String value_36 = StringLiteral("ok bool)\n\n");
-    uint8_t* value_37 = (void *)0;
+    String value_44 = StringLiteral("ok bool)\n\n");
+    uint8_t* value_45 = (void *)0;
     {
-        String s = value_36;
-        value_37 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_47 = value_44;
+        value_45 = ((compiler_go_asm_x64_StaticText*)(&(value_47)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fputs(value_37, go);
-    void* value_39 = assembly;
-    String value_40 = StringLiteral("TEXT \302\267%s(SB), NOSPLIT, $0-%d\n");
-    uint8_t* value_41 = (void *)0;
+    zir_foreign_compiler_go_asm_x64__fputs(value_45, go);
+    void* value_48 = assembly;
+    String value_49 = StringLiteral("TEXT \302\267%s(SB), NOSPLIT, $0-%d\n");
+    uint8_t* value_50 = (void *)0;
     {
-        String s = value_40;
-        value_41 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_52 = value_49;
+        value_50 = ((compiler_go_asm_x64_StaticText*)(&(value_52)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fprintf(value_39, value_41, name, plan->arguments);
+    zir_foreign_compiler_go_asm_x64__fprintf(value_48, value_50, name, plan->arguments);
     {
         int32_t i = source->outputs;
         while (true) {
@@ -3356,105 +3356,105 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
             }
             GoOperand* operand = &(plan->operands[i]);
             uint8_t input[64] = {0};
-            String value_43 = StringLiteral("a%d+%d(FP)");
-            uint8_t* value_44 = (void *)0;
+            String value_53 = StringLiteral("a%d+%d(FP)");
+            uint8_t* value_54 = (void *)0;
             {
-                String s = value_43;
-                value_44 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_56 = value_53;
+                value_54 = ((compiler_go_asm_x64_StaticText*)(&(value_56)))->data;
             }
-            zir_foreign_compiler_go_asm_x64__snprintf(&(input[0]), (64) * (sizeof(uint8_t)), value_44, i, operand->offset);
+            zir_foreign_compiler_go_asm_x64__snprintf(&(input[0]), (64) * (sizeof(uint8_t)), value_54, i, operand->offset);
             if (operand->storage != 0) {
-                void* value_46 = assembly;
-                String value_47 = StringLiteral("\tMOVQ %s, R13\n");
-                uint8_t* value_48 = (void *)0;
+                void* value_57 = assembly;
+                String value_58 = StringLiteral("\tMOVQ %s, R13\n");
+                uint8_t* value_59 = (void *)0;
                 {
-                    String s = value_47;
-                    value_48 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_61 = value_58;
+                    value_59 = ((compiler_go_asm_x64_StaticText*)(&(value_61)))->data;
                 }
-                zir_foreign_compiler_go_asm_x64__fprintf(value_46, value_48, &(input[0]));
-                String value_50 = StringLiteral("0(R13)");
-                uint8_t* value_51 = (void *)0;
+                zir_foreign_compiler_go_asm_x64__fprintf(value_57, value_59, &(input[0]));
+                String value_62 = StringLiteral("0(R13)");
+                uint8_t* value_63 = (void *)0;
                 {
-                    String s = value_50;
-                    value_51 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_65 = value_62;
+                    value_63 = ((compiler_go_asm_x64_StaticText*)(&(value_65)))->data;
                 }
-                zir_foreign_compiler_go_asm_x64__strcpy(&(input[0]), value_51);
+                zir_foreign_compiler_go_asm_x64__strcpy(&(input[0]), value_63);
             }
-            uint8_t* value_53 = (void *)0;
+            uint8_t* value_66 = (void *)0;
             if (operand->floating != 0) {
-                uint8_t* value_54 = (void *)0;
+                uint8_t* value_67 = (void *)0;
                 if (operand->width == 32) {
-                    String value_55 = StringLiteral("MOVSS");
-                    uint8_t* value_56 = (void *)0;
+                    String value_68 = StringLiteral("MOVSS");
+                    uint8_t* value_69 = (void *)0;
                     {
-                        String s = value_55;
-                        value_56 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_71 = value_68;
+                        value_69 = ((compiler_go_asm_x64_StaticText*)(&(value_71)))->data;
                     }
-                    value_54 = value_56;
+                    value_67 = value_69;
                 } else {
-                    String value_58 = StringLiteral("MOVSD");
-                    uint8_t* value_59 = (void *)0;
+                    String value_72 = StringLiteral("MOVSD");
+                    uint8_t* value_73 = (void *)0;
                     {
-                        String s = value_58;
-                        value_59 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_75 = value_72;
+                        value_73 = ((compiler_go_asm_x64_StaticText*)(&(value_75)))->data;
                     }
-                    value_54 = value_59;
+                    value_67 = value_73;
                 }
-                value_53 = value_54;
+                value_66 = value_67;
             } else {
-                uint8_t* value_61 = (void *)0;
+                uint8_t* value_76 = (void *)0;
                 if (operand->width == 8) {
-                    String value_62 = StringLiteral("MOVBQZX");
-                    uint8_t* value_63 = (void *)0;
+                    String value_77 = StringLiteral("MOVBQZX");
+                    uint8_t* value_78 = (void *)0;
                     {
-                        String s = value_62;
-                        value_63 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_80 = value_77;
+                        value_78 = ((compiler_go_asm_x64_StaticText*)(&(value_80)))->data;
                     }
-                    value_61 = value_63;
+                    value_76 = value_78;
                 } else {
-                    uint8_t* value_65 = (void *)0;
+                    uint8_t* value_81 = (void *)0;
                     if (operand->width == 16) {
-                        String value_66 = StringLiteral("MOVWQZX");
-                        uint8_t* value_67 = (void *)0;
+                        String value_82 = StringLiteral("MOVWQZX");
+                        uint8_t* value_83 = (void *)0;
                         {
-                            String s = value_66;
-                            value_67 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                            String value_85 = value_82;
+                            value_83 = ((compiler_go_asm_x64_StaticText*)(&(value_85)))->data;
                         }
-                        value_65 = value_67;
+                        value_81 = value_83;
                     } else {
-                        uint8_t* value_69 = (void *)0;
+                        uint8_t* value_86 = (void *)0;
                         if (operand->width == 32) {
-                            String value_70 = StringLiteral("MOVL");
-                            uint8_t* value_71 = (void *)0;
+                            String value_87 = StringLiteral("MOVL");
+                            uint8_t* value_88 = (void *)0;
                             {
-                                String s = value_70;
-                                value_71 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                                String value_90 = value_87;
+                                value_88 = ((compiler_go_asm_x64_StaticText*)(&(value_90)))->data;
                             }
-                            value_69 = value_71;
+                            value_86 = value_88;
                         } else {
-                            String value_73 = StringLiteral("MOVQ");
-                            uint8_t* value_74 = (void *)0;
+                            String value_91 = StringLiteral("MOVQ");
+                            uint8_t* value_92 = (void *)0;
                             {
-                                String s = value_73;
-                                value_74 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                                String value_94 = value_91;
+                                value_92 = ((compiler_go_asm_x64_StaticText*)(&(value_94)))->data;
                             }
-                            value_69 = value_74;
+                            value_86 = value_92;
                         }
-                        value_65 = value_69;
+                        value_81 = value_86;
                     }
-                    value_61 = value_65;
+                    value_76 = value_81;
                 }
-                value_53 = value_61;
+                value_66 = value_76;
             }
-            uint8_t* load = value_53;
-            void* value_76 = assembly;
-            String value_77 = StringLiteral("\t%s %s, %s\n");
-            uint8_t* value_78 = (void *)0;
+            uint8_t* load = value_66;
+            void* value_95 = assembly;
+            String value_96 = StringLiteral("\t%s %s, %s\n");
+            uint8_t* value_97 = (void *)0;
             {
-                String s = value_77;
-                value_78 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_99 = value_96;
+                value_97 = ((compiler_go_asm_x64_StaticText*)(&(value_99)))->data;
             }
-            zir_foreign_compiler_go_asm_x64__fprintf(value_76, value_78, load, &(input[0]), (registers)[operand->reg]);
+            zir_foreign_compiler_go_asm_x64__fprintf(value_95, value_97, load, &(input[0]), (registers)[operand->reg]);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
@@ -3466,110 +3466,110 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
                 break;
             }
             GoOperand* operand = &(plan->operands[i]);
-            uint8_t* value_80 = (source->operands[i]).type;
-            String value_81 = StringLiteral("bool");
-            uint8_t* value_82 = (void *)0;
+            uint8_t* value_100 = (source->operands[i]).type;
+            String value_101 = StringLiteral("bool");
+            uint8_t* value_102 = (void *)0;
             {
-                String s = value_81;
-                value_82 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_104 = value_101;
+                value_102 = ((compiler_go_asm_x64_StaticText*)(&(value_104)))->data;
             }
-            bool value_84 = zir_foreign_compiler_go_asm_x64__strcmp(value_80, value_82) != 0;
-            if (!value_84) {
-                void* value_85 = assembly;
-                String value_86 = StringLiteral("\tTESTB %s, %s\n\tSETNE %s\n");
-                uint8_t* value_87 = (void *)0;
+            bool value_105 = zir_foreign_compiler_go_asm_x64__strcmp(value_100, value_102) != 0;
+            if (!value_105) {
+                void* value_106 = assembly;
+                String value_107 = StringLiteral("\tTESTB %s, %s\n\tSETNE %s\n");
+                uint8_t* value_108 = (void *)0;
                 {
-                    String s = value_86;
-                    value_87 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                    String value_110 = value_107;
+                    value_108 = ((compiler_go_asm_x64_StaticText*)(&(value_110)))->data;
                 }
-                zir_foreign_compiler_go_asm_x64__fprintf(value_85, value_87, (registers)[operand->reg], (registers)[operand->reg], (registers)[operand->reg]);
+                zir_foreign_compiler_go_asm_x64__fprintf(value_106, value_108, (registers)[operand->reg], (registers)[operand->reg], (registers)[operand->reg]);
             }
-            uint8_t* value_89 = (void *)0;
+            uint8_t* value_111 = (void *)0;
             if (operand->floating != 0) {
-                uint8_t* value_90 = (void *)0;
+                uint8_t* value_112 = (void *)0;
                 if (operand->width == 32) {
-                    String value_91 = StringLiteral("MOVSS");
-                    uint8_t* value_92 = (void *)0;
+                    String value_113 = StringLiteral("MOVSS");
+                    uint8_t* value_114 = (void *)0;
                     {
-                        String s = value_91;
-                        value_92 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_116 = value_113;
+                        value_114 = ((compiler_go_asm_x64_StaticText*)(&(value_116)))->data;
                     }
-                    value_90 = value_92;
+                    value_112 = value_114;
                 } else {
-                    String value_94 = StringLiteral("MOVSD");
-                    uint8_t* value_95 = (void *)0;
+                    String value_117 = StringLiteral("MOVSD");
+                    uint8_t* value_118 = (void *)0;
                     {
-                        String s = value_94;
-                        value_95 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_120 = value_117;
+                        value_118 = ((compiler_go_asm_x64_StaticText*)(&(value_120)))->data;
                     }
-                    value_90 = value_95;
+                    value_112 = value_118;
                 }
-                value_89 = value_90;
+                value_111 = value_112;
             } else {
-                uint8_t* value_97 = (void *)0;
+                uint8_t* value_121 = (void *)0;
                 if (operand->width == 8) {
-                    String value_98 = StringLiteral("MOVB");
-                    uint8_t* value_99 = (void *)0;
+                    String value_122 = StringLiteral("MOVB");
+                    uint8_t* value_123 = (void *)0;
                     {
-                        String s = value_98;
-                        value_99 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                        String value_125 = value_122;
+                        value_123 = ((compiler_go_asm_x64_StaticText*)(&(value_125)))->data;
                     }
-                    value_97 = value_99;
+                    value_121 = value_123;
                 } else {
-                    uint8_t* value_101 = (void *)0;
+                    uint8_t* value_126 = (void *)0;
                     if (operand->width == 16) {
-                        String value_102 = StringLiteral("MOVW");
-                        uint8_t* value_103 = (void *)0;
+                        String value_127 = StringLiteral("MOVW");
+                        uint8_t* value_128 = (void *)0;
                         {
-                            String s = value_102;
-                            value_103 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                            String value_130 = value_127;
+                            value_128 = ((compiler_go_asm_x64_StaticText*)(&(value_130)))->data;
                         }
-                        value_101 = value_103;
+                        value_126 = value_128;
                     } else {
-                        uint8_t* value_105 = (void *)0;
+                        uint8_t* value_131 = (void *)0;
                         if (operand->width == 32) {
-                            String value_106 = StringLiteral("MOVL");
-                            uint8_t* value_107 = (void *)0;
+                            String value_132 = StringLiteral("MOVL");
+                            uint8_t* value_133 = (void *)0;
                             {
-                                String s = value_106;
-                                value_107 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                                String value_135 = value_132;
+                                value_133 = ((compiler_go_asm_x64_StaticText*)(&(value_135)))->data;
                             }
-                            value_105 = value_107;
+                            value_131 = value_133;
                         } else {
-                            String value_109 = StringLiteral("MOVQ");
-                            uint8_t* value_110 = (void *)0;
+                            String value_136 = StringLiteral("MOVQ");
+                            uint8_t* value_137 = (void *)0;
                             {
-                                String s = value_109;
-                                value_110 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                                String value_139 = value_136;
+                                value_137 = ((compiler_go_asm_x64_StaticText*)(&(value_139)))->data;
                             }
-                            value_105 = value_110;
+                            value_131 = value_137;
                         }
-                        value_101 = value_105;
+                        value_126 = value_131;
                     }
-                    value_97 = value_101;
+                    value_121 = value_126;
                 }
-                value_89 = value_97;
+                value_111 = value_121;
             }
-            uint8_t* store = value_89;
-            void* value_112 = assembly;
-            String value_113 = StringLiteral("\t%s %s, r%d+%d(FP)\n");
-            uint8_t* value_114 = (void *)0;
+            uint8_t* store = value_111;
+            void* value_140 = assembly;
+            String value_141 = StringLiteral("\t%s %s, r%d+%d(FP)\n");
+            uint8_t* value_142 = (void *)0;
             {
-                String s = value_113;
-                value_114 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+                String value_144 = value_141;
+                value_142 = ((compiler_go_asm_x64_StaticText*)(&(value_144)))->data;
             }
-            zir_foreign_compiler_go_asm_x64__fprintf(value_112, value_114, store, (registers)[operand->reg], i, operand->offset);
+            zir_foreign_compiler_go_asm_x64__fprintf(value_140, value_142, store, (registers)[operand->reg], i, operand->offset);
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    void* value_116 = assembly;
-    String value_117 = StringLiteral("\tMOVB $1, ok+%d(FP)\n\tRET\n\n");
-    uint8_t* value_118 = (void *)0;
+    void* value_145 = assembly;
+    String value_146 = StringLiteral("\tMOVB $1, ok+%d(FP)\n\tRET\n\n");
+    uint8_t* value_147 = (void *)0;
     {
-        String s = value_117;
-        value_118 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_149 = value_146;
+        value_147 = ((compiler_go_asm_x64_StaticText*)(&(value_149)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fprintf(value_116, value_118, plan->available);
+    zir_foreign_compiler_go_asm_x64__fprintf(value_145, value_147, plan->available);
 }
 
 void
@@ -3579,24 +3579,24 @@ GoAmd64Cpu(void* go, void* assembly, uint8_t* prefix)
     String value_0 = StringLiteral("func %sCpuid(leaf, sub uint32) (ra, rb, rc, rd uint32)\nfunc %sXgetbv() uint64\n");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((compiler_go_asm_x64_StaticText*)(&(value_3)))->data;
     }
     zir_foreign_compiler_go_asm_x64__fprintf(go, value_1, prefix, prefix);
-    String value_3 = StringLiteral("var %sFeatures = func() uint64 {\n    var flags uint64\n    maximum, _, _, _ := %sCpuid(0, 0)\n    var avx bool\n    var xcr uint64\n    if maximum >= 1 {\n        _, _, c, d := %sCpuid(1, 0)\n        for _, feature := range []struct{bit uint; mask uint64}{{23,1<<0},{9,1<<2},{19,1<<3},{20,1<<4},{25,1<<12},{1,1<<13}} { if c&(1<<feature.bit)!=0 {flags |= feature.mask} }\n        if d&(1<<26)!=0 {flags |= 1<<1}\n        if c&(1<<26|1<<27)==1<<26|1<<27 {xcr=%sXgetbv()}\n        avx = c&(1<<28)!=0 && xcr&6==6\n        if avx {flags |= 1<<5; if c&(1<<12)!=0 {flags |= 1<<11}}\n    }\n    if maximum >= 7 {\n        _, b, _, _ := %sCpuid(7, 0)\n        if b&(1<<3)!=0 {flags |= 1<<8}; if b&(1<<8)!=0 {flags |= 1<<9}\n        if avx && b&(1<<5)!=0 {flags |= 1<<6}\n        if avx && xcr&0xe6==0xe6 && b&(1<<16)!=0 {flags |= 1<<7}\n    }\n    maximum, _, _, _ = %sCpuid(0x80000000, 0)\n    if maximum >= 0x80000001 {_, _, c, _ := %sCpuid(0x80000001, 0); if c&(1<<5)!=0 {flags |= 1<<10}}\n    return flags\n}()\n\n");
-    uint8_t* value_4 = (void *)0;
+    String value_4 = StringLiteral("var %sFeatures = func() uint64 {\n    var flags uint64\n    maximum, _, _, _ := %sCpuid(0, 0)\n    var avx bool\n    var xcr uint64\n    if maximum >= 1 {\n        _, _, c, d := %sCpuid(1, 0)\n        for _, feature := range []struct{bit uint; mask uint64}{{23,1<<0},{9,1<<2},{19,1<<3},{20,1<<4},{25,1<<12},{1,1<<13}} { if c&(1<<feature.bit)!=0 {flags |= feature.mask} }\n        if d&(1<<26)!=0 {flags |= 1<<1}\n        if c&(1<<26|1<<27)==1<<26|1<<27 {xcr=%sXgetbv()}\n        avx = c&(1<<28)!=0 && xcr&6==6\n        if avx {flags |= 1<<5; if c&(1<<12)!=0 {flags |= 1<<11}}\n    }\n    if maximum >= 7 {\n        _, b, _, _ := %sCpuid(7, 0)\n        if b&(1<<3)!=0 {flags |= 1<<8}; if b&(1<<8)!=0 {flags |= 1<<9}\n        if avx && b&(1<<5)!=0 {flags |= 1<<6}\n        if avx && xcr&0xe6==0xe6 && b&(1<<16)!=0 {flags |= 1<<7}\n    }\n    maximum, _, _, _ = %sCpuid(0x80000000, 0)\n    if maximum >= 0x80000001 {_, _, c, _ := %sCpuid(0x80000001, 0); if c&(1<<5)!=0 {flags |= 1<<10}}\n    return flags\n}()\n\n");
+    uint8_t* value_5 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_7 = value_4;
+        value_5 = ((compiler_go_asm_x64_StaticText*)(&(value_7)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fprintf(go, value_4, prefix, prefix, prefix, prefix, prefix, prefix, prefix);
-    String value_6 = StringLiteral("TEXT \302\267%sCpuid(SB), NOSPLIT, $0-24\n\tMOVL leaf+0(FP), AX\n\tMOVL sub+4(FP), CX\n\tCPUID\n\tMOVL AX, ra+8(FP)\n\tMOVL BX, rb+12(FP)\n\tMOVL CX, rc+16(FP)\n\tMOVL DX, rd+20(FP)\n\tRET\n\nTEXT \302\267%sXgetbv(SB), NOSPLIT, $0-8\n\tXORL CX, CX\n\tXGETBV\n\tSHLQ $32, DX\n\tORQ DX, AX\n\tMOVQ AX, ret+0(FP)\n\tRET\n\n");
-    uint8_t* value_7 = (void *)0;
+    zir_foreign_compiler_go_asm_x64__fprintf(go, value_5, prefix, prefix, prefix, prefix, prefix, prefix, prefix);
+    String value_8 = StringLiteral("TEXT \302\267%sCpuid(SB), NOSPLIT, $0-24\n\tMOVL leaf+0(FP), AX\n\tMOVL sub+4(FP), CX\n\tCPUID\n\tMOVL AX, ra+8(FP)\n\tMOVL BX, rb+12(FP)\n\tMOVL CX, rc+16(FP)\n\tMOVL DX, rd+20(FP)\n\tRET\n\nTEXT \302\267%sXgetbv(SB), NOSPLIT, $0-8\n\tXORL CX, CX\n\tXGETBV\n\tSHLQ $32, DX\n\tORQ DX, AX\n\tMOVQ AX, ret+0(FP)\n\tRET\n\n");
+    uint8_t* value_9 = (void *)0;
     {
-        String s = value_6;
-        value_7 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_11 = value_8;
+        value_9 = ((compiler_go_asm_x64_StaticText*)(&(value_11)))->data;
     }
-    zir_foreign_compiler_go_asm_x64__fprintf(assembly, value_7, prefix, prefix);
+    zir_foreign_compiler_go_asm_x64__fprintf(assembly, value_9, prefix, prefix);
 }
 
 void
@@ -3629,192 +3629,192 @@ compiler_go_asm_x64___global_init_0_0(void)
     String value_1 = StringLiteral("AX");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((compiler_go_asm_x64_StaticText*)(&(value_4)))->data;
     }
     value_0[0] = value_2;
-    String value_4 = StringLiteral("BX");
-    uint8_t* value_5 = (void *)0;
+    String value_5 = StringLiteral("BX");
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((compiler_go_asm_x64_StaticText*)(&(value_8)))->data;
     }
-    value_0[1] = value_5;
-    String value_7 = StringLiteral("CX");
-    uint8_t* value_8 = (void *)0;
+    value_0[1] = value_6;
+    String value_9 = StringLiteral("CX");
+    uint8_t* value_10 = (void *)0;
     {
-        String s = value_7;
-        value_8 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_12 = value_9;
+        value_10 = ((compiler_go_asm_x64_StaticText*)(&(value_12)))->data;
     }
-    value_0[2] = value_8;
-    String value_10 = StringLiteral("DX");
-    uint8_t* value_11 = (void *)0;
-    {
-        String s = value_10;
-        value_11 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[3] = value_11;
-    String value_13 = StringLiteral("SI");
+    value_0[2] = value_10;
+    String value_13 = StringLiteral("DX");
     uint8_t* value_14 = (void *)0;
     {
-        String s = value_13;
-        value_14 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_16 = value_13;
+        value_14 = ((compiler_go_asm_x64_StaticText*)(&(value_16)))->data;
     }
-    value_0[4] = value_14;
-    String value_16 = StringLiteral("DI");
-    uint8_t* value_17 = (void *)0;
+    value_0[3] = value_14;
+    String value_17 = StringLiteral("SI");
+    uint8_t* value_18 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_20 = value_17;
+        value_18 = ((compiler_go_asm_x64_StaticText*)(&(value_20)))->data;
     }
-    value_0[5] = value_17;
-    String value_19 = StringLiteral("R8");
-    uint8_t* value_20 = (void *)0;
+    value_0[4] = value_18;
+    String value_21 = StringLiteral("DI");
+    uint8_t* value_22 = (void *)0;
     {
-        String s = value_19;
-        value_20 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_24 = value_21;
+        value_22 = ((compiler_go_asm_x64_StaticText*)(&(value_24)))->data;
     }
-    value_0[6] = value_20;
-    String value_22 = StringLiteral("R9");
-    uint8_t* value_23 = (void *)0;
-    {
-        String s = value_22;
-        value_23 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[7] = value_23;
-    String value_25 = StringLiteral("R10");
+    value_0[5] = value_22;
+    String value_25 = StringLiteral("R8");
     uint8_t* value_26 = (void *)0;
     {
-        String s = value_25;
-        value_26 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_28 = value_25;
+        value_26 = ((compiler_go_asm_x64_StaticText*)(&(value_28)))->data;
     }
-    value_0[8] = value_26;
-    String value_28 = StringLiteral("R11");
-    uint8_t* value_29 = (void *)0;
+    value_0[6] = value_26;
+    String value_29 = StringLiteral("R9");
+    uint8_t* value_30 = (void *)0;
     {
-        String s = value_28;
-        value_29 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_32 = value_29;
+        value_30 = ((compiler_go_asm_x64_StaticText*)(&(value_32)))->data;
     }
-    value_0[9] = value_29;
-    String value_31 = StringLiteral("R12");
-    uint8_t* value_32 = (void *)0;
+    value_0[7] = value_30;
+    String value_33 = StringLiteral("R10");
+    uint8_t* value_34 = (void *)0;
     {
-        String s = value_31;
-        value_32 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_36 = value_33;
+        value_34 = ((compiler_go_asm_x64_StaticText*)(&(value_36)))->data;
     }
-    value_0[10] = value_32;
-    String value_34 = StringLiteral("R13");
-    uint8_t* value_35 = (void *)0;
-    {
-        String s = value_34;
-        value_35 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[11] = value_35;
-    String value_37 = StringLiteral("X0");
+    value_0[8] = value_34;
+    String value_37 = StringLiteral("R11");
     uint8_t* value_38 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_40 = value_37;
+        value_38 = ((compiler_go_asm_x64_StaticText*)(&(value_40)))->data;
     }
-    value_0[12] = value_38;
-    String value_40 = StringLiteral("X1");
-    uint8_t* value_41 = (void *)0;
+    value_0[9] = value_38;
+    String value_41 = StringLiteral("R12");
+    uint8_t* value_42 = (void *)0;
     {
-        String s = value_40;
-        value_41 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_44 = value_41;
+        value_42 = ((compiler_go_asm_x64_StaticText*)(&(value_44)))->data;
     }
-    value_0[13] = value_41;
-    String value_43 = StringLiteral("X2");
-    uint8_t* value_44 = (void *)0;
+    value_0[10] = value_42;
+    String value_45 = StringLiteral("R13");
+    uint8_t* value_46 = (void *)0;
     {
-        String s = value_43;
-        value_44 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_48 = value_45;
+        value_46 = ((compiler_go_asm_x64_StaticText*)(&(value_48)))->data;
     }
-    value_0[14] = value_44;
-    String value_46 = StringLiteral("X3");
-    uint8_t* value_47 = (void *)0;
-    {
-        String s = value_46;
-        value_47 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[15] = value_47;
-    String value_49 = StringLiteral("X4");
+    value_0[11] = value_46;
+    String value_49 = StringLiteral("X0");
     uint8_t* value_50 = (void *)0;
     {
-        String s = value_49;
-        value_50 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_52 = value_49;
+        value_50 = ((compiler_go_asm_x64_StaticText*)(&(value_52)))->data;
     }
-    value_0[16] = value_50;
-    String value_52 = StringLiteral("X5");
-    uint8_t* value_53 = (void *)0;
+    value_0[12] = value_50;
+    String value_53 = StringLiteral("X1");
+    uint8_t* value_54 = (void *)0;
     {
-        String s = value_52;
-        value_53 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_56 = value_53;
+        value_54 = ((compiler_go_asm_x64_StaticText*)(&(value_56)))->data;
     }
-    value_0[17] = value_53;
-    String value_55 = StringLiteral("X6");
-    uint8_t* value_56 = (void *)0;
+    value_0[13] = value_54;
+    String value_57 = StringLiteral("X2");
+    uint8_t* value_58 = (void *)0;
     {
-        String s = value_55;
-        value_56 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_60 = value_57;
+        value_58 = ((compiler_go_asm_x64_StaticText*)(&(value_60)))->data;
     }
-    value_0[18] = value_56;
-    String value_58 = StringLiteral("X7");
-    uint8_t* value_59 = (void *)0;
-    {
-        String s = value_58;
-        value_59 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[19] = value_59;
-    String value_61 = StringLiteral("X8");
+    value_0[14] = value_58;
+    String value_61 = StringLiteral("X3");
     uint8_t* value_62 = (void *)0;
     {
-        String s = value_61;
-        value_62 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_64 = value_61;
+        value_62 = ((compiler_go_asm_x64_StaticText*)(&(value_64)))->data;
     }
-    value_0[20] = value_62;
-    String value_64 = StringLiteral("X9");
-    uint8_t* value_65 = (void *)0;
+    value_0[15] = value_62;
+    String value_65 = StringLiteral("X4");
+    uint8_t* value_66 = (void *)0;
     {
-        String s = value_64;
-        value_65 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_68 = value_65;
+        value_66 = ((compiler_go_asm_x64_StaticText*)(&(value_68)))->data;
     }
-    value_0[21] = value_65;
-    String value_67 = StringLiteral("X10");
-    uint8_t* value_68 = (void *)0;
+    value_0[16] = value_66;
+    String value_69 = StringLiteral("X5");
+    uint8_t* value_70 = (void *)0;
     {
-        String s = value_67;
-        value_68 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_72 = value_69;
+        value_70 = ((compiler_go_asm_x64_StaticText*)(&(value_72)))->data;
     }
-    value_0[22] = value_68;
-    String value_70 = StringLiteral("X11");
-    uint8_t* value_71 = (void *)0;
-    {
-        String s = value_70;
-        value_71 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[23] = value_71;
-    String value_73 = StringLiteral("X12");
+    value_0[17] = value_70;
+    String value_73 = StringLiteral("X6");
     uint8_t* value_74 = (void *)0;
     {
-        String s = value_73;
-        value_74 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_76 = value_73;
+        value_74 = ((compiler_go_asm_x64_StaticText*)(&(value_76)))->data;
     }
-    value_0[24] = value_74;
-    String value_76 = StringLiteral("X13");
-    uint8_t* value_77 = (void *)0;
+    value_0[18] = value_74;
+    String value_77 = StringLiteral("X7");
+    uint8_t* value_78 = (void *)0;
     {
-        String s = value_76;
-        value_77 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_80 = value_77;
+        value_78 = ((compiler_go_asm_x64_StaticText*)(&(value_80)))->data;
     }
-    value_0[25] = value_77;
-    String value_79 = StringLiteral("X14");
-    uint8_t* value_80 = (void *)0;
+    value_0[19] = value_78;
+    String value_81 = StringLiteral("X8");
+    uint8_t* value_82 = (void *)0;
     {
-        String s = value_79;
-        value_80 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_84 = value_81;
+        value_82 = ((compiler_go_asm_x64_StaticText*)(&(value_84)))->data;
     }
-    value_0[26] = value_80;
+    value_0[20] = value_82;
+    String value_85 = StringLiteral("X9");
+    uint8_t* value_86 = (void *)0;
+    {
+        String value_88 = value_85;
+        value_86 = ((compiler_go_asm_x64_StaticText*)(&(value_88)))->data;
+    }
+    value_0[21] = value_86;
+    String value_89 = StringLiteral("X10");
+    uint8_t* value_90 = (void *)0;
+    {
+        String value_92 = value_89;
+        value_90 = ((compiler_go_asm_x64_StaticText*)(&(value_92)))->data;
+    }
+    value_0[22] = value_90;
+    String value_93 = StringLiteral("X11");
+    uint8_t* value_94 = (void *)0;
+    {
+        String value_96 = value_93;
+        value_94 = ((compiler_go_asm_x64_StaticText*)(&(value_96)))->data;
+    }
+    value_0[23] = value_94;
+    String value_97 = StringLiteral("X12");
+    uint8_t* value_98 = (void *)0;
+    {
+        String value_100 = value_97;
+        value_98 = ((compiler_go_asm_x64_StaticText*)(&(value_100)))->data;
+    }
+    value_0[24] = value_98;
+    String value_101 = StringLiteral("X13");
+    uint8_t* value_102 = (void *)0;
+    {
+        String value_104 = value_101;
+        value_102 = ((compiler_go_asm_x64_StaticText*)(&(value_104)))->data;
+    }
+    value_0[25] = value_102;
+    String value_105 = StringLiteral("X14");
+    uint8_t* value_106 = (void *)0;
+    {
+        String value_108 = value_105;
+        value_106 = ((compiler_go_asm_x64_StaticText*)(&(value_108)))->data;
+    }
+    value_0[26] = value_106;
     memmove(registers, value_0, sizeof(registers));
 }
 
@@ -3825,101 +3825,101 @@ compiler_go_asm_x64___global_init_1_0(void)
     String value_1 = StringLiteral("popcnt");
     uint8_t* value_2 = (void *)0;
     {
-        String s = value_1;
-        value_2 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_4 = value_1;
+        value_2 = ((compiler_go_asm_x64_StaticText*)(&(value_4)))->data;
     }
     value_0[0] = value_2;
-    String value_4 = StringLiteral("sse2");
-    uint8_t* value_5 = (void *)0;
+    String value_5 = StringLiteral("sse2");
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((compiler_go_asm_x64_StaticText*)(&(value_8)))->data;
     }
-    value_0[1] = value_5;
-    String value_7 = StringLiteral("ssse3");
-    uint8_t* value_8 = (void *)0;
+    value_0[1] = value_6;
+    String value_9 = StringLiteral("ssse3");
+    uint8_t* value_10 = (void *)0;
     {
-        String s = value_7;
-        value_8 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_12 = value_9;
+        value_10 = ((compiler_go_asm_x64_StaticText*)(&(value_12)))->data;
     }
-    value_0[2] = value_8;
-    String value_10 = StringLiteral("sse4.1");
-    uint8_t* value_11 = (void *)0;
-    {
-        String s = value_10;
-        value_11 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[3] = value_11;
-    String value_13 = StringLiteral("sse4.2");
+    value_0[2] = value_10;
+    String value_13 = StringLiteral("sse4.1");
     uint8_t* value_14 = (void *)0;
     {
-        String s = value_13;
-        value_14 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_16 = value_13;
+        value_14 = ((compiler_go_asm_x64_StaticText*)(&(value_16)))->data;
     }
-    value_0[4] = value_14;
-    String value_16 = StringLiteral("avx");
-    uint8_t* value_17 = (void *)0;
+    value_0[3] = value_14;
+    String value_17 = StringLiteral("sse4.2");
+    uint8_t* value_18 = (void *)0;
     {
-        String s = value_16;
-        value_17 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_20 = value_17;
+        value_18 = ((compiler_go_asm_x64_StaticText*)(&(value_20)))->data;
     }
-    value_0[5] = value_17;
-    String value_19 = StringLiteral("avx2");
-    uint8_t* value_20 = (void *)0;
+    value_0[4] = value_18;
+    String value_21 = StringLiteral("avx");
+    uint8_t* value_22 = (void *)0;
     {
-        String s = value_19;
-        value_20 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_24 = value_21;
+        value_22 = ((compiler_go_asm_x64_StaticText*)(&(value_24)))->data;
     }
-    value_0[6] = value_20;
-    String value_22 = StringLiteral("avx512f");
-    uint8_t* value_23 = (void *)0;
-    {
-        String s = value_22;
-        value_23 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[7] = value_23;
-    String value_25 = StringLiteral("bmi");
+    value_0[5] = value_22;
+    String value_25 = StringLiteral("avx2");
     uint8_t* value_26 = (void *)0;
     {
-        String s = value_25;
-        value_26 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_28 = value_25;
+        value_26 = ((compiler_go_asm_x64_StaticText*)(&(value_28)))->data;
     }
-    value_0[8] = value_26;
-    String value_28 = StringLiteral("bmi2");
-    uint8_t* value_29 = (void *)0;
+    value_0[6] = value_26;
+    String value_29 = StringLiteral("avx512f");
+    uint8_t* value_30 = (void *)0;
     {
-        String s = value_28;
-        value_29 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_32 = value_29;
+        value_30 = ((compiler_go_asm_x64_StaticText*)(&(value_32)))->data;
     }
-    value_0[9] = value_29;
-    String value_31 = StringLiteral("lzcnt");
-    uint8_t* value_32 = (void *)0;
+    value_0[7] = value_30;
+    String value_33 = StringLiteral("bmi");
+    uint8_t* value_34 = (void *)0;
     {
-        String s = value_31;
-        value_32 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_36 = value_33;
+        value_34 = ((compiler_go_asm_x64_StaticText*)(&(value_36)))->data;
     }
-    value_0[10] = value_32;
-    String value_34 = StringLiteral("fma");
-    uint8_t* value_35 = (void *)0;
-    {
-        String s = value_34;
-        value_35 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
-    }
-    value_0[11] = value_35;
-    String value_37 = StringLiteral("aes");
+    value_0[8] = value_34;
+    String value_37 = StringLiteral("bmi2");
     uint8_t* value_38 = (void *)0;
     {
-        String s = value_37;
-        value_38 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_40 = value_37;
+        value_38 = ((compiler_go_asm_x64_StaticText*)(&(value_40)))->data;
     }
-    value_0[12] = value_38;
-    String value_40 = StringLiteral("pclmul");
-    uint8_t* value_41 = (void *)0;
+    value_0[9] = value_38;
+    String value_41 = StringLiteral("lzcnt");
+    uint8_t* value_42 = (void *)0;
     {
-        String s = value_40;
-        value_41 = ((compiler_go_asm_x64_StaticText*)(&(s)))->data;
+        String value_44 = value_41;
+        value_42 = ((compiler_go_asm_x64_StaticText*)(&(value_44)))->data;
     }
-    value_0[13] = value_41;
+    value_0[10] = value_42;
+    String value_45 = StringLiteral("fma");
+    uint8_t* value_46 = (void *)0;
+    {
+        String value_48 = value_45;
+        value_46 = ((compiler_go_asm_x64_StaticText*)(&(value_48)))->data;
+    }
+    value_0[11] = value_46;
+    String value_49 = StringLiteral("aes");
+    uint8_t* value_50 = (void *)0;
+    {
+        String value_52 = value_49;
+        value_50 = ((compiler_go_asm_x64_StaticText*)(&(value_52)))->data;
+    }
+    value_0[12] = value_50;
+    String value_53 = StringLiteral("pclmul");
+    uint8_t* value_54 = (void *)0;
+    {
+        String value_56 = value_53;
+        value_54 = ((compiler_go_asm_x64_StaticText*)(&(value_56)))->data;
+    }
+    value_0[13] = value_54;
     memmove(feature_names, value_0, sizeof(feature_names));
 }
 

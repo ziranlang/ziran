@@ -233,15 +233,15 @@ compiler_ir_cleanup_cleanup_mentions(Cleanup* entry, uint8_t* name)
     uint8_t* value_1 = name;
     int32_t value_2 = 0;
     {
-        uint8_t* text = value_0;
-        uint8_t* name = value_1;
-        String value_4 = compiler_ir_cleanup_statement_text(text);
-        bool value_5 = compiler_statement_Mentions(value_4, compiler_ir_cleanup_statement_text(name));
-        int32_t value_6 = 0;
-        if (value_5) {
-            value_6 = 1;
+        uint8_t* value_4 = value_0;
+        uint8_t* value_5 = value_1;
+        String value_6 = compiler_ir_cleanup_statement_text(value_4);
+        bool value_7 = compiler_statement_Mentions(value_6, compiler_ir_cleanup_statement_text(value_5));
+        int32_t value_8 = 0;
+        if (value_7) {
+            value_8 = 1;
         }
-        value_2 = value_6;
+        value_2 = value_8;
     }
     if (value_2 != 0) {
         return 1;
@@ -253,21 +253,21 @@ compiler_ir_cleanup_cleanup_mentions(Cleanup* entry, uint8_t* name)
             if (!loop_126) {
                 break;
             }
-            uint8_t* value_7 = (uint8_t*)(entry->body[i]).text;
-            uint8_t* value_8 = name;
-            int32_t value_9 = 0;
+            uint8_t* value_9 = (uint8_t*)(entry->body[i]).text;
+            uint8_t* value_10 = name;
+            int32_t value_11 = 0;
             {
-                uint8_t* text = value_7;
-                uint8_t* name = value_8;
-                String value_11 = compiler_ir_cleanup_statement_text(text);
-                bool value_12 = compiler_statement_Mentions(value_11, compiler_ir_cleanup_statement_text(name));
-                int32_t value_13 = 0;
-                if (value_12) {
-                    value_13 = 1;
+                uint8_t* value_13 = value_9;
+                uint8_t* value_14 = value_10;
+                String value_15 = compiler_ir_cleanup_statement_text(value_13);
+                bool value_16 = compiler_statement_Mentions(value_15, compiler_ir_cleanup_statement_text(value_14));
+                int32_t value_17 = 0;
+                if (value_16) {
+                    value_17 = 1;
                 }
-                value_9 = value_13;
+                value_11 = value_17;
             }
-            if (value_9 != 0) {
+            if (value_11 != 0) {
                 return 1;
             }
             compiler_parse_s14_types_S14ParserPost1(&(i));
@@ -804,26 +804,26 @@ compiler_ir_cleanup_opens_stmt(ZirStmt* st)
     ZirStmtKind value_0 = (ZirStmtKind)((ZirStmtKind)(st->kind));
     int32_t value_1 = 0;
     {
-        ZirStmtKind kind = (ZirStmtKind)(value_0);
-        bool value_3 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-        int32_t value_4 = 0;
-        if (value_3) {
-            value_4 = 1;
+        ZirStmtKind value_3 = (ZirStmtKind)(value_0);
+        bool value_4 = (int32_t)(value_3) == 1 || (int32_t)(value_3) == 6 || (int32_t)(value_3) == 7 || (int32_t)(value_3) == 8;
+        int32_t value_5 = 0;
+        if (value_4 || (int32_t)(value_3) == 16) {
+            value_5 = 1;
         }
-        value_1 = value_4;
+        value_1 = value_5;
     }
-    bool value_5 = value_1 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-    bool value_6 = value_5;
-    if (!value_6) {
-        bool value_7 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-        bool value_8 = value_7 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-        value_6 = value_8;
+    bool value_6 = value_1 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
+    bool value_7 = value_6;
+    if (!value_7) {
+        bool value_8 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
+        bool value_9 = value_8 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
+        value_7 = value_9;
     }
-    int32_t value_9 = 0;
-    if (value_6) {
-        value_9 = 1;
+    int32_t value_10 = 0;
+    if (value_7) {
+        value_10 = 1;
     }
-    return value_9;
+    return value_10;
 }
 
 static int32_t
@@ -840,41 +840,41 @@ compiler_ir_cleanup_end_block(ZirFunction* fn, int32_t start, int32_t end)
             ZirStmt* value_0 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
             int32_t value_1 = 0;
             {
-                ZirStmt* st = value_0;
-                ZirStmtKind value_3 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                int32_t value_4 = 0;
+                ZirStmt* value_3 = value_0;
+                ZirStmtKind value_4 = (ZirStmtKind)((ZirStmtKind)(value_3->kind));
+                int32_t value_5 = 0;
                 {
-                    ZirStmtKind kind = (ZirStmtKind)(value_3);
-                    bool value_6 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                    int32_t value_7 = 0;
-                    if (value_6) {
-                        value_7 = 1;
+                    ZirStmtKind value_7 = (ZirStmtKind)(value_4);
+                    bool value_8 = (int32_t)(value_7) == 1 || (int32_t)(value_7) == 6 || (int32_t)(value_7) == 7 || (int32_t)(value_7) == 8;
+                    int32_t value_9 = 0;
+                    if (value_8 || (int32_t)(value_7) == 16) {
+                        value_9 = 1;
                     }
-                    value_4 = value_7;
+                    value_5 = value_9;
                 }
-                bool value_8 = value_4 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                bool value_9 = value_8;
-                if (!value_9) {
-                    bool value_10 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                    bool value_11 = value_10 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                    value_9 = value_11;
+                bool value_10 = value_5 != 0 || compiler_ir_cleanup_defer_block(value_3) != 0;
+                bool value_11 = value_10;
+                if (!value_11) {
+                    bool value_12 = (int32_t)(((ZirStmtKind)(value_3->kind))) == 9;
+                    bool value_13 = value_12 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_3->text) != 0;
+                    value_11 = value_13;
                 }
-                int32_t value_12 = 0;
-                if (value_9) {
-                    value_12 = 1;
+                int32_t value_14 = 0;
+                if (value_11) {
+                    value_14 = 1;
                 }
-                value_1 = value_12;
+                value_1 = value_14;
             }
             if (value_1 != 0) {
                 compiler_parse_s14_types_S14ParserPost1(&(depth));
             }
-            bool value_13 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 2;
-            bool value_14 = value_13;
-            if (value_14) {
-                bool value_15 = compiler_parse_s14_types_S14ParserPre7(&(depth)) != 0;
-                value_14 = !value_15;
+            bool value_15 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 2;
+            bool value_16 = value_15;
+            if (value_16) {
+                bool value_17 = compiler_parse_s14_types_S14ParserPre7(&(depth)) != 0;
+                value_16 = !value_17;
             }
-            if (value_14) {
+            if (value_16) {
                 return i;
             }
             compiler_parse_s14_types_S14ParserPost1(&(i));
@@ -924,40 +924,40 @@ compiler_ir_cleanup_rebase_cleanup_loops(ZirFunction* fn)
             }
             int32_t value_4 = 0;
             {
-                ZirStmt* st = statement;
-                ZirStmtKind value_6 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                int32_t value_7 = 0;
+                ZirStmt* value_6 = statement;
+                ZirStmtKind value_7 = (ZirStmtKind)((ZirStmtKind)(value_6->kind));
+                int32_t value_8 = 0;
                 {
-                    ZirStmtKind kind = (ZirStmtKind)(value_6);
-                    bool value_9 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                    int32_t value_10 = 0;
-                    if (value_9) {
-                        value_10 = 1;
+                    ZirStmtKind value_10 = (ZirStmtKind)(value_7);
+                    bool value_11 = (int32_t)(value_10) == 1 || (int32_t)(value_10) == 6 || (int32_t)(value_10) == 7 || (int32_t)(value_10) == 8;
+                    int32_t value_12 = 0;
+                    if (value_11 || (int32_t)(value_10) == 16) {
+                        value_12 = 1;
                     }
-                    value_7 = value_10;
+                    value_8 = value_12;
                 }
-                bool value_11 = value_7 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                bool value_12 = value_11;
-                if (!value_12) {
-                    bool value_13 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                    bool value_14 = value_13 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                    value_12 = value_14;
+                bool value_13 = value_8 != 0 || compiler_ir_cleanup_defer_block(value_6) != 0;
+                bool value_14 = value_13;
+                if (!value_14) {
+                    bool value_15 = (int32_t)(((ZirStmtKind)(value_6->kind))) == 9;
+                    bool value_16 = value_15 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_6->text) != 0;
+                    value_14 = value_16;
                 }
-                int32_t value_15 = 0;
-                if (value_12) {
-                    value_15 = 1;
+                int32_t value_17 = 0;
+                if (value_14) {
+                    value_17 = 1;
                 }
-                value_4 = value_15;
+                value_4 = value_17;
             }
             if (value_4 != 0) {
-                CleanupLoopScope* value_16 = &(scopes[depth]);
-                (*value_16) = (CleanupLoopScope){0};
-                bool value_17 = (int32_t)(((ZirStmtKind)(statement->kind))) == 7 || (int32_t)(((ZirStmtKind)(statement->kind))) == 8;
-                if (value_17 && statement->loop_id != 0) {
-                    CleanupLoopScope* value_18 = &(scopes[depth]);
-                    (*value_18) = (CleanupLoopScope){.original = statement->loop_id, .replacement = next_id};
-                    int32_t* value_19 = &(statement->loop_id);
-                    (*value_19) = next_id;
+                CleanupLoopScope* value_18 = &(scopes[depth]);
+                (*value_18) = (CleanupLoopScope){0};
+                bool value_19 = (int32_t)(((ZirStmtKind)(statement->kind))) == 7 || (int32_t)(((ZirStmtKind)(statement->kind))) == 8;
+                if (value_19 && statement->loop_id != 0) {
+                    CleanupLoopScope* value_20 = &(scopes[depth]);
+                    (*value_20) = (CleanupLoopScope){.original = statement->loop_id, .replacement = next_id};
+                    int32_t* value_21 = &(statement->loop_id);
+                    (*value_21) = next_id;
                     next_id = (int32_t)((uint32_t)next_id + 1u);
                 }
                 depth = (int32_t)((uint32_t)depth + 1u);
@@ -996,30 +996,30 @@ compiler_ir_cleanup_falls_through(ZirFunction* fn, int32_t start, int32_t end)
                 ZirStmt* value_0 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                 int32_t value_1 = 0;
                 {
-                    ZirStmt* st = value_0;
-                    ZirStmtKind value_3 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                    int32_t value_4 = 0;
+                    ZirStmt* value_3 = value_0;
+                    ZirStmtKind value_4 = (ZirStmtKind)((ZirStmtKind)(value_3->kind));
+                    int32_t value_5 = 0;
                     {
-                        ZirStmtKind kind = (ZirStmtKind)(value_3);
-                        bool value_6 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                        int32_t value_7 = 0;
-                        if (value_6) {
-                            value_7 = 1;
+                        ZirStmtKind value_7 = (ZirStmtKind)(value_4);
+                        bool value_8 = (int32_t)(value_7) == 1 || (int32_t)(value_7) == 6 || (int32_t)(value_7) == 7 || (int32_t)(value_7) == 8;
+                        int32_t value_9 = 0;
+                        if (value_8 || (int32_t)(value_7) == 16) {
+                            value_9 = 1;
                         }
-                        value_4 = value_7;
+                        value_5 = value_9;
                     }
-                    bool value_8 = value_4 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                    bool value_9 = value_8;
-                    if (!value_9) {
-                        bool value_10 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                        bool value_11 = value_10 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                        value_9 = value_11;
+                    bool value_10 = value_5 != 0 || compiler_ir_cleanup_defer_block(value_3) != 0;
+                    bool value_11 = value_10;
+                    if (!value_11) {
+                        bool value_12 = (int32_t)(((ZirStmtKind)(value_3->kind))) == 9;
+                        bool value_13 = value_12 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_3->text) != 0;
+                        value_11 = value_13;
                     }
-                    int32_t value_12 = 0;
-                    if (value_9) {
-                        value_12 = 1;
+                    int32_t value_14 = 0;
+                    if (value_11) {
+                        value_14 = 1;
                     }
-                    value_1 = value_12;
+                    value_1 = value_14;
                 }
                 if (value_1 != 0) {
                     int32_t close = compiler_ir_cleanup_end_block(fn, i, end);
@@ -1030,30 +1030,30 @@ compiler_ir_cleanup_falls_through(ZirFunction* fn, int32_t start, int32_t end)
                     if ((int32_t)(kind) == 6) {
                         int32_t has_else = 0;
                         while (true) {
-                            bool value_13 = (int32_t)((uint32_t)close + 1u) < end && (int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)close + 1u))]).kind))) == 6;
-                            bool value_14 = value_13;
-                            bool value_15 = value_14;
-                            if (value_15) {
-                                uint8_t* value_16 = (uint8_t*)(fn->stmts[((int32_t)((uint32_t)close + 1u))]).text;
-                                bool value_17 = zir_foreign_compiler_ir_cleanup__strncmp(value_16, compiler_parse_types_ParserCString(StringLiteral("else")), (size_t)(4LL)) == 0;
-                                value_15 = value_17;
+                            bool value_15 = (int32_t)((uint32_t)close + 1u) < end && (int32_t)(((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)close + 1u))]).kind))) == 6;
+                            bool value_16 = value_15;
+                            bool value_17 = value_16;
+                            if (value_17) {
+                                uint8_t* value_18 = (uint8_t*)(fn->stmts[((int32_t)((uint32_t)close + 1u))]).text;
+                                bool value_19 = zir_foreign_compiler_ir_cleanup__strncmp(value_18, compiler_parse_types_ParserCString(StringLiteral("else")), (size_t)(4LL)) == 0;
+                                value_17 = value_19;
                             }
-                            bool loop_138 = value_15;
+                            bool loop_138 = value_17;
                             if (!loop_138) {
                                 break;
                             }
                             int32_t next = (int32_t)((uint32_t)close + 1u);
-                            uint8_t* value_18 = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(((uint8_t*)(fn->stmts[next]).text)) + ((size_t)(4LL) * sizeof(uint8_t)))));
-                            bool value_19 = zir_foreign_compiler_ir_cleanup__strncmp(value_18, compiler_parse_types_ParserCString(StringLiteral("if")), (size_t)(2LL)) != 0;
-                            int32_t value_20 = 0;
-                            if (value_19) {
-                                value_20 = 1;
+                            uint8_t* value_20 = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(((uint8_t*)(fn->stmts[next]).text)) + ((size_t)(4LL) * sizeof(uint8_t)))));
+                            bool value_21 = zir_foreign_compiler_ir_cleanup__strncmp(value_20, compiler_parse_types_ParserCString(StringLiteral("if")), (size_t)(2LL)) != 0;
+                            int32_t value_22 = 0;
+                            if (value_21) {
+                                value_22 = 1;
                             }
-                            has_else = value_20;
+                            has_else = value_22;
                             close = compiler_ir_cleanup_end_block(fn, next, end);
-                            int32_t value_21 = falls;
-                            int32_t value_22 = compiler_ir_cleanup_falls_through(fn, (int32_t)((uint32_t)next + 1u), close);
-                            falls = (int32_t)((uint32_t)value_21 | (uint32_t)value_22);
+                            int32_t value_23 = falls;
+                            int32_t value_24 = compiler_ir_cleanup_falls_through(fn, (int32_t)((uint32_t)next + 1u), close);
+                            falls = (int32_t)((uint32_t)value_23 | (uint32_t)value_24);
                         }
                         if (has_else != 0 && !(falls != 0)) {
                             return 0;
@@ -1195,8 +1195,8 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                         if ((int32_t)(((ZirStmtKind)(st->kind))) == 8) {
                             LoopHeader value_17 = {0};
                             {
-                                ZirStmt* statement = st;
-                                value_17 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), 128LL, 4096LL);
+                                ZirStmt* value_19 = st;
+                                value_17 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)value_19->text), 128LL, 4096LL);
                             }
                             LoopHeader header = value_17;
                             {
@@ -1208,46 +1208,46 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                             break;
                                         }
                                         if ((int32_t)(((LoopKind)(header.kind))) != 0) {
-                                            bool value_19 = compiler_ir_cleanup_statement_copy(header.value_name, (uint8_t*)(&(buffers->name.text)), (size_t)(sizeof(ParserArray4096_u8))) != 0;
-                                            if (!value_19) {
+                                            bool value_20 = compiler_ir_cleanup_statement_copy(header.value_name, (uint8_t*)(&(buffers->name.text)), (size_t)(sizeof(ParserArray4096_u8))) != 0;
+                                            if (!value_20) {
                                                 goto zir_loop_break_1;
                                             }
                                             int32_t shadows = compiler_ir_cleanup_cleanup_mentions((Cleanup*)(((size_t)(entries) + ((size_t)(d) * sizeof(Cleanup)))), (uint8_t*)(&(buffers->name.text)));
                                             if ((int32_t)(((LoopKind)(header.kind))) == 2) {
-                                                bool value_20 = compiler_ir_cleanup_statement_copy(header.index_name, (uint8_t*)(&(buffers->name.text)), (size_t)(sizeof(ParserArray4096_u8))) != 0;
-                                                if (!value_20) {
+                                                bool value_21 = compiler_ir_cleanup_statement_copy(header.index_name, (uint8_t*)(&(buffers->name.text)), (size_t)(sizeof(ParserArray4096_u8))) != 0;
+                                                if (!value_21) {
                                                     goto zir_loop_break_1;
                                                 }
-                                                int32_t value_21 = shadows;
-                                                int32_t value_22 = compiler_ir_cleanup_cleanup_mentions((Cleanup*)(((size_t)(entries) + ((size_t)(d) * sizeof(Cleanup)))), (uint8_t*)(&(buffers->name.text)));
-                                                shadows = (int32_t)((uint32_t)value_21 | (uint32_t)value_22);
+                                                int32_t value_22 = shadows;
+                                                int32_t value_23 = compiler_ir_cleanup_cleanup_mentions((Cleanup*)(((size_t)(entries) + ((size_t)(d) * sizeof(Cleanup)))), (uint8_t*)(&(buffers->name.text)));
+                                                shadows = (int32_t)((uint32_t)value_22 | (uint32_t)value_23);
                                             }
                                             if (shadows != 0) {
-                                                ZirStmt* value_23 = st;
-                                                uint8_t* value_24 = compiler_parse_types_ParserCString(StringLiteral("a for header cannot reuse a name referenced by an active defer; use a while loop"));
-                                                compiler_ir_cleanup_fail(value_23, value_24);
+                                                ZirStmt* value_24 = st;
+                                                uint8_t* value_25 = compiler_parse_types_ParserCString(StringLiteral("a for header cannot reuse a name referenced by an active defer; use a while loop"));
+                                                compiler_ir_cleanup_fail(value_24, value_25);
                                                 goto zir_loop_break_1;
                                             }
                                             compiler_parse_s14_types_S14ParserPost1(&(d));
                                             goto zir_loop_continue_6;
                                         }
                                         ZirLexer lexer = {0};
-                                        uint8_t* value_25 = (uint8_t*)st->text;
-                                        compiler_ir_cleanup_LexerInit(&(lexer), value_25, zir_foreign_compiler_ir_cleanup__SpanPath(st->span));
+                                        uint8_t* value_26 = (uint8_t*)st->text;
+                                        compiler_ir_cleanup_LexerInit(&(lexer), value_26, zir_foreign_compiler_ir_cleanup__SpanPath(st->span));
                                         while (true) {
                                             {
                                                 bool loop_144 = true;
                                                 if (!loop_144) {
                                                     break;
                                                 }
-                                                ZirToken* value_26 = &(buffers->token);
-                                                ZirToken value_27 = zir_foreign_compiler_ir_cleanup__LexerNext(&(lexer));
-                                                (*value_26) = value_27;
-                                                bool value_28 = buffers->token.kind == 1;
-                                                if (value_28 && compiler_ir_cleanup_cleanup_mentions((Cleanup*)(((size_t)(entries) + ((size_t)(d) * sizeof(Cleanup)))), (uint8_t*)(&(buffers->token.text))) != 0) {
-                                                    ZirStmt* value_29 = st;
-                                                    uint8_t* value_30 = compiler_parse_types_ParserCString(StringLiteral("a for header cannot reuse a name referenced by an active defer; use a while loop"));
-                                                    compiler_ir_cleanup_fail(value_29, value_30);
+                                                ZirToken* value_27 = &(buffers->token);
+                                                ZirToken value_28 = zir_foreign_compiler_ir_cleanup__LexerNext(&(lexer));
+                                                (*value_27) = value_28;
+                                                bool value_29 = buffers->token.kind == 1;
+                                                if (value_29 && compiler_ir_cleanup_cleanup_mentions((Cleanup*)(((size_t)(entries) + ((size_t)(d) * sizeof(Cleanup)))), (uint8_t*)(&(buffers->token.text))) != 0) {
+                                                    ZirStmt* value_30 = st;
+                                                    uint8_t* value_31 = compiler_parse_types_ParserCString(StringLiteral("a for header cannot reuse a name referenced by an active defer; use a while loop"));
+                                                    compiler_ir_cleanup_fail(value_30, value_31);
                                                     goto zir_loop_break_1;
                                                 }
                                                 if (!(buffers->token.kind != 0)) {
@@ -1270,13 +1270,13 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                             ZirStmt* action = &(entry->statement);
                             if ((int32_t)((int8_t)(body[0])) == 123) {
                                 uint8_t* after_open = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(body) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                                bool value_31 = (int32_t)((int8_t)(after_open[0])) == 125;
-                                bool value_32 = value_31;
-                                if (value_32) {
-                                    uint8_t* value_33 = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(after_open) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                                    value_32 = ((int32_t)((int8_t)(value_33[0])) == 0);
+                                bool value_32 = (int32_t)((int8_t)(after_open[0])) == 125;
+                                bool value_33 = value_32;
+                                if (value_33) {
+                                    uint8_t* value_34 = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(after_open) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                    value_33 = ((int32_t)((int8_t)(value_34[0])) == 0);
                                 }
-                                if (value_32) {
+                                if (value_33) {
                                     compiler_parse_s14_types_S14ParserPost1(&(i));
                                     goto zir_loop_continue_3;
                                 }
@@ -1284,8 +1284,8 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                             if (compiler_ir_cleanup_defer_block(st) != 0) {
                                 int32_t close = compiler_ir_cleanup_end_block(fn, i, fn->stmt_count);
                                 if (close >= fn->stmt_count) {
-                                    ZirStmt* value_34 = st;
-                                    compiler_ir_cleanup_fail(value_34, compiler_parse_types_ParserCString(StringLiteral("unterminated defer block")));
+                                    ZirStmt* value_35 = st;
+                                    compiler_ir_cleanup_fail(value_35, compiler_parse_types_ParserCString(StringLiteral("unterminated defer block")));
                                     goto zir_loop_break_1;
                                 }
                                 {
@@ -1297,42 +1297,42 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                         }
                                         ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[body_index]).kind));
                                         if ((int32_t)(kind) == 13 || (int32_t)(kind) == 10 || (int32_t)(kind) == 11 || (int32_t)(kind) == 12) {
-                                            ZirStmt* value_35 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(body_index) * sizeof(ZirStmt))));
-                                            compiler_ir_cleanup_fail(value_35, compiler_parse_types_ParserCString(StringLiteral("unsupported control flow inside a defer block")));
+                                            ZirStmt* value_36 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(body_index) * sizeof(ZirStmt))));
+                                            compiler_ir_cleanup_fail(value_36, compiler_parse_types_ParserCString(StringLiteral("unsupported control flow inside a defer block")));
                                             goto zir_loop_break_1;
                                         }
                                         compiler_parse_s14_types_S14ParserPost1(&(body_index));
                                     }
                                 }
-                                ZirStmt* value_36 = &(entry->statement);
-                                (*value_36) = st[0];
-                                ZirStmt** value_37 = &(entry->body);
-                                (*value_37) = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)i + 1u))) * sizeof(ZirStmt))));
-                                int32_t* value_38 = &(entry->body_count);
-                                (*value_38) = (int32_t)(((uint32_t)close - (uint32_t)i) - 1u);
-                                int32_t* value_39 = &(entry->is_block);
-                                (*value_39) = 1;
-                                int32_t* value_40 = &(entry->depth);
-                                (*value_40) = depth;
+                                ZirStmt* value_37 = &(entry->statement);
+                                (*value_37) = st[0];
+                                ZirStmt** value_38 = &(entry->body);
+                                (*value_38) = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)i + 1u))) * sizeof(ZirStmt))));
+                                int32_t* value_39 = &(entry->body_count);
+                                (*value_39) = (int32_t)(((uint32_t)close - (uint32_t)i) - 1u);
+                                int32_t* value_40 = &(entry->is_block);
+                                (*value_40) = 1;
+                                int32_t* value_41 = &(entry->depth);
+                                (*value_41) = depth;
                                 compiler_parse_s14_types_S14ParserPost1(&(count));
                                 i = close;
                                 compiler_parse_s14_types_S14ParserPost1(&(i));
                                 goto zir_loop_continue_3;
                             }
                             compiler_parse_s14_types_S14ParserSet22(action, st[0]);
-                            bool value_41 = compiler_ir_cleanup_action_kind(body, action) != 0;
-                            if (!value_41) {
-                                ZirStmt* value_42 = st;
-                                compiler_ir_cleanup_fail(value_42, compiler_parse_types_ParserCString(StringLiteral("defer requires one expression or assignment")));
+                            bool value_42 = compiler_ir_cleanup_action_kind(body, action) != 0;
+                            if (!value_42) {
+                                ZirStmt* value_43 = st;
+                                compiler_ir_cleanup_fail(value_43, compiler_parse_types_ParserCString(StringLiteral("defer requires one expression or assignment")));
                                 goto zir_loop_break_1;
                             }
-                            int32_t* value_43 = &(action->expr_root);
-                            (*value_43) = -1;
-                            const char ** value_44 = &(action->text);
-                            uint8_t* value_45 = zir_foreign_compiler_ir_cleanup__KeepText(body);
-                            (*value_44) = (const char *)(value_45);
-                            int32_t* value_46 = &(entry->depth);
-                            (*value_46) = depth;
+                            int32_t* value_44 = &(action->expr_root);
+                            (*value_44) = -1;
+                            const char ** value_45 = &(action->text);
+                            uint8_t* value_46 = zir_foreign_compiler_ir_cleanup__KeepText(body);
+                            (*value_45) = (const char *)(value_46);
+                            int32_t* value_47 = &(entry->depth);
+                            (*value_47) = depth;
                             compiler_parse_s14_types_S14ParserPost1(&(count));
                             compiler_parse_s14_types_S14ParserPost1(&(i));
                             goto zir_loop_continue_3;
@@ -1340,16 +1340,16 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                         if ((int32_t)(((ZirStmtKind)(st->kind))) == 10 && count != 0) {
                             ZirStmt result = st[0];
                             uint8_t* value = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(((uint8_t*)st->text)) + ((size_t)(6LL) * sizeof(uint8_t)))));
-                            bool value_47 = value[0] != 0;
-                            bool value_48 = value_47;
-                            if (value_48) {
-                                uint8_t* value_49 = value;
-                                bool value_50 = zir_foreign_compiler_ir_cleanup__strcmp(value_49, compiler_parse_types_ParserCString(StringLiteral(";"))) != 0;
-                                value_48 = value_50;
+                            bool value_48 = value[0] != 0;
+                            bool value_49 = value_48;
+                            if (value_49) {
+                                uint8_t* value_50 = value;
+                                bool value_51 = zir_foreign_compiler_ir_cleanup__strcmp(value_50, compiler_parse_types_ParserCString(StringLiteral(";"))) != 0;
+                                value_49 = value_51;
                             }
-                            if (value_48) {
-                                void* value_51 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
-                                ParserArray128_u8* name_storage_0 = (ParserArray128_u8*)(value_51);
+                            if (value_49) {
+                                void* value_52 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
+                                ParserArray128_u8* name_storage_0 = (ParserArray128_u8*)(value_52);
                                 zir_foreign_compiler_ir_cleanup__memset((void*)(name_storage_0), 0, sizeof(ParserArray128_u8));
                                 int32_t collision = 0;
                                 while (true) {
@@ -1358,14 +1358,14 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                         if (!loop_146) {
                                             break;
                                         }
-                                        uint8_t* value_52 = compiler_parse_types_ParserCString(StringLiteral("cleanup_return_%d"));
-                                        zir_foreign_compiler_ir_cleanup__snprintf((uint8_t*)(&((name_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_52, compiler_parse_s14_types_S14ParserPost1(&(serial)));
-                                        uint8_t* value_53 = zir_foreign_compiler_ir_cleanup__strstr(compiler_ir_cleanup_FunctionArgs(fn), (uint8_t*)(&((name_storage_0[0]).items)));
-                                        int32_t value_54 = 0;
-                                        if (value_53 != (uint8_t*)(((void *)0))) {
-                                            value_54 = 1;
+                                        uint8_t* value_53 = compiler_parse_types_ParserCString(StringLiteral("cleanup_return_%d"));
+                                        zir_foreign_compiler_ir_cleanup__snprintf((uint8_t*)(&((name_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_53, compiler_parse_s14_types_S14ParserPost1(&(serial)));
+                                        uint8_t* value_54 = zir_foreign_compiler_ir_cleanup__strstr(compiler_ir_cleanup_FunctionArgs(fn), (uint8_t*)(&((name_storage_0[0]).items)));
+                                        int32_t value_55 = 0;
+                                        if (value_54 != (uint8_t*)(((void *)0))) {
+                                            value_55 = 1;
                                         }
-                                        collision = value_54;
+                                        collision = value_55;
                                         {
                                             int32_t k = 0;
                                             while (true) {
@@ -1373,13 +1373,13 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                                 if (!loop_147) {
                                                     break;
                                                 }
-                                                int32_t value_55 = collision;
-                                                uint8_t* value_56 = zir_foreign_compiler_ir_cleanup__strstr((uint8_t*)(fn->stmts[k]).text, (uint8_t*)(&((name_storage_0[0]).items)));
-                                                int32_t value_57 = 0;
-                                                if (value_56 != (uint8_t*)(((void *)0))) {
-                                                    value_57 = 1;
+                                                int32_t value_56 = collision;
+                                                uint8_t* value_57 = zir_foreign_compiler_ir_cleanup__strstr((uint8_t*)(fn->stmts[k]).text, (uint8_t*)(&((name_storage_0[0]).items)));
+                                                int32_t value_58 = 0;
+                                                if (value_57 != (uint8_t*)(((void *)0))) {
+                                                    value_58 = 1;
                                                 }
-                                                collision = (int32_t)((uint32_t)value_55 | (uint32_t)value_57);
+                                                collision = (int32_t)((uint32_t)value_56 | (uint32_t)value_58);
                                                 compiler_parse_s14_types_S14ParserPost1(&(k));
                                             }
                                         }
@@ -1390,42 +1390,42 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                     zir_loop_continue_9: ;
                                 }
                                 zir_loop_break_9: ;
-                                ZirStmtKind* value_58 = &(result.kind);
-                                (*value_58) = (ZirStmtKind)(3);
-                                int32_t* value_59 = &(result.expr_root);
-                                (*value_59) = st->expr_root;
-                                uint8_t* value_60 = compiler_parse_types_ParserCString(StringLiteral("%s: %s = %s"));
-                                if (zir_foreign_compiler_ir_cleanup__snprintf((uint8_t*)(&(buffers->text.items)), (size_t)(sizeof(ParserArray4096_u8)), value_60, (uint8_t*)(&((name_storage_0[0]).items)), (uint8_t*)(&(fn->return_type)), value) >= (int32_t)((size_t)(sizeof(ParserArray4096_u8)))) {
-                                    ZirStmt* value_61 = st;
-                                    compiler_ir_cleanup_fail(value_61, compiler_parse_types_ParserCString(StringLiteral("return expression exceeds cleanup lowering limit")));
+                                ZirStmtKind* value_59 = &(result.kind);
+                                (*value_59) = (ZirStmtKind)(3);
+                                int32_t* value_60 = &(result.expr_root);
+                                (*value_60) = st->expr_root;
+                                uint8_t* value_61 = compiler_parse_types_ParserCString(StringLiteral("%s: %s = %s"));
+                                if (zir_foreign_compiler_ir_cleanup__snprintf((uint8_t*)(&(buffers->text.items)), (size_t)(sizeof(ParserArray4096_u8)), value_61, (uint8_t*)(&((name_storage_0[0]).items)), (uint8_t*)(&(fn->return_type)), value) >= (int32_t)((size_t)(sizeof(ParserArray4096_u8)))) {
+                                    ZirStmt* value_62 = st;
+                                    compiler_ir_cleanup_fail(value_62, compiler_parse_types_ParserCString(StringLiteral("return expression exceeds cleanup lowering limit")));
                                     zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_0));
                                     goto zir_loop_break_1;
                                 }
-                                const char ** value_62 = &(result.text);
-                                uint8_t* value_63 = zir_foreign_compiler_ir_cleanup__KeepText((uint8_t*)(&(buffers->text.items)));
-                                (*value_62) = (const char *)(value_63);
-                                bool value_64 = compiler_ir_cleanup_append(&(buffers->out), &(result)) != 0;
-                                if (!value_64) {
+                                const char ** value_63 = &(result.text);
+                                uint8_t* value_64 = zir_foreign_compiler_ir_cleanup__KeepText((uint8_t*)(&(buffers->text.items)));
+                                (*value_63) = (const char *)(value_64);
+                                bool value_65 = compiler_ir_cleanup_append(&(buffers->out), &(result)) != 0;
+                                if (!value_65) {
                                     zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_0));
                                     goto zir_loop_break_1;
                                 }
-                                ZirStmtKind* value_65 = &(result.kind);
-                                (*value_65) = (ZirStmtKind)(10);
-                                int32_t* value_66 = &(result.expr_root);
-                                (*value_66) = -1;
+                                ZirStmtKind* value_66 = &(result.kind);
+                                (*value_66) = (ZirStmtKind)(10);
+                                int32_t* value_67 = &(result.expr_root);
+                                (*value_67) = -1;
                                 zir_foreign_compiler_ir_cleanup__snprintf((uint8_t*)(&(buffers->text.items)), (size_t)(sizeof(ParserArray4096_u8)), compiler_parse_types_ParserCString(StringLiteral("return %s")), (uint8_t*)(&((name_storage_0[0]).items)));
-                                const char ** value_67 = &(result.text);
-                                uint8_t* value_68 = zir_foreign_compiler_ir_cleanup__KeepText((uint8_t*)(&(buffers->text.items)));
-                                (*value_67) = (const char *)(value_68);
+                                const char ** value_68 = &(result.text);
+                                uint8_t* value_69 = zir_foreign_compiler_ir_cleanup__KeepText((uint8_t*)(&(buffers->text.items)));
+                                (*value_68) = (const char *)(value_69);
                                 zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_0));
                             }
-                            bool value_69 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, 0) != 0;
-                            bool value_70 = !value_69;
-                            if (!value_70) {
-                                bool value_71 = compiler_ir_cleanup_append(&(buffers->out), &(result)) != 0;
-                                value_70 = !value_71;
+                            bool value_70 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, 0) != 0;
+                            bool value_71 = !value_70;
+                            if (!value_71) {
+                                bool value_72 = compiler_ir_cleanup_append(&(buffers->out), &(result)) != 0;
+                                value_71 = !value_72;
                             }
-                            if (value_70) {
+                            if (value_71) {
                                 goto zir_loop_break_1;
                             }
                             compiler_parse_s14_types_S14ParserPost1(&(i));
@@ -1434,52 +1434,52 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                         if ((int32_t)(((ZirStmtKind)(st->kind))) == 11 || (int32_t)(((ZirStmtKind)(st->kind))) == 12) {
                             int32_t target = depth;
                             while (true) {
-                                bool value_72 = target > 0;
-                                if (value_72) {
-                                    int32_t value_73 = 0;
+                                bool value_73 = target > 0;
+                                if (value_73) {
+                                    int32_t value_74 = 0;
                                     if (st->target_id != 0) {
-                                        int32_t value_74 = 0;
+                                        int32_t value_75 = 0;
                                         if (scope_loop_id[target] != st->target_id) {
-                                            value_74 = 1;
+                                            value_75 = 1;
                                         }
-                                        value_73 = value_74;
+                                        value_74 = value_75;
                                     } else {
-                                        bool value_75 = (int32_t)(((ZirStmtKind)(scopes[target]))) != 8 && (int32_t)(((ZirStmtKind)(scopes[target]))) != 7;
-                                        int32_t value_76 = 0;
-                                        if (value_75) {
-                                            value_76 = 1;
+                                        bool value_76 = (int32_t)(((ZirStmtKind)(scopes[target]))) != 8 && (int32_t)(((ZirStmtKind)(scopes[target]))) != 7;
+                                        int32_t value_77 = 0;
+                                        if (value_76) {
+                                            value_77 = 1;
                                         }
-                                        value_73 = value_76;
+                                        value_74 = value_77;
                                     }
-                                    value_72 = (value_73 != 0);
+                                    value_73 = (value_74 != 0);
                                 }
-                                bool loop_148 = value_72;
+                                bool loop_148 = value_73;
                                 if (!loop_148) {
                                     break;
                                 }
                                 compiler_parse_s14_types_S14ParserPost16(&(target));
                             }
                             if (!(target != 0)) {
-                                ZirStmt* value_77 = st;
-                                compiler_ir_cleanup_fail(value_77, compiler_parse_types_ParserCString(StringLiteral("loop control outside a loop")));
+                                ZirStmt* value_78 = st;
+                                compiler_ir_cleanup_fail(value_78, compiler_parse_types_ParserCString(StringLiteral("loop control outside a loop")));
                                 goto zir_loop_break_1;
                             }
-                            bool value_78 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, target) != 0;
-                            if (!value_78) {
+                            bool value_79 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, target) != 0;
+                            if (!value_79) {
                                 goto zir_loop_break_1;
                             }
                         }
-                        uint8_t* value_79 = (uint8_t*)st->text;
-                        bool value_80 = zir_foreign_compiler_ir_cleanup__strcmp(value_79, compiler_parse_types_ParserCString(StringLiteral("#through"))) == 0;
-                        bool value_81 = value_80;
-                        if (!value_81) {
-                            uint8_t* value_82 = (uint8_t*)st->text;
-                            bool value_83 = zir_foreign_compiler_ir_cleanup__strcmp(value_82, compiler_parse_types_ParserCString(StringLiteral("#through;"))) == 0;
-                            value_81 = value_83;
+                        uint8_t* value_80 = (uint8_t*)st->text;
+                        bool value_81 = zir_foreign_compiler_ir_cleanup__strcmp(value_80, compiler_parse_types_ParserCString(StringLiteral("#through"))) == 0;
+                        bool value_82 = value_81;
+                        if (!value_82) {
+                            uint8_t* value_83 = (uint8_t*)st->text;
+                            bool value_84 = zir_foreign_compiler_ir_cleanup__strcmp(value_83, compiler_parse_types_ParserCString(StringLiteral("#through;"))) == 0;
+                            value_82 = value_84;
                         }
-                        if (value_81 && depth > 0 && (int32_t)(((ZirStmtKind)(scopes[depth]))) == 9) {
-                            bool value_84 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, depth) != 0;
-                            if (!value_84) {
+                        if (value_82 && depth > 0 && (int32_t)(((ZirStmtKind)(scopes[depth]))) == 9) {
+                            bool value_85 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, depth) != 0;
+                            if (!value_85) {
                                 goto zir_loop_break_1;
                             }
                             while (true) {
@@ -1489,18 +1489,18 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                 }
                                 compiler_parse_s14_types_S14ParserPost16(&(count));
                             }
-                            int32_t* value_85 = &(scope_start[depth]);
-                            (*value_85) = (int32_t)((uint32_t)i + 1u);
+                            int32_t* value_86 = &(scope_start[depth]);
+                            (*value_86) = (int32_t)((uint32_t)i + 1u);
                         }
                         if ((int32_t)(((ZirStmtKind)(st->kind))) == 2) {
                             if (depth > 0 && (int32_t)(((ZirStmtKind)(scopes[depth]))) == 9) {
-                                bool value_86 = compiler_ir_cleanup_falls_through(fn, scope_start[depth], i) != 0;
-                                bool value_87 = value_86;
-                                if (value_87) {
-                                    bool value_88 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, depth) != 0;
-                                    value_87 = !value_88;
+                                bool value_87 = compiler_ir_cleanup_falls_through(fn, scope_start[depth], i) != 0;
+                                bool value_88 = value_87;
+                                if (value_88) {
+                                    bool value_89 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, depth) != 0;
+                                    value_88 = !value_89;
                                 }
-                                if (value_87) {
+                                if (value_88) {
                                     goto zir_loop_break_1;
                                 }
                                 while (true) {
@@ -1513,17 +1513,17 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                                 compiler_parse_s14_types_S14ParserPost16(&(depth));
                             }
                             if (!(depth != 0)) {
-                                ZirStmt* value_89 = st;
-                                compiler_ir_cleanup_fail(value_89, compiler_parse_types_ParserCString(StringLiteral("unbalanced cleanup scope")));
+                                ZirStmt* value_90 = st;
+                                compiler_ir_cleanup_fail(value_90, compiler_parse_types_ParserCString(StringLiteral("unbalanced cleanup scope")));
                                 goto zir_loop_break_1;
                             }
-                            bool value_90 = compiler_ir_cleanup_falls_through(fn, scope_start[depth], i) != 0;
-                            bool value_91 = value_90;
-                            if (value_91) {
-                                bool value_92 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, depth) != 0;
-                                value_91 = !value_92;
+                            bool value_91 = compiler_ir_cleanup_falls_through(fn, scope_start[depth], i) != 0;
+                            bool value_92 = value_91;
+                            if (value_92) {
+                                bool value_93 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, depth) != 0;
+                                value_92 = !value_93;
                             }
-                            if (value_91) {
+                            if (value_92) {
                                 goto zir_loop_break_1;
                             }
                             while (true) {
@@ -1535,46 +1535,46 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                             }
                             compiler_parse_s14_types_S14ParserPost16(&(depth));
                         }
-                        bool value_93 = compiler_ir_cleanup_append(&(buffers->out), st) != 0;
-                        if (!value_93) {
+                        bool value_94 = compiler_ir_cleanup_append(&(buffers->out), st) != 0;
+                        if (!value_94) {
                             goto zir_loop_break_1;
                         }
-                        ZirStmt* value_94 = st;
-                        int32_t value_95 = 0;
+                        ZirStmt* value_95 = st;
+                        int32_t value_96 = 0;
                         {
-                            ZirStmt* st = value_94;
-                            ZirStmtKind value_97 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                            int32_t value_98 = 0;
+                            ZirStmt* value_98 = value_95;
+                            ZirStmtKind value_99 = (ZirStmtKind)((ZirStmtKind)(value_98->kind));
+                            int32_t value_100 = 0;
                             {
-                                ZirStmtKind kind = (ZirStmtKind)(value_97);
-                                bool value_100 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                                int32_t value_101 = 0;
-                                if (value_100) {
-                                    value_101 = 1;
+                                ZirStmtKind value_102 = (ZirStmtKind)(value_99);
+                                bool value_103 = (int32_t)(value_102) == 1 || (int32_t)(value_102) == 6 || (int32_t)(value_102) == 7 || (int32_t)(value_102) == 8;
+                                int32_t value_104 = 0;
+                                if (value_103 || (int32_t)(value_102) == 16) {
+                                    value_104 = 1;
                                 }
-                                value_98 = value_101;
+                                value_100 = value_104;
                             }
-                            bool value_102 = value_98 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                            bool value_103 = value_102;
-                            if (!value_103) {
-                                bool value_104 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                                bool value_105 = value_104 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                                value_103 = value_105;
+                            bool value_105 = value_100 != 0 || compiler_ir_cleanup_defer_block(value_98) != 0;
+                            bool value_106 = value_105;
+                            if (!value_106) {
+                                bool value_107 = (int32_t)(((ZirStmtKind)(value_98->kind))) == 9;
+                                bool value_108 = value_107 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_98->text) != 0;
+                                value_106 = value_108;
                             }
-                            int32_t value_106 = 0;
-                            if (value_103) {
-                                value_106 = 1;
+                            int32_t value_109 = 0;
+                            if (value_106) {
+                                value_109 = 1;
                             }
-                            value_95 = value_106;
+                            value_96 = value_109;
                         }
-                        if (value_95 != 0) {
-                            int32_t value_107 = compiler_parse_s14_types_S14ParserPre23(&(depth));
-                            ZirStmtKind* value_108 = &(scopes[value_107]);
-                            (*value_108) = (ZirStmtKind)(st->kind);
-                            int32_t* value_109 = &(scope_loop_id[depth]);
-                            (*value_109) = st->loop_id;
-                            int32_t* value_110 = &(scope_start[depth]);
-                            (*value_110) = (int32_t)((uint32_t)i + 1u);
+                        if (value_96 != 0) {
+                            int32_t value_110 = compiler_parse_s14_types_S14ParserPre23(&(depth));
+                            ZirStmtKind* value_111 = &(scopes[value_110]);
+                            (*value_111) = (ZirStmtKind)(st->kind);
+                            int32_t* value_112 = &(scope_loop_id[depth]);
+                            (*value_112) = st->loop_id;
+                            int32_t* value_113 = &(scope_start[depth]);
+                            (*value_113) = (int32_t)((uint32_t)i + 1u);
                         }
                         compiler_parse_s14_types_S14ParserPost1(&(i));
                     }
@@ -1582,27 +1582,27 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
                 }
                 zir_loop_break_3: ;
             }
-            bool value_111 = compiler_ir_cleanup_falls_through(fn, 0, fn->stmt_count) != 0;
-            bool value_112 = value_111;
-            if (value_112) {
-                bool value_113 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, 0) != 0;
-                value_112 = !value_113;
+            bool value_114 = compiler_ir_cleanup_falls_through(fn, 0, fn->stmt_count) != 0;
+            bool value_115 = value_114;
+            if (value_115) {
+                bool value_116 = compiler_ir_cleanup_emit(&(buffers->out), entries, count, 0) != 0;
+                value_115 = !value_116;
             }
-            if (value_112) {
+            if (value_115) {
                 goto zir_loop_break_1;
             }
             if (compiler_ir_cleanup_rebase_cleanup_loops(&(buffers->out)) == 0) {
                 goto zir_loop_break_1;
             }
             zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(fn->stmts));
-            ZirStmt** value_114 = &(fn->stmts);
-            (*value_114) = buffers->out.stmts;
-            int32_t* value_115 = &(fn->stmt_count);
-            (*value_115) = buffers->out.stmt_count;
-            int32_t* value_116 = &(fn->stmt_cap);
-            (*value_116) = buffers->out.stmt_cap;
-            ZirStmt** value_117 = &(buffers->out.stmts);
-            (*value_117) = (void *)0;
+            ZirStmt** value_117 = &(fn->stmts);
+            (*value_117) = buffers->out.stmts;
+            int32_t* value_118 = &(fn->stmt_count);
+            (*value_118) = buffers->out.stmt_count;
+            int32_t* value_119 = &(fn->stmt_cap);
+            (*value_119) = buffers->out.stmt_cap;
+            ZirStmt** value_120 = &(buffers->out.stmts);
+            (*value_120) = (void *)0;
             ok = 1;
             break;
         }
@@ -1640,26 +1640,26 @@ compiler_ir_cleanup_range_header(ZirStmt* statement, uint8_t* name, uint8_t* sta
     ZirStmt* value_0 = statement;
     LoopHeader value_1 = {0};
     {
-        ZirStmt* statement = value_0;
-        value_1 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), 128LL, 4096LL);
+        ZirStmt* value_3 = value_0;
+        value_1 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)value_3->text), 128LL, 4096LL);
     }
     LoopHeader header = value_1;
     if ((int32_t)(((LoopKind)(header.kind))) != 1) {
         return 0;
     }
-    int32_t value_3 = 0;
+    int32_t value_4 = 0;
     if (header.reverse) {
-        value_3 = 1;
+        value_4 = 1;
     }
-    compiler_parse_s14_types_S14ParserSet9(reverse, value_3);
-    bool value_4 = compiler_ir_cleanup_statement_copy(header.value_name, name, (size_t)(128LL)) != 0;
-    bool value_5 = value_4 && compiler_ir_cleanup_statement_copy(header.first, start, (size_t)(4096LL)) != 0;
-    bool value_6 = value_5 && compiler_ir_cleanup_statement_copy(header.last, end, (size_t)(4096LL)) != 0;
-    int32_t value_7 = 0;
-    if (value_6) {
-        value_7 = 1;
+    compiler_parse_s14_types_S14ParserSet9(reverse, value_4);
+    bool value_5 = compiler_ir_cleanup_statement_copy(header.value_name, name, (size_t)(128LL)) != 0;
+    bool value_6 = value_5 && compiler_ir_cleanup_statement_copy(header.first, start, (size_t)(4096LL)) != 0;
+    bool value_7 = value_6 && compiler_ir_cleanup_statement_copy(header.last, end, (size_t)(4096LL)) != 0;
+    int32_t value_8 = 0;
+    if (value_7) {
+        value_8 = 1;
     }
-    return value_7;
+    return value_8;
 }
 
 static int32_t
@@ -1668,31 +1668,31 @@ compiler_ir_cleanup_collection_header(ZirStmt* statement, uint8_t* value_name, u
     ZirStmt* value_0 = statement;
     LoopHeader value_1 = {0};
     {
-        ZirStmt* statement = value_0;
-        value_1 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), 128LL, 4096LL);
+        ZirStmt* value_3 = value_0;
+        value_1 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)value_3->text), 128LL, 4096LL);
     }
     LoopHeader header = value_1;
     if ((int32_t)(((LoopKind)(header.kind))) != 2) {
         return 0;
     }
-    int32_t value_3 = 0;
-    if (header.reverse) {
-        value_3 = 1;
-    }
-    compiler_parse_s14_types_S14ParserSet9(reverse, value_3);
     int32_t value_4 = 0;
-    if (header.pointer) {
+    if (header.reverse) {
         value_4 = 1;
     }
-    compiler_parse_s14_types_S14ParserSet9(pointer, value_4);
-    bool value_5 = compiler_ir_cleanup_statement_copy(header.value_name, value_name, (size_t)(128LL)) != 0;
-    bool value_6 = value_5 && compiler_ir_cleanup_statement_copy(header.index_name, index_name, (size_t)(128LL)) != 0;
-    bool value_7 = value_6 && compiler_ir_cleanup_statement_copy(header.collection, collection, (size_t)(4096LL)) != 0;
-    int32_t value_8 = 0;
-    if (value_7) {
-        value_8 = 1;
+    compiler_parse_s14_types_S14ParserSet9(reverse, value_4);
+    int32_t value_5 = 0;
+    if (header.pointer) {
+        value_5 = 1;
     }
-    return value_8;
+    compiler_parse_s14_types_S14ParserSet9(pointer, value_5);
+    bool value_6 = compiler_ir_cleanup_statement_copy(header.value_name, value_name, (size_t)(128LL)) != 0;
+    bool value_7 = value_6 && compiler_ir_cleanup_statement_copy(header.index_name, index_name, (size_t)(128LL)) != 0;
+    bool value_8 = value_7 && compiler_ir_cleanup_statement_copy(header.collection, collection, (size_t)(4096LL)) != 0;
+    int32_t value_9 = 0;
+    if (value_8) {
+        value_9 = 1;
+    }
+    return value_9;
 }
 
 static int32_t
@@ -1887,25 +1887,25 @@ compiler_ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoo
                             uint8_t* value_4 = (uint8_t*)(&((target_storage_0[0]).items));
                             int32_t value_5 = 0;
                             {
-                                ZirStmt* statement = value_3;
-                                uint8_t* name = value_4;
-                                String value_7 = compiler_ir_cleanup_statement_text((uint8_t*)statement->text);
-                                int32_t value_8 = 0;
-                                if ((int32_t)(((ZirStmtKind)(statement->kind))) == 12) {
-                                    value_8 = 1;
+                                ZirStmt* value_7 = value_3;
+                                uint8_t* value_8 = value_4;
+                                String value_9 = compiler_ir_cleanup_statement_text((uint8_t*)value_7->text);
+                                int32_t value_10 = 0;
+                                if ((int32_t)(((ZirStmtKind)(value_7->kind))) == 12) {
+                                    value_10 = 1;
                                 }
-                                LoopControl control = compiler_statement_ControlTarget(value_7, value_8 != 0, 128LL);
-                                bool value_9 = control.valid != false;
-                                bool value_10 = value_9 && compiler_ir_cleanup_statement_copy(control.name, name, (size_t)(128LL)) != 0;
-                                int32_t value_11 = 0;
-                                if (value_10) {
-                                    value_11 = 1;
+                                LoopControl value_11 = compiler_statement_ControlTarget(value_9, value_10 != 0, 128LL);
+                                bool value_12 = value_11.valid != false;
+                                bool value_13 = value_12 && compiler_ir_cleanup_statement_copy(value_11.name, value_8, (size_t)(128LL)) != 0;
+                                int32_t value_14 = 0;
+                                if (value_13) {
+                                    value_14 = 1;
                                 }
-                                value_5 = value_11;
+                                value_5 = value_14;
                             }
                             if (!(value_5 != 0)) {
-                                ZirStmt* value_12 = statement;
-                                compiler_ir_cleanup_fail(value_12, compiler_parse_types_ParserCString(StringLiteral("invalid named loop control")));
+                                ZirStmt* value_15 = statement;
+                                compiler_ir_cleanup_fail(value_15, compiler_parse_types_ParserCString(StringLiteral("invalid named loop control")));
                                 zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(target_storage_0));
                                 goto zir_loop_break_1;
                             }
@@ -1917,19 +1917,19 @@ compiler_ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoo
                                         if (!loop_155) {
                                             break;
                                         }
-                                        bool value_13 = (int32_t)(((ZirStmtKind)((scopes[scope]).kind))) == 8 || (int32_t)(((ZirStmtKind)((scopes[scope]).kind))) == 7;
-                                        bool value_14 = value_13;
-                                        bool value_15 = value_14;
-                                        if (value_15) {
-                                            bool value_16 = !(((uint8_t*)(&((target_storage_0[0]).items)))[0] != 0);
-                                            bool value_17 = value_16;
-                                            if (!value_17) {
-                                                bool value_18 = zir_foreign_compiler_ir_cleanup__strcmp((uint8_t*)(&(((scopes[scope]).name).items)), (uint8_t*)(&((target_storage_0[0]).items))) != 0;
-                                                value_17 = !value_18;
+                                        bool value_16 = (int32_t)(((ZirStmtKind)((scopes[scope]).kind))) == 8 || (int32_t)(((ZirStmtKind)((scopes[scope]).kind))) == 7;
+                                        bool value_17 = value_16;
+                                        bool value_18 = value_17;
+                                        if (value_18) {
+                                            bool value_19 = !(((uint8_t*)(&((target_storage_0[0]).items)))[0] != 0);
+                                            bool value_20 = value_19;
+                                            if (!value_20) {
+                                                bool value_21 = zir_foreign_compiler_ir_cleanup__strcmp((uint8_t*)(&(((scopes[scope]).name).items)), (uint8_t*)(&((target_storage_0[0]).items))) != 0;
+                                                value_20 = !value_21;
                                             }
-                                            value_15 = value_17;
+                                            value_18 = value_20;
                                         }
-                                        if (value_15) {
+                                        if (value_18) {
                                             goto zir_loop_break_3;
                                         }
                                         compiler_parse_s14_types_S14ParserPost16(&(scope));
@@ -1939,109 +1939,109 @@ compiler_ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoo
                                 zir_loop_break_3: ;
                             }
                             if (scope < 0) {
-                                ZirStmt* value_19 = statement;
-                                uint8_t* value_20 = (void *)0;
+                                ZirStmt* value_22 = statement;
+                                uint8_t* value_23 = (void *)0;
                                 if (((uint8_t*)(&((target_storage_0[0]).items)))[0] != 0) {
-                                    uint8_t* value_21 = compiler_parse_types_ParserCString(StringLiteral("named loop target is not an enclosing loop"));
-                                    value_20 = value_21;
+                                    uint8_t* value_24 = compiler_parse_types_ParserCString(StringLiteral("named loop target is not an enclosing loop"));
+                                    value_23 = value_24;
                                 } else {
-                                    uint8_t* value_22 = compiler_parse_types_ParserCString(StringLiteral("loop control outside a loop"));
-                                    value_20 = value_22;
+                                    uint8_t* value_25 = compiler_parse_types_ParserCString(StringLiteral("loop control outside a loop"));
+                                    value_23 = value_25;
                                 }
-                                compiler_ir_cleanup_fail(value_19, value_20);
+                                compiler_ir_cleanup_fail(value_22, value_23);
                                 zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(target_storage_0));
                                 goto zir_loop_break_1;
                             }
-                            int32_t* value_23 = &(statement->target_id);
-                            int32_t value_24 = 0;
+                            int32_t* value_26 = &(statement->target_id);
+                            int32_t value_27 = 0;
                             if (((uint8_t*)(&((target_storage_0[0]).items)))[0] != 0) {
-                                value_24 = (scopes[scope]).loop_id;
+                                value_27 = (scopes[scope]).loop_id;
                             } else {
-                                value_24 = 0;
+                                value_27 = 0;
                             }
-                            (*value_23) = value_24;
+                            (*value_26) = value_27;
                             zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(target_storage_0));
                         }
-                        int32_t value_25 = 0;
+                        int32_t value_28 = 0;
                         {
-                            ZirStmt* st = statement;
-                            ZirStmtKind value_27 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                            int32_t value_28 = 0;
+                            ZirStmt* value_30 = statement;
+                            ZirStmtKind value_31 = (ZirStmtKind)((ZirStmtKind)(value_30->kind));
+                            int32_t value_32 = 0;
                             {
-                                ZirStmtKind kind = (ZirStmtKind)(value_27);
-                                bool value_30 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                                int32_t value_31 = 0;
-                                if (value_30) {
-                                    value_31 = 1;
+                                ZirStmtKind value_34 = (ZirStmtKind)(value_31);
+                                bool value_35 = (int32_t)(value_34) == 1 || (int32_t)(value_34) == 6 || (int32_t)(value_34) == 7 || (int32_t)(value_34) == 8;
+                                int32_t value_36 = 0;
+                                if (value_35 || (int32_t)(value_34) == 16) {
+                                    value_36 = 1;
                                 }
-                                value_28 = value_31;
+                                value_32 = value_36;
                             }
-                            bool value_32 = value_28 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                            bool value_33 = value_32;
-                            if (!value_33) {
-                                bool value_34 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                                bool value_35 = value_34 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                                value_33 = value_35;
+                            bool value_37 = value_32 != 0 || compiler_ir_cleanup_defer_block(value_30) != 0;
+                            bool value_38 = value_37;
+                            if (!value_38) {
+                                bool value_39 = (int32_t)(((ZirStmtKind)(value_30->kind))) == 9;
+                                bool value_40 = value_39 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_30->text) != 0;
+                                value_38 = value_40;
                             }
-                            int32_t value_36 = 0;
-                            if (value_33) {
-                                value_36 = 1;
+                            int32_t value_41 = 0;
+                            if (value_38) {
+                                value_41 = 1;
                             }
-                            value_25 = value_36;
+                            value_28 = value_41;
                         }
-                        int32_t opens_scope = value_25;
+                        int32_t opens_scope = value_28;
                         if (!(opens_scope != 0)) {
                             compiler_parse_s14_types_S14ParserPost1(&(i));
                             goto zir_loop_continue_2;
                         }
-                        size_t value_37 = (size_t)(scopes);
-                        int32_t value_38 = compiler_parse_s14_types_S14ParserPost1(&(depth));
-                        LoopScope* scope = (LoopScope*)((value_37 + ((size_t)(value_38) * sizeof(LoopScope))));
-                        ZirStmtKind* value_39 = &(scope->kind);
-                        (*value_39) = (ZirStmtKind)(statement->kind);
+                        size_t value_42 = (size_t)(scopes);
+                        int32_t value_43 = compiler_parse_s14_types_S14ParserPost1(&(depth));
+                        LoopScope* scope = (LoopScope*)((value_42 + ((size_t)(value_43) * sizeof(LoopScope))));
+                        ZirStmtKind* value_44 = &(scope->kind);
+                        (*value_44) = (ZirStmtKind)(statement->kind);
                         if ((int32_t)(((ZirStmtKind)(statement->kind))) == 8) {
-                            void* value_40 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
-                            ParserArray128_u8* name_storage_1 = (ParserArray128_u8*)(value_40);
+                            void* value_45 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
+                            ParserArray128_u8* name_storage_1 = (ParserArray128_u8*)(value_45);
                             zir_foreign_compiler_ir_cleanup__memset((void*)(name_storage_1), 0, sizeof(ParserArray128_u8));
-                            void* value_41 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
-                            ParserArray128_u8* second_storage_2 = (ParserArray128_u8*)(value_41);
+                            void* value_46 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
+                            ParserArray128_u8* second_storage_2 = (ParserArray128_u8*)(value_46);
                             zir_foreign_compiler_ir_cleanup__memset((void*)(second_storage_2), 0, sizeof(ParserArray128_u8));
                             int32_t reverse = 0;
                             int32_t pointer = 0;
-                            bool value_42 = compiler_ir_cleanup_range_header(statement, (uint8_t*)(&((name_storage_1[0]).items)), (uint8_t*)(&(buffers->first.items)), (uint8_t*)(&(buffers->last.items)), &(reverse)) != 0;
-                            if (value_42 || compiler_ir_cleanup_collection_header(statement, (uint8_t*)(&((name_storage_1[0]).items)), (uint8_t*)(&((second_storage_2[0]).items)), (uint8_t*)(&(buffers->first.items)), &(reverse), &(pointer)) != 0) {
+                            bool value_47 = compiler_ir_cleanup_range_header(statement, (uint8_t*)(&((name_storage_1[0]).items)), (uint8_t*)(&(buffers->first.items)), (uint8_t*)(&(buffers->last.items)), &(reverse)) != 0;
+                            if (value_47 || compiler_ir_cleanup_collection_header(statement, (uint8_t*)(&((name_storage_1[0]).items)), (uint8_t*)(&((second_storage_2[0]).items)), (uint8_t*)(&(buffers->first.items)), &(reverse), &(pointer)) != 0) {
                                 zir_foreign_compiler_ir_cleanup__copy_text((uint8_t*)(&(scope->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((name_storage_1[0]).items)));
-                                int32_t* value_43 = &(scope->loop_id);
-                                int32_t value_44 = compiler_parse_s14_types_S14ParserSet9(&(statement->loop_id), compiler_parse_s14_types_S14ParserPost1(&(next_id)));
-                                (*value_43) = value_44;
+                                int32_t* value_48 = &(scope->loop_id);
+                                int32_t value_49 = compiler_parse_s14_types_S14ParserSet9(&(statement->loop_id), compiler_parse_s14_types_S14ParserPost1(&(next_id)));
+                                (*value_48) = value_49;
                             }
                             zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(second_storage_2));
                             zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_1));
                         } else {
                             if ((int32_t)(((ZirStmtKind)(statement->kind))) == 7) {
-                                ZirStmt* value_45 = statement;
-                                uint8_t* value_46 = (uint8_t*)(&(scope->name.items));
-                                uint8_t* value_47 = (uint8_t*)(&(buffers->condition.items));
-                                int32_t value_48 = 0;
+                                ZirStmt* value_50 = statement;
+                                uint8_t* value_51 = (uint8_t*)(&(scope->name.items));
+                                uint8_t* value_52 = (uint8_t*)(&(buffers->condition.items));
+                                int32_t value_53 = 0;
                                 {
-                                    ZirStmt* statement = value_45;
-                                    uint8_t* name = value_46;
-                                    uint8_t* condition = value_47;
-                                    NamedWhile header = compiler_statement_WhileHeader(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), 128LL, 4096LL);
-                                    bool value_50 = header.valid != false;
-                                    bool value_51 = value_50 && compiler_ir_cleanup_statement_copy(header.name, name, (size_t)(128LL)) != 0;
-                                    bool value_52 = value_51;
-                                    bool value_53 = value_52 && compiler_ir_cleanup_statement_copy(header.condition, condition, (size_t)(4096LL)) != 0;
-                                    int32_t value_54 = 0;
-                                    if (value_53) {
-                                        value_54 = 1;
+                                    ZirStmt* value_55 = value_50;
+                                    uint8_t* value_56 = value_51;
+                                    uint8_t* value_57 = value_52;
+                                    NamedWhile value_58 = compiler_statement_WhileHeader(compiler_ir_cleanup_statement_text((uint8_t*)value_55->text), 128LL, 4096LL);
+                                    bool value_59 = value_58.valid != false;
+                                    bool value_60 = value_59 && compiler_ir_cleanup_statement_copy(value_58.name, value_56, (size_t)(128LL)) != 0;
+                                    bool value_61 = value_60;
+                                    bool value_62 = value_61 && compiler_ir_cleanup_statement_copy(value_58.condition, value_57, (size_t)(4096LL)) != 0;
+                                    int32_t value_63 = 0;
+                                    if (value_62) {
+                                        value_63 = 1;
                                     }
-                                    value_48 = value_54;
+                                    value_53 = value_63;
                                 }
-                                if (value_48 != 0) {
-                                    int32_t* value_55 = &(scope->loop_id);
-                                    int32_t value_56 = compiler_parse_s14_types_S14ParserSet9(&(statement->loop_id), compiler_parse_s14_types_S14ParserPost1(&(next_id)));
-                                    (*value_55) = value_56;
+                                if (value_53 != 0) {
+                                    int32_t* value_64 = &(scope->loop_id);
+                                    int32_t value_65 = compiler_parse_s14_types_S14ParserSet9(&(statement->loop_id), compiler_parse_s14_types_S14ParserPost1(&(next_id)));
+                                    (*value_64) = value_65;
                                 }
                             }
                         }
@@ -2052,9 +2052,9 @@ compiler_ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoo
                 zir_loop_break_2: ;
             }
             if (depth != 0) {
-                ZirStmt* value_57 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)(fn->stmt_count) - 1u))) * sizeof(ZirStmt))));
-                ZirStmt* value_58 = value_57;
-                compiler_ir_cleanup_fail(value_58, compiler_parse_types_ParserCString(StringLiteral("unterminated loop scope")));
+                ZirStmt* value_66 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)(fn->stmt_count) - 1u))) * sizeof(ZirStmt))));
+                ZirStmt* value_67 = value_66;
+                compiler_ir_cleanup_fail(value_67, compiler_parse_types_ParserCString(StringLiteral("unterminated loop scope")));
                 goto zir_loop_break_1;
             }
             {
@@ -2064,40 +2064,40 @@ compiler_ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoo
                     if (!loop_156) {
                         break;
                     }
-                    void* value_59 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
-                    ParserArray128_u8* name_storage_3 = (ParserArray128_u8*)(value_59);
+                    void* value_68 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(ParserArray128_u8));
+                    ParserArray128_u8* name_storage_3 = (ParserArray128_u8*)(value_68);
                     zir_foreign_compiler_ir_cleanup__memset((void*)(name_storage_3), 0, sizeof(ParserArray128_u8));
-                    bool value_60 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 7;
-                    bool value_61 = value_60;
-                    if (value_61) {
-                        ZirStmt* value_62 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
-                        uint8_t* value_63 = (uint8_t*)(&((name_storage_3[0]).items));
-                        uint8_t* value_64 = (uint8_t*)(&(buffers->condition.items));
-                        int32_t value_65 = 0;
+                    bool value_69 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 7;
+                    bool value_70 = value_69;
+                    if (value_70) {
+                        ZirStmt* value_71 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
+                        uint8_t* value_72 = (uint8_t*)(&((name_storage_3[0]).items));
+                        uint8_t* value_73 = (uint8_t*)(&(buffers->condition.items));
+                        int32_t value_74 = 0;
                         {
-                            ZirStmt* statement = value_62;
-                            uint8_t* name = value_63;
-                            uint8_t* condition = value_64;
-                            NamedWhile header = compiler_statement_WhileHeader(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), 128LL, 4096LL);
-                            bool value_67 = header.valid != false;
-                            bool value_68 = value_67 && compiler_ir_cleanup_statement_copy(header.name, name, (size_t)(128LL)) != 0;
-                            bool value_69 = value_68;
-                            bool value_70 = value_69 && compiler_ir_cleanup_statement_copy(header.condition, condition, (size_t)(4096LL)) != 0;
-                            int32_t value_71 = 0;
-                            if (value_70) {
-                                value_71 = 1;
+                            ZirStmt* value_76 = value_71;
+                            uint8_t* value_77 = value_72;
+                            uint8_t* value_78 = value_73;
+                            NamedWhile value_79 = compiler_statement_WhileHeader(compiler_ir_cleanup_statement_text((uint8_t*)value_76->text), 128LL, 4096LL);
+                            bool value_80 = value_79.valid != false;
+                            bool value_81 = value_80 && compiler_ir_cleanup_statement_copy(value_79.name, value_77, (size_t)(128LL)) != 0;
+                            bool value_82 = value_81;
+                            bool value_83 = value_82 && compiler_ir_cleanup_statement_copy(value_79.condition, value_78, (size_t)(4096LL)) != 0;
+                            int32_t value_84 = 0;
+                            if (value_83) {
+                                value_84 = 1;
                             }
-                            value_65 = value_71;
+                            value_74 = value_84;
                         }
-                        value_61 = (value_65 != 0);
+                        value_70 = (value_74 != 0);
                     }
-                    bool value_72 = value_61;
-                    bool value_73 = value_72;
-                    if (value_73) {
-                        bool value_74 = compiler_ir_cleanup_lower_named_while(fn, i, (uint8_t*)(&((name_storage_3[0]).items)), (uint8_t*)(&(buffers->condition.items))) != 0;
-                        value_73 = !value_74;
+                    bool value_85 = value_70;
+                    bool value_86 = value_85;
+                    if (value_86) {
+                        bool value_87 = compiler_ir_cleanup_lower_named_while(fn, i, (uint8_t*)(&((name_storage_3[0]).items)), (uint8_t*)(&(buffers->condition.items))) != 0;
+                        value_86 = !value_87;
                     }
-                    if (value_73) {
+                    if (value_86) {
                         zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_3));
                         goto zir_loop_break_1;
                     }
@@ -2133,15 +2133,15 @@ compiler_ir_cleanup_range_name_used(ZirFunction* fn, ZirModule* module, uint8_t*
     uint8_t* value_1 = name;
     int32_t value_2 = 0;
     {
-        uint8_t* text = value_0;
-        uint8_t* name = value_1;
-        String value_4 = compiler_ir_cleanup_statement_text(text);
-        bool value_5 = compiler_statement_Mentions(value_4, compiler_ir_cleanup_statement_text(name));
-        int32_t value_6 = 0;
-        if (value_5) {
-            value_6 = 1;
+        uint8_t* value_4 = value_0;
+        uint8_t* value_5 = value_1;
+        String value_6 = compiler_ir_cleanup_statement_text(value_4);
+        bool value_7 = compiler_statement_Mentions(value_6, compiler_ir_cleanup_statement_text(value_5));
+        int32_t value_8 = 0;
+        if (value_7) {
+            value_8 = 1;
         }
-        value_2 = value_6;
+        value_2 = value_8;
     }
     if (value_2 != 0) {
         return 1;
@@ -2153,21 +2153,21 @@ compiler_ir_cleanup_range_name_used(ZirFunction* fn, ZirModule* module, uint8_t*
             if (!loop_157) {
                 break;
             }
-            uint8_t* value_7 = (uint8_t*)(fn->stmts[i]).text;
-            uint8_t* value_8 = name;
-            int32_t value_9 = 0;
+            uint8_t* value_9 = (uint8_t*)(fn->stmts[i]).text;
+            uint8_t* value_10 = name;
+            int32_t value_11 = 0;
             {
-                uint8_t* text = value_7;
-                uint8_t* name = value_8;
-                String value_11 = compiler_ir_cleanup_statement_text(text);
-                bool value_12 = compiler_statement_Mentions(value_11, compiler_ir_cleanup_statement_text(name));
-                int32_t value_13 = 0;
-                if (value_12) {
-                    value_13 = 1;
+                uint8_t* value_13 = value_9;
+                uint8_t* value_14 = value_10;
+                String value_15 = compiler_ir_cleanup_statement_text(value_13);
+                bool value_16 = compiler_statement_Mentions(value_15, compiler_ir_cleanup_statement_text(value_14));
+                int32_t value_17 = 0;
+                if (value_16) {
+                    value_17 = 1;
                 }
-                value_9 = value_13;
+                value_11 = value_17;
             }
-            if (value_9 != 0) {
+            if (value_11 != 0) {
                 return 1;
             }
             compiler_parse_s14_types_S14ParserPost1(&(i));
@@ -2366,35 +2366,35 @@ compiler_ir_cleanup_copy_loop_body(ZirFunction* out, ZirFunction* fn, int32_t in
                 }
                 int32_t value_6 = 0;
                 {
-                    ZirStmt* st = statement;
-                    ZirStmtKind value_8 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                    int32_t value_9 = 0;
+                    ZirStmt* value_8 = statement;
+                    ZirStmtKind value_9 = (ZirStmtKind)((ZirStmtKind)(value_8->kind));
+                    int32_t value_10 = 0;
                     {
-                        ZirStmtKind kind = (ZirStmtKind)(value_8);
-                        bool value_11 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                        int32_t value_12 = 0;
-                        if (value_11) {
-                            value_12 = 1;
+                        ZirStmtKind value_12 = (ZirStmtKind)(value_9);
+                        bool value_13 = (int32_t)(value_12) == 1 || (int32_t)(value_12) == 6 || (int32_t)(value_12) == 7 || (int32_t)(value_12) == 8;
+                        int32_t value_14 = 0;
+                        if (value_13 || (int32_t)(value_12) == 16) {
+                            value_14 = 1;
                         }
-                        value_9 = value_12;
+                        value_10 = value_14;
                     }
-                    bool value_13 = value_9 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                    bool value_14 = value_13;
-                    if (!value_14) {
-                        bool value_15 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                        bool value_16 = value_15 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                        value_14 = value_16;
+                    bool value_15 = value_10 != 0 || compiler_ir_cleanup_defer_block(value_8) != 0;
+                    bool value_16 = value_15;
+                    if (!value_16) {
+                        bool value_17 = (int32_t)(((ZirStmtKind)(value_8->kind))) == 9;
+                        bool value_18 = value_17 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_8->text) != 0;
+                        value_16 = value_18;
                     }
-                    int32_t value_17 = 0;
-                    if (value_14) {
-                        value_17 = 1;
+                    int32_t value_19 = 0;
+                    if (value_16) {
+                        value_19 = 1;
                     }
-                    value_6 = value_17;
+                    value_6 = value_19;
                 }
                 if (value_6 != 0) {
-                    int32_t value_18 = compiler_parse_s14_types_S14ParserPost1(&(depth));
-                    ZirStmtKind* value_19 = &(scopes[value_18]);
-                    (*value_19) = (ZirStmtKind)(statement->kind);
+                    int32_t value_20 = compiler_parse_s14_types_S14ParserPost1(&(depth));
+                    ZirStmtKind* value_21 = &(scopes[value_20]);
+                    (*value_21) = (ZirStmtKind)(statement->kind);
                 }
                 compiler_parse_s14_types_S14ParserPost1(&(i));
             }
@@ -2420,15 +2420,15 @@ compiler_ir_cleanup_body_mentions(ZirFunction* fn, int32_t index, int32_t close,
             uint8_t* value_1 = name;
             int32_t value_2 = 0;
             {
-                uint8_t* text = value_0;
-                uint8_t* name = value_1;
-                String value_4 = compiler_ir_cleanup_statement_text(text);
-                bool value_5 = compiler_statement_Mentions(value_4, compiler_ir_cleanup_statement_text(name));
-                int32_t value_6 = 0;
-                if (value_5) {
-                    value_6 = 1;
+                uint8_t* value_4 = value_0;
+                uint8_t* value_5 = value_1;
+                String value_6 = compiler_ir_cleanup_statement_text(value_4);
+                bool value_7 = compiler_statement_Mentions(value_6, compiler_ir_cleanup_statement_text(value_5));
+                int32_t value_8 = 0;
+                if (value_7) {
+                    value_8 = 1;
                 }
-                value_2 = value_6;
+                value_2 = value_8;
             }
             if (value_2 != 0) {
                 return 1;
@@ -2504,30 +2504,30 @@ compiler_ir_cleanup_body_shadows(ZirFunction* fn, int32_t index, int32_t close, 
                             }
                             int32_t value_1 = 0;
                             {
-                                ZirStmt* st = later;
-                                ZirStmtKind value_3 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                                int32_t value_4 = 0;
+                                ZirStmt* value_3 = later;
+                                ZirStmtKind value_4 = (ZirStmtKind)((ZirStmtKind)(value_3->kind));
+                                int32_t value_5 = 0;
                                 {
-                                    ZirStmtKind kind = (ZirStmtKind)(value_3);
-                                    bool value_6 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                                    int32_t value_7 = 0;
-                                    if (value_6) {
-                                        value_7 = 1;
+                                    ZirStmtKind value_7 = (ZirStmtKind)(value_4);
+                                    bool value_8 = (int32_t)(value_7) == 1 || (int32_t)(value_7) == 6 || (int32_t)(value_7) == 7 || (int32_t)(value_7) == 8;
+                                    int32_t value_9 = 0;
+                                    if (value_8 || (int32_t)(value_7) == 16) {
+                                        value_9 = 1;
                                     }
-                                    value_4 = value_7;
+                                    value_5 = value_9;
                                 }
-                                bool value_8 = value_4 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                                bool value_9 = value_8;
-                                if (!value_9) {
-                                    bool value_10 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                                    bool value_11 = value_10 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                                    value_9 = value_11;
+                                bool value_10 = value_5 != 0 || compiler_ir_cleanup_defer_block(value_3) != 0;
+                                bool value_11 = value_10;
+                                if (!value_11) {
+                                    bool value_12 = (int32_t)(((ZirStmtKind)(value_3->kind))) == 9;
+                                    bool value_13 = value_12 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_3->text) != 0;
+                                    value_11 = value_13;
                                 }
-                                int32_t value_12 = 0;
-                                if (value_9) {
-                                    value_12 = 1;
+                                int32_t value_14 = 0;
+                                if (value_11) {
+                                    value_14 = 1;
                                 }
-                                value_1 = value_12;
+                                value_1 = value_14;
                             }
                             if (value_1 != 0) {
                                 compiler_parse_s14_types_S14ParserPost1(&(inner));
@@ -2545,35 +2545,35 @@ compiler_ir_cleanup_body_shadows(ZirFunction* fn, int32_t index, int32_t close, 
             if ((int32_t)(((ZirStmtKind)(st->kind))) == 2 && depth > 0) {
                 compiler_parse_s14_types_S14ParserPost16(&(depth));
             }
-            ZirStmt* value_13 = st;
-            int32_t value_14 = 0;
+            ZirStmt* value_15 = st;
+            int32_t value_16 = 0;
             {
-                ZirStmt* st = value_13;
-                ZirStmtKind value_16 = (ZirStmtKind)((ZirStmtKind)(st->kind));
-                int32_t value_17 = 0;
+                ZirStmt* value_18 = value_15;
+                ZirStmtKind value_19 = (ZirStmtKind)((ZirStmtKind)(value_18->kind));
+                int32_t value_20 = 0;
                 {
-                    ZirStmtKind kind = (ZirStmtKind)(value_16);
-                    bool value_19 = (int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16;
-                    int32_t value_20 = 0;
-                    if (value_19) {
-                        value_20 = 1;
+                    ZirStmtKind value_22 = (ZirStmtKind)(value_19);
+                    bool value_23 = (int32_t)(value_22) == 1 || (int32_t)(value_22) == 6 || (int32_t)(value_22) == 7 || (int32_t)(value_22) == 8;
+                    int32_t value_24 = 0;
+                    if (value_23 || (int32_t)(value_22) == 16) {
+                        value_24 = 1;
                     }
-                    value_17 = value_20;
+                    value_20 = value_24;
                 }
-                bool value_21 = value_17 != 0 || compiler_ir_cleanup_defer_block(st) != 0;
-                bool value_22 = value_21;
-                if (!value_22) {
-                    bool value_23 = (int32_t)(((ZirStmtKind)(st->kind))) == 9;
-                    bool value_24 = value_23 && compiler_ir_cleanup_case_opens_block((uint8_t*)st->text) != 0;
-                    value_22 = value_24;
+                bool value_25 = value_20 != 0 || compiler_ir_cleanup_defer_block(value_18) != 0;
+                bool value_26 = value_25;
+                if (!value_26) {
+                    bool value_27 = (int32_t)(((ZirStmtKind)(value_18->kind))) == 9;
+                    bool value_28 = value_27 && compiler_ir_cleanup_case_opens_block((uint8_t*)value_18->text) != 0;
+                    value_26 = value_28;
                 }
-                int32_t value_25 = 0;
-                if (value_22) {
-                    value_25 = 1;
+                int32_t value_29 = 0;
+                if (value_26) {
+                    value_29 = 1;
                 }
-                value_14 = value_25;
+                value_16 = value_29;
             }
-            if (value_14 != 0) {
+            if (value_16 != 0) {
                 compiler_parse_s14_types_S14ParserPost1(&(depth));
             }
             compiler_parse_s14_types_S14ParserPost1(&(i));
@@ -2696,15 +2696,15 @@ compiler_ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* t
     uint8_t* value_3 = (uint8_t*)(&((name_storage_0[0]).items));
     int32_t value_4 = 0;
     {
-        uint8_t* text = value_2;
-        uint8_t* name = value_3;
-        String value_6 = compiler_ir_cleanup_statement_text(text);
-        bool value_7 = compiler_statement_Mentions(value_6, compiler_ir_cleanup_statement_text(name));
-        int32_t value_8 = 0;
-        if (value_7) {
-            value_8 = 1;
+        uint8_t* value_6 = value_2;
+        uint8_t* value_7 = value_3;
+        String value_8 = compiler_ir_cleanup_statement_text(value_6);
+        bool value_9 = compiler_statement_Mentions(value_8, compiler_ir_cleanup_statement_text(value_7));
+        int32_t value_10 = 0;
+        if (value_9) {
+            value_10 = 1;
         }
-        value_4 = value_8;
+        value_4 = value_10;
     }
     if (value_4 != 0) {
         int32_t cleanup_return_3 = 0;
@@ -2718,13 +2718,13 @@ compiler_ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* t
             if (!loop_170) {
                 break;
             }
-            bool value_9 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 3;
-            bool value_10 = value_9;
-            if (value_10) {
-                bool value_11 = zir_foreign_compiler_ir_cleanup__strcmp((uint8_t*)((fn->stmts[i]).names).name, (uint8_t*)(&((name_storage_0[0]).items))) != 0;
-                value_10 = !value_11;
+            bool value_11 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 3;
+            bool value_12 = value_11;
+            if (value_12) {
+                bool value_13 = zir_foreign_compiler_ir_cleanup__strcmp((uint8_t*)((fn->stmts[i]).names).name, (uint8_t*)(&((name_storage_0[0]).items))) != 0;
+                value_12 = !value_13;
             }
-            if (value_10) {
+            if (value_12) {
                 int32_t cleanup_return_4 = 0;
                 zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_0));
                 return cleanup_return_4;
@@ -2739,8 +2739,8 @@ compiler_ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* t
             if (!loop_171) {
                 break;
             }
-            bool value_12 = zir_foreign_compiler_ir_cleanup__strcmp((uint8_t*)(&((module->defines[i]).name)), (uint8_t*)(&((name_storage_0[0]).items))) != 0;
-            if (!value_12) {
+            bool value_14 = zir_foreign_compiler_ir_cleanup__strcmp((uint8_t*)(&((module->defines[i]).name)), (uint8_t*)(&((name_storage_0[0]).items))) != 0;
+            if (!value_14) {
                 int32_t cleanup_return_5 = compiler_ir_cleanup_signed_literal((uint8_t*)(module->defines[i]).value, value);
                 zir_foreign_compiler_ir_cleanup__CompilerFree((void*)(name_storage_0));
                 return cleanup_return_5;
@@ -3191,8 +3191,8 @@ compiler_ir_cleanup_call_collection(uint8_t* text)
         uint8_t value_3 = (uint8_t)value.data[start];
         bool value_4 = false;
         {
-            uint8_t byte = value_3;
-            value_4 = (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || byte == 95;
+            uint8_t value_6 = value_3;
+            value_4 = (value_6 >= 97 && value_6 <= 122) || (value_6 >= 65 && value_6 <= 90) || value_6 == 95;
         }
         value_2 = !value_4;
     }
@@ -3201,18 +3201,18 @@ compiler_ir_cleanup_call_collection(uint8_t* text)
     }
     int64_t name_end = start;
     while (true) {
-        bool value_6 = name_end < end;
-        if (value_6) {
-            uint8_t value_7 = (uint8_t)value.data[name_end];
-            bool value_8 = false;
+        bool value_7 = name_end < end;
+        if (value_7) {
+            uint8_t value_8 = (uint8_t)value.data[name_end];
+            bool value_9 = false;
             {
-                uint8_t byte = value_7;
-                value_8 = (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || byte == 95;
+                uint8_t value_11 = value_8;
+                value_9 = (value_11 >= 97 && value_11 <= 122) || (value_11 >= 65 && value_11 <= 90) || value_11 == 95;
             }
-            bool value_10 = value_8 || ((uint8_t)value.data[name_end] >= 48 && (uint8_t)value.data[name_end] <= 57) || (uint8_t)value.data[name_end] == 46;
-            value_6 = value_10;
+            bool value_12 = value_9 || ((uint8_t)value.data[name_end] >= 48 && (uint8_t)value.data[name_end] <= 57) || (uint8_t)value.data[name_end] == 46;
+            value_7 = value_12;
         }
-        if (!value_6) { break; }
+        if (!value_7) { break; }
         name_end = (int64_t)((uint64_t)name_end + UINT64_C(1));
     }
     if (name_end >= end || (uint8_t)value.data[name_end] != 40) {
@@ -3225,13 +3225,13 @@ compiler_ir_cleanup_call_collection(uint8_t* text)
         if (byte == 34) {
             at = (int64_t)((uint64_t)at + UINT64_C(1));
             while (at < end && (uint8_t)value.data[at] != 34) {
-                int64_t value_11 = 0;
+                int64_t value_13 = 0;
                 if ((uint8_t)value.data[at] == 92) {
-                    value_11 = 2LL;
+                    value_13 = 2LL;
                 } else {
-                    value_11 = 1LL;
+                    value_13 = 1LL;
                 }
-                at = (int64_t)((uint64_t)at + (uint64_t)value_11);
+                at = (int64_t)((uint64_t)at + (uint64_t)value_13);
             }
         } else if (byte == 40) {
             depth = (int32_t)((uint32_t)depth + 1u);
@@ -3737,22 +3737,22 @@ LowerJaiFor(ZirFunction* fn, ZirModule* module)
                 ZirStmt* value_0 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                 LoopHeader value_1 = {0};
                 {
-                    ZirStmt* statement = value_0;
-                    value_1 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), 128LL, 4096LL);
+                    ZirStmt* value_3 = value_0;
+                    value_1 = compiler_statement_ForHeader(compiler_ir_cleanup_statement_text((uint8_t*)value_3->text), 128LL, 4096LL);
                 }
                 LoopHeader header = value_1;
                 if (header.c_style != false) {
-                    ZirStmt* value_3 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
-                    return compiler_ir_cleanup_fail(value_3, compiler_parse_types_ParserCString(StringLiteral("C-style for headers are not Jai syntax")));
+                    ZirStmt* value_4 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
+                    return compiler_ir_cleanup_fail(value_4, compiler_parse_types_ParserCString(StringLiteral("C-style for headers are not Jai syntax")));
                 }
                 if ((int32_t)(((LoopKind)(header.kind))) == 1) {
-                    bool value_4 = compiler_ir_cleanup_lower_one_range(fn, module, i) != 0;
-                    if (!value_4) {
+                    bool value_5 = compiler_ir_cleanup_lower_one_range(fn, module, i) != 0;
+                    if (!value_5) {
                         return 0;
                     }
                 } else {
-                    bool value_5 = compiler_ir_cleanup_lower_one_collection(fn, module, i) != 0;
-                    if (!value_5) {
+                    bool value_6 = compiler_ir_cleanup_lower_one_collection(fn, module, i) != 0;
+                    if (!value_6) {
                         return 0;
                     }
                 }

@@ -59,12 +59,12 @@ header_TypesHeader(__type_131eebaaeb761e42* output)
         if (wide == 1LL) {
             model_AppendLine(output, StringLiteral("#else\n#define ZI_NATIVE_WIDE 0"));
         }
-        for (int64_t it_index = 0LL; it_index < types.count; it_index++) {
-            VectorType t = (types).data[it_index];
+        for (int64_t value_11 = 0LL; value_11 < types.count; value_11++) {
+            VectorType t = (types).data[value_11];
             if (t.wide == (wide == 0LL)) {
-                String value_11 = model_LaneName(t);
-                String value_12 = model_Render(StringLiteral("typedef @0 zi_@1xN;"), t.c, value_11, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                model_AppendLine(output, value_12);
+                String value_12 = model_LaneName(t);
+                String value_13 = model_Render(StringLiteral("typedef @0 zi_@1xN;"), t.c, value_12, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                model_AppendLine(output, value_13);
             }
         }
     }

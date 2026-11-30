@@ -62,54 +62,54 @@ compiler_host_api_ReleaseOwnedStateValue(HostValue* value, int32_t depth)
             HostValue* value_0 = value->elements;
             HostValue* value_1 = (void *)0;
             {
-                HostValue* values = value_0;
-                size_t index = i;
-                value_1 = (HostValue*)(((size_t)(values) + (index * sizeof(HostValue))));
+                HostValue* value_3 = value_0;
+                size_t value_4 = i;
+                value_1 = (HostValue*)(((size_t)(value_3) + (value_4 * sizeof(HostValue))));
             }
             compiler_host_api_ReleaseOwnedStateValue(value_1, (int32_t)((uint32_t)depth + 1u));
             i = i + 1;
         }
         zir_foreign_compiler_host_api__free((uint8_t*)(value->elements));
-        HostValue** value_3 = &(value->elements);
-        (*value_3) = (void *)0;
+        HostValue** value_5 = &(value->elements);
+        (*value_5) = (void *)0;
     } else if (((HostKind)(value->kind)) == HostKind_Record && value->fields != ((void *)0)) {
         size_t i = 0;
         while (i < value->field_count) {
-            HostField* value_4 = value->fields;
-            HostField* value_5 = (void *)0;
+            HostField* value_6 = value->fields;
+            HostField* value_7 = (void *)0;
             {
-                HostField* fields = value_4;
-                size_t index = i;
-                value_5 = (HostField*)(((size_t)(fields) + (index * sizeof(HostField))));
+                HostField* value_9 = value_6;
+                size_t value_10 = i;
+                value_7 = (HostField*)(((size_t)(value_9) + (value_10 * sizeof(HostField))));
             }
-            HostField* field = value_5;
+            HostField* field = value_7;
             compiler_host_api_ReleaseOwnedStateValue(&(field->value), (int32_t)((uint32_t)depth + 1u));
             i = i + 1;
         }
         i = 0;
         while (i < value->field_count) {
-            HostField* value_7 = value->fields;
-            HostField* value_8 = (void *)0;
+            HostField* value_11 = value->fields;
+            HostField* value_12 = (void *)0;
             {
-                HostField* fields = value_7;
-                size_t index = i;
-                value_8 = (HostField*)(((size_t)(fields) + (index * sizeof(HostField))));
+                HostField* value_14 = value_11;
+                size_t value_15 = i;
+                value_12 = (HostField*)(((size_t)(value_14) + (value_15 * sizeof(HostField))));
             }
-            HostField* field = value_8;
+            HostField* field = value_12;
             zir_foreign_compiler_host_api__free(field->name);
             i = i + 1;
         }
         zir_foreign_compiler_host_api__free((uint8_t*)(value->fields));
-        HostField** value_10 = &(value->fields);
-        (*value_10) = (void *)0;
+        HostField** value_16 = &(value->fields);
+        (*value_16) = (void *)0;
     } else if (((HostKind)(value->kind)) == HostKind_String) {
         zir_foreign_compiler_host_api__free(value->data);
     }
-    uint8_t** value_11 = &(value->data);
-    (*value_11) = (void *)0;
+    uint8_t** value_17 = &(value->data);
+    (*value_17) = (void *)0;
     zir_foreign_compiler_host_api__free(value->type);
-    uint8_t** value_12 = &(value->type);
-    (*value_12) = (void *)0;
+    uint8_t** value_18 = &(value->type);
+    (*value_18) = (void *)0;
 }
 
 bool
@@ -128,24 +128,24 @@ compiler_host_api_CloneStateName(uint8_t* name, StateBudget* budget)
     size_t length = zir_foreign_compiler_host_api__strlen(name);
     size_t value_0 = 0;
     {
-        size_t zero = 0;
-        value_0 = zero - 1;
+        size_t value_2 = 0;
+        value_0 = value_2 - 1;
     }
     if (length == value_0) {
         return (void *)0;
     }
     if (budget != ((void *)0)) {
-        StateBudget* value_2 = budget;
-        size_t value_3 = length + 1;
+        StateBudget* value_3 = budget;
+        size_t value_4 = length + 1;
         {
-            StateBudget* budget = value_2;
-            size_t bytes = value_3;
-            if (budget->used > 16777216 || bytes > 16777216 - budget->used) {
-                bool* value_5 = &(budget->failed);
-                (*value_5) = true;
+            StateBudget* value_6 = value_3;
+            size_t value_7 = value_4;
+            if (value_6->used > 16777216 || value_7 > 16777216 - value_6->used) {
+                bool* value_8 = &(value_6->failed);
+                (*value_8) = true;
             } else {
-                size_t* value_6 = &(budget->used);
-                (*value_6) = (*value_6) + bytes;
+                size_t* value_9 = &(value_6->used);
+                (*value_9) = (*value_9) + value_7;
             }
         }
         if (budget->failed) {
@@ -181,8 +181,13 @@ compiler_host_api_StateValuePortable(HostValue* value, int32_t depth)
         HostValue* value_5 = value;
         bool value_6 = false;
         {
-            HostValue* value = value_5;
-            value_6 = ((HostKind)(value->kind)) != HostKind_Pointer && ((HostKind)(value->kind)) != HostKind_Slice && !(((HostKind)(value->kind)) == HostKind_String && value->data == ((void *)0) && value->length != 0);
+            HostValue* value_8 = value_5;
+            bool value_9 = ((HostKind)(value_8->kind)) != HostKind_Pointer && ((HostKind)(value_8->kind)) != HostKind_Slice;
+            if (value_9) {
+                bool value_10 = ((HostKind)(value_8->kind)) == HostKind_String && value_8->data == ((void *)0) && value_8->length != 0;
+                value_9 = !value_10;
+            }
+            value_6 = value_9;
         }
         value_4 = !value_6;
     }
@@ -195,15 +200,15 @@ compiler_host_api_StateValuePortable(HostValue* value, int32_t depth)
         }
         size_t i = 0;
         while (i < value->length) {
-            HostValue* value_8 = value->elements;
-            HostValue* value_9 = (void *)0;
+            HostValue* value_11 = value->elements;
+            HostValue* value_12 = (void *)0;
             {
-                HostValue* values = value_8;
-                size_t index = i;
-                value_9 = (HostValue*)(((size_t)(values) + (index * sizeof(HostValue))));
+                HostValue* value_14 = value_11;
+                size_t value_15 = i;
+                value_12 = (HostValue*)(((size_t)(value_14) + (value_15 * sizeof(HostValue))));
             }
-            bool value_11 = compiler_host_api_StateValuePortable(value_9, (int32_t)((uint32_t)depth + 1u));
-            if (!value_11) {
+            bool value_16 = compiler_host_api_StateValuePortable(value_12, (int32_t)((uint32_t)depth + 1u));
+            if (!value_16) {
                 return false;
             }
             i = i + 1;
@@ -216,16 +221,16 @@ compiler_host_api_StateValuePortable(HostValue* value, int32_t depth)
         }
         size_t i = 0;
         while (i < value->field_count) {
-            HostField* value_12 = value->fields;
-            HostField* value_13 = (void *)0;
+            HostField* value_17 = value->fields;
+            HostField* value_18 = (void *)0;
             {
-                HostField* fields = value_12;
-                size_t index = i;
-                value_13 = (HostField*)(((size_t)(fields) + (index * sizeof(HostField))));
+                HostField* value_20 = value_17;
+                size_t value_21 = i;
+                value_18 = (HostField*)(((size_t)(value_20) + (value_21 * sizeof(HostField))));
             }
-            HostField* field = value_13;
-            bool value_15 = compiler_host_api_StateValuePortable(&(field->value), (int32_t)((uint32_t)depth + 1u));
-            if (!value_15) {
+            HostField* field = value_18;
+            bool value_22 = compiler_host_api_StateValuePortable(&(field->value), (int32_t)((uint32_t)depth + 1u));
+            if (!value_22) {
                 return false;
             }
             i = i + 1;
@@ -245,23 +250,23 @@ compiler_host_api_CloneStateString(HostValue* input, HostValue* output, StateBud
     size_t value_1 = input->length;
     size_t value_2 = 0;
     {
-        size_t zero = 0;
-        value_2 = zero - 1;
+        size_t value_4 = 0;
+        value_2 = value_4 - 1;
     }
     if (value_1 == value_2) {
         return false;
     }
-    StateBudget* value_4 = budget;
-    size_t value_5 = input->length + 1;
+    StateBudget* value_5 = budget;
+    size_t value_6 = input->length + 1;
     {
-        StateBudget* budget = value_4;
-        size_t bytes = value_5;
-        if (budget->used > 16777216 || bytes > 16777216 - budget->used) {
-            bool* value_7 = &(budget->failed);
-            (*value_7) = true;
+        StateBudget* value_8 = value_5;
+        size_t value_9 = value_6;
+        if (value_8->used > 16777216 || value_9 > 16777216 - value_8->used) {
+            bool* value_10 = &(value_8->failed);
+            (*value_10) = true;
         } else {
-            size_t* value_8 = &(budget->used);
-            (*value_8) = (*value_8) + bytes;
+            size_t* value_11 = &(value_8->used);
+            (*value_11) = (*value_11) + value_9;
         }
     }
     if (budget->failed) {
@@ -272,10 +277,10 @@ compiler_host_api_CloneStateString(HostValue* input, HostValue* output, StateBud
         return false;
     }
     zir_foreign_compiler_host_api__memcpy(data, input->data, input->length);
-    uint8_t* value_9 = &(data[input->length]);
-    (*value_9) = 0;
-    uint8_t** value_10 = &(output->data);
-    (*value_10) = data;
+    uint8_t* value_12 = &(data[input->length]);
+    (*value_12) = 0;
+    uint8_t** value_13 = &(output->data);
+    (*value_13) = data;
     return true;
 }
 
@@ -293,54 +298,54 @@ compiler_host_api_CloneStateArray(HostValue* input, HostValue* output, int32_t d
         size_t value_3 = input->length;
         size_t value_4 = 0;
         {
-            size_t zero = 0;
-            value_4 = zero - 1;
+            size_t value_6 = 0;
+            value_4 = value_6 - 1;
         }
         value_2 = (value_3 > value_4 / sizeof(HostValue));
     }
     if (value_2) {
         return false;
     }
-    StateBudget* value_6 = budget;
-    size_t value_7 = input->length * sizeof(HostValue);
+    StateBudget* value_7 = budget;
+    size_t value_8 = input->length * sizeof(HostValue);
     {
-        StateBudget* budget = value_6;
-        size_t bytes = value_7;
-        if (budget->used > 16777216 || bytes > 16777216 - budget->used) {
-            bool* value_9 = &(budget->failed);
-            (*value_9) = true;
+        StateBudget* value_10 = value_7;
+        size_t value_11 = value_8;
+        if (value_10->used > 16777216 || value_11 > 16777216 - value_10->used) {
+            bool* value_12 = &(value_10->failed);
+            (*value_12) = true;
         } else {
-            size_t* value_10 = &(budget->used);
-            (*value_10) = (*value_10) + bytes;
+            size_t* value_13 = &(value_10->used);
+            (*value_13) = (*value_13) + value_11;
         }
     }
     if (budget->failed) {
         return false;
     }
-    HostValue** value_11 = &(output->elements);
-    uint8_t* value_12 = zir_foreign_compiler_host_api__calloc(input->length, sizeof(HostValue));
-    (*value_11) = (HostValue*)(value_12);
+    HostValue** value_14 = &(output->elements);
+    uint8_t* value_15 = zir_foreign_compiler_host_api__calloc(input->length, sizeof(HostValue));
+    (*value_14) = (HostValue*)(value_15);
     if (output->elements == ((void *)0)) {
         return false;
     }
     size_t i = 0;
     while (i < input->length) {
-        HostValue* value_13 = input->elements;
-        HostValue* value_14 = (void *)0;
-        {
-            HostValue* values = value_13;
-            size_t index = i;
-            value_14 = (HostValue*)(((size_t)(values) + (index * sizeof(HostValue))));
-        }
-        HostValue* value_16 = output->elements;
+        HostValue* value_16 = input->elements;
         HostValue* value_17 = (void *)0;
         {
-            HostValue* values = value_16;
-            size_t index = i;
-            value_17 = (HostValue*)(((size_t)(values) + (index * sizeof(HostValue))));
+            HostValue* value_19 = value_16;
+            size_t value_20 = i;
+            value_17 = (HostValue*)(((size_t)(value_19) + (value_20 * sizeof(HostValue))));
         }
-        bool value_19 = compiler_host_api_CloneStateValue(value_14, value_17, (int32_t)((uint32_t)depth + 1u), budget);
-        if (!value_19) {
+        HostValue* value_21 = output->elements;
+        HostValue* value_22 = (void *)0;
+        {
+            HostValue* value_24 = value_21;
+            size_t value_25 = i;
+            value_22 = (HostValue*)(((size_t)(value_24) + (value_25 * sizeof(HostValue))));
+        }
+        bool value_26 = compiler_host_api_CloneStateValue(value_17, value_22, (int32_t)((uint32_t)depth + 1u), budget);
+        if (!value_26) {
             return false;
         }
         i = i + 1;
@@ -362,62 +367,62 @@ compiler_host_api_CloneStateRecord(HostValue* input, HostValue* output, int32_t 
         size_t value_3 = input->field_count;
         size_t value_4 = 0;
         {
-            size_t zero = 0;
-            value_4 = zero - 1;
+            size_t value_6 = 0;
+            value_4 = value_6 - 1;
         }
         value_2 = (value_3 > value_4 / sizeof(HostField));
     }
     if (value_2) {
         return false;
     }
-    StateBudget* value_6 = budget;
-    size_t value_7 = input->field_count * sizeof(HostField);
+    StateBudget* value_7 = budget;
+    size_t value_8 = input->field_count * sizeof(HostField);
     {
-        StateBudget* budget = value_6;
-        size_t bytes = value_7;
-        if (budget->used > 16777216 || bytes > 16777216 - budget->used) {
-            bool* value_9 = &(budget->failed);
-            (*value_9) = true;
+        StateBudget* value_10 = value_7;
+        size_t value_11 = value_8;
+        if (value_10->used > 16777216 || value_11 > 16777216 - value_10->used) {
+            bool* value_12 = &(value_10->failed);
+            (*value_12) = true;
         } else {
-            size_t* value_10 = &(budget->used);
-            (*value_10) = (*value_10) + bytes;
+            size_t* value_13 = &(value_10->used);
+            (*value_13) = (*value_13) + value_11;
         }
     }
     if (budget->failed) {
         return false;
     }
-    HostField** value_11 = &(output->fields);
-    uint8_t* value_12 = zir_foreign_compiler_host_api__calloc(input->field_count, sizeof(HostField));
-    (*value_11) = (HostField*)(value_12);
+    HostField** value_14 = &(output->fields);
+    uint8_t* value_15 = zir_foreign_compiler_host_api__calloc(input->field_count, sizeof(HostField));
+    (*value_14) = (HostField*)(value_15);
     if (output->fields == ((void *)0)) {
         return false;
     }
     size_t i = 0;
     while (i < input->field_count) {
-        HostField* value_13 = input->fields;
-        HostField* value_14 = (void *)0;
-        {
-            HostField* fields = value_13;
-            size_t index = i;
-            value_14 = (HostField*)(((size_t)(fields) + (index * sizeof(HostField))));
-        }
-        HostField* source = value_14;
-        HostField* value_16 = output->fields;
+        HostField* value_16 = input->fields;
         HostField* value_17 = (void *)0;
         {
-            HostField* fields = value_16;
-            size_t index = i;
-            value_17 = (HostField*)(((size_t)(fields) + (index * sizeof(HostField))));
+            HostField* value_19 = value_16;
+            size_t value_20 = i;
+            value_17 = (HostField*)(((size_t)(value_19) + (value_20 * sizeof(HostField))));
         }
-        HostField* copy = value_17;
+        HostField* source = value_17;
+        HostField* value_21 = output->fields;
+        HostField* value_22 = (void *)0;
+        {
+            HostField* value_24 = value_21;
+            size_t value_25 = i;
+            value_22 = (HostField*)(((size_t)(value_24) + (value_25 * sizeof(HostField))));
+        }
+        HostField* copy = value_22;
         uint8_t* name = compiler_host_api_CloneStateName(source->name, budget);
         if (name == ((void *)0)) {
             return false;
         }
-        uint8_t** value_19 = &(copy->name);
-        (*value_19) = name;
-        bool value_20 = compiler_host_api_CloneStateValue(&(source->value), &(copy->value), (int32_t)((uint32_t)depth + 1u), budget);
-        if (!value_20) {
+        uint8_t** value_26 = &(copy->name);
+        (*value_26) = name;
+        bool value_27 = compiler_host_api_CloneStateValue(&(source->value), &(copy->value), (int32_t)((uint32_t)depth + 1u), budget);
+        if (!value_27) {
             return false;
         }
         i = i + 1;
@@ -437,25 +442,30 @@ compiler_host_api_CloneStateValue(HostValue* input, HostValue* output, int32_t d
     if (!value_2) {
         bool value_3 = false;
         {
-            HostValue* value = input;
-            value_3 = ((HostKind)(value->kind)) != HostKind_Pointer && ((HostKind)(value->kind)) != HostKind_Slice && !(((HostKind)(value->kind)) == HostKind_String && value->data == ((void *)0) && value->length != 0);
+            HostValue* value_5 = input;
+            bool value_6 = ((HostKind)(value_5->kind)) != HostKind_Pointer && ((HostKind)(value_5->kind)) != HostKind_Slice;
+            if (value_6) {
+                bool value_7 = ((HostKind)(value_5->kind)) == HostKind_String && value_5->data == ((void *)0) && value_5->length != 0;
+                value_6 = !value_7;
+            }
+            value_3 = value_6;
         }
         value_2 = !value_3;
     }
     if (value_2) {
         return false;
     }
-    HostValue* value_5 = &((*(output)));
-    (*value_5) = *(input);
-    uint8_t** value_6 = &(output->type);
-    uint8_t* value_7 = compiler_host_api_CloneStateName(input->type, budget);
-    (*value_6) = value_7;
-    uint8_t** value_8 = &(output->data);
-    (*value_8) = (void *)0;
-    HostValue** value_9 = &(output->elements);
-    (*value_9) = (void *)0;
-    HostField** value_10 = &(output->fields);
-    (*value_10) = (void *)0;
+    HostValue* value_8 = &((*(output)));
+    (*value_8) = *(input);
+    uint8_t** value_9 = &(output->type);
+    uint8_t* value_10 = compiler_host_api_CloneStateName(input->type, budget);
+    (*value_9) = value_10;
+    uint8_t** value_11 = &(output->data);
+    (*value_11) = (void *)0;
+    HostValue** value_12 = &(output->elements);
+    (*value_12) = (void *)0;
+    HostField** value_13 = &(output->fields);
+    (*value_13) = (void *)0;
     if (output->type == ((void *)0)) {
         return false;
     }
@@ -511,9 +521,9 @@ compiler_host_api_StateClose(BundleState* state)
         BundleState* value_0 = state;
         BundleStateValue* value_1 = (void *)0;
         {
-            BundleState* state = value_0;
-            size_t index = i;
-            value_1 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = (BundleStateValue*)(((size_t)(value_3->values) + (value_4 * sizeof(BundleStateValue))));
         }
         BundleStateValue* entry = value_1;
         compiler_host_api_ReleaseOwnedStateValue(&(entry->value), 0);
@@ -629,104 +639,104 @@ BundleInstanceExportState(BundleInstance* instance, BundleState** state)
         String value_7 = StringLiteral("");
         uint8_t* value_8 = (void *)0;
         {
-            String s = value_7;
-            value_8 = ((StaticText*)(&(s)))->data;
+            String value_10 = value_7;
+            value_8 = ((StaticText*)(&(value_10)))->data;
         }
         uint8_t* module = value_8;
-        String value_10 = StringLiteral("");
-        uint8_t* value_11 = (void *)0;
+        String value_11 = StringLiteral("");
+        uint8_t* value_12 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
+            String value_14 = value_11;
+            value_12 = ((StaticText*)(&(value_14)))->data;
         }
-        uint8_t* name = value_11;
-        String value_13 = StringLiteral("");
-        uint8_t* value_14 = (void *)0;
+        uint8_t* name = value_12;
+        String value_15 = StringLiteral("");
+        uint8_t* value_16 = (void *)0;
         {
-            String s = value_13;
-            value_14 = ((StaticText*)(&(s)))->data;
+            String value_18 = value_15;
+            value_16 = ((StaticText*)(&(value_18)))->data;
         }
-        uint8_t* type = value_14;
+        uint8_t* type = value_16;
         HostValue borrowed = {0};
         zir_foreign_compiler_host_api__memset((uint8_t*)(&(borrowed)), 0, sizeof(HostValue));
-        bool value_16 = compiler_host_api_StateAt(instance, i, &(module), &(name), &(type), &(borrowed));
-        bool value_17 = !value_16;
-        if (!value_17) {
-            bool value_18 = compiler_host_api_StateTypePortable(type);
-            value_17 = !value_18;
+        bool value_19 = compiler_host_api_StateAt(instance, i, &(module), &(name), &(type), &(borrowed));
+        bool value_20 = !value_19;
+        if (!value_20) {
+            bool value_21 = compiler_host_api_StateTypePortable(type);
+            value_20 = !value_21;
         }
-        bool value_19 = value_17;
-        if (!value_19) {
-            bool value_20 = compiler_host_api_StateValuePortable(&(borrowed), 0);
-            value_19 = !value_20;
+        bool value_22 = value_20;
+        if (!value_22) {
+            bool value_23 = compiler_host_api_StateValuePortable(&(borrowed), 0);
+            value_22 = !value_23;
         }
-        if (value_19) {
-            ZirSourceSpan value_21 = compiler_host_api_HostSpan();
-            String value_22 = StringLiteral("zx.state");
-            uint8_t* value_23 = (void *)0;
-            {
-                String s = value_22;
-                value_23 = ((StaticText*)(&(s)))->data;
-            }
-            String value_25 = StringLiteral("component state %s:%s is not owned portable state");
+        if (value_22) {
+            ZirSourceSpan value_24 = compiler_host_api_HostSpan();
+            String value_25 = StringLiteral("zx.state");
             uint8_t* value_26 = (void *)0;
             {
-                String s = value_25;
-                value_26 = ((StaticText*)(&(s)))->data;
+                String value_28 = value_25;
+                value_26 = ((StaticText*)(&(value_28)))->data;
             }
-            zir_foreign_compiler_host_api__Diagnostic(value_21, value_23, value_26, module, name);
+            String value_29 = StringLiteral("component state %s:%s is not owned portable state");
+            uint8_t* value_30 = (void *)0;
+            {
+                String value_32 = value_29;
+                value_30 = ((StaticText*)(&(value_32)))->data;
+            }
+            zir_foreign_compiler_host_api__Diagnostic(value_24, value_26, value_30, module, name);
             compiler_host_api_StateClose(exported);
             return 0;
         }
         BundleStateValue value = {0};
-        uint8_t** value_28 = &(value.module);
-        (*value_28) = module;
-        uint8_t** value_29 = &(value.name);
-        (*value_29) = name;
-        uint8_t** value_30 = &(value.type);
-        (*value_30) = type;
-        bool value_31 = compiler_host_api_CloneStateValue(&(borrowed), &(value.value), 0, &(budget));
-        if (!value_31) {
-            ZirSourceSpan value_32 = compiler_host_api_HostSpan();
-            String value_33 = StringLiteral("zx.state");
-            uint8_t* value_34 = (void *)0;
+        uint8_t** value_33 = &(value.module);
+        (*value_33) = module;
+        uint8_t** value_34 = &(value.name);
+        (*value_34) = name;
+        uint8_t** value_35 = &(value.type);
+        (*value_35) = type;
+        bool value_36 = compiler_host_api_CloneStateValue(&(borrowed), &(value.value), 0, &(budget));
+        if (!value_36) {
+            ZirSourceSpan value_37 = compiler_host_api_HostSpan();
+            String value_38 = StringLiteral("zx.state");
+            uint8_t* value_39 = (void *)0;
             {
-                String s = value_33;
-                value_34 = ((StaticText*)(&(s)))->data;
+                String value_41 = value_38;
+                value_39 = ((StaticText*)(&(value_41)))->data;
             }
-            String value_36 = StringLiteral("component state %s:%s exceeds portable state limits");
-            uint8_t* value_37 = (void *)0;
+            String value_42 = StringLiteral("component state %s:%s exceeds portable state limits");
+            uint8_t* value_43 = (void *)0;
             {
-                String s = value_36;
-                value_37 = ((StaticText*)(&(s)))->data;
+                String value_45 = value_42;
+                value_43 = ((StaticText*)(&(value_45)))->data;
             }
-            zir_foreign_compiler_host_api__Diagnostic(value_32, value_34, value_37, module, name);
+            zir_foreign_compiler_host_api__Diagnostic(value_37, value_39, value_43, module, name);
             compiler_host_api_StateClose(exported);
             return 0;
         }
-        bool value_39 = compiler_host_api_CloneStateMetadata(&(value), &(budget));
-        if (!value_39) {
+        bool value_46 = compiler_host_api_CloneStateMetadata(&(value), &(budget));
+        if (!value_46) {
             compiler_host_api_StateClose(exported);
             return 0;
         }
-        size_t value_40 = exported->count;
-        BundleStateValue* value_41 = (void *)0;
+        size_t value_47 = exported->count;
+        BundleStateValue* value_48 = (void *)0;
         {
-            BundleState* state = exported;
-            size_t index = value_40;
-            value_41 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_50 = exported;
+            size_t value_51 = value_47;
+            value_48 = (BundleStateValue*)(((size_t)(value_50->values) + (value_51 * sizeof(BundleStateValue))));
         }
-        BundleStateValue* slot = value_41;
-        BundleStateValue* value_43 = &((*(slot)));
-        (*value_43) = value;
-        size_t* value_44 = &(exported->count);
-        (*value_44) = (*value_44) + 1;
+        BundleStateValue* slot = value_48;
+        BundleStateValue* value_52 = &((*(slot)));
+        (*value_52) = value;
+        size_t* value_53 = &(exported->count);
+        (*value_53) = (*value_53) + 1;
         i = i + 1;
     }
-    size_t* value_45 = &(exported->bytes);
-    (*value_45) = budget.used;
-    BundleState** value_46 = &((*(state)));
-    (*value_46) = exported;
+    size_t* value_54 = &(exported->bytes);
+    (*value_54) = budget.used;
+    BundleState** value_55 = &((*(state)));
+    (*value_55) = exported;
     return 1;
 }
 
@@ -772,91 +782,91 @@ BundleInstanceImportState(BundleInstance* instance, BundleState* state)
         BundleState* value_2 = state;
         BundleStateValue* value_3 = (void *)0;
         {
-            BundleState* state = value_2;
-            size_t index = i;
-            value_3 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_5 = value_2;
+            size_t value_6 = i;
+            value_3 = (BundleStateValue*)(((size_t)(value_5->values) + (value_6 * sizeof(BundleStateValue))));
         }
         BundleStateValue* value = value_3;
         uint8_t* type = (void *)0;
         size_t slot = compiler_host_api_StateSlot(instance, count, value->module, value->name, &(type));
-        bool value_5 = slot == count;
-        bool value_6 = value_5;
-        if (!value_6) {
-            bool value_7 = compiler_host_api_Same(type, value->type);
-            value_6 = !value_7;
+        bool value_7 = slot == count;
+        bool value_8 = value_7;
+        if (!value_8) {
+            bool value_9 = compiler_host_api_Same(type, value->type);
+            value_8 = !value_9;
         }
-        bool value_8 = value_6;
-        bool value_9 = value_8;
-        if (!value_9) {
-            bool value_10 = compiler_host_api_StateTypePortable(type);
-            value_9 = !value_10;
+        bool value_10 = value_8;
+        bool value_11 = value_10;
+        if (!value_11) {
+            bool value_12 = compiler_host_api_StateTypePortable(type);
+            value_11 = !value_12;
         }
-        bool value_11 = value_9;
-        bool value_12 = value_11;
-        if (!value_12) {
-            bool value_13 = compiler_host_api_StateValuePortable(&(value->value), 0);
-            value_12 = !value_13;
+        bool value_13 = value_11;
+        bool value_14 = value_13;
+        if (!value_14) {
+            bool value_15 = compiler_host_api_StateValuePortable(&(value->value), 0);
+            value_14 = !value_15;
         }
-        if (value_12) {
-            uint8_t* value_14 = (void *)0;
+        if (value_14) {
+            uint8_t* value_16 = (void *)0;
             if (slot == count) {
-                String value_15 = StringLiteral("component state %s:%s is absent from the replacement");
-                uint8_t* value_16 = (void *)0;
+                String value_17 = StringLiteral("component state %s:%s is absent from the replacement");
+                uint8_t* value_18 = (void *)0;
                 {
-                    String s = value_15;
-                    value_16 = ((StaticText*)(&(s)))->data;
+                    String value_20 = value_17;
+                    value_18 = ((StaticText*)(&(value_20)))->data;
                 }
-                value_14 = value_16;
+                value_16 = value_18;
             } else {
-                String value_18 = StringLiteral("component state %s:%s is incompatible with the replacement");
-                uint8_t* value_19 = (void *)0;
+                String value_21 = StringLiteral("component state %s:%s is incompatible with the replacement");
+                uint8_t* value_22 = (void *)0;
                 {
-                    String s = value_18;
-                    value_19 = ((StaticText*)(&(s)))->data;
+                    String value_24 = value_21;
+                    value_22 = ((StaticText*)(&(value_24)))->data;
                 }
-                value_14 = value_19;
+                value_16 = value_22;
             }
-            uint8_t* message = value_14;
-            ZirSourceSpan value_21 = compiler_host_api_HostSpan();
-            String value_22 = StringLiteral("zx.state");
-            uint8_t* value_23 = (void *)0;
+            uint8_t* message = value_16;
+            ZirSourceSpan value_25 = compiler_host_api_HostSpan();
+            String value_26 = StringLiteral("zx.state");
+            uint8_t* value_27 = (void *)0;
             {
-                String s = value_22;
-                value_23 = ((StaticText*)(&(s)))->data;
+                String value_29 = value_26;
+                value_27 = ((StaticText*)(&(value_29)))->data;
             }
-            zir_foreign_compiler_host_api__Diagnostic(value_21, value_23, message, value->module, value->name);
+            zir_foreign_compiler_host_api__Diagnostic(value_25, value_27, message, value->module, value->name);
             zir_foreign_compiler_host_api__free((uint8_t*)(values));
             return 0;
         }
-        HostValue** value_25 = &(values[slot]);
-        (*value_25) = &(value->value);
+        HostValue** value_30 = &(values[slot]);
+        (*value_30) = &(value->value);
         i = i + 1;
     }
     bool stored = compiler_host_api_StateStore(instance, values);
     zir_foreign_compiler_host_api__free((uint8_t*)(values));
     if (!stored) {
-        ZirSourceSpan value_26 = compiler_host_api_HostSpan();
-        String value_27 = StringLiteral("zx.state");
-        uint8_t* value_28 = (void *)0;
+        ZirSourceSpan value_31 = compiler_host_api_HostSpan();
+        String value_32 = StringLiteral("zx.state");
+        uint8_t* value_33 = (void *)0;
         {
-            String s = value_27;
-            value_28 = ((StaticText*)(&(s)))->data;
+            String value_35 = value_32;
+            value_33 = ((StaticText*)(&(value_35)))->data;
         }
-        String value_30 = StringLiteral("component state is incompatible with the replacement");
-        uint8_t* value_31 = (void *)0;
+        String value_36 = StringLiteral("component state is incompatible with the replacement");
+        uint8_t* value_37 = (void *)0;
         {
-            String s = value_30;
-            value_31 = ((StaticText*)(&(s)))->data;
+            String value_39 = value_36;
+            value_37 = ((StaticText*)(&(value_39)))->data;
         }
-        zir_foreign_compiler_host_api__Diagnostic(value_26, value_28, value_31);
+        zir_foreign_compiler_host_api__Diagnostic(value_31, value_33, value_37);
     }
-    int32_t value_33 = 0;
+    int32_t value_40 = 0;
     if (stored) {
-        value_33 = 1;
+        value_40 = 1;
     } else {
-        value_33 = 0;
+        value_40 = 0;
     }
-    return value_33;
+    return value_40;
 }
 
 size_t
@@ -896,13 +906,13 @@ BundleStateValueAt(BundleState* state, size_t index, BundleStateValue* value)
     size_t value_1 = index;
     BundleStateValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        value_2 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        value_2 = (BundleStateValue*)(((size_t)(value_4->values) + (value_5 * sizeof(BundleStateValue))));
     }
     BundleStateValue* entry = value_2;
-    BundleStateValue* value_4 = &((*(value)));
-    (*value_4) = *(entry);
+    BundleStateValue* value_6 = &((*(value)));
+    (*value_6) = *(entry);
     return 1;
 }
 
@@ -916,9 +926,9 @@ BundleStateValueRef(BundleState* state, size_t index)
         size_t value_2 = index;
         BundleStateValue* value_3 = (void *)0;
         {
-            BundleState* state = value_1;
-            size_t index = value_2;
-            value_3 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_5 = value_1;
+            size_t value_6 = value_2;
+            value_3 = (BundleStateValue*)(((size_t)(value_5->values) + (value_6 * sizeof(BundleStateValue))));
         }
         value_0 = value_3;
     } else {
@@ -939,15 +949,15 @@ BundleStateFind(BundleState* state, uint8_t* module, uint8_t* name, size_t* inde
         BundleState* value_0 = state;
         BundleStateValue* value_1 = (void *)0;
         {
-            BundleState* state = value_0;
-            size_t index = i;
-            value_1 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = (BundleStateValue*)(((size_t)(value_3->values) + (value_4 * sizeof(BundleStateValue))));
         }
         BundleStateValue* entry = value_1;
-        bool value_3 = compiler_host_api_Same(entry->module, module);
-        if (value_3 && compiler_host_api_Same(entry->name, name)) {
-            size_t* value_4 = &((*(index)));
-            (*value_4) = i;
+        bool value_5 = compiler_host_api_Same(entry->module, module);
+        if (value_5 && compiler_host_api_Same(entry->name, name)) {
+            size_t* value_6 = &((*(index)));
+            (*value_6) = i;
             return 1;
         }
         i = i + 1;
@@ -965,18 +975,18 @@ compiler_host_api_StateValueOfKind(BundleState* state, size_t index, HostKind ki
     size_t value_1 = index;
     BundleStateValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        value_2 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        value_2 = (BundleStateValue*)(((size_t)(value_4->values) + (value_5 * sizeof(BundleStateValue))));
     }
     BundleStateValue* entry = value_2;
-    HostValue* value_4 = (void *)0;
+    HostValue* value_6 = (void *)0;
     if (((HostKind)(entry->value.kind)) == kind) {
-        value_4 = &(entry->value);
+        value_6 = &(entry->value);
     } else {
-        value_4 = (void *)0;
+        value_6 = (void *)0;
     }
-    return value_4;
+    return value_6;
 }
 
 int32_t
@@ -987,39 +997,37 @@ BundleStateSetInteger(BundleState* state, size_t index, int64_t value)
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        HostKind kind = (HostKind)(HostKind_Integer);
-        if (state == ((void *)0) || index >= state->count) {
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        HostKind value_6 = (HostKind)(HostKind_Integer);
+        if (value_4 == ((void *)0) || value_5 >= value_4->count) {
             value_2 = (void *)0;
             goto value_3;
         }
-        BundleState* value_4 = state;
-        size_t value_5 = index;
-        BundleStateValue* value_6 = (void *)0;
+        BundleStateValue* value_7 = (void *)0;
         {
-            BundleState* state = value_4;
-            size_t index = value_5;
-            value_6 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_9 = value_4;
+            size_t value_10 = value_5;
+            value_7 = (BundleStateValue*)(((size_t)(value_9->values) + (value_10 * sizeof(BundleStateValue))));
         }
-        BundleStateValue* entry = value_6;
-        HostValue* value_8 = (void *)0;
-        if (((HostKind)(entry->value.kind)) == kind) {
-            value_8 = &(entry->value);
+        BundleStateValue* value_11 = value_7;
+        HostValue* value_12 = (void *)0;
+        if (((HostKind)(value_11->value.kind)) == value_6) {
+            value_12 = &(value_11->value);
         } else {
-            value_8 = (void *)0;
+            value_12 = (void *)0;
         }
-        value_2 = value_8;
+        value_2 = value_12;
     value_3: ;
     }
     HostValue* target = value_2;
     if (target == ((void *)0)) {
         return 0;
     }
-    int64_t* value_9 = &(target->integer);
-    (*value_9) = value;
-    uint64_t* value_10 = &(target->bits);
-    (*value_10) = (uint64_t)(value);
+    int64_t* value_13 = &(target->integer);
+    (*value_13) = value;
+    uint64_t* value_14 = &(target->bits);
+    (*value_14) = (uint64_t)(value);
     return 1;
 }
 
@@ -1031,39 +1039,37 @@ BundleStateSetUnsigned(BundleState* state, size_t index, uint64_t value)
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        HostKind kind = (HostKind)(HostKind_Unsigned);
-        if (state == ((void *)0) || index >= state->count) {
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        HostKind value_6 = (HostKind)(HostKind_Unsigned);
+        if (value_4 == ((void *)0) || value_5 >= value_4->count) {
             value_2 = (void *)0;
             goto value_3;
         }
-        BundleState* value_4 = state;
-        size_t value_5 = index;
-        BundleStateValue* value_6 = (void *)0;
+        BundleStateValue* value_7 = (void *)0;
         {
-            BundleState* state = value_4;
-            size_t index = value_5;
-            value_6 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_9 = value_4;
+            size_t value_10 = value_5;
+            value_7 = (BundleStateValue*)(((size_t)(value_9->values) + (value_10 * sizeof(BundleStateValue))));
         }
-        BundleStateValue* entry = value_6;
-        HostValue* value_8 = (void *)0;
-        if (((HostKind)(entry->value.kind)) == kind) {
-            value_8 = &(entry->value);
+        BundleStateValue* value_11 = value_7;
+        HostValue* value_12 = (void *)0;
+        if (((HostKind)(value_11->value.kind)) == value_6) {
+            value_12 = &(value_11->value);
         } else {
-            value_8 = (void *)0;
+            value_12 = (void *)0;
         }
-        value_2 = value_8;
+        value_2 = value_12;
     value_3: ;
     }
     HostValue* target = value_2;
     if (target == ((void *)0)) {
         return 0;
     }
-    uint64_t* value_9 = &(target->bits);
-    (*value_9) = value;
-    int64_t* value_10 = &(target->integer);
-    (*value_10) = (int64_t)(value);
+    uint64_t* value_13 = &(target->bits);
+    (*value_13) = value;
+    int64_t* value_14 = &(target->integer);
+    (*value_14) = (int64_t)(value);
     return 1;
 }
 
@@ -1075,37 +1081,35 @@ BundleStateSetReal(BundleState* state, size_t index, double value)
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        HostKind kind = (HostKind)(HostKind_Real);
-        if (state == ((void *)0) || index >= state->count) {
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        HostKind value_6 = (HostKind)(HostKind_Real);
+        if (value_4 == ((void *)0) || value_5 >= value_4->count) {
             value_2 = (void *)0;
             goto value_3;
         }
-        BundleState* value_4 = state;
-        size_t value_5 = index;
-        BundleStateValue* value_6 = (void *)0;
+        BundleStateValue* value_7 = (void *)0;
         {
-            BundleState* state = value_4;
-            size_t index = value_5;
-            value_6 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_9 = value_4;
+            size_t value_10 = value_5;
+            value_7 = (BundleStateValue*)(((size_t)(value_9->values) + (value_10 * sizeof(BundleStateValue))));
         }
-        BundleStateValue* entry = value_6;
-        HostValue* value_8 = (void *)0;
-        if (((HostKind)(entry->value.kind)) == kind) {
-            value_8 = &(entry->value);
+        BundleStateValue* value_11 = value_7;
+        HostValue* value_12 = (void *)0;
+        if (((HostKind)(value_11->value.kind)) == value_6) {
+            value_12 = &(value_11->value);
         } else {
-            value_8 = (void *)0;
+            value_12 = (void *)0;
         }
-        value_2 = value_8;
+        value_2 = value_12;
     value_3: ;
     }
     HostValue* target = value_2;
     if (target == ((void *)0)) {
         return 0;
     }
-    double* value_9 = &(target->real);
-    (*value_9) = value;
+    double* value_13 = &(target->real);
+    (*value_13) = value;
     return 1;
 }
 
@@ -1117,43 +1121,41 @@ BundleStateSetString(BundleState* state, size_t index, uint8_t* data, size_t len
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        HostKind kind = (HostKind)(HostKind_String);
-        if (state == ((void *)0) || index >= state->count) {
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        HostKind value_6 = (HostKind)(HostKind_String);
+        if (value_4 == ((void *)0) || value_5 >= value_4->count) {
             value_2 = (void *)0;
             goto value_3;
         }
-        BundleState* value_4 = state;
-        size_t value_5 = index;
-        BundleStateValue* value_6 = (void *)0;
+        BundleStateValue* value_7 = (void *)0;
         {
-            BundleState* state = value_4;
-            size_t index = value_5;
-            value_6 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+            BundleState* value_9 = value_4;
+            size_t value_10 = value_5;
+            value_7 = (BundleStateValue*)(((size_t)(value_9->values) + (value_10 * sizeof(BundleStateValue))));
         }
-        BundleStateValue* entry = value_6;
-        HostValue* value_8 = (void *)0;
-        if (((HostKind)(entry->value.kind)) == kind) {
-            value_8 = &(entry->value);
+        BundleStateValue* value_11 = value_7;
+        HostValue* value_12 = (void *)0;
+        if (((HostKind)(value_11->value.kind)) == value_6) {
+            value_12 = &(value_11->value);
         } else {
-            value_8 = (void *)0;
+            value_12 = (void *)0;
         }
-        value_2 = value_8;
+        value_2 = value_12;
     value_3: ;
     }
     HostValue* target = value_2;
-    bool value_9 = target == ((void *)0) || (data == ((void *)0) && length != 0);
-    bool value_10 = value_9;
-    if (!value_10) {
-        size_t value_11 = 0;
+    bool value_13 = target == ((void *)0) || (data == ((void *)0) && length != 0);
+    bool value_14 = value_13;
+    if (!value_14) {
+        size_t value_15 = 0;
         {
-            size_t zero = 0;
-            value_11 = zero - 1;
+            size_t value_17 = 0;
+            value_15 = value_17 - 1;
         }
-        value_10 = (length == value_11);
+        value_14 = (length == value_15);
     }
-    if (value_10) {
+    if (value_14) {
         return 0;
     }
     uint8_t* copied = (void *)0;
@@ -1163,14 +1165,14 @@ BundleStateSetString(BundleState* state, size_t index, uint8_t* data, size_t len
             return 0;
         }
         zir_foreign_compiler_host_api__memcpy(copied, data, length);
-        uint8_t* value_13 = &(copied[length]);
-        (*value_13) = 0;
+        uint8_t* value_18 = &(copied[length]);
+        (*value_18) = 0;
     }
     zir_foreign_compiler_host_api__free(target->data);
-    uint8_t** value_14 = &(target->data);
-    (*value_14) = copied;
-    size_t* value_15 = &(target->length);
-    (*value_15) = length;
+    uint8_t** value_19 = &(target->data);
+    (*value_19) = copied;
+    size_t* value_20 = &(target->length);
+    (*value_20) = length;
     return 1;
 }
 
@@ -1204,43 +1206,43 @@ BundleComponentOpen(Bundle* bundle, HostBinding* bindings, size_t binding_count,
         size_t value_2 = bundle->references;
         size_t value_3 = 0;
         {
-            size_t zero = 0;
-            value_3 = zero - 1;
+            size_t value_5 = 0;
+            value_3 = value_5 - 1;
         }
         value_1 = (value_2 == value_3);
     }
     if (value_1) {
         return (void *)0;
     }
-    size_t* value_5 = &(bundle->references);
-    (*value_5) = (*value_5) + 1;
-    uint8_t* value_6 = zir_foreign_compiler_host_api__calloc(1, sizeof(BundleComponent));
-    BundleComponent* component = (BundleComponent*)(value_6);
+    size_t* value_6 = &(bundle->references);
+    (*value_6) = (*value_6) + 1;
+    uint8_t* value_7 = zir_foreign_compiler_host_api__calloc(1, sizeof(BundleComponent));
+    BundleComponent* component = (BundleComponent*)(value_7);
     if (component == ((void *)0)) {
         BundleClose(bundle);
         return (void *)0;
     }
-    Bundle** value_7 = &(component->bundle);
-    (*value_7) = bundle;
-    size_t* value_8 = &(component->references);
-    (*value_8) = 1;
-    int32_t* value_9 = &(component->max_steps);
-    (*value_9) = max_steps;
-    BundleInstance** value_10 = &(component->instance);
-    Bundle* value_11 = bundle;
-    HostBinding* value_12 = bindings;
-    size_t value_13 = binding_count;
-    int32_t value_14 = max_steps;
-    BundleInstance* value_15 = (void *)0;
+    Bundle** value_8 = &(component->bundle);
+    (*value_8) = bundle;
+    size_t* value_9 = &(component->references);
+    (*value_9) = 1;
+    int32_t* value_10 = &(component->max_steps);
+    (*value_10) = max_steps;
+    BundleInstance** value_11 = &(component->instance);
+    Bundle* value_12 = bundle;
+    HostBinding* value_13 = bindings;
+    size_t value_14 = binding_count;
+    int32_t value_15 = max_steps;
+    BundleInstance* value_16 = (void *)0;
     {
-        Bundle* bundle = value_11;
-        HostBinding* bindings = value_12;
-        size_t binding_count = value_13;
-        int32_t max_steps = value_14;
-        BundleConsoleWrite none = 0;
-        value_15 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
+        Bundle* value_18 = value_12;
+        HostBinding* value_19 = value_13;
+        size_t value_20 = value_14;
+        int32_t value_21 = value_15;
+        BundleConsoleWrite value_22 = 0;
+        value_16 = compiler_host_api_InstantiateWithPolicy(value_18, value_19, value_20, value_21, 0, 0, value_22, (void *)0, false, (void *)0, (void *)0);
     }
-    (*value_10) = value_15;
+    (*value_11) = value_16;
     if (component->instance == ((void *)0)) {
         BundleClose(bundle);
         zir_foreign_compiler_host_api__free((uint8_t*)(component));
@@ -1259,26 +1261,26 @@ BundleComponentAcquire(BundleComponent* component)
         size_t value_2 = component->references;
         size_t value_3 = 0;
         {
-            size_t zero = 0;
-            value_3 = zero - 1;
+            size_t value_5 = 0;
+            value_3 = value_5 - 1;
         }
         value_1 = (value_2 == value_3);
     }
     if (value_1) {
         return (void *)0;
     }
-    size_t* value_5 = &(component->references);
-    (*value_5) = (*value_5) + 1;
-    uint8_t* value_6 = zir_foreign_compiler_host_api__malloc(sizeof(BundleComponentHandle));
-    BundleComponentHandle* handle = (BundleComponentHandle*)(value_6);
+    size_t* value_6 = &(component->references);
+    (*value_6) = (*value_6) + 1;
+    uint8_t* value_7 = zir_foreign_compiler_host_api__malloc(sizeof(BundleComponentHandle));
+    BundleComponentHandle* handle = (BundleComponentHandle*)(value_7);
     if (handle == ((void *)0)) {
         compiler_host_api_ComponentRelease(component);
         return (void *)0;
     }
-    BundleComponent** value_7 = &(handle->component);
-    (*value_7) = component;
-    uint64_t* value_8 = &(handle->generation);
-    (*value_8) = component->generation;
+    BundleComponent** value_8 = &(handle->component);
+    (*value_8) = component;
+    uint64_t* value_9 = &(handle->generation);
+    (*value_9) = component->generation;
     return handle;
 }
 
@@ -1373,57 +1375,57 @@ BundleComponentReplace(BundleComponent* component, Bundle* replacement, BundleSt
     size_t value_2 = replacement->references;
     size_t value_3 = 0;
     {
-        size_t zero = 0;
-        value_3 = zero - 1;
+        size_t value_5 = 0;
+        value_3 = value_5 - 1;
     }
     if (value_2 == value_3) {
         return 0;
     }
     BundleComponentHandle* handle = (void *)0;
     if (new_handle != ((void *)0)) {
-        uint8_t* value_5 = zir_foreign_compiler_host_api__malloc(sizeof(BundleComponentHandle));
-        handle = (BundleComponentHandle*)(value_5);
+        uint8_t* value_6 = zir_foreign_compiler_host_api__malloc(sizeof(BundleComponentHandle));
+        handle = (BundleComponentHandle*)(value_6);
         if (handle == ((void *)0)) {
             return 0;
         }
     }
-    size_t* value_6 = &(replacement->references);
-    (*value_6) = (*value_6) + 1;
+    size_t* value_7 = &(replacement->references);
+    (*value_7) = (*value_7) + 1;
     BundleState* old_state = (void *)0;
     BundleState* new_state = (void *)0;
     BundleInstance* current = component->instance;
-    HostBinding* value_7 = current->set.bindings;
-    size_t value_8 = current->set.count;
-    int32_t value_9 = component->max_steps;
-    BundleInstance* value_10 = (void *)0;
+    HostBinding* value_8 = current->set.bindings;
+    size_t value_9 = current->set.count;
+    int32_t value_10 = component->max_steps;
+    BundleInstance* value_11 = (void *)0;
     {
-        Bundle* bundle = replacement;
-        HostBinding* bindings = value_7;
-        size_t binding_count = value_8;
-        int32_t max_steps = value_9;
-        BundleConsoleWrite none = 0;
-        value_10 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
+        Bundle* value_13 = replacement;
+        HostBinding* value_14 = value_8;
+        size_t value_15 = value_9;
+        int32_t value_16 = value_10;
+        BundleConsoleWrite value_17 = 0;
+        value_11 = compiler_host_api_InstantiateWithPolicy(value_13, value_14, value_15, value_16, 0, 0, value_17, (void *)0, false, (void *)0, (void *)0);
     }
-    BundleInstance* candidate = value_10;
+    BundleInstance* candidate = value_11;
     bool ok = compiler_host_api_MigrateComponent(component, candidate, migrate, verify, context, &(old_state), &(new_state));
     if (ok) {
         BundleInstanceClose(component->instance);
         BundleClose(component->bundle);
-        Bundle** value_12 = &(component->bundle);
-        (*value_12) = replacement;
-        BundleInstance** value_13 = &(component->instance);
-        (*value_13) = candidate;
-        uint64_t* value_14 = &(component->generation);
-        (*value_14) = (uint64_t)((uint64_t)((*value_14)) + UINT64_C(1));
+        Bundle** value_18 = &(component->bundle);
+        (*value_18) = replacement;
+        BundleInstance** value_19 = &(component->instance);
+        (*value_19) = candidate;
+        uint64_t* value_20 = &(component->generation);
+        (*value_20) = (uint64_t)((uint64_t)((*value_20)) + UINT64_C(1));
         if (new_handle != ((void *)0)) {
-            size_t* value_15 = &(component->references);
-            (*value_15) = (*value_15) + 1;
-            BundleComponent** value_16 = &(handle->component);
-            (*value_16) = component;
-            uint64_t* value_17 = &(handle->generation);
-            (*value_17) = component->generation;
-            BundleComponentHandle** value_18 = &((*(new_handle)));
-            (*value_18) = handle;
+            size_t* value_21 = &(component->references);
+            (*value_21) = (*value_21) + 1;
+            BundleComponent** value_22 = &(handle->component);
+            (*value_22) = component;
+            uint64_t* value_23 = &(handle->generation);
+            (*value_23) = component->generation;
+            BundleComponentHandle** value_24 = &((*(new_handle)));
+            (*value_24) = handle;
             handle = (void *)0;
         }
     } else {
@@ -1433,13 +1435,13 @@ BundleComponentReplace(BundleComponent* component, Bundle* replacement, BundleSt
     BundleStateClose(old_state);
     BundleStateClose(new_state);
     zir_foreign_compiler_host_api__free((uint8_t*)(handle));
-    int32_t value_19 = 0;
+    int32_t value_25 = 0;
     if (ok) {
-        value_19 = 1;
+        value_25 = 1;
     } else {
-        value_19 = 0;
+        value_25 = 0;
     }
-    return value_19;
+    return value_25;
 }
 
 size_t
@@ -1508,8 +1510,8 @@ compiler_host_api_NoIndex(void)
 {
     size_t value_0 = 0;
     {
-        size_t zero = 0;
-        value_0 = zero - 1;
+        size_t value_2 = 0;
+        value_0 = value_2 - 1;
     }
     return value_0;
 }
@@ -1565,8 +1567,8 @@ compiler_host_api_MemoryProblem(ZxModuleLoader* loader)
     String value_0 = StringLiteral("out of memory in ZX module loader");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     return compiler_host_api_Problem(loader, value_1, (void *)0, (void *)0, (void *)0, (void *)0);
 }
@@ -1586,8 +1588,8 @@ compiler_host_api_Grow(void* items, size_t* capacity, size_t size)
     if (!value_2) {
         size_t value_3 = 0;
         {
-            size_t zero = 0;
-            value_3 = zero - 1;
+            size_t value_5 = 0;
+            value_3 = value_5 - 1;
         }
         value_2 = (next > value_3 / size);
     }
@@ -1596,8 +1598,8 @@ compiler_host_api_Grow(void* items, size_t* capacity, size_t size)
     }
     uint8_t* grown = zir_foreign_compiler_host_api__realloc((uint8_t*)(items), next * size);
     if (grown != ((void *)0)) {
-        size_t* value_5 = &((*(capacity)));
-        (*value_5) = next;
+        size_t* value_6 = &((*(capacity)));
+        (*value_6) = next;
     }
     return (void*)(grown);
 }
@@ -1610,8 +1612,8 @@ compiler_host_api_IdentifierByte(uint8_t c)
         uint8_t value_1 = c;
         bool value_2 = false;
         {
-            uint8_t c = value_1;
-            value_2 = c >= 48 && c <= 57;
+            uint8_t value_4 = value_1;
+            value_2 = value_4 >= 48 && value_4 <= 57;
         }
         value_0 = value_2;
     }
@@ -1651,18 +1653,17 @@ compiler_host_api_ValidName(uint8_t* name, bool logical)
             uint8_t value_1 = c;
             bool value_2 = false;
             {
-                uint8_t c = value_1;
-                bool value_4 = (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
-                if (!value_4) {
-                    uint8_t value_5 = c;
+                uint8_t value_4 = value_1;
+                bool value_5 = (value_4 >= 65 && value_4 <= 90) || (value_4 >= 97 && value_4 <= 122);
+                if (!value_5) {
                     bool value_6 = false;
                     {
-                        uint8_t c = value_5;
-                        value_6 = c >= 48 && c <= 57;
+                        uint8_t value_8 = value_4;
+                        value_6 = value_8 >= 48 && value_8 <= 57;
                     }
-                    value_4 = value_6;
+                    value_5 = value_6;
                 }
-                value_2 = value_4 || c == 95 || c == 45;
+                value_2 = value_5 || value_4 == 95 || value_4 == 45;
             }
             if (!value_2 && !(logical && c == 46)) {
                 return false;
@@ -1681,9 +1682,9 @@ compiler_host_api_ImageClear(ModuleImage* image)
         ModuleImage* value_0 = image;
         ModuleExport* value_1 = (void *)0;
         {
-            ModuleImage* image = value_0;
-            size_t index = i;
-            value_1 = &(image->exports[index]);
+            ModuleImage* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = &(value_3->exports[value_4]);
         }
         zir_foreign_compiler_host_api__free((uint8_t*)(value_1->parameters));
         i = i + 1;
@@ -1705,20 +1706,20 @@ compiler_host_api_FindRequirement(ModuleImage* image, uint8_t* interface)
         ModuleImage* value_0 = image;
         ModuleRequirement* value_1 = (void *)0;
         {
-            ModuleImage* image = value_0;
-            size_t index = mid;
-            value_1 = &(image->requires[index]);
+            ModuleImage* value_3 = value_0;
+            size_t value_4 = mid;
+            value_1 = &(value_3->requires[value_4]);
         }
         int32_t order = zir_foreign_compiler_host_api__strcmp(interface, value_1->interface);
         if (order == 0) {
-            ModuleImage* value_3 = image;
-            ModuleRequirement* value_4 = (void *)0;
+            ModuleImage* value_5 = image;
+            ModuleRequirement* value_6 = (void *)0;
             {
-                ModuleImage* image = value_3;
-                size_t index = mid;
-                value_4 = &(image->requires[index]);
+                ModuleImage* value_8 = value_5;
+                size_t value_9 = mid;
+                value_6 = &(value_8->requires[value_9]);
             }
-            return value_4;
+            return value_6;
         }
         if (order < 0) {
             high = mid;
@@ -1739,9 +1740,9 @@ compiler_host_api_FindExport(ModuleImage* image, uint8_t* name)
         ModuleImage* value_0 = image;
         ModuleExport* value_1 = (void *)0;
         {
-            ModuleImage* image = value_0;
-            size_t index = mid;
-            value_1 = &(image->exports[index]);
+            ModuleImage* value_3 = value_0;
+            size_t value_4 = mid;
+            value_1 = &(value_3->exports[value_4]);
         }
         int32_t order = zir_foreign_compiler_host_api__strcmp(name, value_1->name);
         if (order == 0) {
@@ -1753,16 +1754,16 @@ compiler_host_api_FindExport(ModuleImage* image, uint8_t* name)
             low = mid + 1;
         }
     }
-    size_t value_3 = 0;
+    size_t value_5 = 0;
     {
-        size_t value_5 = 0;
+        size_t value_7 = 0;
         {
-            size_t zero = 0;
-            value_5 = zero - 1;
+            size_t value_9 = 0;
+            value_7 = value_9 - 1;
         }
-        value_3 = value_5;
+        value_5 = value_7;
     }
-    return value_3;
+    return value_5;
 }
 
 int32_t
@@ -1772,8 +1773,8 @@ compiler_host_api_InvalidLinkage(ZxModuleLoader* loader, size_t line_number)
         String value_0 = StringLiteral("invalid ZX module linkage at line %zu");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         zir_foreign_compiler_host_api__snprintf(&(loader->error[0]), 512, value_1, line_number + 1);
     }
@@ -1838,19 +1839,19 @@ compiler_host_api_LinkageFields(uint8_t* line, uint8_t** field)
         uint8_t** value_2 = &(field[count]);
         uint8_t* value_3 = (void *)0;
         {
-            uint8_t* text = tab;
-            size_t count = 1;
-            value_3 = (uint8_t*)(((size_t)(text) + count));
+            uint8_t* value_5 = tab;
+            size_t value_6 = 1;
+            value_3 = (uint8_t*)(((size_t)(value_5) + value_6));
         }
         (*value_2) = value_3;
         count = (int32_t)((uint32_t)count + 1u);
-        uint8_t* value_5 = (void *)0;
+        uint8_t* value_7 = (void *)0;
         {
-            uint8_t* text = tab;
-            size_t count = 1;
-            value_5 = (uint8_t*)(((size_t)(text) + count));
+            uint8_t* value_9 = tab;
+            size_t value_10 = 1;
+            value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
         }
-        tab = zir_foreign_compiler_host_api__strchr(value_5, 9);
+        tab = zir_foreign_compiler_host_api__strchr(value_7, 9);
     }
     return count;
 }
@@ -1868,32 +1869,32 @@ compiler_host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
         String value_1 = StringLiteral("invalid ZX module linkage: embedded NUL");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
         return compiler_host_api_Problem(loader, value_2, (void *)0, (void *)0, (void *)0, (void *)0);
     }
-    uint8_t** value_4 = &(image->text);
-    uint8_t* value_5 = zir_foreign_compiler_host_api__malloc(length + 1);
-    (*value_4) = value_5;
+    uint8_t** value_5 = &(image->text);
+    uint8_t* value_6 = zir_foreign_compiler_host_api__malloc(length + 1);
+    (*value_5) = value_6;
     if (image->text == ((void *)0)) {
-        ZxModuleLoader* value_6 = loader;
-        int32_t value_7 = 0;
+        ZxModuleLoader* value_7 = loader;
+        int32_t value_8 = 0;
         {
-            ZxModuleLoader* loader = value_6;
-            String value_9 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_10 = (void *)0;
+            ZxModuleLoader* value_10 = value_7;
+            String value_11 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_12 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((StaticText*)(&(s)))->data;
+                String value_14 = value_11;
+                value_12 = ((StaticText*)(&(value_14)))->data;
             }
-            value_7 = compiler_host_api_Problem(loader, value_10, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_8 = compiler_host_api_Problem(value_10, value_12, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        return value_7;
+        return value_8;
     }
     zir_foreign_compiler_host_api__memcpy(image->text, linkage, length);
-    uint8_t* value_12 = &(image->text[length]);
-    (*value_12) = 0;
+    uint8_t* value_15 = &(image->text[length]);
+    (*value_15) = 0;
     uint32_t group = 0;
     size_t line_number = 0;
     uint8_t* line = image->text;
@@ -1902,245 +1903,245 @@ compiler_host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
         if (end == ((void *)0)) {
             return compiler_host_api_InvalidLinkage(loader, line_number);
         }
-        uint8_t* value_13 = &(end[0]);
-        (*value_13) = 0;
+        uint8_t* value_16 = &(end[0]);
+        (*value_16) = 0;
         uint8_t* field[5] = {0};
         int32_t count = compiler_host_api_LinkageFields(line, &(field[0]));
-        bool value_14 = count == 2;
-        if (value_14) {
-            uint8_t* value_15 = (field)[0];
-            String value_16 = StringLiteral("module");
-            uint8_t* value_17 = (void *)0;
+        bool value_17 = count == 2;
+        if (value_17) {
+            uint8_t* value_18 = (field)[0];
+            String value_19 = StringLiteral("module");
+            uint8_t* value_20 = (void *)0;
             {
-                String s = value_16;
-                value_17 = ((StaticText*)(&(s)))->data;
+                String value_22 = value_19;
+                value_20 = ((StaticText*)(&(value_22)))->data;
             }
-            bool value_19 = compiler_host_api_Same(value_15, value_17);
-            value_14 = value_19;
+            bool value_23 = compiler_host_api_Same(value_18, value_20);
+            value_17 = value_23;
         }
-        if (value_14) {
-            bool value_20 = line_number != 0;
-            if (!value_20) {
-                bool value_21 = compiler_host_api_ValidName((field)[1], true);
-                value_20 = !value_21;
+        if (value_17) {
+            bool value_24 = line_number != 0;
+            if (!value_24) {
+                bool value_25 = compiler_host_api_ValidName((field)[1], true);
+                value_24 = !value_25;
             }
-            if (value_20) {
+            if (value_24) {
                 return compiler_host_api_InvalidLinkage(loader, line_number);
             }
-            uint8_t** value_22 = &(image->name);
-            (*value_22) = (field)[1];
+            uint8_t** value_26 = &(image->name);
+            (*value_26) = (field)[1];
         } else {
-            bool value_23 = count == 2;
-            if (value_23) {
-                uint8_t* value_24 = (field)[0];
-                String value_25 = StringLiteral("export");
-                uint8_t* value_26 = (void *)0;
+            bool value_27 = count == 2;
+            if (value_27) {
+                uint8_t* value_28 = (field)[0];
+                String value_29 = StringLiteral("export");
+                uint8_t* value_30 = (void *)0;
                 {
-                    String s = value_25;
-                    value_26 = ((StaticText*)(&(s)))->data;
+                    String value_32 = value_29;
+                    value_30 = ((StaticText*)(&(value_32)))->data;
                 }
-                bool value_28 = compiler_host_api_Same(value_24, value_26);
-                value_23 = value_28;
+                bool value_33 = compiler_host_api_Same(value_28, value_30);
+                value_27 = value_33;
             }
-            if (value_23) {
+            if (value_27) {
                 size_t i = image->export_count;
-                bool value_29 = group > 1 || image->name == ((void *)0);
-                bool value_30 = value_29;
-                if (!value_30) {
-                    bool value_31 = compiler_host_api_ValidName((field)[1], false);
-                    value_30 = !value_31;
+                bool value_34 = group > 1 || image->name == ((void *)0);
+                bool value_35 = value_34;
+                if (!value_35) {
+                    bool value_36 = compiler_host_api_ValidName((field)[1], false);
+                    value_35 = !value_36;
                 }
-                bool value_32 = value_30;
-                bool value_33 = value_32;
-                if (!value_33) {
-                    bool value_34 = i != 0;
-                    if (value_34) {
-                        ModuleImage* value_35 = image;
-                        size_t value_36 = i - 1;
-                        ModuleExport* value_37 = (void *)0;
+                bool value_37 = value_35;
+                bool value_38 = value_37;
+                if (!value_38) {
+                    bool value_39 = i != 0;
+                    if (value_39) {
+                        ModuleImage* value_40 = image;
+                        size_t value_41 = i - 1;
+                        ModuleExport* value_42 = (void *)0;
                         {
-                            ModuleImage* image = value_35;
-                            size_t index = value_36;
-                            value_37 = &(image->exports[index]);
+                            ModuleImage* value_44 = value_40;
+                            size_t value_45 = value_41;
+                            value_42 = &(value_44->exports[value_45]);
                         }
-                        bool value_39 = zir_foreign_compiler_host_api__strcmp(value_37->name, (field)[1]) >= 0;
-                        value_34 = value_39;
+                        bool value_46 = zir_foreign_compiler_host_api__strcmp(value_42->name, (field)[1]) >= 0;
+                        value_39 = value_46;
                     }
-                    value_33 = value_34;
+                    value_38 = value_39;
                 }
-                if (value_33) {
+                if (value_38) {
                     return compiler_host_api_InvalidLinkage(loader, line_number);
                 }
-                ModuleImage* value_40 = image;
-                bool value_41 = false;
+                ModuleImage* value_47 = image;
+                bool value_48 = false;
                 {
-                    ModuleImage* image = value_40;
-                    if (image->export_count < image->export_capacity) {
-                        value_41 = true;
-                        goto value_42;
+                    ModuleImage* value_50 = value_47;
+                    if (value_50->export_count < value_50->export_capacity) {
+                        value_48 = true;
+                        goto value_49;
                     }
-                    void* grown = compiler_host_api_Grow((void*)(image->exports), &(image->export_capacity), sizeof(ModuleExport));
-                    if (grown != ((void *)0)) {
-                        ModuleExport** value_43 = &(image->exports);
-                        (*value_43) = (ModuleExport*)(grown);
+                    void* value_51 = compiler_host_api_Grow((void*)(value_50->exports), &(value_50->export_capacity), sizeof(ModuleExport));
+                    if (value_51 != ((void *)0)) {
+                        ModuleExport** value_52 = &(value_50->exports);
+                        (*value_52) = (ModuleExport*)(value_51);
                     }
-                    value_41 = grown != ((void *)0);
-                value_42: ;
+                    value_48 = value_51 != ((void *)0);
+                value_49: ;
                 }
-                if (!value_41) {
-                    ZxModuleLoader* value_44 = loader;
-                    int32_t value_45 = 0;
+                if (!value_48) {
+                    ZxModuleLoader* value_53 = loader;
+                    int32_t value_54 = 0;
                     {
-                        ZxModuleLoader* loader = value_44;
-                        String value_47 = StringLiteral("out of memory in ZX module loader");
-                        uint8_t* value_48 = (void *)0;
+                        ZxModuleLoader* value_56 = value_53;
+                        String value_57 = StringLiteral("out of memory in ZX module loader");
+                        uint8_t* value_58 = (void *)0;
                         {
-                            String s = value_47;
-                            value_48 = ((StaticText*)(&(s)))->data;
+                            String value_60 = value_57;
+                            value_58 = ((StaticText*)(&(value_60)))->data;
                         }
-                        value_45 = compiler_host_api_Problem(loader, value_48, (void *)0, (void *)0, (void *)0, (void *)0);
+                        value_54 = compiler_host_api_Problem(value_56, value_58, (void *)0, (void *)0, (void *)0, (void *)0);
                     }
-                    return value_45;
+                    return value_54;
                 }
-                ModuleImage* value_50 = image;
-                ModuleExport* value_51 = (void *)0;
+                ModuleImage* value_61 = image;
+                ModuleExport* value_62 = (void *)0;
                 {
-                    ModuleImage* image = value_50;
-                    size_t index = i;
-                    value_51 = &(image->exports[index]);
+                    ModuleImage* value_64 = value_61;
+                    size_t value_65 = i;
+                    value_62 = &(value_64->exports[value_65]);
                 }
-                ModuleExport* method = value_51;
-                uint8_t** value_53 = &(method->name);
-                (*value_53) = (field)[1];
-                size_t** value_54 = &(method->parameters);
-                (*value_54) = (void *)0;
-                size_t* value_55 = &(method->count);
-                (*value_55) = 0;
-                size_t* value_56 = &(method->result);
-                size_t value_57 = 0;
+                ModuleExport* method = value_62;
+                uint8_t** value_66 = &(method->name);
+                (*value_66) = (field)[1];
+                size_t** value_67 = &(method->parameters);
+                (*value_67) = (void *)0;
+                size_t* value_68 = &(method->count);
+                (*value_68) = 0;
+                size_t* value_69 = &(method->result);
+                size_t value_70 = 0;
                 {
-                    size_t value_59 = 0;
+                    size_t value_72 = 0;
                     {
-                        size_t zero = 0;
-                        value_59 = zero - 1;
+                        size_t value_74 = 0;
+                        value_72 = value_74 - 1;
                     }
-                    value_57 = value_59;
+                    value_70 = value_72;
                 }
-                (*value_56) = value_57;
-                size_t* value_61 = &(image->export_count);
-                (*value_61) = i + 1;
+                (*value_69) = value_70;
+                size_t* value_75 = &(image->export_count);
+                (*value_75) = i + 1;
                 group = 1;
             } else {
-                bool value_62 = count == 3;
-                if (value_62) {
-                    uint8_t* value_63 = (field)[0];
-                    String value_64 = StringLiteral("require");
-                    uint8_t* value_65 = (void *)0;
+                bool value_76 = count == 3;
+                if (value_76) {
+                    uint8_t* value_77 = (field)[0];
+                    String value_78 = StringLiteral("require");
+                    uint8_t* value_79 = (void *)0;
                     {
-                        String s = value_64;
-                        value_65 = ((StaticText*)(&(s)))->data;
+                        String value_81 = value_78;
+                        value_79 = ((StaticText*)(&(value_81)))->data;
                     }
-                    bool value_67 = compiler_host_api_Same(value_63, value_65);
-                    value_62 = value_67;
+                    bool value_82 = compiler_host_api_Same(value_77, value_79);
+                    value_76 = value_82;
                 }
-                if (value_62) {
+                if (value_76) {
                     size_t i = image->require_count;
-                    bool value_68 = group > 2;
-                    if (!value_68) {
-                        bool value_69 = compiler_host_api_ValidName((field)[1], false);
-                        value_68 = !value_69;
+                    bool value_83 = group > 2;
+                    if (!value_83) {
+                        bool value_84 = compiler_host_api_ValidName((field)[1], false);
+                        value_83 = !value_84;
                     }
-                    bool value_70 = value_68;
-                    if (!value_70) {
-                        bool value_71 = compiler_host_api_ValidName((field)[2], true);
-                        value_70 = !value_71;
+                    bool value_85 = value_83;
+                    if (!value_85) {
+                        bool value_86 = compiler_host_api_ValidName((field)[2], true);
+                        value_85 = !value_86;
                     }
-                    bool value_72 = value_70;
-                    if (!value_72) {
-                        bool value_73 = i != 0;
-                        if (value_73) {
-                            ModuleImage* value_74 = image;
-                            size_t value_75 = i - 1;
-                            ModuleRequirement* value_76 = (void *)0;
+                    bool value_87 = value_85;
+                    if (!value_87) {
+                        bool value_88 = i != 0;
+                        if (value_88) {
+                            ModuleImage* value_89 = image;
+                            size_t value_90 = i - 1;
+                            ModuleRequirement* value_91 = (void *)0;
                             {
-                                ModuleImage* image = value_74;
-                                size_t index = value_75;
-                                value_76 = &(image->requires[index]);
+                                ModuleImage* value_93 = value_89;
+                                size_t value_94 = value_90;
+                                value_91 = &(value_93->requires[value_94]);
                             }
-                            bool value_78 = zir_foreign_compiler_host_api__strcmp(value_76->interface, (field)[1]) >= 0;
-                            value_73 = value_78;
+                            bool value_95 = zir_foreign_compiler_host_api__strcmp(value_91->interface, (field)[1]) >= 0;
+                            value_88 = value_95;
                         }
-                        value_72 = value_73;
+                        value_87 = value_88;
                     }
-                    if (value_72) {
+                    if (value_87) {
                         return compiler_host_api_InvalidLinkage(loader, line_number);
                     }
-                    ModuleImage* value_79 = image;
-                    bool value_80 = false;
+                    ModuleImage* value_96 = image;
+                    bool value_97 = false;
                     {
-                        ModuleImage* image = value_79;
-                        if (image->require_count < image->require_capacity) {
-                            value_80 = true;
-                            goto value_81;
+                        ModuleImage* value_99 = value_96;
+                        if (value_99->require_count < value_99->require_capacity) {
+                            value_97 = true;
+                            goto value_98;
                         }
-                        void* grown = compiler_host_api_Grow((void*)(image->requires), &(image->require_capacity), sizeof(ModuleRequirement));
-                        if (grown != ((void *)0)) {
-                            ModuleRequirement** value_82 = &(image->requires);
-                            (*value_82) = (ModuleRequirement*)(grown);
+                        void* value_100 = compiler_host_api_Grow((void*)(value_99->requires), &(value_99->require_capacity), sizeof(ModuleRequirement));
+                        if (value_100 != ((void *)0)) {
+                            ModuleRequirement** value_101 = &(value_99->requires);
+                            (*value_101) = (ModuleRequirement*)(value_100);
                         }
-                        value_80 = grown != ((void *)0);
-                    value_81: ;
+                        value_97 = value_100 != ((void *)0);
+                    value_98: ;
                     }
-                    if (!value_80) {
-                        ZxModuleLoader* value_83 = loader;
-                        int32_t value_84 = 0;
+                    if (!value_97) {
+                        ZxModuleLoader* value_102 = loader;
+                        int32_t value_103 = 0;
                         {
-                            ZxModuleLoader* loader = value_83;
-                            String value_86 = StringLiteral("out of memory in ZX module loader");
-                            uint8_t* value_87 = (void *)0;
+                            ZxModuleLoader* value_105 = value_102;
+                            String value_106 = StringLiteral("out of memory in ZX module loader");
+                            uint8_t* value_107 = (void *)0;
                             {
-                                String s = value_86;
-                                value_87 = ((StaticText*)(&(s)))->data;
+                                String value_109 = value_106;
+                                value_107 = ((StaticText*)(&(value_109)))->data;
                             }
-                            value_84 = compiler_host_api_Problem(loader, value_87, (void *)0, (void *)0, (void *)0, (void *)0);
+                            value_103 = compiler_host_api_Problem(value_105, value_107, (void *)0, (void *)0, (void *)0, (void *)0);
                         }
-                        return value_84;
+                        return value_103;
                     }
-                    ModuleImage* value_89 = image;
-                    ModuleRequirement* value_90 = (void *)0;
+                    ModuleImage* value_110 = image;
+                    ModuleRequirement* value_111 = (void *)0;
                     {
-                        ModuleImage* image = value_89;
-                        size_t index = i;
-                        value_90 = &(image->requires[index]);
+                        ModuleImage* value_113 = value_110;
+                        size_t value_114 = i;
+                        value_111 = &(value_113->requires[value_114]);
                     }
-                    ModuleRequirement* require = value_90;
-                    uint8_t** value_92 = &(require->interface);
-                    (*value_92) = (field)[1];
-                    uint8_t** value_93 = &(require->name);
-                    (*value_93) = (field)[2];
-                    ModuleImage** value_94 = &(require->image);
-                    (*value_94) = (void *)0;
-                    size_t* value_95 = &(image->require_count);
-                    (*value_95) = i + 1;
+                    ModuleRequirement* require = value_111;
+                    uint8_t** value_115 = &(require->interface);
+                    (*value_115) = (field)[1];
+                    uint8_t** value_116 = &(require->name);
+                    (*value_116) = (field)[2];
+                    ModuleImage** value_117 = &(require->image);
+                    (*value_117) = (void *)0;
+                    size_t* value_118 = &(image->require_count);
+                    (*value_118) = i + 1;
                     group = 2;
                 } else {
-                    bool value_96 = count == 5;
-                    if (value_96) {
-                        uint8_t* value_97 = (field)[0];
-                        String value_98 = StringLiteral("import");
-                        uint8_t* value_99 = (void *)0;
+                    bool value_119 = count == 5;
+                    if (value_119) {
+                        uint8_t* value_120 = (field)[0];
+                        String value_121 = StringLiteral("import");
+                        uint8_t* value_122 = (void *)0;
                         {
-                            String s = value_98;
-                            value_99 = ((StaticText*)(&(s)))->data;
+                            String value_124 = value_121;
+                            value_122 = ((StaticText*)(&(value_124)))->data;
                         }
-                        bool value_101 = compiler_host_api_Same(value_97, value_99);
-                        value_96 = value_101;
+                        bool value_125 = compiler_host_api_Same(value_120, value_122);
+                        value_119 = value_125;
                     }
-                    if (value_96) {
+                    if (value_119) {
                         size_t i = image->import_count;
                         for (int64_t j = 1LL; j <= 4LL; j++) {
-                            bool value_102 = compiler_host_api_ValidName((field)[j], false);
-                            if (!value_102) {
+                            bool value_126 = compiler_host_api_ValidName((field)[j], false);
+                            if (!value_126) {
                                 return compiler_host_api_InvalidLinkage(loader, line_number);
                             }
                         }
@@ -2149,75 +2150,75 @@ compiler_host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                             return compiler_host_api_InvalidLinkage(loader, line_number);
                         }
                         if (i != 0) {
-                            ModuleImage* value_103 = image;
-                            size_t value_104 = i - 1;
-                            ModuleImport* value_105 = (void *)0;
+                            ModuleImage* value_127 = image;
+                            size_t value_128 = i - 1;
+                            ModuleImport* value_129 = (void *)0;
                             {
-                                ModuleImage* image = value_103;
-                                size_t index = value_104;
-                                value_105 = &(image->imports[index]);
+                                ModuleImage* value_131 = value_127;
+                                size_t value_132 = value_128;
+                                value_129 = &(value_131->imports[value_132]);
                             }
-                            ModuleImport* last = value_105;
+                            ModuleImport* last = value_129;
                             int32_t order = zir_foreign_compiler_host_api__strcmp(last->module, (field)[1]);
                             if (order > 0 || (order == 0 && zir_foreign_compiler_host_api__strcmp(last->function, (field)[2]) >= 0)) {
                                 return compiler_host_api_InvalidLinkage(loader, line_number);
                             }
                         }
-                        ModuleImage* value_107 = image;
-                        bool value_108 = false;
+                        ModuleImage* value_133 = image;
+                        bool value_134 = false;
                         {
-                            ModuleImage* image = value_107;
-                            if (image->import_count < image->import_capacity) {
-                                value_108 = true;
-                                goto value_109;
+                            ModuleImage* value_136 = value_133;
+                            if (value_136->import_count < value_136->import_capacity) {
+                                value_134 = true;
+                                goto value_135;
                             }
-                            void* grown = compiler_host_api_Grow((void*)(image->imports), &(image->import_capacity), sizeof(ModuleImport));
-                            if (grown != ((void *)0)) {
-                                ModuleImport** value_110 = &(image->imports);
-                                (*value_110) = (ModuleImport*)(grown);
+                            void* value_137 = compiler_host_api_Grow((void*)(value_136->imports), &(value_136->import_capacity), sizeof(ModuleImport));
+                            if (value_137 != ((void *)0)) {
+                                ModuleImport** value_138 = &(value_136->imports);
+                                (*value_138) = (ModuleImport*)(value_137);
                             }
-                            value_108 = grown != ((void *)0);
-                        value_109: ;
+                            value_134 = value_137 != ((void *)0);
+                        value_135: ;
                         }
-                        if (!value_108) {
-                            ZxModuleLoader* value_111 = loader;
-                            int32_t value_112 = 0;
+                        if (!value_134) {
+                            ZxModuleLoader* value_139 = loader;
+                            int32_t value_140 = 0;
                             {
-                                ZxModuleLoader* loader = value_111;
-                                String value_114 = StringLiteral("out of memory in ZX module loader");
-                                uint8_t* value_115 = (void *)0;
+                                ZxModuleLoader* value_142 = value_139;
+                                String value_143 = StringLiteral("out of memory in ZX module loader");
+                                uint8_t* value_144 = (void *)0;
                                 {
-                                    String s = value_114;
-                                    value_115 = ((StaticText*)(&(s)))->data;
+                                    String value_146 = value_143;
+                                    value_144 = ((StaticText*)(&(value_146)))->data;
                                 }
-                                value_112 = compiler_host_api_Problem(loader, value_115, (void *)0, (void *)0, (void *)0, (void *)0);
+                                value_140 = compiler_host_api_Problem(value_142, value_144, (void *)0, (void *)0, (void *)0, (void *)0);
                             }
-                            return value_112;
+                            return value_140;
                         }
-                        ModuleImage* value_117 = image;
-                        ModuleImport* value_118 = (void *)0;
+                        ModuleImage* value_147 = image;
+                        ModuleImport* value_148 = (void *)0;
                         {
-                            ModuleImage* image = value_117;
-                            size_t index = i;
-                            value_118 = &(image->imports[index]);
+                            ModuleImage* value_150 = value_147;
+                            size_t value_151 = i;
+                            value_148 = &(value_150->imports[value_151]);
                         }
-                        ModuleImport* import = value_118;
-                        uint8_t** value_120 = &(import->module);
-                        (*value_120) = (field)[1];
-                        uint8_t** value_121 = &(import->function);
-                        (*value_121) = (field)[2];
-                        uint8_t** value_122 = &(import->interface);
-                        (*value_122) = (field)[3];
-                        uint8_t** value_123 = &(import->name);
-                        (*value_123) = (field)[4];
-                        ModuleRequirement** value_124 = &(import->require);
-                        (*value_124) = require;
-                        size_t* value_125 = &(import->capability);
-                        (*value_125) = 0;
-                        size_t* value_126 = &(import->ordinal);
-                        (*value_126) = 0;
-                        size_t* value_127 = &(image->import_count);
-                        (*value_127) = i + 1;
+                        ModuleImport* import = value_148;
+                        uint8_t** value_152 = &(import->module);
+                        (*value_152) = (field)[1];
+                        uint8_t** value_153 = &(import->function);
+                        (*value_153) = (field)[2];
+                        uint8_t** value_154 = &(import->interface);
+                        (*value_154) = (field)[3];
+                        uint8_t** value_155 = &(import->name);
+                        (*value_155) = (field)[4];
+                        ModuleRequirement** value_156 = &(import->require);
+                        (*value_156) = require;
+                        size_t* value_157 = &(import->capability);
+                        (*value_157) = 0;
+                        size_t* value_158 = &(import->ordinal);
+                        (*value_158) = 0;
+                        size_t* value_159 = &(image->import_count);
+                        (*value_159) = i + 1;
                         group = 3;
                     } else {
                         return compiler_host_api_InvalidLinkage(loader, line_number);
@@ -2225,13 +2226,13 @@ compiler_host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                 }
             }
         }
-        uint8_t* value_128 = (void *)0;
+        uint8_t* value_160 = (void *)0;
         {
-            uint8_t* text = end;
-            size_t count = 1;
-            value_128 = (uint8_t*)(((size_t)(text) + count));
+            uint8_t* value_162 = end;
+            size_t value_163 = 1;
+            value_160 = (uint8_t*)(((size_t)(value_162) + value_163));
         }
-        line = value_128;
+        line = value_160;
         line_number = line_number + 1;
     }
     return 1;
@@ -2243,21 +2244,21 @@ compiler_host_api_ModuleServiceFor(uint8_t* module, uint8_t* name)
     String value_0 = StringLiteral("zx_module");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
-    bool value_3 = compiler_host_api_Same(module, value_1);
-    if (!value_3) {
+    bool value_4 = compiler_host_api_Same(module, value_1);
+    if (!value_4) {
         return (void *)0;
     }
     for (int64_t i = 0LL; i <= 8LL; i++) {
-        String value_4 = (module_services[i]).name;
-        uint8_t* value_5 = (void *)0;
+        String value_5 = (module_services[i]).name;
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        if (compiler_host_api_Same(value_5, name)) {
+        if (compiler_host_api_Same(value_6, name)) {
             return &(module_services[i]);
         }
     }
@@ -2279,58 +2280,58 @@ compiler_host_api_OrdinalField(uint8_t** cursor, size_t* number)
     uint8_t value_0 = at[0];
     bool value_1 = false;
     {
-        uint8_t c = value_0;
-        value_1 = c >= 48 && c <= 57;
+        uint8_t value_3 = value_0;
+        value_1 = value_3 >= 48 && value_3 <= 57;
     }
-    bool value_3 = !value_1;
-    if (!value_3) {
-        bool value_4 = at[0] == 48;
-        bool value_5 = value_4;
-        if (value_5) {
-            uint8_t value_6 = at[1];
-            bool value_7 = false;
+    bool value_4 = !value_1;
+    if (!value_4) {
+        bool value_5 = at[0] == 48;
+        bool value_6 = value_5;
+        if (value_6) {
+            uint8_t value_7 = at[1];
+            bool value_8 = false;
             {
-                uint8_t c = value_6;
-                value_7 = c >= 48 && c <= 57;
+                uint8_t value_10 = value_7;
+                value_8 = value_10 >= 48 && value_10 <= 57;
             }
-            value_5 = value_7;
+            value_6 = value_8;
         }
-        value_3 = value_5;
+        value_4 = value_6;
     }
-    if (value_3) {
+    if (value_4) {
         return false;
     }
     size_t n = 0;
     while (true) {
-        uint8_t value_9 = at[0];
-        bool value_10 = false;
+        uint8_t value_11 = at[0];
+        bool value_12 = false;
         {
-            uint8_t c = value_9;
-            value_10 = c >= 48 && c <= 57;
+            uint8_t value_14 = value_11;
+            value_12 = value_14 >= 48 && value_14 <= 57;
         }
-        if (!value_10) { break; }
+        if (!value_12) { break; }
         size_t digit = (size_t)(((uint8_t)((uint32_t)(at[0]) - 48u)));
-        size_t value_12 = 0;
+        size_t value_15 = 0;
         {
-            size_t zero = 0;
-            value_12 = zero - 1;
+            size_t value_17 = 0;
+            value_15 = value_17 - 1;
         }
-        if (n > (value_12 - digit) / 10) {
+        if (n > (value_15 - digit) / 10) {
             return false;
         }
         n = (n * 10) + digit;
-        uint8_t* value_14 = (void *)0;
+        uint8_t* value_18 = (void *)0;
         {
-            uint8_t* text = at;
-            size_t count = 1;
-            value_14 = (uint8_t*)(((size_t)(text) + count));
+            uint8_t* value_20 = at;
+            size_t value_21 = 1;
+            value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
         }
-        at = value_14;
+        at = value_18;
     }
-    uint8_t** value_16 = &((*(cursor)));
-    (*value_16) = at;
-    size_t* value_17 = &((*(number)));
-    (*value_17) = n;
+    uint8_t** value_22 = &((*(cursor)));
+    (*value_22) = at;
+    size_t* value_23 = &((*(number)));
+    (*value_23) = n;
     return true;
 }
 
@@ -2350,177 +2351,177 @@ compiler_host_api_ReadDispatch(ModuleImage* image, size_t cap, uint8_t* name)
     String value_3 = StringLiteral("select");
     uint8_t* value_4 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((StaticText*)(&(s)))->data;
+        String value_6 = value_3;
+        value_4 = ((StaticText*)(&(value_6)))->data;
     }
     if (compiler_host_api_Same(name, value_4)) {
-        bool value_6 = arity != 0;
-        if (!value_6) {
-            String value_7 = StringLiteral("s32");
-            uint8_t* value_8 = (void *)0;
+        bool value_7 = arity != 0;
+        if (!value_7) {
+            String value_8 = StringLiteral("s32");
+            uint8_t* value_9 = (void *)0;
             {
-                String s = value_7;
-                value_8 = ((StaticText*)(&(s)))->data;
+                String value_11 = value_8;
+                value_9 = ((StaticText*)(&(value_11)))->data;
             }
-            bool value_10 = compiler_host_api_HasType(image, cap, -1, value_8);
-            value_6 = !value_10;
+            bool value_12 = compiler_host_api_HasType(image, cap, -1, value_9);
+            value_7 = !value_12;
         }
-        if (value_6) {
+        if (value_7) {
             return false;
         }
-        ModuleImage* value_11 = image;
-        BindingPlan* value_12 = (void *)0;
+        ModuleImage* value_13 = image;
+        BindingPlan* value_14 = (void *)0;
         {
-            ModuleImage* image = value_11;
-            size_t index = cap;
-            value_12 = &(image->plans[index]);
+            ModuleImage* value_16 = value_13;
+            size_t value_17 = cap;
+            value_14 = &(value_16->plans[value_17]);
         }
-        BindingPlan* selector = value_12;
-        BindingKind* value_14 = &(selector->kind);
-        (*value_14) = BindingKind_Select;
+        BindingPlan* selector = value_14;
+        BindingKind* value_18 = &(selector->kind);
+        (*value_18) = BindingKind_Select;
         return true;
     }
-    String value_15 = StringLiteral("arg_");
-    uint8_t* value_16 = (void *)0;
+    String value_19 = StringLiteral("arg_");
+    uint8_t* value_20 = (void *)0;
     {
-        String s = value_15;
-        value_16 = ((StaticText*)(&(s)))->data;
+        String value_22 = value_19;
+        value_20 = ((StaticText*)(&(value_22)))->data;
     }
-    bool argument = zir_foreign_compiler_host_api__strncmp(name, value_16, 4) == 0;
-    bool value_18 = !argument;
-    if (value_18) {
-        String value_19 = StringLiteral("result_");
-        uint8_t* value_20 = (void *)0;
+    bool argument = zir_foreign_compiler_host_api__strncmp(name, value_20, 4) == 0;
+    bool value_23 = !argument;
+    if (value_23) {
+        String value_24 = StringLiteral("result_");
+        uint8_t* value_25 = (void *)0;
         {
-            String s = value_19;
-            value_20 = ((StaticText*)(&(s)))->data;
+            String value_27 = value_24;
+            value_25 = ((StaticText*)(&(value_27)))->data;
         }
-        bool value_22 = zir_foreign_compiler_host_api__strncmp(name, value_20, 7) != 0;
-        value_18 = value_22;
+        bool value_28 = zir_foreign_compiler_host_api__strncmp(name, value_25, 7) != 0;
+        value_23 = value_28;
     }
-    if (value_18) {
+    if (value_23) {
         return false;
     }
-    size_t value_23 = 0;
+    size_t value_29 = 0;
     if (argument) {
-        value_23 = 4;
+        value_29 = 4;
     } else {
-        value_23 = 7;
+        value_29 = 7;
     }
-    uint8_t* value_24 = (void *)0;
+    uint8_t* value_30 = (void *)0;
     {
-        uint8_t* text = name;
-        size_t count = value_23;
-        value_24 = (uint8_t*)(((size_t)(text) + count));
+        uint8_t* value_32 = name;
+        size_t value_33 = value_29;
+        value_30 = (uint8_t*)(((size_t)(value_32) + value_33));
     }
-    uint8_t* cursor = value_24;
+    uint8_t* cursor = value_30;
     size_t ordinal = 0;
     size_t parameter = 0;
-    bool value_26 = compiler_host_api_OrdinalField(&(cursor), &(ordinal));
-    if (!value_26 || ordinal >= image->export_count) {
+    bool value_34 = compiler_host_api_OrdinalField(&(cursor), &(ordinal));
+    if (!value_34 || ordinal >= image->export_count) {
         return false;
     }
-    ModuleImage* value_27 = image;
-    ModuleExport* value_28 = (void *)0;
+    ModuleImage* value_35 = image;
+    ModuleExport* value_36 = (void *)0;
     {
-        ModuleImage* image = value_27;
-        size_t index = ordinal;
-        value_28 = &(image->exports[index]);
+        ModuleImage* value_38 = value_35;
+        size_t value_39 = ordinal;
+        value_36 = &(value_38->exports[value_39]);
     }
-    ModuleExport* method = value_28;
+    ModuleExport* method = value_36;
     if (argument) {
         if (cursor[0] != 95) {
             return false;
         }
-        uint8_t* value_30 = (void *)0;
+        uint8_t* value_40 = (void *)0;
         {
-            uint8_t* text = cursor;
-            size_t count = 1;
-            value_30 = (uint8_t*)(((size_t)(text) + count));
+            uint8_t* value_42 = cursor;
+            size_t value_43 = 1;
+            value_40 = (uint8_t*)(((size_t)(value_42) + value_43));
         }
-        cursor = value_30;
-        bool value_32 = compiler_host_api_OrdinalField(&(cursor), &(parameter));
-        bool value_33 = !value_32 || cursor[0] != 0 || arity != 0;
-        bool value_34 = value_33;
-        if (!value_34) {
-            String value_35 = StringLiteral("void");
-            uint8_t* value_36 = (void *)0;
+        cursor = value_40;
+        bool value_44 = compiler_host_api_OrdinalField(&(cursor), &(parameter));
+        bool value_45 = !value_44 || cursor[0] != 0 || arity != 0;
+        bool value_46 = value_45;
+        if (!value_46) {
+            String value_47 = StringLiteral("void");
+            uint8_t* value_48 = (void *)0;
             {
-                String s = value_35;
-                value_36 = ((StaticText*)(&(s)))->data;
+                String value_50 = value_47;
+                value_48 = ((StaticText*)(&(value_50)))->data;
             }
-            bool value_38 = compiler_host_api_HasType(image, cap, -1, value_36);
-            value_34 = value_38;
+            bool value_51 = compiler_host_api_HasType(image, cap, -1, value_48);
+            value_46 = value_51;
         }
-        if (value_34) {
+        if (value_46) {
             return false;
         }
-        size_t* value_39 = &(method->count);
-        (*value_39) = (*value_39) + 1;
+        size_t* value_52 = &(method->count);
+        (*value_52) = (*value_52) + 1;
     } else {
-        bool value_40 = cursor[0] != 0;
-        bool value_41 = value_40;
-        if (!value_41) {
-            size_t value_42 = method->result;
-            size_t value_43 = 0;
-            {
-                size_t value_45 = 0;
-                {
-                    size_t zero = 0;
-                    value_45 = zero - 1;
-                }
-                value_43 = value_45;
-            }
-            value_41 = (value_42 != value_43);
-        }
-        bool value_47 = value_41 || (arity != 0 && arity != 1);
-        bool value_48 = value_47;
-        if (!value_48) {
-            String value_49 = StringLiteral("void");
-            uint8_t* value_50 = (void *)0;
-            {
-                String s = value_49;
-                value_50 = ((StaticText*)(&(s)))->data;
-            }
-            bool value_52 = compiler_host_api_HasType(image, cap, -1, value_50);
-            value_48 = !value_52;
-        }
-        bool value_53 = value_48;
+        bool value_53 = cursor[0] != 0;
         bool value_54 = value_53;
         if (!value_54) {
-            bool value_55 = arity == 1;
-            if (value_55) {
-                uint8_t* value_56 = zir_foreign_compiler_host_api__ExecBundleModuleType(image->exec, cap, 0);
-                value_55 = (value_56 == ((void *)0));
+            size_t value_55 = method->result;
+            size_t value_56 = 0;
+            {
+                size_t value_58 = 0;
+                {
+                    size_t value_60 = 0;
+                    value_58 = value_60 - 1;
+                }
+                value_56 = value_58;
             }
-            value_54 = value_55;
+            value_54 = (value_55 != value_56);
         }
-        if (value_54) {
+        bool value_61 = value_54 || (arity != 0 && arity != 1);
+        bool value_62 = value_61;
+        if (!value_62) {
+            String value_63 = StringLiteral("void");
+            uint8_t* value_64 = (void *)0;
+            {
+                String value_66 = value_63;
+                value_64 = ((StaticText*)(&(value_66)))->data;
+            }
+            bool value_67 = compiler_host_api_HasType(image, cap, -1, value_64);
+            value_62 = !value_67;
+        }
+        bool value_68 = value_62;
+        bool value_69 = value_68;
+        if (!value_69) {
+            bool value_70 = arity == 1;
+            if (value_70) {
+                uint8_t* value_71 = zir_foreign_compiler_host_api__ExecBundleModuleType(image->exec, cap, 0);
+                value_70 = (value_71 == ((void *)0));
+            }
+            value_69 = value_70;
+        }
+        if (value_69) {
             return false;
         }
-        size_t* value_57 = &(method->result);
-        (*value_57) = cap;
+        size_t* value_72 = &(method->result);
+        (*value_72) = cap;
     }
-    ModuleImage* value_58 = image;
-    BindingPlan* value_59 = (void *)0;
+    ModuleImage* value_73 = image;
+    BindingPlan* value_74 = (void *)0;
     {
-        ModuleImage* image = value_58;
-        size_t index = cap;
-        value_59 = &(image->plans[index]);
+        ModuleImage* value_76 = value_73;
+        size_t value_77 = cap;
+        value_74 = &(value_76->plans[value_77]);
     }
-    BindingPlan* plan = value_59;
-    BindingKind* value_61 = &(plan->kind);
-    BindingKind value_62 = (BindingKind)(0);
+    BindingPlan* plan = value_74;
+    BindingKind* value_78 = &(plan->kind);
+    BindingKind value_79 = (BindingKind)(0);
     if (argument) {
-        value_62 = BindingKind_Argument;
+        value_79 = BindingKind_Argument;
     } else {
-        value_62 = BindingKind_Result;
+        value_79 = BindingKind_Result;
     }
-    (*value_61) = value_62;
-    size_t* value_63 = &(plan->ordinal);
-    (*value_63) = ordinal;
-    size_t* value_64 = &(plan->parameter);
-    (*value_64) = parameter;
+    (*value_78) = value_79;
+    size_t* value_80 = &(plan->ordinal);
+    (*value_80) = ordinal;
+    size_t* value_81 = &(plan->parameter);
+    (*value_81) = parameter;
     return true;
 }
 
@@ -2531,36 +2532,36 @@ compiler_host_api_FindCapability(Bundle* bundle, uint8_t* module, uint8_t* funct
     {
         size_t value_2 = 0;
         {
-            size_t zero = 0;
-            value_2 = zero - 1;
+            size_t value_4 = 0;
+            value_2 = value_4 - 1;
         }
         value_0 = value_2;
     }
     size_t cap = value_0;
     size_t i = 0;
     while (i < BundleCapabilityCount(bundle)) {
-        bool value_4 = compiler_host_api_Same(module, BundleCapabilityModule(bundle, i));
-        if (value_4 && compiler_host_api_Same(function, BundleCapabilityFunction(bundle, i))) {
-            size_t value_5 = 0;
+        bool value_5 = compiler_host_api_Same(module, BundleCapabilityModule(bundle, i));
+        if (value_5 && compiler_host_api_Same(function, BundleCapabilityFunction(bundle, i))) {
+            size_t value_6 = 0;
             {
-                size_t value_7 = 0;
+                size_t value_8 = 0;
                 {
-                    size_t zero = 0;
-                    value_7 = zero - 1;
+                    size_t value_10 = 0;
+                    value_8 = value_10 - 1;
                 }
-                value_5 = value_7;
+                value_6 = value_8;
             }
-            if (cap != value_5) {
-                size_t value_9 = 0;
+            if (cap != value_6) {
+                size_t value_11 = 0;
                 {
-                    size_t value_11 = 0;
+                    size_t value_13 = 0;
                     {
-                        size_t zero = 0;
-                        value_11 = zero - 1;
+                        size_t value_15 = 0;
+                        value_13 = value_15 - 1;
                     }
-                    value_9 = value_11;
+                    value_11 = value_13;
                 }
-                return value_9;
+                return value_11;
             }
             cap = i;
         }
@@ -2578,74 +2579,74 @@ compiler_host_api_ReadService(ZxModuleLoader* loader, ModuleImage* image, size_t
         String value_0 = StringLiteral("duplicate ZX module runtime service: %s");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         return compiler_host_api_Problem(loader, value_1, name, (void *)0, (void *)0, (void *)0);
     }
-    uint32_t* value_3 = &((*(seen)));
-    (*value_3) = (uint32_t)((uint32_t)(*(seen)) | (uint32_t)flag);
-    String value_4 = service->result;
-    uint8_t* value_5 = (void *)0;
+    uint32_t* value_4 = &((*(seen)));
+    (*value_4) = (uint32_t)((uint32_t)(*(seen)) | (uint32_t)flag);
+    String value_5 = service->result;
+    uint8_t* value_6 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((StaticText*)(&(s)))->data;
+        String value_8 = value_5;
+        value_6 = ((StaticText*)(&(value_8)))->data;
     }
-    bool value_7 = compiler_host_api_HasType(image, cap, -1, value_5);
-    bool value_8 = value_7;
-    if (value_8) {
-        int32_t value_9 = service->arity;
-        bool value_10 = value_9 == zir_foreign_compiler_host_api__ExecBundleModuleParameterCount(image->exec, cap);
-        value_8 = value_10;
+    bool value_9 = compiler_host_api_HasType(image, cap, -1, value_6);
+    bool value_10 = value_9;
+    if (value_10) {
+        int32_t value_11 = service->arity;
+        bool value_12 = value_11 == zir_foreign_compiler_host_api__ExecBundleModuleParameterCount(image->exec, cap);
+        value_10 = value_12;
     }
-    bool valid = value_8;
+    bool valid = value_10;
     int32_t p = 0;
     while (valid && p < service->arity) {
-        ModuleService* value_11 = service;
-        String value_12 = StringView(NULL, 0);
+        ModuleService* value_13 = service;
+        String value_14 = StringView(NULL, 0);
         {
-            ModuleService* service = value_11;
-            int32_t index = p;
-            if (index == 0) {
-                value_12 = service->first;
-                goto value_13;
+            ModuleService* value_16 = value_13;
+            int32_t value_17 = p;
+            if (value_17 == 0) {
+                value_14 = value_16->first;
+                goto value_15;
             }
-            String value_14 = StringView(NULL, 0);
-            if (index == 1) {
-                value_14 = service->second;
+            String value_18 = StringView(NULL, 0);
+            if (value_17 == 1) {
+                value_18 = value_16->second;
             } else {
-                value_14 = service->third;
+                value_18 = value_16->third;
             }
-            value_12 = value_14;
-        value_13: ;
+            value_14 = value_18;
+        value_15: ;
         }
-        uint8_t* value_15 = (void *)0;
+        uint8_t* value_19 = (void *)0;
         {
-            String s = value_12;
-            value_15 = ((StaticText*)(&(s)))->data;
+            String value_21 = value_14;
+            value_19 = ((StaticText*)(&(value_21)))->data;
         }
-        valid = compiler_host_api_HasType(image, cap, p, value_15);
+        valid = compiler_host_api_HasType(image, cap, p, value_19);
         p = (int32_t)((uint32_t)p + 1u);
     }
     if (!valid) {
-        String value_17 = StringLiteral("invalid ZX module runtime service ABI: %s");
-        uint8_t* value_18 = (void *)0;
+        String value_22 = StringLiteral("invalid ZX module runtime service ABI: %s");
+        uint8_t* value_23 = (void *)0;
         {
-            String s = value_17;
-            value_18 = ((StaticText*)(&(s)))->data;
+            String value_25 = value_22;
+            value_23 = ((StaticText*)(&(value_25)))->data;
         }
-        return compiler_host_api_Problem(loader, value_18, name, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(loader, value_23, name, (void *)0, (void *)0, (void *)0);
     }
-    ModuleImage* value_20 = image;
-    BindingPlan* value_21 = (void *)0;
+    ModuleImage* value_26 = image;
+    BindingPlan* value_27 = (void *)0;
     {
-        ModuleImage* image = value_20;
-        size_t index = cap;
-        value_21 = &(image->plans[index]);
+        ModuleImage* value_29 = value_26;
+        size_t value_30 = cap;
+        value_27 = &(value_29->plans[value_30]);
     }
-    BindingPlan* plan = value_21;
-    BindingKind* value_23 = &(plan->kind);
-    (*value_23) = (BindingKind)(service->kind);
+    BindingPlan* plan = value_27;
+    BindingKind* value_31 = &(plan->kind);
+    (*value_31) = (BindingKind)(service->kind);
     return 1;
 }
 
@@ -2666,35 +2667,35 @@ compiler_host_api_ImageRead(ZxModuleLoader* loader, ModuleImage* image, Bundle* 
         String value_5 = StringLiteral("invalid ZX module dispatcher entry or missing exports");
         uint8_t* value_6 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((StaticText*)(&(value_8)))->data;
         }
         return compiler_host_api_Problem(loader, value_6, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     size_t cap_count = BundleCapabilityCount(bundle);
-    BindingPlan** value_8 = &(image->plans);
-    size_t value_9 = 0;
+    BindingPlan** value_9 = &(image->plans);
+    size_t value_10 = 0;
     if (cap_count != 0) {
-        value_9 = cap_count;
+        value_10 = cap_count;
     } else {
-        value_9 = 1;
+        value_10 = 1;
     }
-    uint8_t* value_10 = zir_foreign_compiler_host_api__calloc(value_9, sizeof(BindingPlan));
-    (*value_8) = (BindingPlan*)(value_10);
+    uint8_t* value_11 = zir_foreign_compiler_host_api__calloc(value_10, sizeof(BindingPlan));
+    (*value_9) = (BindingPlan*)(value_11);
     if (image->plans == ((void *)0)) {
-        ZxModuleLoader* value_11 = loader;
-        int32_t value_12 = 0;
+        ZxModuleLoader* value_12 = loader;
+        int32_t value_13 = 0;
         {
-            ZxModuleLoader* loader = value_11;
-            String value_14 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_15 = (void *)0;
+            ZxModuleLoader* value_15 = value_12;
+            String value_16 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_17 = (void *)0;
             {
-                String s = value_14;
-                value_15 = ((StaticText*)(&(s)))->data;
+                String value_19 = value_16;
+                value_17 = ((StaticText*)(&(value_19)))->data;
             }
-            value_12 = compiler_host_api_Problem(loader, value_15, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_13 = compiler_host_api_Problem(value_15, value_17, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        return value_12;
+        return value_13;
     }
     size_t selectors = 0;
     uint32_t services_seen = 0;
@@ -2703,31 +2704,31 @@ compiler_host_api_ImageRead(ZxModuleLoader* loader, ModuleImage* image, Bundle* 
         uint8_t* module = BundleCapabilityModule(bundle, i);
         uint8_t* name = BundleCapabilityFunction(bundle, i);
         ModuleService* service = compiler_host_api_ModuleServiceFor(module, name);
-        String value_17 = StringLiteral("__zx_module_dispatch");
-        uint8_t* value_18 = (void *)0;
+        String value_20 = StringLiteral("__zx_module_dispatch");
+        uint8_t* value_21 = (void *)0;
         {
-            String s = value_17;
-            value_18 = ((StaticText*)(&(s)))->data;
+            String value_23 = value_20;
+            value_21 = ((StaticText*)(&(value_23)))->data;
         }
-        if (compiler_host_api_Same(module, value_18)) {
-            bool value_20 = compiler_host_api_ReadDispatch(image, i, name);
-            if (!value_20) {
-                String value_21 = StringLiteral("invalid ZX module dispatch ABI: %s");
-                uint8_t* value_22 = (void *)0;
+        if (compiler_host_api_Same(module, value_21)) {
+            bool value_24 = compiler_host_api_ReadDispatch(image, i, name);
+            if (!value_24) {
+                String value_25 = StringLiteral("invalid ZX module dispatch ABI: %s");
+                uint8_t* value_26 = (void *)0;
                 {
-                    String s = value_21;
-                    value_22 = ((StaticText*)(&(s)))->data;
+                    String value_28 = value_25;
+                    value_26 = ((StaticText*)(&(value_28)))->data;
                 }
-                return compiler_host_api_Problem(loader, value_22, name, (void *)0, (void *)0, (void *)0);
+                return compiler_host_api_Problem(loader, value_26, name, (void *)0, (void *)0, (void *)0);
             }
-            ModuleImage* value_24 = image;
-            BindingPlan* value_25 = (void *)0;
+            ModuleImage* value_29 = image;
+            BindingPlan* value_30 = (void *)0;
             {
-                ModuleImage* image = value_24;
-                size_t index = i;
-                value_25 = &(image->plans[index]);
+                ModuleImage* value_32 = value_29;
+                size_t value_33 = i;
+                value_30 = &(value_32->plans[value_33]);
             }
-            if (((BindingKind)(value_25->kind)) == BindingKind_Select) {
+            if (((BindingKind)(value_30->kind)) == BindingKind_Select) {
                 selectors = selectors + 1;
             }
         } else if (service != ((void *)0)) {
@@ -2735,81 +2736,81 @@ compiler_host_api_ImageRead(ZxModuleLoader* loader, ModuleImage* image, Bundle* 
                 return 0;
             }
         } else {
-            size_t* value_27 = &(image->external_count);
-            (*value_27) = (*value_27) + 1;
+            size_t* value_34 = &(image->external_count);
+            (*value_34) = (*value_34) + 1;
         }
         i = i + 1;
     }
     if (image->name != ((void *)0) && selectors != 1) {
-        String value_28 = StringLiteral("ZX module requires exactly one dispatch selector");
-        uint8_t* value_29 = (void *)0;
+        String value_35 = StringLiteral("ZX module requires exactly one dispatch selector");
+        uint8_t* value_36 = (void *)0;
         {
-            String s = value_28;
-            value_29 = ((StaticText*)(&(s)))->data;
+            String value_38 = value_35;
+            value_36 = ((StaticText*)(&(value_38)))->data;
         }
-        return compiler_host_api_Problem(loader, value_29, (void *)0, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(loader, value_36, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     i = 0;
     while (i < image->export_count) {
-        ModuleImage* value_31 = image;
-        ModuleExport* value_32 = (void *)0;
+        ModuleImage* value_39 = image;
+        ModuleExport* value_40 = (void *)0;
         {
-            ModuleImage* image = value_31;
-            size_t index = i;
-            value_32 = &(image->exports[index]);
+            ModuleImage* value_42 = value_39;
+            size_t value_43 = i;
+            value_40 = &(value_42->exports[value_43]);
         }
-        ModuleExport* method = value_32;
-        size_t value_34 = method->result;
-        size_t value_35 = 0;
+        ModuleExport* method = value_40;
+        size_t value_44 = method->result;
+        size_t value_45 = 0;
         {
-            size_t value_37 = 0;
+            size_t value_47 = 0;
             {
-                size_t zero = 0;
-                value_37 = zero - 1;
+                size_t value_49 = 0;
+                value_47 = value_49 - 1;
             }
-            value_35 = value_37;
+            value_45 = value_47;
         }
-        if (value_34 == value_35) {
-            String value_39 = StringLiteral("missing ZX module dispatch result for %s");
-            uint8_t* value_40 = (void *)0;
+        if (value_44 == value_45) {
+            String value_50 = StringLiteral("missing ZX module dispatch result for %s");
+            uint8_t* value_51 = (void *)0;
             {
-                String s = value_39;
-                value_40 = ((StaticText*)(&(s)))->data;
+                String value_53 = value_50;
+                value_51 = ((StaticText*)(&(value_53)))->data;
             }
-            return compiler_host_api_Problem(loader, value_40, method->name, (void *)0, (void *)0, (void *)0);
+            return compiler_host_api_Problem(loader, value_51, method->name, (void *)0, (void *)0, (void *)0);
         }
         if (method->count != 0) {
-            size_t** value_42 = &(method->parameters);
-            uint8_t* value_43 = zir_foreign_compiler_host_api__calloc(method->count, sizeof(size_t));
-            (*value_42) = (size_t*)(value_43);
+            size_t** value_54 = &(method->parameters);
+            uint8_t* value_55 = zir_foreign_compiler_host_api__calloc(method->count, sizeof(size_t));
+            (*value_54) = (size_t*)(value_55);
             if (method->parameters == ((void *)0)) {
-                ZxModuleLoader* value_44 = loader;
-                int32_t value_45 = 0;
+                ZxModuleLoader* value_56 = loader;
+                int32_t value_57 = 0;
                 {
-                    ZxModuleLoader* loader = value_44;
-                    String value_47 = StringLiteral("out of memory in ZX module loader");
-                    uint8_t* value_48 = (void *)0;
+                    ZxModuleLoader* value_59 = value_56;
+                    String value_60 = StringLiteral("out of memory in ZX module loader");
+                    uint8_t* value_61 = (void *)0;
                     {
-                        String s = value_47;
-                        value_48 = ((StaticText*)(&(s)))->data;
+                        String value_63 = value_60;
+                        value_61 = ((StaticText*)(&(value_63)))->data;
                     }
-                    value_45 = compiler_host_api_Problem(loader, value_48, (void *)0, (void *)0, (void *)0, (void *)0);
+                    value_57 = compiler_host_api_Problem(value_59, value_61, (void *)0, (void *)0, (void *)0, (void *)0);
                 }
-                return value_45;
+                return value_57;
             }
             size_t p = 0;
             while (p < method->count) {
-                size_t* value_50 = &(method->parameters[p]);
-                size_t value_51 = 0;
+                size_t* value_64 = &(method->parameters[p]);
+                size_t value_65 = 0;
                 {
-                    size_t value_53 = 0;
+                    size_t value_67 = 0;
                     {
-                        size_t zero = 0;
-                        value_53 = zero - 1;
+                        size_t value_69 = 0;
+                        value_67 = value_69 - 1;
                     }
-                    value_51 = value_53;
+                    value_65 = value_67;
                 }
-                (*value_50) = value_51;
+                (*value_64) = value_65;
                 p = p + 1;
             }
         }
@@ -2817,129 +2818,129 @@ compiler_host_api_ImageRead(ZxModuleLoader* loader, ModuleImage* image, Bundle* 
     }
     i = 0;
     while (i < cap_count) {
-        ModuleImage* value_55 = image;
-        BindingPlan* value_56 = (void *)0;
+        ModuleImage* value_70 = image;
+        BindingPlan* value_71 = (void *)0;
         {
-            ModuleImage* image = value_55;
-            size_t index = i;
-            value_56 = &(image->plans[index]);
+            ModuleImage* value_73 = value_70;
+            size_t value_74 = i;
+            value_71 = &(value_73->plans[value_74]);
         }
-        BindingPlan* plan = value_56;
+        BindingPlan* plan = value_71;
         if (((BindingKind)(plan->kind)) == BindingKind_Argument) {
-            ModuleImage* value_58 = image;
-            size_t value_59 = plan->ordinal;
-            ModuleExport* value_60 = (void *)0;
+            ModuleImage* value_75 = image;
+            size_t value_76 = plan->ordinal;
+            ModuleExport* value_77 = (void *)0;
             {
-                ModuleImage* image = value_58;
-                size_t index = value_59;
-                value_60 = &(image->exports[index]);
+                ModuleImage* value_79 = value_75;
+                size_t value_80 = value_76;
+                value_77 = &(value_79->exports[value_80]);
             }
-            ModuleExport* method = value_60;
-            bool value_62 = plan->parameter >= method->count;
-            bool value_63 = value_62;
-            if (!value_63) {
-                size_t value_64 = method->parameters[plan->parameter];
-                size_t value_65 = 0;
+            ModuleExport* method = value_77;
+            bool value_81 = plan->parameter >= method->count;
+            bool value_82 = value_81;
+            if (!value_82) {
+                size_t value_83 = method->parameters[plan->parameter];
+                size_t value_84 = 0;
                 {
-                    size_t value_67 = 0;
+                    size_t value_86 = 0;
                     {
-                        size_t zero = 0;
-                        value_67 = zero - 1;
+                        size_t value_88 = 0;
+                        value_86 = value_88 - 1;
                     }
-                    value_65 = value_67;
+                    value_84 = value_86;
                 }
-                value_63 = (value_64 != value_65);
+                value_82 = (value_83 != value_84);
             }
-            if (value_63) {
-                String value_69 = StringLiteral("invalid ZX module dispatch parameter sequence: %s");
-                uint8_t* value_70 = (void *)0;
+            if (value_82) {
+                String value_89 = StringLiteral("invalid ZX module dispatch parameter sequence: %s");
+                uint8_t* value_90 = (void *)0;
                 {
-                    String s = value_69;
-                    value_70 = ((StaticText*)(&(s)))->data;
+                    String value_92 = value_89;
+                    value_90 = ((StaticText*)(&(value_92)))->data;
                 }
-                return compiler_host_api_Problem(loader, value_70, method->name, (void *)0, (void *)0, (void *)0);
+                return compiler_host_api_Problem(loader, value_90, method->name, (void *)0, (void *)0, (void *)0);
             }
-            size_t* value_72 = &(method->parameters[plan->parameter]);
-            (*value_72) = i;
+            size_t* value_93 = &(method->parameters[plan->parameter]);
+            (*value_93) = i;
         }
         i = i + 1;
     }
     i = 0;
     while (i < image->import_count) {
-        ModuleImage* value_73 = image;
-        ModuleImport* value_74 = (void *)0;
+        ModuleImage* value_94 = image;
+        ModuleImport* value_95 = (void *)0;
         {
-            ModuleImage* image = value_73;
-            size_t index = i;
-            value_74 = &(image->imports[index]);
+            ModuleImage* value_97 = value_94;
+            size_t value_98 = i;
+            value_95 = &(value_97->imports[value_98]);
         }
-        ModuleImport* import = value_74;
+        ModuleImport* import = value_95;
         size_t cap = compiler_host_api_FindCapability(bundle, import->module, import->function);
-        size_t value_76 = 0;
+        size_t value_99 = 0;
         {
-            size_t value_78 = 0;
+            size_t value_101 = 0;
             {
-                size_t zero = 0;
-                value_78 = zero - 1;
+                size_t value_103 = 0;
+                value_101 = value_103 - 1;
             }
-            value_76 = value_78;
+            value_99 = value_101;
         }
-        bool value_80 = cap == value_76;
-        if (!value_80) {
-            ModuleImage* value_81 = image;
-            BindingPlan* value_82 = (void *)0;
+        bool value_104 = cap == value_99;
+        if (!value_104) {
+            ModuleImage* value_105 = image;
+            BindingPlan* value_106 = (void *)0;
             {
-                ModuleImage* image = value_81;
-                size_t index = cap;
-                value_82 = &(image->plans[index]);
+                ModuleImage* value_108 = value_105;
+                size_t value_109 = cap;
+                value_106 = &(value_108->plans[value_109]);
             }
-            value_80 = (((BindingKind)(value_82->kind)) != BindingKind_External);
+            value_104 = (((BindingKind)(value_106->kind)) != BindingKind_External);
         }
-        bool value_84 = value_80;
-        bool value_85 = value_84;
-        if (!value_85) {
-            uint8_t* value_86 = zir_foreign_compiler_host_api__ExecBundleModuleType(image->exec, cap, -1);
-            value_85 = (value_86 == ((void *)0));
+        bool value_110 = value_104;
+        bool value_111 = value_110;
+        if (!value_111) {
+            uint8_t* value_112 = zir_foreign_compiler_host_api__ExecBundleModuleType(image->exec, cap, -1);
+            value_111 = (value_112 == ((void *)0));
         }
-        bool value_87 = value_85;
-        bool value_88 = value_87;
-        if (!value_88) {
-            String value_89 = StringLiteral("u64");
-            uint8_t* value_90 = (void *)0;
+        bool value_113 = value_111;
+        bool value_114 = value_113;
+        if (!value_114) {
+            String value_115 = StringLiteral("u64");
+            uint8_t* value_116 = (void *)0;
             {
-                String s = value_89;
-                value_90 = ((StaticText*)(&(s)))->data;
+                String value_118 = value_115;
+                value_116 = ((StaticText*)(&(value_118)))->data;
             }
-            bool value_92 = compiler_host_api_HasType(image, cap, 0, value_90);
-            value_88 = !value_92;
+            bool value_119 = compiler_host_api_HasType(image, cap, 0, value_116);
+            value_114 = !value_119;
         }
-        if (value_88) {
-            String value_93 = StringLiteral("invalid ZX module import ABI: %s:%s (expected a leading u64 handle)");
-            uint8_t* value_94 = (void *)0;
+        if (value_114) {
+            String value_120 = StringLiteral("invalid ZX module import ABI: %s:%s (expected a leading u64 handle)");
+            uint8_t* value_121 = (void *)0;
             {
-                String s = value_93;
-                value_94 = ((StaticText*)(&(s)))->data;
+                String value_123 = value_120;
+                value_121 = ((StaticText*)(&(value_123)))->data;
             }
-            return compiler_host_api_Problem(loader, value_94, import->module, import->function, (void *)0, (void *)0);
+            return compiler_host_api_Problem(loader, value_121, import->module, import->function, (void *)0, (void *)0);
         }
-        size_t* value_96 = &(import->capability);
-        (*value_96) = cap;
-        ModuleImage* value_97 = image;
-        BindingPlan* value_98 = (void *)0;
+        size_t* value_124 = &(import->capability);
+        (*value_124) = cap;
+        ModuleImage* value_125 = image;
+        BindingPlan* value_126 = (void *)0;
         {
-            ModuleImage* image = value_97;
-            size_t index = cap;
-            value_98 = &(image->plans[index]);
+            ModuleImage* value_128 = value_125;
+            size_t value_129 = cap;
+            value_126 = &(value_128->plans[value_129]);
         }
-        BindingPlan* plan = value_98;
-        BindingKind* value_100 = &(plan->kind);
-        (*value_100) = BindingKind_Import;
-        size_t* value_101 = &(plan->ordinal);
-        (*value_101) = i;
-        size_t* value_102 = &(plan->parameter);
-        (*value_102) = 0;
-        size_t* value_103 = &(image->external_count);
-        (*value_103) = (*value_103) - 1;
+        BindingPlan* plan = value_126;
+        BindingKind* value_130 = &(plan->kind);
+        (*value_130) = BindingKind_Import;
+        size_t* value_131 = &(plan->ordinal);
+        (*value_131) = i;
+        size_t* value_132 = &(plan->parameter);
+        (*value_132) = 0;
+        size_t* value_133 = &(image->external_count);
+        (*value_133) = (*value_133) - 1;
         i = i + 1;
     }
     return 1;
@@ -2965,8 +2966,8 @@ compiler_host_api_ImportMismatch(ZxModuleLoader* loader, ModuleImport* import, M
         String value_0 = StringLiteral("ZX module import signature mismatch: %s:%s -> %s:%s (%s)");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         zir_foreign_compiler_host_api__snprintf(&(loader->error[0]), 512, value_1, import->module, import->function, provider->name, method->name, what);
     }
@@ -2981,78 +2982,78 @@ compiler_host_api_VerifyImports(ZxModuleLoader* loader, ModuleImage* image)
         ModuleImage* value_0 = image;
         ModuleImport* value_1 = (void *)0;
         {
-            ModuleImage* image = value_0;
-            size_t index = i;
-            value_1 = &(image->imports[index]);
+            ModuleImage* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = &(value_3->imports[value_4]);
         }
         ModuleImport* import = value_1;
         ModuleImage* provider = import->require->image;
         size_t ordinal = compiler_host_api_FindExport(provider, import->name);
-        size_t value_3 = 0;
+        size_t value_5 = 0;
         {
-            size_t value_5 = 0;
+            size_t value_7 = 0;
             {
-                size_t zero = 0;
-                value_5 = zero - 1;
+                size_t value_9 = 0;
+                value_7 = value_9 - 1;
             }
-            value_3 = value_5;
+            value_5 = value_7;
         }
-        if (ordinal == value_3) {
-            String value_7 = StringLiteral("ZX module %s has no export %s");
-            uint8_t* value_8 = (void *)0;
+        if (ordinal == value_5) {
+            String value_10 = StringLiteral("ZX module %s has no export %s");
+            uint8_t* value_11 = (void *)0;
             {
-                String s = value_7;
-                value_8 = ((StaticText*)(&(s)))->data;
+                String value_13 = value_10;
+                value_11 = ((StaticText*)(&(value_13)))->data;
             }
-            return compiler_host_api_Problem(loader, value_8, provider->name, import->name, (void *)0, (void *)0);
+            return compiler_host_api_Problem(loader, value_11, provider->name, import->name, (void *)0, (void *)0);
         }
-        ModuleExport* value_10 = (void *)0;
+        ModuleExport* value_14 = (void *)0;
         {
-            ModuleImage* image = provider;
-            size_t index = ordinal;
-            value_10 = &(image->exports[index]);
+            ModuleImage* value_16 = provider;
+            size_t value_17 = ordinal;
+            value_14 = &(value_16->exports[value_17]);
         }
-        ModuleExport* method = value_10;
+        ModuleExport* method = value_14;
         int32_t count = zir_foreign_compiler_host_api__ExecBundleModuleParameterCount(image->exec, import->capability);
         if (count < 1 || (size_t)(((int32_t)((uint32_t)count - 1u))) != method->count) {
-            String value_12 = StringLiteral("arity");
-            uint8_t* value_13 = (void *)0;
+            String value_18 = StringLiteral("arity");
+            uint8_t* value_19 = (void *)0;
             {
-                String s = value_12;
-                value_13 = ((StaticText*)(&(s)))->data;
+                String value_21 = value_18;
+                value_19 = ((StaticText*)(&(value_21)))->data;
             }
-            return compiler_host_api_ImportMismatch(loader, import, provider, method, value_13);
+            return compiler_host_api_ImportMismatch(loader, import, provider, method, value_19);
         }
         int32_t p = 1;
         while (p < count) {
             if (zir_foreign_compiler_host_api__ExecBundleModuleTypeEqual(image->exec, import->capability, p, provider->exec, method->parameters[((int32_t)((uint32_t)p - 1u))], -1) == 0) {
                 uint8_t what[32] = {0};
-                String value_15 = StringLiteral("parameter %d");
-                uint8_t* value_16 = (void *)0;
+                String value_22 = StringLiteral("parameter %d");
+                uint8_t* value_23 = (void *)0;
                 {
-                    String s = value_15;
-                    value_16 = ((StaticText*)(&(s)))->data;
+                    String value_25 = value_22;
+                    value_23 = ((StaticText*)(&(value_25)))->data;
                 }
-                zir_foreign_compiler_host_api__snprintf(&(what[0]), 32, value_16, p);
+                zir_foreign_compiler_host_api__snprintf(&(what[0]), 32, value_23, p);
                 return compiler_host_api_ImportMismatch(loader, import, provider, method, &(what[0]));
             }
             p = (int32_t)((uint32_t)p + 1u);
         }
-        void* value_18 = image->exec;
-        size_t value_19 = import->capability;
-        void* value_20 = provider->exec;
-        size_t value_21 = method->result;
-        if (zir_foreign_compiler_host_api__ExecBundleModuleTypeEqual(value_18, value_19, -1, value_20, value_21, compiler_host_api_ResultParameter(provider, method)) == 0) {
-            String value_22 = StringLiteral("result");
-            uint8_t* value_23 = (void *)0;
+        void* value_26 = image->exec;
+        size_t value_27 = import->capability;
+        void* value_28 = provider->exec;
+        size_t value_29 = method->result;
+        if (zir_foreign_compiler_host_api__ExecBundleModuleTypeEqual(value_26, value_27, -1, value_28, value_29, compiler_host_api_ResultParameter(provider, method)) == 0) {
+            String value_30 = StringLiteral("result");
+            uint8_t* value_31 = (void *)0;
             {
-                String s = value_22;
-                value_23 = ((StaticText*)(&(s)))->data;
+                String value_33 = value_30;
+                value_31 = ((StaticText*)(&(value_33)))->data;
             }
-            return compiler_host_api_ImportMismatch(loader, import, provider, method, value_23);
+            return compiler_host_api_ImportMismatch(loader, import, provider, method, value_31);
         }
-        size_t* value_25 = &(import->ordinal);
-        (*value_25) = ordinal;
+        size_t* value_34 = &(import->ordinal);
+        (*value_34) = ordinal;
         i = i + 1;
     }
     return 1;
@@ -3077,74 +3078,74 @@ compiler_host_api_CandidatePath(ZxModuleLoader* loader, size_t index, uint8_t* n
     uint8_t* path = (void *)0;
     size_t value_0 = 0;
     {
-        size_t zero = 0;
-        value_0 = zero - 1;
+        size_t value_2 = 0;
+        value_0 = value_2 - 1;
     }
-    bool value_2 = name_length <= value_0 - 5;
-    if (value_2) {
-        size_t value_3 = 0;
+    bool value_3 = name_length <= value_0 - 5;
+    if (value_3) {
+        size_t value_4 = 0;
         {
-            size_t zero = 0;
-            value_3 = zero - 1;
+            size_t value_6 = 0;
+            value_4 = value_6 - 1;
         }
-        value_2 = (root_length <= (value_3 - name_length) - 5);
+        value_3 = (root_length <= (value_4 - name_length) - 5);
     }
-    if (value_2) {
-        ZxModuleLoader* value_5 = loader;
-        bool value_6 = false;
+    if (value_3) {
+        ZxModuleLoader* value_7 = loader;
+        bool value_8 = false;
         {
-            ZxModuleLoader* loader = value_5;
-            ZxModuleResolve value_8 = loader->resolve;
-            void* value_9 = 0;
-            (void)sizeof(char[sizeof(value_9) == sizeof(value_8) ? 1 : -1]);
-            memcpy(&value_9, &value_8, sizeof(value_9));
-            value_6 = value_9 != ((void *)0);
+            ZxModuleLoader* value_10 = value_7;
+            ZxModuleResolve value_11 = value_10->resolve;
+            void* value_12 = 0;
+            (void)sizeof(char[sizeof(value_12) == sizeof(value_11) ? 1 : -1]);
+            memcpy(&value_12, &value_11, sizeof(value_12));
+            value_8 = value_12 != ((void *)0);
         }
-        uint8_t* value_10 = (void *)0;
-        if (value_6 && root[(root_length - 1)] == 47) {
-            String value_11 = StringLiteral("");
-            uint8_t* value_12 = (void *)0;
-            {
-                String s = value_11;
-                value_12 = ((StaticText*)(&(s)))->data;
-            }
-            value_10 = value_12;
-        } else {
-            String value_14 = StringLiteral("/");
+        uint8_t* value_13 = (void *)0;
+        if (value_8 && root[(root_length - 1)] == 47) {
+            String value_14 = StringLiteral("");
             uint8_t* value_15 = (void *)0;
             {
-                String s = value_14;
-                value_15 = ((StaticText*)(&(s)))->data;
+                String value_17 = value_14;
+                value_15 = ((StaticText*)(&(value_17)))->data;
             }
-            value_10 = value_15;
+            value_13 = value_15;
+        } else {
+            String value_18 = StringLiteral("/");
+            uint8_t* value_19 = (void *)0;
+            {
+                String value_21 = value_18;
+                value_19 = ((StaticText*)(&(value_21)))->data;
+            }
+            value_13 = value_19;
         }
-        uint8_t* separator = value_10;
+        uint8_t* separator = value_13;
         size_t length = (root_length + name_length) + 5;
         path = zir_foreign_compiler_host_api__malloc(length);
         if (path != ((void *)0)) {
-            String value_17 = StringLiteral("%s%s%s.zx");
-            uint8_t* value_18 = (void *)0;
+            String value_22 = StringLiteral("%s%s%s.zx");
+            uint8_t* value_23 = (void *)0;
             {
-                String s = value_17;
-                value_18 = ((StaticText*)(&(s)))->data;
+                String value_25 = value_22;
+                value_23 = ((StaticText*)(&(value_25)))->data;
             }
-            zir_foreign_compiler_host_api__snprintf(path, length, value_18, root, separator, name);
+            zir_foreign_compiler_host_api__snprintf(path, length, value_23, root, separator, name);
         }
     }
     if (path == ((void *)0)) {
-        ZxModuleLoader* value_20 = loader;
-        int32_t value_21 = 0;
+        ZxModuleLoader* value_26 = loader;
+        int32_t value_27 = 0;
         {
-            ZxModuleLoader* loader = value_20;
-            String value_23 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_24 = (void *)0;
+            ZxModuleLoader* value_29 = value_26;
+            String value_30 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_31 = (void *)0;
             {
-                String s = value_23;
-                value_24 = ((StaticText*)(&(s)))->data;
+                String value_33 = value_30;
+                value_31 = ((StaticText*)(&(value_33)))->data;
             }
-            value_21 = compiler_host_api_Problem(loader, value_24, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_27 = compiler_host_api_Problem(value_29, value_31, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        (void)value_21;
+        (void)value_27;
     }
     return path;
 }
@@ -3175,28 +3176,28 @@ compiler_host_api_ResolveHostPath(ZxModuleLoader* loader, uint8_t* name)
             String value_0 = StringLiteral("cannot resolve ZX module %s at %s");
             uint8_t* value_1 = (void *)0;
             {
-                String s = value_0;
-                value_1 = ((StaticText*)(&(s)))->data;
+                String value_3 = value_0;
+                value_1 = ((StaticText*)(&(value_3)))->data;
             }
             compiler_host_api_Problem(loader, value_1, name, path, (void *)0, (void *)0);
             failed = true;
         } else if (status == 0 && regular == 0) {
-            String value_3 = StringLiteral("ZX module candidate is not a regular file: %s");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("ZX module candidate is not a regular file: %s");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            compiler_host_api_Problem(loader, value_4, path, (void *)0, (void *)0, (void *)0);
+            compiler_host_api_Problem(loader, value_5, path, (void *)0, (void *)0, (void *)0);
             failed = true;
         } else if (status == 0 && selected != ((void *)0) && (device != selected_device || inode != selected_inode)) {
-            String value_6 = StringLiteral("ambiguous ZX module %s: %s and %s");
-            uint8_t* value_7 = (void *)0;
+            String value_8 = StringLiteral("ambiguous ZX module %s: %s and %s");
+            uint8_t* value_9 = (void *)0;
             {
-                String s = value_6;
-                value_7 = ((StaticText*)(&(s)))->data;
+                String value_11 = value_8;
+                value_9 = ((StaticText*)(&(value_11)))->data;
             }
-            compiler_host_api_Problem(loader, value_7, name, selected, path, (void *)0);
+            compiler_host_api_Problem(loader, value_9, name, selected, path, (void *)0);
             failed = true;
         }
         if (failed) {
@@ -3214,13 +3215,13 @@ compiler_host_api_ResolveHostPath(ZxModuleLoader* loader, uint8_t* name)
         i = i + 1;
     }
     if (selected == ((void *)0)) {
-        String value_9 = StringLiteral("ZX module not found: %s");
-        uint8_t* value_10 = (void *)0;
+        String value_12 = StringLiteral("ZX module not found: %s");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_9;
-            value_10 = ((StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        compiler_host_api_Problem(loader, value_10, name, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(loader, value_13, name, (void *)0, (void *)0, (void *)0);
     }
     return selected;
 }
@@ -3263,8 +3264,8 @@ compiler_host_api_VerifyGuestImage(ZxModuleLoader* loader, ZxModuleImage* image,
         String value_2 = StringLiteral("cannot open verified ZX module from %s");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
         compiler_host_api_Problem(loader, value_3, path, (void *)0, (void *)0, (void *)0);
     }
@@ -3311,18 +3312,18 @@ compiler_host_api_ResolveGuestBundle(ZxModuleLoader* loader, uint8_t* name, uint
                 String value_3 = StringLiteral("ambiguous ZX module %s: %s and %s");
                 uint8_t* value_4 = (void *)0;
                 {
-                    String s = value_3;
-                    value_4 = ((StaticText*)(&(s)))->data;
+                    String value_6 = value_3;
+                    value_4 = ((StaticText*)(&(value_6)))->data;
                 }
                 compiler_host_api_Problem(loader, value_4, name, *(selected_path), path, (void *)0);
             } else {
-                String value_6 = StringLiteral("cannot resolve ZX module %s at %s");
-                uint8_t* value_7 = (void *)0;
+                String value_7 = StringLiteral("cannot resolve ZX module %s at %s");
+                uint8_t* value_8 = (void *)0;
                 {
-                    String s = value_6;
-                    value_7 = ((StaticText*)(&(s)))->data;
+                    String value_10 = value_7;
+                    value_8 = ((StaticText*)(&(value_10)))->data;
                 }
-                compiler_host_api_Problem(loader, value_7, name, path, (void *)0, (void *)0);
+                compiler_host_api_Problem(loader, value_8, name, path, (void *)0, (void *)0);
             }
             zir_foreign_compiler_host_api__free(path);
             BundleClose(selected);
@@ -3332,13 +3333,13 @@ compiler_host_api_ResolveGuestBundle(ZxModuleLoader* loader, uint8_t* name, uint
         i = i + 1;
     }
     if (selected == ((void *)0)) {
-        String value_9 = StringLiteral("ZX module not found: %s");
-        uint8_t* value_10 = (void *)0;
+        String value_11 = StringLiteral("ZX module not found: %s");
+        uint8_t* value_12 = (void *)0;
         {
-            String s = value_9;
-            value_10 = ((StaticText*)(&(s)))->data;
+            String value_14 = value_11;
+            value_12 = ((StaticText*)(&(value_14)))->data;
         }
-        compiler_host_api_Problem(loader, value_10, name, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(loader, value_12, name, (void *)0, (void *)0, (void *)0);
     }
     return selected;
 }
@@ -3365,13 +3366,13 @@ compiler_host_api_LibraryBinding(ZxModuleLoader* loader, Bundle* bundle, size_t 
         HostBinding* value_0 = loader->bindings;
         HostBinding* value_1 = (void *)0;
         {
-            HostBinding* bindings = value_0;
-            size_t index = i;
-            value_1 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = (HostBinding*)(((size_t)(value_3) + (value_4 * sizeof(HostBinding))));
         }
         HostBinding* binding = value_1;
-        bool value_3 = compiler_host_api_Same(module, binding->module);
-        if (value_3 && compiler_host_api_Same(function, binding->function)) {
+        bool value_5 = compiler_host_api_Same(module, binding->module);
+        if (value_5 && compiler_host_api_Same(function, binding->function)) {
             if (found != ((void *)0)) {
                 return (void *)0;
             }
@@ -3385,16 +3386,16 @@ compiler_host_api_LibraryBinding(ZxModuleLoader* loader, Bundle* bundle, size_t 
         if (compiler_host_api_Same(grant->library, name)) {
             size_t b = 0;
             while (b < grant->binding_count) {
-                HostBinding* value_4 = grant->bindings;
-                HostBinding* value_5 = (void *)0;
+                HostBinding* value_6 = grant->bindings;
+                HostBinding* value_7 = (void *)0;
                 {
-                    HostBinding* bindings = value_4;
-                    size_t index = b;
-                    value_5 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                    HostBinding* value_9 = value_6;
+                    size_t value_10 = b;
+                    value_7 = (HostBinding*)(((size_t)(value_9) + (value_10 * sizeof(HostBinding))));
                 }
-                HostBinding* binding = value_5;
-                bool value_7 = compiler_host_api_Same(module, binding->module);
-                if (value_7 && compiler_host_api_Same(function, binding->function)) {
+                HostBinding* binding = value_7;
+                bool value_11 = compiler_host_api_Same(module, binding->module);
+                if (value_11 && compiler_host_api_Same(function, binding->function)) {
                     if (found != ((void *)0)) {
                         return (void *)0;
                     }
@@ -3420,14 +3421,14 @@ compiler_host_api_OpenImage(ZxModuleLoader* loader, Bundle* bundle, uint8_t* pat
         ZxModuleLoader* value_1 = loader;
         int32_t value_2 = 0;
         {
-            ZxModuleLoader* loader = value_1;
-            String value_4 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_5 = (void *)0;
+            ZxModuleLoader* value_4 = value_1;
+            String value_5 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_6 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((StaticText*)(&(s)))->data;
+                String value_8 = value_5;
+                value_6 = ((StaticText*)(&(value_8)))->data;
             }
-            value_2 = compiler_host_api_Problem(loader, value_5, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_2 = compiler_host_api_Problem(value_4, value_6, (void *)0, (void *)0, (void *)0, (void *)0);
         }
         (void)value_2;
         BundleClose(bundle);
@@ -3437,62 +3438,62 @@ compiler_host_api_OpenImage(ZxModuleLoader* loader, Bundle* bundle, uint8_t* pat
         compiler_host_api_ImageClose(image);
         return (void *)0;
     }
-    bool value_7 = image->name == ((void *)0);
-    bool value_8 = value_7;
-    if (!value_8) {
-        bool value_9 = compiler_host_api_Same(image->name, name);
-        value_8 = !value_9;
+    bool value_9 = image->name == ((void *)0);
+    bool value_10 = value_9;
+    if (!value_10) {
+        bool value_11 = compiler_host_api_Same(image->name, name);
+        value_10 = !value_11;
     }
-    if (value_8) {
-        String value_10 = StringLiteral("ZX module name mismatch at %s: expected %s, found %s");
-        uint8_t* value_11 = (void *)0;
-        {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
-        }
+    if (value_10) {
+        String value_12 = StringLiteral("ZX module name mismatch at %s: expected %s, found %s");
         uint8_t* value_13 = (void *)0;
-        if (image->name != ((void *)0)) {
-            value_13 = image->name;
-        } else {
-            String value_14 = StringLiteral("an application");
-            uint8_t* value_15 = (void *)0;
-            {
-                String s = value_14;
-                value_15 = ((StaticText*)(&(s)))->data;
-            }
-            value_13 = value_15;
+        {
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        compiler_host_api_Problem(loader, value_11, path, name, value_13, (void *)0);
+        uint8_t* value_16 = (void *)0;
+        if (image->name != ((void *)0)) {
+            value_16 = image->name;
+        } else {
+            String value_17 = StringLiteral("an application");
+            uint8_t* value_18 = (void *)0;
+            {
+                String value_20 = value_17;
+                value_18 = ((StaticText*)(&(value_20)))->data;
+            }
+            value_16 = value_18;
+        }
+        compiler_host_api_Problem(loader, value_13, path, name, value_16, (void *)0);
         compiler_host_api_ImageClose(image);
         return (void *)0;
     }
     size_t cap = 0;
     while (true) {
-        bool value_17 = image->external_count != 0;
-        if (!(value_17 && cap < BundleCapabilityCount(bundle))) { break; }
-        ModuleImage* value_18 = image;
-        BindingPlan* value_19 = (void *)0;
+        bool value_21 = image->external_count != 0;
+        if (!(value_21 && cap < BundleCapabilityCount(bundle))) { break; }
+        ModuleImage* value_22 = image;
+        BindingPlan* value_23 = (void *)0;
         {
-            ModuleImage* image = value_18;
-            size_t index = cap;
-            value_19 = &(image->plans[index]);
+            ModuleImage* value_25 = value_22;
+            size_t value_26 = cap;
+            value_23 = &(value_25->plans[value_26]);
         }
-        bool value_21 = ((BindingKind)(value_19->kind)) == BindingKind_External;
-        bool value_22 = value_21;
-        if (value_22) {
-            HostBinding* value_23 = compiler_host_api_LibraryBinding(loader, bundle, cap, name);
-            value_22 = (value_23 == ((void *)0));
+        bool value_27 = ((BindingKind)(value_23->kind)) == BindingKind_External;
+        bool value_28 = value_27;
+        if (value_28) {
+            HostBinding* value_29 = compiler_host_api_LibraryBinding(loader, bundle, cap, name);
+            value_28 = (value_29 == ((void *)0));
         }
-        if (value_22) {
-            String value_24 = StringLiteral("ZX module %s needs one loader host binding for %s:%s");
-            uint8_t* value_25 = (void *)0;
+        if (value_28) {
+            String value_30 = StringLiteral("ZX module %s needs one loader host binding for %s:%s");
+            uint8_t* value_31 = (void *)0;
             {
-                String s = value_24;
-                value_25 = ((StaticText*)(&(s)))->data;
+                String value_33 = value_30;
+                value_31 = ((StaticText*)(&(value_33)))->data;
             }
-            uint8_t* value_27 = BundleCapabilityModule(bundle, cap);
-            uint8_t* value_28 = BundleCapabilityFunction(bundle, cap);
-            compiler_host_api_Problem(loader, value_25, name, value_27, value_28, (void *)0);
+            uint8_t* value_34 = BundleCapabilityModule(bundle, cap);
+            uint8_t* value_35 = BundleCapabilityFunction(bundle, cap);
+            compiler_host_api_Problem(loader, value_31, name, value_34, value_35, (void *)0);
             compiler_host_api_ImageClose(image);
             return (void *)0;
         }
@@ -3507,8 +3508,8 @@ compiler_host_api_ReadModuleFile(uint8_t* path, ptrdiff_t limit, size_t* size)
     String value_0 = StringLiteral("rb");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     void* stream = zir_foreign_compiler_host_api__fopen(path, value_1);
     if (stream == ((void *)0)) {
@@ -3520,16 +3521,16 @@ compiler_host_api_ReadModuleFile(uint8_t* path, ptrdiff_t limit, size_t* size)
         ptrdiff_t length = zir_foreign_compiler_host_api__ftell(stream);
         if (length >= 0 && length <= limit && zir_foreign_compiler_host_api__fseek(stream, 0, 0) == 0) {
             bytes = zir_foreign_compiler_host_api__malloc((size_t)(length) + 1);
-            bool value_3 = bytes != ((void *)0);
-            bool value_4 = value_3 && zir_foreign_compiler_host_api__fread(bytes, 1, (size_t)(length), stream) == (size_t)(length);
-            bool value_5 = value_4;
-            bool value_6 = value_5 && zir_foreign_compiler_host_api__fgetc(stream) < 0;
-            bool value_7 = value_6;
-            if (value_7 && zir_foreign_compiler_host_api__ferror(stream) == 0) {
-                uint8_t* value_8 = &(bytes[length]);
-                (*value_8) = 0;
-                size_t* value_9 = &((*(size)));
-                (*value_9) = (size_t)(length);
+            bool value_4 = bytes != ((void *)0);
+            bool value_5 = value_4 && zir_foreign_compiler_host_api__fread(bytes, 1, (size_t)(length), stream) == (size_t)(length);
+            bool value_6 = value_5;
+            bool value_7 = value_6 && zir_foreign_compiler_host_api__fgetc(stream) < 0;
+            bool value_8 = value_7;
+            if (value_8 && zir_foreign_compiler_host_api__ferror(stream) == 0) {
+                uint8_t* value_9 = &(bytes[length]);
+                (*value_9) = 0;
+                size_t* value_10 = &((*(size)));
+                (*value_10) = (size_t)(length);
                 ok = true;
             }
         }
@@ -3550,36 +3551,36 @@ compiler_host_api_OpenPathBundle(ZxModuleLoader* loader, uint8_t* path, uint8_t*
     ZxModuleLoader* value_0 = loader;
     bool value_1 = false;
     {
-        ZxModuleLoader* loader = value_0;
-        ZxModuleResolve value_3 = loader->resolve;
-        void* value_4 = 0;
-        (void)sizeof(char[sizeof(value_4) == sizeof(value_3) ? 1 : -1]);
-        memcpy(&value_4, &value_3, sizeof(value_4));
-        value_1 = value_4 != ((void *)0);
+        ZxModuleLoader* value_3 = value_0;
+        ZxModuleResolve value_4 = value_3->resolve;
+        void* value_5 = 0;
+        (void)sizeof(char[sizeof(value_5) == sizeof(value_4) ? 1 : -1]);
+        memcpy(&value_5, &value_4, sizeof(value_5));
+        value_1 = value_5 != ((void *)0);
     }
     if (value_1) {
         ZxModuleImage image = {0};
-        ZxModuleResolve value_5 = loader->resolve;
-        int32_t status = value_5(loader->resolve_context, path, &(image));
+        ZxModuleResolve value_6 = loader->resolve;
+        int32_t status = value_6(loader->resolve_context, path, &(image));
         if (status == 1) {
             return compiler_host_api_VerifyGuestImage(loader, &(image), path);
         }
         if (status == 0) {
-            String value_6 = StringLiteral("ZX module not found: %s at %s");
-            uint8_t* value_7 = (void *)0;
+            String value_7 = StringLiteral("ZX module not found: %s at %s");
+            uint8_t* value_8 = (void *)0;
             {
-                String s = value_6;
-                value_7 = ((StaticText*)(&(s)))->data;
+                String value_10 = value_7;
+                value_8 = ((StaticText*)(&(value_10)))->data;
             }
-            compiler_host_api_Problem(loader, value_7, name, path, (void *)0, (void *)0);
+            compiler_host_api_Problem(loader, value_8, name, path, (void *)0, (void *)0);
         } else {
-            String value_9 = StringLiteral("cannot resolve ZX module %s at %s");
-            uint8_t* value_10 = (void *)0;
+            String value_11 = StringLiteral("cannot resolve ZX module %s at %s");
+            uint8_t* value_12 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((StaticText*)(&(s)))->data;
+                String value_14 = value_11;
+                value_12 = ((StaticText*)(&(value_14)))->data;
             }
-            compiler_host_api_Problem(loader, value_10, name, path, (void *)0, (void *)0);
+            compiler_host_api_Problem(loader, value_12, name, path, (void *)0, (void *)0);
         }
         return (void *)0;
     }
@@ -3588,13 +3589,13 @@ compiler_host_api_OpenPathBundle(ZxModuleLoader* loader, uint8_t* path, uint8_t*
     Bundle* bundle = BundleOpenBytes(bytes, size);
     zir_foreign_compiler_host_api__free(bytes);
     if (bundle == ((void *)0)) {
-        String value_12 = StringLiteral("cannot open verified ZX module %s from %s");
-        uint8_t* value_13 = (void *)0;
+        String value_15 = StringLiteral("cannot open verified ZX module %s from %s");
+        uint8_t* value_16 = (void *)0;
         {
-            String s = value_12;
-            value_13 = ((StaticText*)(&(s)))->data;
+            String value_18 = value_15;
+            value_16 = ((StaticText*)(&(value_18)))->data;
         }
-        compiler_host_api_Problem(loader, value_13, name, path, (void *)0, (void *)0);
+        compiler_host_api_Problem(loader, value_16, name, path, (void *)0, (void *)0);
     }
     return bundle;
 }
@@ -3607,25 +3608,25 @@ compiler_host_api_OpenLogicalImage(ZxModuleLoader* loader, uint8_t* artifact, ui
         String value_1 = StringLiteral("invalid ZX module logical name");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
         compiler_host_api_Problem(loader, value_2, (void *)0, (void *)0, (void *)0, (void *)0);
         return (void *)0;
     }
     uint8_t* path = (void *)0;
     Bundle* bundle = (void *)0;
-    ZxModuleLoader* value_4 = loader;
-    bool value_5 = false;
+    ZxModuleLoader* value_5 = loader;
+    bool value_6 = false;
     {
-        ZxModuleLoader* loader = value_4;
-        ZxModuleResolve value_7 = loader->resolve;
-        void* value_8 = 0;
-        (void)sizeof(char[sizeof(value_8) == sizeof(value_7) ? 1 : -1]);
-        memcpy(&value_8, &value_7, sizeof(value_8));
-        value_5 = value_8 != ((void *)0);
+        ZxModuleLoader* value_8 = value_5;
+        ZxModuleResolve value_9 = value_8->resolve;
+        void* value_10 = 0;
+        (void)sizeof(char[sizeof(value_10) == sizeof(value_9) ? 1 : -1]);
+        memcpy(&value_10, &value_9, sizeof(value_10));
+        value_6 = value_10 != ((void *)0);
     }
-    if (value_5) {
+    if (value_6) {
         bundle = compiler_host_api_ResolveGuestBundle(loader, artifact, &(path));
     } else {
         path = compiler_host_api_ResolveHostPath(loader, artifact);
@@ -3683,23 +3684,23 @@ compiler_host_api_VerifyGraph(ZxModuleLoader* loader, ModuleImage* root)
         ZxModuleLoader* value_0 = loader;
         int32_t value_1 = 0;
         {
-            ZxModuleLoader* loader = value_0;
-            String value_3 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_4 = (void *)0;
+            ZxModuleLoader* value_3 = value_0;
+            String value_4 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_1 = compiler_host_api_Problem(loader, value_4, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_1 = compiler_host_api_Problem(value_3, value_5, (void *)0, (void *)0, (void *)0, (void *)0);
         }
         return value_1;
     }
     stack = (ModuleImage**)(grown);
-    ModuleImage** value_6 = &(stack[0]);
-    (*value_6) = root;
+    ModuleImage** value_8 = &(stack[0]);
+    (*value_8) = root;
     count = 1;
-    ImageMark* value_7 = &(root->mark);
-    (*value_7) = ImageMark_Visiting;
+    ImageMark* value_9 = &(root->mark);
+    (*value_9) = ImageMark_Visiting;
     while (count != 0) {
         if (ZxRunControlRequested(loader->control) != 0) {
             break;
@@ -3709,113 +3710,113 @@ compiler_host_api_VerifyGraph(ZxModuleLoader* loader, ModuleImage* root)
             if (compiler_host_api_VerifyImports(loader, image) == 0) {
                 break;
             }
-            Bundle* value_8 = image->bundle;
-            int32_t value_9 = compiler_host_api_SelectedBackend(loader->options.backend);
-            uint8_t* target_problem = compiler_host_api_BundleTargetProblem(value_8, value_9, loader->options.unbounded);
+            Bundle* value_10 = image->bundle;
+            int32_t value_11 = compiler_host_api_SelectedBackend(loader->options.backend);
+            uint8_t* target_problem = compiler_host_api_BundleTargetProblem(value_10, value_11, loader->options.unbounded);
             if (target_problem != ((void *)0)) {
-                String value_10 = StringLiteral("zx.target-only: %s: %s");
-                uint8_t* value_11 = (void *)0;
-                {
-                    String s = value_10;
-                    value_11 = ((StaticText*)(&(s)))->data;
-                }
+                String value_12 = StringLiteral("zx.target-only: %s: %s");
                 uint8_t* value_13 = (void *)0;
-                if (image->name != ((void *)0)) {
-                    value_13 = image->name;
-                } else {
-                    uint8_t* value_14 = BundleEntryModuleName(image->bundle);
-                    value_13 = value_14;
+                {
+                    String value_15 = value_12;
+                    value_13 = ((StaticText*)(&(value_15)))->data;
                 }
-                compiler_host_api_Problem(loader, value_11, value_13, target_problem, (void *)0, (void *)0);
+                uint8_t* value_16 = (void *)0;
+                if (image->name != ((void *)0)) {
+                    value_16 = image->name;
+                } else {
+                    uint8_t* value_17 = BundleEntryModuleName(image->bundle);
+                    value_16 = value_17;
+                }
+                compiler_host_api_Problem(loader, value_13, value_16, target_problem, (void *)0, (void *)0);
                 break;
             }
-            ImageMark* value_15 = &(image->mark);
-            (*value_15) = ImageMark_Verified;
+            ImageMark* value_18 = &(image->mark);
+            (*value_18) = ImageMark_Verified;
             count = count - 1;
             continue;
         }
-        ModuleImage* value_16 = image;
-        size_t value_17 = image->next_requirement;
-        ModuleRequirement* value_18 = (void *)0;
+        ModuleImage* value_19 = image;
+        size_t value_20 = image->next_requirement;
+        ModuleRequirement* value_21 = (void *)0;
         {
-            ModuleImage* image = value_16;
-            size_t index = value_17;
-            value_18 = &(image->requires[index]);
+            ModuleImage* value_23 = value_19;
+            size_t value_24 = value_20;
+            value_21 = &(value_23->requires[value_24]);
         }
-        ModuleRequirement* edge = value_18;
-        size_t* value_20 = &(image->next_requirement);
-        (*value_20) = (*value_20) + 1;
+        ModuleRequirement* edge = value_21;
+        size_t* value_25 = &(image->next_requirement);
+        (*value_25) = (*value_25) + 1;
         ModuleImage* dependency = compiler_host_api_ResolveImage(loader, edge->name);
         if (dependency == ((void *)0)) {
             break;
         }
         if (((ImageMark)(dependency->mark)) == ImageMark_Visiting) {
-            String value_21 = StringLiteral("ZX module dependency cycle: %s -> %s");
-            uint8_t* value_22 = (void *)0;
+            String value_26 = StringLiteral("ZX module dependency cycle: %s -> %s");
+            uint8_t* value_27 = (void *)0;
             {
-                String s = value_21;
-                value_22 = ((StaticText*)(&(s)))->data;
+                String value_29 = value_26;
+                value_27 = ((StaticText*)(&(value_29)))->data;
             }
-            uint8_t* value_24 = (void *)0;
+            uint8_t* value_30 = (void *)0;
             if (image->name != ((void *)0)) {
-                value_24 = image->name;
+                value_30 = image->name;
             } else {
-                String value_25 = StringLiteral("<application>");
-                uint8_t* value_26 = (void *)0;
+                String value_31 = StringLiteral("<application>");
+                uint8_t* value_32 = (void *)0;
                 {
-                    String s = value_25;
-                    value_26 = ((StaticText*)(&(s)))->data;
+                    String value_34 = value_31;
+                    value_32 = ((StaticText*)(&(value_34)))->data;
                 }
-                value_24 = value_26;
+                value_30 = value_32;
             }
-            compiler_host_api_Problem(loader, value_22, value_24, edge->name, (void *)0, (void *)0);
+            compiler_host_api_Problem(loader, value_27, value_30, edge->name, (void *)0, (void *)0);
             break;
         }
-        ModuleImage** value_28 = &(edge->image);
-        (*value_28) = dependency;
+        ModuleImage** value_35 = &(edge->image);
+        (*value_35) = dependency;
         if (((ImageMark)(dependency->mark)) == ImageMark_Verified) {
             continue;
         }
         if (count >= capacity) {
             void* more = compiler_host_api_Grow((void*)(stack), &(capacity), sizeof(void *));
             if (more == ((void *)0)) {
-                ZxModuleLoader* value_29 = loader;
-                int32_t value_30 = 0;
+                ZxModuleLoader* value_36 = loader;
+                int32_t value_37 = 0;
                 {
-                    ZxModuleLoader* loader = value_29;
-                    String value_32 = StringLiteral("out of memory in ZX module loader");
-                    uint8_t* value_33 = (void *)0;
+                    ZxModuleLoader* value_39 = value_36;
+                    String value_40 = StringLiteral("out of memory in ZX module loader");
+                    uint8_t* value_41 = (void *)0;
                     {
-                        String s = value_32;
-                        value_33 = ((StaticText*)(&(s)))->data;
+                        String value_43 = value_40;
+                        value_41 = ((StaticText*)(&(value_43)))->data;
                     }
-                    value_30 = compiler_host_api_Problem(loader, value_33, (void *)0, (void *)0, (void *)0, (void *)0);
+                    value_37 = compiler_host_api_Problem(value_39, value_41, (void *)0, (void *)0, (void *)0, (void *)0);
                 }
-                (void)value_30;
+                (void)value_37;
                 break;
             }
             stack = (ModuleImage**)(more);
         }
-        ModuleImage** value_35 = &(stack[count]);
-        (*value_35) = dependency;
+        ModuleImage** value_44 = &(stack[count]);
+        (*value_44) = dependency;
         count = count + 1;
-        ImageMark* value_36 = &(dependency->mark);
-        (*value_36) = ImageMark_Visiting;
+        ImageMark* value_45 = &(dependency->mark);
+        (*value_45) = ImageMark_Visiting;
     }
-    int32_t value_37 = 0;
+    int32_t value_46 = 0;
     if (count == 0) {
-        value_37 = 1;
+        value_46 = 1;
     } else {
-        value_37 = 0;
+        value_46 = 0;
     }
-    int32_t valid = value_37;
+    int32_t valid = value_46;
     while (count != 0) {
         count = count - 1;
         ModuleImage* image = stack[count];
-        ImageMark* value_38 = &(image->mark);
-        (*value_38) = ImageMark_Unchecked;
-        size_t* value_39 = &(image->next_requirement);
-        (*value_39) = 0;
+        ImageMark* value_47 = &(image->mark);
+        (*value_47) = ImageMark_Unchecked;
+        size_t* value_48 = &(image->next_requirement);
+        (*value_48) = 0;
     }
     zir_foreign_compiler_host_api__free((uint8_t*)(stack));
     return valid;
@@ -3839,37 +3840,37 @@ compiler_host_api_BindModuleHost(ModuleScope* scope, HostBinding* binding, size_
     ModuleScope* value_0 = scope;
     BoundModuleHost* value_1 = (void *)0;
     {
-        ModuleScope* scope = value_0;
-        size_t index = cap;
-        value_1 = &(scope->hosts[index]);
+        ModuleScope* value_3 = value_0;
+        size_t value_4 = cap;
+        value_1 = &(value_3->hosts[value_4]);
     }
     BoundModuleHost* host = value_1;
-    ModuleScope** value_3 = &(host->scope);
-    (*value_3) = scope;
-    BindingPlan** value_4 = &(host->plan);
-    ModuleImage* value_5 = scope->image;
-    BindingPlan* value_6 = (void *)0;
+    ModuleScope** value_5 = &(host->scope);
+    (*value_5) = scope;
+    BindingPlan** value_6 = &(host->plan);
+    ModuleImage* value_7 = scope->image;
+    BindingPlan* value_8 = (void *)0;
     {
-        ModuleImage* image = value_5;
-        size_t index = cap;
-        value_6 = &(image->plans[index]);
+        ModuleImage* value_10 = value_7;
+        size_t value_11 = cap;
+        value_8 = &(value_10->plans[value_11]);
     }
-    (*value_4) = value_6;
+    (*value_6) = value_8;
     HostCall call = compiler_host_api_BindCall;
-    uint8_t** value_8 = &(binding->module);
-    uint8_t* value_9 = BundleCapabilityModule(scope->image->bundle, cap);
-    (*value_8) = value_9;
-    uint8_t** value_10 = &(binding->function);
-    uint8_t* value_11 = BundleCapabilityFunction(scope->image->bundle, cap);
-    (*value_10) = value_11;
-    void** value_12 = &(binding->call);
-    HostCall value_13 = call;
-    void* value_14 = 0;
-    (void)sizeof(char[sizeof(value_14) == sizeof(value_13) ? 1 : -1]);
-    memcpy(&value_14, &value_13, sizeof(value_14));
-    (*value_12) = value_14;
-    void** value_15 = &(binding->context);
-    (*value_15) = (void*)(host);
+    uint8_t** value_12 = &(binding->module);
+    uint8_t* value_13 = BundleCapabilityModule(scope->image->bundle, cap);
+    (*value_12) = value_13;
+    uint8_t** value_14 = &(binding->function);
+    uint8_t* value_15 = BundleCapabilityFunction(scope->image->bundle, cap);
+    (*value_14) = value_15;
+    void** value_16 = &(binding->call);
+    HostCall value_17 = call;
+    void* value_18 = 0;
+    (void)sizeof(char[sizeof(value_18) == sizeof(value_17) ? 1 : -1]);
+    memcpy(&value_18, &value_17, sizeof(value_18));
+    (*value_16) = value_18;
+    void** value_19 = &(binding->context);
+    (*value_19) = (void*)(host);
 }
 
 bool
@@ -3883,65 +3884,65 @@ compiler_host_api_ScopeOpen(ModuleScope* scope, HostBinding* external, size_t ex
         String value_1 = StringLiteral("missing ZX application host binding array");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
         return compiler_host_api_Problem(value_0, value_2, (void *)0, (void *)0, (void *)0, (void *)0) != 0;
     }
-    size_t value_4 = count;
-    size_t value_5 = 0;
+    size_t value_5 = count;
+    size_t value_6 = 0;
     {
-        size_t zero = 0;
-        value_5 = zero - 1;
+        size_t value_8 = 0;
+        value_6 = value_8 - 1;
     }
-    if (value_4 > value_5 - external_count) {
-        ZxModuleLoader* value_7 = loader;
-        int32_t value_8 = 0;
+    if (value_5 > value_6 - external_count) {
+        ZxModuleLoader* value_9 = loader;
+        int32_t value_10 = 0;
         {
-            ZxModuleLoader* loader = value_7;
-            String value_10 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_11 = (void *)0;
+            ZxModuleLoader* value_12 = value_9;
+            String value_13 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_14 = (void *)0;
             {
-                String s = value_10;
-                value_11 = ((StaticText*)(&(s)))->data;
+                String value_16 = value_13;
+                value_14 = ((StaticText*)(&(value_16)))->data;
             }
-            value_8 = compiler_host_api_Problem(loader, value_11, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_10 = compiler_host_api_Problem(value_12, value_14, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        return value_8 != 0;
+        return value_10 != 0;
     }
     size_t capacity = count + external_count;
-    size_t value_13 = 0;
+    size_t value_17 = 0;
     if (capacity != 0) {
-        value_13 = capacity;
+        value_17 = capacity;
     } else {
-        value_13 = 1;
+        value_17 = 1;
     }
-    uint8_t* value_14 = zir_foreign_compiler_host_api__calloc(value_13, sizeof(HostBinding));
-    HostBinding* bindings = (HostBinding*)(value_14);
-    BoundModuleHost** value_15 = &(scope->hosts);
-    BoundModuleHost* value_16 = (void *)0;
+    uint8_t* value_18 = zir_foreign_compiler_host_api__calloc(value_17, sizeof(HostBinding));
+    HostBinding* bindings = (HostBinding*)(value_18);
+    BoundModuleHost** value_19 = &(scope->hosts);
+    BoundModuleHost* value_20 = (void *)0;
     if (count != 0) {
-        uint8_t* value_17 = zir_foreign_compiler_host_api__calloc(count, sizeof(BoundModuleHost));
-        value_16 = (BoundModuleHost*)(value_17);
+        uint8_t* value_21 = zir_foreign_compiler_host_api__calloc(count, sizeof(BoundModuleHost));
+        value_20 = (BoundModuleHost*)(value_21);
     } else {
-        value_16 = (void *)0;
+        value_20 = (void *)0;
     }
-    (*value_15) = value_16;
+    (*value_19) = value_20;
     if (bindings == ((void *)0) || (count != 0 && scope->hosts == ((void *)0))) {
         zir_foreign_compiler_host_api__free((uint8_t*)(bindings));
-        ZxModuleLoader* value_18 = loader;
-        int32_t value_19 = 0;
+        ZxModuleLoader* value_22 = loader;
+        int32_t value_23 = 0;
         {
-            ZxModuleLoader* loader = value_18;
-            String value_21 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_22 = (void *)0;
+            ZxModuleLoader* value_25 = value_22;
+            String value_26 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_27 = (void *)0;
             {
-                String s = value_21;
-                value_22 = ((StaticText*)(&(s)))->data;
+                String value_29 = value_26;
+                value_27 = ((StaticText*)(&(value_29)))->data;
             }
-            value_19 = compiler_host_api_Problem(loader, value_22, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_23 = compiler_host_api_Problem(value_25, value_27, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        return value_19 != 0;
+        return value_23 != 0;
     }
     if (external_count != 0) {
         zir_foreign_compiler_host_api__memcpy((uint8_t*)(bindings), (uint8_t*)(external), external_count * sizeof(HostBinding));
@@ -3949,61 +3950,61 @@ compiler_host_api_ScopeOpen(ModuleScope* scope, HostBinding* external, size_t ex
     size_t used = external_count;
     size_t i = 0;
     while (i < count) {
-        ModuleImage* value_24 = image;
-        BindingPlan* value_25 = (void *)0;
+        ModuleImage* value_30 = image;
+        BindingPlan* value_31 = (void *)0;
         {
-            ModuleImage* image = value_24;
-            size_t index = i;
-            value_25 = &(image->plans[index]);
+            ModuleImage* value_33 = value_30;
+            size_t value_34 = i;
+            value_31 = &(value_33->plans[value_34]);
         }
-        if (((BindingKind)(value_25->kind)) != BindingKind_External) {
-            ModuleScope* value_27 = scope;
-            HostBinding* value_28 = bindings;
-            HostBinding* value_29 = (void *)0;
+        if (((BindingKind)(value_31->kind)) != BindingKind_External) {
+            ModuleScope* value_35 = scope;
+            HostBinding* value_36 = bindings;
+            HostBinding* value_37 = (void *)0;
             {
-                HostBinding* bindings = value_28;
-                size_t index = used;
-                value_29 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                HostBinding* value_39 = value_36;
+                size_t value_40 = used;
+                value_37 = (HostBinding*)(((size_t)(value_39) + (value_40 * sizeof(HostBinding))));
             }
-            compiler_host_api_BindModuleHost(value_27, value_29, i);
+            compiler_host_api_BindModuleHost(value_35, value_37, i);
             used = used + 1;
         } else if (image->name != ((void *)0)) {
             HostBinding* library = compiler_host_api_LibraryBinding(loader, image->bundle, i, image->name);
-            HostBinding* value_31 = bindings;
-            HostBinding* value_32 = (void *)0;
+            HostBinding* value_41 = bindings;
+            HostBinding* value_42 = (void *)0;
             {
-                HostBinding* bindings = value_31;
-                size_t index = used;
-                value_32 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                HostBinding* value_44 = value_41;
+                size_t value_45 = used;
+                value_42 = (HostBinding*)(((size_t)(value_44) + (value_45 * sizeof(HostBinding))));
             }
-            HostBinding* target = value_32;
-            HostBinding* value_34 = &((*(target)));
-            (*value_34) = *(library);
+            HostBinding* target = value_42;
+            HostBinding* value_46 = &((*(target)));
+            (*value_46) = *(library);
             used = used + 1;
         }
         i = i + 1;
     }
     int32_t status = 0;
-    BundleInstance** value_35 = &(scope->instance);
-    BundleInstance* value_36 = BundleInstantiateControlled(image->bundle, bindings, used, &(loader->options), loader->write, loader->console_context, loader->control, &(status));
-    (*value_35) = value_36;
+    BundleInstance** value_47 = &(scope->instance);
+    BundleInstance* value_48 = BundleInstantiateControlled(image->bundle, bindings, used, &(loader->options), loader->write, loader->console_context, loader->control, &(status));
+    (*value_47) = value_48;
     zir_foreign_compiler_host_api__free((uint8_t*)(bindings));
     if (status == 0 && (loader->error)[0] == 0) {
-        ZxModuleLoader* value_37 = loader;
-        String value_38 = StringLiteral("ZX module initialization failed: %s");
-        uint8_t* value_39 = (void *)0;
+        ZxModuleLoader* value_49 = loader;
+        String value_50 = StringLiteral("ZX module initialization failed: %s");
+        uint8_t* value_51 = (void *)0;
         {
-            String s = value_38;
-            value_39 = ((StaticText*)(&(s)))->data;
+            String value_53 = value_50;
+            value_51 = ((StaticText*)(&(value_53)))->data;
         }
-        uint8_t* value_41 = (void *)0;
+        uint8_t* value_54 = (void *)0;
         if (image->name != ((void *)0)) {
-            value_41 = image->name;
+            value_54 = image->name;
         } else {
-            uint8_t* value_42 = BundleEntryModuleName(image->bundle);
-            value_41 = value_42;
+            uint8_t* value_55 = BundleEntryModuleName(image->bundle);
+            value_54 = value_55;
         }
-        compiler_host_api_Problem(value_37, value_39, value_41, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(value_49, value_51, value_54, (void *)0, (void *)0, (void *)0);
     }
     return scope->instance != ((void *)0);
 }
@@ -4071,17 +4072,17 @@ compiler_host_api_ReleaseSlot(ModuleScope* owner, uint64_t handle)
         String value_3 = StringLiteral("invalid, released, or active ZX module handle");
         uint8_t* value_4 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((StaticText*)(&(s)))->data;
+            String value_6 = value_3;
+            value_4 = ((StaticText*)(&(value_6)))->data;
         }
         return compiler_host_api_Problem(value_2, value_4, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     if (previous == ((void *)0)) {
-        ModuleSlot** value_6 = &(owner->children);
-        (*value_6) = slot->next;
-    } else {
-        ModuleSlot** value_7 = &(previous->next);
+        ModuleSlot** value_7 = &(owner->children);
         (*value_7) = slot->next;
+    } else {
+        ModuleSlot** value_8 = &(previous->next);
+        (*value_8) = slot->next;
     }
     compiler_host_api_SlotClose(slot);
     return 1;
@@ -4113,68 +4114,68 @@ compiler_host_api_LoadSlot(ModuleScope* owner, ModuleImage* image)
         String value_0 = StringLiteral("ZX module call or initialization depth exceeded");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         compiler_host_api_Problem(loader, value_1, (void *)0, (void *)0, (void *)0, (void *)0);
         return 0ULL;
     }
-    uint8_t* value_3 = zir_foreign_compiler_host_api__calloc(1, sizeof(ModuleSlot));
-    ModuleSlot* slot = (ModuleSlot*)(value_3);
-    uint8_t* value_4 = zir_foreign_compiler_host_api__calloc(1, sizeof(ModuleScope));
-    ModuleScope* scope = (ModuleScope*)(value_4);
+    uint8_t* value_4 = zir_foreign_compiler_host_api__calloc(1, sizeof(ModuleSlot));
+    ModuleSlot* slot = (ModuleSlot*)(value_4);
+    uint8_t* value_5 = zir_foreign_compiler_host_api__calloc(1, sizeof(ModuleScope));
+    ModuleScope* scope = (ModuleScope*)(value_5);
     if (slot == ((void *)0) || scope == ((void *)0)) {
         zir_foreign_compiler_host_api__free((uint8_t*)(scope));
         zir_foreign_compiler_host_api__free((uint8_t*)(slot));
-        ZxModuleLoader* value_5 = loader;
-        int32_t value_6 = 0;
+        ZxModuleLoader* value_6 = loader;
+        int32_t value_7 = 0;
         {
-            ZxModuleLoader* loader = value_5;
-            String value_8 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_9 = (void *)0;
+            ZxModuleLoader* value_9 = value_6;
+            String value_10 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_11 = (void *)0;
             {
-                String s = value_8;
-                value_9 = ((StaticText*)(&(s)))->data;
+                String value_13 = value_10;
+                value_11 = ((StaticText*)(&(value_13)))->data;
             }
-            value_6 = compiler_host_api_Problem(loader, value_9, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_7 = compiler_host_api_Problem(value_9, value_11, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        (void)value_6;
+        (void)value_7;
         return 0ULL;
     }
-    ZxModuleLoader** value_11 = &(scope->loader);
-    (*value_11) = loader;
-    ModuleImage** value_12 = &(scope->image);
-    (*value_12) = image;
-    uint64_t* value_13 = &(slot->handle);
-    uint64_t value_14 = compiler_host_api_NextHandle();
-    (*value_13) = value_14;
-    ModuleScope** value_15 = &(slot->scope);
-    (*value_15) = scope;
-    uint64_t value_16 = slot->handle;
-    if (value_16 == 0ULL) {
-        String value_17 = StringLiteral("ZX module handle space exhausted");
-        uint8_t* value_18 = (void *)0;
+    ZxModuleLoader** value_14 = &(scope->loader);
+    (*value_14) = loader;
+    ModuleImage** value_15 = &(scope->image);
+    (*value_15) = image;
+    uint64_t* value_16 = &(slot->handle);
+    uint64_t value_17 = compiler_host_api_NextHandle();
+    (*value_16) = value_17;
+    ModuleScope** value_18 = &(slot->scope);
+    (*value_18) = scope;
+    uint64_t value_19 = slot->handle;
+    if (value_19 == 0ULL) {
+        String value_20 = StringLiteral("ZX module handle space exhausted");
+        uint8_t* value_21 = (void *)0;
         {
-            String s = value_17;
-            value_18 = ((StaticText*)(&(s)))->data;
+            String value_23 = value_20;
+            value_21 = ((StaticText*)(&(value_23)))->data;
         }
-        compiler_host_api_Problem(loader, value_18, (void *)0, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(loader, value_21, (void *)0, (void *)0, (void *)0, (void *)0);
         compiler_host_api_SlotClose(slot);
         return 0ULL;
     }
-    uint32_t* value_20 = &(loader->depth);
-    (*value_20) = (uint32_t)((uint32_t)((*value_20)) + 1u);
+    uint32_t* value_24 = &(loader->depth);
+    (*value_24) = (uint32_t)((uint32_t)((*value_24)) + 1u);
     bool ok = compiler_host_api_ScopeOpen(scope, (void *)0, 0);
-    uint32_t* value_21 = &(loader->depth);
-    (*value_21) = (uint32_t)((uint32_t)((*value_21)) - 1u);
+    uint32_t* value_25 = &(loader->depth);
+    (*value_25) = (uint32_t)((uint32_t)((*value_25)) - 1u);
     if (!ok) {
         compiler_host_api_SlotClose(slot);
         return 0ULL;
     }
-    ModuleSlot** value_22 = &(slot->next);
-    (*value_22) = owner->children;
-    ModuleSlot** value_23 = &(owner->children);
-    (*value_23) = slot;
+    ModuleSlot** value_26 = &(slot->next);
+    (*value_26) = owner->children;
+    ModuleSlot** value_27 = &(owner->children);
+    (*value_27) = slot;
     return slot->handle;
 }
 
@@ -4190,75 +4191,75 @@ compiler_host_api_CallSlot(ModuleSlot* slot, size_t ordinal, HostValue* args, si
         ModuleImage* value_3 = scope->image;
         ModuleExport* value_4 = (void *)0;
         {
-            ModuleImage* image = value_3;
-            size_t index = ordinal;
-            value_4 = &(image->exports[index]);
+            ModuleImage* value_6 = value_3;
+            size_t value_7 = ordinal;
+            value_4 = &(value_6->exports[value_7]);
         }
         value_1 = (value_2 != value_4->count);
     }
     if (value_1 || (count != 0 && args == ((void *)0)) || result == ((void *)0)) {
-        ZxModuleLoader* value_6 = loader;
-        String value_7 = StringLiteral("invalid ZX module export ordinal or argument count");
-        uint8_t* value_8 = (void *)0;
+        ZxModuleLoader* value_8 = loader;
+        String value_9 = StringLiteral("invalid ZX module export ordinal or argument count");
+        uint8_t* value_10 = (void *)0;
         {
-            String s = value_7;
-            value_8 = ((StaticText*)(&(s)))->data;
+            String value_12 = value_9;
+            value_10 = ((StaticText*)(&(value_12)))->data;
         }
-        return compiler_host_api_Problem(value_6, value_8, (void *)0, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(value_8, value_10, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     if (scope->frame != ((void *)0) || loader->depth >= 64) {
-        ZxModuleLoader* value_10 = loader;
-        String value_11 = StringLiteral("ZX module reentry or call depth exceeded");
-        uint8_t* value_12 = (void *)0;
+        ZxModuleLoader* value_13 = loader;
+        String value_14 = StringLiteral("ZX module reentry or call depth exceeded");
+        uint8_t* value_15 = (void *)0;
         {
-            String s = value_11;
-            value_12 = ((StaticText*)(&(s)))->data;
+            String value_17 = value_14;
+            value_15 = ((StaticText*)(&(value_17)))->data;
         }
-        return compiler_host_api_Problem(value_10, value_12, (void *)0, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(value_13, value_15, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     ModuleFrame frame = {0};
-    size_t* value_14 = &(frame.ordinal);
-    (*value_14) = ordinal;
-    HostValue** value_15 = &(frame.args);
-    (*value_15) = args;
+    size_t* value_18 = &(frame.ordinal);
+    (*value_18) = ordinal;
+    HostValue** value_19 = &(frame.args);
+    (*value_19) = args;
     HostValue previous = scope->result;
     zir_foreign_compiler_host_api__memset((uint8_t*)(&(scope->result)), 0, sizeof(HostValue));
-    ModuleFrame** value_16 = &(scope->frame);
-    (*value_16) = &(frame);
-    uint32_t* value_17 = &(loader->depth);
-    (*value_17) = (uint32_t)((uint32_t)((*value_17)) + 1u);
+    ModuleFrame** value_20 = &(scope->frame);
+    (*value_20) = &(frame);
+    uint32_t* value_21 = &(loader->depth);
+    (*value_21) = (uint32_t)((uint32_t)((*value_21)) + 1u);
     int64_t ignored = 0LL;
     int32_t has_result = 0;
     int32_t status = BundleInstanceRunControlled(scope->instance, &(ignored), &(has_result), loader->control);
-    uint32_t* value_18 = &(loader->depth);
-    (*value_18) = (uint32_t)((uint32_t)((*value_18)) - 1u);
-    ModuleFrame** value_19 = &(scope->frame);
-    (*value_19) = (void *)0;
+    uint32_t* value_22 = &(loader->depth);
+    (*value_22) = (uint32_t)((uint32_t)((*value_22)) - 1u);
+    ModuleFrame** value_23 = &(scope->frame);
+    (*value_23) = (void *)0;
     BundleFreeHostValue(&(previous));
     if (status != 1 || has_result != 0 || frame.returned == 0) {
         if (status != 2 && (loader->error)[0] == 0) {
-            ZxModuleLoader* value_20 = loader;
-            String value_21 = StringLiteral("ZX module call failed: %s:%s");
-            uint8_t* value_22 = (void *)0;
+            ZxModuleLoader* value_24 = loader;
+            String value_25 = StringLiteral("ZX module call failed: %s:%s");
+            uint8_t* value_26 = (void *)0;
             {
-                String s = value_21;
-                value_22 = ((StaticText*)(&(s)))->data;
+                String value_28 = value_25;
+                value_26 = ((StaticText*)(&(value_28)))->data;
             }
-            uint8_t* value_24 = scope->image->name;
-            ModuleImage* value_25 = scope->image;
-            ModuleExport* value_26 = (void *)0;
+            uint8_t* value_29 = scope->image->name;
+            ModuleImage* value_30 = scope->image;
+            ModuleExport* value_31 = (void *)0;
             {
-                ModuleImage* image = value_25;
-                size_t index = ordinal;
-                value_26 = &(image->exports[index]);
+                ModuleImage* value_33 = value_30;
+                size_t value_34 = ordinal;
+                value_31 = &(value_33->exports[value_34]);
             }
-            uint8_t* value_28 = value_26->name;
-            compiler_host_api_Problem(value_20, value_22, value_24, value_28, (void *)0, (void *)0);
+            uint8_t* value_35 = value_31->name;
+            compiler_host_api_Problem(value_24, value_26, value_29, value_35, (void *)0, (void *)0);
         }
         return 0;
     }
-    HostValue* value_29 = &((*(result)));
-    (*value_29) = scope->result;
+    HostValue* value_36 = &((*(result)));
+    (*value_36) = scope->result;
     return 1;
 }
 
@@ -4271,9 +4272,9 @@ compiler_host_api_SlotExport(ModuleSlot* slot, size_t ordinal)
     ModuleImage* value_0 = slot->scope->image;
     ModuleExport* value_1 = (void *)0;
     {
-        ModuleImage* image = value_0;
-        size_t index = ordinal;
-        value_1 = &(image->exports[index]);
+        ModuleImage* value_3 = value_0;
+        size_t value_4 = ordinal;
+        value_1 = &(value_3->exports[value_4]);
     }
     return value_1;
 }
@@ -4305,84 +4306,84 @@ compiler_host_api_SameLinkage(ModuleImage* a, ModuleImage* b)
     while (i < a->require_count) {
         ModuleRequirement* value_0 = (void *)0;
         {
-            ModuleImage* image = a;
-            size_t index = i;
-            value_0 = &(image->requires[index]);
+            ModuleImage* value_2 = a;
+            size_t value_3 = i;
+            value_0 = &(value_2->requires[value_3]);
         }
         ModuleRequirement* left = value_0;
-        ModuleRequirement* value_2 = (void *)0;
+        ModuleRequirement* value_4 = (void *)0;
         {
-            ModuleImage* image = b;
-            size_t index = i;
-            value_2 = &(image->requires[index]);
+            ModuleImage* value_6 = b;
+            size_t value_7 = i;
+            value_4 = &(value_6->requires[value_7]);
         }
-        ModuleRequirement* right = value_2;
-        bool value_4 = compiler_host_api_Same(left->interface, right->interface);
-        bool value_5 = !value_4;
-        if (!value_5) {
-            bool value_6 = compiler_host_api_Same(left->name, right->name);
-            value_5 = !value_6;
+        ModuleRequirement* right = value_4;
+        bool value_8 = compiler_host_api_Same(left->interface, right->interface);
+        bool value_9 = !value_8;
+        if (!value_9) {
+            bool value_10 = compiler_host_api_Same(left->name, right->name);
+            value_9 = !value_10;
         }
-        if (value_5) {
+        if (value_9) {
             return false;
         }
         i = i + 1;
     }
     i = 0;
     while (i < a->import_count) {
-        ModuleImport* value_7 = (void *)0;
+        ModuleImport* value_11 = (void *)0;
         {
-            ModuleImage* image = a;
-            size_t index = i;
-            value_7 = &(image->imports[index]);
+            ModuleImage* value_13 = a;
+            size_t value_14 = i;
+            value_11 = &(value_13->imports[value_14]);
         }
-        ModuleImport* left = value_7;
-        ModuleImport* value_9 = (void *)0;
+        ModuleImport* left = value_11;
+        ModuleImport* value_15 = (void *)0;
         {
-            ModuleImage* image = b;
-            size_t index = i;
-            value_9 = &(image->imports[index]);
+            ModuleImage* value_17 = b;
+            size_t value_18 = i;
+            value_15 = &(value_17->imports[value_18]);
         }
-        ModuleImport* right = value_9;
-        bool value_11 = compiler_host_api_Same(left->module, right->module);
-        bool value_12 = !value_11;
-        if (!value_12) {
-            bool value_13 = compiler_host_api_Same(left->function, right->function);
-            value_12 = !value_13;
+        ModuleImport* right = value_15;
+        bool value_19 = compiler_host_api_Same(left->module, right->module);
+        bool value_20 = !value_19;
+        if (!value_20) {
+            bool value_21 = compiler_host_api_Same(left->function, right->function);
+            value_20 = !value_21;
         }
-        bool value_14 = value_12;
-        if (!value_14) {
-            bool value_15 = compiler_host_api_Same(left->interface, right->interface);
-            value_14 = !value_15;
+        bool value_22 = value_20;
+        if (!value_22) {
+            bool value_23 = compiler_host_api_Same(left->interface, right->interface);
+            value_22 = !value_23;
         }
-        bool value_16 = value_14;
-        if (!value_16) {
-            bool value_17 = compiler_host_api_Same(left->name, right->name);
-            value_16 = !value_17;
+        bool value_24 = value_22;
+        if (!value_24) {
+            bool value_25 = compiler_host_api_Same(left->name, right->name);
+            value_24 = !value_25;
         }
-        if (value_16) {
+        if (value_24) {
             return false;
         }
         i = i + 1;
     }
     i = 0;
     while (i < a->export_count) {
-        ModuleExport* value_18 = (void *)0;
+        ModuleExport* value_26 = (void *)0;
         {
-            ModuleImage* image = a;
-            size_t index = i;
-            value_18 = &(image->exports[index]);
+            ModuleImage* value_28 = a;
+            size_t value_29 = i;
+            value_26 = &(value_28->exports[value_29]);
         }
-        ModuleExport* left = value_18;
-        ModuleExport* value_20 = (void *)0;
+        ModuleExport* left = value_26;
+        ModuleExport* value_30 = (void *)0;
         {
-            ModuleImage* image = b;
-            size_t index = i;
-            value_20 = &(image->exports[index]);
+            ModuleImage* value_32 = b;
+            size_t value_33 = i;
+            value_30 = &(value_32->exports[value_33]);
         }
-        ModuleExport* right = value_20;
-        bool value_22 = compiler_host_api_Same(left->name, right->name);
-        if (!value_22 || left->count != right->count) {
+        ModuleExport* right = value_30;
+        bool value_34 = compiler_host_api_Same(left->name, right->name);
+        if (!value_34 || left->count != right->count) {
             return false;
         }
         size_t p = 0;
@@ -4392,12 +4393,12 @@ compiler_host_api_SameLinkage(ModuleImage* a, ModuleImage* b)
             }
             p = p + 1;
         }
-        void* value_23 = a->exec;
-        size_t value_24 = left->result;
-        int32_t value_25 = compiler_host_api_ResultParameter(a, left);
-        void* value_26 = b->exec;
-        size_t value_27 = right->result;
-        if (zir_foreign_compiler_host_api__ExecBundleModuleTypeEqual(value_23, value_24, value_25, value_26, value_27, compiler_host_api_ResultParameter(b, right)) == 0) {
+        void* value_35 = a->exec;
+        size_t value_36 = left->result;
+        int32_t value_37 = compiler_host_api_ResultParameter(a, left);
+        void* value_38 = b->exec;
+        size_t value_39 = right->result;
+        if (zir_foreign_compiler_host_api__ExecBundleModuleTypeEqual(value_35, value_36, value_37, value_38, value_39, compiler_host_api_ResultParameter(b, right)) == 0) {
             return false;
         }
         i = i + 1;
@@ -4414,19 +4415,19 @@ compiler_host_api_ReplaceSlot(ModuleSlot* slot, uint8_t* artifact, bool search_r
         String value_0 = StringLiteral("ZX module replacement requires an artifact path");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         return compiler_host_api_Problem(loader, value_1, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     if (old->frame != ((void *)0) || old->children != ((void *)0) || loader->depth >= 64) {
-        String value_3 = StringLiteral("ZX module replacement requires an idle instance without live child handles");
-        uint8_t* value_4 = (void *)0;
+        String value_4 = StringLiteral("ZX module replacement requires an idle instance without live child handles");
+        uint8_t* value_5 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((StaticText*)(&(value_7)))->data;
         }
-        return compiler_host_api_Problem(loader, value_4, (void *)0, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(loader, value_5, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     uint8_t* name = old->image->name;
     ModuleImage* image = (void *)0;
@@ -4438,22 +4439,22 @@ compiler_host_api_ReplaceSlot(ModuleSlot* slot, uint8_t* artifact, bool search_r
     if (image == ((void *)0)) {
         return 0;
     }
-    bool value_6 = compiler_host_api_SameLinkage(old->image, image);
-    bool value_7 = !value_6;
-    if (!value_7) {
-        bool value_8 = old->image->external_count != 0 || image->external_count != 0;
-        bool value_9 = value_8 && BundleAbiCompatible(old->image->bundle, image->bundle) == 0;
-        value_7 = value_9;
+    bool value_8 = compiler_host_api_SameLinkage(old->image, image);
+    bool value_9 = !value_8;
+    if (!value_9) {
+        bool value_10 = old->image->external_count != 0 || image->external_count != 0;
+        bool value_11 = value_10 && BundleAbiCompatible(old->image->bundle, image->bundle) == 0;
+        value_9 = value_11;
     }
-    if (value_7) {
+    if (value_9) {
         compiler_host_api_ImageClose(image);
-        String value_10 = StringLiteral("ZX module replacement has incompatible linkage or export types");
-        uint8_t* value_11 = (void *)0;
+        String value_12 = StringLiteral("ZX module replacement has incompatible linkage or export types");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        return compiler_host_api_Problem(loader, value_11, (void *)0, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(loader, value_13, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     ModuleImage* previous = loader->cache;
     if (compiler_host_api_VerifyGraph(loader, image) == 0) {
@@ -4461,114 +4462,114 @@ compiler_host_api_ReplaceSlot(ModuleSlot* slot, uint8_t* artifact, bool search_r
         compiler_host_api_ImageClose(image);
         return 0;
     }
-    uint8_t* value_13 = zir_foreign_compiler_host_api__calloc(1, sizeof(ModuleScope));
-    ModuleScope* candidate = (ModuleScope*)(value_13);
+    uint8_t* value_16 = zir_foreign_compiler_host_api__calloc(1, sizeof(ModuleScope));
+    ModuleScope* candidate = (ModuleScope*)(value_16);
     if (candidate == ((void *)0)) {
         compiler_host_api_ImageClose(image);
-        ZxModuleLoader* value_14 = loader;
-        int32_t value_15 = 0;
+        ZxModuleLoader* value_17 = loader;
+        int32_t value_18 = 0;
         {
-            ZxModuleLoader* loader = value_14;
-            String value_17 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_18 = (void *)0;
+            ZxModuleLoader* value_20 = value_17;
+            String value_21 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_22 = (void *)0;
             {
-                String s = value_17;
-                value_18 = ((StaticText*)(&(s)))->data;
+                String value_24 = value_21;
+                value_22 = ((StaticText*)(&(value_24)))->data;
             }
-            value_15 = compiler_host_api_Problem(loader, value_18, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_18 = compiler_host_api_Problem(value_20, value_22, (void *)0, (void *)0, (void *)0, (void *)0);
         }
-        return value_15;
+        return value_18;
     }
-    ZxModuleLoader** value_20 = &(candidate->loader);
-    (*value_20) = loader;
-    ModuleImage** value_21 = &(candidate->image);
-    (*value_21) = image;
-    int32_t* value_22 = &(candidate->owns_image);
-    (*value_22) = 1;
+    ZxModuleLoader** value_25 = &(candidate->loader);
+    (*value_25) = loader;
+    ModuleImage** value_26 = &(candidate->image);
+    (*value_26) = image;
+    int32_t* value_27 = &(candidate->owns_image);
+    (*value_27) = 1;
     BundleState* before = (void *)0;
     BundleState* after = (void *)0;
     uint8_t* failure = (void *)0;
-    uint32_t* value_23 = &(loader->depth);
-    (*value_23) = (uint32_t)((uint32_t)((*value_23)) + 1u);
+    uint32_t* value_28 = &(loader->depth);
+    (*value_28) = (uint32_t)((uint32_t)((*value_28)) + 1u);
     if (BundleInstanceExportState(old->instance, &(before)) == 0) {
-        String value_24 = StringLiteral("live state is not portable");
-        uint8_t* value_25 = (void *)0;
+        String value_29 = StringLiteral("live state is not portable");
+        uint8_t* value_30 = (void *)0;
         {
-            String s = value_24;
-            value_25 = ((StaticText*)(&(s)))->data;
+            String value_32 = value_29;
+            value_30 = ((StaticText*)(&(value_32)))->data;
         }
-        failure = value_25;
+        failure = value_30;
     } else {
-        bool value_27 = compiler_host_api_ScopeOpen(candidate, (void *)0, 0);
-        if (!value_27) {
-            String value_28 = StringLiteral("candidate initialization failed");
-            uint8_t* value_29 = (void *)0;
+        bool value_33 = compiler_host_api_ScopeOpen(candidate, (void *)0, 0);
+        if (!value_33) {
+            String value_34 = StringLiteral("candidate initialization failed");
+            uint8_t* value_35 = (void *)0;
             {
-                String s = value_28;
-                value_29 = ((StaticText*)(&(s)))->data;
+                String value_37 = value_34;
+                value_35 = ((StaticText*)(&(value_37)))->data;
             }
-            failure = value_29;
+            failure = value_35;
         } else if (candidate->children != ((void *)0)) {
-            String value_31 = StringLiteral("candidate initialization left live child handles");
-            uint8_t* value_32 = (void *)0;
+            String value_38 = StringLiteral("candidate initialization left live child handles");
+            uint8_t* value_39 = (void *)0;
             {
-                String s = value_31;
-                value_32 = ((StaticText*)(&(s)))->data;
+                String value_41 = value_38;
+                value_39 = ((StaticText*)(&(value_41)))->data;
             }
-            failure = value_32;
+            failure = value_39;
         } else {
-            BundleStateMigrate value_34 = migrate;
-            void* value_35 = 0;
-            (void)sizeof(char[sizeof(value_35) == sizeof(value_34) ? 1 : -1]);
-            memcpy(&value_35, &value_34, sizeof(value_35));
-            if (value_35 == ((void *)0)) {
+            BundleStateMigrate value_42 = migrate;
+            void* value_43 = 0;
+            (void)sizeof(char[sizeof(value_43) == sizeof(value_42) ? 1 : -1]);
+            memcpy(&value_43, &value_42, sizeof(value_43));
+            if (value_43 == ((void *)0)) {
                 if (BundleInstanceImportState(candidate->instance, before) == 0) {
-                    String value_36 = StringLiteral("existing state has no compatible replacement storage");
-                    uint8_t* value_37 = (void *)0;
+                    String value_44 = StringLiteral("existing state has no compatible replacement storage");
+                    uint8_t* value_45 = (void *)0;
                     {
-                        String s = value_36;
-                        value_37 = ((StaticText*)(&(s)))->data;
+                        String value_47 = value_44;
+                        value_45 = ((StaticText*)(&(value_47)))->data;
                     }
-                    failure = value_37;
+                    failure = value_45;
                 }
             } else {
-                bool value_39 = BundleInstanceExportState(candidate->instance, &(after)) == 0;
-                bool value_40 = value_39;
-                if (!value_40) {
-                    BundleStateMigrate value_41 = migrate;
-                    bool value_42 = value_41(context, before, after) == 0;
-                    value_40 = value_42;
+                bool value_48 = BundleInstanceExportState(candidate->instance, &(after)) == 0;
+                bool value_49 = value_48;
+                if (!value_49) {
+                    BundleStateMigrate value_50 = migrate;
+                    bool value_51 = value_50(context, before, after) == 0;
+                    value_49 = value_51;
                 }
-                if (value_40 || BundleInstanceImportState(candidate->instance, after) == 0) {
-                    String value_43 = StringLiteral("state migration failed");
-                    uint8_t* value_44 = (void *)0;
+                if (value_49 || BundleInstanceImportState(candidate->instance, after) == 0) {
+                    String value_52 = StringLiteral("state migration failed");
+                    uint8_t* value_53 = (void *)0;
                     {
-                        String s = value_43;
-                        value_44 = ((StaticText*)(&(s)))->data;
+                        String value_55 = value_52;
+                        value_53 = ((StaticText*)(&(value_55)))->data;
                     }
-                    failure = value_44;
+                    failure = value_53;
                 }
             }
         }
     }
-    uint32_t* value_46 = &(loader->depth);
-    (*value_46) = (uint32_t)((uint32_t)((*value_46)) - 1u);
+    uint32_t* value_56 = &(loader->depth);
+    (*value_56) = (uint32_t)((uint32_t)((*value_56)) - 1u);
     BundleStateClose(before);
     BundleStateClose(after);
     if (failure != ((void *)0)) {
         compiler_host_api_ScopeClose(candidate);
         compiler_host_api_ImageClose(image);
         zir_foreign_compiler_host_api__free((uint8_t*)(candidate));
-        String value_47 = StringLiteral("ZX module replacement refused: %s");
-        uint8_t* value_48 = (void *)0;
+        String value_57 = StringLiteral("ZX module replacement refused: %s");
+        uint8_t* value_58 = (void *)0;
         {
-            String s = value_47;
-            value_48 = ((StaticText*)(&(s)))->data;
+            String value_60 = value_57;
+            value_58 = ((StaticText*)(&(value_60)))->data;
         }
-        return compiler_host_api_Problem(loader, value_48, failure, (void *)0, (void *)0, (void *)0);
+        return compiler_host_api_Problem(loader, value_58, failure, (void *)0, (void *)0, (void *)0);
     }
-    ModuleScope** value_50 = &(slot->scope);
-    (*value_50) = candidate;
+    ModuleScope** value_61 = &(slot->scope);
+    (*value_61) = candidate;
     compiler_host_api_ScopeClose(old);
     if (old->owns_image != 0) {
         compiler_host_api_ImageClose(old->image);
@@ -4585,21 +4586,21 @@ compiler_host_api_SetNumber(HostValue* result, uint64_t number)
     String value_2 = StringLiteral("u64");
     uint8_t* value_3 = (void *)0;
     {
-        String s = value_2;
-        value_3 = ((StaticText*)(&(s)))->data;
+        String value_5 = value_2;
+        value_3 = ((StaticText*)(&(value_5)))->data;
     }
-    bool value_5 = compiler_host_api_Same(value_1, value_3);
-    HostKind value_6 = (HostKind)(0);
-    if (value_5) {
-        value_6 = HostKind_Unsigned;
+    bool value_6 = compiler_host_api_Same(value_1, value_3);
+    HostKind value_7 = (HostKind)(0);
+    if (value_6) {
+        value_7 = HostKind_Unsigned;
     } else {
-        value_6 = HostKind_Integer;
+        value_7 = HostKind_Integer;
     }
-    (*value_0) = value_6;
-    uint64_t* value_7 = &(result->bits);
-    (*value_7) = number;
-    int64_t* value_8 = &(result->integer);
-    (*value_8) = (int64_t)(number);
+    (*value_0) = value_7;
+    uint64_t* value_8 = &(result->bits);
+    (*value_8) = number;
+    int64_t* value_9 = &(result->integer);
+    (*value_9) = (int64_t)(number);
 }
 
 void
@@ -4629,25 +4630,25 @@ compiler_host_api_ReadText(HostValue* value)
         size_t value_2 = value->length;
         size_t value_3 = 0;
         {
-            size_t zero = 0;
-            value_3 = zero - 1;
+            size_t value_5 = 0;
+            value_3 = value_5 - 1;
         }
         value_1 = (value_2 == value_3);
     }
-    bool value_5 = value_1;
-    bool value_6 = value_5;
-    if (!value_6) {
-        uint8_t* value_7 = zir_foreign_compiler_host_api__memchr(value->data, 0, value->length);
-        value_6 = (value_7 != ((void *)0));
+    bool value_6 = value_1;
+    bool value_7 = value_6;
+    if (!value_7) {
+        uint8_t* value_8 = zir_foreign_compiler_host_api__memchr(value->data, 0, value->length);
+        value_7 = (value_8 != ((void *)0));
     }
-    if (value_6) {
+    if (value_7) {
         return (void *)0;
     }
     uint8_t* text = zir_foreign_compiler_host_api__malloc(value->length + 1);
     if (text != ((void *)0)) {
         zir_foreign_compiler_host_api__memcpy(text, value->data, value->length);
-        uint8_t* value_8 = &(text[value->length]);
-        (*value_8) = 0;
+        uint8_t* value_9 = &(text[value->length]);
+        (*value_9) = 0;
     }
     return text;
 }
@@ -4675,254 +4676,254 @@ compiler_host_api_ServiceCall(ModuleScope* scope, BindingKind kind, HostValue* a
             String value_3 = StringLiteral("undeclared ZX module interface: %s");
             uint8_t* value_4 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_6 = value_3;
+                value_4 = ((StaticText*)(&(value_6)))->data;
             }
-            uint8_t* value_6 = (void *)0;
+            uint8_t* value_7 = (void *)0;
             if (name != ((void *)0)) {
-                value_6 = name;
+                value_7 = name;
             } else {
-                String value_7 = StringLiteral("<invalid>");
-                uint8_t* value_8 = (void *)0;
+                String value_8 = StringLiteral("<invalid>");
+                uint8_t* value_9 = (void *)0;
                 {
-                    String s = value_7;
-                    value_8 = ((StaticText*)(&(s)))->data;
+                    String value_11 = value_8;
+                    value_9 = ((StaticText*)(&(value_11)))->data;
                 }
-                value_6 = value_8;
+                value_7 = value_9;
             }
-            compiler_host_api_Problem(value_2, value_4, value_6, (void *)0, (void *)0, (void *)0);
+            compiler_host_api_Problem(value_2, value_4, value_7, (void *)0, (void *)0, (void *)0);
         }
-        uint64_t value_10 = 0;
+        uint64_t value_12 = 0;
         if (require != ((void *)0)) {
-            uint64_t value_11 = compiler_host_api_LoadSlot(scope, require->image);
-            value_10 = value_11;
+            uint64_t value_13 = compiler_host_api_LoadSlot(scope, require->image);
+            value_12 = value_13;
         } else {
-            value_10 = 0ULL;
+            value_12 = 0ULL;
         }
-        uint64_t handle = value_10;
+        uint64_t handle = value_12;
         zir_foreign_compiler_host_api__free(name);
-        HostValue* value_12 = result;
+        HostValue* value_14 = result;
         {
-            HostValue* result = value_12;
-            uint64_t number = handle;
-            HostKind* value_14 = &(result->kind);
-            uint8_t* value_15 = result->type;
-            String value_16 = StringLiteral("u64");
-            uint8_t* value_17 = (void *)0;
+            HostValue* value_16 = value_14;
+            uint64_t value_17 = handle;
+            HostKind* value_18 = &(value_16->kind);
+            uint8_t* value_19 = value_16->type;
+            String value_20 = StringLiteral("u64");
+            uint8_t* value_21 = (void *)0;
             {
-                String s = value_16;
-                value_17 = ((StaticText*)(&(s)))->data;
+                String value_23 = value_20;
+                value_21 = ((StaticText*)(&(value_23)))->data;
             }
-            bool value_19 = compiler_host_api_Same(value_15, value_17);
-            HostKind value_20 = (HostKind)(0);
-            if (value_19) {
-                value_20 = HostKind_Unsigned;
+            bool value_24 = compiler_host_api_Same(value_19, value_21);
+            HostKind value_25 = (HostKind)(0);
+            if (value_24) {
+                value_25 = HostKind_Unsigned;
             } else {
-                value_20 = HostKind_Integer;
+                value_25 = HostKind_Integer;
             }
-            (*value_14) = value_20;
-            uint64_t* value_21 = &(result->bits);
-            (*value_21) = number;
-            int64_t* value_22 = &(result->integer);
-            (*value_22) = (int64_t)(number);
+            (*value_18) = value_25;
+            uint64_t* value_26 = &(value_16->bits);
+            (*value_26) = value_17;
+            int64_t* value_27 = &(value_16->integer);
+            (*value_27) = (int64_t)(value_17);
         }
         return 1;
     }
     uint64_t handle = (args[0]).bits;
     if (kind == BindingKind_Release) {
-        HostValue* value_23 = result;
-        int32_t value_24 = compiler_host_api_ReleaseSlot(scope, handle);
-        uint64_t value_25 = (uint64_t)(value_24);
+        HostValue* value_28 = result;
+        int32_t value_29 = compiler_host_api_ReleaseSlot(scope, handle);
+        uint64_t value_30 = (uint64_t)(value_29);
         {
-            HostValue* result = value_23;
-            uint64_t number = value_25;
-            HostKind* value_27 = &(result->kind);
-            uint8_t* value_28 = result->type;
-            String value_29 = StringLiteral("u64");
-            uint8_t* value_30 = (void *)0;
+            HostValue* value_32 = value_28;
+            uint64_t value_33 = value_30;
+            HostKind* value_34 = &(value_32->kind);
+            uint8_t* value_35 = value_32->type;
+            String value_36 = StringLiteral("u64");
+            uint8_t* value_37 = (void *)0;
             {
-                String s = value_29;
-                value_30 = ((StaticText*)(&(s)))->data;
+                String value_39 = value_36;
+                value_37 = ((StaticText*)(&(value_39)))->data;
             }
-            bool value_32 = compiler_host_api_Same(value_28, value_30);
-            HostKind value_33 = (HostKind)(0);
-            if (value_32) {
-                value_33 = HostKind_Unsigned;
+            bool value_40 = compiler_host_api_Same(value_35, value_37);
+            HostKind value_41 = (HostKind)(0);
+            if (value_40) {
+                value_41 = HostKind_Unsigned;
             } else {
-                value_33 = HostKind_Integer;
+                value_41 = HostKind_Integer;
             }
-            (*value_27) = value_33;
-            uint64_t* value_34 = &(result->bits);
-            (*value_34) = number;
-            int64_t* value_35 = &(result->integer);
-            (*value_35) = (int64_t)(number);
+            (*value_34) = value_41;
+            uint64_t* value_42 = &(value_32->bits);
+            (*value_42) = value_33;
+            int64_t* value_43 = &(value_32->integer);
+            (*value_43) = (int64_t)(value_33);
         }
         return 1;
     }
     ModuleSlot* slot = compiler_host_api_FindSlot(scope, handle);
     if (slot == ((void *)0)) {
-        ZxModuleLoader* value_36 = loader;
-        String value_37 = StringLiteral("invalid or released ZX module handle");
-        uint8_t* value_38 = (void *)0;
+        ZxModuleLoader* value_44 = loader;
+        String value_45 = StringLiteral("invalid or released ZX module handle");
+        uint8_t* value_46 = (void *)0;
         {
-            String s = value_37;
-            value_38 = ((StaticText*)(&(s)))->data;
+            String value_48 = value_45;
+            value_46 = ((StaticText*)(&(value_48)))->data;
         }
-        compiler_host_api_Problem(value_36, value_38, (void *)0, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(value_44, value_46, (void *)0, (void *)0, (void *)0, (void *)0);
     }
     if (kind == BindingKind_Replace) {
-        HostValue* value_40 = (void *)0;
+        HostValue* value_49 = (void *)0;
         {
-            HostValue* values = args;
-            size_t index = 1;
-            value_40 = &(values[index]);
+            HostValue* value_51 = args;
+            size_t value_52 = 1;
+            value_49 = &(value_51[value_52]);
         }
-        uint8_t* name = compiler_host_api_ReadText(value_40);
+        uint8_t* name = compiler_host_api_ReadText(value_49);
         BundleStateMigrate none = 0;
-        bool value_42 = slot != ((void *)0);
-        bool ok = value_42 && compiler_host_api_ReplaceSlot(slot, name, true, none, (void *)0) != 0;
-        HostValue* value_43 = result;
-        uint64_t value_44 = 0;
+        bool value_53 = slot != ((void *)0);
+        bool ok = value_53 && compiler_host_api_ReplaceSlot(slot, name, true, none, (void *)0) != 0;
+        HostValue* value_54 = result;
+        uint64_t value_55 = 0;
         if (ok) {
-            value_44 = 1ULL;
+            value_55 = 1ULL;
         } else {
-            value_44 = 0ULL;
+            value_55 = 0ULL;
         }
         {
-            HostValue* result = value_43;
-            uint64_t number = value_44;
-            HostKind* value_46 = &(result->kind);
-            uint8_t* value_47 = result->type;
-            String value_48 = StringLiteral("u64");
-            uint8_t* value_49 = (void *)0;
+            HostValue* value_57 = value_54;
+            uint64_t value_58 = value_55;
+            HostKind* value_59 = &(value_57->kind);
+            uint8_t* value_60 = value_57->type;
+            String value_61 = StringLiteral("u64");
+            uint8_t* value_62 = (void *)0;
             {
-                String s = value_48;
-                value_49 = ((StaticText*)(&(s)))->data;
+                String value_64 = value_61;
+                value_62 = ((StaticText*)(&(value_64)))->data;
             }
-            bool value_51 = compiler_host_api_Same(value_47, value_49);
-            HostKind value_52 = (HostKind)(0);
-            if (value_51) {
-                value_52 = HostKind_Unsigned;
+            bool value_65 = compiler_host_api_Same(value_60, value_62);
+            HostKind value_66 = (HostKind)(0);
+            if (value_65) {
+                value_66 = HostKind_Unsigned;
             } else {
-                value_52 = HostKind_Integer;
+                value_66 = HostKind_Integer;
             }
-            (*value_46) = value_52;
-            uint64_t* value_53 = &(result->bits);
-            (*value_53) = number;
-            int64_t* value_54 = &(result->integer);
-            (*value_54) = (int64_t)(number);
+            (*value_59) = value_66;
+            uint64_t* value_67 = &(value_57->bits);
+            (*value_67) = value_58;
+            int64_t* value_68 = &(value_57->integer);
+            (*value_68) = (int64_t)(value_58);
         }
         zir_foreign_compiler_host_api__free(name);
     } else if (kind == BindingKind_ExportCount) {
-        HostValue* value_55 = result;
-        uint64_t value_56 = 0;
+        HostValue* value_69 = result;
+        uint64_t value_70 = 0;
         if (slot != ((void *)0)) {
-            value_56 = (uint64_t)(slot->scope->image->export_count);
+            value_70 = (uint64_t)(slot->scope->image->export_count);
         } else {
-            value_56 = 0ULL;
+            value_70 = 0ULL;
         }
         {
-            HostValue* result = value_55;
-            uint64_t number = value_56;
-            HostKind* value_58 = &(result->kind);
-            uint8_t* value_59 = result->type;
-            String value_60 = StringLiteral("u64");
-            uint8_t* value_61 = (void *)0;
+            HostValue* value_72 = value_69;
+            uint64_t value_73 = value_70;
+            HostKind* value_74 = &(value_72->kind);
+            uint8_t* value_75 = value_72->type;
+            String value_76 = StringLiteral("u64");
+            uint8_t* value_77 = (void *)0;
             {
-                String s = value_60;
-                value_61 = ((StaticText*)(&(s)))->data;
+                String value_79 = value_76;
+                value_77 = ((StaticText*)(&(value_79)))->data;
             }
-            bool value_63 = compiler_host_api_Same(value_59, value_61);
-            HostKind value_64 = (HostKind)(0);
-            if (value_63) {
-                value_64 = HostKind_Unsigned;
+            bool value_80 = compiler_host_api_Same(value_75, value_77);
+            HostKind value_81 = (HostKind)(0);
+            if (value_80) {
+                value_81 = HostKind_Unsigned;
             } else {
-                value_64 = HostKind_Integer;
+                value_81 = HostKind_Integer;
             }
-            (*value_58) = value_64;
-            uint64_t* value_65 = &(result->bits);
-            (*value_65) = number;
-            int64_t* value_66 = &(result->integer);
-            (*value_66) = (int64_t)(number);
+            (*value_74) = value_81;
+            uint64_t* value_82 = &(value_72->bits);
+            (*value_82) = value_73;
+            int64_t* value_83 = &(value_72->integer);
+            (*value_83) = (int64_t)(value_73);
         }
     } else {
-        ModuleSlot* value_67 = slot;
-        size_t value_68 = (size_t)((args[1]).integer);
-        ModuleExport* value_69 = (void *)0;
+        ModuleSlot* value_84 = slot;
+        size_t value_85 = (size_t)((args[1]).integer);
+        ModuleExport* value_86 = (void *)0;
         {
-            ModuleSlot* slot = value_67;
-            size_t ordinal = value_68;
-            if (slot == ((void *)0) || ordinal >= slot->scope->image->export_count) {
-                value_69 = (void *)0;
-                goto value_70;
+            ModuleSlot* value_88 = value_84;
+            size_t value_89 = value_85;
+            if (value_88 == ((void *)0) || value_89 >= value_88->scope->image->export_count) {
+                value_86 = (void *)0;
+                goto value_87;
             }
-            ModuleImage* value_71 = slot->scope->image;
-            ModuleExport* value_72 = (void *)0;
+            ModuleImage* value_90 = value_88->scope->image;
+            ModuleExport* value_91 = (void *)0;
             {
-                ModuleImage* image = value_71;
-                size_t index = ordinal;
-                value_72 = &(image->exports[index]);
+                ModuleImage* value_93 = value_90;
+                size_t value_94 = value_89;
+                value_91 = &(value_93->exports[value_94]);
             }
-            value_69 = value_72;
-        value_70: ;
+            value_86 = value_91;
+        value_87: ;
         }
-        ModuleExport* method = value_69;
+        ModuleExport* method = value_86;
         if (kind == BindingKind_ExportName) {
-            uint8_t* value_74 = (void *)0;
+            uint8_t* value_95 = (void *)0;
             if (method != ((void *)0)) {
-                value_74 = method->name;
+                value_95 = method->name;
             } else {
-                value_74 = (void *)0;
+                value_95 = (void *)0;
             }
-            compiler_host_api_SetText(result, value_74);
+            compiler_host_api_SetText(result, value_95);
         }
         if (kind == BindingKind_ParameterCount) {
-            HostValue* value_75 = result;
-            uint64_t value_76 = 0;
+            HostValue* value_96 = result;
+            uint64_t value_97 = 0;
             if (method != ((void *)0)) {
-                value_76 = (uint64_t)(method->count);
+                value_97 = (uint64_t)(method->count);
             } else {
-                value_76 = 0ULL;
+                value_97 = 0ULL;
             }
             {
-                HostValue* result = value_75;
-                uint64_t number = value_76;
-                HostKind* value_78 = &(result->kind);
-                uint8_t* value_79 = result->type;
-                String value_80 = StringLiteral("u64");
-                uint8_t* value_81 = (void *)0;
+                HostValue* value_99 = value_96;
+                uint64_t value_100 = value_97;
+                HostKind* value_101 = &(value_99->kind);
+                uint8_t* value_102 = value_99->type;
+                String value_103 = StringLiteral("u64");
+                uint8_t* value_104 = (void *)0;
                 {
-                    String s = value_80;
-                    value_81 = ((StaticText*)(&(s)))->data;
+                    String value_106 = value_103;
+                    value_104 = ((StaticText*)(&(value_106)))->data;
                 }
-                bool value_83 = compiler_host_api_Same(value_79, value_81);
-                HostKind value_84 = (HostKind)(0);
-                if (value_83) {
-                    value_84 = HostKind_Unsigned;
+                bool value_107 = compiler_host_api_Same(value_102, value_104);
+                HostKind value_108 = (HostKind)(0);
+                if (value_107) {
+                    value_108 = HostKind_Unsigned;
                 } else {
-                    value_84 = HostKind_Integer;
+                    value_108 = HostKind_Integer;
                 }
-                (*value_78) = value_84;
-                uint64_t* value_85 = &(result->bits);
-                (*value_85) = number;
-                int64_t* value_86 = &(result->integer);
-                (*value_86) = (int64_t)(number);
+                (*value_101) = value_108;
+                uint64_t* value_109 = &(value_99->bits);
+                (*value_109) = value_100;
+                int64_t* value_110 = &(value_99->integer);
+                (*value_110) = (int64_t)(value_100);
             }
         }
         if (kind == BindingKind_ParameterType) {
-            HostValue* value_87 = result;
-            compiler_host_api_SetText(value_87, compiler_host_api_ParameterType(slot, method, (size_t)((args[2]).integer)));
+            HostValue* value_111 = result;
+            compiler_host_api_SetText(value_111, compiler_host_api_ParameterType(slot, method, (size_t)((args[2]).integer)));
         }
         if (kind == BindingKind_ResultType) {
-            HostValue* value_88 = result;
-            uint8_t* value_89 = (void *)0;
+            HostValue* value_112 = result;
+            uint8_t* value_113 = (void *)0;
             if (method != ((void *)0)) {
-                uint8_t* value_90 = compiler_host_api_ResultType(slot->scope->image, method);
-                value_89 = value_90;
+                uint8_t* value_114 = compiler_host_api_ResultType(slot->scope->image, method);
+                value_113 = value_114;
             } else {
-                value_89 = (void *)0;
+                value_113 = (void *)0;
             }
-            compiler_host_api_SetText(value_88, value_89);
+            compiler_host_api_SetText(value_112, value_113);
         }
     }
     return 1;
@@ -4939,37 +4940,37 @@ compiler_host_api_BindCall(void* context, uint8_t* module, uint8_t* function, Ho
         size_t value_1 = plan->ordinal;
         ModuleImport* value_2 = (void *)0;
         {
-            ModuleImage* image = value_0;
-            size_t index = value_1;
-            value_2 = &(image->imports[index]);
+            ModuleImage* value_4 = value_0;
+            size_t value_5 = value_1;
+            value_2 = &(value_4->imports[value_5]);
         }
         ModuleImport* import = value_2;
         ModuleSlot* slot = compiler_host_api_FindSlot(scope, (args[0]).bits);
-        bool value_4 = slot == ((void *)0);
-        bool value_5 = value_4;
-        if (!value_5) {
-            bool value_6 = compiler_host_api_Same(slot->scope->image->name, import->require->name);
-            value_5 = !value_6;
+        bool value_6 = slot == ((void *)0);
+        bool value_7 = value_6;
+        if (!value_7) {
+            bool value_8 = compiler_host_api_Same(slot->scope->image->name, import->require->name);
+            value_7 = !value_8;
         }
-        if (value_5) {
-            ZxModuleLoader* value_7 = scope->loader;
-            String value_8 = StringLiteral("invalid ZX module handle for %s:%s (expected %s)");
-            uint8_t* value_9 = (void *)0;
+        if (value_7) {
+            ZxModuleLoader* value_9 = scope->loader;
+            String value_10 = StringLiteral("invalid ZX module handle for %s:%s (expected %s)");
+            uint8_t* value_11 = (void *)0;
             {
-                String s = value_8;
-                value_9 = ((StaticText*)(&(s)))->data;
+                String value_13 = value_10;
+                value_11 = ((StaticText*)(&(value_13)))->data;
             }
-            return compiler_host_api_Problem(value_7, value_9, module, function, import->require->name, (void *)0);
+            return compiler_host_api_Problem(value_9, value_11, module, function, import->require->name, (void *)0);
         }
-        ModuleSlot* value_11 = slot;
-        size_t value_12 = import->ordinal;
-        HostValue* value_13 = (void *)0;
+        ModuleSlot* value_14 = slot;
+        size_t value_15 = import->ordinal;
+        HostValue* value_16 = (void *)0;
         {
-            HostValue* values = args;
-            size_t index = 1;
-            value_13 = &(values[index]);
+            HostValue* value_18 = args;
+            size_t value_19 = 1;
+            value_16 = &(value_18[value_19]);
         }
-        return compiler_host_api_CallSlot(value_11, value_12, value_13, (size_t)(count) - 1, result);
+        return compiler_host_api_CallSlot(value_14, value_15, value_16, (size_t)(count) - 1, result);
     }
     if ((int32_t)(((BindingKind)(plan->kind))) >= (int32_t)(BindingKind_Load)) {
         return compiler_host_api_ServiceCall(scope, (BindingKind)(plan->kind), args, result);
@@ -4977,110 +4978,110 @@ compiler_host_api_BindCall(void* context, uint8_t* module, uint8_t* function, Ho
     ModuleFrame* frame = scope->frame;
     if (frame != ((void *)0) && frame->returned == 0) {
         if (((BindingKind)(plan->kind)) == BindingKind_Select && frame->selected == 0) {
-            int32_t* value_15 = &(frame->selected);
-            (*value_15) = 1;
-            HostValue* value_16 = result;
-            uint64_t value_17 = (uint64_t)(frame->ordinal);
+            int32_t* value_20 = &(frame->selected);
+            (*value_20) = 1;
+            HostValue* value_21 = result;
+            uint64_t value_22 = (uint64_t)(frame->ordinal);
             {
-                HostValue* result = value_16;
-                uint64_t number = value_17;
-                HostKind* value_19 = &(result->kind);
-                uint8_t* value_20 = result->type;
-                String value_21 = StringLiteral("u64");
-                uint8_t* value_22 = (void *)0;
+                HostValue* value_24 = value_21;
+                uint64_t value_25 = value_22;
+                HostKind* value_26 = &(value_24->kind);
+                uint8_t* value_27 = value_24->type;
+                String value_28 = StringLiteral("u64");
+                uint8_t* value_29 = (void *)0;
                 {
-                    String s = value_21;
-                    value_22 = ((StaticText*)(&(s)))->data;
+                    String value_31 = value_28;
+                    value_29 = ((StaticText*)(&(value_31)))->data;
                 }
-                bool value_24 = compiler_host_api_Same(value_20, value_22);
-                HostKind value_25 = (HostKind)(0);
-                if (value_24) {
-                    value_25 = HostKind_Unsigned;
+                bool value_32 = compiler_host_api_Same(value_27, value_29);
+                HostKind value_33 = (HostKind)(0);
+                if (value_32) {
+                    value_33 = HostKind_Unsigned;
                 } else {
-                    value_25 = HostKind_Integer;
+                    value_33 = HostKind_Integer;
                 }
-                (*value_19) = value_25;
-                uint64_t* value_26 = &(result->bits);
-                (*value_26) = number;
-                int64_t* value_27 = &(result->integer);
-                (*value_27) = (int64_t)(number);
+                (*value_26) = value_33;
+                uint64_t* value_34 = &(value_24->bits);
+                (*value_34) = value_25;
+                int64_t* value_35 = &(value_24->integer);
+                (*value_35) = (int64_t)(value_25);
             }
             return 1;
         }
         if (frame->selected != 0 && frame->ordinal == plan->ordinal) {
             if (((BindingKind)(plan->kind)) == BindingKind_Argument && frame->next_argument == plan->parameter) {
-                HostValue* value_28 = frame->args;
-                size_t value_29 = frame->next_argument;
-                HostValue* value_30 = (void *)0;
+                HostValue* value_36 = frame->args;
+                size_t value_37 = frame->next_argument;
+                HostValue* value_38 = (void *)0;
                 {
-                    HostValue* values = value_28;
-                    size_t index = value_29;
-                    value_30 = &(values[index]);
+                    HostValue* value_40 = value_36;
+                    size_t value_41 = value_37;
+                    value_38 = &(value_40[value_41]);
                 }
-                HostValue* argument = value_30;
-                HostValue* value_32 = &((*(result)));
-                (*value_32) = *(argument);
-                size_t* value_33 = &(frame->next_argument);
-                (*value_33) = (*value_33) + 1;
+                HostValue* argument = value_38;
+                HostValue* value_42 = &((*(result)));
+                (*value_42) = *(argument);
+                size_t* value_43 = &(frame->next_argument);
+                (*value_43) = (*value_43) + 1;
                 return 1;
             }
-            bool value_34 = ((BindingKind)(plan->kind)) == BindingKind_Result;
-            bool value_35 = value_34;
-            if (value_35) {
-                size_t value_36 = frame->next_argument;
-                ModuleImage* value_37 = scope->image;
-                size_t value_38 = frame->ordinal;
-                ModuleExport* value_39 = (void *)0;
+            bool value_44 = ((BindingKind)(plan->kind)) == BindingKind_Result;
+            bool value_45 = value_44;
+            if (value_45) {
+                size_t value_46 = frame->next_argument;
+                ModuleImage* value_47 = scope->image;
+                size_t value_48 = frame->ordinal;
+                ModuleExport* value_49 = (void *)0;
                 {
-                    ModuleImage* image = value_37;
-                    size_t index = value_38;
-                    value_39 = &(image->exports[index]);
+                    ModuleImage* value_51 = value_47;
+                    size_t value_52 = value_48;
+                    value_49 = &(value_51->exports[value_52]);
                 }
-                value_35 = (value_36 == value_39->count);
+                value_45 = (value_46 == value_49->count);
             }
-            if (value_35) {
+            if (value_45) {
                 HostValue empty = {0};
-                HostKind* value_41 = &(empty.kind);
-                (*value_41) = HostKind_Void;
-                uint8_t** value_42 = &(empty.type);
-                String value_43 = StringLiteral("void");
-                uint8_t* value_44 = (void *)0;
+                HostKind* value_53 = &(empty.kind);
+                (*value_53) = HostKind_Void;
+                uint8_t** value_54 = &(empty.type);
+                String value_55 = StringLiteral("void");
+                uint8_t* value_56 = (void *)0;
                 {
-                    String s = value_43;
-                    value_44 = ((StaticText*)(&(s)))->data;
+                    String value_58 = value_55;
+                    value_56 = ((StaticText*)(&(value_58)))->data;
                 }
-                (*value_42) = value_44;
-                int32_t* value_46 = &(frame->returned);
-                HostValue* value_47 = (void *)0;
+                (*value_54) = value_56;
+                int32_t* value_59 = &(frame->returned);
+                HostValue* value_60 = (void *)0;
                 if (count == 0) {
-                    value_47 = &(empty);
+                    value_60 = &(empty);
                 } else {
-                    value_47 = args;
+                    value_60 = args;
                 }
-                int32_t value_48 = BundleCopyHostValue(value_47, &(scope->result));
-                (*value_46) = value_48;
+                int32_t value_61 = BundleCopyHostValue(value_60, &(scope->result));
+                (*value_59) = value_61;
                 if (frame->returned != 0) {
                     return 1;
                 }
-                ZxModuleLoader* value_49 = scope->loader;
-                String value_50 = StringLiteral("cannot copy ZX module result");
-                uint8_t* value_51 = (void *)0;
+                ZxModuleLoader* value_62 = scope->loader;
+                String value_63 = StringLiteral("cannot copy ZX module result");
+                uint8_t* value_64 = (void *)0;
                 {
-                    String s = value_50;
-                    value_51 = ((StaticText*)(&(s)))->data;
+                    String value_66 = value_63;
+                    value_64 = ((StaticText*)(&(value_66)))->data;
                 }
-                return compiler_host_api_Problem(value_49, value_51, (void *)0, (void *)0, (void *)0, (void *)0);
+                return compiler_host_api_Problem(value_62, value_64, (void *)0, (void *)0, (void *)0, (void *)0);
             }
         }
     }
-    ZxModuleLoader* value_53 = scope->loader;
-    String value_54 = StringLiteral("ZX module called dispatch service out of sequence: %s");
-    uint8_t* value_55 = (void *)0;
+    ZxModuleLoader* value_67 = scope->loader;
+    String value_68 = StringLiteral("ZX module called dispatch service out of sequence: %s");
+    uint8_t* value_69 = (void *)0;
     {
-        String s = value_54;
-        value_55 = ((StaticText*)(&(s)))->data;
+        String value_71 = value_68;
+        value_69 = ((StaticText*)(&(value_71)))->data;
     }
-    return compiler_host_api_Problem(value_53, value_55, function, (void *)0, (void *)0, (void *)0);
+    return compiler_host_api_Problem(value_67, value_69, function, (void *)0, (void *)0, (void *)0);
 }
 
 uint8_t*
@@ -5094,8 +5095,8 @@ ZxModuleLoaderError(ZxModuleLoader* loader)
         String value_1 = StringLiteral("ZX module loader unavailable");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     }
@@ -5150,9 +5151,9 @@ ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
         HostBinding* value_0 = bindings;
         HostBinding* value_1 = (void *)0;
         {
-            HostBinding* bindings = value_0;
-            size_t index = i;
-            value_1 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = (HostBinding*)(((size_t)(value_3) + (value_4 * sizeof(HostBinding))));
         }
         HostBinding* binding = value_1;
         if (binding->module == ((void *)0) || binding->function == ((void *)0) || binding->call == ((void *)0)) {
@@ -5168,14 +5169,14 @@ ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
         }
         size_t b = 0;
         while (b < grant->binding_count) {
-            HostBinding* value_3 = grant->bindings;
-            HostBinding* value_4 = (void *)0;
+            HostBinding* value_5 = grant->bindings;
+            HostBinding* value_6 = (void *)0;
             {
-                HostBinding* bindings = value_3;
-                size_t index = b;
-                value_4 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                HostBinding* value_8 = value_5;
+                size_t value_9 = b;
+                value_6 = (HostBinding*)(((size_t)(value_8) + (value_9 * sizeof(HostBinding))));
             }
-            HostBinding* binding = value_4;
+            HostBinding* binding = value_6;
             if (binding->module == ((void *)0) || binding->function == ((void *)0) || binding->call == ((void *)0)) {
                 return (void *)0;
             }
@@ -5183,35 +5184,35 @@ ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
         }
         g = g + 1;
     }
-    uint8_t* value_6 = zir_foreign_compiler_host_api__calloc(1, sizeof(ZxModuleLoader));
-    ZxModuleLoader* loader = (ZxModuleLoader*)(value_6);
+    uint8_t* value_10 = zir_foreign_compiler_host_api__calloc(1, sizeof(ZxModuleLoader));
+    ZxModuleLoader* loader = (ZxModuleLoader*)(value_10);
     if (loader == ((void *)0)) {
         return (void *)0;
     }
-    ZxModuleLoader** value_7 = &(loader->root.loader);
-    (*value_7) = loader;
-    HostBinding** value_8 = &(loader->bindings);
-    (*value_8) = bindings;
-    size_t* value_9 = &(loader->binding_count);
-    (*value_9) = binding_count;
-    ZxModuleLibraryGrant** value_10 = &(loader->library_grants);
-    (*value_10) = grants;
-    size_t* value_11 = &(loader->library_grant_count);
-    (*value_11) = grant_count;
-    BundleInstanceOptions* value_12 = &(loader->options);
-    (*value_12) = config->options;
-    ZxModuleResolve* value_13 = &(loader->resolve);
-    (*value_13) = config->resolve;
-    void** value_14 = &(loader->resolve_context);
-    (*value_14) = config->resolve_context;
-    BundleConsoleWrite* value_15 = &(loader->write);
-    (*value_15) = config->write;
-    void** value_16 = &(loader->console_context);
-    (*value_16) = config->console_context;
+    ZxModuleLoader** value_11 = &(loader->root.loader);
+    (*value_11) = loader;
+    HostBinding** value_12 = &(loader->bindings);
+    (*value_12) = bindings;
+    size_t* value_13 = &(loader->binding_count);
+    (*value_13) = binding_count;
+    ZxModuleLibraryGrant** value_14 = &(loader->library_grants);
+    (*value_14) = grants;
+    size_t* value_15 = &(loader->library_grant_count);
+    (*value_15) = grant_count;
+    BundleInstanceOptions* value_16 = &(loader->options);
+    (*value_16) = config->options;
+    ZxModuleResolve* value_17 = &(loader->resolve);
+    (*value_17) = config->resolve;
+    void** value_18 = &(loader->resolve_context);
+    (*value_18) = config->resolve_context;
+    BundleConsoleWrite* value_19 = &(loader->write);
+    (*value_19) = config->write;
+    void** value_20 = &(loader->console_context);
+    (*value_20) = config->console_context;
     if (count != 0) {
-        uint8_t*** value_17 = &(loader->roots);
-        uint8_t* value_18 = zir_foreign_compiler_host_api__calloc(count, sizeof(void *));
-        (*value_17) = (uint8_t**)(value_18);
+        uint8_t*** value_21 = &(loader->roots);
+        uint8_t* value_22 = zir_foreign_compiler_host_api__calloc(count, sizeof(void *));
+        (*value_21) = (uint8_t**)(value_22);
         if (loader->roots == ((void *)0)) {
             ZxModuleLoaderClose(loader);
             return (void *)0;
@@ -5219,22 +5220,22 @@ ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
     }
     while (loader->root_count < count) {
         uint8_t* root = roots[loader->root_count];
-        uint8_t* value_19 = (void *)0;
+        uint8_t* value_23 = (void *)0;
         if (root != ((void *)0) && root[0] != 0) {
-            uint8_t* value_20 = zir_foreign_compiler_host_api__strdup(root);
-            value_19 = value_20;
+            uint8_t* value_24 = zir_foreign_compiler_host_api__strdup(root);
+            value_23 = value_24;
         } else {
-            value_19 = (void *)0;
+            value_23 = (void *)0;
         }
-        uint8_t* copy = value_19;
+        uint8_t* copy = value_23;
         if (copy == ((void *)0)) {
             ZxModuleLoaderClose(loader);
             return (void *)0;
         }
-        uint8_t** value_21 = &(loader->roots[loader->root_count]);
-        (*value_21) = copy;
-        size_t* value_22 = &(loader->root_count);
-        (*value_22) = (*value_22) + 1;
+        uint8_t** value_25 = &(loader->roots[loader->root_count]);
+        (*value_25) = copy;
+        size_t* value_26 = &(loader->root_count);
+        (*value_26) = (*value_26) + 1;
     }
     return loader;
 }
@@ -5277,16 +5278,16 @@ ZxModuleProgramNeedsLoader(Bundle* bundle)
         String value_1 = StringLiteral("__zx_module_dispatch");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
-        bool value_4 = compiler_host_api_Same(module, value_2);
-        bool value_5 = value_4;
-        if (!value_5) {
-            ModuleService* value_6 = compiler_host_api_ModuleServiceFor(module, BundleCapabilityFunction(bundle, i));
-            value_5 = (value_6 != ((void *)0));
+        bool value_5 = compiler_host_api_Same(module, value_2);
+        bool value_6 = value_5;
+        if (!value_6) {
+            ModuleService* value_7 = compiler_host_api_ModuleServiceFor(module, BundleCapabilityFunction(bundle, i));
+            value_6 = (value_7 != ((void *)0));
         }
-        if (value_5) {
+        if (value_6) {
             return 1;
         }
         i = i + 1;
@@ -5330,38 +5331,38 @@ compiler_host_api_ProgramOpen(ZxModuleLoader* loader, Bundle* bundle, HostBindin
         ZxModuleLoader* value_1 = loader;
         int32_t value_2 = 0;
         {
-            ZxModuleLoader* loader = value_1;
-            String value_4 = StringLiteral("out of memory in ZX module loader");
-            uint8_t* value_5 = (void *)0;
+            ZxModuleLoader* value_4 = value_1;
+            String value_5 = StringLiteral("out of memory in ZX module loader");
+            uint8_t* value_6 = (void *)0;
             {
-                String s = value_4;
-                value_5 = ((StaticText*)(&(s)))->data;
+                String value_8 = value_5;
+                value_6 = ((StaticText*)(&(value_8)))->data;
             }
-            value_2 = compiler_host_api_Problem(loader, value_5, (void *)0, (void *)0, (void *)0, (void *)0);
+            value_2 = compiler_host_api_Problem(value_4, value_6, (void *)0, (void *)0, (void *)0, (void *)0);
         }
         (void)value_2;
         return (void *)0;
     }
-    ZxModuleLoader** value_7 = &(program->scope.loader);
-    (*value_7) = loader;
-    ModuleImage** value_8 = &(program->scope.image);
-    (*value_8) = &(program->image);
+    ZxModuleLoader** value_9 = &(program->scope.loader);
+    (*value_9) = loader;
+    ModuleImage** value_10 = &(program->scope.image);
+    (*value_10) = &(program->image);
     bool ok = compiler_host_api_ImageRead(loader, &(program->image), bundle) != 0;
     if (ok && program->image.name != ((void *)0)) {
-        ZxModuleLoader* value_9 = loader;
-        String value_10 = StringLiteral("cannot run ZX library %s as an application");
-        uint8_t* value_11 = (void *)0;
+        ZxModuleLoader* value_11 = loader;
+        String value_12 = StringLiteral("cannot run ZX library %s as an application");
+        uint8_t* value_13 = (void *)0;
         {
-            String s = value_10;
-            value_11 = ((StaticText*)(&(s)))->data;
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        compiler_host_api_Problem(value_9, value_11, program->image.name, (void *)0, (void *)0, (void *)0);
+        compiler_host_api_Problem(value_11, value_13, program->image.name, (void *)0, (void *)0, (void *)0);
         ok = false;
     }
     if (ok) {
         ModuleImage* previous = loader->cache;
-        bool value_13 = compiler_host_api_VerifyGraph(loader, &(program->image)) == 0;
-        if (value_13 || ZxRunControlRequested(loader->control) != 0) {
+        bool value_16 = compiler_host_api_VerifyGraph(loader, &(program->image)) == 0;
+        if (value_16 || ZxRunControlRequested(loader->control) != 0) {
             compiler_host_api_RewindCache(loader, previous);
             ok = false;
         }
@@ -5408,14 +5409,14 @@ ZxModuleProgramOpenControlled(ZxModuleLoader* loader, Bundle* bundle, HostBindin
         String value_3 = StringLiteral("ZX run cancellation requires the instruction engine");
         uint8_t* value_4 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((StaticText*)(&(s)))->data;
+            String value_6 = value_3;
+            value_4 = ((StaticText*)(&(value_6)))->data;
         }
         compiler_host_api_Problem(loader, value_4, (void *)0, (void *)0, (void *)0, (void *)0);
         return (void *)0;
     }
-    ZxRunControl** value_6 = &(loader->control);
-    (*value_6) = chosen;
+    ZxRunControl** value_7 = &(loader->control);
+    (*value_7) = chosen;
     ZxModuleProgram* program = (void *)0;
     if (ZxRunControlRequested(chosen) == 0) {
         program = compiler_host_api_ProgramOpen(loader, bundle, bindings, count);
@@ -5423,18 +5424,18 @@ ZxModuleProgramOpenControlled(ZxModuleLoader* loader, Bundle* bundle, HostBindin
     if (ZxRunControlRequested(chosen) != 0) {
         ZxModuleProgramClose(program);
         program = (void *)0;
-        uint8_t* value_7 = &(loader->error[0]);
-        (*value_7) = 0;
+        uint8_t* value_8 = &(loader->error[0]);
+        (*value_8) = 0;
         if (status != ((void *)0)) {
-            int32_t* value_8 = &((*(status)));
-            (*value_8) = 2;
+            int32_t* value_9 = &((*(status)));
+            (*value_9) = 2;
         }
     } else if (program != ((void *)0) && status != ((void *)0)) {
-        int32_t* value_9 = &((*(status)));
-        (*value_9) = 1;
+        int32_t* value_10 = &((*(status)));
+        (*value_10) = 1;
     }
-    ZxRunControl** value_10 = &(loader->control);
-    (*value_10) = previous;
+    ZxRunControl** value_11 = &(loader->control);
+    (*value_11) = previous;
     return program;
 }
 
@@ -5474,34 +5475,34 @@ ZxModuleProgramRunControlled(ZxModuleProgram* program, int64_t* result, int32_t*
         String value_2 = StringLiteral("ZX run cancellation requires the instruction engine");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
         compiler_host_api_Problem(loader, value_3, (void *)0, (void *)0, (void *)0, (void *)0);
         return 0;
     }
-    ZxRunControl** value_5 = &(loader->control);
-    (*value_5) = chosen;
+    ZxRunControl** value_6 = &(loader->control);
+    (*value_6) = chosen;
     int64_t ignored_result = 0LL;
     int32_t ignored_has_result = 0;
-    int64_t* value_6 = (void *)0;
+    int64_t* value_7 = (void *)0;
     if (result != ((void *)0)) {
-        value_6 = result;
+        value_7 = result;
     } else {
-        value_6 = &(ignored_result);
+        value_7 = &(ignored_result);
     }
-    int32_t* value_7 = (void *)0;
+    int32_t* value_8 = (void *)0;
     if (has_result != ((void *)0)) {
-        value_7 = has_result;
+        value_8 = has_result;
     } else {
-        value_7 = &(ignored_has_result);
+        value_8 = &(ignored_has_result);
     }
-    int32_t status = BundleInstanceRunControlled(program->scope.instance, value_6, value_7, chosen);
-    ZxRunControl** value_8 = &(loader->control);
-    (*value_8) = previous;
+    int32_t status = BundleInstanceRunControlled(program->scope.instance, value_7, value_8, chosen);
+    ZxRunControl** value_9 = &(loader->control);
+    (*value_9) = previous;
     if (status == 2) {
-        uint8_t* value_9 = &(loader->error[0]);
-        (*value_9) = 0;
+        uint8_t* value_10 = &(loader->error[0]);
+        (*value_10) = 0;
     }
     return status;
 }
@@ -5581,16 +5582,16 @@ ZxModuleLoad(ZxModuleLoader* loader, uint8_t* name)
         String value_3 = StringLiteral("invalid ZX module logical name");
         uint8_t* value_4 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((StaticText*)(&(s)))->data;
+            String value_6 = value_3;
+            value_4 = ((StaticText*)(&(value_6)))->data;
         }
-        int32_t value_6 = compiler_host_api_Problem(value_2, value_4, (void *)0, (void *)0, (void *)0, (void *)0);
-        return (uint64_t)(value_6);
+        int32_t value_7 = compiler_host_api_Problem(value_2, value_4, (void *)0, (void *)0, (void *)0, (void *)0);
+        return (uint64_t)(value_7);
     }
     ModuleImage* previous = loader->cache;
     ModuleImage* image = compiler_host_api_ResolveImage(loader, name);
-    bool value_7 = image == ((void *)0);
-    if (value_7 || compiler_host_api_VerifyGraph(loader, image) == 0) {
+    bool value_8 = image == ((void *)0);
+    if (value_8 || compiler_host_api_VerifyGraph(loader, image) == 0) {
         compiler_host_api_RewindCache(loader, previous);
         return 0ULL;
     }
@@ -5630,25 +5631,25 @@ ZxModuleExportCount(ZxModuleLoader* loader, uint64_t handle)
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
     {
-        ZxModuleLoader* loader = value_0;
-        uint64_t handle = value_1;
-        ModuleSlot* value_4 = (void *)0;
-        if (loader != ((void *)0)) {
-            ModuleSlot* value_5 = compiler_host_api_FindSlot(&(loader->root), handle);
-            value_4 = value_5;
+        ZxModuleLoader* value_4 = value_0;
+        uint64_t value_5 = value_1;
+        ModuleSlot* value_6 = (void *)0;
+        if (value_4 != ((void *)0)) {
+            ModuleSlot* value_7 = compiler_host_api_FindSlot(&(value_4->root), value_5);
+            value_6 = value_7;
         } else {
-            value_4 = (void *)0;
+            value_6 = (void *)0;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     }
     ModuleSlot* slot = value_2;
-    size_t value_6 = 0;
+    size_t value_8 = 0;
     if (slot != ((void *)0)) {
-        value_6 = slot->scope->image->export_count;
+        value_8 = slot->scope->image->export_count;
     } else {
-        value_6 = 0;
+        value_8 = 0;
     }
-    return value_6;
+    return value_8;
 }
 
 uint8_t*
@@ -5659,44 +5660,44 @@ ZxModuleExportName(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
     {
-        ZxModuleLoader* loader = value_0;
-        uint64_t handle = value_1;
-        ModuleSlot* value_4 = (void *)0;
-        if (loader != ((void *)0)) {
-            ModuleSlot* value_5 = compiler_host_api_FindSlot(&(loader->root), handle);
-            value_4 = value_5;
+        ZxModuleLoader* value_4 = value_0;
+        uint64_t value_5 = value_1;
+        ModuleSlot* value_6 = (void *)0;
+        if (value_4 != ((void *)0)) {
+            ModuleSlot* value_7 = compiler_host_api_FindSlot(&(value_4->root), value_5);
+            value_6 = value_7;
         } else {
-            value_4 = (void *)0;
+            value_6 = (void *)0;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     }
-    size_t value_6 = ordinal;
-    ModuleExport* value_7 = (void *)0;
+    size_t value_8 = ordinal;
+    ModuleExport* value_9 = (void *)0;
     {
-        ModuleSlot* slot = value_2;
-        size_t ordinal = value_6;
-        if (slot == ((void *)0) || ordinal >= slot->scope->image->export_count) {
-            value_7 = (void *)0;
-            goto value_8;
+        ModuleSlot* value_11 = value_2;
+        size_t value_12 = value_8;
+        if (value_11 == ((void *)0) || value_12 >= value_11->scope->image->export_count) {
+            value_9 = (void *)0;
+            goto value_10;
         }
-        ModuleImage* value_9 = slot->scope->image;
-        ModuleExport* value_10 = (void *)0;
+        ModuleImage* value_13 = value_11->scope->image;
+        ModuleExport* value_14 = (void *)0;
         {
-            ModuleImage* image = value_9;
-            size_t index = ordinal;
-            value_10 = &(image->exports[index]);
+            ModuleImage* value_16 = value_13;
+            size_t value_17 = value_12;
+            value_14 = &(value_16->exports[value_17]);
         }
-        value_7 = value_10;
-    value_8: ;
+        value_9 = value_14;
+    value_10: ;
     }
-    ModuleExport* method = value_7;
-    uint8_t* value_12 = (void *)0;
+    ModuleExport* method = value_9;
+    uint8_t* value_18 = (void *)0;
     if (method != ((void *)0)) {
-        value_12 = method->name;
+        value_18 = method->name;
     } else {
-        value_12 = (void *)0;
+        value_18 = (void *)0;
     }
-    return value_12;
+    return value_18;
 }
 
 size_t
@@ -5707,44 +5708,44 @@ ZxModuleParameterCount(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
     {
-        ZxModuleLoader* loader = value_0;
-        uint64_t handle = value_1;
-        ModuleSlot* value_4 = (void *)0;
-        if (loader != ((void *)0)) {
-            ModuleSlot* value_5 = compiler_host_api_FindSlot(&(loader->root), handle);
-            value_4 = value_5;
+        ZxModuleLoader* value_4 = value_0;
+        uint64_t value_5 = value_1;
+        ModuleSlot* value_6 = (void *)0;
+        if (value_4 != ((void *)0)) {
+            ModuleSlot* value_7 = compiler_host_api_FindSlot(&(value_4->root), value_5);
+            value_6 = value_7;
         } else {
-            value_4 = (void *)0;
+            value_6 = (void *)0;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     }
-    size_t value_6 = ordinal;
-    ModuleExport* value_7 = (void *)0;
+    size_t value_8 = ordinal;
+    ModuleExport* value_9 = (void *)0;
     {
-        ModuleSlot* slot = value_2;
-        size_t ordinal = value_6;
-        if (slot == ((void *)0) || ordinal >= slot->scope->image->export_count) {
-            value_7 = (void *)0;
-            goto value_8;
+        ModuleSlot* value_11 = value_2;
+        size_t value_12 = value_8;
+        if (value_11 == ((void *)0) || value_12 >= value_11->scope->image->export_count) {
+            value_9 = (void *)0;
+            goto value_10;
         }
-        ModuleImage* value_9 = slot->scope->image;
-        ModuleExport* value_10 = (void *)0;
+        ModuleImage* value_13 = value_11->scope->image;
+        ModuleExport* value_14 = (void *)0;
         {
-            ModuleImage* image = value_9;
-            size_t index = ordinal;
-            value_10 = &(image->exports[index]);
+            ModuleImage* value_16 = value_13;
+            size_t value_17 = value_12;
+            value_14 = &(value_16->exports[value_17]);
         }
-        value_7 = value_10;
-    value_8: ;
+        value_9 = value_14;
+    value_10: ;
     }
-    ModuleExport* method = value_7;
-    size_t value_12 = 0;
+    ModuleExport* method = value_9;
+    size_t value_18 = 0;
     if (method != ((void *)0)) {
-        value_12 = method->count;
+        value_18 = method->count;
     } else {
-        value_12 = 0;
+        value_18 = 0;
     }
-    return value_12;
+    return value_18;
 }
 
 uint8_t*
@@ -5755,39 +5756,39 @@ ZxModuleParameterType(ZxModuleLoader* loader, uint64_t handle, size_t ordinal, s
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
     {
-        ZxModuleLoader* loader = value_0;
-        uint64_t handle = value_1;
-        ModuleSlot* value_4 = (void *)0;
-        if (loader != ((void *)0)) {
-            ModuleSlot* value_5 = compiler_host_api_FindSlot(&(loader->root), handle);
-            value_4 = value_5;
+        ZxModuleLoader* value_4 = value_0;
+        uint64_t value_5 = value_1;
+        ModuleSlot* value_6 = (void *)0;
+        if (value_4 != ((void *)0)) {
+            ModuleSlot* value_7 = compiler_host_api_FindSlot(&(value_4->root), value_5);
+            value_6 = value_7;
         } else {
-            value_4 = (void *)0;
+            value_6 = (void *)0;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     }
     ModuleSlot* slot = value_2;
-    ModuleSlot* value_6 = slot;
-    size_t value_7 = ordinal;
-    ModuleExport* value_8 = (void *)0;
+    ModuleSlot* value_8 = slot;
+    size_t value_9 = ordinal;
+    ModuleExport* value_10 = (void *)0;
     {
-        ModuleSlot* slot = value_6;
-        size_t ordinal = value_7;
-        if (slot == ((void *)0) || ordinal >= slot->scope->image->export_count) {
-            value_8 = (void *)0;
-            goto value_9;
+        ModuleSlot* value_12 = value_8;
+        size_t value_13 = value_9;
+        if (value_12 == ((void *)0) || value_13 >= value_12->scope->image->export_count) {
+            value_10 = (void *)0;
+            goto value_11;
         }
-        ModuleImage* value_10 = slot->scope->image;
-        ModuleExport* value_11 = (void *)0;
+        ModuleImage* value_14 = value_12->scope->image;
+        ModuleExport* value_15 = (void *)0;
         {
-            ModuleImage* image = value_10;
-            size_t index = ordinal;
-            value_11 = &(image->exports[index]);
+            ModuleImage* value_17 = value_14;
+            size_t value_18 = value_13;
+            value_15 = &(value_17->exports[value_18]);
         }
-        value_8 = value_11;
-    value_9: ;
+        value_10 = value_15;
+    value_11: ;
     }
-    return compiler_host_api_ParameterType(slot, value_8, index);
+    return compiler_host_api_ParameterType(slot, value_10, index);
 }
 
 uint8_t*
@@ -5798,47 +5799,47 @@ ZxModuleResultType(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
     {
-        ZxModuleLoader* loader = value_0;
-        uint64_t handle = value_1;
-        ModuleSlot* value_4 = (void *)0;
-        if (loader != ((void *)0)) {
-            ModuleSlot* value_5 = compiler_host_api_FindSlot(&(loader->root), handle);
-            value_4 = value_5;
+        ZxModuleLoader* value_4 = value_0;
+        uint64_t value_5 = value_1;
+        ModuleSlot* value_6 = (void *)0;
+        if (value_4 != ((void *)0)) {
+            ModuleSlot* value_7 = compiler_host_api_FindSlot(&(value_4->root), value_5);
+            value_6 = value_7;
         } else {
-            value_4 = (void *)0;
+            value_6 = (void *)0;
         }
-        value_2 = value_4;
+        value_2 = value_6;
     }
     ModuleSlot* slot = value_2;
-    ModuleSlot* value_6 = slot;
-    size_t value_7 = ordinal;
-    ModuleExport* value_8 = (void *)0;
+    ModuleSlot* value_8 = slot;
+    size_t value_9 = ordinal;
+    ModuleExport* value_10 = (void *)0;
     {
-        ModuleSlot* slot = value_6;
-        size_t ordinal = value_7;
-        if (slot == ((void *)0) || ordinal >= slot->scope->image->export_count) {
-            value_8 = (void *)0;
-            goto value_9;
+        ModuleSlot* value_12 = value_8;
+        size_t value_13 = value_9;
+        if (value_12 == ((void *)0) || value_13 >= value_12->scope->image->export_count) {
+            value_10 = (void *)0;
+            goto value_11;
         }
-        ModuleImage* value_10 = slot->scope->image;
-        ModuleExport* value_11 = (void *)0;
+        ModuleImage* value_14 = value_12->scope->image;
+        ModuleExport* value_15 = (void *)0;
         {
-            ModuleImage* image = value_10;
-            size_t index = ordinal;
-            value_11 = &(image->exports[index]);
+            ModuleImage* value_17 = value_14;
+            size_t value_18 = value_13;
+            value_15 = &(value_17->exports[value_18]);
         }
-        value_8 = value_11;
-    value_9: ;
+        value_10 = value_15;
+    value_11: ;
     }
-    ModuleExport* method = value_8;
-    uint8_t* value_13 = (void *)0;
+    ModuleExport* method = value_10;
+    uint8_t* value_19 = (void *)0;
     if (method != ((void *)0)) {
-        uint8_t* value_14 = compiler_host_api_ResultType(slot->scope->image, method);
-        value_13 = value_14;
+        uint8_t* value_20 = compiler_host_api_ResultType(slot->scope->image, method);
+        value_19 = value_20;
     } else {
-        value_13 = (void *)0;
+        value_19 = (void *)0;
     }
-    return value_13;
+    return value_19;
 }
 
 int32_t
@@ -5856,8 +5857,8 @@ ZxModuleCall(ZxModuleLoader* loader, uint64_t handle, size_t ordinal, HostValue*
         String value_2 = StringLiteral("invalid or released ZX module handle");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
         return compiler_host_api_Problem(value_1, value_3, (void *)0, (void *)0, (void *)0, (void *)0);
     }
@@ -5879,8 +5880,8 @@ ZxModuleReplace(ZxModuleLoader* loader, uint64_t handle, uint8_t* path, BundleSt
         String value_2 = StringLiteral("invalid or released ZX module handle");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
         return compiler_host_api_Problem(value_1, value_3, (void *)0, (void *)0, (void *)0, (void *)0);
     }
@@ -5912,8 +5913,8 @@ compiler_host_api_HostSpan(void)
     String value_0 = StringLiteral("<host>");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     return zir_foreign_compiler_host_api__Span(value_1, 1, 1);
 }
@@ -6008,8 +6009,8 @@ compiler_host_api_OpenBundle(uint8_t* bytes, size_t size, uint8_t* name, BundleI
     String value_10 = StringLiteral("zx.bundle.open");
     uint8_t* value_11 = (void *)0;
     {
-        String s = value_10;
-        value_11 = ((StaticText*)(&(s)))->data;
+        String value_13 = value_10;
+        value_11 = ((StaticText*)(&(value_13)))->data;
     }
     zir_foreign_compiler_host_api__ProfileEnd(value_11, started);
     return bundle;
@@ -6029,8 +6030,8 @@ compiler_host_api_ReadBundleFile(uint8_t* path, ptrdiff_t* size)
     String value_0 = StringLiteral("rb");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     void* file = zir_foreign_compiler_host_api__fopen(path, value_1);
     if (file == ((void *)0)) {
@@ -6041,23 +6042,23 @@ compiler_host_api_ReadBundleFile(uint8_t* path, ptrdiff_t* size)
     if (zir_foreign_compiler_host_api__fseek(file, 0, 2) == 0) {
         length = zir_foreign_compiler_host_api__ftell(file);
         if (length >= 0 && zir_foreign_compiler_host_api__fseek(file, 0, 0) == 0) {
-            size_t value_3 = 0;
+            size_t value_4 = 0;
             if (length != 0) {
-                value_3 = (size_t)(length);
+                value_4 = (size_t)(length);
             } else {
-                value_3 = 1;
+                value_4 = 1;
             }
-            bytes = zir_foreign_compiler_host_api__malloc(value_3);
-            bool value_4 = bytes != ((void *)0);
-            if (value_4 && zir_foreign_compiler_host_api__fread(bytes, 1, (size_t)(length), file) != (size_t)(length)) {
+            bytes = zir_foreign_compiler_host_api__malloc(value_4);
+            bool value_5 = bytes != ((void *)0);
+            if (value_5 && zir_foreign_compiler_host_api__fread(bytes, 1, (size_t)(length), file) != (size_t)(length)) {
                 zir_foreign_compiler_host_api__free(bytes);
                 bytes = (void *)0;
             }
         }
     }
     zir_foreign_compiler_host_api__fclose(file);
-    ptrdiff_t* value_5 = &((*(size)));
-    (*value_5) = length;
+    ptrdiff_t* value_6 = &((*(size)));
+    (*value_6) = length;
     return bytes;
 }
 
@@ -6075,16 +6076,16 @@ BundleOpen(uint8_t* path)
         String value_1 = StringLiteral("zx.input");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
-        String value_4 = StringLiteral("cannot open bundle");
-        uint8_t* value_5 = (void *)0;
+        String value_5 = StringLiteral("cannot open bundle");
+        uint8_t* value_6 = (void *)0;
         {
-            String s = value_4;
-            value_5 = ((StaticText*)(&(s)))->data;
+            String value_8 = value_5;
+            value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        zir_foreign_compiler_host_api__Diagnostic(value_0, value_2, value_5);
+        zir_foreign_compiler_host_api__Diagnostic(value_0, value_2, value_6);
         return (void *)0;
     }
     return compiler_host_api_OpenBundle(bytes, (size_t)(size), path, compiler_host_api_FreeBundleImage, (void *)0, true);
@@ -6101,8 +6102,8 @@ BundleOpenBytes(uint8_t* data, size_t size)
     String value_0 = StringLiteral("<embedded bundle>");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     return compiler_host_api_OpenBundle(data, size, value_1, keep, (void *)0, false);
 }
@@ -6126,8 +6127,8 @@ BundleOpenOwnedBytes(uint8_t* data, size_t size, BundleImageRelease release, voi
     String value_3 = StringLiteral("<embedded bundle>");
     uint8_t* value_4 = (void *)0;
     {
-        String s = value_3;
-        value_4 = ((StaticText*)(&(s)))->data;
+        String value_6 = value_3;
+        value_4 = ((StaticText*)(&(value_6)))->data;
     }
     return compiler_host_api_OpenBundle(data, size, value_4, release, context, true);
 }
@@ -6156,8 +6157,8 @@ compiler_host_api_OpenBundleReadAt(uint64_t size, BundleReadAt read_at, void* co
     String value_4 = StringLiteral("zx.bundle.open");
     uint8_t* value_5 = (void *)0;
     {
-        String s = value_4;
-        value_5 = ((StaticText*)(&(s)))->data;
+        String value_7 = value_4;
+        value_5 = ((StaticText*)(&(value_7)))->data;
     }
     zir_foreign_compiler_host_api__ProfileEnd(value_5, started);
     return bundle;
@@ -6265,8 +6266,8 @@ compiler_host_api_OptionalText(uint8_t* text)
         String value_1 = StringLiteral("");
         uint8_t* value_2 = (void *)0;
         {
-            String s = value_1;
-            value_2 = ((StaticText*)(&(s)))->data;
+            String value_4 = value_1;
+            value_2 = ((StaticText*)(&(value_4)))->data;
         }
         value_0 = value_2;
     }
@@ -6278,39 +6279,39 @@ compiler_host_api_SameOptionalText(uint8_t* left, uint8_t* right)
 {
     uint8_t* value_0 = (void *)0;
     {
-        uint8_t* text = left;
-        uint8_t* value_2 = (void *)0;
-        if (text != ((void *)0)) {
-            value_2 = text;
+        uint8_t* value_2 = left;
+        uint8_t* value_3 = (void *)0;
+        if (value_2 != ((void *)0)) {
+            value_3 = value_2;
         } else {
-            String value_3 = StringLiteral("");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_2 = value_4;
+            value_3 = value_5;
         }
-        value_0 = value_2;
+        value_0 = value_3;
     }
-    uint8_t* value_6 = (void *)0;
+    uint8_t* value_8 = (void *)0;
     {
-        uint8_t* text = right;
-        uint8_t* value_8 = (void *)0;
-        if (text != ((void *)0)) {
-            value_8 = text;
+        uint8_t* value_10 = right;
+        uint8_t* value_11 = (void *)0;
+        if (value_10 != ((void *)0)) {
+            value_11 = value_10;
         } else {
-            String value_9 = StringLiteral("");
-            uint8_t* value_10 = (void *)0;
+            String value_12 = StringLiteral("");
+            uint8_t* value_13 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((StaticText*)(&(s)))->data;
+                String value_15 = value_12;
+                value_13 = ((StaticText*)(&(value_15)))->data;
             }
-            value_8 = value_10;
+            value_11 = value_13;
         }
-        value_6 = value_8;
+        value_8 = value_11;
     }
-    return compiler_host_api_Same(value_0, value_6);
+    return compiler_host_api_Same(value_0, value_8);
 }
 
 bool
@@ -6335,109 +6336,109 @@ compiler_host_api_SameCapabilityAbi(Bundle* bundle, size_t index, Bundle* candid
             uint8_t* value_4 = right.signature;
             bool value_5 = false;
             {
-                uint8_t* left = value_3;
-                uint8_t* right = value_4;
-                uint8_t* value_7 = (void *)0;
+                uint8_t* value_7 = value_3;
+                uint8_t* value_8 = value_4;
+                uint8_t* value_9 = (void *)0;
                 {
-                    uint8_t* text = left;
-                    uint8_t* value_9 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_9 = text;
+                    uint8_t* value_11 = value_7;
+                    uint8_t* value_12 = (void *)0;
+                    if (value_11 != ((void *)0)) {
+                        value_12 = value_11;
                     } else {
-                        uint8_t* value_10 = compiler_host_api_CStr(StringLiteral(""));
-                        value_9 = value_10;
+                        uint8_t* value_13 = compiler_host_api_CStr(StringLiteral(""));
+                        value_12 = value_13;
                     }
-                    value_7 = value_9;
+                    value_9 = value_12;
                 }
-                uint8_t* value_11 = (void *)0;
+                uint8_t* value_14 = (void *)0;
                 {
-                    uint8_t* text = right;
-                    uint8_t* value_13 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_13 = text;
+                    uint8_t* value_16 = value_8;
+                    uint8_t* value_17 = (void *)0;
+                    if (value_16 != ((void *)0)) {
+                        value_17 = value_16;
                     } else {
-                        uint8_t* value_14 = compiler_host_api_CStr(StringLiteral(""));
-                        value_13 = value_14;
+                        uint8_t* value_18 = compiler_host_api_CStr(StringLiteral(""));
+                        value_17 = value_18;
                     }
-                    value_11 = value_13;
+                    value_14 = value_17;
                 }
-                value_5 = compiler_host_api_Same(value_7, value_11);
+                value_5 = compiler_host_api_Same(value_9, value_14);
             }
             value_2 = value_5;
         }
-        bool value_15 = value_2;
-        if (value_15) {
-            uint8_t* value_16 = left.arguments;
-            uint8_t* value_17 = right.arguments;
-            bool value_18 = false;
+        bool value_19 = value_2;
+        if (value_19) {
+            uint8_t* value_20 = left.arguments;
+            uint8_t* value_21 = right.arguments;
+            bool value_22 = false;
             {
-                uint8_t* left = value_16;
-                uint8_t* right = value_17;
-                uint8_t* value_20 = (void *)0;
+                uint8_t* value_24 = value_20;
+                uint8_t* value_25 = value_21;
+                uint8_t* value_26 = (void *)0;
                 {
-                    uint8_t* text = left;
-                    uint8_t* value_22 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_22 = text;
+                    uint8_t* value_28 = value_24;
+                    uint8_t* value_29 = (void *)0;
+                    if (value_28 != ((void *)0)) {
+                        value_29 = value_28;
                     } else {
-                        uint8_t* value_23 = compiler_host_api_CStr(StringLiteral(""));
-                        value_22 = value_23;
+                        uint8_t* value_30 = compiler_host_api_CStr(StringLiteral(""));
+                        value_29 = value_30;
                     }
-                    value_20 = value_22;
+                    value_26 = value_29;
                 }
-                uint8_t* value_24 = (void *)0;
+                uint8_t* value_31 = (void *)0;
                 {
-                    uint8_t* text = right;
-                    uint8_t* value_26 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_26 = text;
+                    uint8_t* value_33 = value_25;
+                    uint8_t* value_34 = (void *)0;
+                    if (value_33 != ((void *)0)) {
+                        value_34 = value_33;
                     } else {
-                        uint8_t* value_27 = compiler_host_api_CStr(StringLiteral(""));
-                        value_26 = value_27;
+                        uint8_t* value_35 = compiler_host_api_CStr(StringLiteral(""));
+                        value_34 = value_35;
                     }
-                    value_24 = value_26;
+                    value_31 = value_34;
                 }
-                value_18 = compiler_host_api_Same(value_20, value_24);
+                value_22 = compiler_host_api_Same(value_26, value_31);
             }
-            value_15 = value_18;
+            value_19 = value_22;
         }
-        bool value_28 = value_15;
-        if (value_28) {
-            uint8_t* value_29 = left.return_type;
-            uint8_t* value_30 = right.return_type;
-            bool value_31 = false;
+        bool value_36 = value_19;
+        if (value_36) {
+            uint8_t* value_37 = left.return_type;
+            uint8_t* value_38 = right.return_type;
+            bool value_39 = false;
             {
-                uint8_t* left = value_29;
-                uint8_t* right = value_30;
-                uint8_t* value_33 = (void *)0;
+                uint8_t* value_41 = value_37;
+                uint8_t* value_42 = value_38;
+                uint8_t* value_43 = (void *)0;
                 {
-                    uint8_t* text = left;
-                    uint8_t* value_35 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_35 = text;
+                    uint8_t* value_45 = value_41;
+                    uint8_t* value_46 = (void *)0;
+                    if (value_45 != ((void *)0)) {
+                        value_46 = value_45;
                     } else {
-                        uint8_t* value_36 = compiler_host_api_CStr(StringLiteral(""));
-                        value_35 = value_36;
+                        uint8_t* value_47 = compiler_host_api_CStr(StringLiteral(""));
+                        value_46 = value_47;
                     }
-                    value_33 = value_35;
+                    value_43 = value_46;
                 }
-                uint8_t* value_37 = (void *)0;
+                uint8_t* value_48 = (void *)0;
                 {
-                    uint8_t* text = right;
-                    uint8_t* value_39 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_39 = text;
+                    uint8_t* value_50 = value_42;
+                    uint8_t* value_51 = (void *)0;
+                    if (value_50 != ((void *)0)) {
+                        value_51 = value_50;
                     } else {
-                        uint8_t* value_40 = compiler_host_api_CStr(StringLiteral(""));
-                        value_39 = value_40;
+                        uint8_t* value_52 = compiler_host_api_CStr(StringLiteral(""));
+                        value_51 = value_52;
                     }
-                    value_37 = value_39;
+                    value_48 = value_51;
                 }
-                value_31 = compiler_host_api_Same(value_33, value_37);
+                value_39 = compiler_host_api_Same(value_43, value_48);
             }
-            value_28 = value_31;
+            value_36 = value_39;
         }
-        if (value_28 && left.variable_arguments == right.variable_arguments && left.reads_arguments == right.reads_arguments) {
+        if (value_36 && left.variable_arguments == right.variable_arguments && left.reads_arguments == right.reads_arguments) {
             return true;
         }
         i = i + 1;
@@ -6457,158 +6458,158 @@ BundleAbiCompatible(Bundle* left, Bundle* right)
         uint8_t* value_4 = BundleEntryModuleName(right);
         bool value_5 = false;
         {
-            uint8_t* left = value_3;
-            uint8_t* right = value_4;
-            uint8_t* value_7 = (void *)0;
+            uint8_t* value_7 = value_3;
+            uint8_t* value_8 = value_4;
+            uint8_t* value_9 = (void *)0;
             {
-                uint8_t* text = left;
-                uint8_t* value_9 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_9 = text;
+                uint8_t* value_11 = value_7;
+                uint8_t* value_12 = (void *)0;
+                if (value_11 != ((void *)0)) {
+                    value_12 = value_11;
                 } else {
-                    uint8_t* value_10 = compiler_host_api_CStr(StringLiteral(""));
-                    value_9 = value_10;
+                    uint8_t* value_13 = compiler_host_api_CStr(StringLiteral(""));
+                    value_12 = value_13;
                 }
-                value_7 = value_9;
+                value_9 = value_12;
             }
-            uint8_t* value_11 = (void *)0;
+            uint8_t* value_14 = (void *)0;
             {
-                uint8_t* text = right;
-                uint8_t* value_13 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_13 = text;
+                uint8_t* value_16 = value_8;
+                uint8_t* value_17 = (void *)0;
+                if (value_16 != ((void *)0)) {
+                    value_17 = value_16;
                 } else {
-                    uint8_t* value_14 = compiler_host_api_CStr(StringLiteral(""));
-                    value_13 = value_14;
+                    uint8_t* value_18 = compiler_host_api_CStr(StringLiteral(""));
+                    value_17 = value_18;
                 }
-                value_11 = value_13;
+                value_14 = value_17;
             }
-            value_5 = compiler_host_api_Same(value_7, value_11);
+            value_5 = compiler_host_api_Same(value_9, value_14);
         }
         value_1 = !value_5;
     }
-    bool value_15 = value_1;
-    bool value_16 = value_15;
-    if (!value_16) {
-        uint8_t* value_17 = BundleEntryFunctionName(left);
-        uint8_t* value_18 = value_17;
-        uint8_t* value_19 = BundleEntryFunctionName(right);
-        bool value_20 = false;
+    bool value_19 = value_1;
+    bool value_20 = value_19;
+    if (!value_20) {
+        uint8_t* value_21 = BundleEntryFunctionName(left);
+        uint8_t* value_22 = value_21;
+        uint8_t* value_23 = BundleEntryFunctionName(right);
+        bool value_24 = false;
         {
-            uint8_t* left = value_18;
-            uint8_t* right = value_19;
-            uint8_t* value_22 = (void *)0;
+            uint8_t* value_26 = value_22;
+            uint8_t* value_27 = value_23;
+            uint8_t* value_28 = (void *)0;
             {
-                uint8_t* text = left;
-                uint8_t* value_24 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_24 = text;
+                uint8_t* value_30 = value_26;
+                uint8_t* value_31 = (void *)0;
+                if (value_30 != ((void *)0)) {
+                    value_31 = value_30;
                 } else {
-                    uint8_t* value_25 = compiler_host_api_CStr(StringLiteral(""));
-                    value_24 = value_25;
+                    uint8_t* value_32 = compiler_host_api_CStr(StringLiteral(""));
+                    value_31 = value_32;
                 }
-                value_22 = value_24;
+                value_28 = value_31;
             }
-            uint8_t* value_26 = (void *)0;
+            uint8_t* value_33 = (void *)0;
             {
-                uint8_t* text = right;
-                uint8_t* value_28 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_28 = text;
+                uint8_t* value_35 = value_27;
+                uint8_t* value_36 = (void *)0;
+                if (value_35 != ((void *)0)) {
+                    value_36 = value_35;
                 } else {
-                    uint8_t* value_29 = compiler_host_api_CStr(StringLiteral(""));
-                    value_28 = value_29;
+                    uint8_t* value_37 = compiler_host_api_CStr(StringLiteral(""));
+                    value_36 = value_37;
                 }
-                value_26 = value_28;
+                value_33 = value_36;
             }
-            value_20 = compiler_host_api_Same(value_22, value_26);
+            value_24 = compiler_host_api_Same(value_28, value_33);
         }
-        value_16 = !value_20;
+        value_20 = !value_24;
     }
-    bool value_30 = value_16;
-    bool value_31 = value_30;
-    if (!value_31) {
-        uint8_t* value_32 = zir_foreign_compiler_host_api__ExecBundleEntryArguments(left->exec);
-        uint8_t* value_33 = value_32;
-        uint8_t* value_34 = zir_foreign_compiler_host_api__ExecBundleEntryArguments(right->exec);
-        bool value_35 = false;
+    bool value_38 = value_20;
+    bool value_39 = value_38;
+    if (!value_39) {
+        uint8_t* value_40 = zir_foreign_compiler_host_api__ExecBundleEntryArguments(left->exec);
+        uint8_t* value_41 = value_40;
+        uint8_t* value_42 = zir_foreign_compiler_host_api__ExecBundleEntryArguments(right->exec);
+        bool value_43 = false;
         {
-            uint8_t* left = value_33;
-            uint8_t* right = value_34;
-            uint8_t* value_37 = (void *)0;
+            uint8_t* value_45 = value_41;
+            uint8_t* value_46 = value_42;
+            uint8_t* value_47 = (void *)0;
             {
-                uint8_t* text = left;
-                uint8_t* value_39 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_39 = text;
+                uint8_t* value_49 = value_45;
+                uint8_t* value_50 = (void *)0;
+                if (value_49 != ((void *)0)) {
+                    value_50 = value_49;
                 } else {
-                    uint8_t* value_40 = compiler_host_api_CStr(StringLiteral(""));
-                    value_39 = value_40;
+                    uint8_t* value_51 = compiler_host_api_CStr(StringLiteral(""));
+                    value_50 = value_51;
                 }
-                value_37 = value_39;
+                value_47 = value_50;
             }
-            uint8_t* value_41 = (void *)0;
-            {
-                uint8_t* text = right;
-                uint8_t* value_43 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_43 = text;
-                } else {
-                    uint8_t* value_44 = compiler_host_api_CStr(StringLiteral(""));
-                    value_43 = value_44;
-                }
-                value_41 = value_43;
-            }
-            value_35 = compiler_host_api_Same(value_37, value_41);
-        }
-        value_31 = !value_35;
-    }
-    bool value_45 = value_31;
-    bool value_46 = value_45;
-    if (!value_46) {
-        uint8_t* value_47 = zir_foreign_compiler_host_api__ExecBundleEntryReturnType(left->exec);
-        uint8_t* value_48 = value_47;
-        uint8_t* value_49 = zir_foreign_compiler_host_api__ExecBundleEntryReturnType(right->exec);
-        bool value_50 = false;
-        {
-            uint8_t* left = value_48;
-            uint8_t* right = value_49;
             uint8_t* value_52 = (void *)0;
             {
-                uint8_t* text = left;
-                uint8_t* value_54 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_54 = text;
+                uint8_t* value_54 = value_46;
+                uint8_t* value_55 = (void *)0;
+                if (value_54 != ((void *)0)) {
+                    value_55 = value_54;
                 } else {
-                    uint8_t* value_55 = compiler_host_api_CStr(StringLiteral(""));
-                    value_54 = value_55;
+                    uint8_t* value_56 = compiler_host_api_CStr(StringLiteral(""));
+                    value_55 = value_56;
                 }
-                value_52 = value_54;
+                value_52 = value_55;
             }
-            uint8_t* value_56 = (void *)0;
-            {
-                uint8_t* text = right;
-                uint8_t* value_58 = (void *)0;
-                if (text != ((void *)0)) {
-                    value_58 = text;
-                } else {
-                    uint8_t* value_59 = compiler_host_api_CStr(StringLiteral(""));
-                    value_58 = value_59;
-                }
-                value_56 = value_58;
-            }
-            value_50 = compiler_host_api_Same(value_52, value_56);
+            value_43 = compiler_host_api_Same(value_47, value_52);
         }
-        value_46 = !value_50;
+        value_39 = !value_43;
     }
-    if (value_46) {
+    bool value_57 = value_39;
+    bool value_58 = value_57;
+    if (!value_58) {
+        uint8_t* value_59 = zir_foreign_compiler_host_api__ExecBundleEntryReturnType(left->exec);
+        uint8_t* value_60 = value_59;
+        uint8_t* value_61 = zir_foreign_compiler_host_api__ExecBundleEntryReturnType(right->exec);
+        bool value_62 = false;
+        {
+            uint8_t* value_64 = value_60;
+            uint8_t* value_65 = value_61;
+            uint8_t* value_66 = (void *)0;
+            {
+                uint8_t* value_68 = value_64;
+                uint8_t* value_69 = (void *)0;
+                if (value_68 != ((void *)0)) {
+                    value_69 = value_68;
+                } else {
+                    uint8_t* value_70 = compiler_host_api_CStr(StringLiteral(""));
+                    value_69 = value_70;
+                }
+                value_66 = value_69;
+            }
+            uint8_t* value_71 = (void *)0;
+            {
+                uint8_t* value_73 = value_65;
+                uint8_t* value_74 = (void *)0;
+                if (value_73 != ((void *)0)) {
+                    value_74 = value_73;
+                } else {
+                    uint8_t* value_75 = compiler_host_api_CStr(StringLiteral(""));
+                    value_74 = value_75;
+                }
+                value_71 = value_74;
+            }
+            value_62 = compiler_host_api_Same(value_66, value_71);
+        }
+        value_58 = !value_62;
+    }
+    if (value_58) {
         return 0;
     }
     size_t count = BundleCapabilityCount(left);
     size_t i = 0;
     while (i < count) {
-        bool value_60 = compiler_host_api_SameCapabilityAbi(left, i, right);
-        if (!value_60) {
+        bool value_76 = compiler_host_api_SameCapabilityAbi(left, i, right);
+        if (!value_76) {
             return 0;
         }
         i = i + 1;
@@ -6616,8 +6617,8 @@ BundleAbiCompatible(Bundle* left, Bundle* right)
     count = BundleCapabilityCount(right);
     i = 0;
     while (i < count) {
-        bool value_61 = compiler_host_api_SameCapabilityAbi(right, i, left);
-        if (!value_61) {
+        bool value_77 = compiler_host_api_SameCapabilityAbi(right, i, left);
+        if (!value_77) {
             return 0;
         }
         i = i + 1;
@@ -6663,20 +6664,20 @@ BundleEntryReturnType(Bundle* bundle)
     }
     uint8_t* value_0 = (void *)0;
     {
-        uint8_t* text = type;
-        uint8_t* value_2 = (void *)0;
-        if (text != ((void *)0)) {
-            value_2 = text;
+        uint8_t* value_2 = type;
+        uint8_t* value_3 = (void *)0;
+        if (value_2 != ((void *)0)) {
+            value_3 = value_2;
         } else {
-            String value_3 = StringLiteral("");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_2 = value_4;
+            value_3 = value_5;
         }
-        value_0 = value_2;
+        value_0 = value_3;
     }
     return value_0;
 }
@@ -6842,9 +6843,9 @@ compiler_host_api_FindBindingIn(void* context, uint8_t* module, uint8_t* functio
         HostBinding* value_4 = set->bindings;
         HostBinding* value_5 = (void *)0;
         {
-            HostBinding* bindings = value_4;
-            size_t index = middle;
-            value_5 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_7 = value_4;
+            size_t value_8 = middle;
+            value_5 = (HostBinding*)(((size_t)(value_7) + (value_8 * sizeof(HostBinding))));
         }
         HostBinding* candidate = value_5;
         int32_t order = compiler_host_api_CompareBindingRecords(&(key), candidate);
@@ -6868,34 +6869,34 @@ compiler_host_api_ValidateBindings(Bundle* bundle, BindingSet* set)
         HostBinding* value_0 = set->bindings;
         HostBinding* value_1 = (void *)0;
         {
-            HostBinding* bindings = value_0;
-            size_t index = i;
-            value_1 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = (HostBinding*)(((size_t)(value_3) + (value_4 * sizeof(HostBinding))));
         }
         HostBinding* current = value_1;
-        HostBinding* value_3 = set->bindings;
-        size_t value_4 = i - 1;
-        HostBinding* value_5 = (void *)0;
+        HostBinding* value_5 = set->bindings;
+        size_t value_6 = i - 1;
+        HostBinding* value_7 = (void *)0;
         {
-            HostBinding* bindings = value_3;
-            size_t index = value_4;
-            value_5 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_9 = value_5;
+            size_t value_10 = value_6;
+            value_7 = (HostBinding*)(((size_t)(value_9) + (value_10 * sizeof(HostBinding))));
         }
-        if (compiler_host_api_CompareBindingRecords(value_5, current) == 0) {
-            ZirSourceSpan value_7 = compiler_host_api_HostSpan();
-            String value_8 = StringLiteral("zx.capability");
-            uint8_t* value_9 = (void *)0;
+        if (compiler_host_api_CompareBindingRecords(value_7, current) == 0) {
+            ZirSourceSpan value_11 = compiler_host_api_HostSpan();
+            String value_12 = StringLiteral("zx.capability");
+            uint8_t* value_13 = (void *)0;
             {
-                String s = value_8;
-                value_9 = ((StaticText*)(&(s)))->data;
+                String value_15 = value_12;
+                value_13 = ((StaticText*)(&(value_15)))->data;
             }
-            String value_11 = StringLiteral("duplicate host capability binding: %s:%s");
-            uint8_t* value_12 = (void *)0;
+            String value_16 = StringLiteral("duplicate host capability binding: %s:%s");
+            uint8_t* value_17 = (void *)0;
             {
-                String s = value_11;
-                value_12 = ((StaticText*)(&(s)))->data;
+                String value_19 = value_16;
+                value_17 = ((StaticText*)(&(value_19)))->data;
             }
-            zir_foreign_compiler_host_api__Diagnostic(value_7, value_9, value_12, current->module, current->function);
+            zir_foreign_compiler_host_api__Diagnostic(value_11, value_13, value_17, current->module, current->function);
             return false;
         }
         i = i + 1;
@@ -6905,22 +6906,22 @@ compiler_host_api_ValidateBindings(Bundle* bundle, BindingSet* set)
     while (i < count) {
         uint8_t* module = BundleCapabilityModule(bundle, i);
         uint8_t* function = BundleCapabilityFunction(bundle, i);
-        HostBinding* value_14 = compiler_host_api_FindBindingIn((void*)(set), module, function);
-        if (value_14 == ((void *)0)) {
-            ZirSourceSpan value_15 = compiler_host_api_HostSpan();
-            String value_16 = StringLiteral("zx.capability");
-            uint8_t* value_17 = (void *)0;
+        HostBinding* value_20 = compiler_host_api_FindBindingIn((void*)(set), module, function);
+        if (value_20 == ((void *)0)) {
+            ZirSourceSpan value_21 = compiler_host_api_HostSpan();
+            String value_22 = StringLiteral("zx.capability");
+            uint8_t* value_23 = (void *)0;
             {
-                String s = value_16;
-                value_17 = ((StaticText*)(&(s)))->data;
+                String value_25 = value_22;
+                value_23 = ((StaticText*)(&(value_25)))->data;
             }
-            String value_19 = StringLiteral("missing host capability: %s:%s; this host does not provide it, so bundle with --bind %s:%s=MODULE:FUNCTION (an exported Ziran function with the same signature) or --bind-host MODULE, or run the bundle in a host that grants %s");
-            uint8_t* value_20 = (void *)0;
+            String value_26 = StringLiteral("missing host capability: %s:%s; this host does not provide it, so bundle with --bind %s:%s=MODULE:FUNCTION (an exported Ziran function with the same signature) or --bind-host MODULE, or run the bundle in a host that grants %s");
+            uint8_t* value_27 = (void *)0;
             {
-                String s = value_19;
-                value_20 = ((StaticText*)(&(s)))->data;
+                String value_29 = value_26;
+                value_27 = ((StaticText*)(&(value_29)))->data;
             }
-            zir_foreign_compiler_host_api__Diagnostic(value_15, value_17, value_20, module, function, module, function, module);
+            zir_foreign_compiler_host_api__Diagnostic(value_21, value_23, value_27, module, function, module, function, module);
             return false;
         }
         i = i + 1;
@@ -6933,8 +6934,8 @@ compiler_host_api_BindingCopyBytes(HostBinding* bindings, size_t count)
 {
     size_t value_0 = 0;
     {
-        size_t zero = 0;
-        value_0 = zero - 1;
+        size_t value_2 = 0;
+        value_0 = value_2 - 1;
     }
     if (count > value_0 / sizeof(HostBinding)) {
         return 0;
@@ -6942,34 +6943,34 @@ compiler_host_api_BindingCopyBytes(HostBinding* bindings, size_t count)
     size_t bytes = count * sizeof(HostBinding);
     size_t i = 0;
     while (i < count) {
-        HostBinding* value_2 = bindings;
-        HostBinding* value_3 = (void *)0;
+        HostBinding* value_3 = bindings;
+        HostBinding* value_4 = (void *)0;
         {
-            HostBinding* bindings = value_2;
-            size_t index = i;
-            value_3 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_6 = value_3;
+            size_t value_7 = i;
+            value_4 = (HostBinding*)(((size_t)(value_6) + (value_7 * sizeof(HostBinding))));
         }
-        HostBinding* binding = value_3;
+        HostBinding* binding = value_4;
         if (binding->module == ((void *)0) || binding->function == ((void *)0) || binding->call == ((void *)0)) {
             return 0;
         }
         size_t length = zir_foreign_compiler_host_api__strlen(binding->module);
-        size_t value_5 = 0;
+        size_t value_8 = 0;
         {
-            size_t zero = 0;
-            value_5 = zero - 1;
+            size_t value_10 = 0;
+            value_8 = value_10 - 1;
         }
-        if (length >= value_5 - bytes) {
+        if (length >= value_8 - bytes) {
             return 0;
         }
         bytes = bytes + (length + 1);
         length = zir_foreign_compiler_host_api__strlen(binding->function);
-        size_t value_7 = 0;
+        size_t value_11 = 0;
         {
-            size_t zero = 0;
-            value_7 = zero - 1;
+            size_t value_13 = 0;
+            value_11 = value_13 - 1;
         }
-        if (length >= value_7 - bytes) {
+        if (length >= value_11 - bytes) {
             return 0;
         }
         bytes = bytes + (length + 1);
@@ -6996,30 +6997,30 @@ compiler_host_api_CopyBindings(BundleInstance* instance, HostBinding* bindings, 
             HostBinding* value_3 = bindings;
             HostBinding* value_4 = (void *)0;
             {
-                HostBinding* bindings = value_3;
-                size_t index = i;
-                value_4 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                HostBinding* value_6 = value_3;
+                size_t value_7 = i;
+                value_4 = (HostBinding*)(((size_t)(value_6) + (value_7 * sizeof(HostBinding))));
             }
             HostBinding* source = value_4;
-            HostBinding* value_6 = instance->owned_bindings;
-            HostBinding* value_7 = (void *)0;
+            HostBinding* value_8 = instance->owned_bindings;
+            HostBinding* value_9 = (void *)0;
             {
-                HostBinding* bindings = value_6;
-                size_t index = i;
-                value_7 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                HostBinding* value_11 = value_8;
+                size_t value_12 = i;
+                value_9 = (HostBinding*)(((size_t)(value_11) + (value_12 * sizeof(HostBinding))));
             }
-            HostBinding* copy = value_7;
-            HostBinding* value_9 = &((*(copy)));
-            (*value_9) = *(source);
+            HostBinding* copy = value_9;
+            HostBinding* value_13 = &((*(copy)));
+            (*value_13) = *(source);
             size_t length = zir_foreign_compiler_host_api__strlen(source->module) + 1;
             zir_foreign_compiler_host_api__memcpy(name, source->module, length);
-            uint8_t** value_10 = &(copy->module);
-            (*value_10) = name;
+            uint8_t** value_14 = &(copy->module);
+            (*value_14) = name;
             name = (uint8_t*)(((size_t)(name) + length));
             length = zir_foreign_compiler_host_api__strlen(source->function) + 1;
             zir_foreign_compiler_host_api__memcpy(name, source->function, length);
-            uint8_t** value_11 = &(copy->function);
-            (*value_11) = name;
+            uint8_t** value_15 = &(copy->function);
+            (*value_15) = name;
             name = (uint8_t*)(((size_t)(name) + length));
             i = i + 1;
         }
@@ -7027,8 +7028,8 @@ compiler_host_api_CopyBindings(BundleInstance* instance, HostBinding* bindings, 
             zir_foreign_compiler_host_api__qsort((uint8_t*)(instance->owned_bindings), count, sizeof(HostBinding), compiler_host_api_CompareBindings);
         }
     }
-    HostBinding** value_12 = &(instance->set.bindings);
-    (*value_12) = instance->owned_bindings;
+    HostBinding** value_16 = &(instance->set.bindings);
+    (*value_16) = instance->owned_bindings;
     return true;
 }
 
@@ -7099,32 +7100,32 @@ compiler_host_api_BundleTargetProblem(Bundle* bundle, int32_t selected, int32_t 
         String value_0 = StringLiteral("the ZX program requires a compatible native assembly implementation before initialization");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         return value_1;
     }
-    NativeBundleSlot* value_3 = (void *)0;
+    NativeBundleSlot* value_4 = (void *)0;
     if (unbounded != 0) {
-        value_3 = &(bundle->unbounded);
+        value_4 = &(bundle->unbounded);
     } else {
-        value_3 = &(bundle->native);
+        value_4 = &(bundle->native);
     }
-    NativeBundleSlot* slot = value_3;
-    void* value_4 = zir_foreign_compiler_host_api__NativeBundleSlotCode(slot, bundle->exec, unbounded);
-    if (value_4 != ((void *)0)) {
+    NativeBundleSlot* slot = value_4;
+    void* value_5 = zir_foreign_compiler_host_api__NativeBundleSlotCode(slot, bundle->exec, unbounded);
+    if (value_5 != ((void *)0)) {
         return (void *)0;
     }
     if ((slot->problem)[0] != 0) {
         return &(slot->problem[0]);
     }
-    String value_5 = StringLiteral("the selected platform has no compatible native assembly backend");
-    uint8_t* value_6 = (void *)0;
+    String value_6 = StringLiteral("the selected platform has no compatible native assembly backend");
+    uint8_t* value_7 = (void *)0;
     {
-        String s = value_5;
-        value_6 = ((StaticText*)(&(s)))->data;
+        String value_9 = value_6;
+        value_7 = ((StaticText*)(&(value_9)))->data;
     }
-    return value_6;
+    return value_7;
 }
 
 BundleInstance*
@@ -7139,111 +7140,111 @@ compiler_host_api_InstantiateWithPolicy(Bundle* bundle, HostBinding* bindings, s
         String value_2 = StringLiteral("zx.capability");
         uint8_t* value_3 = (void *)0;
         {
-            String s = value_2;
-            value_3 = ((StaticText*)(&(s)))->data;
+            String value_5 = value_2;
+            value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        String value_5 = StringLiteral("run cancellation requires the instruction engine");
-        uint8_t* value_6 = (void *)0;
+        String value_6 = StringLiteral("run cancellation requires the instruction engine");
+        uint8_t* value_7 = (void *)0;
         {
-            String s = value_5;
-            value_6 = ((StaticText*)(&(s)))->data;
+            String value_9 = value_6;
+            value_7 = ((StaticText*)(&(value_9)))->data;
         }
-        zir_foreign_compiler_host_api__Diagnostic(value_1, value_3, value_6);
+        zir_foreign_compiler_host_api__Diagnostic(value_1, value_3, value_7);
         return (void *)0;
     }
     if (ZxRunControlRequested(control) != 0) {
         if (status != ((void *)0)) {
-            int32_t* value_8 = &((*(status)));
-            (*value_8) = 2;
+            int32_t* value_10 = &((*(status)));
+            (*value_10) = 2;
         }
         return (void *)0;
     }
-    bool value_9 = bundle == ((void *)0) || (binding_count != 0 && bindings == ((void *)0)) || (unbounded != 0 && max_steps > 0);
-    if (value_9 || (policy != 0 && policy != 1 && policy != 2)) {
+    bool value_11 = bundle == ((void *)0) || (binding_count != 0 && bindings == ((void *)0)) || (unbounded != 0 && max_steps > 0);
+    if (value_11 || (policy != 0 && policy != 1 && policy != 2)) {
         return (void *)0;
     }
     int32_t selected = compiler_host_api_SelectedBackend(policy);
     uint8_t* target_problem = compiler_host_api_BundleTargetProblem(bundle, selected, unbounded);
     if (target_problem != ((void *)0)) {
-        ZirSourceSpan value_10 = compiler_host_api_HostSpan();
-        String value_11 = StringLiteral("zx.target-only");
-        uint8_t* value_12 = (void *)0;
+        ZirSourceSpan value_12 = compiler_host_api_HostSpan();
+        String value_13 = StringLiteral("zx.target-only");
+        uint8_t* value_14 = (void *)0;
         {
-            String s = value_11;
-            value_12 = ((StaticText*)(&(s)))->data;
+            String value_16 = value_13;
+            value_14 = ((StaticText*)(&(value_16)))->data;
         }
-        String value_14 = StringLiteral("%s");
-        uint8_t* value_15 = (void *)0;
+        String value_17 = StringLiteral("%s");
+        uint8_t* value_18 = (void *)0;
         {
-            String s = value_14;
-            value_15 = ((StaticText*)(&(s)))->data;
+            String value_20 = value_17;
+            value_18 = ((StaticText*)(&(value_20)))->data;
         }
-        zir_foreign_compiler_host_api__Diagnostic(value_10, value_12, value_15, target_problem);
+        zir_foreign_compiler_host_api__Diagnostic(value_12, value_14, value_18, target_problem);
         return (void *)0;
     }
     size_t bytes = compiler_host_api_BindingCopyBytes(bindings, binding_count);
     if (binding_count != 0 && bytes == 0) {
         return (void *)0;
     }
-    uint8_t* value_17 = zir_foreign_compiler_host_api__calloc(1, sizeof(BundleInstance));
-    BundleInstance* instance = (BundleInstance*)(value_17);
+    uint8_t* value_21 = zir_foreign_compiler_host_api__calloc(1, sizeof(BundleInstance));
+    BundleInstance* instance = (BundleInstance*)(value_21);
     if (instance == ((void *)0)) {
         return (void *)0;
     }
-    bool value_18 = compiler_host_api_CopyBindings(instance, bindings, binding_count, bytes);
-    bool value_19 = !value_18;
-    if (!value_19) {
-        bool value_20 = compiler_host_api_ValidateBindings(bundle, &(instance->set));
-        value_19 = !value_20;
+    bool value_22 = compiler_host_api_CopyBindings(instance, bindings, binding_count, bytes);
+    bool value_23 = !value_22;
+    if (!value_23) {
+        bool value_24 = compiler_host_api_ValidateBindings(bundle, &(instance->set));
+        value_23 = !value_24;
     }
-    if (value_19) {
+    if (value_23) {
         BundleInstanceClose(instance);
         return (void *)0;
     }
     if (bundle->engine_only != 0 && selected != 1) {
-        ZirSourceSpan value_21 = compiler_host_api_HostSpan();
-        String value_22 = StringLiteral("zx.capability");
-        uint8_t* value_23 = (void *)0;
+        ZirSourceSpan value_25 = compiler_host_api_HostSpan();
+        String value_26 = StringLiteral("zx.capability");
+        uint8_t* value_27 = (void *)0;
         {
-            String s = value_22;
-            value_23 = ((StaticText*)(&(s)))->data;
+            String value_29 = value_26;
+            value_27 = ((StaticText*)(&(value_29)))->data;
         }
-        String value_25 = StringLiteral("this bundle requires the instruction engine");
-        uint8_t* value_26 = (void *)0;
+        String value_30 = StringLiteral("this bundle requires the instruction engine");
+        uint8_t* value_31 = (void *)0;
         {
-            String s = value_25;
-            value_26 = ((StaticText*)(&(s)))->data;
+            String value_33 = value_30;
+            value_31 = ((StaticText*)(&(value_33)))->data;
         }
-        zir_foreign_compiler_host_api__Diagnostic(value_21, value_23, value_26);
+        zir_foreign_compiler_host_api__Diagnostic(value_25, value_27, value_31);
         BundleInstanceClose(instance);
         return (void *)0;
     }
     if (has_console && selected != 1) {
-        ZirSourceSpan value_28 = compiler_host_api_HostSpan();
-        String value_29 = StringLiteral("zx.capability");
-        uint8_t* value_30 = (void *)0;
+        ZirSourceSpan value_34 = compiler_host_api_HostSpan();
+        String value_35 = StringLiteral("zx.capability");
+        uint8_t* value_36 = (void *)0;
         {
-            String s = value_29;
-            value_30 = ((StaticText*)(&(s)))->data;
+            String value_38 = value_35;
+            value_36 = ((StaticText*)(&(value_38)))->data;
         }
-        String value_32 = StringLiteral("a console callback requires the instruction engine");
-        uint8_t* value_33 = (void *)0;
+        String value_39 = StringLiteral("a console callback requires the instruction engine");
+        uint8_t* value_40 = (void *)0;
         {
-            String s = value_32;
-            value_33 = ((StaticText*)(&(s)))->data;
+            String value_42 = value_39;
+            value_40 = ((StaticText*)(&(value_42)))->data;
         }
-        zir_foreign_compiler_host_api__Diagnostic(value_28, value_30, value_33);
+        zir_foreign_compiler_host_api__Diagnostic(value_34, value_36, value_40);
         BundleInstanceClose(instance);
         return (void *)0;
     }
-    bool value_35 = compiler_host_api_OpenBackend(instance, bundle, selected, max_steps, unbounded, write, console_context, has_console, control, status);
-    if (!value_35) {
+    bool value_43 = compiler_host_api_OpenBackend(instance, bundle, selected, max_steps, unbounded, write, console_context, has_console, control, status);
+    if (!value_43) {
         BundleInstanceClose(instance);
         return (void *)0;
     }
     if (status != ((void *)0)) {
-        int32_t* value_36 = &((*(status)));
-        (*value_36) = 1;
+        int32_t* value_44 = &((*(status)));
+        (*value_44) = 1;
     }
     return instance;
 }
@@ -7264,12 +7265,12 @@ BundleInstantiate(Bundle* bundle, HostBinding* bindings, size_t binding_count)
     size_t value_2 = binding_count;
     BundleInstance* value_3 = (void *)0;
     {
-        Bundle* bundle = value_0;
-        HostBinding* bindings = value_1;
-        size_t binding_count = value_2;
-        int32_t max_steps = 0;
-        BundleConsoleWrite none = 0;
-        value_3 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
+        Bundle* value_5 = value_0;
+        HostBinding* value_6 = value_1;
+        size_t value_7 = value_2;
+        int32_t value_8 = 0;
+        BundleConsoleWrite value_9 = 0;
+        value_3 = compiler_host_api_InstantiateWithPolicy(value_5, value_6, value_7, value_8, 0, 0, value_9, (void *)0, false, (void *)0, (void *)0);
     }
     return value_3;
 }
@@ -7286,12 +7287,12 @@ BundleInstantiateLimited(Bundle* bundle, HostBinding* bindings, size_t binding_c
         int32_t value_4 = max_steps;
         BundleInstance* value_5 = (void *)0;
         {
-            Bundle* bundle = value_1;
-            HostBinding* bindings = value_2;
-            size_t binding_count = value_3;
-            int32_t max_steps = value_4;
-            BundleConsoleWrite none = 0;
-            value_5 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, max_steps, 0, 0, none, (void *)0, false, (void *)0, (void *)0);
+            Bundle* value_7 = value_1;
+            HostBinding* value_8 = value_2;
+            size_t value_9 = value_3;
+            int32_t value_10 = value_4;
+            BundleConsoleWrite value_11 = 0;
+            value_5 = compiler_host_api_InstantiateWithPolicy(value_7, value_8, value_9, value_10, 0, 0, value_11, (void *)0, false, (void *)0, (void *)0);
         }
         value_0 = value_5;
     } else {
@@ -7314,24 +7315,24 @@ BundleInstantiateWithOptions(Bundle* bundle, HostBinding* bindings, size_t bindi
     int32_t* value_6 = (void *)0;
     BundleInstance* value_7 = (void *)0;
     {
-        Bundle* bundle = value_0;
-        HostBinding* bindings = value_1;
-        size_t binding_count = value_2;
-        BundleInstanceOptions* options = value_3;
-        BundleConsoleWrite write = none;
-        void* context = value_4;
-        bool has_console = false;
-        ZxRunControl* control = value_5;
-        int32_t* status = value_6;
-        if (options == ((void *)0) || options->max_steps < 0) {
-            if (status != ((void *)0)) {
-                int32_t* value_9 = &((*(status)));
-                (*value_9) = 0;
+        Bundle* value_9 = value_0;
+        HostBinding* value_10 = value_1;
+        size_t value_11 = value_2;
+        BundleInstanceOptions* value_12 = value_3;
+        BundleConsoleWrite value_13 = none;
+        void* value_14 = value_4;
+        bool value_15 = false;
+        ZxRunControl* value_16 = value_5;
+        int32_t* value_17 = value_6;
+        if (value_12 == ((void *)0) || value_12->max_steps < 0) {
+            if (value_17 != ((void *)0)) {
+                int32_t* value_18 = &((*(value_17)));
+                (*value_18) = 0;
             }
             value_7 = (void *)0;
             goto value_8;
         }
-        value_7 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
+        value_7 = compiler_host_api_InstantiateWithPolicy(value_9, value_10, value_11, value_12->max_steps, value_12->backend, value_12->unbounded, value_13, value_14, value_15, value_16, value_17);
     value_8: ;
     }
     return value_7;
@@ -7356,24 +7357,24 @@ BundleInstantiateWithOptionsAndConsole(Bundle* bundle, HostBinding* bindings, si
     int32_t* value_10 = (void *)0;
     BundleInstance* value_11 = (void *)0;
     {
-        Bundle* bundle = value_0;
-        HostBinding* bindings = value_1;
-        size_t binding_count = value_2;
-        BundleInstanceOptions* options = value_3;
-        BundleConsoleWrite write = value_4;
-        void* context = value_5;
-        bool has_console = value_8;
-        ZxRunControl* control = value_9;
-        int32_t* status = value_10;
-        if (options == ((void *)0) || options->max_steps < 0) {
-            if (status != ((void *)0)) {
-                int32_t* value_13 = &((*(status)));
-                (*value_13) = 0;
+        Bundle* value_13 = value_0;
+        HostBinding* value_14 = value_1;
+        size_t value_15 = value_2;
+        BundleInstanceOptions* value_16 = value_3;
+        BundleConsoleWrite value_17 = value_4;
+        void* value_18 = value_5;
+        bool value_19 = value_8;
+        ZxRunControl* value_20 = value_9;
+        int32_t* value_21 = value_10;
+        if (value_16 == ((void *)0) || value_16->max_steps < 0) {
+            if (value_21 != ((void *)0)) {
+                int32_t* value_22 = &((*(value_21)));
+                (*value_22) = 0;
             }
             value_11 = (void *)0;
             goto value_12;
         }
-        value_11 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
+        value_11 = compiler_host_api_InstantiateWithPolicy(value_13, value_14, value_15, value_16->max_steps, value_16->backend, value_16->unbounded, value_17, value_18, value_19, value_20, value_21);
     value_12: ;
     }
     return value_11;
@@ -7411,24 +7412,24 @@ BundleInstantiateControlled(Bundle* bundle, HostBinding* bindings, size_t bindin
     int32_t* value_10 = status;
     BundleInstance* value_11 = (void *)0;
     {
-        Bundle* bundle = value_0;
-        HostBinding* bindings = value_1;
-        size_t binding_count = value_2;
-        BundleInstanceOptions* options = value_3;
-        BundleConsoleWrite write = value_4;
-        void* context = value_5;
-        bool has_console = value_8;
-        ZxRunControl* control = value_9;
-        int32_t* status = value_10;
-        if (options == ((void *)0) || options->max_steps < 0) {
-            if (status != ((void *)0)) {
-                int32_t* value_13 = &((*(status)));
-                (*value_13) = 0;
+        Bundle* value_13 = value_0;
+        HostBinding* value_14 = value_1;
+        size_t value_15 = value_2;
+        BundleInstanceOptions* value_16 = value_3;
+        BundleConsoleWrite value_17 = value_4;
+        void* value_18 = value_5;
+        bool value_19 = value_8;
+        ZxRunControl* value_20 = value_9;
+        int32_t* value_21 = value_10;
+        if (value_16 == ((void *)0) || value_16->max_steps < 0) {
+            if (value_21 != ((void *)0)) {
+                int32_t* value_22 = &((*(value_21)));
+                (*value_22) = 0;
             }
             value_11 = (void *)0;
             goto value_12;
         }
-        value_11 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
+        value_11 = compiler_host_api_InstantiateWithPolicy(value_13, value_14, value_15, value_16->max_steps, value_16->backend, value_16->unbounded, value_17, value_18, value_19, value_20, value_21);
     value_12: ;
     }
     return value_11;
@@ -7462,24 +7463,24 @@ BundleInstantiateWithConsole(Bundle* bundle, HostBinding* bindings, size_t bindi
     int32_t* value_12 = (void *)0;
     BundleInstance* value_13 = (void *)0;
     {
-        Bundle* bundle = value_5;
-        HostBinding* bindings = value_6;
-        size_t binding_count = value_7;
-        BundleInstanceOptions* options = value_8;
-        BundleConsoleWrite write = value_9;
-        void* context = value_10;
-        bool has_console = true;
-        ZxRunControl* control = value_11;
-        int32_t* status = value_12;
-        if (options == ((void *)0) || options->max_steps < 0) {
-            if (status != ((void *)0)) {
-                int32_t* value_15 = &((*(status)));
-                (*value_15) = 0;
+        Bundle* value_15 = value_5;
+        HostBinding* value_16 = value_6;
+        size_t value_17 = value_7;
+        BundleInstanceOptions* value_18 = value_8;
+        BundleConsoleWrite value_19 = value_9;
+        void* value_20 = value_10;
+        bool value_21 = true;
+        ZxRunControl* value_22 = value_11;
+        int32_t* value_23 = value_12;
+        if (value_18 == ((void *)0) || value_18->max_steps < 0) {
+            if (value_23 != ((void *)0)) {
+                int32_t* value_24 = &((*(value_23)));
+                (*value_24) = 0;
             }
             value_13 = (void *)0;
             goto value_14;
         }
-        value_13 = compiler_host_api_InstantiateWithPolicy(bundle, bindings, binding_count, options->max_steps, options->backend, options->unbounded, write, context, has_console, control, status);
+        value_13 = compiler_host_api_InstantiateWithPolicy(value_15, value_16, value_17, value_18->max_steps, value_18->backend, value_18->unbounded, value_19, value_20, value_21, value_22, value_23);
     value_14: ;
     }
     return value_13;
@@ -7506,19 +7507,19 @@ BundleNativeProblem(Bundle* bundle)
         String value_0 = StringLiteral("assembly.native.input: no bundle");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         return value_1;
     }
     if (bundle->engine_only != 0) {
-        String value_3 = StringLiteral("assembly.native.input: this bundle requires the instruction engine");
-        uint8_t* value_4 = (void *)0;
+        String value_4 = StringLiteral("assembly.native.input: this bundle requires the instruction engine");
+        uint8_t* value_5 = (void *)0;
         {
-            String s = value_3;
-            value_4 = ((StaticText*)(&(s)))->data;
+            String value_7 = value_4;
+            value_5 = ((StaticText*)(&(value_7)))->data;
         }
-        return value_4;
+        return value_5;
     }
     return zir_foreign_compiler_host_api__NativeBundleSlotProblem(&(bundle->native), bundle->exec);
 }

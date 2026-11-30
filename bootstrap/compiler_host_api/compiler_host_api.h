@@ -1322,8 +1322,13 @@ compiler_host_api_StateValuePortable_ziran_inline(HostValue* value, int32_t dept
         HostValue* value_5 = value;
         bool value_6 = false;
         {
-            HostValue* value = value_5;
-            value_6 = ((HostKind)(value->kind)) != HostKind_Pointer && ((HostKind)(value->kind)) != HostKind_Slice && !(((HostKind)(value->kind)) == HostKind_String && value->data == ((void *)0) && value->length != 0);
+            HostValue* value_8 = value_5;
+            bool value_9 = ((HostKind)(value_8->kind)) != HostKind_Pointer && ((HostKind)(value_8->kind)) != HostKind_Slice;
+            if (value_9) {
+                bool value_10 = ((HostKind)(value_8->kind)) == HostKind_String && value_8->data == ((void *)0) && value_8->length != 0;
+                value_9 = !value_10;
+            }
+            value_6 = value_9;
         }
         value_4 = !value_6;
     }
@@ -1336,15 +1341,15 @@ compiler_host_api_StateValuePortable_ziran_inline(HostValue* value, int32_t dept
         }
         size_t i = 0;
         while (i < value->length) {
-            HostValue* value_8 = value->elements;
-            HostValue* value_9 = (void *)0;
+            HostValue* value_11 = value->elements;
+            HostValue* value_12 = (void *)0;
             {
-                HostValue* values = value_8;
-                size_t index = i;
-                value_9 = (HostValue*)(((size_t)(values) + (index * sizeof(HostValue))));
+                HostValue* value_14 = value_11;
+                size_t value_15 = i;
+                value_12 = (HostValue*)(((size_t)(value_14) + (value_15 * sizeof(HostValue))));
             }
-            bool value_11 = compiler_host_api_StateValuePortable(value_9, (int32_t)((uint32_t)depth + 1u));
-            if (!value_11) {
+            bool value_16 = compiler_host_api_StateValuePortable(value_12, (int32_t)((uint32_t)depth + 1u));
+            if (!value_16) {
                 return false;
             }
             i = i + 1;
@@ -1357,16 +1362,16 @@ compiler_host_api_StateValuePortable_ziran_inline(HostValue* value, int32_t dept
         }
         size_t i = 0;
         while (i < value->field_count) {
-            HostField* value_12 = value->fields;
-            HostField* value_13 = (void *)0;
+            HostField* value_17 = value->fields;
+            HostField* value_18 = (void *)0;
             {
-                HostField* fields = value_12;
-                size_t index = i;
-                value_13 = (HostField*)(((size_t)(fields) + (index * sizeof(HostField))));
+                HostField* value_20 = value_17;
+                size_t value_21 = i;
+                value_18 = (HostField*)(((size_t)(value_20) + (value_21 * sizeof(HostField))));
             }
-            HostField* field = value_13;
-            bool value_15 = compiler_host_api_StateValuePortable(&(field->value), (int32_t)((uint32_t)depth + 1u));
-            if (!value_15) {
+            HostField* field = value_18;
+            bool value_22 = compiler_host_api_StateValuePortable(&(field->value), (int32_t)((uint32_t)depth + 1u));
+            if (!value_22) {
                 return false;
             }
             i = i + 1;
@@ -1387,25 +1392,30 @@ compiler_host_api_CloneStateValue_ziran_inline(HostValue* input, HostValue* outp
     if (!value_2) {
         bool value_3 = false;
         {
-            HostValue* value = input;
-            value_3 = ((HostKind)(value->kind)) != HostKind_Pointer && ((HostKind)(value->kind)) != HostKind_Slice && !(((HostKind)(value->kind)) == HostKind_String && value->data == ((void *)0) && value->length != 0);
+            HostValue* value_5 = input;
+            bool value_6 = ((HostKind)(value_5->kind)) != HostKind_Pointer && ((HostKind)(value_5->kind)) != HostKind_Slice;
+            if (value_6) {
+                bool value_7 = ((HostKind)(value_5->kind)) == HostKind_String && value_5->data == ((void *)0) && value_5->length != 0;
+                value_6 = !value_7;
+            }
+            value_3 = value_6;
         }
         value_2 = !value_3;
     }
     if (value_2) {
         return false;
     }
-    HostValue* value_5 = &((*(output)));
-    (*value_5) = *(input);
-    uint8_t** value_6 = &(output->type);
-    uint8_t* value_7 = compiler_host_api_CloneStateName(input->type, budget);
-    (*value_6) = value_7;
-    uint8_t** value_8 = &(output->data);
-    (*value_8) = (void *)0;
-    HostValue** value_9 = &(output->elements);
-    (*value_9) = (void *)0;
-    HostField** value_10 = &(output->fields);
-    (*value_10) = (void *)0;
+    HostValue* value_8 = &((*(output)));
+    (*value_8) = *(input);
+    uint8_t** value_9 = &(output->type);
+    uint8_t* value_10 = compiler_host_api_CloneStateName(input->type, budget);
+    (*value_9) = value_10;
+    uint8_t** value_11 = &(output->data);
+    (*value_11) = (void *)0;
+    HostValue** value_12 = &(output->elements);
+    (*value_12) = (void *)0;
+    HostField** value_13 = &(output->fields);
+    (*value_13) = (void *)0;
     if (output->type == ((void *)0)) {
         return false;
     }
@@ -1451,18 +1461,18 @@ compiler_host_api_StateValueOfKind_ziran_inline(BundleState* state, size_t index
     size_t value_1 = index;
     BundleStateValue* value_2 = (void *)0;
     {
-        BundleState* state = value_0;
-        size_t index = value_1;
-        value_2 = (BundleStateValue*)(((size_t)(state->values) + (index * sizeof(BundleStateValue))));
+        BundleState* value_4 = value_0;
+        size_t value_5 = value_1;
+        value_2 = (BundleStateValue*)(((size_t)(value_4->values) + (value_5 * sizeof(BundleStateValue))));
     }
     BundleStateValue* entry = value_2;
-    HostValue* value_4 = (void *)0;
+    HostValue* value_6 = (void *)0;
     if (((HostKind)(entry->value.kind)) == kind) {
-        value_4 = &(entry->value);
+        value_6 = &(entry->value);
     } else {
-        value_4 = (void *)0;
+        value_6 = (void *)0;
     }
-    return value_4;
+    return value_6;
 }
 
 static inline String
@@ -1485,8 +1495,8 @@ compiler_host_api_NoIndex_ziran_inline(void)
 {
     size_t value_0 = 0;
     {
-        size_t zero = 0;
-        value_0 = zero - 1;
+        size_t value_2 = 0;
+        value_0 = value_2 - 1;
     }
     return value_0;
 }
@@ -1535,8 +1545,8 @@ compiler_host_api_IdentifierByte_ziran_inline(uint8_t c)
         uint8_t value_1 = c;
         bool value_2 = false;
         {
-            uint8_t c = value_1;
-            value_2 = c >= 48 && c <= 57;
+            uint8_t value_4 = value_1;
+            value_2 = value_4 >= 48 && value_4 <= 57;
         }
         value_0 = value_2;
     }
@@ -1576,18 +1586,17 @@ compiler_host_api_ValidName_ziran_inline(uint8_t* name, bool logical)
             uint8_t value_1 = c;
             bool value_2 = false;
             {
-                uint8_t c = value_1;
-                bool value_4 = (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
-                if (!value_4) {
-                    uint8_t value_5 = c;
+                uint8_t value_4 = value_1;
+                bool value_5 = (value_4 >= 65 && value_4 <= 90) || (value_4 >= 97 && value_4 <= 122);
+                if (!value_5) {
                     bool value_6 = false;
                     {
-                        uint8_t c = value_5;
-                        value_6 = c >= 48 && c <= 57;
+                        uint8_t value_8 = value_4;
+                        value_6 = value_8 >= 48 && value_8 <= 57;
                     }
-                    value_4 = value_6;
+                    value_5 = value_6;
                 }
-                value_2 = value_4 || c == 95 || c == 45;
+                value_2 = value_5 || value_4 == 95 || value_4 == 45;
             }
             if (!value_2 && !(logical && c == 46)) {
                 return false;
@@ -1647,58 +1656,58 @@ compiler_host_api_OrdinalField_ziran_inline(uint8_t** cursor, size_t* number)
     uint8_t value_0 = at[0];
     bool value_1 = false;
     {
-        uint8_t c = value_0;
-        value_1 = c >= 48 && c <= 57;
+        uint8_t value_3 = value_0;
+        value_1 = value_3 >= 48 && value_3 <= 57;
     }
-    bool value_3 = !value_1;
-    if (!value_3) {
-        bool value_4 = at[0] == 48;
-        bool value_5 = value_4;
-        if (value_5) {
-            uint8_t value_6 = at[1];
-            bool value_7 = false;
+    bool value_4 = !value_1;
+    if (!value_4) {
+        bool value_5 = at[0] == 48;
+        bool value_6 = value_5;
+        if (value_6) {
+            uint8_t value_7 = at[1];
+            bool value_8 = false;
             {
-                uint8_t c = value_6;
-                value_7 = c >= 48 && c <= 57;
+                uint8_t value_10 = value_7;
+                value_8 = value_10 >= 48 && value_10 <= 57;
             }
-            value_5 = value_7;
+            value_6 = value_8;
         }
-        value_3 = value_5;
+        value_4 = value_6;
     }
-    if (value_3) {
+    if (value_4) {
         return false;
     }
     size_t n = 0;
     while (true) {
-        uint8_t value_9 = at[0];
-        bool value_10 = false;
+        uint8_t value_11 = at[0];
+        bool value_12 = false;
         {
-            uint8_t c = value_9;
-            value_10 = c >= 48 && c <= 57;
+            uint8_t value_14 = value_11;
+            value_12 = value_14 >= 48 && value_14 <= 57;
         }
-        if (!value_10) { break; }
+        if (!value_12) { break; }
         size_t digit = (size_t)(((uint8_t)((uint32_t)(at[0]) - 48u)));
-        size_t value_12 = 0;
+        size_t value_15 = 0;
         {
-            size_t zero = 0;
-            value_12 = zero - 1;
+            size_t value_17 = 0;
+            value_15 = value_17 - 1;
         }
-        if (n > (value_12 - digit) / 10) {
+        if (n > (value_15 - digit) / 10) {
             return false;
         }
         n = (n * 10) + digit;
-        uint8_t* value_14 = (void *)0;
+        uint8_t* value_18 = (void *)0;
         {
-            uint8_t* text = at;
-            size_t count = 1;
-            value_14 = (uint8_t*)(((size_t)(text) + count));
+            uint8_t* value_20 = at;
+            size_t value_21 = 1;
+            value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
         }
-        at = value_14;
+        at = value_18;
     }
-    uint8_t** value_16 = &((*(cursor)));
-    (*value_16) = at;
-    size_t* value_17 = &((*(number)));
-    (*value_17) = n;
+    uint8_t** value_22 = &((*(cursor)));
+    (*value_22) = at;
+    size_t* value_23 = &((*(number)));
+    (*value_23) = n;
     return true;
 }
 
@@ -1709,36 +1718,36 @@ compiler_host_api_FindCapability_ziran_inline(Bundle* bundle, uint8_t* module, u
     {
         size_t value_2 = 0;
         {
-            size_t zero = 0;
-            value_2 = zero - 1;
+            size_t value_4 = 0;
+            value_2 = value_4 - 1;
         }
         value_0 = value_2;
     }
     size_t cap = value_0;
     size_t i = 0;
     while (i < BundleCapabilityCount(bundle)) {
-        bool value_4 = compiler_host_api_Same(module, BundleCapabilityModule(bundle, i));
-        if (value_4 && compiler_host_api_Same(function, BundleCapabilityFunction(bundle, i))) {
-            size_t value_5 = 0;
+        bool value_5 = compiler_host_api_Same(module, BundleCapabilityModule(bundle, i));
+        if (value_5 && compiler_host_api_Same(function, BundleCapabilityFunction(bundle, i))) {
+            size_t value_6 = 0;
             {
-                size_t value_7 = 0;
+                size_t value_8 = 0;
                 {
-                    size_t zero = 0;
-                    value_7 = zero - 1;
+                    size_t value_10 = 0;
+                    value_8 = value_10 - 1;
                 }
-                value_5 = value_7;
+                value_6 = value_8;
             }
-            if (cap != value_5) {
-                size_t value_9 = 0;
+            if (cap != value_6) {
+                size_t value_11 = 0;
                 {
-                    size_t value_11 = 0;
+                    size_t value_13 = 0;
                     {
-                        size_t zero = 0;
-                        value_11 = zero - 1;
+                        size_t value_15 = 0;
+                        value_13 = value_15 - 1;
                     }
-                    value_9 = value_11;
+                    value_11 = value_13;
                 }
-                return value_9;
+                return value_11;
             }
             cap = i;
         }
@@ -1768,13 +1777,13 @@ compiler_host_api_LibraryBinding_ziran_inline(ZxModuleLoader* loader, Bundle* bu
         HostBinding* value_0 = loader->bindings;
         HostBinding* value_1 = (void *)0;
         {
-            HostBinding* bindings = value_0;
-            size_t index = i;
-            value_1 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_3 = value_0;
+            size_t value_4 = i;
+            value_1 = (HostBinding*)(((size_t)(value_3) + (value_4 * sizeof(HostBinding))));
         }
         HostBinding* binding = value_1;
-        bool value_3 = compiler_host_api_Same(module, binding->module);
-        if (value_3 && compiler_host_api_Same(function, binding->function)) {
+        bool value_5 = compiler_host_api_Same(module, binding->module);
+        if (value_5 && compiler_host_api_Same(function, binding->function)) {
             if (found != ((void *)0)) {
                 return (void *)0;
             }
@@ -1788,16 +1797,16 @@ compiler_host_api_LibraryBinding_ziran_inline(ZxModuleLoader* loader, Bundle* bu
         if (compiler_host_api_Same(grant->library, name)) {
             size_t b = 0;
             while (b < grant->binding_count) {
-                HostBinding* value_4 = grant->bindings;
-                HostBinding* value_5 = (void *)0;
+                HostBinding* value_6 = grant->bindings;
+                HostBinding* value_7 = (void *)0;
                 {
-                    HostBinding* bindings = value_4;
-                    size_t index = b;
-                    value_5 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+                    HostBinding* value_9 = value_6;
+                    size_t value_10 = b;
+                    value_7 = (HostBinding*)(((size_t)(value_9) + (value_10 * sizeof(HostBinding))));
                 }
-                HostBinding* binding = value_5;
-                bool value_7 = compiler_host_api_Same(module, binding->module);
-                if (value_7 && compiler_host_api_Same(function, binding->function)) {
+                HostBinding* binding = value_7;
+                bool value_11 = compiler_host_api_Same(module, binding->module);
+                if (value_11 && compiler_host_api_Same(function, binding->function)) {
                     if (found != ((void *)0)) {
                         return (void *)0;
                     }
@@ -1880,9 +1889,9 @@ compiler_host_api_SlotExport_ziran_inline(ModuleSlot* slot, size_t ordinal)
     ModuleImage* value_0 = slot->scope->image;
     ModuleExport* value_1 = (void *)0;
     {
-        ModuleImage* image = value_0;
-        size_t index = ordinal;
-        value_1 = &(image->exports[index]);
+        ModuleImage* value_3 = value_0;
+        size_t value_4 = ordinal;
+        value_1 = &(value_3->exports[value_4]);
     }
     return value_1;
 }
@@ -1918,39 +1927,39 @@ compiler_host_api_SameOptionalText_ziran_inline(uint8_t* left, uint8_t* right)
 {
     uint8_t* value_0 = (void *)0;
     {
-        uint8_t* text = left;
-        uint8_t* value_2 = (void *)0;
-        if (text != ((void *)0)) {
-            value_2 = text;
+        uint8_t* value_2 = left;
+        uint8_t* value_3 = (void *)0;
+        if (value_2 != ((void *)0)) {
+            value_3 = value_2;
         } else {
-            String value_3 = StringLiteral("");
-            uint8_t* value_4 = (void *)0;
+            String value_4 = StringLiteral("");
+            uint8_t* value_5 = (void *)0;
             {
-                String s = value_3;
-                value_4 = ((StaticText*)(&(s)))->data;
+                String value_7 = value_4;
+                value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            value_2 = value_4;
+            value_3 = value_5;
         }
-        value_0 = value_2;
+        value_0 = value_3;
     }
-    uint8_t* value_6 = (void *)0;
+    uint8_t* value_8 = (void *)0;
     {
-        uint8_t* text = right;
-        uint8_t* value_8 = (void *)0;
-        if (text != ((void *)0)) {
-            value_8 = text;
+        uint8_t* value_10 = right;
+        uint8_t* value_11 = (void *)0;
+        if (value_10 != ((void *)0)) {
+            value_11 = value_10;
         } else {
-            String value_9 = StringLiteral("");
-            uint8_t* value_10 = (void *)0;
+            String value_12 = StringLiteral("");
+            uint8_t* value_13 = (void *)0;
             {
-                String s = value_9;
-                value_10 = ((StaticText*)(&(s)))->data;
+                String value_15 = value_12;
+                value_13 = ((StaticText*)(&(value_15)))->data;
             }
-            value_8 = value_10;
+            value_11 = value_13;
         }
-        value_6 = value_8;
+        value_8 = value_11;
     }
-    return compiler_host_api_Same(value_0, value_6);
+    return compiler_host_api_Same(value_0, value_8);
 }
 
 static inline bool
@@ -1975,109 +1984,109 @@ compiler_host_api_SameCapabilityAbi_ziran_inline(Bundle* bundle, size_t index, B
             uint8_t* value_4 = right.signature;
             bool value_5 = false;
             {
-                uint8_t* left = value_3;
-                uint8_t* right = value_4;
-                uint8_t* value_7 = (void *)0;
+                uint8_t* value_7 = value_3;
+                uint8_t* value_8 = value_4;
+                uint8_t* value_9 = (void *)0;
                 {
-                    uint8_t* text = left;
-                    uint8_t* value_9 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_9 = text;
+                    uint8_t* value_11 = value_7;
+                    uint8_t* value_12 = (void *)0;
+                    if (value_11 != ((void *)0)) {
+                        value_12 = value_11;
                     } else {
-                        uint8_t* value_10 = compiler_host_api_CStr(StringLiteral(""));
-                        value_9 = value_10;
+                        uint8_t* value_13 = compiler_host_api_CStr(StringLiteral(""));
+                        value_12 = value_13;
                     }
-                    value_7 = value_9;
+                    value_9 = value_12;
                 }
-                uint8_t* value_11 = (void *)0;
+                uint8_t* value_14 = (void *)0;
                 {
-                    uint8_t* text = right;
-                    uint8_t* value_13 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_13 = text;
+                    uint8_t* value_16 = value_8;
+                    uint8_t* value_17 = (void *)0;
+                    if (value_16 != ((void *)0)) {
+                        value_17 = value_16;
                     } else {
-                        uint8_t* value_14 = compiler_host_api_CStr(StringLiteral(""));
-                        value_13 = value_14;
+                        uint8_t* value_18 = compiler_host_api_CStr(StringLiteral(""));
+                        value_17 = value_18;
                     }
-                    value_11 = value_13;
+                    value_14 = value_17;
                 }
-                value_5 = compiler_host_api_Same(value_7, value_11);
+                value_5 = compiler_host_api_Same(value_9, value_14);
             }
             value_2 = value_5;
         }
-        bool value_15 = value_2;
-        if (value_15) {
-            uint8_t* value_16 = left.arguments;
-            uint8_t* value_17 = right.arguments;
-            bool value_18 = false;
+        bool value_19 = value_2;
+        if (value_19) {
+            uint8_t* value_20 = left.arguments;
+            uint8_t* value_21 = right.arguments;
+            bool value_22 = false;
             {
-                uint8_t* left = value_16;
-                uint8_t* right = value_17;
-                uint8_t* value_20 = (void *)0;
+                uint8_t* value_24 = value_20;
+                uint8_t* value_25 = value_21;
+                uint8_t* value_26 = (void *)0;
                 {
-                    uint8_t* text = left;
-                    uint8_t* value_22 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_22 = text;
+                    uint8_t* value_28 = value_24;
+                    uint8_t* value_29 = (void *)0;
+                    if (value_28 != ((void *)0)) {
+                        value_29 = value_28;
                     } else {
-                        uint8_t* value_23 = compiler_host_api_CStr(StringLiteral(""));
-                        value_22 = value_23;
+                        uint8_t* value_30 = compiler_host_api_CStr(StringLiteral(""));
+                        value_29 = value_30;
                     }
-                    value_20 = value_22;
+                    value_26 = value_29;
                 }
-                uint8_t* value_24 = (void *)0;
+                uint8_t* value_31 = (void *)0;
                 {
-                    uint8_t* text = right;
-                    uint8_t* value_26 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_26 = text;
+                    uint8_t* value_33 = value_25;
+                    uint8_t* value_34 = (void *)0;
+                    if (value_33 != ((void *)0)) {
+                        value_34 = value_33;
                     } else {
-                        uint8_t* value_27 = compiler_host_api_CStr(StringLiteral(""));
-                        value_26 = value_27;
+                        uint8_t* value_35 = compiler_host_api_CStr(StringLiteral(""));
+                        value_34 = value_35;
                     }
-                    value_24 = value_26;
+                    value_31 = value_34;
                 }
-                value_18 = compiler_host_api_Same(value_20, value_24);
+                value_22 = compiler_host_api_Same(value_26, value_31);
             }
-            value_15 = value_18;
+            value_19 = value_22;
         }
-        bool value_28 = value_15;
-        if (value_28) {
-            uint8_t* value_29 = left.return_type;
-            uint8_t* value_30 = right.return_type;
-            bool value_31 = false;
+        bool value_36 = value_19;
+        if (value_36) {
+            uint8_t* value_37 = left.return_type;
+            uint8_t* value_38 = right.return_type;
+            bool value_39 = false;
             {
-                uint8_t* left = value_29;
-                uint8_t* right = value_30;
-                uint8_t* value_33 = (void *)0;
+                uint8_t* value_41 = value_37;
+                uint8_t* value_42 = value_38;
+                uint8_t* value_43 = (void *)0;
                 {
-                    uint8_t* text = left;
-                    uint8_t* value_35 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_35 = text;
+                    uint8_t* value_45 = value_41;
+                    uint8_t* value_46 = (void *)0;
+                    if (value_45 != ((void *)0)) {
+                        value_46 = value_45;
                     } else {
-                        uint8_t* value_36 = compiler_host_api_CStr(StringLiteral(""));
-                        value_35 = value_36;
+                        uint8_t* value_47 = compiler_host_api_CStr(StringLiteral(""));
+                        value_46 = value_47;
                     }
-                    value_33 = value_35;
+                    value_43 = value_46;
                 }
-                uint8_t* value_37 = (void *)0;
+                uint8_t* value_48 = (void *)0;
                 {
-                    uint8_t* text = right;
-                    uint8_t* value_39 = (void *)0;
-                    if (text != ((void *)0)) {
-                        value_39 = text;
+                    uint8_t* value_50 = value_42;
+                    uint8_t* value_51 = (void *)0;
+                    if (value_50 != ((void *)0)) {
+                        value_51 = value_50;
                     } else {
-                        uint8_t* value_40 = compiler_host_api_CStr(StringLiteral(""));
-                        value_39 = value_40;
+                        uint8_t* value_52 = compiler_host_api_CStr(StringLiteral(""));
+                        value_51 = value_52;
                     }
-                    value_37 = value_39;
+                    value_48 = value_51;
                 }
-                value_31 = compiler_host_api_Same(value_33, value_37);
+                value_39 = compiler_host_api_Same(value_43, value_48);
             }
-            value_28 = value_31;
+            value_36 = value_39;
         }
-        if (value_28 && left.variable_arguments == right.variable_arguments && left.reads_arguments == right.reads_arguments) {
+        if (value_36 && left.variable_arguments == right.variable_arguments && left.reads_arguments == right.reads_arguments) {
             return true;
         }
         i = i + 1;
@@ -2117,9 +2126,9 @@ compiler_host_api_FindBindingIn_ziran_inline(void* context, uint8_t* module, uin
         HostBinding* value_4 = set->bindings;
         HostBinding* value_5 = (void *)0;
         {
-            HostBinding* bindings = value_4;
-            size_t index = middle;
-            value_5 = (HostBinding*)(((size_t)(bindings) + (index * sizeof(HostBinding))));
+            HostBinding* value_7 = value_4;
+            size_t value_8 = middle;
+            value_5 = (HostBinding*)(((size_t)(value_7) + (value_8 * sizeof(HostBinding))));
         }
         HostBinding* candidate = value_5;
         int32_t order = compiler_host_api_CompareBindingRecords(&(key), candidate);

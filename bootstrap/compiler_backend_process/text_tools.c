@@ -85,8 +85,8 @@ text_tools_TextTrim(String text)
             uint8_t value_1 = (uint8_t)text.data[start];
             bool value_2 = false;
             {
-                uint8_t byte = value_1;
-                value_2 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_4 = value_1;
+                value_2 = value_4 == 32 || (value_4 >= 9 && value_4 <= 13);
             }
             value_0 = value_2;
         }
@@ -94,17 +94,17 @@ text_tools_TextTrim(String text)
         start = (int64_t)((uint64_t)start + UINT64_C(1));
     }
     while (true) {
-        bool value_4 = end > start;
-        if (value_4) {
-            uint8_t value_5 = (uint8_t)text.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
-            bool value_6 = false;
+        bool value_5 = end > start;
+        if (value_5) {
+            uint8_t value_6 = (uint8_t)text.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
+            bool value_7 = false;
             {
-                uint8_t byte = value_5;
-                value_6 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_9 = value_6;
+                value_7 = value_9 == 32 || (value_9 >= 9 && value_9 <= 13);
             }
-            value_4 = value_6;
+            value_5 = value_7;
         }
-        if (!value_4) { break; }
+        if (!value_5) { break; }
         end = (int64_t)((uint64_t)end - UINT64_C(1));
     }
     return StringRangeAt(text, (int64_t)start, (int64_t)end);
@@ -120,8 +120,8 @@ text_tools_TextTrimEnd(String text)
             uint8_t value_1 = (uint8_t)text.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
             bool value_2 = false;
             {
-                uint8_t byte = value_1;
-                value_2 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_4 = value_1;
+                value_2 = value_4 == 32 || (value_4 >= 9 && value_4 <= 13);
             }
             value_0 = value_2;
         }
@@ -516,94 +516,94 @@ text_tools_TextHexDecodeInto(String value, __type_131eebaaeb761e42* output, int6
         uint8_t value_3 = (uint8_t)value.data[at];
         int32_t value_4 = 0;
         {
-            uint8_t byte = value_3;
-            if (byte >= 48 && byte <= 57) {
-                value_4 = (int32_t)(((uint8_t)((uint32_t)byte - 48u)));
+            uint8_t value_6 = value_3;
+            if (value_6 >= 48 && value_6 <= 57) {
+                value_4 = (int32_t)(((uint8_t)((uint32_t)value_6 - 48u)));
                 goto value_5;
             }
-            if (byte >= 97 && byte <= 102) {
-                value_4 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)byte - 97u))) + 10u);
+            if (value_6 >= 97 && value_6 <= 102) {
+                value_4 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)value_6 - 97u))) + 10u);
                 goto value_5;
             }
-            if (byte >= 65 && byte <= 70) {
-                value_4 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)byte - 65u))) + 10u);
+            if (value_6 >= 65 && value_6 <= 70) {
+                value_4 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)value_6 - 65u))) + 10u);
                 goto value_5;
             }
             value_4 = -1;
         value_5: ;
         }
         int32_t high = value_4;
-        uint8_t value_6 = (uint8_t)value.data[((int64_t)((uint64_t)at + UINT64_C(1)))];
-        int32_t value_7 = 0;
+        uint8_t value_7 = (uint8_t)value.data[((int64_t)((uint64_t)at + UINT64_C(1)))];
+        int32_t value_8 = 0;
         {
-            uint8_t byte = value_6;
-            if (byte >= 48 && byte <= 57) {
-                value_7 = (int32_t)(((uint8_t)((uint32_t)byte - 48u)));
-                goto value_8;
+            uint8_t value_10 = value_7;
+            if (value_10 >= 48 && value_10 <= 57) {
+                value_8 = (int32_t)(((uint8_t)((uint32_t)value_10 - 48u)));
+                goto value_9;
             }
-            if (byte >= 97 && byte <= 102) {
-                value_7 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)byte - 97u))) + 10u);
-                goto value_8;
+            if (value_10 >= 97 && value_10 <= 102) {
+                value_8 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)value_10 - 97u))) + 10u);
+                goto value_9;
             }
-            if (byte >= 65 && byte <= 70) {
-                value_7 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)byte - 65u))) + 10u);
-                goto value_8;
+            if (value_10 >= 65 && value_10 <= 70) {
+                value_8 = (int32_t)((uint32_t)(((uint8_t)((uint32_t)value_10 - 65u))) + 10u);
+                goto value_9;
             }
-            value_7 = -1;
-        value_8: ;
+            value_8 = -1;
+        value_9: ;
         }
-        int32_t low = value_7;
-        bool value_9 = high < 0 || low < 0;
-        if (!value_9) {
-            uint8_t value_10 = (uint8_t)(((int32_t)(((uint32_t)high * 16u) + (uint32_t)low)));
-            bool value_11 = false;
-            void *value_12 = ZirVecGrow((void *)(decoded).data, &(decoded).capacity, (decoded).count, sizeof(*(decoded).data));
-            if (value_12 != NULL) {
-                (decoded).data = value_12;
-                (decoded).data[(decoded).count++] = value_10;
-                value_11 = true;
+        int32_t low = value_8;
+        bool value_11 = high < 0 || low < 0;
+        if (!value_11) {
+            uint8_t value_12 = (uint8_t)(((int32_t)(((uint32_t)high * 16u) + (uint32_t)low)));
+            bool value_13 = false;
+            void *value_14 = ZirVecGrow((void *)(decoded).data, &(decoded).capacity, (decoded).count, sizeof(*(decoded).data));
+            if (value_14 != NULL) {
+                (decoded).data = value_14;
+                (decoded).data[(decoded).count++] = value_12;
+                value_13 = true;
             }
-            value_9 = !value_11;
+            value_11 = !value_13;
         }
-        if (value_9) {
+        if (value_11) {
             free((decoded).data);
             (decoded).data = NULL;
             decoded.capacity = 0;
             decoded.count = 0;
-            bool value_13 = false;
+            bool value_15 = false;
             free((*value_2).data);
             (*value_2).data = NULL;
             (*value_2).capacity = 0;
             (*value_2).count = 0;
-            return value_13;
+            return value_15;
         }
         at = (int64_t)((uint64_t)at + UINT64_C(2));
     }
-    Slice value_14 = {(decoded).data, (decoded).count};
-    Slice value_15 = SliceRangeAt(value_14, 0LL, decoded.count, sizeof(*(decoded).data));
-    bool value_16 = false;
-    if ((StringView((const char *)(value_15).data, (size_t)(value_15).length)).length == 0) {
-        value_16 = true;
+    Slice value_16 = {(decoded).data, (decoded).count};
+    Slice value_17 = SliceRangeAt(value_16, 0LL, decoded.count, sizeof(*(decoded).data));
+    bool value_18 = false;
+    if ((StringView((const char *)(value_17).data, (size_t)(value_17).length)).length == 0) {
+        value_18 = true;
     } else {
-        void *value_17 = ZirVecReserve((void *)((*(output))).data, &((*(output))).capacity, ((*(output))).count, (int64_t)(StringView((const char *)(value_15).data, (size_t)(value_15).length)).length, sizeof(*((*(output))).data));
-        if (value_17 != NULL) {
-            ((*(output))).data = (uint8_t *)value_17;
-            memcpy(((*(output))).data + ((*(output))).count, (StringView((const char *)(value_15).data, (size_t)(value_15).length)).data, (size_t)(StringView((const char *)(value_15).data, (size_t)(value_15).length)).length);
-            ((*(output))).count += (int64_t)(StringView((const char *)(value_15).data, (size_t)(value_15).length)).length;
-            value_16 = true;
+        void *value_19 = ZirVecReserve((void *)((*(output))).data, &((*(output))).capacity, ((*(output))).count, (int64_t)(StringView((const char *)(value_17).data, (size_t)(value_17).length)).length, sizeof(*((*(output))).data));
+        if (value_19 != NULL) {
+            ((*(output))).data = (uint8_t *)value_19;
+            memcpy(((*(output))).data + ((*(output))).count, (StringView((const char *)(value_17).data, (size_t)(value_17).length)).data, (size_t)(StringView((const char *)(value_17).data, (size_t)(value_17).length)).length);
+            ((*(output))).count += (int64_t)(StringView((const char *)(value_17).data, (size_t)(value_17).length)).length;
+            value_18 = true;
         }
     }
-    bool appended = value_16;
+    bool appended = value_18;
     free((decoded).data);
     (decoded).data = NULL;
     decoded.capacity = 0;
     decoded.count = 0;
-    bool value_18 = appended;
+    bool value_20 = appended;
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_18;
+    return value_20;
 }
 
 Text

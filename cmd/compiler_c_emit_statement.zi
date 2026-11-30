@@ -38,6 +38,17 @@ skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
 
+AssemblyOperandResolver :: #type (context: *void, operand: s32, out: *u8, size: usize) #c_call;
+EmitAssemblyBlockMapped :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, statement: s32,
+    resolver: AssemblyOperandResolver, context: *void) -> s32 #foreign compiler "EmitAssemblyBlockMapped";
+
+AssemblyBindings :: struct { emitter: *Emitter; count: s32; names: [30]*u8 }
+ResolveAssemblyBinding :: (context: *void, operand: s32, out: *u8, size: usize) {
+    bindings := cast(*AssemblyBindings)context
+    if operand < 0 || operand >= bindings.count { exit(1) }
+    Resolve(bindings.emitter, bindings.names[operand], out, size)
+}
+
 CParameter :: struct {
     text: *u8
     name: *u8
@@ -560,11 +571,13 @@ ParallelRegionDispatch :: (e: *Emitter, region: *ParallelRegion) {
     for c: cast(s32)0..full.capture_count - 1 {
         captured: [IR.ZIR_NAME_MAX * 4]u8
         CTargetBindingName(e.fn, e.target, *full.captures[c][0], *captured[0], IR.ZIR_NAME_MAX * 4)
+        resolved: [IR.ZIR_NAME_MAX * 2]u8
+        Resolve(e, *full.captures[c][0], *resolved[0], IR.ZIR_NAME_MAX * 2)
         EmitIndent(e)
         if ArrayValueType(*full.capture_types[c][0]) != 0 {
-            fprintf(e.out, CStr("%s.capture_%s = (void *)%s;\n"), *ctx[0], *captured[0], *captured[0])
+            fprintf(e.out, CStr("%s.capture_%s = (void *)%s;\n"), *ctx[0], *captured[0], *resolved[0])
         } else {
-            fprintf(e.out, CStr("%s.capture_%s = %s;\n"), *ctx[0], *captured[0], *captured[0])
+            fprintf(e.out, CStr("%s.capture_%s = %s;\n"), *ctx[0], *captured[0], *resolved[0])
         }
     }
     ParallelSharedStorage(e, region.while_index, *ctx[0], shared, IR.ZIR_TEXT_MAX)
@@ -635,6 +648,8 @@ EmitParallelWorker :: (e: *Emitter, fn: *IR.ZirFunction, region: *ParallelRegion
     copy_text(*mapped[0], IR.ZIR_NAME_MAX * 2, ifx scalar != null then scalar else CStr("int64_t"))
     EmitIndent(e); fprintf(e.out, CStr("%s %s = %s->start;\n"), *mapped[0], *region.first[0], *context[0])
     EmitIndent(e); fprintf(e.out, CStr("%s %s = %s->end;\n"), *mapped[0], *region.last[0], *context[0])
+    TrackLocal(e, *region.first[0], CStr("s64"), null)
+    TrackLocal(e, *region.last[0], CStr("s64"), null)
     for c: cast(s32)0..region.capture_count - 1 {
         type_mapped: [IR.ZIR_NAME_MAX * 2]u8
         captured: [IR.ZIR_NAME_MAX * 4]u8
@@ -646,18 +661,21 @@ EmitParallelWorker :: (e: *Emitter, fn: *IR.ZirFunction, region: *ParallelRegion
             ArrayTargetType(e, *region.capture_types[c][0], *element[0], IR.ZIR_NAME_MAX * 2, *bounds[0], IR.ZIR_NAME_MAX * 2)
             Fresh(e, *pointer[0])
             EmitIndent(e); fprintf(e.out, CStr("%s (*%s)%s = %s->capture_%s;\n"), *element[0], *pointer[0], *bounds[0], *context[0], *captured[0])
-            TrackLocal(e, *region.captures[c][0], *region.capture_types[c][0])
+            TrackLocal(e, *region.captures[c][0], *region.capture_types[c][0], null)
             snprintf(*e.locals[e.local_count - 1].alias[0], IR.ZIR_NAME_MAX * 2, CStr("(*%s)"), *pointer[0])
             continue
         }
         ParallelCaptureType(e, *region.capture_types[c][0], *type_mapped[0], IR.ZIR_NAME_MAX * 2)
         EmitIndent(e); fprintf(e.out, CStr("%s %s = %s->capture_%s;\n"), *type_mapped[0], *captured[0], *context[0], *captured[0])
+        TrackLocal(e, *region.captures[c][0], CStr(""), *captured[0])
     }
     EmitIndent(e); fprintf(e.out, CStr("for (int64_t %s = %s; %s <= %s; %s += 1) {\n"),
                            *cursor[0], *low[0], *cursor[0], *high[0], *cursor[0])
     e.indent += 1
     EmitIndent(e); fprintf(e.out, CStr("%s %s = %s;\n"), *mapped[0], *binder[0], *cursor[0])
     EmitIndent(e); fprintf(e.out, CStr("%s it_index = %s - %s;\n"), *mapped[0], *cursor[0], *region.first[0])
+    TrackLocal(e, *region.binder[0], CStr("s64"), *binder[0])
+    TrackLocal(e, CStr("it_index"), CStr("s64"), null)
     EmitSequence(e, region.body_begin, region.body_end)
     e.indent -= 1
     EmitLineText(e, CStr("}"))
@@ -677,6 +695,7 @@ EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
     e.out = out
     e.module = module
     e.fn = fn
+    e.root_fn = fn
     e.target = target
     e.resolve = resolve
     e.context = context
@@ -694,6 +713,8 @@ EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
             continue
         }
         ParallelRegionCaptures(module, fn, region)
+        e.local_count = 0
+        e.depth = 0
         EmitParallelWorker(e, fn, region, ordinal)
         ordinal += 1
     }
@@ -1188,11 +1209,11 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     inner.indent = e.indent + 1
     for p: cast(s32)0..count - 1 {
         val_slot := PtrAdd(values, cast(usize)p * IR.ZIR_TEXT_MAX)
-        Declare(inner, items[p].name, items[p].type, val_slot)
-        TrackLocal(inner, items[p].name, CCanonical(items[p].type))
+        binding: [IR.ZIR_NAME_MAX]u8
+        LocalBinding(inner, items[p].name, *binding[0])
+        Declare(inner, *binding[0], items[p].type, val_slot)
+        TrackLocal(inner, items[p].name, CCanonical(items[p].type), *binding[0])
         if CBindingUnread(fn, items[p].name) {
-            binding: [IR.ZIR_NAME_MAX]u8
-            CTargetBindingName(fn, .ZIR_C, items[p].name, *binding[0], IR.ZIR_NAME_MAX)
             EmitIndent(inner); fprintf(inner.out, CStr("(void)%s;\n"), *binding[0])
         }
     }
@@ -1234,7 +1255,6 @@ NativeFor :: (e: *Emitter, open: s32, close: s32) -> bool {
         s += 1
     }
     counter_name: [IR.ZIR_NAME_MAX]u8
-    CTargetBindingName(fn, e.target, counter.name, *counter_name[0], IR.ZIR_NAME_MAX)
     saved_locals := e.local_count
     saved_serial := e.serial
     saved_out := e.out
@@ -1242,7 +1262,8 @@ NativeFor :: (e: *Emitter, open: s32, close: s32) -> bool {
     if scratch == null { return false }
     e.out = scratch
     emit_expr(e, counter.expr_root, counter.type, start_buf, IR.ZIR_TEXT_MAX)
-    TrackLocal(e, counter.name, counter.type)
+    LocalBinding(e, counter.name, *counter_name[0])
+    TrackLocal(e, counter.name, counter.type, *counter_name[0])
     emit_expr(e, loop.expr_root, CStr("bool"), cond_buf, IR.ZIR_TEXT_MAX)
     scratch_size := ScratchSizeClose(scratch)
     e.out = saved_out
@@ -1271,7 +1292,7 @@ NativeFor :: (e: *Emitter, open: s32, close: s32) -> bool {
             } else {
                 CheckFormat(snprintf(*e.loop_header[0], IR.ZIR_TEXT_MAX, CStr("for range %s"), *collection[0]), IR.ZIR_TEXT_MAX)
             }
-            TrackLocal(e, value.name, value.type)
+            TrackLocal(e, value.name, value.type, *value_name[0])
             e.loop_header_binds = 1
         }
     }
@@ -1473,7 +1494,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
                 element: [IR.ZIR_NAME_MAX * 2]u8
                 bounds: [IR.ZIR_NAME_MAX * 2]u8
                 AliasShadowedLocal(e, st.name)
-                CTargetBindingName(e.fn, e.target, st.name, *binding[0], IR.ZIR_NAME_MAX)
+                LocalBinding(e, st.name, *binding[0])
                 ArrayTargetType(e, st.type, *element[0], IR.ZIR_NAME_MAX * 2, *bounds[0], IR.ZIR_NAME_MAX * 2)
                 EmitIndent(e); fprintf(e.out, CStr("%s %s%s;\n"), *element[0], *binding[0], *bounds[0])
                 e.array_destination = *binding[0]
@@ -1482,7 +1503,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
                 emit_expr(e, st.expr_root, st.type, val_buf, IR.ZIR_TEXT_MAX)
                 e.array_destination = null
                 if e.array_destination_used == 0 { AssignValue(e, *binding[0], st.type, val_buf) }
-                TrackLocal(e, st.name, st.type)
+                TrackLocal(e, st.name, st.type, *binding[0])
                 i += 1
                 continue
             }
@@ -1492,7 +1513,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
                 element: [IR.ZIR_NAME_MAX * 2]u8
                 bounds: [IR.ZIR_NAME_MAX * 2]u8
                 AliasShadowedLocal(e, st.name)
-                CTargetBindingName(e.fn, e.target, st.name, *binding[0], IR.ZIR_NAME_MAX)
+                LocalBinding(e, st.name, *binding[0])
                 if ArrayElementType(st.type, null, 0, null) != 0 {
                     ArrayTargetType(e, st.type, *element[0], IR.ZIR_NAME_MAX * 2, *bounds[0], IR.ZIR_NAME_MAX * 2)
                     EmitIndent(e); fprintf(e.out, CStr("%s %s%s;\n"), *element[0], *binding[0], *bounds[0])
@@ -1503,7 +1524,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
                 if CBindingUnread(e.fn, st.name) {
                     EmitIndent(e); fprintf(e.out, CStr("(void)%s;\n"), *binding[0])
                 }
-                TrackLocal(e, st.name, st.type)
+                TrackLocal(e, st.name, st.type, *binding[0])
                 i += 1
                 continue
             }
@@ -1524,19 +1545,17 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
             } else {
                 copy_text(val_buf, IR.ZIR_TEXT_MAX, CZeroValue(st.type, e.target))
             }
+            binding: [IR.ZIR_NAME_MAX]u8
             AliasShadowedLocal(e, st.name)
-            Declare(e, st.name, st.type, val_buf)
+            LocalBinding(e, st.name, *binding[0])
+            Declare(e, *binding[0], st.type, val_buf)
             if e.target == .ZIR_GO && !GoBindingReadLater(e.fn, i) {
-                binding: [IR.ZIR_NAME_MAX]u8
-                CTargetBindingName(e.fn, e.target, st.name, *binding[0], IR.ZIR_NAME_MAX)
                 EmitIndent(e); fprintf(e.out, CStr("_ = %s\n"), *binding[0])
             }
             if e.target == .ZIR_C && (CTypeHasZeroArray(e.module, st.type) != 0 || CBindingUnread(e.fn, st.name)) {
-                binding: [IR.ZIR_NAME_MAX]u8
-                CTargetBindingName(e.fn, e.target, st.name, *binding[0], IR.ZIR_NAME_MAX)
                 EmitIndent(e); fprintf(e.out, CStr("(void)%s;\n"), *binding[0])
             }
-            TrackLocal(e, st.name, st.type)
+            TrackLocal(e, st.name, st.type, *binding[0])
         } else if st.kind == .ASSIGN {
             CaptureDestination(e, st.lhs_root, lhs_buf, IR.ZIR_TEXT_MAX)
             if strcmp(*st.assignment_op[0], CStr("=")) != 0 {
@@ -1782,7 +1801,14 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
             if StatementHasAssembly(st) {
                 emitted: s32 = 0
                 if e.assembly != null { emitted = e.assembly(e.out, e.module, e.fn, i, e.assembly_context) }
-                else { emitted = EmitAssemblyBlock(e.out, e.module, e.fn, i, e.target) }
+                else if e.target == .ZIR_C {
+                    bindings: AssemblyBindings
+                    types: [30]*u8
+                    bindings.emitter = e
+                    bindings.count = AssemblyBlockOperands(e.fn, i, *bindings.names[0], *types[0], 30, null)
+                    if bindings.count < 0 { exit(1) }
+                    emitted = EmitAssemblyBlockMapped(e.out, e.module, e.fn, i, ResolveAssemblyBinding, cast(*void)*bindings)
+                } else { emitted = EmitAssemblyBlock(e.out, e.module, e.fn, i, e.target) }
                 if emitted != 0 {
                     e.indent += 2
                     EmitSequence(e, i + 1, close)
@@ -1865,6 +1891,7 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
     e.out = out
     e.module = module
     e.fn = fn
+    e.root_fn = fn
     e.target = target
     e.resolve = resolver
     e.context = context
@@ -1894,7 +1921,7 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
             CTargetBindingName(fn, target, param, *binding[0], IR.ZIR_NAME_MAX)
             DeclareArray(e, *binding[0], type, *incoming[0])
         }
-        TrackLocal(e, param, type)
+        TrackLocal(e, param, type, null)
     }
     if target == .ZIR_C { e.ranges = RangeFactsMod.RangeFactsBuild(fn) }
     EmitSequence(e, 0, fn.stmt_count)

@@ -189,8 +189,8 @@ compiler_parse_types_ParserCString(String text)
     String value_0 = text;
     ParserText value_1 = {0};
     {
-        String text = value_0;
-        value_1 = ((ParserText*)(&(text)))[0];
+        String value_3 = value_0;
+        value_1 = ((ParserText*)(&(value_3)))[0];
     }
     return value_1.data;
 }

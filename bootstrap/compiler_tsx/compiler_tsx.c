@@ -264,19 +264,19 @@ compiler_tsx_Advance(Parser* p)
                 Parser* value_8 = p;
                 String value_9 = StringLiteral("unterminated block comment");
                 {
-                    Parser* p = value_8;
-                    String message = value_9;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_11 = value_8;
+                    String value_12 = value_9;
+                    if (!value_11->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_11), StringLiteral("parse.tsx"), value_12);
                     }
-                    bool* value_11 = &(p->failed);
-                    (*value_11) = true;
+                    bool* value_13 = &(value_11->failed);
+                    (*value_13) = true;
                 }
                 return;
             }
         } else {
-            Scan* value_12 = &(p->token);
-            (*value_12) = token;
+            Scan* value_14 = &(p->token);
+            (*value_14) = token;
             return;
         }
     }
@@ -288,9 +288,9 @@ compiler_tsx_Take(Parser* p, String text)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     if (!StringEqual(value_1, text)) {
         return false;
@@ -306,34 +306,33 @@ compiler_tsx_Expect(Parser* p, String text)
     String value_1 = text;
     bool value_2 = false;
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_4 = p;
-        String value_5 = StringView(NULL, 0);
+        Parser* value_4 = value_0;
+        String value_5 = value_1;
+        String value_6 = StringView(NULL, 0);
         {
-            Parser* p = value_4;
-            String value_7 = p->source;
-            value_5 = StringRangeAt(value_7, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_8 = value_4;
+            String value_9 = value_8->source;
+            value_6 = StringRangeAt(value_9, (int64_t)value_8->token.begin, (int64_t)value_8->token.end);
         }
-        if (!StringEqual(value_5, text)) {
+        if (!StringEqual(value_6, value_5)) {
             value_2 = false;
             goto value_3;
         }
-        compiler_tsx_Advance(p);
+        compiler_tsx_Advance(value_4);
         value_2 = true;
     value_3: ;
     }
     if (!value_2) {
-        Parser* value_8 = p;
-        String value_9 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        Parser* value_10 = p;
+        String value_11 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
         {
-            Parser* p = value_8;
-            String message = value_9;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_13 = value_10;
+            String value_14 = value_11;
+            if (!value_13->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_13), StringLiteral("parse.tsx"), value_14);
             }
-            bool* value_11 = &(p->failed);
-            (*value_11) = true;
+            bool* value_15 = &(value_13->failed);
+            (*value_15) = true;
         }
     }
 }
@@ -344,36 +343,36 @@ compiler_tsx_Identifier(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     String result = value_1;
     if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-        Parser* value_4 = p;
-        String value_5 = StringLiteral("expected a native identifier");
+        Parser* value_5 = p;
+        String value_6 = StringLiteral("expected a native identifier");
         {
-            Parser* p = value_4;
-            String message = value_5;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_8 = value_5;
+            String value_9 = value_6;
+            if (!value_8->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_8), StringLiteral("parse.tsx"), value_9);
             }
-            bool* value_7 = &(p->failed);
-            (*value_7) = true;
+            bool* value_10 = &(value_8->failed);
+            (*value_10) = true;
         }
         return StringLiteral("");
     }
     if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-        Parser* value_8 = p;
-        String value_9 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+        Parser* value_11 = p;
+        String value_12 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
         {
-            Parser* p = value_8;
-            String message = value_9;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_14 = value_11;
+            String value_15 = value_12;
+            if (!value_14->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_14), StringLiteral("parse.tsx"), value_15);
             }
-            bool* value_11 = &(p->failed);
-            (*value_11) = true;
+            bool* value_16 = &(value_14->failed);
+            (*value_16) = true;
         }
         return StringLiteral("");
     }
@@ -387,64 +386,61 @@ compiler_tsx_BindingIdentifier(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        Parser* value_3 = p;
+        Parser* value_3 = value_0;
         String value_4 = StringView(NULL, 0);
         {
-            Parser* p = value_3;
-            String value_6 = p->source;
-            value_4 = StringRangeAt(value_6, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_6 = value_3;
+            String value_7 = value_6->source;
+            value_4 = StringRangeAt(value_7, (int64_t)value_6->token.begin, (int64_t)value_6->token.end);
         }
-        String result = value_4;
-        if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-            Parser* value_7 = p;
-            String value_8 = StringLiteral("expected a native identifier");
+        String value_8 = value_4;
+        if (((TokenKind)(value_3->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_8).length >= 128LL) {
+            String value_9 = StringLiteral("expected a native identifier");
             {
-                Parser* p = value_7;
-                String message = value_8;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_11 = value_3;
+                String value_12 = value_9;
+                if (!value_11->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_11), StringLiteral("parse.tsx"), value_12);
                 }
-                bool* value_10 = &(p->failed);
-                (*value_10) = true;
+                bool* value_13 = &(value_11->failed);
+                (*value_13) = true;
             }
             value_1 = StringLiteral("");
             goto value_2;
         }
-        if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-            Parser* value_11 = p;
-            String value_12 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+        if ((int64_t)(value_8).length >= 6LL && StringEqual(StringRangeAt(value_8, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+            String value_14 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
             {
-                Parser* p = value_11;
-                String message = value_12;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_16 = value_3;
+                String value_17 = value_14;
+                if (!value_16->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_16), StringLiteral("parse.tsx"), value_17);
                 }
-                bool* value_14 = &(p->failed);
-                (*value_14) = true;
+                bool* value_18 = &(value_16->failed);
+                (*value_18) = true;
             }
             value_1 = StringLiteral("");
             goto value_2;
         }
-        compiler_tsx_Advance(p);
-        value_1 = result;
+        compiler_tsx_Advance(value_3);
+        value_1 = value_8;
     value_2: ;
     }
     String name = value_1;
-    bool value_15 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-    bool value_16 = value_15 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-    bool value_17 = value_16 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-    if (value_17 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-        Parser* value_18 = p;
-        String value_19 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+    bool value_19 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
+    bool value_20 = value_19 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
+    bool value_21 = value_20 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
+    if (value_21 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
+        Parser* value_22 = p;
+        String value_23 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
         {
-            Parser* p = value_18;
-            String message = value_19;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_25 = value_22;
+            String value_26 = value_23;
+            if (!value_25->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_25), StringLiteral("parse.tsx"), value_26);
             }
-            bool* value_21 = &(p->failed);
-            (*value_21) = true;
+            bool* value_27 = &(value_25->failed);
+            (*value_27) = true;
         }
     }
     return name;
@@ -497,101 +493,96 @@ compiler_tsx_ParameterDefault(Parser* p, ZirFunction* declaration, int32_t index
     String value_1 = StringLiteral("nativeCallerLocation");
     bool value_2 = false;
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_4 = p;
-        String value_5 = StringView(NULL, 0);
+        Parser* value_4 = value_0;
+        String value_5 = value_1;
+        String value_6 = StringView(NULL, 0);
         {
-            Parser* p = value_4;
-            String value_7 = p->source;
-            value_5 = StringRangeAt(value_7, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_8 = value_4;
+            String value_9 = value_8->source;
+            value_6 = StringRangeAt(value_9, (int64_t)value_8->token.begin, (int64_t)value_8->token.end);
         }
-        if (!StringEqual(value_5, text)) {
+        if (!StringEqual(value_6, value_5)) {
             value_2 = false;
             goto value_3;
         }
-        compiler_tsx_Advance(p);
+        compiler_tsx_Advance(value_4);
         value_2 = true;
     value_3: ;
     }
     if (value_2) {
-        Parser* value_8 = p;
-        String value_9 = StringLiteral("(");
+        Parser* value_10 = p;
+        String value_11 = StringLiteral("(");
         {
-            Parser* p = value_8;
-            String text = value_9;
-            Parser* value_11 = p;
-            String value_12 = text;
-            bool value_13 = false;
+            Parser* value_13 = value_10;
+            String value_14 = value_11;
+            bool value_15 = false;
             {
-                Parser* p = value_11;
-                String text = value_12;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_13 = false;
-                    goto value_14;
+                Parser* value_17 = value_13;
+                String value_18 = value_14;
+                if (!StringEqual(compiler_tsx_Token(value_17), value_18)) {
+                    value_15 = false;
+                    goto value_16;
                 }
-                compiler_tsx_Advance(p);
-                value_13 = true;
-            value_14: ;
+                compiler_tsx_Advance(value_17);
+                value_15 = true;
+            value_16: ;
             }
-            if (!value_13) {
-                Parser* value_15 = p;
-                String value_16 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_15) {
+                Parser* value_19 = value_13;
+                String value_20 = compiler_tsx_Join(StringLiteral("expected "), value_14, StringLiteral(""));
                 {
-                    Parser* p = value_15;
-                    String message = value_16;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_22 = value_19;
+                    String value_23 = value_20;
+                    if (!value_22->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_22), StringLiteral("parse.tsx"), value_23);
                     }
-                    bool* value_18 = &(p->failed);
-                    (*value_18) = true;
+                    bool* value_24 = &(value_22->failed);
+                    (*value_24) = true;
                 }
             }
         }
-        Parser* value_19 = p;
-        String value_20 = StringLiteral(")");
+        Parser* value_25 = p;
+        String value_26 = StringLiteral(")");
         {
-            Parser* p = value_19;
-            String text = value_20;
-            Parser* value_22 = p;
-            String value_23 = text;
-            bool value_24 = false;
+            Parser* value_28 = value_25;
+            String value_29 = value_26;
+            bool value_30 = false;
             {
-                Parser* p = value_22;
-                String text = value_23;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_24 = false;
-                    goto value_25;
+                Parser* value_32 = value_28;
+                String value_33 = value_29;
+                if (!StringEqual(compiler_tsx_Token(value_32), value_33)) {
+                    value_30 = false;
+                    goto value_31;
                 }
-                compiler_tsx_Advance(p);
-                value_24 = true;
-            value_25: ;
+                compiler_tsx_Advance(value_32);
+                value_30 = true;
+            value_31: ;
             }
-            if (!value_24) {
-                Parser* value_26 = p;
-                String value_27 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_30) {
+                Parser* value_34 = value_28;
+                String value_35 = compiler_tsx_Join(StringLiteral("expected "), value_29, StringLiteral(""));
                 {
-                    Parser* p = value_26;
-                    String message = value_27;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_37 = value_34;
+                    String value_38 = value_35;
+                    if (!value_37->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_37), StringLiteral("parse.tsx"), value_38);
                     }
-                    bool* value_29 = &(p->failed);
-                    (*value_29) = true;
+                    bool* value_39 = &(value_37->failed);
+                    (*value_39) = true;
                 }
             }
         }
         if (!StringEqual(type, StringLiteral("Source_Code_Location"))) {
-            Parser* value_30 = p;
-            String value_31 = StringLiteral("nativeCallerLocation() requires a Source_Code_Location parameter");
+            Parser* value_40 = p;
+            String value_41 = StringLiteral("nativeCallerLocation() requires a Source_Code_Location parameter");
             {
-                Parser* p = value_30;
-                String message = value_31;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_43 = value_40;
+                String value_44 = value_41;
+                if (!value_43->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_43), StringLiteral("parse.tsx"), value_44);
                 }
-                bool* value_33 = &(p->failed);
-                (*value_33) = true;
+                bool* value_45 = &(value_43->failed);
+                (*value_45) = true;
             }
         }
         return StringLiteral("#caller_location");
@@ -599,52 +590,52 @@ compiler_tsx_ParameterDefault(Parser* p, ZirFunction* declaration, int32_t index
     ZirSourceSpan span = compiler_tsx_Location(p);
     uint8_t name[128] = {0};
     zir_foreign_compiler_tsx__FunctionDefaultHelperName(declaration, index, &(name[0]), (size_t)(128));
-    ZirFunction** value_34 = &(p->fn);
-    ZirModule* value_35 = p->module;
-    Slice value_36 = {name, 128};
-    uint8_t* value_37 = compiler_services_KeepName(compiler_ir_BufferText(value_36));
-    uint8_t* value_38 = compiler_services_KeepParameters(StringLiteral(""));
-    ZirFunction* value_39 = zir_foreign_compiler_tsx__ModuleAddFunction(value_35, value_37, value_38, compiler_services_KeepName(type), 0, span);
-    (*value_34) = value_39;
+    ZirFunction** value_46 = &(p->fn);
+    ZirModule* value_47 = p->module;
+    Slice value_48 = {name, 128};
+    uint8_t* value_49 = compiler_services_KeepName(compiler_ir_BufferText(value_48));
+    uint8_t* value_50 = compiler_services_KeepParameters(StringLiteral(""));
+    ZirFunction* value_51 = zir_foreign_compiler_tsx__ModuleAddFunction(value_47, value_49, value_50, compiler_services_KeepName(type), 0, span);
+    (*value_46) = value_51;
     if (p->fn == ((void *)0)) {
-        Parser* value_40 = p;
-        String value_41 = StringLiteral("cannot allocate default parameter");
+        Parser* value_52 = p;
+        String value_53 = StringLiteral("cannot allocate default parameter");
         {
-            Parser* p = value_40;
-            String message = value_41;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_55 = value_52;
+            String value_56 = value_53;
+            if (!value_55->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_55), StringLiteral("parse.tsx"), value_56);
             }
-            bool* value_43 = &(p->failed);
-            (*value_43) = true;
+            bool* value_57 = &(value_55->failed);
+            (*value_57) = true;
         }
         return StringLiteral("");
     }
-    int32_t* value_44 = &(p->fn->from_ir);
-    (*value_44) = 1;
-    int32_t* value_45 = &(p->fn->is_public);
-    (*value_45) = declaration->is_public;
+    int32_t* value_58 = &(p->fn->from_ir);
+    (*value_58) = 1;
+    int32_t* value_59 = &(p->fn->is_public);
+    (*value_59) = declaration->is_public;
     int32_t value = compiler_tsx_Expression(p, 1);
-    Parser* value_46 = p;
-    String value_47 = StringView(NULL, 0);
+    Parser* value_60 = p;
+    String value_61 = StringView(NULL, 0);
     {
-        Parser* p = value_46;
-        int32_t expr = value;
-        if (expr < 0) {
-            value_47 = StringLiteral("");
-            goto value_48;
+        Parser* value_63 = value_60;
+        int32_t value_64 = value;
+        if (value_64 < 0) {
+            value_61 = StringLiteral("");
+            goto value_62;
         }
-        value_47 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-    value_48: ;
+        value_61 = compiler_ir_CText((uint8_t*)(value_63->fn->exprs[value_64]).text);
+    value_62: ;
     }
-    String text = value_47;
+    String text = value_61;
     ZirStmt* statement = compiler_tsx_Statement(p, (ZirStmtKind)(10), compiler_tsx_Join(StringLiteral("return "), text, StringLiteral("")), span);
     if (statement != ((void *)0)) {
-        int32_t* value_49 = &(statement->expr_root);
-        (*value_49) = value;
+        int32_t* value_65 = &(statement->expr_root);
+        (*value_65) = value;
     }
-    ZirFunction** value_50 = &(p->fn);
-    (*value_50) = (void *)0;
+    ZirFunction** value_66 = &(p->fn);
+    (*value_66) = (void *)0;
     return text;
 }
 
@@ -654,33 +645,31 @@ compiler_tsx_Parameters(Parser* p, bool bind, String* defaults, ZirFunction* dec
     Parser* value_0 = p;
     String value_1 = StringLiteral("(");
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_3 = p;
-        String value_4 = text;
+        Parser* value_3 = value_0;
+        String value_4 = value_1;
         bool value_5 = false;
         {
-            Parser* p = value_3;
-            String text = value_4;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
+            Parser* value_7 = value_3;
+            String value_8 = value_4;
+            if (!StringEqual(compiler_tsx_Token(value_7), value_8)) {
                 value_5 = false;
                 goto value_6;
             }
-            compiler_tsx_Advance(p);
+            compiler_tsx_Advance(value_7);
             value_5 = true;
         value_6: ;
         }
         if (!value_5) {
-            Parser* value_7 = p;
-            String value_8 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            Parser* value_9 = value_3;
+            String value_10 = compiler_tsx_Join(StringLiteral("expected "), value_4, StringLiteral(""));
             {
-                Parser* p = value_7;
-                String message = value_8;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_12 = value_9;
+                String value_13 = value_10;
+                if (!value_12->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_12), StringLiteral("parse.tsx"), value_13);
                 }
-                bool* value_10 = &(p->failed);
-                (*value_10) = true;
+                bool* value_14 = &(value_12->failed);
+                (*value_14) = true;
             }
         }
     }
@@ -689,199 +678,193 @@ compiler_tsx_Parameters(Parser* p, bool bind, String* defaults, ZirFunction* dec
     int32_t index = 0;
     bool has_defaults = false;
     while (true) {
-        bool value_11 = !p->failed;
-        bool value_12 = value_11;
-        if (value_12) {
-            Parser* value_13 = p;
-            String value_14 = StringView(NULL, 0);
+        bool value_15 = !p->failed;
+        bool value_16 = value_15;
+        if (value_16) {
+            Parser* value_17 = p;
+            String value_18 = StringView(NULL, 0);
             {
-                Parser* p = value_13;
-                String value_16 = p->source;
-                value_14 = StringRangeAt(value_16, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_20 = value_17;
+                String value_21 = value_20->source;
+                value_18 = StringRangeAt(value_21, (int64_t)value_20->token.begin, (int64_t)value_20->token.end);
             }
-            value_12 = (!StringEqual(value_14, StringLiteral(")")));
+            value_16 = (!StringEqual(value_18, StringLiteral(")")));
         }
-        if (!value_12) { break; }
-        Parser* value_17 = p;
-        String value_18 = StringView(NULL, 0);
+        if (!value_16) { break; }
+        Parser* value_22 = p;
+        String value_23 = StringView(NULL, 0);
         {
-            Parser* p = value_17;
-            Parser* value_20 = p;
-            String value_21 = StringView(NULL, 0);
+            Parser* value_25 = value_22;
+            String value_26 = StringView(NULL, 0);
             {
-                Parser* p = value_20;
-                String result = compiler_tsx_Token(p);
-                if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                    compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                    value_21 = StringLiteral("");
-                    goto value_22;
+                Parser* value_28 = value_25;
+                String value_29 = compiler_tsx_Token(value_28);
+                if (((TokenKind)(value_28->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_29).length >= 128LL) {
+                    compiler_tsx_Fail(value_28, StringLiteral("expected a native identifier"));
+                    value_26 = StringLiteral("");
+                    goto value_27;
                 }
-                if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                    compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                    value_21 = StringLiteral("");
-                    goto value_22;
+                if ((int64_t)(value_29).length >= 6LL && StringEqual(StringRangeAt(value_29, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                    compiler_tsx_Fail(value_28, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                    value_26 = StringLiteral("");
+                    goto value_27;
                 }
-                compiler_tsx_Advance(p);
-                value_21 = result;
-            value_22: ;
+                compiler_tsx_Advance(value_28);
+                value_26 = value_29;
+            value_27: ;
             }
-            String name = value_21;
-            bool value_23 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-            bool value_24 = value_23 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-            bool value_25 = value_24 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-            if (value_25 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-                Parser* value_26 = p;
-                String value_27 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+            String value_30 = value_26;
+            bool value_31 = StringEqual(value_30, StringLiteral("NativeRef")) || StringEqual(value_30, StringLiteral("NativeSlice"));
+            bool value_32 = value_31 || StringEqual(value_30, StringLiteral("nativeInit")) || StringEqual(value_30, StringLiteral("nativeRef"));
+            bool value_33 = value_32 || StringEqual(value_30, StringLiteral("nativeDeref")) || StringEqual(value_30, StringLiteral("nativeSlice"));
+            bool value_34 = value_33 || StringEqual(value_30, StringLiteral("nativeAt")) || StringEqual(value_30, StringLiteral("nativeSet"));
+            if (value_34 || StringEqual(value_30, StringLiteral("nativeCallerLocation"))) {
+                String value_35 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
                 {
-                    Parser* p = value_26;
-                    String message = value_27;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_37 = value_25;
+                    String value_38 = value_35;
+                    if (!value_37->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_37), StringLiteral("parse.tsx"), value_38);
                     }
-                    bool* value_29 = &(p->failed);
-                    (*value_29) = true;
+                    bool* value_39 = &(value_37->failed);
+                    (*value_39) = true;
                 }
             }
-            value_18 = name;
+            value_23 = value_30;
         }
-        String arg = value_18;
-        bool value_30 = bind;
-        if (value_30) {
-            LocalBinding value_31 = (LocalBinding){.name = arg};
-            bool value_32 = false;
-            void *value_33 = ZirVecGrow((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, sizeof(*(p->locals).data));
-            if (value_33 != NULL) {
-                (p->locals).data = value_33;
-                (p->locals).data[(p->locals).count++] = value_31;
-                value_32 = true;
+        String arg = value_23;
+        bool value_40 = bind;
+        if (value_40) {
+            LocalBinding value_41 = (LocalBinding){.name = arg};
+            bool value_42 = false;
+            void *value_43 = ZirVecGrow((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, sizeof(*(p->locals).data));
+            if (value_43 != NULL) {
+                (p->locals).data = value_43;
+                (p->locals).data[(p->locals).count++] = value_41;
+                value_42 = true;
             }
-            value_30 = !value_32;
+            value_40 = !value_42;
         }
-        if (value_30) {
-            Parser* value_34 = p;
-            String value_35 = StringLiteral("cannot allocate parameter binding");
+        if (value_40) {
+            Parser* value_44 = p;
+            String value_45 = StringLiteral("cannot allocate parameter binding");
             {
-                Parser* p = value_34;
-                String message = value_35;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_47 = value_44;
+                String value_48 = value_45;
+                if (!value_47->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_47), StringLiteral("parse.tsx"), value_48);
                 }
-                bool* value_37 = &(p->failed);
-                (*value_37) = true;
+                bool* value_49 = &(value_47->failed);
+                (*value_49) = true;
             }
             return StringLiteral("");
         }
-        Parser* value_38 = p;
-        String value_39 = StringLiteral(":");
+        Parser* value_50 = p;
+        String value_51 = StringLiteral(":");
         {
-            Parser* p = value_38;
-            String text = value_39;
-            Parser* value_41 = p;
-            String value_42 = text;
-            bool value_43 = false;
+            Parser* value_53 = value_50;
+            String value_54 = value_51;
+            bool value_55 = false;
             {
-                Parser* p = value_41;
-                String text = value_42;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_43 = false;
-                    goto value_44;
+                Parser* value_57 = value_53;
+                String value_58 = value_54;
+                if (!StringEqual(compiler_tsx_Token(value_57), value_58)) {
+                    value_55 = false;
+                    goto value_56;
                 }
-                compiler_tsx_Advance(p);
-                value_43 = true;
-            value_44: ;
+                compiler_tsx_Advance(value_57);
+                value_55 = true;
+            value_56: ;
             }
-            if (!value_43) {
-                Parser* value_45 = p;
-                String value_46 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_55) {
+                Parser* value_59 = value_53;
+                String value_60 = compiler_tsx_Join(StringLiteral("expected "), value_54, StringLiteral(""));
                 {
-                    Parser* p = value_45;
-                    String message = value_46;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_62 = value_59;
+                    String value_63 = value_60;
+                    if (!value_62->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_62), StringLiteral("parse.tsx"), value_63);
                     }
-                    bool* value_48 = &(p->failed);
-                    (*value_48) = true;
+                    bool* value_64 = &(value_62->failed);
+                    (*value_64) = true;
                 }
             }
         }
-        Parser* value_49 = p;
-        String value_50 = StringView(NULL, 0);
+        Parser* value_65 = p;
+        String value_66 = StringView(NULL, 0);
         {
-            Parser* p = value_49;
-            int32_t* value_52 = &(p->depth);
-            (*value_52) = (int32_t)((uint32_t)((*value_52)) + 1u);
-            if (p->depth > 128) {
-                Parser* value_53 = p;
-                String value_54 = StringLiteral("type nesting exceeds 128");
+            Parser* value_68 = value_65;
+            int32_t* value_69 = &(value_68->depth);
+            (*value_69) = (int32_t)((uint32_t)((*value_69)) + 1u);
+            if (value_68->depth > 128) {
+                String value_70 = StringLiteral("type nesting exceeds 128");
                 {
-                    Parser* p = value_53;
-                    String message = value_54;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_72 = value_68;
+                    String value_73 = value_70;
+                    if (!value_72->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_72), StringLiteral("parse.tsx"), value_73);
                     }
-                    bool* value_56 = &(p->failed);
-                    (*value_56) = true;
+                    bool* value_74 = &(value_72->failed);
+                    (*value_74) = true;
                 }
-                int32_t* value_57 = &(p->depth);
-                (*value_57) = (int32_t)((uint32_t)((*value_57)) - 1u);
-                value_50 = StringLiteral("");
-                goto value_51;
+                int32_t* value_75 = &(value_68->depth);
+                (*value_75) = (int32_t)((uint32_t)((*value_75)) - 1u);
+                value_66 = StringLiteral("");
+                goto value_67;
             }
-            String result = compiler_tsx_TypePrimary(p);
-            int32_t* value_58 = &(p->depth);
-            (*value_58) = (int32_t)((uint32_t)((*value_58)) - 1u);
-            if ((int64_t)(result).length >= 128LL) {
-                Parser* value_59 = p;
-                String value_60 = StringLiteral("type exceeds the native IR name limit");
+            String value_76 = compiler_tsx_TypePrimary(value_68);
+            int32_t* value_77 = &(value_68->depth);
+            (*value_77) = (int32_t)((uint32_t)((*value_77)) - 1u);
+            if ((int64_t)(value_76).length >= 128LL) {
+                String value_78 = StringLiteral("type exceeds the native IR name limit");
                 {
-                    Parser* p = value_59;
-                    String message = value_60;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_80 = value_68;
+                    String value_81 = value_78;
+                    if (!value_80->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_80), StringLiteral("parse.tsx"), value_81);
                     }
-                    bool* value_62 = &(p->failed);
-                    (*value_62) = true;
+                    bool* value_82 = &(value_80->failed);
+                    (*value_82) = true;
                 }
             }
-            value_50 = result;
-        value_51: ;
+            value_66 = value_76;
+        value_67: ;
         }
-        String type = value_50;
+        String type = value_66;
         String parameter = compiler_tsx_Join(arg, StringLiteral(": "), type);
         String value = StringLiteral("");
-        Parser* value_63 = p;
-        String value_64 = StringLiteral("=");
-        bool value_65 = false;
+        Parser* value_83 = p;
+        String value_84 = StringLiteral("=");
+        bool value_85 = false;
         {
-            Parser* p = value_63;
-            String text = value_64;
-            Parser* value_67 = p;
-            String value_68 = StringView(NULL, 0);
+            Parser* value_87 = value_83;
+            String value_88 = value_84;
+            String value_89 = StringView(NULL, 0);
             {
-                Parser* p = value_67;
-                String value_70 = p->source;
-                value_68 = StringRangeAt(value_70, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_91 = value_87;
+                String value_92 = value_91->source;
+                value_89 = StringRangeAt(value_92, (int64_t)value_91->token.begin, (int64_t)value_91->token.end);
             }
-            if (!StringEqual(value_68, text)) {
-                value_65 = false;
-                goto value_66;
+            if (!StringEqual(value_89, value_88)) {
+                value_85 = false;
+                goto value_86;
             }
-            compiler_tsx_Advance(p);
-            value_65 = true;
-        value_66: ;
+            compiler_tsx_Advance(value_87);
+            value_85 = true;
+        value_86: ;
         }
-        if (value_65) {
+        if (value_85) {
             if (defaults == ((void *)0)) {
-                Parser* value_71 = p;
-                String value_72 = StringLiteral("parameter defaults require a named function declaration");
+                Parser* value_93 = p;
+                String value_94 = StringLiteral("parameter defaults require a named function declaration");
                 {
-                    Parser* p = value_71;
-                    String message = value_72;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_96 = value_93;
+                    String value_97 = value_94;
+                    if (!value_96->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_96), StringLiteral("parse.tsx"), value_97);
                     }
-                    bool* value_74 = &(p->failed);
-                    (*value_74) = true;
+                    bool* value_98 = &(value_96->failed);
+                    (*value_98) = true;
                 }
                 return StringLiteral("");
             }
@@ -893,82 +876,79 @@ compiler_tsx_Parameters(Parser* p, bool bind, String* defaults, ZirFunction* dec
             full = compiler_tsx_Join(full, StringLiteral(", "), StringLiteral(""));
         }
         args = compiler_tsx_Join(args, parameter, StringLiteral(""));
-        String value_75 = StringView(NULL, 0);
+        String value_99 = StringView(NULL, 0);
         if ((int64_t)(value).length > 0LL) {
-            String value_76 = compiler_tsx_Join(StringLiteral(" = "), value, StringLiteral(""));
-            value_75 = value_76;
+            String value_100 = compiler_tsx_Join(StringLiteral(" = "), value, StringLiteral(""));
+            value_99 = value_100;
         } else {
-            value_75 = StringLiteral("");
+            value_99 = StringLiteral("");
         }
-        full = compiler_tsx_Join(full, parameter, value_75);
+        full = compiler_tsx_Join(full, parameter, value_99);
         index = (int32_t)((uint32_t)index + 1u);
-        Parser* value_77 = p;
-        String value_78 = StringLiteral(",");
-        bool value_79 = false;
+        Parser* value_101 = p;
+        String value_102 = StringLiteral(",");
+        bool value_103 = false;
         {
-            Parser* p = value_77;
-            String text = value_78;
-            Parser* value_81 = p;
-            String value_82 = StringView(NULL, 0);
+            Parser* value_105 = value_101;
+            String value_106 = value_102;
+            String value_107 = StringView(NULL, 0);
             {
-                Parser* p = value_81;
-                String value_84 = p->source;
-                value_82 = StringRangeAt(value_84, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_109 = value_105;
+                String value_110 = value_109->source;
+                value_107 = StringRangeAt(value_110, (int64_t)value_109->token.begin, (int64_t)value_109->token.end);
             }
-            if (!StringEqual(value_82, text)) {
-                value_79 = false;
-                goto value_80;
+            if (!StringEqual(value_107, value_106)) {
+                value_103 = false;
+                goto value_104;
             }
-            compiler_tsx_Advance(p);
-            value_79 = true;
-        value_80: ;
+            compiler_tsx_Advance(value_105);
+            value_103 = true;
+        value_104: ;
         }
-        if (!value_79) {
+        if (!value_103) {
             break;
         }
     }
-    Parser* value_85 = p;
-    String value_86 = StringLiteral(")");
+    Parser* value_111 = p;
+    String value_112 = StringLiteral(")");
     {
-        Parser* p = value_85;
-        String text = value_86;
-        Parser* value_88 = p;
-        String value_89 = text;
-        bool value_90 = false;
+        Parser* value_114 = value_111;
+        String value_115 = value_112;
+        bool value_116 = false;
         {
-            Parser* p = value_88;
-            String text = value_89;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_90 = false;
-                goto value_91;
+            Parser* value_118 = value_114;
+            String value_119 = value_115;
+            if (!StringEqual(compiler_tsx_Token(value_118), value_119)) {
+                value_116 = false;
+                goto value_117;
             }
-            compiler_tsx_Advance(p);
-            value_90 = true;
-        value_91: ;
+            compiler_tsx_Advance(value_118);
+            value_116 = true;
+        value_117: ;
         }
-        if (!value_90) {
-            Parser* value_92 = p;
-            String value_93 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_116) {
+            Parser* value_120 = value_114;
+            String value_121 = compiler_tsx_Join(StringLiteral("expected "), value_115, StringLiteral(""));
             {
-                Parser* p = value_92;
-                String message = value_93;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_123 = value_120;
+                String value_124 = value_121;
+                if (!value_123->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_123), StringLiteral("parse.tsx"), value_124);
                 }
-                bool* value_95 = &(p->failed);
-                (*value_95) = true;
+                bool* value_125 = &(value_123->failed);
+                (*value_125) = true;
             }
         }
     }
     if (defaults != ((void *)0)) {
-        String* value_96 = &((*(defaults)));
-        String value_97 = StringView(NULL, 0);
+        String* value_126 = &((*(defaults)));
+        String value_127 = StringView(NULL, 0);
         if (has_defaults) {
-            value_97 = full;
+            value_127 = full;
         } else {
-            value_97 = StringLiteral("");
+            value_127 = StringLiteral("");
         }
-        (*value_96) = value_97;
+        (*value_126) = value_127;
     }
     return args;
 }
@@ -980,113 +960,109 @@ compiler_tsx_ProcedureType(Parser* p, String name, bool public, ZirSourceSpan sp
     Parser* value_0 = p;
     String value_1 = StringLiteral("=>");
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_3 = p;
-        String value_4 = text;
+        Parser* value_3 = value_0;
+        String value_4 = value_1;
         bool value_5 = false;
         {
-            Parser* p = value_3;
-            String text = value_4;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
+            Parser* value_7 = value_3;
+            String value_8 = value_4;
+            if (!StringEqual(compiler_tsx_Token(value_7), value_8)) {
                 value_5 = false;
                 goto value_6;
             }
-            compiler_tsx_Advance(p);
+            compiler_tsx_Advance(value_7);
             value_5 = true;
         value_6: ;
         }
         if (!value_5) {
-            Parser* value_7 = p;
-            String value_8 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            Parser* value_9 = value_3;
+            String value_10 = compiler_tsx_Join(StringLiteral("expected "), value_4, StringLiteral(""));
             {
-                Parser* p = value_7;
-                String message = value_8;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_12 = value_9;
+                String value_13 = value_10;
+                if (!value_12->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_12), StringLiteral("parse.tsx"), value_13);
                 }
-                bool* value_10 = &(p->failed);
-                (*value_10) = true;
+                bool* value_14 = &(value_12->failed);
+                (*value_14) = true;
             }
         }
     }
-    Parser* value_11 = p;
-    String value_12 = StringView(NULL, 0);
+    Parser* value_15 = p;
+    String value_16 = StringView(NULL, 0);
     {
-        Parser* p = value_11;
-        int32_t* value_14 = &(p->depth);
-        (*value_14) = (int32_t)((uint32_t)((*value_14)) + 1u);
-        if (p->depth > 128) {
-            Parser* value_15 = p;
-            String value_16 = StringLiteral("type nesting exceeds 128");
+        Parser* value_18 = value_15;
+        int32_t* value_19 = &(value_18->depth);
+        (*value_19) = (int32_t)((uint32_t)((*value_19)) + 1u);
+        if (value_18->depth > 128) {
+            String value_20 = StringLiteral("type nesting exceeds 128");
             {
-                Parser* p = value_15;
-                String message = value_16;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_22 = value_18;
+                String value_23 = value_20;
+                if (!value_22->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_22), StringLiteral("parse.tsx"), value_23);
                 }
-                bool* value_18 = &(p->failed);
-                (*value_18) = true;
-            }
-            int32_t* value_19 = &(p->depth);
-            (*value_19) = (int32_t)((uint32_t)((*value_19)) - 1u);
-            value_12 = StringLiteral("");
-            goto value_13;
-        }
-        String result = compiler_tsx_TypePrimary(p);
-        int32_t* value_20 = &(p->depth);
-        (*value_20) = (int32_t)((uint32_t)((*value_20)) - 1u);
-        if ((int64_t)(result).length >= 128LL) {
-            Parser* value_21 = p;
-            String value_22 = StringLiteral("type exceeds the native IR name limit");
-            {
-                Parser* p = value_21;
-                String message = value_22;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                }
-                bool* value_24 = &(p->failed);
+                bool* value_24 = &(value_22->failed);
                 (*value_24) = true;
             }
+            int32_t* value_25 = &(value_18->depth);
+            (*value_25) = (int32_t)((uint32_t)((*value_25)) - 1u);
+            value_16 = StringLiteral("");
+            goto value_17;
         }
-        value_12 = result;
-    value_13: ;
+        String value_26 = compiler_tsx_TypePrimary(value_18);
+        int32_t* value_27 = &(value_18->depth);
+        (*value_27) = (int32_t)((uint32_t)((*value_27)) - 1u);
+        if ((int64_t)(value_26).length >= 128LL) {
+            String value_28 = StringLiteral("type exceeds the native IR name limit");
+            {
+                Parser* value_30 = value_18;
+                String value_31 = value_28;
+                if (!value_30->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_30), StringLiteral("parse.tsx"), value_31);
+                }
+                bool* value_32 = &(value_30->failed);
+                (*value_32) = true;
+            }
+        }
+        value_16 = value_26;
+    value_17: ;
     }
-    String result = value_12;
+    String result = value_16;
     if (p->failed) {
         return;
     }
-    ZirModule* value_25 = p->module;
-    uint8_t* value_26 = compiler_services_KeepName(name);
-    ZirType* type = zir_foreign_compiler_tsx__ModuleAddType(value_25, value_26, span);
+    ZirModule* value_33 = p->module;
+    uint8_t* value_34 = compiler_services_KeepName(name);
+    ZirType* type = zir_foreign_compiler_tsx__ModuleAddType(value_33, value_34, span);
     if (type == ((void *)0)) {
-        Parser* value_27 = p;
-        String value_28 = StringLiteral("cannot allocate procedure type");
+        Parser* value_35 = p;
+        String value_36 = StringLiteral("cannot allocate procedure type");
         {
-            Parser* p = value_27;
-            String message = value_28;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_38 = value_35;
+            String value_39 = value_36;
+            if (!value_38->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_38), StringLiteral("parse.tsx"), value_39);
             }
-            bool* value_30 = &(p->failed);
-            (*value_30) = true;
+            bool* value_40 = &(value_38->failed);
+            (*value_40) = true;
         }
         return;
     }
-    int32_t* value_31 = &(type->is_procedure_type);
-    (*value_31) = 1;
-    int32_t* value_32 = &(type->is_public);
-    int32_t value_33 = 0;
+    int32_t* value_41 = &(type->is_procedure_type);
+    (*value_41) = 1;
+    int32_t* value_42 = &(type->is_public);
+    int32_t value_43 = 0;
     if (public) {
-        value_33 = 1;
+        value_43 = 1;
     } else {
-        value_33 = 0;
+        value_43 = 0;
     }
-    (*value_32) = value_33;
-    Slice value_34 = {type->body, 8192};
-    compiler_ir_CopyText(value_34, args);
-    Slice value_35 = {type->procedure_return_type, 128};
-    compiler_ir_CopyText(value_35, result);
+    (*value_42) = value_43;
+    Slice value_44 = {type->body, 8192};
+    compiler_ir_CopyText(value_44, args);
+    Slice value_45 = {type->procedure_return_type, 128};
+    compiler_ir_CopyText(value_45, result);
 }
 
 static void
@@ -1096,123 +1072,119 @@ compiler_tsx_TypeAlias(Parser* p, bool public)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        Parser* value_3 = p;
+        Parser* value_3 = value_0;
         String value_4 = StringView(NULL, 0);
         {
-            Parser* p = value_3;
-            String result = compiler_tsx_Token(p);
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
+            Parser* value_6 = value_3;
+            String value_7 = compiler_tsx_Token(value_6);
+            if (((TokenKind)(value_6->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_7).length >= 128LL) {
+                compiler_tsx_Fail(value_6, StringLiteral("expected a native identifier"));
                 value_4 = StringLiteral("");
                 goto value_5;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+            if ((int64_t)(value_7).length >= 6LL && StringEqual(StringRangeAt(value_7, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                compiler_tsx_Fail(value_6, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
                 value_4 = StringLiteral("");
                 goto value_5;
             }
-            compiler_tsx_Advance(p);
-            value_4 = result;
+            compiler_tsx_Advance(value_6);
+            value_4 = value_7;
         value_5: ;
         }
-        String name = value_4;
-        bool value_6 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-        bool value_7 = value_6 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-        bool value_8 = value_7 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-        if (value_8 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-            Parser* value_9 = p;
-            String value_10 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+        String value_8 = value_4;
+        bool value_9 = StringEqual(value_8, StringLiteral("NativeRef")) || StringEqual(value_8, StringLiteral("NativeSlice"));
+        bool value_10 = value_9 || StringEqual(value_8, StringLiteral("nativeInit")) || StringEqual(value_8, StringLiteral("nativeRef"));
+        bool value_11 = value_10 || StringEqual(value_8, StringLiteral("nativeDeref")) || StringEqual(value_8, StringLiteral("nativeSlice"));
+        bool value_12 = value_11 || StringEqual(value_8, StringLiteral("nativeAt")) || StringEqual(value_8, StringLiteral("nativeSet"));
+        if (value_12 || StringEqual(value_8, StringLiteral("nativeCallerLocation"))) {
+            String value_13 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
             {
-                Parser* p = value_9;
-                String message = value_10;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_15 = value_3;
+                String value_16 = value_13;
+                if (!value_15->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_15), StringLiteral("parse.tsx"), value_16);
                 }
-                bool* value_12 = &(p->failed);
-                (*value_12) = true;
+                bool* value_17 = &(value_15->failed);
+                (*value_17) = true;
             }
         }
-        value_1 = name;
+        value_1 = value_8;
     }
     String name = value_1;
-    Parser* value_13 = p;
-    String value_14 = StringLiteral("=");
+    Parser* value_18 = p;
+    String value_19 = StringLiteral("=");
     {
-        Parser* p = value_13;
-        String text = value_14;
-        Parser* value_16 = p;
-        String value_17 = text;
-        bool value_18 = false;
+        Parser* value_21 = value_18;
+        String value_22 = value_19;
+        bool value_23 = false;
         {
-            Parser* p = value_16;
-            String text = value_17;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_18 = false;
-                goto value_19;
+            Parser* value_25 = value_21;
+            String value_26 = value_22;
+            if (!StringEqual(compiler_tsx_Token(value_25), value_26)) {
+                value_23 = false;
+                goto value_24;
             }
-            compiler_tsx_Advance(p);
-            value_18 = true;
-        value_19: ;
+            compiler_tsx_Advance(value_25);
+            value_23 = true;
+        value_24: ;
         }
-        if (!value_18) {
-            Parser* value_20 = p;
-            String value_21 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_23) {
+            Parser* value_27 = value_21;
+            String value_28 = compiler_tsx_Join(StringLiteral("expected "), value_22, StringLiteral(""));
             {
-                Parser* p = value_20;
-                String message = value_21;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_30 = value_27;
+                String value_31 = value_28;
+                if (!value_30->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_30), StringLiteral("parse.tsx"), value_31);
                 }
-                bool* value_23 = &(p->failed);
-                (*value_23) = true;
+                bool* value_32 = &(value_30->failed);
+                (*value_32) = true;
             }
         }
     }
-    Parser* value_24 = p;
-    String value_25 = StringView(NULL, 0);
+    Parser* value_33 = p;
+    String value_34 = StringView(NULL, 0);
     {
-        Parser* p = value_24;
-        String value_27 = p->source;
-        value_25 = StringRangeAt(value_27, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_36 = value_33;
+        String value_37 = value_36->source;
+        value_34 = StringRangeAt(value_37, (int64_t)value_36->token.begin, (int64_t)value_36->token.end);
     }
-    if ((!StringEqual(value_25, StringLiteral("(")))) {
-        Parser* value_28 = p;
-        String value_29 = StringLiteral("native type aliases currently require a procedure signature");
+    if ((!StringEqual(value_34, StringLiteral("(")))) {
+        Parser* value_38 = p;
+        String value_39 = StringLiteral("native type aliases currently require a procedure signature");
         {
-            Parser* p = value_28;
-            String message = value_29;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_41 = value_38;
+            String value_42 = value_39;
+            if (!value_41->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_41), StringLiteral("parse.tsx"), value_42);
             }
-            bool* value_31 = &(p->failed);
-            (*value_31) = true;
+            bool* value_43 = &(value_41->failed);
+            (*value_43) = true;
         }
         return;
     }
     compiler_tsx_ProcedureType(p, name, public, span);
-    Parser* value_32 = p;
-    String value_33 = StringLiteral(";");
-    bool value_34 = false;
+    Parser* value_44 = p;
+    String value_45 = StringLiteral(";");
+    bool value_46 = false;
     {
-        Parser* p = value_32;
-        String text = value_33;
-        Parser* value_36 = p;
-        String value_37 = StringView(NULL, 0);
+        Parser* value_48 = value_44;
+        String value_49 = value_45;
+        String value_50 = StringView(NULL, 0);
         {
-            Parser* p = value_36;
-            String value_39 = p->source;
-            value_37 = StringRangeAt(value_39, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_52 = value_48;
+            String value_53 = value_52->source;
+            value_50 = StringRangeAt(value_53, (int64_t)value_52->token.begin, (int64_t)value_52->token.end);
         }
-        if (!StringEqual(value_37, text)) {
-            value_34 = false;
-            goto value_35;
+        if (!StringEqual(value_50, value_49)) {
+            value_46 = false;
+            goto value_47;
         }
-        compiler_tsx_Advance(p);
-        value_34 = true;
-    value_35: ;
+        compiler_tsx_Advance(value_48);
+        value_46 = true;
+    value_47: ;
     }
-    (void)value_34;
+    (void)value_46;
 }
 
 static String
@@ -1224,32 +1196,32 @@ compiler_tsx_TypeName(Parser* p)
         Parser* value_1 = p;
         String value_2 = StringLiteral("type nesting exceeds 128");
         {
-            Parser* p = value_1;
-            String message = value_2;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_4 = value_1;
+            String value_5 = value_2;
+            if (!value_4->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_4), StringLiteral("parse.tsx"), value_5);
             }
-            bool* value_4 = &(p->failed);
-            (*value_4) = true;
+            bool* value_6 = &(value_4->failed);
+            (*value_6) = true;
         }
-        int32_t* value_5 = &(p->depth);
-        (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
+        int32_t* value_7 = &(p->depth);
+        (*value_7) = (int32_t)((uint32_t)((*value_7)) - 1u);
         return StringLiteral("");
     }
     String result = compiler_tsx_TypePrimary(p);
-    int32_t* value_6 = &(p->depth);
-    (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+    int32_t* value_8 = &(p->depth);
+    (*value_8) = (int32_t)((uint32_t)((*value_8)) - 1u);
     if ((int64_t)(result).length >= 128LL) {
-        Parser* value_7 = p;
-        String value_8 = StringLiteral("type exceeds the native IR name limit");
+        Parser* value_9 = p;
+        String value_10 = StringLiteral("type exceeds the native IR name limit");
         {
-            Parser* p = value_7;
-            String message = value_8;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_12 = value_9;
+            String value_13 = value_10;
+            if (!value_12->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_12), StringLiteral("parse.tsx"), value_13);
             }
-            bool* value_10 = &(p->failed);
-            (*value_10) = true;
+            bool* value_14 = &(value_12->failed);
+            (*value_14) = true;
         }
     }
     return result;
@@ -1261,32 +1233,32 @@ compiler_tsx_TypeClose(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     String text = value_1;
     if ((int64_t)(text).length == 0LL || (uint8_t)text.data[0] != 62) {
-        Parser* value_4 = p;
-        String value_5 = StringLiteral("expected > after native type arguments");
+        Parser* value_5 = p;
+        String value_6 = StringLiteral("expected > after native type arguments");
         {
-            Parser* p = value_4;
-            String message = value_5;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_8 = value_5;
+            String value_9 = value_6;
+            if (!value_8->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_8), StringLiteral("parse.tsx"), value_9);
             }
-            bool* value_7 = &(p->failed);
-            (*value_7) = true;
+            bool* value_10 = &(value_8->failed);
+            (*value_10) = true;
         }
         return;
     }
     if ((int64_t)(text).length == 1LL) {
         compiler_tsx_Advance(p);
     } else {
-        int64_t* value_8 = &(p->token.begin);
-        (*value_8) = (int64_t)((uint64_t)((*value_8)) + UINT64_C(1));
-        int32_t* value_9 = &(p->token.column);
-        (*value_9) = (int32_t)((uint32_t)((*value_9)) + 1u);
+        int64_t* value_11 = &(p->token.begin);
+        (*value_11) = (int64_t)((uint64_t)((*value_11)) + UINT64_C(1));
+        int32_t* value_12 = &(p->token.column);
+        (*value_12) = (int32_t)((uint32_t)((*value_12)) + 1u);
     }
 }
 
@@ -1296,474 +1268,454 @@ compiler_tsx_TypePrimary(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     if (StringEqual(value_1, StringLiteral("*"))) {
-        Parser* value_4 = p;
-        String value_5 = StringLiteral("use NativeRef<T> for a checked native reference type");
+        Parser* value_5 = p;
+        String value_6 = StringLiteral("use NativeRef<T> for a checked native reference type");
         {
-            Parser* p = value_4;
-            String message = value_5;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_8 = value_5;
+            String value_9 = value_6;
+            if (!value_8->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_8), StringLiteral("parse.tsx"), value_9);
             }
-            bool* value_7 = &(p->failed);
-            (*value_7) = true;
+            bool* value_10 = &(value_8->failed);
+            (*value_10) = true;
         }
         return StringLiteral("");
     }
-    Parser* value_8 = p;
-    String value_9 = StringView(NULL, 0);
+    Parser* value_11 = p;
+    String value_12 = StringView(NULL, 0);
     {
-        Parser* p = value_8;
-        String value_11 = p->source;
-        value_9 = StringRangeAt(value_11, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_14 = value_11;
+        String value_15 = value_14->source;
+        value_12 = StringRangeAt(value_15, (int64_t)value_14->token.begin, (int64_t)value_14->token.end);
     }
-    if ((StringEqual(value_9, StringLiteral("(")))) {
+    if ((StringEqual(value_12, StringLiteral("(")))) {
         ZirSourceSpan span = compiler_tsx_Location(p);
-        String value_12 = StringLiteral("type");
-        ZirSourceSpan value_13 = span;
-        String value_14 = StringView(NULL, 0);
+        String value_16 = StringLiteral("type");
+        ZirSourceSpan value_17 = span;
+        String value_18 = StringView(NULL, 0);
         {
-            String kind = value_12;
-            ZirSourceSpan span = value_13;
-            String value_16 = compiler_tsx_Decimal((int64_t)(span.line));
-            String value_17 = compiler_tsx_Decimal((int64_t)(span.column));
-            value_14 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_16, compiler_tsx_Join(StringLiteral("_"), value_17, StringLiteral(""))));
+            String value_20 = value_16;
+            ZirSourceSpan value_21 = value_17;
+            String value_22 = compiler_tsx_Decimal((int64_t)(value_21.line));
+            String value_23 = compiler_tsx_Decimal((int64_t)(value_21.column));
+            value_18 = compiler_tsx_Join(StringLiteral("__tsx_"), value_20, compiler_tsx_Join(StringLiteral("_"), value_22, compiler_tsx_Join(StringLiteral("_"), value_23, StringLiteral(""))));
         }
-        String name = value_14;
+        String name = value_18;
         compiler_tsx_ProcedureType(p, name, true, span);
         return name;
     }
-    Parser* value_18 = p;
-    String value_19 = StringLiteral("[");
-    bool value_20 = false;
+    Parser* value_24 = p;
+    String value_25 = StringLiteral("[");
+    bool value_26 = false;
     {
-        Parser* p = value_18;
-        String text = value_19;
-        Parser* value_22 = p;
-        String value_23 = StringView(NULL, 0);
+        Parser* value_28 = value_24;
+        String value_29 = value_25;
+        String value_30 = StringView(NULL, 0);
         {
-            Parser* p = value_22;
-            String value_25 = p->source;
-            value_23 = StringRangeAt(value_25, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_32 = value_28;
+            String value_33 = value_32->source;
+            value_30 = StringRangeAt(value_33, (int64_t)value_32->token.begin, (int64_t)value_32->token.end);
         }
-        if (!StringEqual(value_23, text)) {
-            value_20 = false;
-            goto value_21;
+        if (!StringEqual(value_30, value_29)) {
+            value_26 = false;
+            goto value_27;
         }
-        compiler_tsx_Advance(p);
-        value_20 = true;
-    value_21: ;
+        compiler_tsx_Advance(value_28);
+        value_26 = true;
+    value_27: ;
     }
-    if (value_20) {
-        Parser* value_26 = p;
-        String value_27 = StringView(NULL, 0);
+    if (value_26) {
+        Parser* value_34 = p;
+        String value_35 = StringView(NULL, 0);
         {
-            Parser* p = value_26;
-            int32_t* value_29 = &(p->depth);
-            (*value_29) = (int32_t)((uint32_t)((*value_29)) + 1u);
-            if (p->depth > 128) {
-                Parser* value_30 = p;
-                String value_31 = StringLiteral("type nesting exceeds 128");
+            Parser* value_37 = value_34;
+            int32_t* value_38 = &(value_37->depth);
+            (*value_38) = (int32_t)((uint32_t)((*value_38)) + 1u);
+            if (value_37->depth > 128) {
+                String value_39 = StringLiteral("type nesting exceeds 128");
                 {
-                    Parser* p = value_30;
-                    String message = value_31;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_41 = value_37;
+                    String value_42 = value_39;
+                    if (!value_41->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_41), StringLiteral("parse.tsx"), value_42);
                     }
-                    bool* value_33 = &(p->failed);
-                    (*value_33) = true;
+                    bool* value_43 = &(value_41->failed);
+                    (*value_43) = true;
                 }
-                int32_t* value_34 = &(p->depth);
-                (*value_34) = (int32_t)((uint32_t)((*value_34)) - 1u);
-                value_27 = StringLiteral("");
-                goto value_28;
+                int32_t* value_44 = &(value_37->depth);
+                (*value_44) = (int32_t)((uint32_t)((*value_44)) - 1u);
+                value_35 = StringLiteral("");
+                goto value_36;
             }
-            String result = compiler_tsx_TypePrimary(p);
-            int32_t* value_35 = &(p->depth);
-            (*value_35) = (int32_t)((uint32_t)((*value_35)) - 1u);
-            if ((int64_t)(result).length >= 128LL) {
-                Parser* value_36 = p;
-                String value_37 = StringLiteral("type exceeds the native IR name limit");
+            String value_45 = compiler_tsx_TypePrimary(value_37);
+            int32_t* value_46 = &(value_37->depth);
+            (*value_46) = (int32_t)((uint32_t)((*value_46)) - 1u);
+            if ((int64_t)(value_45).length >= 128LL) {
+                String value_47 = StringLiteral("type exceeds the native IR name limit");
                 {
-                    Parser* p = value_36;
-                    String message = value_37;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_49 = value_37;
+                    String value_50 = value_47;
+                    if (!value_49->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_49), StringLiteral("parse.tsx"), value_50);
                     }
-                    bool* value_39 = &(p->failed);
-                    (*value_39) = true;
+                    bool* value_51 = &(value_49->failed);
+                    (*value_51) = true;
                 }
             }
-            value_27 = result;
-        value_28: ;
+            value_35 = value_45;
+        value_36: ;
         }
-        String element = value_27;
+        String element = value_35;
         int64_t count = 1LL;
         while (true) {
-            Parser* value_40 = p;
-            String value_41 = StringLiteral(",");
-            bool value_42 = false;
+            Parser* value_52 = p;
+            String value_53 = StringLiteral(",");
+            bool value_54 = false;
             {
-                Parser* p = value_40;
-                String text = value_41;
-                Parser* value_44 = p;
-                String value_45 = StringView(NULL, 0);
+                Parser* value_56 = value_52;
+                String value_57 = value_53;
+                String value_58 = StringView(NULL, 0);
                 {
-                    Parser* p = value_44;
-                    String value_47 = p->source;
-                    value_45 = StringRangeAt(value_47, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_60 = value_56;
+                    String value_61 = value_60->source;
+                    value_58 = StringRangeAt(value_61, (int64_t)value_60->token.begin, (int64_t)value_60->token.end);
                 }
-                if (!StringEqual(value_45, text)) {
-                    value_42 = false;
-                    goto value_43;
+                if (!StringEqual(value_58, value_57)) {
+                    value_54 = false;
+                    goto value_55;
                 }
-                compiler_tsx_Advance(p);
-                value_42 = true;
-            value_43: ;
+                compiler_tsx_Advance(value_56);
+                value_54 = true;
+            value_55: ;
             }
-            if (!value_42) { break; }
-            Parser* value_48 = p;
-            String value_49 = StringView(NULL, 0);
+            if (!value_54) { break; }
+            Parser* value_62 = p;
+            String value_63 = StringView(NULL, 0);
             {
-                Parser* p = value_48;
-                String value_51 = p->source;
-                value_49 = StringRangeAt(value_51, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_65 = value_62;
+                String value_66 = value_65->source;
+                value_63 = StringRangeAt(value_66, (int64_t)value_65->token.begin, (int64_t)value_65->token.end);
             }
-            if (StringEqual(value_49, StringLiteral("]"))) {
+            if (StringEqual(value_63, StringLiteral("]"))) {
                 break;
             }
-            Parser* value_52 = p;
-            String value_53 = StringView(NULL, 0);
+            Parser* value_67 = p;
+            String value_68 = StringView(NULL, 0);
             {
-                Parser* p = value_52;
-                int32_t* value_55 = &(p->depth);
-                (*value_55) = (int32_t)((uint32_t)((*value_55)) + 1u);
-                if (p->depth > 128) {
-                    Parser* value_56 = p;
-                    String value_57 = StringLiteral("type nesting exceeds 128");
+                Parser* value_70 = value_67;
+                int32_t* value_71 = &(value_70->depth);
+                (*value_71) = (int32_t)((uint32_t)((*value_71)) + 1u);
+                if (value_70->depth > 128) {
+                    String value_72 = StringLiteral("type nesting exceeds 128");
                     {
-                        Parser* p = value_56;
-                        String message = value_57;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_74 = value_70;
+                        String value_75 = value_72;
+                        if (!value_74->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_74), StringLiteral("parse.tsx"), value_75);
                         }
-                        bool* value_59 = &(p->failed);
-                        (*value_59) = true;
+                        bool* value_76 = &(value_74->failed);
+                        (*value_76) = true;
                     }
-                    int32_t* value_60 = &(p->depth);
-                    (*value_60) = (int32_t)((uint32_t)((*value_60)) - 1u);
-                    value_53 = StringLiteral("");
-                    goto value_54;
+                    int32_t* value_77 = &(value_70->depth);
+                    (*value_77) = (int32_t)((uint32_t)((*value_77)) - 1u);
+                    value_68 = StringLiteral("");
+                    goto value_69;
                 }
-                String result = compiler_tsx_TypePrimary(p);
-                int32_t* value_61 = &(p->depth);
-                (*value_61) = (int32_t)((uint32_t)((*value_61)) - 1u);
-                if ((int64_t)(result).length >= 128LL) {
-                    Parser* value_62 = p;
-                    String value_63 = StringLiteral("type exceeds the native IR name limit");
+                String value_78 = compiler_tsx_TypePrimary(value_70);
+                int32_t* value_79 = &(value_70->depth);
+                (*value_79) = (int32_t)((uint32_t)((*value_79)) - 1u);
+                if ((int64_t)(value_78).length >= 128LL) {
+                    String value_80 = StringLiteral("type exceeds the native IR name limit");
                     {
-                        Parser* p = value_62;
-                        String message = value_63;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_82 = value_70;
+                        String value_83 = value_80;
+                        if (!value_82->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_82), StringLiteral("parse.tsx"), value_83);
                         }
-                        bool* value_65 = &(p->failed);
-                        (*value_65) = true;
+                        bool* value_84 = &(value_82->failed);
+                        (*value_84) = true;
                     }
                 }
-                value_53 = result;
-            value_54: ;
+                value_68 = value_78;
+            value_69: ;
             }
-            String next = value_53;
+            String next = value_68;
             if (!StringEqual(next, element)) {
-                Parser* value_66 = p;
-                String value_67 = StringLiteral("native fixed tuples require one element type");
+                Parser* value_85 = p;
+                String value_86 = StringLiteral("native fixed tuples require one element type");
                 {
-                    Parser* p = value_66;
-                    String message = value_67;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_88 = value_85;
+                    String value_89 = value_86;
+                    if (!value_88->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_88), StringLiteral("parse.tsx"), value_89);
                     }
-                    bool* value_69 = &(p->failed);
-                    (*value_69) = true;
+                    bool* value_90 = &(value_88->failed);
+                    (*value_90) = true;
                 }
                 return StringLiteral("");
             }
             count = (int64_t)((uint64_t)count + UINT64_C(1));
         }
-        Parser* value_70 = p;
-        String value_71 = StringLiteral("]");
+        Parser* value_91 = p;
+        String value_92 = StringLiteral("]");
         {
-            Parser* p = value_70;
-            String text = value_71;
-            Parser* value_73 = p;
-            String value_74 = text;
-            bool value_75 = false;
+            Parser* value_94 = value_91;
+            String value_95 = value_92;
+            bool value_96 = false;
             {
-                Parser* p = value_73;
-                String text = value_74;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_75 = false;
-                    goto value_76;
+                Parser* value_98 = value_94;
+                String value_99 = value_95;
+                if (!StringEqual(compiler_tsx_Token(value_98), value_99)) {
+                    value_96 = false;
+                    goto value_97;
                 }
-                compiler_tsx_Advance(p);
-                value_75 = true;
-            value_76: ;
+                compiler_tsx_Advance(value_98);
+                value_96 = true;
+            value_97: ;
             }
-            if (!value_75) {
-                Parser* value_77 = p;
-                String value_78 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_96) {
+                Parser* value_100 = value_94;
+                String value_101 = compiler_tsx_Join(StringLiteral("expected "), value_95, StringLiteral(""));
                 {
-                    Parser* p = value_77;
-                    String message = value_78;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_103 = value_100;
+                    String value_104 = value_101;
+                    if (!value_103->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_103), StringLiteral("parse.tsx"), value_104);
                     }
-                    bool* value_80 = &(p->failed);
-                    (*value_80) = true;
+                    bool* value_105 = &(value_103->failed);
+                    (*value_105) = true;
                 }
             }
         }
-        String value_81 = compiler_tsx_Decimal(count);
-        return compiler_tsx_Join(StringLiteral("["), value_81, compiler_tsx_Join(StringLiteral("]"), element, StringLiteral("")));
+        String value_106 = compiler_tsx_Decimal(count);
+        return compiler_tsx_Join(StringLiteral("["), value_106, compiler_tsx_Join(StringLiteral("]"), element, StringLiteral("")));
     }
-    Parser* value_82 = p;
-    String value_83 = StringView(NULL, 0);
+    Parser* value_107 = p;
+    String value_108 = StringView(NULL, 0);
     {
-        Parser* p = value_82;
-        Parser* value_85 = p;
-        String value_86 = StringView(NULL, 0);
+        Parser* value_110 = value_107;
+        String value_111 = StringView(NULL, 0);
         {
-            Parser* p = value_85;
-            String value_88 = p->source;
-            value_86 = StringRangeAt(value_88, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_113 = value_110;
+            String value_114 = value_113->source;
+            value_111 = StringRangeAt(value_114, (int64_t)value_113->token.begin, (int64_t)value_113->token.end);
         }
-        String result = value_86;
-        if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-            Parser* value_89 = p;
-            String value_90 = StringLiteral("expected a native identifier");
+        String value_115 = value_111;
+        if (((TokenKind)(value_110->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_115).length >= 128LL) {
+            String value_116 = StringLiteral("expected a native identifier");
             {
-                Parser* p = value_89;
-                String message = value_90;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_118 = value_110;
+                String value_119 = value_116;
+                if (!value_118->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_118), StringLiteral("parse.tsx"), value_119);
                 }
-                bool* value_92 = &(p->failed);
-                (*value_92) = true;
+                bool* value_120 = &(value_118->failed);
+                (*value_120) = true;
             }
-            value_83 = StringLiteral("");
-            goto value_84;
+            value_108 = StringLiteral("");
+            goto value_109;
         }
-        if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-            Parser* value_93 = p;
-            String value_94 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+        if ((int64_t)(value_115).length >= 6LL && StringEqual(StringRangeAt(value_115, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+            String value_121 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
             {
-                Parser* p = value_93;
-                String message = value_94;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_123 = value_110;
+                String value_124 = value_121;
+                if (!value_123->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_123), StringLiteral("parse.tsx"), value_124);
                 }
-                bool* value_96 = &(p->failed);
-                (*value_96) = true;
+                bool* value_125 = &(value_123->failed);
+                (*value_125) = true;
             }
-            value_83 = StringLiteral("");
-            goto value_84;
+            value_108 = StringLiteral("");
+            goto value_109;
         }
-        compiler_tsx_Advance(p);
-        value_83 = result;
-    value_84: ;
+        compiler_tsx_Advance(value_110);
+        value_108 = value_115;
+    value_109: ;
     }
-    String name = value_83;
+    String name = value_108;
     if (StringEqual(name, StringLiteral("any")) || StringEqual(name, StringLiteral("unknown")) || StringEqual(name, StringLiteral("never"))) {
-        Parser* value_97 = p;
-        String value_98 = StringLiteral("this type has no native checked representation");
+        Parser* value_126 = p;
+        String value_127 = StringLiteral("this type has no native checked representation");
         {
-            Parser* p = value_97;
-            String message = value_98;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_129 = value_126;
+            String value_130 = value_127;
+            if (!value_129->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_129), StringLiteral("parse.tsx"), value_130);
             }
-            bool* value_100 = &(p->failed);
-            (*value_100) = true;
+            bool* value_131 = &(value_129->failed);
+            (*value_131) = true;
         }
         return StringLiteral("");
     }
     if (StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice"))) {
-        String value_101 = StringView(NULL, 0);
+        String value_132 = StringView(NULL, 0);
         if (StringEqual(name, StringLiteral("NativeRef"))) {
-            value_101 = StringLiteral("*");
+            value_132 = StringLiteral("*");
         } else {
-            value_101 = StringLiteral("[]");
+            value_132 = StringLiteral("[]");
         }
-        String prefix = value_101;
-        Parser* value_102 = p;
-        String value_103 = StringLiteral("<");
+        String prefix = value_132;
+        Parser* value_133 = p;
+        String value_134 = StringLiteral("<");
         {
-            Parser* p = value_102;
-            String text = value_103;
-            Parser* value_105 = p;
-            String value_106 = text;
-            bool value_107 = false;
+            Parser* value_136 = value_133;
+            String value_137 = value_134;
+            bool value_138 = false;
             {
-                Parser* p = value_105;
-                String text = value_106;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_107 = false;
-                    goto value_108;
+                Parser* value_140 = value_136;
+                String value_141 = value_137;
+                if (!StringEqual(compiler_tsx_Token(value_140), value_141)) {
+                    value_138 = false;
+                    goto value_139;
                 }
-                compiler_tsx_Advance(p);
-                value_107 = true;
-            value_108: ;
+                compiler_tsx_Advance(value_140);
+                value_138 = true;
+            value_139: ;
             }
-            if (!value_107) {
-                Parser* value_109 = p;
-                String value_110 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_138) {
+                Parser* value_142 = value_136;
+                String value_143 = compiler_tsx_Join(StringLiteral("expected "), value_137, StringLiteral(""));
                 {
-                    Parser* p = value_109;
-                    String message = value_110;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_145 = value_142;
+                    String value_146 = value_143;
+                    if (!value_145->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_145), StringLiteral("parse.tsx"), value_146);
                     }
-                    bool* value_112 = &(p->failed);
-                    (*value_112) = true;
+                    bool* value_147 = &(value_145->failed);
+                    (*value_147) = true;
                 }
             }
         }
-        Parser* value_113 = p;
-        String value_114 = StringView(NULL, 0);
+        Parser* value_148 = p;
+        String value_149 = StringView(NULL, 0);
         {
-            Parser* p = value_113;
-            int32_t* value_116 = &(p->depth);
-            (*value_116) = (int32_t)((uint32_t)((*value_116)) + 1u);
-            if (p->depth > 128) {
-                Parser* value_117 = p;
-                String value_118 = StringLiteral("type nesting exceeds 128");
+            Parser* value_151 = value_148;
+            int32_t* value_152 = &(value_151->depth);
+            (*value_152) = (int32_t)((uint32_t)((*value_152)) + 1u);
+            if (value_151->depth > 128) {
+                String value_153 = StringLiteral("type nesting exceeds 128");
                 {
-                    Parser* p = value_117;
-                    String message = value_118;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_155 = value_151;
+                    String value_156 = value_153;
+                    if (!value_155->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_155), StringLiteral("parse.tsx"), value_156);
                     }
-                    bool* value_120 = &(p->failed);
-                    (*value_120) = true;
+                    bool* value_157 = &(value_155->failed);
+                    (*value_157) = true;
                 }
-                int32_t* value_121 = &(p->depth);
-                (*value_121) = (int32_t)((uint32_t)((*value_121)) - 1u);
-                value_114 = StringLiteral("");
-                goto value_115;
+                int32_t* value_158 = &(value_151->depth);
+                (*value_158) = (int32_t)((uint32_t)((*value_158)) - 1u);
+                value_149 = StringLiteral("");
+                goto value_150;
             }
-            String result = compiler_tsx_TypePrimary(p);
-            int32_t* value_122 = &(p->depth);
-            (*value_122) = (int32_t)((uint32_t)((*value_122)) - 1u);
-            if ((int64_t)(result).length >= 128LL) {
-                Parser* value_123 = p;
-                String value_124 = StringLiteral("type exceeds the native IR name limit");
+            String value_159 = compiler_tsx_TypePrimary(value_151);
+            int32_t* value_160 = &(value_151->depth);
+            (*value_160) = (int32_t)((uint32_t)((*value_160)) - 1u);
+            if ((int64_t)(value_159).length >= 128LL) {
+                String value_161 = StringLiteral("type exceeds the native IR name limit");
                 {
-                    Parser* p = value_123;
-                    String message = value_124;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_163 = value_151;
+                    String value_164 = value_161;
+                    if (!value_163->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_163), StringLiteral("parse.tsx"), value_164);
                     }
-                    bool* value_126 = &(p->failed);
-                    (*value_126) = true;
+                    bool* value_165 = &(value_163->failed);
+                    (*value_165) = true;
                 }
             }
-            value_114 = result;
-        value_115: ;
+            value_149 = value_159;
+        value_150: ;
         }
-        name = compiler_tsx_Join(prefix, value_114, StringLiteral(""));
-        Parser* value_127 = p;
+        name = compiler_tsx_Join(prefix, value_149, StringLiteral(""));
+        Parser* value_166 = p;
         {
-            Parser* p = value_127;
-            Parser* value_129 = p;
-            String value_130 = StringView(NULL, 0);
+            Parser* value_168 = value_166;
+            String value_169 = StringView(NULL, 0);
             {
-                Parser* p = value_129;
-                String value_132 = p->source;
-                value_130 = StringRangeAt(value_132, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_171 = value_168;
+                String value_172 = value_171->source;
+                value_169 = StringRangeAt(value_172, (int64_t)value_171->token.begin, (int64_t)value_171->token.end);
             }
-            String text = value_130;
-            if ((int64_t)(text).length == 0LL || (uint8_t)text.data[0] != 62) {
-                Parser* value_133 = p;
-                String value_134 = StringLiteral("expected > after native type arguments");
+            String value_173 = value_169;
+            if ((int64_t)(value_173).length == 0LL || (uint8_t)value_173.data[0] != 62) {
+                String value_174 = StringLiteral("expected > after native type arguments");
                 {
-                    Parser* p = value_133;
-                    String message = value_134;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_176 = value_168;
+                    String value_177 = value_174;
+                    if (!value_176->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_176), StringLiteral("parse.tsx"), value_177);
                     }
-                    bool* value_136 = &(p->failed);
-                    (*value_136) = true;
+                    bool* value_178 = &(value_176->failed);
+                    (*value_178) = true;
                 }
-                goto value_128;
+                goto value_167;
             }
-            if ((int64_t)(text).length == 1LL) {
-                compiler_tsx_Advance(p);
+            if ((int64_t)(value_173).length == 1LL) {
+                compiler_tsx_Advance(value_168);
             } else {
-                int64_t* value_137 = &(p->token.begin);
-                (*value_137) = (int64_t)((uint64_t)((*value_137)) + UINT64_C(1));
-                int32_t* value_138 = &(p->token.column);
-                (*value_138) = (int32_t)((uint32_t)((*value_138)) + 1u);
+                int64_t* value_179 = &(value_168->token.begin);
+                (*value_179) = (int64_t)((uint64_t)((*value_179)) + UINT64_C(1));
+                int32_t* value_180 = &(value_168->token.column);
+                (*value_180) = (int32_t)((uint32_t)((*value_180)) + 1u);
             }
-        value_128: ;
+        value_167: ;
         }
         while (true) {
-            Parser* value_139 = p;
-            String value_140 = StringLiteral("[");
-            bool value_141 = false;
+            Parser* value_181 = p;
+            String value_182 = StringLiteral("[");
+            bool value_183 = false;
             {
-                Parser* p = value_139;
-                String text = value_140;
-                Parser* value_143 = p;
-                String value_144 = StringView(NULL, 0);
+                Parser* value_185 = value_181;
+                String value_186 = value_182;
+                String value_187 = StringView(NULL, 0);
                 {
-                    Parser* p = value_143;
-                    String value_146 = p->source;
-                    value_144 = StringRangeAt(value_146, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_189 = value_185;
+                    String value_190 = value_189->source;
+                    value_187 = StringRangeAt(value_190, (int64_t)value_189->token.begin, (int64_t)value_189->token.end);
                 }
-                if (!StringEqual(value_144, text)) {
-                    value_141 = false;
-                    goto value_142;
+                if (!StringEqual(value_187, value_186)) {
+                    value_183 = false;
+                    goto value_184;
                 }
-                compiler_tsx_Advance(p);
-                value_141 = true;
-            value_142: ;
+                compiler_tsx_Advance(value_185);
+                value_183 = true;
+            value_184: ;
             }
-            if (!value_141) { break; }
-            Parser* value_147 = p;
-            String value_148 = StringLiteral("]");
+            if (!value_183) { break; }
+            Parser* value_191 = p;
+            String value_192 = StringLiteral("]");
             {
-                Parser* p = value_147;
-                String text = value_148;
-                Parser* value_150 = p;
-                String value_151 = text;
-                bool value_152 = false;
+                Parser* value_194 = value_191;
+                String value_195 = value_192;
+                bool value_196 = false;
                 {
-                    Parser* p = value_150;
-                    String text = value_151;
-                    if (!StringEqual(compiler_tsx_Token(p), text)) {
-                        value_152 = false;
-                        goto value_153;
+                    Parser* value_198 = value_194;
+                    String value_199 = value_195;
+                    if (!StringEqual(compiler_tsx_Token(value_198), value_199)) {
+                        value_196 = false;
+                        goto value_197;
                     }
-                    compiler_tsx_Advance(p);
-                    value_152 = true;
-                value_153: ;
+                    compiler_tsx_Advance(value_198);
+                    value_196 = true;
+                value_197: ;
                 }
-                if (!value_152) {
-                    Parser* value_154 = p;
-                    String value_155 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                if (!value_196) {
+                    Parser* value_200 = value_194;
+                    String value_201 = compiler_tsx_Join(StringLiteral("expected "), value_195, StringLiteral(""));
                     {
-                        Parser* p = value_154;
-                        String message = value_155;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_203 = value_200;
+                        String value_204 = value_201;
+                        if (!value_203->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_203), StringLiteral("parse.tsx"), value_204);
                         }
-                        bool* value_157 = &(p->failed);
-                        (*value_157) = true;
+                        bool* value_205 = &(value_203->failed);
+                        (*value_205) = true;
                     }
                 }
             }
@@ -1773,8 +1725,8 @@ compiler_tsx_TypePrimary(Parser* p)
     }
     bool parameter = false;
     {
-        Slice value_158 = {(p->type_parameters).data, (p->type_parameters).count};
-        Slice loop_view_44 = SliceRangeAt(value_158, 0LL, p->type_parameters.count, sizeof(*(p->type_parameters).data));
+        Slice value_206 = {(p->type_parameters).data, (p->type_parameters).count};
+        Slice loop_view_44 = SliceRangeAt(value_206, 0LL, p->type_parameters.count, sizeof(*(p->type_parameters).data));
         int64_t loop_count_44 = (int64_t)(loop_view_44).length;
         int64_t loop_cursor_44 = 0LL;
         while (loop_cursor_44 < loop_count_44) {
@@ -1790,275 +1742,262 @@ compiler_tsx_TypePrimary(Parser* p)
         name = compiler_ir_CText(compiler_tsx_ResolveImportedName(p, name));
     }
     while (true) {
-        Parser* value_159 = p;
-        String value_160 = StringLiteral(".");
-        bool value_161 = false;
+        Parser* value_207 = p;
+        String value_208 = StringLiteral(".");
+        bool value_209 = false;
         {
-            Parser* p = value_159;
-            String text = value_160;
-            Parser* value_163 = p;
-            String value_164 = StringView(NULL, 0);
+            Parser* value_211 = value_207;
+            String value_212 = value_208;
+            String value_213 = StringView(NULL, 0);
             {
-                Parser* p = value_163;
-                String value_166 = p->source;
-                value_164 = StringRangeAt(value_166, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_215 = value_211;
+                String value_216 = value_215->source;
+                value_213 = StringRangeAt(value_216, (int64_t)value_215->token.begin, (int64_t)value_215->token.end);
             }
-            if (!StringEqual(value_164, text)) {
-                value_161 = false;
-                goto value_162;
+            if (!StringEqual(value_213, value_212)) {
+                value_209 = false;
+                goto value_210;
             }
-            compiler_tsx_Advance(p);
-            value_161 = true;
-        value_162: ;
+            compiler_tsx_Advance(value_211);
+            value_209 = true;
+        value_210: ;
         }
-        if (!value_161) { break; }
-        Parser* value_167 = p;
-        String value_168 = StringView(NULL, 0);
+        if (!value_209) { break; }
+        Parser* value_217 = p;
+        String value_218 = StringView(NULL, 0);
         {
-            Parser* p = value_167;
-            Parser* value_170 = p;
-            String value_171 = StringView(NULL, 0);
+            Parser* value_220 = value_217;
+            String value_221 = StringView(NULL, 0);
             {
-                Parser* p = value_170;
-                String value_173 = p->source;
-                value_171 = StringRangeAt(value_173, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_223 = value_220;
+                String value_224 = value_223->source;
+                value_221 = StringRangeAt(value_224, (int64_t)value_223->token.begin, (int64_t)value_223->token.end);
             }
-            String result = value_171;
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                Parser* value_174 = p;
-                String value_175 = StringLiteral("expected a native identifier");
+            String value_225 = value_221;
+            if (((TokenKind)(value_220->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_225).length >= 128LL) {
+                String value_226 = StringLiteral("expected a native identifier");
                 {
-                    Parser* p = value_174;
-                    String message = value_175;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_228 = value_220;
+                    String value_229 = value_226;
+                    if (!value_228->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_228), StringLiteral("parse.tsx"), value_229);
                     }
-                    bool* value_177 = &(p->failed);
-                    (*value_177) = true;
+                    bool* value_230 = &(value_228->failed);
+                    (*value_230) = true;
                 }
-                value_168 = StringLiteral("");
-                goto value_169;
+                value_218 = StringLiteral("");
+                goto value_219;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                Parser* value_178 = p;
-                String value_179 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+            if ((int64_t)(value_225).length >= 6LL && StringEqual(StringRangeAt(value_225, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                String value_231 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                 {
-                    Parser* p = value_178;
-                    String message = value_179;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_233 = value_220;
+                    String value_234 = value_231;
+                    if (!value_233->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_233), StringLiteral("parse.tsx"), value_234);
                     }
-                    bool* value_181 = &(p->failed);
-                    (*value_181) = true;
+                    bool* value_235 = &(value_233->failed);
+                    (*value_235) = true;
                 }
-                value_168 = StringLiteral("");
-                goto value_169;
+                value_218 = StringLiteral("");
+                goto value_219;
             }
-            compiler_tsx_Advance(p);
-            value_168 = result;
-        value_169: ;
+            compiler_tsx_Advance(value_220);
+            value_218 = value_225;
+        value_219: ;
         }
-        name = compiler_tsx_Join(name, StringLiteral("."), value_168);
+        name = compiler_tsx_Join(name, StringLiteral("."), value_218);
     }
-    String value_182 = name;
-    String value_183 = StringView(NULL, 0);
+    String value_236 = name;
+    String value_237 = StringView(NULL, 0);
     {
-        String name = value_182;
-        if (StringEqual(name, StringLiteral("number"))) {
-            value_183 = StringLiteral("float64");
-            goto value_184;
+        String value_239 = value_236;
+        if (StringEqual(value_239, StringLiteral("number"))) {
+            value_237 = StringLiteral("float64");
+            goto value_238;
         }
-        if (StringEqual(name, StringLiteral("boolean"))) {
-            value_183 = StringLiteral("bool");
-            goto value_184;
+        if (StringEqual(value_239, StringLiteral("boolean"))) {
+            value_237 = StringLiteral("bool");
+            goto value_238;
         }
-        value_183 = name;
-    value_184: ;
+        value_237 = value_239;
+    value_238: ;
     }
-    name = value_183;
-    Parser* value_185 = p;
-    String value_186 = StringLiteral("<");
-    bool value_187 = false;
+    name = value_237;
+    Parser* value_240 = p;
+    String value_241 = StringLiteral("<");
+    bool value_242 = false;
     {
-        Parser* p = value_185;
-        String text = value_186;
-        Parser* value_189 = p;
-        String value_190 = StringView(NULL, 0);
+        Parser* value_244 = value_240;
+        String value_245 = value_241;
+        String value_246 = StringView(NULL, 0);
         {
-            Parser* p = value_189;
-            String value_192 = p->source;
-            value_190 = StringRangeAt(value_192, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_248 = value_244;
+            String value_249 = value_248->source;
+            value_246 = StringRangeAt(value_249, (int64_t)value_248->token.begin, (int64_t)value_248->token.end);
         }
-        if (!StringEqual(value_190, text)) {
-            value_187 = false;
-            goto value_188;
+        if (!StringEqual(value_246, value_245)) {
+            value_242 = false;
+            goto value_243;
         }
-        compiler_tsx_Advance(p);
-        value_187 = true;
-    value_188: ;
+        compiler_tsx_Advance(value_244);
+        value_242 = true;
+    value_243: ;
     }
-    if (value_187) {
+    if (value_242) {
         name = compiler_tsx_Join(name, StringLiteral("("), StringLiteral(""));
         while (!p->failed) {
-            Parser* value_193 = p;
-            String value_194 = StringView(NULL, 0);
+            Parser* value_250 = p;
+            String value_251 = StringView(NULL, 0);
             {
-                Parser* p = value_193;
-                int32_t* value_196 = &(p->depth);
-                (*value_196) = (int32_t)((uint32_t)((*value_196)) + 1u);
-                if (p->depth > 128) {
-                    Parser* value_197 = p;
-                    String value_198 = StringLiteral("type nesting exceeds 128");
+                Parser* value_253 = value_250;
+                int32_t* value_254 = &(value_253->depth);
+                (*value_254) = (int32_t)((uint32_t)((*value_254)) + 1u);
+                if (value_253->depth > 128) {
+                    String value_255 = StringLiteral("type nesting exceeds 128");
                     {
-                        Parser* p = value_197;
-                        String message = value_198;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_257 = value_253;
+                        String value_258 = value_255;
+                        if (!value_257->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_257), StringLiteral("parse.tsx"), value_258);
                         }
-                        bool* value_200 = &(p->failed);
-                        (*value_200) = true;
+                        bool* value_259 = &(value_257->failed);
+                        (*value_259) = true;
                     }
-                    int32_t* value_201 = &(p->depth);
-                    (*value_201) = (int32_t)((uint32_t)((*value_201)) - 1u);
-                    value_194 = StringLiteral("");
-                    goto value_195;
+                    int32_t* value_260 = &(value_253->depth);
+                    (*value_260) = (int32_t)((uint32_t)((*value_260)) - 1u);
+                    value_251 = StringLiteral("");
+                    goto value_252;
                 }
-                String result = compiler_tsx_TypePrimary(p);
-                int32_t* value_202 = &(p->depth);
-                (*value_202) = (int32_t)((uint32_t)((*value_202)) - 1u);
-                if ((int64_t)(result).length >= 128LL) {
-                    Parser* value_203 = p;
-                    String value_204 = StringLiteral("type exceeds the native IR name limit");
+                String value_261 = compiler_tsx_TypePrimary(value_253);
+                int32_t* value_262 = &(value_253->depth);
+                (*value_262) = (int32_t)((uint32_t)((*value_262)) - 1u);
+                if ((int64_t)(value_261).length >= 128LL) {
+                    String value_263 = StringLiteral("type exceeds the native IR name limit");
                     {
-                        Parser* p = value_203;
-                        String message = value_204;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_265 = value_253;
+                        String value_266 = value_263;
+                        if (!value_265->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_265), StringLiteral("parse.tsx"), value_266);
                         }
-                        bool* value_206 = &(p->failed);
-                        (*value_206) = true;
+                        bool* value_267 = &(value_265->failed);
+                        (*value_267) = true;
                     }
                 }
-                value_194 = result;
-            value_195: ;
+                value_251 = value_261;
+            value_252: ;
             }
-            name = compiler_tsx_Join(name, value_194, StringLiteral(""));
-            Parser* value_207 = p;
-            String value_208 = StringLiteral(",");
-            bool value_209 = false;
+            name = compiler_tsx_Join(name, value_251, StringLiteral(""));
+            Parser* value_268 = p;
+            String value_269 = StringLiteral(",");
+            bool value_270 = false;
             {
-                Parser* p = value_207;
-                String text = value_208;
-                Parser* value_211 = p;
-                String value_212 = StringView(NULL, 0);
+                Parser* value_272 = value_268;
+                String value_273 = value_269;
+                String value_274 = StringView(NULL, 0);
                 {
-                    Parser* p = value_211;
-                    String value_214 = p->source;
-                    value_212 = StringRangeAt(value_214, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_276 = value_272;
+                    String value_277 = value_276->source;
+                    value_274 = StringRangeAt(value_277, (int64_t)value_276->token.begin, (int64_t)value_276->token.end);
                 }
-                if (!StringEqual(value_212, text)) {
-                    value_209 = false;
-                    goto value_210;
+                if (!StringEqual(value_274, value_273)) {
+                    value_270 = false;
+                    goto value_271;
                 }
-                compiler_tsx_Advance(p);
-                value_209 = true;
-            value_210: ;
+                compiler_tsx_Advance(value_272);
+                value_270 = true;
+            value_271: ;
             }
-            if (!value_209) {
+            if (!value_270) {
                 break;
             }
             name = compiler_tsx_Join(name, StringLiteral(", "), StringLiteral(""));
         }
-        Parser* value_215 = p;
+        Parser* value_278 = p;
         {
-            Parser* p = value_215;
-            Parser* value_217 = p;
-            String value_218 = StringView(NULL, 0);
+            Parser* value_280 = value_278;
+            String value_281 = StringView(NULL, 0);
             {
-                Parser* p = value_217;
-                String value_220 = p->source;
-                value_218 = StringRangeAt(value_220, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_283 = value_280;
+                String value_284 = value_283->source;
+                value_281 = StringRangeAt(value_284, (int64_t)value_283->token.begin, (int64_t)value_283->token.end);
             }
-            String text = value_218;
-            if ((int64_t)(text).length == 0LL || (uint8_t)text.data[0] != 62) {
-                Parser* value_221 = p;
-                String value_222 = StringLiteral("expected > after native type arguments");
+            String value_285 = value_281;
+            if ((int64_t)(value_285).length == 0LL || (uint8_t)value_285.data[0] != 62) {
+                String value_286 = StringLiteral("expected > after native type arguments");
                 {
-                    Parser* p = value_221;
-                    String message = value_222;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_288 = value_280;
+                    String value_289 = value_286;
+                    if (!value_288->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_288), StringLiteral("parse.tsx"), value_289);
                     }
-                    bool* value_224 = &(p->failed);
-                    (*value_224) = true;
+                    bool* value_290 = &(value_288->failed);
+                    (*value_290) = true;
                 }
-                goto value_216;
+                goto value_279;
             }
-            if ((int64_t)(text).length == 1LL) {
-                compiler_tsx_Advance(p);
+            if ((int64_t)(value_285).length == 1LL) {
+                compiler_tsx_Advance(value_280);
             } else {
-                int64_t* value_225 = &(p->token.begin);
-                (*value_225) = (int64_t)((uint64_t)((*value_225)) + UINT64_C(1));
-                int32_t* value_226 = &(p->token.column);
-                (*value_226) = (int32_t)((uint32_t)((*value_226)) + 1u);
+                int64_t* value_291 = &(value_280->token.begin);
+                (*value_291) = (int64_t)((uint64_t)((*value_291)) + UINT64_C(1));
+                int32_t* value_292 = &(value_280->token.column);
+                (*value_292) = (int32_t)((uint32_t)((*value_292)) + 1u);
             }
-        value_216: ;
+        value_279: ;
         }
         name = compiler_tsx_Join(name, StringLiteral(")"), StringLiteral(""));
     }
     while (true) {
-        Parser* value_227 = p;
-        String value_228 = StringLiteral("[");
-        bool value_229 = false;
+        Parser* value_293 = p;
+        String value_294 = StringLiteral("[");
+        bool value_295 = false;
         {
-            Parser* p = value_227;
-            String text = value_228;
-            Parser* value_231 = p;
-            String value_232 = StringView(NULL, 0);
+            Parser* value_297 = value_293;
+            String value_298 = value_294;
+            String value_299 = StringView(NULL, 0);
             {
-                Parser* p = value_231;
-                String value_234 = p->source;
-                value_232 = StringRangeAt(value_234, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_301 = value_297;
+                String value_302 = value_301->source;
+                value_299 = StringRangeAt(value_302, (int64_t)value_301->token.begin, (int64_t)value_301->token.end);
             }
-            if (!StringEqual(value_232, text)) {
-                value_229 = false;
-                goto value_230;
+            if (!StringEqual(value_299, value_298)) {
+                value_295 = false;
+                goto value_296;
             }
-            compiler_tsx_Advance(p);
-            value_229 = true;
-        value_230: ;
+            compiler_tsx_Advance(value_297);
+            value_295 = true;
+        value_296: ;
         }
-        if (!value_229) { break; }
-        Parser* value_235 = p;
-        String value_236 = StringLiteral("]");
+        if (!value_295) { break; }
+        Parser* value_303 = p;
+        String value_304 = StringLiteral("]");
         {
-            Parser* p = value_235;
-            String text = value_236;
-            Parser* value_238 = p;
-            String value_239 = text;
-            bool value_240 = false;
+            Parser* value_306 = value_303;
+            String value_307 = value_304;
+            bool value_308 = false;
             {
-                Parser* p = value_238;
-                String text = value_239;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_240 = false;
-                    goto value_241;
+                Parser* value_310 = value_306;
+                String value_311 = value_307;
+                if (!StringEqual(compiler_tsx_Token(value_310), value_311)) {
+                    value_308 = false;
+                    goto value_309;
                 }
-                compiler_tsx_Advance(p);
-                value_240 = true;
-            value_241: ;
+                compiler_tsx_Advance(value_310);
+                value_308 = true;
+            value_309: ;
             }
-            if (!value_240) {
-                Parser* value_242 = p;
-                String value_243 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_308) {
+                Parser* value_312 = value_306;
+                String value_313 = compiler_tsx_Join(StringLiteral("expected "), value_307, StringLiteral(""));
                 {
-                    Parser* p = value_242;
-                    String message = value_243;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_315 = value_312;
+                    String value_316 = value_313;
+                    if (!value_315->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_315), StringLiteral("parse.tsx"), value_316);
                     }
-                    bool* value_245 = &(p->failed);
-                    (*value_245) = true;
+                    bool* value_317 = &(value_315->failed);
+                    (*value_317) = true;
                 }
             }
         }
@@ -2082,20 +2021,20 @@ compiler_tsx_Node(Parser* p, ZirExprKind kind, String text, ZirSourceSpan span, 
         Parser* value_0 = p;
         String value_1 = StringLiteral("cannot allocate expression");
         {
-            Parser* p = value_0;
-            String message = value_1;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_3 = value_0;
+            String value_4 = value_1;
+            if (!value_3->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_3), StringLiteral("parse.tsx"), value_4);
             }
-            bool* value_3 = &(p->failed);
-            (*value_3) = true;
+            bool* value_5 = &(value_3->failed);
+            (*value_5) = true;
         }
         return -1;
     }
-    int32_t* value_4 = &(node->left);
-    (*value_4) = left;
-    int32_t* value_5 = &(node->right);
-    (*value_5) = right;
+    int32_t* value_6 = &(node->left);
+    (*value_6) = left;
+    int32_t* value_7 = &(node->right);
+    (*value_7) = right;
     return (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
 }
 
@@ -2121,18 +2060,18 @@ compiler_tsx_EnsureFormatImport(Parser* p, ZirSourceSpan span)
         Parser* value_1 = p;
         String value_2 = StringLiteral("cannot allocate the BuilderPrint format import");
         {
-            Parser* p = value_1;
-            String message = value_2;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_4 = value_1;
+            String value_5 = value_2;
+            if (!value_4->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_4), StringLiteral("parse.tsx"), value_5);
             }
-            bool* value_4 = &(p->failed);
-            (*value_4) = true;
+            bool* value_6 = &(value_4->failed);
+            (*value_6) = true;
         }
         return;
     }
-    bool* value_5 = &(p->format_import);
-    (*value_5) = true;
+    bool* value_7 = &(p->format_import);
+    (*value_7) = true;
 }
 
 static void
@@ -2142,54 +2081,51 @@ compiler_tsx_BuilderPrintStatement(Parser* p, ZirSourceSpan span)
     String value_1 = StringLiteral("BuilderPrint");
     bool value_2 = false;
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_4 = p;
-        String value_5 = StringView(NULL, 0);
+        Parser* value_4 = value_0;
+        String value_5 = value_1;
+        String value_6 = StringView(NULL, 0);
         {
-            Parser* p = value_4;
-            String value_7 = p->source;
-            value_5 = StringRangeAt(value_7, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_8 = value_4;
+            String value_9 = value_8->source;
+            value_6 = StringRangeAt(value_9, (int64_t)value_8->token.begin, (int64_t)value_8->token.end);
         }
-        if (!StringEqual(value_5, text)) {
+        if (!StringEqual(value_6, value_5)) {
             value_2 = false;
             goto value_3;
         }
-        compiler_tsx_Advance(p);
+        compiler_tsx_Advance(value_4);
         value_2 = true;
     value_3: ;
     }
     (void)value_2;
-    Parser* value_8 = p;
-    String value_9 = StringLiteral("(");
+    Parser* value_10 = p;
+    String value_11 = StringLiteral("(");
     {
-        Parser* p = value_8;
-        String text = value_9;
-        Parser* value_11 = p;
-        String value_12 = text;
-        bool value_13 = false;
+        Parser* value_13 = value_10;
+        String value_14 = value_11;
+        bool value_15 = false;
         {
-            Parser* p = value_11;
-            String text = value_12;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_13 = false;
-                goto value_14;
+            Parser* value_17 = value_13;
+            String value_18 = value_14;
+            if (!StringEqual(compiler_tsx_Token(value_17), value_18)) {
+                value_15 = false;
+                goto value_16;
             }
-            compiler_tsx_Advance(p);
-            value_13 = true;
-        value_14: ;
+            compiler_tsx_Advance(value_17);
+            value_15 = true;
+        value_16: ;
         }
-        if (!value_13) {
-            Parser* value_15 = p;
-            String value_16 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_15) {
+            Parser* value_19 = value_13;
+            String value_20 = compiler_tsx_Join(StringLiteral("expected "), value_14, StringLiteral(""));
             {
-                Parser* p = value_15;
-                String message = value_16;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_22 = value_19;
+                String value_23 = value_20;
+                if (!value_22->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_22), StringLiteral("parse.tsx"), value_23);
                 }
-                bool* value_18 = &(p->failed);
-                (*value_18) = true;
+                bool* value_24 = &(value_22->failed);
+                (*value_24) = true;
             }
         }
     }
@@ -2197,204 +2133,199 @@ compiler_tsx_BuilderPrintStatement(Parser* p, ZirSourceSpan span)
     if (p->failed) {
         return;
     }
-    Parser* value_19 = p;
-    String value_20 = StringLiteral(",");
-    bool value_21 = false;
+    Parser* value_25 = p;
+    String value_26 = StringLiteral(",");
+    bool value_27 = false;
     {
-        Parser* p = value_19;
-        String text = value_20;
-        Parser* value_23 = p;
-        String value_24 = StringView(NULL, 0);
+        Parser* value_29 = value_25;
+        String value_30 = value_26;
+        String value_31 = StringView(NULL, 0);
         {
-            Parser* p = value_23;
-            String value_26 = p->source;
-            value_24 = StringRangeAt(value_26, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_33 = value_29;
+            String value_34 = value_33->source;
+            value_31 = StringRangeAt(value_34, (int64_t)value_33->token.begin, (int64_t)value_33->token.end);
         }
-        if (!StringEqual(value_24, text)) {
-            value_21 = false;
-            goto value_22;
+        if (!StringEqual(value_31, value_30)) {
+            value_27 = false;
+            goto value_28;
         }
-        compiler_tsx_Advance(p);
-        value_21 = true;
-    value_22: ;
+        compiler_tsx_Advance(value_29);
+        value_27 = true;
+    value_28: ;
     }
-    if (!value_21) {
-        Parser* value_27 = p;
-        String value_28 = compiler_declaration_ErrorText((DeclarationError)(52));
+    if (!value_27) {
+        Parser* value_35 = p;
+        String value_36 = compiler_declaration_ErrorText((DeclarationError)(52));
         {
-            Parser* p = value_27;
-            String message = value_28;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_38 = value_35;
+            String value_39 = value_36;
+            if (!value_38->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_38), StringLiteral("parse.tsx"), value_39);
             }
-            bool* value_30 = &(p->failed);
-            (*value_30) = true;
+            bool* value_40 = &(value_38->failed);
+            (*value_40) = true;
         }
         return;
     }
     if (((TokenKind)(p->token.kind)) != ((TokenKind)(4)) && ((TokenKind)(p->token.kind)) != ((TokenKind)(5))) {
-        Parser* value_31 = p;
-        String value_32 = compiler_declaration_ErrorText((DeclarationError)(52));
+        Parser* value_41 = p;
+        String value_42 = compiler_declaration_ErrorText((DeclarationError)(52));
         {
-            Parser* p = value_31;
-            String message = value_32;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_44 = value_41;
+            String value_45 = value_42;
+            if (!value_44->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_44), StringLiteral("parse.tsx"), value_45);
             }
-            bool* value_34 = &(p->failed);
-            (*value_34) = true;
+            bool* value_46 = &(value_44->failed);
+            (*value_46) = true;
         }
         return;
     }
     String format = compiler_tsx_Quoted(p);
     __type_03dabf6e228fe315 values = {0};
-    __type_03dabf6e228fe315* value_35 = &values;
+    __type_03dabf6e228fe315* value_47 = &values;
     while (true) {
-        Parser* value_36 = p;
-        String value_37 = StringLiteral(",");
-        bool value_38 = false;
+        Parser* value_48 = p;
+        String value_49 = StringLiteral(",");
+        bool value_50 = false;
         {
-            Parser* p = value_36;
-            String text = value_37;
-            Parser* value_40 = p;
-            String value_41 = StringView(NULL, 0);
+            Parser* value_52 = value_48;
+            String value_53 = value_49;
+            String value_54 = StringView(NULL, 0);
             {
-                Parser* p = value_40;
-                String value_43 = p->source;
-                value_41 = StringRangeAt(value_43, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_56 = value_52;
+                String value_57 = value_56->source;
+                value_54 = StringRangeAt(value_57, (int64_t)value_56->token.begin, (int64_t)value_56->token.end);
             }
-            if (!StringEqual(value_41, text)) {
-                value_38 = false;
-                goto value_39;
+            if (!StringEqual(value_54, value_53)) {
+                value_50 = false;
+                goto value_51;
             }
-            compiler_tsx_Advance(p);
-            value_38 = true;
-        value_39: ;
+            compiler_tsx_Advance(value_52);
+            value_50 = true;
+        value_51: ;
         }
-        if (!value_38) { break; }
-        Parser* value_44 = p;
-        String value_45 = StringView(NULL, 0);
+        if (!value_50) { break; }
+        Parser* value_58 = p;
+        String value_59 = StringView(NULL, 0);
         {
-            Parser* p = value_44;
-            String value_47 = p->source;
-            value_45 = StringRangeAt(value_47, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_61 = value_58;
+            String value_62 = value_61->source;
+            value_59 = StringRangeAt(value_62, (int64_t)value_61->token.begin, (int64_t)value_61->token.end);
         }
-        if ((StringEqual(value_45, StringLiteral(")")))) {
+        if ((StringEqual(value_59, StringLiteral(")")))) {
             break;
         }
         int32_t value = compiler_tsx_Expression(p, 1);
-        int32_t value_48 = value;
-        bool value_49 = false;
-        void *value_50 = ZirVecGrow((void *)(values).data, &(values).capacity, (values).count, sizeof(*(values).data));
-        if (value_50 != NULL) {
-            (values).data = value_50;
-            (values).data[(values).count++] = value_48;
-            value_49 = true;
+        int32_t value_63 = value;
+        bool value_64 = false;
+        void *value_65 = ZirVecGrow((void *)(values).data, &(values).capacity, (values).count, sizeof(*(values).data));
+        if (value_65 != NULL) {
+            (values).data = value_65;
+            (values).data[(values).count++] = value_63;
+            value_64 = true;
         }
-        if (!value_49) {
-            Parser* value_51 = p;
-            String value_52 = StringLiteral("cannot allocate a BuilderPrint argument");
+        if (!value_64) {
+            Parser* value_66 = p;
+            String value_67 = StringLiteral("cannot allocate a BuilderPrint argument");
             {
-                Parser* p = value_51;
-                String message = value_52;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_69 = value_66;
+                String value_70 = value_67;
+                if (!value_69->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_69), StringLiteral("parse.tsx"), value_70);
                 }
-                bool* value_54 = &(p->failed);
-                (*value_54) = true;
+                bool* value_71 = &(value_69->failed);
+                (*value_71) = true;
             }
-            free((*value_35).data);
-            (*value_35).data = NULL;
-            (*value_35).capacity = 0;
-            (*value_35).count = 0;
+            free((*value_47).data);
+            (*value_47).data = NULL;
+            (*value_47).capacity = 0;
+            (*value_47).count = 0;
             return;
         }
     }
-    Parser* value_55 = p;
-    String value_56 = StringLiteral(")");
+    Parser* value_72 = p;
+    String value_73 = StringLiteral(")");
     {
-        Parser* p = value_55;
-        String text = value_56;
-        Parser* value_58 = p;
-        String value_59 = text;
-        bool value_60 = false;
+        Parser* value_75 = value_72;
+        String value_76 = value_73;
+        bool value_77 = false;
         {
-            Parser* p = value_58;
-            String text = value_59;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_60 = false;
-                goto value_61;
+            Parser* value_79 = value_75;
+            String value_80 = value_76;
+            if (!StringEqual(compiler_tsx_Token(value_79), value_80)) {
+                value_77 = false;
+                goto value_78;
             }
-            compiler_tsx_Advance(p);
-            value_60 = true;
-        value_61: ;
+            compiler_tsx_Advance(value_79);
+            value_77 = true;
+        value_78: ;
         }
-        if (!value_60) {
-            Parser* value_62 = p;
-            String value_63 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_77) {
+            Parser* value_81 = value_75;
+            String value_82 = compiler_tsx_Join(StringLiteral("expected "), value_76, StringLiteral(""));
             {
-                Parser* p = value_62;
-                String message = value_63;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_84 = value_81;
+                String value_85 = value_82;
+                if (!value_84->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_84), StringLiteral("parse.tsx"), value_85);
                 }
-                bool* value_65 = &(p->failed);
-                (*value_65) = true;
+                bool* value_86 = &(value_84->failed);
+                (*value_86) = true;
             }
         }
     }
     if (p->failed) {
-        free((*value_35).data);
-        (*value_35).data = NULL;
-        (*value_35).capacity = 0;
-        (*value_35).count = 0;
+        free((*value_47).data);
+        (*value_47).data = NULL;
+        (*value_47).capacity = 0;
+        (*value_47).count = 0;
         return;
     }
     BuilderPrintScan scan = compiler_declaration_ScanPrintFormat(StringRangeAt(format, (int64_t)1LL, (int64_t)((int64_t)((uint64_t)((int64_t)(format).length) - UINT64_C(1)))), (int32_t)(values.count));
     if (((DeclarationError)(scan.error)) != ((DeclarationError)(0))) {
-        Parser* value_66 = p;
-        String value_67 = compiler_declaration_ErrorText((DeclarationError)(scan.error));
+        Parser* value_87 = p;
+        String value_88 = compiler_declaration_ErrorText((DeclarationError)(scan.error));
         {
-            Parser* p = value_66;
-            String message = value_67;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_90 = value_87;
+            String value_91 = value_88;
+            if (!value_90->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_90), StringLiteral("parse.tsx"), value_91);
             }
-            bool* value_69 = &(p->failed);
-            (*value_69) = true;
+            bool* value_92 = &(value_90->failed);
+            (*value_92) = true;
         }
-        free((*value_35).data);
-        (*value_35).data = NULL;
-        (*value_35).capacity = 0;
-        (*value_35).count = 0;
+        free((*value_47).data);
+        (*value_47).data = NULL;
+        (*value_47).capacity = 0;
+        (*value_47).count = 0;
         return;
     }
-    Parser* value_70 = p;
-    ZirSourceSpan value_71 = span;
+    Parser* value_93 = p;
+    ZirSourceSpan value_94 = span;
     {
-        Parser* p = value_70;
-        ZirSourceSpan span = value_71;
-        if (p->format_import) {
-            goto value_72;
+        Parser* value_96 = value_93;
+        ZirSourceSpan value_97 = value_94;
+        if (value_96->format_import) {
+            goto value_95;
         }
-        ZirImport* value_73 = compiler_services_AddImport(p->module, (ZirImportKind)(2), StringLiteral("__tsx_format"), StringLiteral("std/format"), StringLiteral(""), span);
-        if (value_73 == ((void *)0)) {
-            Parser* value_74 = p;
-            String value_75 = StringLiteral("cannot allocate the BuilderPrint format import");
+        ZirImport* value_98 = compiler_services_AddImport(value_96->module, (ZirImportKind)(2), StringLiteral("__tsx_format"), StringLiteral("std/format"), StringLiteral(""), value_97);
+        if (value_98 == ((void *)0)) {
+            String value_99 = StringLiteral("cannot allocate the BuilderPrint format import");
             {
-                Parser* p = value_74;
-                String message = value_75;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_101 = value_96;
+                String value_102 = value_99;
+                if (!value_101->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_101), StringLiteral("parse.tsx"), value_102);
                 }
-                bool* value_77 = &(p->failed);
-                (*value_77) = true;
+                bool* value_103 = &(value_101->failed);
+                (*value_103) = true;
             }
-            goto value_72;
+            goto value_95;
         }
-        bool* value_78 = &(p->format_import);
-        (*value_78) = true;
-    value_72: ;
+        bool* value_104 = &(value_96->format_import);
+        (*value_104) = true;
+    value_95: ;
     }
     {
         int32_t range_first_36 = 0;
@@ -2408,192 +2339,190 @@ compiler_tsx_BuilderPrintStatement(Parser* p, ZirSourceSpan span)
                 Slice absent = {0};
                 compiler_declaration_BuilderPrintLiteral(absent, &(length), piece.text);
                 __type_131eebaaeb761e42 bytes = {0};
-                __type_131eebaaeb761e42* value_79 = &bytes;
-                int64_t value_81 = length;
-                bool value_82 = false;
-                if (value_81 >= 0) {
-                    value_82 = value_81 <= (bytes).capacity;
-                    if (!value_82) {
-                        void *value_83 = ZirVecReserve((void *)(bytes).data, &(bytes).capacity, (bytes).count, value_81 - (bytes).count, sizeof(*(bytes).data));
-                        if (value_83 != NULL) { (bytes).data = value_83; value_82 = true; }
+                __type_131eebaaeb761e42* value_105 = &bytes;
+                int64_t value_107 = length;
+                bool value_108 = false;
+                if (value_107 >= 0) {
+                    value_108 = value_107 <= (bytes).capacity;
+                    if (!value_108) {
+                        void *value_109 = ZirVecReserve((void *)(bytes).data, &(bytes).capacity, (bytes).count, value_107 - (bytes).count, sizeof(*(bytes).data));
+                        if (value_109 != NULL) { (bytes).data = value_109; value_108 = true; }
                     }
-                    if (value_82) {
-                        if (value_81 > (bytes).count) memset((bytes).data + (bytes).count, 0, (size_t)(value_81 - (bytes).count) * sizeof(*(bytes).data));
-                        (bytes).count = value_81;
+                    if (value_108) {
+                        if (value_107 > (bytes).count) memset((bytes).data + (bytes).count, 0, (size_t)(value_107 - (bytes).count) * sizeof(*(bytes).data));
+                        (bytes).count = value_107;
                     }
                 }
-                if (!value_82) {
-                    Parser* value_85 = p;
-                    String value_86 = StringLiteral("cannot allocate a BuilderPrint literal");
+                if (!value_108) {
+                    Parser* value_111 = p;
+                    String value_112 = StringLiteral("cannot allocate a BuilderPrint literal");
                     {
-                        Parser* p = value_85;
-                        String message = value_86;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_114 = value_111;
+                        String value_115 = value_112;
+                        if (!value_114->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_114), StringLiteral("parse.tsx"), value_115);
                         }
-                        bool* value_88 = &(p->failed);
-                        (*value_88) = true;
+                        bool* value_116 = &(value_114->failed);
+                        (*value_116) = true;
                     }
-                    free((*value_79).data);
-                    (*value_79).data = NULL;
-                    (*value_79).capacity = 0;
-                    (*value_79).count = 0;
-                    free((*value_35).data);
-                    (*value_35).data = NULL;
-                    (*value_35).capacity = 0;
-                    (*value_35).count = 0;
+                    free((*value_105).data);
+                    (*value_105).data = NULL;
+                    (*value_105).capacity = 0;
+                    (*value_105).count = 0;
+                    free((*value_47).data);
+                    (*value_47).data = NULL;
+                    (*value_47).capacity = 0;
+                    (*value_47).count = 0;
                     return;
                 }
                 int64_t used = 0LL;
-                Slice value_89 = {(bytes).data, (bytes).count};
-                compiler_declaration_BuilderPrintLiteral(SliceRangeAt(value_89, 0LL, bytes.count, sizeof(*(bytes).data)), &(used), piece.text);
-                Slice value_90 = {(bytes).data, (bytes).count};
-                Slice value_91 = SliceRangeAt(value_90, 0LL, bytes.count, sizeof(*(bytes).data));
-                String literal = compiler_ir_CText(compiler_services_Keep(StringView((const char *)(value_91).data, (size_t)(value_91).length)));
-                Parser* value_92 = p;
-                ZirExprKind value_93 = (ZirExprKind)((ZirExprKind)(4));
-                String value_94 = compiler_tsx_Join(StringLiteral("\""), literal, StringLiteral("\""));
-                ZirSourceSpan value_95 = span;
-                int32_t value_96 = 0;
+                Slice value_117 = {(bytes).data, (bytes).count};
+                compiler_declaration_BuilderPrintLiteral(SliceRangeAt(value_117, 0LL, bytes.count, sizeof(*(bytes).data)), &(used), piece.text);
+                Slice value_118 = {(bytes).data, (bytes).count};
+                Slice value_119 = SliceRangeAt(value_118, 0LL, bytes.count, sizeof(*(bytes).data));
+                String literal = compiler_ir_CText(compiler_services_Keep(StringView((const char *)(value_119).data, (size_t)(value_119).length)));
+                Parser* value_120 = p;
+                ZirExprKind value_121 = (ZirExprKind)((ZirExprKind)(4));
+                String value_122 = compiler_tsx_Join(StringLiteral("\""), literal, StringLiteral("\""));
+                ZirSourceSpan value_123 = span;
+                int32_t value_124 = 0;
                 {
-                    Parser* p = value_92;
-                    ZirExprKind kind = (ZirExprKind)(value_93);
-                    String text = value_94;
-                    ZirSourceSpan span = value_95;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_98 = p;
-                        String value_99 = StringLiteral("cannot allocate expression");
+                    Parser* value_126 = value_120;
+                    ZirExprKind value_127 = (ZirExprKind)(value_121);
+                    String value_128 = value_122;
+                    ZirSourceSpan value_129 = value_123;
+                    int32_t value_130 = -1;
+                    int32_t value_131 = -1;
+                    ZirExpr* value_132 = compiler_services_AddExpr(value_126->fn, value_127, value_128, value_129);
+                    if (value_132 == ((void *)0)) {
+                        String value_133 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_98;
-                            String message = value_99;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_135 = value_126;
+                            String value_136 = value_133;
+                            if (!value_135->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_135), StringLiteral("parse.tsx"), value_136);
                             }
-                            bool* value_101 = &(p->failed);
-                            (*value_101) = true;
+                            bool* value_137 = &(value_135->failed);
+                            (*value_137) = true;
                         }
-                        value_96 = -1;
-                        goto value_97;
+                        value_124 = -1;
+                        goto value_125;
                     }
-                    int32_t* value_102 = &(node->left);
-                    (*value_102) = left;
-                    int32_t* value_103 = &(node->right);
-                    (*value_103) = right;
-                    value_96 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_97: ;
+                    int32_t* value_138 = &(value_132->left);
+                    (*value_138) = value_130;
+                    int32_t* value_139 = &(value_132->right);
+                    (*value_139) = value_131;
+                    value_124 = (int32_t)((uint32_t)(value_126->fn->expr_count) - 1u);
+                value_125: ;
                 }
-                value = value_96;
-                free((*value_79).data);
-                (*value_79).data = NULL;
-                (*value_79).capacity = 0;
-                (*value_79).count = 0;
+                value = value_124;
+                free((*value_105).data);
+                (*value_105).data = NULL;
+                (*value_105).capacity = 0;
+                (*value_105).count = 0;
             } else if ((int64_t)(piece.argument) < values.count) {
                 value = (values).data[piece.argument];
             }
             if (value < 0) {
-                Parser* value_104 = p;
-                String value_105 = StringLiteral("BuilderPrint argument is missing");
+                Parser* value_140 = p;
+                String value_141 = StringLiteral("BuilderPrint argument is missing");
                 {
-                    Parser* p = value_104;
-                    String message = value_105;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_143 = value_140;
+                    String value_144 = value_141;
+                    if (!value_143->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_143), StringLiteral("parse.tsx"), value_144);
                     }
-                    bool* value_107 = &(p->failed);
-                    (*value_107) = true;
+                    bool* value_145 = &(value_143->failed);
+                    (*value_145) = true;
                 }
-                free((*value_35).data);
-                (*value_35).data = NULL;
-                (*value_35).capacity = 0;
-                (*value_35).count = 0;
+                free((*value_47).data);
+                (*value_47).data = NULL;
+                (*value_47).capacity = 0;
+                (*value_47).count = 0;
                 return;
             }
             int32_t callee = compiler_tsx_NameNode(p, StringLiteral("__tsx_format.Append"), span);
-            Parser* value_108 = p;
-            String value_109 = StringView(NULL, 0);
+            Parser* value_146 = p;
+            String value_147 = StringView(NULL, 0);
             {
-                Parser* p = value_108;
-                int32_t expr = builder;
-                if (expr < 0) {
-                    value_109 = StringLiteral("");
-                    goto value_110;
+                Parser* value_149 = value_146;
+                int32_t value_150 = builder;
+                if (value_150 < 0) {
+                    value_147 = StringLiteral("");
+                    goto value_148;
                 }
-                value_109 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_110: ;
+                value_147 = compiler_ir_CText((uint8_t*)(value_149->fn->exprs[value_150]).text);
+            value_148: ;
             }
-            Parser* value_111 = p;
-            String value_112 = StringView(NULL, 0);
+            Parser* value_151 = p;
+            String value_152 = StringView(NULL, 0);
             {
-                Parser* p = value_111;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_112 = StringLiteral("");
-                    goto value_113;
+                Parser* value_154 = value_151;
+                int32_t value_155 = value;
+                if (value_155 < 0) {
+                    value_152 = StringLiteral("");
+                    goto value_153;
                 }
-                value_112 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_113: ;
+                value_152 = compiler_ir_CText((uint8_t*)(value_154->fn->exprs[value_155]).text);
+            value_153: ;
             }
-            String text = compiler_tsx_Join(StringLiteral("__tsx_format.Append("), value_109, compiler_tsx_Join(StringLiteral(", "), value_112, StringLiteral(")")));
-            Parser* value_114 = p;
-            ZirExprKind value_115 = (ZirExprKind)((ZirExprKind)(5));
-            String value_116 = text;
-            ZirSourceSpan value_117 = span;
-            int32_t value_118 = 0;
+            String text = compiler_tsx_Join(StringLiteral("__tsx_format.Append("), value_147, compiler_tsx_Join(StringLiteral(", "), value_152, StringLiteral(")")));
+            Parser* value_156 = p;
+            ZirExprKind value_157 = (ZirExprKind)((ZirExprKind)(5));
+            String value_158 = text;
+            ZirSourceSpan value_159 = span;
+            int32_t value_160 = 0;
             {
-                Parser* p = value_114;
-                ZirExprKind kind = (ZirExprKind)(value_115);
-                String text = value_116;
-                ZirSourceSpan span = value_117;
-                int32_t left = callee;
-                int32_t right = -1;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_120 = p;
-                    String value_121 = StringLiteral("cannot allocate expression");
+                Parser* value_162 = value_156;
+                ZirExprKind value_163 = (ZirExprKind)(value_157);
+                String value_164 = value_158;
+                ZirSourceSpan value_165 = value_159;
+                int32_t value_166 = callee;
+                int32_t value_167 = -1;
+                ZirExpr* value_168 = compiler_services_AddExpr(value_162->fn, value_163, value_164, value_165);
+                if (value_168 == ((void *)0)) {
+                    String value_169 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_120;
-                        String message = value_121;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_171 = value_162;
+                        String value_172 = value_169;
+                        if (!value_171->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_171), StringLiteral("parse.tsx"), value_172);
                         }
-                        bool* value_123 = &(p->failed);
-                        (*value_123) = true;
+                        bool* value_173 = &(value_171->failed);
+                        (*value_173) = true;
                     }
-                    value_118 = -1;
-                    goto value_119;
+                    value_160 = -1;
+                    goto value_161;
                 }
-                int32_t* value_124 = &(node->left);
-                (*value_124) = left;
-                int32_t* value_125 = &(node->right);
-                (*value_125) = right;
-                value_118 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_119: ;
+                int32_t* value_174 = &(value_168->left);
+                (*value_174) = value_166;
+                int32_t* value_175 = &(value_168->right);
+                (*value_175) = value_167;
+                value_160 = (int32_t)((uint32_t)(value_162->fn->expr_count) - 1u);
+            value_161: ;
             }
-            int32_t call = value_118;
+            int32_t call = value_160;
             if (call >= 0) {
                 int32_t receiver = builder;
                 if (index > 0) {
                     receiver = compiler_tsx_CloneExpr(p, builder, 0);
                 }
                 if (p->failed) {
-                    free((*value_35).data);
-                    (*value_35).data = NULL;
-                    (*value_35).capacity = 0;
-                    (*value_35).count = 0;
+                    free((*value_47).data);
+                    (*value_47).data = NULL;
+                    (*value_47).capacity = 0;
+                    (*value_47).count = 0;
                     return;
                 }
-                int32_t* value_126 = &((p->fn->exprs[call]).first_child);
-                (*value_126) = receiver;
-                int32_t* value_127 = &((p->fn->exprs[receiver]).next_sibling);
-                (*value_127) = value;
+                int32_t* value_176 = &((p->fn->exprs[call]).first_child);
+                (*value_176) = receiver;
+                int32_t* value_177 = &((p->fn->exprs[receiver]).next_sibling);
+                (*value_177) = value;
             }
             ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(5), text, span);
             if (st != ((void *)0)) {
-                int32_t* value_128 = &(st->expr_root);
-                (*value_128) = call;
+                int32_t* value_178 = &(st->expr_root);
+                (*value_178) = call;
             }
             if (index == range_last_36) {
                 break;
@@ -2601,32 +2530,31 @@ compiler_tsx_BuilderPrintStatement(Parser* p, ZirSourceSpan span)
             index = (int32_t)((uint32_t)index + 1u);
         }
     }
-    Parser* value_129 = p;
-    String value_130 = StringLiteral(";");
-    bool value_131 = false;
+    Parser* value_179 = p;
+    String value_180 = StringLiteral(";");
+    bool value_181 = false;
     {
-        Parser* p = value_129;
-        String text = value_130;
-        Parser* value_133 = p;
-        String value_134 = StringView(NULL, 0);
+        Parser* value_183 = value_179;
+        String value_184 = value_180;
+        String value_185 = StringView(NULL, 0);
         {
-            Parser* p = value_133;
-            String value_136 = p->source;
-            value_134 = StringRangeAt(value_136, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_187 = value_183;
+            String value_188 = value_187->source;
+            value_185 = StringRangeAt(value_188, (int64_t)value_187->token.begin, (int64_t)value_187->token.end);
         }
-        if (!StringEqual(value_134, text)) {
-            value_131 = false;
-            goto value_132;
+        if (!StringEqual(value_185, value_184)) {
+            value_181 = false;
+            goto value_182;
         }
-        compiler_tsx_Advance(p);
-        value_131 = true;
-    value_132: ;
+        compiler_tsx_Advance(value_183);
+        value_181 = true;
+    value_182: ;
     }
-    (void)value_131;
-    free((*value_35).data);
-    (*value_35).data = NULL;
-    (*value_35).capacity = 0;
-    (*value_35).count = 0;
+    (void)value_181;
+    free((*value_47).data);
+    (*value_47).data = NULL;
+    (*value_47).capacity = 0;
+    (*value_47).count = 0;
 }
 
 static uint8_t*
@@ -2669,13 +2597,13 @@ compiler_tsx_ResolveName(Parser* p, String name)
                     Parser* value_5 = p;
                     String value_6 = StringLiteral("cannot allocate callback capture");
                     {
-                        Parser* p = value_5;
-                        String message = value_6;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_8 = value_5;
+                        String value_9 = value_6;
+                        if (!value_8->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_8), StringLiteral("parse.tsx"), value_9);
                         }
-                        bool* value_8 = &(p->failed);
-                        (*value_8) = true;
+                        bool* value_10 = &(value_8->failed);
+                        (*value_10) = true;
                     }
                 }
                 return compiler_services_KeepName(compiler_tsx_Join(StringLiteral("__tsx_environment."), name, StringLiteral("")));
@@ -2730,81 +2658,79 @@ compiler_tsx_NameNode(Parser* p, String name, ZirSourceSpan span)
                 ZirSourceSpan value_2 = span;
                 int32_t value_3 = 0;
                 {
-                    Parser* p = value_0;
-                    ZirExprKind kind = (ZirExprKind)(value_1);
-                    String text = part;
-                    ZirSourceSpan span = value_2;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_5 = p;
-                        String value_6 = StringLiteral("cannot allocate expression");
+                    Parser* value_5 = value_0;
+                    ZirExprKind value_6 = (ZirExprKind)(value_1);
+                    String value_7 = part;
+                    ZirSourceSpan value_8 = value_2;
+                    int32_t value_9 = -1;
+                    int32_t value_10 = -1;
+                    ZirExpr* value_11 = compiler_services_AddExpr(value_5->fn, value_6, value_7, value_8);
+                    if (value_11 == ((void *)0)) {
+                        String value_12 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_5;
-                            String message = value_6;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_14 = value_5;
+                            String value_15 = value_12;
+                            if (!value_14->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_14), StringLiteral("parse.tsx"), value_15);
                             }
-                            bool* value_8 = &(p->failed);
-                            (*value_8) = true;
+                            bool* value_16 = &(value_14->failed);
+                            (*value_16) = true;
                         }
                         value_3 = -1;
                         goto value_4;
                     }
-                    int32_t* value_9 = &(node->left);
-                    (*value_9) = left;
-                    int32_t* value_10 = &(node->right);
-                    (*value_10) = right;
-                    value_3 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
+                    int32_t* value_17 = &(value_11->left);
+                    (*value_17) = value_9;
+                    int32_t* value_18 = &(value_11->right);
+                    (*value_18) = value_10;
+                    value_3 = (int32_t)((uint32_t)(value_5->fn->expr_count) - 1u);
                 value_4: ;
                 }
                 result = value_3;
             } else {
-                Parser* value_11 = p;
-                ZirExprKind value_12 = (ZirExprKind)((ZirExprKind)(8));
-                String value_13 = StringRangeAt(name, (int64_t)0, (int64_t)at);
-                ZirSourceSpan value_14 = span;
-                int32_t value_15 = 0;
+                Parser* value_19 = p;
+                ZirExprKind value_20 = (ZirExprKind)((ZirExprKind)(8));
+                String value_21 = StringRangeAt(name, (int64_t)0, (int64_t)at);
+                ZirSourceSpan value_22 = span;
+                int32_t value_23 = 0;
                 {
-                    Parser* p = value_11;
-                    ZirExprKind kind = (ZirExprKind)(value_12);
-                    String text = value_13;
-                    ZirSourceSpan span = value_14;
-                    int32_t left = result;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_17 = p;
-                        String value_18 = StringLiteral("cannot allocate expression");
+                    Parser* value_25 = value_19;
+                    ZirExprKind value_26 = (ZirExprKind)(value_20);
+                    String value_27 = value_21;
+                    ZirSourceSpan value_28 = value_22;
+                    int32_t value_29 = result;
+                    int32_t value_30 = -1;
+                    ZirExpr* value_31 = compiler_services_AddExpr(value_25->fn, value_26, value_27, value_28);
+                    if (value_31 == ((void *)0)) {
+                        String value_32 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_17;
-                            String message = value_18;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_34 = value_25;
+                            String value_35 = value_32;
+                            if (!value_34->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_34), StringLiteral("parse.tsx"), value_35);
                             }
-                            bool* value_20 = &(p->failed);
-                            (*value_20) = true;
+                            bool* value_36 = &(value_34->failed);
+                            (*value_36) = true;
                         }
-                        value_15 = -1;
-                        goto value_16;
+                        value_23 = -1;
+                        goto value_24;
                     }
-                    int32_t* value_21 = &(node->left);
-                    (*value_21) = left;
-                    int32_t* value_22 = &(node->right);
-                    (*value_22) = right;
-                    value_15 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_16: ;
+                    int32_t* value_37 = &(value_31->left);
+                    (*value_37) = value_29;
+                    int32_t* value_38 = &(value_31->right);
+                    (*value_38) = value_30;
+                    value_23 = (int32_t)((uint32_t)(value_25->fn->expr_count) - 1u);
+                value_24: ;
                 }
-                result = value_15;
+                result = value_23;
             }
             if (result >= 0) {
-                const char ** value_23 = &((p->fn->exprs[result]).name);
-                uint8_t* value_24 = compiler_services_KeepName(part);
-                (*value_23) = (const char *)(value_24);
+                const char ** value_39 = &((p->fn->exprs[result]).name);
+                uint8_t* value_40 = compiler_services_KeepName(part);
+                (*value_39) = (const char *)(value_40);
                 if (begin > 0LL) {
-                    Slice value_25 = {(p->fn->exprs[result]).op, 8};
-                    compiler_ir_CopyText(value_25, StringLiteral("."));
+                    Slice value_41 = {(p->fn->exprs[result]).op, 8};
+                    compiler_ir_CopyText(value_41, StringLiteral("."));
                 }
             }
             begin = (int64_t)((uint64_t)at + UINT64_C(1));
@@ -2850,13 +2776,13 @@ compiler_tsx_CloneExpr(Parser* p, int32_t index, int32_t depth)
         Parser* value_0 = p;
         String value_1 = StringLiteral("BuilderPrint expression nesting exceeds 128");
         {
-            Parser* p = value_0;
-            String message = value_1;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_3 = value_0;
+            String value_4 = value_1;
+            if (!value_3->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_3), StringLiteral("parse.tsx"), value_4);
             }
-            bool* value_3 = &(p->failed);
-            (*value_3) = true;
+            bool* value_5 = &(value_3->failed);
+            (*value_5) = true;
         }
         return -1;
     }
@@ -2878,82 +2804,81 @@ compiler_tsx_CloneExpr(Parser* p, int32_t index, int32_t depth)
     int32_t child = value.first_child;
     while (child >= 0 && !p->failed) {
         int32_t copied = compiler_tsx_CloneExpr(p, child, (int32_t)((uint32_t)depth + 1u));
-        Parser* value_4 = p;
-        int32_t* value_5 = &(head);
-        int32_t* value_6 = &(tail);
+        Parser* value_6 = p;
+        int32_t* value_7 = &(head);
+        int32_t* value_8 = &(tail);
         {
-            Parser* p = value_4;
-            int32_t* head = value_5;
-            int32_t* tail = value_6;
-            int32_t node = copied;
-            if (*(tail) >= 0) {
-                int32_t* value_8 = &((p->fn->exprs[*(tail)]).next_sibling);
-                (*value_8) = node;
+            Parser* value_10 = value_6;
+            int32_t* value_11 = value_7;
+            int32_t* value_12 = value_8;
+            int32_t value_13 = copied;
+            if (*(value_12) >= 0) {
+                int32_t* value_14 = &((value_10->fn->exprs[*(value_12)]).next_sibling);
+                (*value_14) = value_13;
             } else {
-                int32_t* value_9 = &((*(head)));
-                (*value_9) = node;
+                int32_t* value_15 = &((*(value_11)));
+                (*value_15) = value_13;
             }
-            int32_t* value_10 = &((*(tail)));
-            (*value_10) = node;
+            int32_t* value_16 = &((*(value_12)));
+            (*value_16) = value_13;
         }
         child = (p->fn->exprs[child]).next_sibling;
     }
     if (p->failed) {
         return -1;
     }
-    Parser* value_11 = p;
-    ZirExprKind value_12 = (ZirExprKind)((ZirExprKind)(value.kind));
-    String value_13 = compiler_ir_CText((uint8_t*)value.text);
-    ZirSourceSpan value_14 = value.span;
-    int32_t value_15 = left;
-    int32_t value_16 = right;
-    int32_t value_17 = 0;
+    Parser* value_17 = p;
+    ZirExprKind value_18 = (ZirExprKind)((ZirExprKind)(value.kind));
+    String value_19 = compiler_ir_CText((uint8_t*)value.text);
+    ZirSourceSpan value_20 = value.span;
+    int32_t value_21 = left;
+    int32_t value_22 = right;
+    int32_t value_23 = 0;
     {
-        Parser* p = value_11;
-        ZirExprKind kind = (ZirExprKind)(value_12);
-        String text = value_13;
-        ZirSourceSpan span = value_14;
-        int32_t left = value_15;
-        int32_t right = value_16;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_19 = p;
-            String value_20 = StringLiteral("cannot allocate expression");
+        Parser* value_25 = value_17;
+        ZirExprKind value_26 = (ZirExprKind)(value_18);
+        String value_27 = value_19;
+        ZirSourceSpan value_28 = value_20;
+        int32_t value_29 = value_21;
+        int32_t value_30 = value_22;
+        ZirExpr* value_31 = compiler_services_AddExpr(value_25->fn, value_26, value_27, value_28);
+        if (value_31 == ((void *)0)) {
+            String value_32 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_19;
-                String message = value_20;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_34 = value_25;
+                String value_35 = value_32;
+                if (!value_34->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_34), StringLiteral("parse.tsx"), value_35);
                 }
-                bool* value_22 = &(p->failed);
-                (*value_22) = true;
+                bool* value_36 = &(value_34->failed);
+                (*value_36) = true;
             }
-            value_17 = -1;
-            goto value_18;
+            value_23 = -1;
+            goto value_24;
         }
-        int32_t* value_23 = &(node->left);
-        (*value_23) = left;
-        int32_t* value_24 = &(node->right);
-        (*value_24) = right;
-        value_17 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_18: ;
+        int32_t* value_37 = &(value_31->left);
+        (*value_37) = value_29;
+        int32_t* value_38 = &(value_31->right);
+        (*value_38) = value_30;
+        value_23 = (int32_t)((uint32_t)(value_25->fn->expr_count) - 1u);
+    value_24: ;
     }
-    int32_t result = value_17;
+    int32_t result = value_23;
     if (result < 0) {
         return -1;
     }
-    int32_t* value_25 = &(value.left);
-    (*value_25) = left;
-    int32_t* value_26 = &(value.right);
-    (*value_26) = right;
-    int32_t* value_27 = &(value.third);
-    (*value_27) = third;
-    int32_t* value_28 = &(value.first_child);
-    (*value_28) = head;
-    int32_t* value_29 = &(value.next_sibling);
-    (*value_29) = -1;
-    ZirExpr* value_30 = &(p->fn->exprs[result]);
-    (*value_30) = value;
+    int32_t* value_39 = &(value.left);
+    (*value_39) = left;
+    int32_t* value_40 = &(value.right);
+    (*value_40) = right;
+    int32_t* value_41 = &(value.third);
+    (*value_41) = third;
+    int32_t* value_42 = &(value.first_child);
+    (*value_42) = head;
+    int32_t* value_43 = &(value.next_sibling);
+    (*value_43) = -1;
+    ZirExpr* value_44 = &(p->fn->exprs[result]);
+    (*value_44) = value;
     return result;
 }
 
@@ -3003,28 +2928,28 @@ compiler_tsx_Expression(Parser* p, int32_t minimum)
         Parser* value_1 = p;
         String value_2 = StringLiteral("expression nesting exceeds 128");
         {
-            Parser* p = value_1;
-            String message = value_2;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_4 = value_1;
+            String value_5 = value_2;
+            if (!value_4->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_4), StringLiteral("parse.tsx"), value_5);
             }
-            bool* value_4 = &(p->failed);
-            (*value_4) = true;
+            bool* value_6 = &(value_4->failed);
+            (*value_6) = true;
         }
-        int32_t* value_5 = &(p->depth);
-        (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
+        int32_t* value_7 = &(p->depth);
+        (*value_7) = (int32_t)((uint32_t)((*value_7)) - 1u);
         return -1;
     }
     int32_t left = compiler_tsx_Prefix(p);
     while (!p->failed) {
-        Parser* value_6 = p;
-        String value_7 = StringView(NULL, 0);
+        Parser* value_8 = p;
+        String value_9 = StringView(NULL, 0);
         {
-            Parser* p = value_6;
-            String value_9 = p->source;
-            value_7 = StringRangeAt(value_9, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_11 = value_8;
+            String value_12 = value_11->source;
+            value_9 = StringRangeAt(value_12, (int64_t)value_11->token.begin, (int64_t)value_11->token.end);
         }
-        String op = value_7;
+        String op = value_9;
         int32_t precedence = compiler_tsx_Precedence(op);
         if (precedence < minimum || precedence == 0) {
             break;
@@ -3032,255 +2957,249 @@ compiler_tsx_Expression(Parser* p, int32_t minimum)
         ZirSourceSpan span = compiler_tsx_Location(p);
         compiler_tsx_Advance(p);
         if (StringEqual(op, StringLiteral("==")) || StringEqual(op, StringLiteral("!="))) {
-            Parser* value_10 = p;
-            String value_11 = StringLiteral("=");
-            bool value_12 = false;
+            Parser* value_13 = p;
+            String value_14 = StringLiteral("=");
+            bool value_15 = false;
             {
-                Parser* p = value_10;
-                String text = value_11;
-                Parser* value_14 = p;
-                String value_15 = StringView(NULL, 0);
+                Parser* value_17 = value_13;
+                String value_18 = value_14;
+                String value_19 = StringView(NULL, 0);
                 {
-                    Parser* p = value_14;
-                    String value_17 = p->source;
-                    value_15 = StringRangeAt(value_17, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_21 = value_17;
+                    String value_22 = value_21->source;
+                    value_19 = StringRangeAt(value_22, (int64_t)value_21->token.begin, (int64_t)value_21->token.end);
                 }
-                if (!StringEqual(value_15, text)) {
-                    value_12 = false;
-                    goto value_13;
+                if (!StringEqual(value_19, value_18)) {
+                    value_15 = false;
+                    goto value_16;
                 }
-                compiler_tsx_Advance(p);
-                value_12 = true;
-            value_13: ;
+                compiler_tsx_Advance(value_17);
+                value_15 = true;
+            value_16: ;
             }
-            if (!value_12) {
-                Parser* value_18 = p;
-                String value_19 = StringLiteral("use === or !==; coercive equality is unsupported");
+            if (!value_15) {
+                Parser* value_23 = p;
+                String value_24 = StringLiteral("use === or !==; coercive equality is unsupported");
                 {
-                    Parser* p = value_18;
-                    String message = value_19;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_26 = value_23;
+                    String value_27 = value_24;
+                    if (!value_26->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_26), StringLiteral("parse.tsx"), value_27);
                     }
-                    bool* value_21 = &(p->failed);
-                    (*value_21) = true;
+                    bool* value_28 = &(value_26->failed);
+                    (*value_28) = true;
                 }
                 break;
             }
         }
         int32_t right = compiler_tsx_Expression(p, (int32_t)((uint32_t)precedence + 1u));
-        Parser* value_22 = p;
-        ZirExprKind value_23 = (ZirExprKind)((ZirExprKind)(6));
-        Parser* value_24 = p;
-        String value_25 = StringView(NULL, 0);
+        Parser* value_29 = p;
+        ZirExprKind value_30 = (ZirExprKind)((ZirExprKind)(6));
+        Parser* value_31 = p;
+        String value_32 = StringView(NULL, 0);
         {
-            Parser* p = value_24;
-            int32_t expr = left;
-            if (expr < 0) {
-                value_25 = StringLiteral("");
-                goto value_26;
+            Parser* value_34 = value_31;
+            int32_t value_35 = left;
+            if (value_35 < 0) {
+                value_32 = StringLiteral("");
+                goto value_33;
             }
-            value_25 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_26: ;
+            value_32 = compiler_ir_CText((uint8_t*)(value_34->fn->exprs[value_35]).text);
+        value_33: ;
         }
-        String value_27 = op;
-        Parser* value_28 = p;
-        String value_29 = StringView(NULL, 0);
+        String value_36 = op;
+        Parser* value_37 = p;
+        String value_38 = StringView(NULL, 0);
         {
-            Parser* p = value_28;
-            int32_t expr = right;
-            if (expr < 0) {
-                value_29 = StringLiteral("");
-                goto value_30;
+            Parser* value_40 = value_37;
+            int32_t value_41 = right;
+            if (value_41 < 0) {
+                value_38 = StringLiteral("");
+                goto value_39;
             }
-            value_29 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_30: ;
+            value_38 = compiler_ir_CText((uint8_t*)(value_40->fn->exprs[value_41]).text);
+        value_39: ;
         }
-        String value_31 = compiler_tsx_Join(value_25, value_27, value_29);
-        ZirSourceSpan value_32 = span;
-        int32_t value_33 = left;
-        int32_t value_34 = right;
-        int32_t value_35 = 0;
+        String value_42 = compiler_tsx_Join(value_32, value_36, value_38);
+        ZirSourceSpan value_43 = span;
+        int32_t value_44 = left;
+        int32_t value_45 = right;
+        int32_t value_46 = 0;
         {
-            Parser* p = value_22;
-            ZirExprKind kind = (ZirExprKind)(value_23);
-            String text = value_31;
-            ZirSourceSpan span = value_32;
-            int32_t left = value_33;
-            int32_t right = value_34;
-            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-            if (node == ((void *)0)) {
-                Parser* value_37 = p;
-                String value_38 = StringLiteral("cannot allocate expression");
+            Parser* value_48 = value_29;
+            ZirExprKind value_49 = (ZirExprKind)(value_30);
+            String value_50 = value_42;
+            ZirSourceSpan value_51 = value_43;
+            int32_t value_52 = value_44;
+            int32_t value_53 = value_45;
+            ZirExpr* value_54 = compiler_services_AddExpr(value_48->fn, value_49, value_50, value_51);
+            if (value_54 == ((void *)0)) {
+                String value_55 = StringLiteral("cannot allocate expression");
                 {
-                    Parser* p = value_37;
-                    String message = value_38;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_57 = value_48;
+                    String value_58 = value_55;
+                    if (!value_57->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_57), StringLiteral("parse.tsx"), value_58);
                     }
-                    bool* value_40 = &(p->failed);
-                    (*value_40) = true;
+                    bool* value_59 = &(value_57->failed);
+                    (*value_59) = true;
                 }
-                value_35 = -1;
-                goto value_36;
+                value_46 = -1;
+                goto value_47;
             }
-            int32_t* value_41 = &(node->left);
-            (*value_41) = left;
-            int32_t* value_42 = &(node->right);
-            (*value_42) = right;
-            value_35 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-        value_36: ;
+            int32_t* value_60 = &(value_54->left);
+            (*value_60) = value_52;
+            int32_t* value_61 = &(value_54->right);
+            (*value_61) = value_53;
+            value_46 = (int32_t)((uint32_t)(value_48->fn->expr_count) - 1u);
+        value_47: ;
         }
-        left = value_35;
+        left = value_46;
         if (left >= 0) {
-            Slice value_43 = {(p->fn->exprs[left]).op, 8};
-            compiler_ir_CopyText(value_43, op);
+            Slice value_62 = {(p->fn->exprs[left]).op, 8};
+            compiler_ir_CopyText(value_62, op);
         }
     }
-    bool value_44 = minimum == 1;
-    bool value_45 = value_44;
-    if (value_45) {
-        Parser* value_46 = p;
-        String value_47 = StringLiteral("\?");
-        bool value_48 = false;
+    bool value_63 = minimum == 1;
+    bool value_64 = value_63;
+    if (value_64) {
+        Parser* value_65 = p;
+        String value_66 = StringLiteral("\?");
+        bool value_67 = false;
         {
-            Parser* p = value_46;
-            String text = value_47;
-            Parser* value_50 = p;
-            String value_51 = StringView(NULL, 0);
+            Parser* value_69 = value_65;
+            String value_70 = value_66;
+            String value_71 = StringView(NULL, 0);
             {
-                Parser* p = value_50;
-                String value_53 = p->source;
-                value_51 = StringRangeAt(value_53, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_73 = value_69;
+                String value_74 = value_73->source;
+                value_71 = StringRangeAt(value_74, (int64_t)value_73->token.begin, (int64_t)value_73->token.end);
             }
-            if (!StringEqual(value_51, text)) {
-                value_48 = false;
-                goto value_49;
+            if (!StringEqual(value_71, value_70)) {
+                value_67 = false;
+                goto value_68;
             }
-            compiler_tsx_Advance(p);
-            value_48 = true;
-        value_49: ;
+            compiler_tsx_Advance(value_69);
+            value_67 = true;
+        value_68: ;
         }
-        value_45 = value_48;
+        value_64 = value_67;
     }
-    if (value_45) {
+    if (value_64) {
         ZirSourceSpan span = compiler_tsx_Location(p);
         int32_t yes = compiler_tsx_Expression(p, 1);
-        Parser* value_54 = p;
-        String value_55 = StringLiteral(":");
+        Parser* value_75 = p;
+        String value_76 = StringLiteral(":");
         {
-            Parser* p = value_54;
-            String text = value_55;
-            Parser* value_57 = p;
-            String value_58 = text;
-            bool value_59 = false;
+            Parser* value_78 = value_75;
+            String value_79 = value_76;
+            bool value_80 = false;
             {
-                Parser* p = value_57;
-                String text = value_58;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_59 = false;
-                    goto value_60;
+                Parser* value_82 = value_78;
+                String value_83 = value_79;
+                if (!StringEqual(compiler_tsx_Token(value_82), value_83)) {
+                    value_80 = false;
+                    goto value_81;
                 }
-                compiler_tsx_Advance(p);
-                value_59 = true;
-            value_60: ;
+                compiler_tsx_Advance(value_82);
+                value_80 = true;
+            value_81: ;
             }
-            if (!value_59) {
-                Parser* value_61 = p;
-                String value_62 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_80) {
+                Parser* value_84 = value_78;
+                String value_85 = compiler_tsx_Join(StringLiteral("expected "), value_79, StringLiteral(""));
                 {
-                    Parser* p = value_61;
-                    String message = value_62;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_87 = value_84;
+                    String value_88 = value_85;
+                    if (!value_87->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_87), StringLiteral("parse.tsx"), value_88);
                     }
-                    bool* value_64 = &(p->failed);
-                    (*value_64) = true;
+                    bool* value_89 = &(value_87->failed);
+                    (*value_89) = true;
                 }
             }
         }
         int32_t no = compiler_tsx_Expression(p, 1);
-        Parser* value_65 = p;
-        ZirExprKind value_66 = (ZirExprKind)((ZirExprKind)(14));
-        Parser* value_67 = p;
-        String value_68 = StringView(NULL, 0);
+        Parser* value_90 = p;
+        ZirExprKind value_91 = (ZirExprKind)((ZirExprKind)(14));
+        Parser* value_92 = p;
+        String value_93 = StringView(NULL, 0);
         {
-            Parser* p = value_67;
-            int32_t expr = left;
-            if (expr < 0) {
-                value_68 = StringLiteral("");
-                goto value_69;
+            Parser* value_95 = value_92;
+            int32_t value_96 = left;
+            if (value_96 < 0) {
+                value_93 = StringLiteral("");
+                goto value_94;
             }
-            value_68 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_69: ;
+            value_93 = compiler_ir_CText((uint8_t*)(value_95->fn->exprs[value_96]).text);
+        value_94: ;
         }
-        Parser* value_70 = p;
-        String value_71 = StringView(NULL, 0);
+        Parser* value_97 = p;
+        String value_98 = StringView(NULL, 0);
         {
-            Parser* p = value_70;
-            int32_t expr = yes;
-            if (expr < 0) {
-                value_71 = StringLiteral("");
-                goto value_72;
+            Parser* value_100 = value_97;
+            int32_t value_101 = yes;
+            if (value_101 < 0) {
+                value_98 = StringLiteral("");
+                goto value_99;
             }
-            value_71 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_72: ;
+            value_98 = compiler_ir_CText((uint8_t*)(value_100->fn->exprs[value_101]).text);
+        value_99: ;
         }
-        Parser* value_73 = p;
-        String value_74 = StringView(NULL, 0);
+        Parser* value_102 = p;
+        String value_103 = StringView(NULL, 0);
         {
-            Parser* p = value_73;
-            int32_t expr = no;
-            if (expr < 0) {
-                value_74 = StringLiteral("");
-                goto value_75;
+            Parser* value_105 = value_102;
+            int32_t value_106 = no;
+            if (value_106 < 0) {
+                value_103 = StringLiteral("");
+                goto value_104;
             }
-            value_74 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_75: ;
+            value_103 = compiler_ir_CText((uint8_t*)(value_105->fn->exprs[value_106]).text);
+        value_104: ;
         }
-        String value_76 = compiler_tsx_Join(StringLiteral("ifx "), value_68, compiler_tsx_Join(StringLiteral(" then "), value_71, compiler_tsx_Join(StringLiteral(" else "), value_74, StringLiteral(""))));
-        ZirSourceSpan value_77 = span;
-        int32_t value_78 = left;
-        int32_t value_79 = 0;
+        String value_107 = compiler_tsx_Join(StringLiteral("ifx "), value_93, compiler_tsx_Join(StringLiteral(" then "), value_98, compiler_tsx_Join(StringLiteral(" else "), value_103, StringLiteral(""))));
+        ZirSourceSpan value_108 = span;
+        int32_t value_109 = left;
+        int32_t value_110 = 0;
         {
-            Parser* p = value_65;
-            ZirExprKind kind = (ZirExprKind)(value_66);
-            String text = value_76;
-            ZirSourceSpan span = value_77;
-            int32_t left = value_78;
-            int32_t right = yes;
-            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-            if (node == ((void *)0)) {
-                Parser* value_81 = p;
-                String value_82 = StringLiteral("cannot allocate expression");
+            Parser* value_112 = value_90;
+            ZirExprKind value_113 = (ZirExprKind)(value_91);
+            String value_114 = value_107;
+            ZirSourceSpan value_115 = value_108;
+            int32_t value_116 = value_109;
+            int32_t value_117 = yes;
+            ZirExpr* value_118 = compiler_services_AddExpr(value_112->fn, value_113, value_114, value_115);
+            if (value_118 == ((void *)0)) {
+                String value_119 = StringLiteral("cannot allocate expression");
                 {
-                    Parser* p = value_81;
-                    String message = value_82;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_121 = value_112;
+                    String value_122 = value_119;
+                    if (!value_121->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_121), StringLiteral("parse.tsx"), value_122);
                     }
-                    bool* value_84 = &(p->failed);
-                    (*value_84) = true;
+                    bool* value_123 = &(value_121->failed);
+                    (*value_123) = true;
                 }
-                value_79 = -1;
-                goto value_80;
+                value_110 = -1;
+                goto value_111;
             }
-            int32_t* value_85 = &(node->left);
-            (*value_85) = left;
-            int32_t* value_86 = &(node->right);
-            (*value_86) = right;
-            value_79 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-        value_80: ;
+            int32_t* value_124 = &(value_118->left);
+            (*value_124) = value_116;
+            int32_t* value_125 = &(value_118->right);
+            (*value_125) = value_117;
+            value_110 = (int32_t)((uint32_t)(value_112->fn->expr_count) - 1u);
+        value_111: ;
         }
-        int32_t result = value_79;
+        int32_t result = value_110;
         if (result >= 0) {
-            int32_t* value_87 = &((p->fn->exprs[result]).third);
-            (*value_87) = no;
+            int32_t* value_126 = &((p->fn->exprs[result]).third);
+            (*value_126) = no;
         }
         left = result;
     }
-    int32_t* value_88 = &(p->depth);
-    (*value_88) = (int32_t)((uint32_t)((*value_88)) - 1u);
+    int32_t* value_127 = &(p->depth);
+    (*value_127) = (int32_t)((uint32_t)((*value_127)) - 1u);
     return left;
 }
 
@@ -3290,50 +3209,50 @@ compiler_tsx_Quoted(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     String token = value_1;
     if ((int64_t)(token).length < 2LL || (uint8_t)token.data[((int64_t)((uint64_t)((int64_t)(token).length) - UINT64_C(1)))] != (uint8_t)token.data[0]) {
-        Parser* value_4 = p;
-        String value_5 = StringLiteral("unterminated string");
+        Parser* value_5 = p;
+        String value_6 = StringLiteral("unterminated string");
         {
-            Parser* p = value_4;
-            String message = value_5;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_8 = value_5;
+            String value_9 = value_6;
+            if (!value_8->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_8), StringLiteral("parse.tsx"), value_9);
             }
-            bool* value_7 = &(p->failed);
-            (*value_7) = true;
+            bool* value_10 = &(value_8->failed);
+            (*value_10) = true;
         }
         return StringLiteral("\"\"");
     }
     __type_131eebaaeb761e42 bytes = {0};
-    __type_131eebaaeb761e42* value_8 = &bytes;
-    uint8_t value_9 = 34;
-    bool value_10 = false;
-    void *value_11 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-    if (value_11 != NULL) {
-        (bytes).data = value_11;
-        (bytes).data[(bytes).count++] = value_9;
-        value_10 = true;
+    __type_131eebaaeb761e42* value_11 = &bytes;
+    uint8_t value_12 = 34;
+    bool value_13 = false;
+    void *value_14 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+    if (value_14 != NULL) {
+        (bytes).data = value_14;
+        (bytes).data[(bytes).count++] = value_12;
+        value_13 = true;
     }
-    (void)value_10;
+    (void)value_13;
     int64_t at = 1LL;
     while (at < (int64_t)((uint64_t)((int64_t)(token).length) - UINT64_C(1))) {
         uint8_t byte = (uint8_t)token.data[at];
         if (byte == 10 || byte == 13) {
-            Parser* value_12 = p;
-            String value_13 = StringLiteral("string literals cannot span lines");
+            Parser* value_15 = p;
+            String value_16 = StringLiteral("string literals cannot span lines");
             {
-                Parser* p = value_12;
-                String message = value_13;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_18 = value_15;
+                String value_19 = value_16;
+                if (!value_18->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_18), StringLiteral("parse.tsx"), value_19);
                 }
-                bool* value_15 = &(p->failed);
-                (*value_15) = true;
+                bool* value_20 = &(value_18->failed);
+                (*value_20) = true;
             }
             break;
         }
@@ -3341,89 +3260,89 @@ compiler_tsx_Quoted(Parser* p)
             at = (int64_t)((uint64_t)at + UINT64_C(1));
             uint8_t next = (uint8_t)token.data[at];
             if (next == 39 && (uint8_t)token.data[0] == 39) {
-                uint8_t value_16 = next;
-                bool value_17 = false;
-                void *value_18 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-                if (value_18 != NULL) {
-                    (bytes).data = value_18;
-                    (bytes).data[(bytes).count++] = value_16;
-                    value_17 = true;
+                uint8_t value_21 = next;
+                bool value_22 = false;
+                void *value_23 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+                if (value_23 != NULL) {
+                    (bytes).data = value_23;
+                    (bytes).data[(bytes).count++] = value_21;
+                    value_22 = true;
                 }
-                (void)value_17;
+                (void)value_22;
             } else {
-                uint8_t value_19 = 92;
-                bool value_20 = false;
-                void *value_21 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-                if (value_21 != NULL) {
-                    (bytes).data = value_21;
-                    (bytes).data[(bytes).count++] = value_19;
-                    value_20 = true;
+                uint8_t value_24 = 92;
+                bool value_25 = false;
+                void *value_26 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+                if (value_26 != NULL) {
+                    (bytes).data = value_26;
+                    (bytes).data[(bytes).count++] = value_24;
+                    value_25 = true;
                 }
-                (void)value_20;
-                uint8_t value_22 = next;
-                bool value_23 = false;
-                void *value_24 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-                if (value_24 != NULL) {
-                    (bytes).data = value_24;
-                    (bytes).data[(bytes).count++] = value_22;
-                    value_23 = true;
+                (void)value_25;
+                uint8_t value_27 = next;
+                bool value_28 = false;
+                void *value_29 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+                if (value_29 != NULL) {
+                    (bytes).data = value_29;
+                    (bytes).data[(bytes).count++] = value_27;
+                    value_28 = true;
                 }
-                (void)value_23;
+                (void)value_28;
             }
         } else {
             if (byte == 34) {
-                uint8_t value_25 = 92;
-                bool value_26 = false;
-                void *value_27 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-                if (value_27 != NULL) {
-                    (bytes).data = value_27;
-                    (bytes).data[(bytes).count++] = value_25;
-                    value_26 = true;
+                uint8_t value_30 = 92;
+                bool value_31 = false;
+                void *value_32 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+                if (value_32 != NULL) {
+                    (bytes).data = value_32;
+                    (bytes).data[(bytes).count++] = value_30;
+                    value_31 = true;
                 }
-                (void)value_26;
+                (void)value_31;
             }
-            uint8_t value_28 = byte;
-            bool value_29 = false;
-            void *value_30 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-            if (value_30 != NULL) {
-                (bytes).data = value_30;
-                (bytes).data[(bytes).count++] = value_28;
-                value_29 = true;
+            uint8_t value_33 = byte;
+            bool value_34 = false;
+            void *value_35 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+            if (value_35 != NULL) {
+                (bytes).data = value_35;
+                (bytes).data[(bytes).count++] = value_33;
+                value_34 = true;
             }
-            (void)value_29;
+            (void)value_34;
         }
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
-    uint8_t value_31 = 34;
-    bool value_32 = false;
-    void *value_33 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-    if (value_33 != NULL) {
-        (bytes).data = value_33;
-        (bytes).data[(bytes).count++] = value_31;
-        value_32 = true;
+    uint8_t value_36 = 34;
+    bool value_37 = false;
+    void *value_38 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+    if (value_38 != NULL) {
+        (bytes).data = value_38;
+        (bytes).data[(bytes).count++] = value_36;
+        value_37 = true;
     }
-    (void)value_32;
-    Text value_34 = {0};
-    __type_131eebaaeb761e42 value_35 = bytes;
+    (void)value_37;
+    Text value_39 = {0};
+    __type_131eebaaeb761e42 value_40 = bytes;
     bytes.data = NULL;
     bytes.capacity = 0;
     bytes.count = 0;
-    value_34.bytes = value_35;
-    Text owned = value_34;
+    value_39.bytes = value_40;
+    Text owned = value_39;
     String view = StringView((owned.bytes).count > 0 ? (const char *)(owned.bytes).data : "", (size_t)(owned.bytes).count);
     uint8_t* kept = compiler_services_Keep(view);
     String result = compiler_ir_CText(kept);
     compiler_tsx_Advance(p);
-    String value_36 = result;
+    String value_41 = result;
     free((owned).bytes.data);
     (owned).bytes.data = NULL;
     (owned).bytes.capacity = 0;
     (owned).bytes.count = 0;
-    free((*value_8).data);
-    (*value_8).data = NULL;
-    (*value_8).capacity = 0;
-    (*value_8).count = 0;
-    return value_36;
+    free((*value_11).data);
+    (*value_11).data = NULL;
+    (*value_11).capacity = 0;
+    (*value_11).count = 0;
+    return value_41;
 }
 
 static bool
@@ -3458,11 +3377,11 @@ compiler_tsx_Arrow(Parser* p)
     ZirSourceSpan value_1 = span;
     String value_2 = StringView(NULL, 0);
     {
-        String kind = value_0;
-        ZirSourceSpan span = value_1;
-        String value_4 = compiler_tsx_Decimal((int64_t)(span.line));
-        String value_5 = compiler_tsx_Decimal((int64_t)(span.column));
-        value_2 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_4, compiler_tsx_Join(StringLiteral("_"), value_5, StringLiteral(""))));
+        String value_4 = value_0;
+        ZirSourceSpan value_5 = value_1;
+        String value_6 = compiler_tsx_Decimal((int64_t)(value_5.line));
+        String value_7 = compiler_tsx_Decimal((int64_t)(value_5.column));
+        value_2 = compiler_tsx_Join(StringLiteral("__tsx_"), value_4, compiler_tsx_Join(StringLiteral("_"), value_6, compiler_tsx_Join(StringLiteral("_"), value_7, StringLiteral(""))));
     }
     String name = value_2;
     size_t parent = ((size_t)(p->fn) - (size_t)(p->module->functions)) / sizeof(ZirFunction);
@@ -3470,194 +3389,188 @@ compiler_tsx_Arrow(Parser* p)
     int64_t previous_base = p->local_base;
     int64_t previous_capture_base = p->capture_base;
     int64_t capture_start = p->captures.count;
-    int64_t* value_6 = &(p->capture_base);
-    (*value_6) = capture_start;
+    int64_t* value_8 = &(p->capture_base);
+    (*value_8) = capture_start;
     int32_t previous_loop = p->loop;
     int32_t previous_loop_serial = p->loop_serial;
     int64_t previous_step_base = p->step_base;
-    int64_t* value_7 = &(p->local_base);
-    (*value_7) = previous;
-    int32_t* value_8 = &(p->loop);
-    (*value_8) = 0;
-    int32_t* value_9 = &(p->loop_serial);
-    (*value_9) = 0;
-    int64_t* value_10 = &(p->step_base);
-    (*value_10) = p->steps.count;
+    int64_t* value_9 = &(p->local_base);
+    (*value_9) = previous;
+    int32_t* value_10 = &(p->loop);
+    (*value_10) = 0;
+    int32_t* value_11 = &(p->loop_serial);
+    (*value_11) = 0;
+    int64_t* value_12 = &(p->step_base);
+    (*value_12) = p->steps.count;
     String args = compiler_tsx_Parameters(p, true, (void *)0, (void *)0);
-    Parser* value_11 = p;
-    String value_12 = StringLiteral(":");
+    Parser* value_13 = p;
+    String value_14 = StringLiteral(":");
     {
-        Parser* p = value_11;
-        String text = value_12;
-        Parser* value_14 = p;
-        String value_15 = text;
-        bool value_16 = false;
+        Parser* value_16 = value_13;
+        String value_17 = value_14;
+        bool value_18 = false;
         {
-            Parser* p = value_14;
-            String text = value_15;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_16 = false;
-                goto value_17;
+            Parser* value_20 = value_16;
+            String value_21 = value_17;
+            if (!StringEqual(compiler_tsx_Token(value_20), value_21)) {
+                value_18 = false;
+                goto value_19;
             }
-            compiler_tsx_Advance(p);
-            value_16 = true;
-        value_17: ;
+            compiler_tsx_Advance(value_20);
+            value_18 = true;
+        value_19: ;
         }
-        if (!value_16) {
-            Parser* value_18 = p;
-            String value_19 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_18) {
+            Parser* value_22 = value_16;
+            String value_23 = compiler_tsx_Join(StringLiteral("expected "), value_17, StringLiteral(""));
             {
-                Parser* p = value_18;
-                String message = value_19;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_25 = value_22;
+                String value_26 = value_23;
+                if (!value_25->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_25), StringLiteral("parse.tsx"), value_26);
                 }
-                bool* value_21 = &(p->failed);
-                (*value_21) = true;
+                bool* value_27 = &(value_25->failed);
+                (*value_27) = true;
             }
         }
     }
-    Parser* value_22 = p;
-    String value_23 = StringView(NULL, 0);
+    Parser* value_28 = p;
+    String value_29 = StringView(NULL, 0);
     {
-        Parser* p = value_22;
-        int32_t* value_25 = &(p->depth);
-        (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
-        if (p->depth > 128) {
-            Parser* value_26 = p;
-            String value_27 = StringLiteral("type nesting exceeds 128");
+        Parser* value_31 = value_28;
+        int32_t* value_32 = &(value_31->depth);
+        (*value_32) = (int32_t)((uint32_t)((*value_32)) + 1u);
+        if (value_31->depth > 128) {
+            String value_33 = StringLiteral("type nesting exceeds 128");
             {
-                Parser* p = value_26;
-                String message = value_27;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_35 = value_31;
+                String value_36 = value_33;
+                if (!value_35->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_35), StringLiteral("parse.tsx"), value_36);
                 }
-                bool* value_29 = &(p->failed);
-                (*value_29) = true;
+                bool* value_37 = &(value_35->failed);
+                (*value_37) = true;
             }
-            int32_t* value_30 = &(p->depth);
-            (*value_30) = (int32_t)((uint32_t)((*value_30)) - 1u);
-            value_23 = StringLiteral("");
-            goto value_24;
+            int32_t* value_38 = &(value_31->depth);
+            (*value_38) = (int32_t)((uint32_t)((*value_38)) - 1u);
+            value_29 = StringLiteral("");
+            goto value_30;
         }
-        String result = compiler_tsx_TypePrimary(p);
-        int32_t* value_31 = &(p->depth);
-        (*value_31) = (int32_t)((uint32_t)((*value_31)) - 1u);
-        if ((int64_t)(result).length >= 128LL) {
-            Parser* value_32 = p;
-            String value_33 = StringLiteral("type exceeds the native IR name limit");
+        String value_39 = compiler_tsx_TypePrimary(value_31);
+        int32_t* value_40 = &(value_31->depth);
+        (*value_40) = (int32_t)((uint32_t)((*value_40)) - 1u);
+        if ((int64_t)(value_39).length >= 128LL) {
+            String value_41 = StringLiteral("type exceeds the native IR name limit");
             {
-                Parser* p = value_32;
-                String message = value_33;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_43 = value_31;
+                String value_44 = value_41;
+                if (!value_43->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_43), StringLiteral("parse.tsx"), value_44);
                 }
-                bool* value_35 = &(p->failed);
-                (*value_35) = true;
+                bool* value_45 = &(value_43->failed);
+                (*value_45) = true;
             }
         }
-        value_23 = result;
-    value_24: ;
+        value_29 = value_39;
+    value_30: ;
     }
-    String result = value_23;
-    Parser* value_36 = p;
-    String value_37 = StringLiteral("=>");
+    String result = value_29;
+    Parser* value_46 = p;
+    String value_47 = StringLiteral("=>");
     {
-        Parser* p = value_36;
-        String text = value_37;
-        Parser* value_39 = p;
-        String value_40 = text;
-        bool value_41 = false;
+        Parser* value_49 = value_46;
+        String value_50 = value_47;
+        bool value_51 = false;
         {
-            Parser* p = value_39;
-            String text = value_40;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_41 = false;
-                goto value_42;
+            Parser* value_53 = value_49;
+            String value_54 = value_50;
+            if (!StringEqual(compiler_tsx_Token(value_53), value_54)) {
+                value_51 = false;
+                goto value_52;
             }
-            compiler_tsx_Advance(p);
-            value_41 = true;
-        value_42: ;
+            compiler_tsx_Advance(value_53);
+            value_51 = true;
+        value_52: ;
         }
-        if (!value_41) {
-            Parser* value_43 = p;
-            String value_44 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_51) {
+            Parser* value_55 = value_49;
+            String value_56 = compiler_tsx_Join(StringLiteral("expected "), value_50, StringLiteral(""));
             {
-                Parser* p = value_43;
-                String message = value_44;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_58 = value_55;
+                String value_59 = value_56;
+                if (!value_58->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_58), StringLiteral("parse.tsx"), value_59);
                 }
-                bool* value_46 = &(p->failed);
-                (*value_46) = true;
+                bool* value_60 = &(value_58->failed);
+                (*value_60) = true;
             }
         }
     }
     if (!p->failed) {
-        ZirFunction** value_47 = &(p->fn);
-        ZirModule* value_48 = p->module;
-        uint8_t* value_49 = compiler_services_KeepName(name);
-        uint8_t* value_50 = compiler_services_KeepParameters(args);
-        ZirFunction* value_51 = zir_foreign_compiler_tsx__ModuleAddFunction(value_48, value_49, value_50, compiler_services_KeepName(result), 0, span);
-        (*value_47) = value_51;
+        ZirFunction** value_61 = &(p->fn);
+        ZirModule* value_62 = p->module;
+        uint8_t* value_63 = compiler_services_KeepName(name);
+        uint8_t* value_64 = compiler_services_KeepParameters(args);
+        ZirFunction* value_65 = zir_foreign_compiler_tsx__ModuleAddFunction(value_62, value_63, value_64, compiler_services_KeepName(result), 0, span);
+        (*value_61) = value_65;
         if (p->fn == ((void *)0)) {
-            Parser* value_52 = p;
-            String value_53 = StringLiteral("cannot allocate callback");
+            Parser* value_66 = p;
+            String value_67 = StringLiteral("cannot allocate callback");
             {
-                Parser* p = value_52;
-                String message = value_53;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_69 = value_66;
+                String value_70 = value_67;
+                if (!value_69->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_69), StringLiteral("parse.tsx"), value_70);
                 }
-                bool* value_55 = &(p->failed);
-                (*value_55) = true;
+                bool* value_71 = &(value_69->failed);
+                (*value_71) = true;
             }
         } else {
-            int32_t* value_56 = &(p->fn->from_ir);
-            (*value_56) = 1;
-            int32_t* value_57 = &(p->fn->is_file_private);
-            (*value_57) = 1;
-            Parser* value_58 = p;
-            String value_59 = StringView(NULL, 0);
+            int32_t* value_72 = &(p->fn->from_ir);
+            (*value_72) = 1;
+            int32_t* value_73 = &(p->fn->is_file_private);
+            (*value_73) = 1;
+            Parser* value_74 = p;
+            String value_75 = StringView(NULL, 0);
             {
-                Parser* p = value_58;
-                String value_61 = p->source;
-                value_59 = StringRangeAt(value_61, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_77 = value_74;
+                String value_78 = value_77->source;
+                value_75 = StringRangeAt(value_78, (int64_t)value_77->token.begin, (int64_t)value_77->token.end);
             }
-            if (StringEqual(value_59, StringLiteral("{"))) {
+            if (StringEqual(value_75, StringLiteral("{"))) {
                 compiler_tsx_Block(p);
             } else {
                 int32_t value = compiler_tsx_Expression(p, 1);
-                ZirStmtKind value_62 = (ZirStmtKind)(0);
+                ZirStmtKind value_79 = (ZirStmtKind)(0);
                 if (StringEqual(result, StringLiteral("void"))) {
-                    value_62 = (ZirStmtKind)(5);
+                    value_79 = (ZirStmtKind)(5);
                 } else {
-                    value_62 = (ZirStmtKind)(10);
+                    value_79 = (ZirStmtKind)(10);
                 }
-                ZirStmtKind kind = value_62;
-                String value_63 = StringView(NULL, 0);
+                ZirStmtKind kind = value_79;
+                String value_80 = StringView(NULL, 0);
                 if (StringEqual(result, StringLiteral("void"))) {
-                    value_63 = StringLiteral("");
+                    value_80 = StringLiteral("");
                 } else {
-                    value_63 = StringLiteral("return ");
+                    value_80 = StringLiteral("return ");
                 }
-                String value_64 = value_63;
-                Parser* value_65 = p;
-                String value_66 = StringView(NULL, 0);
+                String value_81 = value_80;
+                Parser* value_82 = p;
+                String value_83 = StringView(NULL, 0);
                 {
-                    Parser* p = value_65;
-                    int32_t expr = value;
-                    if (expr < 0) {
-                        value_66 = StringLiteral("");
-                        goto value_67;
+                    Parser* value_85 = value_82;
+                    int32_t value_86 = value;
+                    if (value_86 < 0) {
+                        value_83 = StringLiteral("");
+                        goto value_84;
                     }
-                    value_66 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                value_67: ;
+                    value_83 = compiler_ir_CText((uint8_t*)(value_85->fn->exprs[value_86]).text);
+                value_84: ;
                 }
-                ZirStmt* st = compiler_tsx_Statement(p, kind, compiler_tsx_Join(value_64, value_66, StringLiteral("")), span);
+                ZirStmt* st = compiler_tsx_Statement(p, kind, compiler_tsx_Join(value_81, value_83, StringLiteral("")), span);
                 if (st != ((void *)0)) {
-                    int32_t* value_68 = &(st->expr_root);
-                    (*value_68) = value;
+                    int32_t* value_87 = &(st->expr_root);
+                    (*value_87) = value;
                 }
             }
         }
@@ -3696,82 +3609,82 @@ compiler_tsx_FinishArrow(Parser* p, size_t parent, int64_t previous, int64_t pre
             Parser* value_4 = p;
             String value_5 = StringLiteral("cannot allocate callback cleanup");
             {
-                Parser* p = value_4;
-                String message = value_5;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_7 = value_4;
+                String value_8 = value_5;
+                if (!value_7->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_7), StringLiteral("parse.tsx"), value_8);
                 }
-                bool* value_7 = &(p->failed);
-                (*value_7) = true;
+                bool* value_9 = &(value_7->failed);
+                (*value_9) = true;
             }
         } else {
-            int32_t* value_8 = &(drop->from_ir);
-            (*value_8) = 1;
-            int32_t* value_9 = &(drop->is_file_private);
-            (*value_9) = 1;
+            int32_t* value_10 = &(drop->from_ir);
+            (*value_10) = 1;
+            int32_t* value_11 = &(drop->is_file_private);
+            (*value_11) = 1;
         }
     }
-    ZirFunction** value_10 = &(p->fn);
-    (*value_10) = (ZirFunction*)(((size_t)(p->module->functions) + (parent * sizeof(ZirFunction))));
-    int64_t* value_11 = &(p->local_base);
-    (*value_11) = previous_base;
-    int32_t* value_12 = &(p->loop);
-    (*value_12) = previous_loop;
-    int32_t* value_13 = &(p->loop_serial);
-    (*value_13) = previous_loop_serial;
-    int64_t* value_14 = &(p->step_base);
-    (*value_14) = previous_step_base;
-    int64_t value_16 = previous;
-    bool value_17 = false;
-    if (value_16 >= 0) {
-        value_17 = value_16 <= (p->locals).capacity;
-        if (!value_17) {
-            void *value_18 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_16 - (p->locals).count, sizeof(*(p->locals).data));
-            if (value_18 != NULL) { (p->locals).data = value_18; value_17 = true; }
+    ZirFunction** value_12 = &(p->fn);
+    (*value_12) = (ZirFunction*)(((size_t)(p->module->functions) + (parent * sizeof(ZirFunction))));
+    int64_t* value_13 = &(p->local_base);
+    (*value_13) = previous_base;
+    int32_t* value_14 = &(p->loop);
+    (*value_14) = previous_loop;
+    int32_t* value_15 = &(p->loop_serial);
+    (*value_15) = previous_loop_serial;
+    int64_t* value_16 = &(p->step_base);
+    (*value_16) = previous_step_base;
+    int64_t value_18 = previous;
+    bool value_19 = false;
+    if (value_18 >= 0) {
+        value_19 = value_18 <= (p->locals).capacity;
+        if (!value_19) {
+            void *value_20 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_18 - (p->locals).count, sizeof(*(p->locals).data));
+            if (value_20 != NULL) { (p->locals).data = value_20; value_19 = true; }
         }
-        if (value_17) {
-            if (value_16 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_16 - (p->locals).count) * sizeof(*(p->locals).data));
-            (p->locals).count = value_16;
+        if (value_19) {
+            if (value_18 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_18 - (p->locals).count) * sizeof(*(p->locals).data));
+            (p->locals).count = value_18;
         }
     }
-    (void)value_17;
-    int64_t* value_20 = &(p->capture_base);
-    (*value_20) = previous_capture_base;
+    (void)value_19;
+    int64_t* value_22 = &(p->capture_base);
+    (*value_22) = previous_capture_base;
     if (p->failed) {
         return -1;
     }
     if (capture_count == 0LL) {
-        int64_t value_22 = capture_start;
-        bool value_23 = false;
-        if (value_22 >= 0) {
-            value_23 = value_22 <= (p->captures).capacity;
-            if (!value_23) {
-                void *value_24 = ZirVecReserve((void *)(p->captures).data, &(p->captures).capacity, (p->captures).count, value_22 - (p->captures).count, sizeof(*(p->captures).data));
-                if (value_24 != NULL) { (p->captures).data = value_24; value_23 = true; }
+        int64_t value_24 = capture_start;
+        bool value_25 = false;
+        if (value_24 >= 0) {
+            value_25 = value_24 <= (p->captures).capacity;
+            if (!value_25) {
+                void *value_26 = ZirVecReserve((void *)(p->captures).data, &(p->captures).capacity, (p->captures).count, value_24 - (p->captures).count, sizeof(*(p->captures).data));
+                if (value_26 != NULL) { (p->captures).data = value_26; value_25 = true; }
             }
-            if (value_23) {
-                if (value_22 > (p->captures).count) memset((p->captures).data + (p->captures).count, 0, (size_t)(value_22 - (p->captures).count) * sizeof(*(p->captures).data));
-                (p->captures).count = value_22;
+            if (value_25) {
+                if (value_24 > (p->captures).count) memset((p->captures).data + (p->captures).count, 0, (size_t)(value_24 - (p->captures).count) * sizeof(*(p->captures).data));
+                (p->captures).count = value_24;
             }
         }
-        (void)value_23;
+        (void)value_25;
         return compiler_tsx_NameNode(p, name, span);
     }
     String saved_names = capture_names;
-    int64_t value_27 = capture_start;
-    bool value_28 = false;
-    if (value_27 >= 0) {
-        value_28 = value_27 <= (p->captures).capacity;
-        if (!value_28) {
-            void *value_29 = ZirVecReserve((void *)(p->captures).data, &(p->captures).capacity, (p->captures).count, value_27 - (p->captures).count, sizeof(*(p->captures).data));
-            if (value_29 != NULL) { (p->captures).data = value_29; value_28 = true; }
+    int64_t value_29 = capture_start;
+    bool value_30 = false;
+    if (value_29 >= 0) {
+        value_30 = value_29 <= (p->captures).capacity;
+        if (!value_30) {
+            void *value_31 = ZirVecReserve((void *)(p->captures).data, &(p->captures).capacity, (p->captures).count, value_29 - (p->captures).count, sizeof(*(p->captures).data));
+            if (value_31 != NULL) { (p->captures).data = value_31; value_30 = true; }
         }
-        if (value_28) {
-            if (value_27 > (p->captures).count) memset((p->captures).data + (p->captures).count, 0, (size_t)(value_27 - (p->captures).count) * sizeof(*(p->captures).data));
-            (p->captures).count = value_27;
+        if (value_30) {
+            if (value_29 > (p->captures).count) memset((p->captures).data + (p->captures).count, 0, (size_t)(value_29 - (p->captures).count) * sizeof(*(p->captures).data));
+            (p->captures).count = value_29;
         }
     }
-    (void)value_28;
+    (void)value_30;
     int32_t head = -1;
     int32_t tail = -1;
     int64_t start = 0LL;
@@ -3790,27 +3703,27 @@ compiler_tsx_FinishArrow(Parser* p, size_t parent, int64_t previous, int64_t pre
             String captured = StringRangeAt(saved_names, (int64_t)start, (int64_t)i);
             int32_t operand = compiler_tsx_NameNode(p, compiler_ir_CText(compiler_tsx_ResolveName(p, captured)), span);
             if (operand >= 0) {
-                const char ** value_31 = &((p->fn->exprs[operand]).argument_name);
-                uint8_t* value_32 = compiler_services_KeepName(captured);
-                (*value_31) = (const char *)(value_32);
+                const char ** value_33 = &((p->fn->exprs[operand]).argument_name);
+                uint8_t* value_34 = compiler_services_KeepName(captured);
+                (*value_33) = (const char *)(value_34);
             }
-            Parser* value_33 = p;
-            int32_t* value_34 = &(head);
-            int32_t* value_35 = &(tail);
+            Parser* value_35 = p;
+            int32_t* value_36 = &(head);
+            int32_t* value_37 = &(tail);
             {
-                Parser* p = value_33;
-                int32_t* head = value_34;
-                int32_t* tail = value_35;
-                int32_t node = operand;
-                if (*(tail) >= 0) {
-                    int32_t* value_37 = &((p->fn->exprs[*(tail)]).next_sibling);
-                    (*value_37) = node;
+                Parser* value_39 = value_35;
+                int32_t* value_40 = value_36;
+                int32_t* value_41 = value_37;
+                int32_t value_42 = operand;
+                if (*(value_41) >= 0) {
+                    int32_t* value_43 = &((value_39->fn->exprs[*(value_41)]).next_sibling);
+                    (*value_43) = value_42;
                 } else {
-                    int32_t* value_38 = &((*(head)));
-                    (*value_38) = node;
+                    int32_t* value_44 = &((*(value_40)));
+                    (*value_44) = value_42;
                 }
-                int32_t* value_39 = &((*(tail)));
-                (*value_39) = node;
+                int32_t* value_45 = &((*(value_41)));
+                (*value_45) = value_42;
             }
             start = (int64_t)((uint64_t)i + UINT64_C(1));
             if (i == range_last_38) {
@@ -3819,47 +3732,46 @@ compiler_tsx_FinishArrow(Parser* p, size_t parent, int64_t previous, int64_t pre
             i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
     }
-    Parser* value_40 = p;
-    ZirExprKind value_41 = (ZirExprKind)((ZirExprKind)(20));
-    ZirSourceSpan value_42 = span;
-    int32_t value_43 = 0;
+    Parser* value_46 = p;
+    ZirExprKind value_47 = (ZirExprKind)((ZirExprKind)(20));
+    ZirSourceSpan value_48 = span;
+    int32_t value_49 = 0;
     {
-        Parser* p = value_40;
-        ZirExprKind kind = (ZirExprKind)(value_41);
-        String text = name;
-        ZirSourceSpan span = value_42;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_45 = p;
-            String value_46 = StringLiteral("cannot allocate expression");
+        Parser* value_51 = value_46;
+        ZirExprKind value_52 = (ZirExprKind)(value_47);
+        String value_53 = name;
+        ZirSourceSpan value_54 = value_48;
+        int32_t value_55 = -1;
+        int32_t value_56 = -1;
+        ZirExpr* value_57 = compiler_services_AddExpr(value_51->fn, value_52, value_53, value_54);
+        if (value_57 == ((void *)0)) {
+            String value_58 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_45;
-                String message = value_46;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_60 = value_51;
+                String value_61 = value_58;
+                if (!value_60->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_60), StringLiteral("parse.tsx"), value_61);
                 }
-                bool* value_48 = &(p->failed);
-                (*value_48) = true;
+                bool* value_62 = &(value_60->failed);
+                (*value_62) = true;
             }
-            value_43 = -1;
-            goto value_44;
+            value_49 = -1;
+            goto value_50;
         }
-        int32_t* value_49 = &(node->left);
-        (*value_49) = left;
-        int32_t* value_50 = &(node->right);
-        (*value_50) = right;
-        value_43 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_44: ;
+        int32_t* value_63 = &(value_57->left);
+        (*value_63) = value_55;
+        int32_t* value_64 = &(value_57->right);
+        (*value_64) = value_56;
+        value_49 = (int32_t)((uint32_t)(value_51->fn->expr_count) - 1u);
+    value_50: ;
     }
-    int32_t value = value_43;
+    int32_t value = value_49;
     if (value >= 0) {
-        const char ** value_51 = &((p->fn->exprs[value]).name);
-        uint8_t* value_52 = compiler_services_KeepName(name);
-        (*value_51) = (const char *)(value_52);
-        int32_t* value_53 = &((p->fn->exprs[value]).first_child);
-        (*value_53) = head;
+        const char ** value_65 = &((p->fn->exprs[value]).name);
+        uint8_t* value_66 = compiler_services_KeepName(name);
+        (*value_65) = (const char *)(value_66);
+        int32_t* value_67 = &((p->fn->exprs[value]).first_child);
+        (*value_67) = head;
     }
     return value;
 }
@@ -3871,142 +3783,138 @@ compiler_tsx_Prefix(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     String text = value_1;
     int32_t result = -1;
     if (StringEqual(text, StringLiteral("&")) || StringEqual(text, StringLiteral("*"))) {
-        Parser* value_4 = p;
-        String value_5 = StringLiteral("use nativeRef(place) or nativeDeref(reference) for checked native references");
+        Parser* value_5 = p;
+        String value_6 = StringLiteral("use nativeRef(place) or nativeDeref(reference) for checked native references");
         {
-            Parser* p = value_4;
-            String message = value_5;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_8 = value_5;
+            String value_9 = value_6;
+            if (!value_8->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_8), StringLiteral("parse.tsx"), value_9);
             }
-            bool* value_7 = &(p->failed);
-            (*value_7) = true;
+            bool* value_10 = &(value_8->failed);
+            (*value_10) = true;
         }
         return -1;
     }
-    bool value_8 = StringEqual(text, StringLiteral("!")) || StringEqual(text, StringLiteral("-")) || StringEqual(text, StringLiteral("+"));
-    if (value_8 || StringEqual(text, StringLiteral("~"))) {
+    bool value_11 = StringEqual(text, StringLiteral("!")) || StringEqual(text, StringLiteral("-")) || StringEqual(text, StringLiteral("+"));
+    if (value_11 || StringEqual(text, StringLiteral("~"))) {
         compiler_tsx_Advance(p);
         int32_t operand = compiler_tsx_Expression(p, 11);
-        Parser* value_9 = p;
-        ZirExprKind value_10 = (ZirExprKind)((ZirExprKind)(7));
-        String value_11 = text;
         Parser* value_12 = p;
-        String value_13 = StringView(NULL, 0);
+        ZirExprKind value_13 = (ZirExprKind)((ZirExprKind)(7));
+        String value_14 = text;
+        Parser* value_15 = p;
+        String value_16 = StringView(NULL, 0);
         {
-            Parser* p = value_12;
-            int32_t expr = operand;
-            if (expr < 0) {
-                value_13 = StringLiteral("");
-                goto value_14;
+            Parser* value_18 = value_15;
+            int32_t value_19 = operand;
+            if (value_19 < 0) {
+                value_16 = StringLiteral("");
+                goto value_17;
             }
-            value_13 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_14: ;
+            value_16 = compiler_ir_CText((uint8_t*)(value_18->fn->exprs[value_19]).text);
+        value_17: ;
         }
-        String value_15 = compiler_tsx_Join(value_11, value_13, StringLiteral(""));
-        ZirSourceSpan value_16 = span;
-        int32_t value_17 = 0;
+        String value_20 = compiler_tsx_Join(value_14, value_16, StringLiteral(""));
+        ZirSourceSpan value_21 = span;
+        int32_t value_22 = 0;
         {
-            Parser* p = value_9;
-            ZirExprKind kind = (ZirExprKind)(value_10);
-            String text = value_15;
-            ZirSourceSpan span = value_16;
-            int32_t left = -1;
-            int32_t right = operand;
-            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-            if (node == ((void *)0)) {
-                Parser* value_19 = p;
-                String value_20 = StringLiteral("cannot allocate expression");
+            Parser* value_24 = value_12;
+            ZirExprKind value_25 = (ZirExprKind)(value_13);
+            String value_26 = value_20;
+            ZirSourceSpan value_27 = value_21;
+            int32_t value_28 = -1;
+            int32_t value_29 = operand;
+            ZirExpr* value_30 = compiler_services_AddExpr(value_24->fn, value_25, value_26, value_27);
+            if (value_30 == ((void *)0)) {
+                String value_31 = StringLiteral("cannot allocate expression");
                 {
-                    Parser* p = value_19;
-                    String message = value_20;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_33 = value_24;
+                    String value_34 = value_31;
+                    if (!value_33->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_33), StringLiteral("parse.tsx"), value_34);
                     }
-                    bool* value_22 = &(p->failed);
-                    (*value_22) = true;
+                    bool* value_35 = &(value_33->failed);
+                    (*value_35) = true;
                 }
-                value_17 = -1;
-                goto value_18;
+                value_22 = -1;
+                goto value_23;
             }
-            int32_t* value_23 = &(node->left);
-            (*value_23) = left;
-            int32_t* value_24 = &(node->right);
-            (*value_24) = right;
-            value_17 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-        value_18: ;
+            int32_t* value_36 = &(value_30->left);
+            (*value_36) = value_28;
+            int32_t* value_37 = &(value_30->right);
+            (*value_37) = value_29;
+            value_22 = (int32_t)((uint32_t)(value_24->fn->expr_count) - 1u);
+        value_23: ;
         }
-        result = value_17;
+        result = value_22;
         if (result >= 0) {
-            Slice value_25 = {(p->fn->exprs[result]).op, 8};
-            compiler_ir_CopyText(value_25, text);
+            Slice value_38 = {(p->fn->exprs[result]).op, 8};
+            compiler_ir_CopyText(value_38, text);
         }
         return result;
     }
-    bool value_26 = (StringEqual(text, StringLiteral("(")));
-    if (value_26 && compiler_tsx_ArrowAhead(p)) {
+    bool value_39 = (StringEqual(text, StringLiteral("(")));
+    if (value_39 && compiler_tsx_ArrowAhead(p)) {
         result = compiler_tsx_Arrow(p);
     } else {
-        Parser* value_27 = p;
-        String value_28 = StringLiteral("(");
-        bool value_29 = false;
+        Parser* value_40 = p;
+        String value_41 = StringLiteral("(");
+        bool value_42 = false;
         {
-            Parser* p = value_27;
-            String text = value_28;
-            Parser* value_31 = p;
-            String value_32 = StringView(NULL, 0);
+            Parser* value_44 = value_40;
+            String value_45 = value_41;
+            String value_46 = StringView(NULL, 0);
             {
-                Parser* p = value_31;
-                String value_34 = p->source;
-                value_32 = StringRangeAt(value_34, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_48 = value_44;
+                String value_49 = value_48->source;
+                value_46 = StringRangeAt(value_49, (int64_t)value_48->token.begin, (int64_t)value_48->token.end);
             }
-            if (!StringEqual(value_32, text)) {
-                value_29 = false;
-                goto value_30;
+            if (!StringEqual(value_46, value_45)) {
+                value_42 = false;
+                goto value_43;
             }
-            compiler_tsx_Advance(p);
-            value_29 = true;
-        value_30: ;
+            compiler_tsx_Advance(value_44);
+            value_42 = true;
+        value_43: ;
         }
-        if (value_29) {
+        if (value_42) {
             result = compiler_tsx_Expression(p, 1);
-            Parser* value_35 = p;
-            String value_36 = StringLiteral(")");
+            Parser* value_50 = p;
+            String value_51 = StringLiteral(")");
             {
-                Parser* p = value_35;
-                String text = value_36;
-                Parser* value_38 = p;
-                String value_39 = text;
-                bool value_40 = false;
+                Parser* value_53 = value_50;
+                String value_54 = value_51;
+                bool value_55 = false;
                 {
-                    Parser* p = value_38;
-                    String text = value_39;
-                    if (!StringEqual(compiler_tsx_Token(p), text)) {
-                        value_40 = false;
-                        goto value_41;
+                    Parser* value_57 = value_53;
+                    String value_58 = value_54;
+                    if (!StringEqual(compiler_tsx_Token(value_57), value_58)) {
+                        value_55 = false;
+                        goto value_56;
                     }
-                    compiler_tsx_Advance(p);
-                    value_40 = true;
-                value_41: ;
+                    compiler_tsx_Advance(value_57);
+                    value_55 = true;
+                value_56: ;
                 }
-                if (!value_40) {
-                    Parser* value_42 = p;
-                    String value_43 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                if (!value_55) {
+                    Parser* value_59 = value_53;
+                    String value_60 = compiler_tsx_Join(StringLiteral("expected "), value_54, StringLiteral(""));
                     {
-                        Parser* p = value_42;
-                        String message = value_43;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_62 = value_59;
+                        String value_63 = value_60;
+                        if (!value_62->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_62), StringLiteral("parse.tsx"), value_63);
                         }
-                        bool* value_45 = &(p->failed);
-                        (*value_45) = true;
+                        bool* value_64 = &(value_62->failed);
+                        (*value_64) = true;
                     }
                 }
             }
@@ -4014,98 +3922,96 @@ compiler_tsx_Prefix(Parser* p)
             result = compiler_tsx_JSX(p);
         } else if (((TokenKind)(p->token.kind)) == ((TokenKind)(4)) || ((TokenKind)(p->token.kind)) == ((TokenKind)(5))) {
             String value = compiler_tsx_Quoted(p);
-            Parser* value_46 = p;
-            ZirExprKind value_47 = (ZirExprKind)((ZirExprKind)(4));
-            ZirSourceSpan value_48 = span;
-            int32_t value_49 = 0;
+            Parser* value_65 = p;
+            ZirExprKind value_66 = (ZirExprKind)((ZirExprKind)(4));
+            ZirSourceSpan value_67 = span;
+            int32_t value_68 = 0;
             {
-                Parser* p = value_46;
-                ZirExprKind kind = (ZirExprKind)(value_47);
-                String text = value;
-                ZirSourceSpan span = value_48;
-                int32_t left = -1;
-                int32_t right = -1;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_51 = p;
-                    String value_52 = StringLiteral("cannot allocate expression");
+                Parser* value_70 = value_65;
+                ZirExprKind value_71 = (ZirExprKind)(value_66);
+                String value_72 = value;
+                ZirSourceSpan value_73 = value_67;
+                int32_t value_74 = -1;
+                int32_t value_75 = -1;
+                ZirExpr* value_76 = compiler_services_AddExpr(value_70->fn, value_71, value_72, value_73);
+                if (value_76 == ((void *)0)) {
+                    String value_77 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_51;
-                        String message = value_52;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_79 = value_70;
+                        String value_80 = value_77;
+                        if (!value_79->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_79), StringLiteral("parse.tsx"), value_80);
                         }
-                        bool* value_54 = &(p->failed);
-                        (*value_54) = true;
+                        bool* value_81 = &(value_79->failed);
+                        (*value_81) = true;
                     }
-                    value_49 = -1;
-                    goto value_50;
+                    value_68 = -1;
+                    goto value_69;
                 }
-                int32_t* value_55 = &(node->left);
-                (*value_55) = left;
-                int32_t* value_56 = &(node->right);
-                (*value_56) = right;
-                value_49 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_50: ;
+                int32_t* value_82 = &(value_76->left);
+                (*value_82) = value_74;
+                int32_t* value_83 = &(value_76->right);
+                (*value_83) = value_75;
+                value_68 = (int32_t)((uint32_t)(value_70->fn->expr_count) - 1u);
+            value_69: ;
             }
-            result = value_49;
+            result = value_68;
         } else if (((TokenKind)(p->token.kind)) == ((TokenKind)(2)) || ((TokenKind)(p->token.kind)) == ((TokenKind)(3))) {
             compiler_tsx_Advance(p);
             if ((int64_t)(text).length > 1LL && (uint8_t)text.data[((int64_t)((uint64_t)((int64_t)(text).length) - UINT64_C(1)))] == 110) {
-                Parser* value_57 = p;
-                ZirExprKind value_58 = (ZirExprKind)((ZirExprKind)(2));
-                String value_59 = StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)((int64_t)(text).length) - UINT64_C(1))));
-                ZirSourceSpan value_60 = span;
-                int32_t value_61 = 0;
+                Parser* value_84 = p;
+                ZirExprKind value_85 = (ZirExprKind)((ZirExprKind)(2));
+                String value_86 = StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)((int64_t)(text).length) - UINT64_C(1))));
+                ZirSourceSpan value_87 = span;
+                int32_t value_88 = 0;
                 {
-                    Parser* p = value_57;
-                    ZirExprKind kind = (ZirExprKind)(value_58);
-                    String text = value_59;
-                    ZirSourceSpan span = value_60;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_63 = p;
-                        String value_64 = StringLiteral("cannot allocate expression");
+                    Parser* value_90 = value_84;
+                    ZirExprKind value_91 = (ZirExprKind)(value_85);
+                    String value_92 = value_86;
+                    ZirSourceSpan value_93 = value_87;
+                    int32_t value_94 = -1;
+                    int32_t value_95 = -1;
+                    ZirExpr* value_96 = compiler_services_AddExpr(value_90->fn, value_91, value_92, value_93);
+                    if (value_96 == ((void *)0)) {
+                        String value_97 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_63;
-                            String message = value_64;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_99 = value_90;
+                            String value_100 = value_97;
+                            if (!value_99->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_99), StringLiteral("parse.tsx"), value_100);
                             }
-                            bool* value_66 = &(p->failed);
-                            (*value_66) = true;
+                            bool* value_101 = &(value_99->failed);
+                            (*value_101) = true;
                         }
-                        value_61 = -1;
-                        goto value_62;
+                        value_88 = -1;
+                        goto value_89;
                     }
-                    int32_t* value_67 = &(node->left);
-                    (*value_67) = left;
-                    int32_t* value_68 = &(node->right);
-                    (*value_68) = right;
-                    value_61 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_62: ;
+                    int32_t* value_102 = &(value_96->left);
+                    (*value_102) = value_94;
+                    int32_t* value_103 = &(value_96->right);
+                    (*value_103) = value_95;
+                    value_88 = (int32_t)((uint32_t)(value_90->fn->expr_count) - 1u);
+                value_89: ;
                 }
-                result = value_61;
+                result = value_88;
             } else {
-                int64_t value_69 = (int64_t)(p->source).length;
-                if (value_69 > 0LL && (int64_t)(text).length > 2LL && StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)2LL), StringLiteral("0b"))) {
-                    Parser* value_70 = p;
-                    String value_71 = StringLiteral("binary native integers require the n literal suffix and an explicit conversion");
+                int64_t value_104 = (int64_t)(p->source).length;
+                if (value_104 > 0LL && (int64_t)(text).length > 2LL && StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)2LL), StringLiteral("0b"))) {
+                    Parser* value_105 = p;
+                    String value_106 = StringLiteral("binary native integers require the n literal suffix and an explicit conversion");
                     {
-                        Parser* p = value_70;
-                        String message = value_71;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_108 = value_105;
+                        String value_109 = value_106;
+                        if (!value_108->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_108), StringLiteral("parse.tsx"), value_109);
                         }
-                        bool* value_73 = &(p->failed);
-                        (*value_73) = true;
+                        bool* value_110 = &(value_108->failed);
+                        (*value_110) = true;
                     }
                     return -1;
                 }
-                int64_t value_74 = (int64_t)(p->source).length;
-                if (value_74 > 0LL && (int64_t)(text).length > 2LL && (StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)2LL), StringLiteral("0x")) || StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)2LL), StringLiteral("0X")))) {
+                int64_t value_111 = (int64_t)(p->source).length;
+                if (value_111 > 0LL && (int64_t)(text).length > 2LL && (StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)2LL), StringLiteral("0x")) || StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)2LL), StringLiteral("0X")))) {
                     text = compiler_tsx_Join(text, StringLiteral("p0"), StringLiteral(""));
                 } else {
                     bool decimal = false;
@@ -4119,517 +4025,499 @@ compiler_tsx_Prefix(Parser* p)
                         text = compiler_tsx_Join(text, StringLiteral(".0"), StringLiteral(""));
                     }
                 }
-                Parser* value_75 = p;
-                ZirExprKind value_76 = (ZirExprKind)((ZirExprKind)(3));
-                String value_77 = text;
-                ZirSourceSpan value_78 = span;
-                int32_t value_79 = 0;
+                Parser* value_112 = p;
+                ZirExprKind value_113 = (ZirExprKind)((ZirExprKind)(3));
+                String value_114 = text;
+                ZirSourceSpan value_115 = span;
+                int32_t value_116 = 0;
                 {
-                    Parser* p = value_75;
-                    ZirExprKind kind = (ZirExprKind)(value_76);
-                    String text = value_77;
-                    ZirSourceSpan span = value_78;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_81 = p;
-                        String value_82 = StringLiteral("cannot allocate expression");
+                    Parser* value_118 = value_112;
+                    ZirExprKind value_119 = (ZirExprKind)(value_113);
+                    String value_120 = value_114;
+                    ZirSourceSpan value_121 = value_115;
+                    int32_t value_122 = -1;
+                    int32_t value_123 = -1;
+                    ZirExpr* value_124 = compiler_services_AddExpr(value_118->fn, value_119, value_120, value_121);
+                    if (value_124 == ((void *)0)) {
+                        String value_125 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_81;
-                            String message = value_82;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_127 = value_118;
+                            String value_128 = value_125;
+                            if (!value_127->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_127), StringLiteral("parse.tsx"), value_128);
                             }
-                            bool* value_84 = &(p->failed);
-                            (*value_84) = true;
+                            bool* value_129 = &(value_127->failed);
+                            (*value_129) = true;
                         }
-                        value_79 = -1;
-                        goto value_80;
+                        value_116 = -1;
+                        goto value_117;
                     }
-                    int32_t* value_85 = &(node->left);
-                    (*value_85) = left;
-                    int32_t* value_86 = &(node->right);
-                    (*value_86) = right;
-                    value_79 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_80: ;
+                    int32_t* value_130 = &(value_124->left);
+                    (*value_130) = value_122;
+                    int32_t* value_131 = &(value_124->right);
+                    (*value_131) = value_123;
+                    value_116 = (int32_t)((uint32_t)(value_118->fn->expr_count) - 1u);
+                value_117: ;
                 }
-                result = value_79;
+                result = value_116;
             }
         } else {
-            Parser* value_87 = p;
-            String value_88 = StringLiteral("{");
-            bool value_89 = false;
+            Parser* value_132 = p;
+            String value_133 = StringLiteral("{");
+            bool value_134 = false;
             {
-                Parser* p = value_87;
-                String text = value_88;
-                Parser* value_91 = p;
-                String value_92 = StringView(NULL, 0);
+                Parser* value_136 = value_132;
+                String value_137 = value_133;
+                String value_138 = StringView(NULL, 0);
                 {
-                    Parser* p = value_91;
-                    String value_94 = p->source;
-                    value_92 = StringRangeAt(value_94, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_140 = value_136;
+                    String value_141 = value_140->source;
+                    value_138 = StringRangeAt(value_141, (int64_t)value_140->token.begin, (int64_t)value_140->token.end);
                 }
-                if (!StringEqual(value_92, text)) {
-                    value_89 = false;
-                    goto value_90;
+                if (!StringEqual(value_138, value_137)) {
+                    value_134 = false;
+                    goto value_135;
                 }
-                compiler_tsx_Advance(p);
-                value_89 = true;
-            value_90: ;
+                compiler_tsx_Advance(value_136);
+                value_134 = true;
+            value_135: ;
             }
-            if (value_89) {
+            if (value_134) {
                 result = compiler_tsx_Record(p, span, false);
             } else {
-                Parser* value_95 = p;
-                String value_96 = StringLiteral("[");
-                bool value_97 = false;
+                Parser* value_142 = p;
+                String value_143 = StringLiteral("[");
+                bool value_144 = false;
                 {
-                    Parser* p = value_95;
-                    String text = value_96;
-                    Parser* value_99 = p;
-                    String value_100 = StringView(NULL, 0);
+                    Parser* value_146 = value_142;
+                    String value_147 = value_143;
+                    String value_148 = StringView(NULL, 0);
                     {
-                        Parser* p = value_99;
-                        String value_102 = p->source;
-                        value_100 = StringRangeAt(value_102, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_150 = value_146;
+                        String value_151 = value_150->source;
+                        value_148 = StringRangeAt(value_151, (int64_t)value_150->token.begin, (int64_t)value_150->token.end);
                     }
-                    if (!StringEqual(value_100, text)) {
-                        value_97 = false;
-                        goto value_98;
+                    if (!StringEqual(value_148, value_147)) {
+                        value_144 = false;
+                        goto value_145;
                     }
-                    compiler_tsx_Advance(p);
-                    value_97 = true;
-                value_98: ;
+                    compiler_tsx_Advance(value_146);
+                    value_144 = true;
+                value_145: ;
                 }
-                if (value_97) {
+                if (value_144) {
                     result = compiler_tsx_Record(p, span, true);
                 } else {
-                    Parser* value_103 = p;
-                    String value_104 = StringLiteral("nativeInit");
-                    bool value_105 = false;
+                    Parser* value_152 = p;
+                    String value_153 = StringLiteral("nativeInit");
+                    bool value_154 = false;
                     {
-                        Parser* p = value_103;
-                        String text = value_104;
-                        Parser* value_107 = p;
-                        String value_108 = StringView(NULL, 0);
+                        Parser* value_156 = value_152;
+                        String value_157 = value_153;
+                        String value_158 = StringView(NULL, 0);
                         {
-                            Parser* p = value_107;
-                            String value_110 = p->source;
-                            value_108 = StringRangeAt(value_110, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_160 = value_156;
+                            String value_161 = value_160->source;
+                            value_158 = StringRangeAt(value_161, (int64_t)value_160->token.begin, (int64_t)value_160->token.end);
                         }
-                        if (!StringEqual(value_108, text)) {
-                            value_105 = false;
-                            goto value_106;
+                        if (!StringEqual(value_158, value_157)) {
+                            value_154 = false;
+                            goto value_155;
                         }
-                        compiler_tsx_Advance(p);
-                        value_105 = true;
-                    value_106: ;
+                        compiler_tsx_Advance(value_156);
+                        value_154 = true;
+                    value_155: ;
                     }
-                    if (value_105) {
-                        Parser* value_111 = p;
-                        String value_112 = StringLiteral("<");
-                        bool value_113 = false;
+                    if (value_154) {
+                        Parser* value_162 = p;
+                        String value_163 = StringLiteral("<");
+                        bool value_164 = false;
                         {
-                            Parser* p = value_111;
-                            String text = value_112;
-                            Parser* value_115 = p;
-                            String value_116 = StringView(NULL, 0);
+                            Parser* value_166 = value_162;
+                            String value_167 = value_163;
+                            String value_168 = StringView(NULL, 0);
                             {
-                                Parser* p = value_115;
-                                String value_118 = p->source;
-                                value_116 = StringRangeAt(value_118, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_170 = value_166;
+                                String value_171 = value_170->source;
+                                value_168 = StringRangeAt(value_171, (int64_t)value_170->token.begin, (int64_t)value_170->token.end);
                             }
-                            if (!StringEqual(value_116, text)) {
-                                value_113 = false;
-                                goto value_114;
+                            if (!StringEqual(value_168, value_167)) {
+                                value_164 = false;
+                                goto value_165;
                             }
-                            compiler_tsx_Advance(p);
-                            value_113 = true;
-                        value_114: ;
+                            compiler_tsx_Advance(value_166);
+                            value_164 = true;
+                        value_165: ;
                         }
-                        if (!value_113) {
-                            Parser* value_119 = p;
-                            String value_120 = StringLiteral("nativeInit requires an explicit native record type: nativeInit<T>({...})");
+                        if (!value_164) {
+                            Parser* value_172 = p;
+                            String value_173 = StringLiteral("nativeInit requires an explicit native record type: nativeInit<T>({...})");
                             {
-                                Parser* p = value_119;
-                                String message = value_120;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_175 = value_172;
+                                String value_176 = value_173;
+                                if (!value_175->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_175), StringLiteral("parse.tsx"), value_176);
                                 }
-                                bool* value_122 = &(p->failed);
-                                (*value_122) = true;
+                                bool* value_177 = &(value_175->failed);
+                                (*value_177) = true;
                             }
                             return -1;
                         }
-                        Parser* value_123 = p;
-                        String value_124 = StringView(NULL, 0);
+                        Parser* value_178 = p;
+                        String value_179 = StringView(NULL, 0);
                         {
-                            Parser* p = value_123;
-                            int32_t* value_126 = &(p->depth);
-                            (*value_126) = (int32_t)((uint32_t)((*value_126)) + 1u);
-                            if (p->depth > 128) {
-                                Parser* value_127 = p;
-                                String value_128 = StringLiteral("type nesting exceeds 128");
+                            Parser* value_181 = value_178;
+                            int32_t* value_182 = &(value_181->depth);
+                            (*value_182) = (int32_t)((uint32_t)((*value_182)) + 1u);
+                            if (value_181->depth > 128) {
+                                String value_183 = StringLiteral("type nesting exceeds 128");
                                 {
-                                    Parser* p = value_127;
-                                    String message = value_128;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_185 = value_181;
+                                    String value_186 = value_183;
+                                    if (!value_185->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_185), StringLiteral("parse.tsx"), value_186);
                                     }
-                                    bool* value_130 = &(p->failed);
-                                    (*value_130) = true;
+                                    bool* value_187 = &(value_185->failed);
+                                    (*value_187) = true;
                                 }
-                                int32_t* value_131 = &(p->depth);
-                                (*value_131) = (int32_t)((uint32_t)((*value_131)) - 1u);
-                                value_124 = StringLiteral("");
-                                goto value_125;
+                                int32_t* value_188 = &(value_181->depth);
+                                (*value_188) = (int32_t)((uint32_t)((*value_188)) - 1u);
+                                value_179 = StringLiteral("");
+                                goto value_180;
                             }
-                            String result = compiler_tsx_TypePrimary(p);
-                            int32_t* value_132 = &(p->depth);
-                            (*value_132) = (int32_t)((uint32_t)((*value_132)) - 1u);
-                            if ((int64_t)(result).length >= 128LL) {
-                                Parser* value_133 = p;
-                                String value_134 = StringLiteral("type exceeds the native IR name limit");
+                            String value_189 = compiler_tsx_TypePrimary(value_181);
+                            int32_t* value_190 = &(value_181->depth);
+                            (*value_190) = (int32_t)((uint32_t)((*value_190)) - 1u);
+                            if ((int64_t)(value_189).length >= 128LL) {
+                                String value_191 = StringLiteral("type exceeds the native IR name limit");
                                 {
-                                    Parser* p = value_133;
-                                    String message = value_134;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_193 = value_181;
+                                    String value_194 = value_191;
+                                    if (!value_193->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_193), StringLiteral("parse.tsx"), value_194);
                                     }
-                                    bool* value_136 = &(p->failed);
-                                    (*value_136) = true;
+                                    bool* value_195 = &(value_193->failed);
+                                    (*value_195) = true;
                                 }
                             }
-                            value_124 = result;
-                        value_125: ;
+                            value_179 = value_189;
+                        value_180: ;
                         }
-                        String type = value_124;
-                        Parser* value_137 = p;
+                        String type = value_179;
+                        Parser* value_196 = p;
                         {
-                            Parser* p = value_137;
-                            Parser* value_139 = p;
-                            String value_140 = StringView(NULL, 0);
+                            Parser* value_198 = value_196;
+                            String value_199 = StringView(NULL, 0);
                             {
-                                Parser* p = value_139;
-                                String value_142 = p->source;
-                                value_140 = StringRangeAt(value_142, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_201 = value_198;
+                                String value_202 = value_201->source;
+                                value_199 = StringRangeAt(value_202, (int64_t)value_201->token.begin, (int64_t)value_201->token.end);
                             }
-                            String text = value_140;
-                            if ((int64_t)(text).length == 0LL || (uint8_t)text.data[0] != 62) {
-                                Parser* value_143 = p;
-                                String value_144 = StringLiteral("expected > after native type arguments");
+                            String value_203 = value_199;
+                            if ((int64_t)(value_203).length == 0LL || (uint8_t)value_203.data[0] != 62) {
+                                String value_204 = StringLiteral("expected > after native type arguments");
                                 {
-                                    Parser* p = value_143;
-                                    String message = value_144;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_206 = value_198;
+                                    String value_207 = value_204;
+                                    if (!value_206->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_206), StringLiteral("parse.tsx"), value_207);
                                     }
-                                    bool* value_146 = &(p->failed);
-                                    (*value_146) = true;
+                                    bool* value_208 = &(value_206->failed);
+                                    (*value_208) = true;
                                 }
-                                goto value_138;
+                                goto value_197;
                             }
-                            if ((int64_t)(text).length == 1LL) {
-                                compiler_tsx_Advance(p);
+                            if ((int64_t)(value_203).length == 1LL) {
+                                compiler_tsx_Advance(value_198);
                             } else {
-                                int64_t* value_147 = &(p->token.begin);
-                                (*value_147) = (int64_t)((uint64_t)((*value_147)) + UINT64_C(1));
-                                int32_t* value_148 = &(p->token.column);
-                                (*value_148) = (int32_t)((uint32_t)((*value_148)) + 1u);
+                                int64_t* value_209 = &(value_198->token.begin);
+                                (*value_209) = (int64_t)((uint64_t)((*value_209)) + UINT64_C(1));
+                                int32_t* value_210 = &(value_198->token.column);
+                                (*value_210) = (int32_t)((uint32_t)((*value_210)) + 1u);
                             }
-                        value_138: ;
+                        value_197: ;
                         }
-                        Parser* value_149 = p;
-                        String value_150 = StringLiteral("(");
+                        Parser* value_211 = p;
+                        String value_212 = StringLiteral("(");
                         {
-                            Parser* p = value_149;
-                            String text = value_150;
-                            Parser* value_152 = p;
-                            String value_153 = text;
-                            bool value_154 = false;
+                            Parser* value_214 = value_211;
+                            String value_215 = value_212;
+                            bool value_216 = false;
                             {
-                                Parser* p = value_152;
-                                String text = value_153;
-                                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                    value_154 = false;
-                                    goto value_155;
+                                Parser* value_218 = value_214;
+                                String value_219 = value_215;
+                                if (!StringEqual(compiler_tsx_Token(value_218), value_219)) {
+                                    value_216 = false;
+                                    goto value_217;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_154 = true;
-                            value_155: ;
+                                compiler_tsx_Advance(value_218);
+                                value_216 = true;
+                            value_217: ;
                             }
-                            if (!value_154) {
-                                Parser* value_156 = p;
-                                String value_157 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                            if (!value_216) {
+                                Parser* value_220 = value_214;
+                                String value_221 = compiler_tsx_Join(StringLiteral("expected "), value_215, StringLiteral(""));
                                 {
-                                    Parser* p = value_156;
-                                    String message = value_157;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_223 = value_220;
+                                    String value_224 = value_221;
+                                    if (!value_223->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_223), StringLiteral("parse.tsx"), value_224);
                                     }
-                                    bool* value_159 = &(p->failed);
-                                    (*value_159) = true;
+                                    bool* value_225 = &(value_223->failed);
+                                    (*value_225) = true;
                                 }
                             }
                         }
                         if (p->failed) {
                             return -1;
                         }
-                        Parser* value_160 = p;
-                        String value_161 = StringLiteral("{");
-                        bool value_162 = false;
+                        Parser* value_226 = p;
+                        String value_227 = StringLiteral("{");
+                        bool value_228 = false;
                         {
-                            Parser* p = value_160;
-                            String text = value_161;
-                            Parser* value_164 = p;
-                            String value_165 = StringView(NULL, 0);
+                            Parser* value_230 = value_226;
+                            String value_231 = value_227;
+                            String value_232 = StringView(NULL, 0);
                             {
-                                Parser* p = value_164;
-                                String value_167 = p->source;
-                                value_165 = StringRangeAt(value_167, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_234 = value_230;
+                                String value_235 = value_234->source;
+                                value_232 = StringRangeAt(value_235, (int64_t)value_234->token.begin, (int64_t)value_234->token.end);
                             }
-                            if (!StringEqual(value_165, text)) {
-                                value_162 = false;
-                                goto value_163;
+                            if (!StringEqual(value_232, value_231)) {
+                                value_228 = false;
+                                goto value_229;
                             }
-                            compiler_tsx_Advance(p);
-                            value_162 = true;
-                        value_163: ;
+                            compiler_tsx_Advance(value_230);
+                            value_228 = true;
+                        value_229: ;
                         }
-                        if (!value_162) {
-                            Parser* value_168 = p;
-                            String value_169 = StringLiteral("nativeInit requires one record initializer");
+                        if (!value_228) {
+                            Parser* value_236 = p;
+                            String value_237 = StringLiteral("nativeInit requires one record initializer");
                             {
-                                Parser* p = value_168;
-                                String message = value_169;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_239 = value_236;
+                                String value_240 = value_237;
+                                if (!value_239->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_239), StringLiteral("parse.tsx"), value_240);
                                 }
-                                bool* value_171 = &(p->failed);
-                                (*value_171) = true;
+                                bool* value_241 = &(value_239->failed);
+                                (*value_241) = true;
                             }
                             return -1;
                         }
                         result = compiler_tsx_Record(p, span, false);
-                        Parser* value_172 = p;
-                        String value_173 = StringLiteral(")");
+                        Parser* value_242 = p;
+                        String value_243 = StringLiteral(")");
                         {
-                            Parser* p = value_172;
-                            String text = value_173;
-                            Parser* value_175 = p;
-                            String value_176 = text;
-                            bool value_177 = false;
+                            Parser* value_245 = value_242;
+                            String value_246 = value_243;
+                            bool value_247 = false;
                             {
-                                Parser* p = value_175;
-                                String text = value_176;
-                                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                    value_177 = false;
-                                    goto value_178;
+                                Parser* value_249 = value_245;
+                                String value_250 = value_246;
+                                if (!StringEqual(compiler_tsx_Token(value_249), value_250)) {
+                                    value_247 = false;
+                                    goto value_248;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_177 = true;
-                            value_178: ;
+                                compiler_tsx_Advance(value_249);
+                                value_247 = true;
+                            value_248: ;
                             }
-                            if (!value_177) {
-                                Parser* value_179 = p;
-                                String value_180 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                            if (!value_247) {
+                                Parser* value_251 = value_245;
+                                String value_252 = compiler_tsx_Join(StringLiteral("expected "), value_246, StringLiteral(""));
                                 {
-                                    Parser* p = value_179;
-                                    String message = value_180;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_254 = value_251;
+                                    String value_255 = value_252;
+                                    if (!value_254->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_254), StringLiteral("parse.tsx"), value_255);
                                     }
-                                    bool* value_182 = &(p->failed);
-                                    (*value_182) = true;
+                                    bool* value_256 = &(value_254->failed);
+                                    (*value_256) = true;
                                 }
                             }
                         }
                         if (result >= 0) {
-                            const char ** value_183 = &((p->fn->exprs[result]).name);
-                            uint8_t* value_184 = compiler_services_KeepName(type);
-                            (*value_183) = (const char *)(value_184);
-                            const char ** value_185 = &((p->fn->exprs[result]).text);
-                            String value_186 = type;
-                            Parser* value_187 = p;
-                            String value_188 = StringView(NULL, 0);
+                            const char ** value_257 = &((p->fn->exprs[result]).name);
+                            uint8_t* value_258 = compiler_services_KeepName(type);
+                            (*value_257) = (const char *)(value_258);
+                            const char ** value_259 = &((p->fn->exprs[result]).text);
+                            String value_260 = type;
+                            Parser* value_261 = p;
+                            String value_262 = StringView(NULL, 0);
                             {
-                                Parser* p = value_187;
-                                int32_t expr = result;
-                                if (expr < 0) {
-                                    value_188 = StringLiteral("");
-                                    goto value_189;
+                                Parser* value_264 = value_261;
+                                int32_t value_265 = result;
+                                if (value_265 < 0) {
+                                    value_262 = StringLiteral("");
+                                    goto value_263;
                                 }
-                                value_188 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                            value_189: ;
+                                value_262 = compiler_ir_CText((uint8_t*)(value_264->fn->exprs[value_265]).text);
+                            value_263: ;
                             }
-                            uint8_t* value_190 = compiler_services_Keep(compiler_tsx_Join(value_186, value_188, StringLiteral("")));
-                            (*value_185) = (const char *)(value_190);
+                            uint8_t* value_266 = compiler_services_Keep(compiler_tsx_Join(value_260, value_262, StringLiteral("")));
+                            (*value_259) = (const char *)(value_266);
                         }
                     } else {
-                        bool value_191 = StringEqual(text, StringLiteral("."));
-                        bool value_192 = value_191;
-                        if (value_192) {
-                            Parser* value_193 = p;
-                            bool value_194 = false;
+                        bool value_267 = StringEqual(text, StringLiteral("."));
+                        bool value_268 = value_267;
+                        if (value_268) {
+                            Parser* value_269 = p;
+                            bool value_270 = false;
                             {
-                                Parser* p = value_193;
-                                Scan next = compiler_scan_NextCodeToken(p->source, p->token.end, p->token.after_line, p->token.after_column);
-                                value_194 = ((TokenKind)(next.kind)) == ((TokenKind)(1));
+                                Parser* value_272 = value_269;
+                                Scan value_273 = compiler_scan_NextCodeToken(value_272->source, value_272->token.end, value_272->token.after_line, value_272->token.after_column);
+                                value_270 = ((TokenKind)(value_273.kind)) == ((TokenKind)(1));
                             }
-                            value_192 = value_194;
+                            value_268 = value_270;
                         }
-                        if (value_192) {
+                        if (value_268) {
                             compiler_tsx_Advance(p);
-                            Parser* value_196 = p;
-                            String value_197 = StringView(NULL, 0);
+                            Parser* value_274 = p;
+                            String value_275 = StringView(NULL, 0);
                             {
-                                Parser* p = value_196;
-                                Parser* value_199 = p;
-                                String value_200 = StringView(NULL, 0);
+                                Parser* value_277 = value_274;
+                                String value_278 = StringView(NULL, 0);
                                 {
-                                    Parser* p = value_199;
-                                    String value_202 = p->source;
-                                    value_200 = StringRangeAt(value_202, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                    Parser* value_280 = value_277;
+                                    String value_281 = value_280->source;
+                                    value_278 = StringRangeAt(value_281, (int64_t)value_280->token.begin, (int64_t)value_280->token.end);
                                 }
-                                String result = value_200;
-                                if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                                    Parser* value_203 = p;
-                                    String value_204 = StringLiteral("expected a native identifier");
+                                String value_282 = value_278;
+                                if (((TokenKind)(value_277->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_282).length >= 128LL) {
+                                    String value_283 = StringLiteral("expected a native identifier");
                                     {
-                                        Parser* p = value_203;
-                                        String message = value_204;
-                                        if (!p->failed) {
-                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                        Parser* value_285 = value_277;
+                                        String value_286 = value_283;
+                                        if (!value_285->failed) {
+                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_285), StringLiteral("parse.tsx"), value_286);
                                         }
-                                        bool* value_206 = &(p->failed);
-                                        (*value_206) = true;
+                                        bool* value_287 = &(value_285->failed);
+                                        (*value_287) = true;
                                     }
-                                    value_197 = StringLiteral("");
-                                    goto value_198;
+                                    value_275 = StringLiteral("");
+                                    goto value_276;
                                 }
-                                if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                                    Parser* value_207 = p;
-                                    String value_208 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+                                if ((int64_t)(value_282).length >= 6LL && StringEqual(StringRangeAt(value_282, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                                    String value_288 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                                     {
-                                        Parser* p = value_207;
-                                        String message = value_208;
-                                        if (!p->failed) {
-                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                        Parser* value_290 = value_277;
+                                        String value_291 = value_288;
+                                        if (!value_290->failed) {
+                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_290), StringLiteral("parse.tsx"), value_291);
                                         }
-                                        bool* value_210 = &(p->failed);
-                                        (*value_210) = true;
+                                        bool* value_292 = &(value_290->failed);
+                                        (*value_292) = true;
                                     }
-                                    value_197 = StringLiteral("");
-                                    goto value_198;
+                                    value_275 = StringLiteral("");
+                                    goto value_276;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_197 = result;
-                            value_198: ;
+                                compiler_tsx_Advance(value_277);
+                                value_275 = value_282;
+                            value_276: ;
                             }
-                            String member = value_197;
+                            String member = value_275;
                             if (p->failed) {
                                 return -1;
                             }
                             String spelled = compiler_tsx_Join(StringLiteral("."), member, StringLiteral(""));
-                            Parser* value_211 = p;
-                            ZirExprKind value_212 = (ZirExprKind)((ZirExprKind)(1));
-                            ZirSourceSpan value_213 = span;
-                            int32_t value_214 = 0;
+                            Parser* value_293 = p;
+                            ZirExprKind value_294 = (ZirExprKind)((ZirExprKind)(1));
+                            ZirSourceSpan value_295 = span;
+                            int32_t value_296 = 0;
                             {
-                                Parser* p = value_211;
-                                ZirExprKind kind = (ZirExprKind)(value_212);
-                                String text = spelled;
-                                ZirSourceSpan span = value_213;
-                                int32_t left = -1;
-                                int32_t right = -1;
-                                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                                if (node == ((void *)0)) {
-                                    Parser* value_216 = p;
-                                    String value_217 = StringLiteral("cannot allocate expression");
+                                Parser* value_298 = value_293;
+                                ZirExprKind value_299 = (ZirExprKind)(value_294);
+                                String value_300 = spelled;
+                                ZirSourceSpan value_301 = value_295;
+                                int32_t value_302 = -1;
+                                int32_t value_303 = -1;
+                                ZirExpr* value_304 = compiler_services_AddExpr(value_298->fn, value_299, value_300, value_301);
+                                if (value_304 == ((void *)0)) {
+                                    String value_305 = StringLiteral("cannot allocate expression");
                                     {
-                                        Parser* p = value_216;
-                                        String message = value_217;
-                                        if (!p->failed) {
-                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                        Parser* value_307 = value_298;
+                                        String value_308 = value_305;
+                                        if (!value_307->failed) {
+                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_307), StringLiteral("parse.tsx"), value_308);
                                         }
-                                        bool* value_219 = &(p->failed);
-                                        (*value_219) = true;
+                                        bool* value_309 = &(value_307->failed);
+                                        (*value_309) = true;
                                     }
-                                    value_214 = -1;
-                                    goto value_215;
+                                    value_296 = -1;
+                                    goto value_297;
                                 }
-                                int32_t* value_220 = &(node->left);
-                                (*value_220) = left;
-                                int32_t* value_221 = &(node->right);
-                                (*value_221) = right;
-                                value_214 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                            value_215: ;
+                                int32_t* value_310 = &(value_304->left);
+                                (*value_310) = value_302;
+                                int32_t* value_311 = &(value_304->right);
+                                (*value_311) = value_303;
+                                value_296 = (int32_t)((uint32_t)(value_298->fn->expr_count) - 1u);
+                            value_297: ;
                             }
-                            result = value_214;
+                            result = value_296;
                             if (result >= 0) {
-                                const char ** value_222 = &((p->fn->exprs[result]).name);
-                                uint8_t* value_223 = compiler_services_KeepName(spelled);
-                                (*value_222) = (const char *)(value_223);
+                                const char ** value_312 = &((p->fn->exprs[result]).name);
+                                uint8_t* value_313 = compiler_services_KeepName(spelled);
+                                (*value_312) = (const char *)(value_313);
                             }
                         } else if (((TokenKind)(p->token.kind)) == ((TokenKind)(1))) {
                             compiler_tsx_Advance(p);
                             if (StringEqual(text, StringLiteral("undefined")) || StringEqual(text, StringLiteral("null"))) {
-                                Parser* value_224 = p;
-                                String value_225 = StringLiteral("use a checked native optional value");
+                                Parser* value_314 = p;
+                                String value_315 = StringLiteral("use a checked native optional value");
                                 {
-                                    Parser* p = value_224;
-                                    String message = value_225;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_317 = value_314;
+                                    String value_318 = value_315;
+                                    if (!value_317->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_317), StringLiteral("parse.tsx"), value_318);
                                     }
-                                    bool* value_227 = &(p->failed);
-                                    (*value_227) = true;
+                                    bool* value_319 = &(value_317->failed);
+                                    (*value_319) = true;
                                 }
                                 return -1;
                             }
                             if (StringEqual(text, StringLiteral("nativeCallerLocation"))) {
-                                Parser* value_228 = p;
-                                String value_229 = StringLiteral("nativeCallerLocation() is only supported as a named parameter default");
+                                Parser* value_320 = p;
+                                String value_321 = StringLiteral("nativeCallerLocation() is only supported as a named parameter default");
                                 {
-                                    Parser* p = value_228;
-                                    String message = value_229;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_323 = value_320;
+                                    String value_324 = value_321;
+                                    if (!value_323->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_323), StringLiteral("parse.tsx"), value_324);
                                     }
-                                    bool* value_231 = &(p->failed);
-                                    (*value_231) = true;
+                                    bool* value_325 = &(value_323->failed);
+                                    (*value_325) = true;
                                 }
                                 return -1;
                             }
                             if (StringEqual(text, StringLiteral("nativeSet"))) {
-                                Parser* value_232 = p;
-                                String value_233 = StringLiteral("nativeSet is a statement; use a block body when writing through a callback");
+                                Parser* value_326 = p;
+                                String value_327 = StringLiteral("nativeSet is a statement; use a block body when writing through a callback");
                                 {
-                                    Parser* p = value_232;
-                                    String message = value_233;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_329 = value_326;
+                                    String value_330 = value_327;
+                                    if (!value_329->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_329), StringLiteral("parse.tsx"), value_330);
                                     }
-                                    bool* value_235 = &(p->failed);
-                                    (*value_235) = true;
+                                    bool* value_331 = &(value_329->failed);
+                                    (*value_331) = true;
                                 }
                                 return -1;
                             }
-                            Parser* value_236 = p;
-                            String value_237 = compiler_ir_CText(compiler_tsx_ResolveName(p, text));
-                            result = compiler_tsx_NameNode(value_236, value_237, span);
+                            Parser* value_332 = p;
+                            String value_333 = compiler_ir_CText(compiler_tsx_ResolveName(p, text));
+                            result = compiler_tsx_NameNode(value_332, value_333, span);
                         } else {
-                            Parser* value_238 = p;
-                            String value_239 = StringLiteral("unsupported native TypeScript expression");
+                            Parser* value_334 = p;
+                            String value_335 = StringLiteral("unsupported native TypeScript expression");
                             {
-                                Parser* p = value_238;
-                                String message = value_239;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_337 = value_334;
+                                String value_338 = value_335;
+                                if (!value_337->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_337), StringLiteral("parse.tsx"), value_338);
                                 }
-                                bool* value_241 = &(p->failed);
-                                (*value_241) = true;
+                                bool* value_339 = &(value_337->failed);
+                                (*value_339) = true;
                             }
                             return -1;
                         }
@@ -4639,871 +4527,853 @@ compiler_tsx_Prefix(Parser* p)
         }
     }
     while (!p->failed) {
-        Parser* value_242 = p;
-        String value_243 = StringLiteral(".");
-        bool value_244 = false;
+        Parser* value_340 = p;
+        String value_341 = StringLiteral(".");
+        bool value_342 = false;
         {
-            Parser* p = value_242;
-            String text = value_243;
-            Parser* value_246 = p;
-            String value_247 = StringView(NULL, 0);
+            Parser* value_344 = value_340;
+            String value_345 = value_341;
+            String value_346 = StringView(NULL, 0);
             {
-                Parser* p = value_246;
-                String value_249 = p->source;
-                value_247 = StringRangeAt(value_249, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_348 = value_344;
+                String value_349 = value_348->source;
+                value_346 = StringRangeAt(value_349, (int64_t)value_348->token.begin, (int64_t)value_348->token.end);
             }
-            if (!StringEqual(value_247, text)) {
-                value_244 = false;
-                goto value_245;
+            if (!StringEqual(value_346, value_345)) {
+                value_342 = false;
+                goto value_343;
             }
-            compiler_tsx_Advance(p);
-            value_244 = true;
-        value_245: ;
+            compiler_tsx_Advance(value_344);
+            value_342 = true;
+        value_343: ;
         }
-        if (value_244) {
-            Parser* value_250 = p;
-            String value_251 = StringView(NULL, 0);
+        if (value_342) {
+            Parser* value_350 = p;
+            String value_351 = StringView(NULL, 0);
             {
-                Parser* p = value_250;
-                Parser* value_253 = p;
-                String value_254 = StringView(NULL, 0);
+                Parser* value_353 = value_350;
+                String value_354 = StringView(NULL, 0);
                 {
-                    Parser* p = value_253;
-                    String value_256 = p->source;
-                    value_254 = StringRangeAt(value_256, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_356 = value_353;
+                    String value_357 = value_356->source;
+                    value_354 = StringRangeAt(value_357, (int64_t)value_356->token.begin, (int64_t)value_356->token.end);
                 }
-                String result = value_254;
-                if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                    Parser* value_257 = p;
-                    String value_258 = StringLiteral("expected a native identifier");
+                String value_358 = value_354;
+                if (((TokenKind)(value_353->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_358).length >= 128LL) {
+                    String value_359 = StringLiteral("expected a native identifier");
                     {
-                        Parser* p = value_257;
-                        String message = value_258;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_361 = value_353;
+                        String value_362 = value_359;
+                        if (!value_361->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_361), StringLiteral("parse.tsx"), value_362);
                         }
-                        bool* value_260 = &(p->failed);
-                        (*value_260) = true;
+                        bool* value_363 = &(value_361->failed);
+                        (*value_363) = true;
                     }
-                    value_251 = StringLiteral("");
-                    goto value_252;
+                    value_351 = StringLiteral("");
+                    goto value_352;
                 }
-                if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                    Parser* value_261 = p;
-                    String value_262 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+                if ((int64_t)(value_358).length >= 6LL && StringEqual(StringRangeAt(value_358, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                    String value_364 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                     {
-                        Parser* p = value_261;
-                        String message = value_262;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_366 = value_353;
+                        String value_367 = value_364;
+                        if (!value_366->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_366), StringLiteral("parse.tsx"), value_367);
                         }
-                        bool* value_264 = &(p->failed);
-                        (*value_264) = true;
+                        bool* value_368 = &(value_366->failed);
+                        (*value_368) = true;
                     }
-                    value_251 = StringLiteral("");
-                    goto value_252;
+                    value_351 = StringLiteral("");
+                    goto value_352;
                 }
-                compiler_tsx_Advance(p);
-                value_251 = result;
-            value_252: ;
+                compiler_tsx_Advance(value_353);
+                value_351 = value_358;
+            value_352: ;
             }
-            String member = value_251;
-            Parser* value_265 = p;
-            ZirExprKind value_266 = (ZirExprKind)((ZirExprKind)(8));
-            Parser* value_267 = p;
-            String value_268 = StringView(NULL, 0);
+            String member = value_351;
+            Parser* value_369 = p;
+            ZirExprKind value_370 = (ZirExprKind)((ZirExprKind)(8));
+            Parser* value_371 = p;
+            String value_372 = StringView(NULL, 0);
             {
-                Parser* p = value_267;
-                int32_t expr = result;
-                if (expr < 0) {
-                    value_268 = StringLiteral("");
-                    goto value_269;
+                Parser* value_374 = value_371;
+                int32_t value_375 = result;
+                if (value_375 < 0) {
+                    value_372 = StringLiteral("");
+                    goto value_373;
                 }
-                value_268 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_269: ;
+                value_372 = compiler_ir_CText((uint8_t*)(value_374->fn->exprs[value_375]).text);
+            value_373: ;
             }
-            String value_270 = compiler_tsx_Join(value_268, StringLiteral("."), member);
-            ZirSourceSpan value_271 = span;
-            int32_t value_272 = 0;
+            String value_376 = compiler_tsx_Join(value_372, StringLiteral("."), member);
+            ZirSourceSpan value_377 = span;
+            int32_t value_378 = 0;
             {
-                Parser* p = value_265;
-                ZirExprKind kind = (ZirExprKind)(value_266);
-                String text = value_270;
-                ZirSourceSpan span = value_271;
-                int32_t left = result;
-                int32_t right = -1;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_274 = p;
-                    String value_275 = StringLiteral("cannot allocate expression");
+                Parser* value_380 = value_369;
+                ZirExprKind value_381 = (ZirExprKind)(value_370);
+                String value_382 = value_376;
+                ZirSourceSpan value_383 = value_377;
+                int32_t value_384 = result;
+                int32_t value_385 = -1;
+                ZirExpr* value_386 = compiler_services_AddExpr(value_380->fn, value_381, value_382, value_383);
+                if (value_386 == ((void *)0)) {
+                    String value_387 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_274;
-                        String message = value_275;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_389 = value_380;
+                        String value_390 = value_387;
+                        if (!value_389->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_389), StringLiteral("parse.tsx"), value_390);
                         }
-                        bool* value_277 = &(p->failed);
-                        (*value_277) = true;
+                        bool* value_391 = &(value_389->failed);
+                        (*value_391) = true;
                     }
-                    value_272 = -1;
-                    goto value_273;
+                    value_378 = -1;
+                    goto value_379;
                 }
-                int32_t* value_278 = &(node->left);
-                (*value_278) = left;
-                int32_t* value_279 = &(node->right);
-                (*value_279) = right;
-                value_272 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_273: ;
+                int32_t* value_392 = &(value_386->left);
+                (*value_392) = value_384;
+                int32_t* value_393 = &(value_386->right);
+                (*value_393) = value_385;
+                value_378 = (int32_t)((uint32_t)(value_380->fn->expr_count) - 1u);
+            value_379: ;
             }
-            int32_t next = value_272;
+            int32_t next = value_378;
             if (next >= 0) {
-                const char ** value_280 = &((p->fn->exprs[next]).name);
-                uint8_t* value_281 = compiler_services_KeepName(member);
-                (*value_280) = (const char *)(value_281);
-                Slice value_282 = {(p->fn->exprs[next]).op, 8};
-                compiler_ir_CopyText(value_282, StringLiteral("."));
+                const char ** value_394 = &((p->fn->exprs[next]).name);
+                uint8_t* value_395 = compiler_services_KeepName(member);
+                (*value_394) = (const char *)(value_395);
+                Slice value_396 = {(p->fn->exprs[next]).op, 8};
+                compiler_ir_CopyText(value_396, StringLiteral("."));
             }
             result = next;
         } else {
-            Parser* value_283 = p;
-            String value_284 = StringLiteral("[");
-            bool value_285 = false;
+            Parser* value_397 = p;
+            String value_398 = StringLiteral("[");
+            bool value_399 = false;
             {
-                Parser* p = value_283;
-                String text = value_284;
-                Parser* value_287 = p;
-                String value_288 = StringView(NULL, 0);
+                Parser* value_401 = value_397;
+                String value_402 = value_398;
+                String value_403 = StringView(NULL, 0);
                 {
-                    Parser* p = value_287;
-                    String value_290 = p->source;
-                    value_288 = StringRangeAt(value_290, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_405 = value_401;
+                    String value_406 = value_405->source;
+                    value_403 = StringRangeAt(value_406, (int64_t)value_405->token.begin, (int64_t)value_405->token.end);
                 }
-                if (!StringEqual(value_288, text)) {
-                    value_285 = false;
-                    goto value_286;
+                if (!StringEqual(value_403, value_402)) {
+                    value_399 = false;
+                    goto value_400;
                 }
-                compiler_tsx_Advance(p);
-                value_285 = true;
-            value_286: ;
+                compiler_tsx_Advance(value_401);
+                value_399 = true;
+            value_400: ;
             }
-            if (value_285) {
-                Parser* value_291 = p;
-                String value_292 = StringView(NULL, 0);
+            if (value_399) {
+                Parser* value_407 = p;
+                String value_408 = StringView(NULL, 0);
                 {
-                    Parser* p = value_291;
-                    String value_294 = p->source;
-                    value_292 = StringRangeAt(value_294, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_410 = value_407;
+                    String value_411 = value_410->source;
+                    value_408 = StringRangeAt(value_411, (int64_t)value_410->token.begin, (int64_t)value_410->token.end);
                 }
-                if (StringEqual(value_292, StringLiteral(":"))) {
-                    Parser* value_295 = p;
-                    String value_296 = StringLiteral("use nativeSlice(values, begin, end) for a checked native slice");
+                if (StringEqual(value_408, StringLiteral(":"))) {
+                    Parser* value_412 = p;
+                    String value_413 = StringLiteral("use nativeSlice(values, begin, end) for a checked native slice");
                     {
-                        Parser* p = value_295;
-                        String message = value_296;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_415 = value_412;
+                        String value_416 = value_413;
+                        if (!value_415->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_415), StringLiteral("parse.tsx"), value_416);
                         }
-                        bool* value_298 = &(p->failed);
-                        (*value_298) = true;
+                        bool* value_417 = &(value_415->failed);
+                        (*value_417) = true;
                     }
                     return -1;
                 }
                 int32_t index = compiler_tsx_Expression(p, 1);
-                Parser* value_299 = p;
-                String value_300 = StringView(NULL, 0);
+                Parser* value_418 = p;
+                String value_419 = StringView(NULL, 0);
                 {
-                    Parser* p = value_299;
-                    String value_302 = p->source;
-                    value_300 = StringRangeAt(value_302, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_421 = value_418;
+                    String value_422 = value_421->source;
+                    value_419 = StringRangeAt(value_422, (int64_t)value_421->token.begin, (int64_t)value_421->token.end);
                 }
-                if (StringEqual(value_300, StringLiteral(":"))) {
-                    Parser* value_303 = p;
-                    String value_304 = StringLiteral("use nativeSlice(values, begin, end) for a checked native slice");
+                if (StringEqual(value_419, StringLiteral(":"))) {
+                    Parser* value_423 = p;
+                    String value_424 = StringLiteral("use nativeSlice(values, begin, end) for a checked native slice");
                     {
-                        Parser* p = value_303;
-                        String message = value_304;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_426 = value_423;
+                        String value_427 = value_424;
+                        if (!value_426->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_426), StringLiteral("parse.tsx"), value_427);
                         }
-                        bool* value_306 = &(p->failed);
-                        (*value_306) = true;
+                        bool* value_428 = &(value_426->failed);
+                        (*value_428) = true;
                     }
                     return -1;
                 }
-                Parser* value_307 = p;
-                String value_308 = StringLiteral("]");
+                Parser* value_429 = p;
+                String value_430 = StringLiteral("]");
                 {
-                    Parser* p = value_307;
-                    String text = value_308;
-                    Parser* value_310 = p;
-                    String value_311 = text;
-                    bool value_312 = false;
+                    Parser* value_432 = value_429;
+                    String value_433 = value_430;
+                    bool value_434 = false;
                     {
-                        Parser* p = value_310;
-                        String text = value_311;
-                        if (!StringEqual(compiler_tsx_Token(p), text)) {
-                            value_312 = false;
-                            goto value_313;
+                        Parser* value_436 = value_432;
+                        String value_437 = value_433;
+                        if (!StringEqual(compiler_tsx_Token(value_436), value_437)) {
+                            value_434 = false;
+                            goto value_435;
                         }
-                        compiler_tsx_Advance(p);
-                        value_312 = true;
-                    value_313: ;
+                        compiler_tsx_Advance(value_436);
+                        value_434 = true;
+                    value_435: ;
                     }
-                    if (!value_312) {
-                        Parser* value_314 = p;
-                        String value_315 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                    if (!value_434) {
+                        Parser* value_438 = value_432;
+                        String value_439 = compiler_tsx_Join(StringLiteral("expected "), value_433, StringLiteral(""));
                         {
-                            Parser* p = value_314;
-                            String message = value_315;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_441 = value_438;
+                            String value_442 = value_439;
+                            if (!value_441->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_441), StringLiteral("parse.tsx"), value_442);
                             }
-                            bool* value_317 = &(p->failed);
-                            (*value_317) = true;
+                            bool* value_443 = &(value_441->failed);
+                            (*value_443) = true;
                         }
                     }
                 }
-                Parser* value_318 = p;
-                ZirExprKind value_319 = (ZirExprKind)((ZirExprKind)(10));
-                Parser* value_320 = p;
-                String value_321 = StringView(NULL, 0);
+                Parser* value_444 = p;
+                ZirExprKind value_445 = (ZirExprKind)((ZirExprKind)(10));
+                Parser* value_446 = p;
+                String value_447 = StringView(NULL, 0);
                 {
-                    Parser* p = value_320;
-                    int32_t expr = result;
-                    if (expr < 0) {
-                        value_321 = StringLiteral("");
-                        goto value_322;
+                    Parser* value_449 = value_446;
+                    int32_t value_450 = result;
+                    if (value_450 < 0) {
+                        value_447 = StringLiteral("");
+                        goto value_448;
                     }
-                    value_321 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                value_322: ;
+                    value_447 = compiler_ir_CText((uint8_t*)(value_449->fn->exprs[value_450]).text);
+                value_448: ;
                 }
-                Parser* value_323 = p;
-                String value_324 = StringView(NULL, 0);
+                Parser* value_451 = p;
+                String value_452 = StringView(NULL, 0);
                 {
-                    Parser* p = value_323;
-                    int32_t expr = index;
-                    if (expr < 0) {
-                        value_324 = StringLiteral("");
-                        goto value_325;
+                    Parser* value_454 = value_451;
+                    int32_t value_455 = index;
+                    if (value_455 < 0) {
+                        value_452 = StringLiteral("");
+                        goto value_453;
                     }
-                    value_324 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                value_325: ;
+                    value_452 = compiler_ir_CText((uint8_t*)(value_454->fn->exprs[value_455]).text);
+                value_453: ;
                 }
-                String value_326 = compiler_tsx_Join(value_321, StringLiteral("["), compiler_tsx_Join(value_324, StringLiteral("]"), StringLiteral("")));
-                ZirSourceSpan value_327 = span;
-                int32_t value_328 = 0;
+                String value_456 = compiler_tsx_Join(value_447, StringLiteral("["), compiler_tsx_Join(value_452, StringLiteral("]"), StringLiteral("")));
+                ZirSourceSpan value_457 = span;
+                int32_t value_458 = 0;
                 {
-                    Parser* p = value_318;
-                    ZirExprKind kind = (ZirExprKind)(value_319);
-                    String text = value_326;
-                    ZirSourceSpan span = value_327;
-                    int32_t left = result;
-                    int32_t right = index;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_330 = p;
-                        String value_331 = StringLiteral("cannot allocate expression");
+                    Parser* value_460 = value_444;
+                    ZirExprKind value_461 = (ZirExprKind)(value_445);
+                    String value_462 = value_456;
+                    ZirSourceSpan value_463 = value_457;
+                    int32_t value_464 = result;
+                    int32_t value_465 = index;
+                    ZirExpr* value_466 = compiler_services_AddExpr(value_460->fn, value_461, value_462, value_463);
+                    if (value_466 == ((void *)0)) {
+                        String value_467 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_330;
-                            String message = value_331;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_469 = value_460;
+                            String value_470 = value_467;
+                            if (!value_469->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_469), StringLiteral("parse.tsx"), value_470);
                             }
-                            bool* value_333 = &(p->failed);
-                            (*value_333) = true;
+                            bool* value_471 = &(value_469->failed);
+                            (*value_471) = true;
                         }
-                        value_328 = -1;
-                        goto value_329;
+                        value_458 = -1;
+                        goto value_459;
                     }
-                    int32_t* value_334 = &(node->left);
-                    (*value_334) = left;
-                    int32_t* value_335 = &(node->right);
-                    (*value_335) = right;
-                    value_328 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_329: ;
+                    int32_t* value_472 = &(value_466->left);
+                    (*value_472) = value_464;
+                    int32_t* value_473 = &(value_466->right);
+                    (*value_473) = value_465;
+                    value_458 = (int32_t)((uint32_t)(value_460->fn->expr_count) - 1u);
+                value_459: ;
                 }
-                result = value_328;
+                result = value_458;
             } else {
-                Parser* value_336 = p;
-                String value_337 = StringLiteral("(");
-                bool value_338 = false;
+                Parser* value_474 = p;
+                String value_475 = StringLiteral("(");
+                bool value_476 = false;
                 {
-                    Parser* p = value_336;
-                    String text = value_337;
-                    Parser* value_340 = p;
-                    String value_341 = StringView(NULL, 0);
+                    Parser* value_478 = value_474;
+                    String value_479 = value_475;
+                    String value_480 = StringView(NULL, 0);
                     {
-                        Parser* p = value_340;
-                        String value_343 = p->source;
-                        value_341 = StringRangeAt(value_343, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_482 = value_478;
+                        String value_483 = value_482->source;
+                        value_480 = StringRangeAt(value_483, (int64_t)value_482->token.begin, (int64_t)value_482->token.end);
                     }
-                    if (!StringEqual(value_341, text)) {
-                        value_338 = false;
-                        goto value_339;
+                    if (!StringEqual(value_480, value_479)) {
+                        value_476 = false;
+                        goto value_477;
                     }
-                    compiler_tsx_Advance(p);
-                    value_338 = true;
-                value_339: ;
+                    compiler_tsx_Advance(value_478);
+                    value_476 = true;
+                value_477: ;
                 }
-                if (value_338) {
+                if (value_476) {
                     int32_t first = -1;
                     int32_t last = -1;
-                    Parser* value_344 = p;
-                    String value_345 = StringView(NULL, 0);
+                    Parser* value_484 = p;
+                    String value_485 = StringView(NULL, 0);
                     {
-                        Parser* p = value_344;
-                        int32_t expr = result;
-                        if (expr < 0) {
-                            value_345 = StringLiteral("");
-                            goto value_346;
+                        Parser* value_487 = value_484;
+                        int32_t value_488 = result;
+                        if (value_488 < 0) {
+                            value_485 = StringLiteral("");
+                            goto value_486;
                         }
-                        value_345 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                    value_346: ;
+                        value_485 = compiler_ir_CText((uint8_t*)(value_487->fn->exprs[value_488]).text);
+                    value_486: ;
                     }
-                    String spelling = compiler_tsx_Join(value_345, StringLiteral("("), StringLiteral(""));
+                    String spelling = compiler_tsx_Join(value_485, StringLiteral("("), StringLiteral(""));
                     while (true) {
-                        bool value_347 = !p->failed;
-                        bool value_348 = value_347;
-                        if (value_348) {
-                            Parser* value_349 = p;
-                            String value_350 = StringView(NULL, 0);
+                        bool value_489 = !p->failed;
+                        bool value_490 = value_489;
+                        if (value_490) {
+                            Parser* value_491 = p;
+                            String value_492 = StringView(NULL, 0);
                             {
-                                Parser* p = value_349;
-                                String value_352 = p->source;
-                                value_350 = StringRangeAt(value_352, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_494 = value_491;
+                                String value_495 = value_494->source;
+                                value_492 = StringRangeAt(value_495, (int64_t)value_494->token.begin, (int64_t)value_494->token.end);
                             }
-                            value_348 = (!StringEqual(value_350, StringLiteral(")")));
+                            value_490 = (!StringEqual(value_492, StringLiteral(")")));
                         }
-                        if (!value_348) { break; }
+                        if (!value_490) { break; }
                         int32_t argument = compiler_tsx_Expression(p, 1);
-                        Parser* value_353 = p;
-                        int32_t* value_354 = &(first);
-                        int32_t* value_355 = &(last);
+                        Parser* value_496 = p;
+                        int32_t* value_497 = &(first);
+                        int32_t* value_498 = &(last);
                         {
-                            Parser* p = value_353;
-                            int32_t* head = value_354;
-                            int32_t* tail = value_355;
-                            int32_t node = argument;
-                            if (*(tail) >= 0) {
-                                int32_t* value_357 = &((p->fn->exprs[*(tail)]).next_sibling);
-                                (*value_357) = node;
+                            Parser* value_500 = value_496;
+                            int32_t* value_501 = value_497;
+                            int32_t* value_502 = value_498;
+                            int32_t value_503 = argument;
+                            if (*(value_502) >= 0) {
+                                int32_t* value_504 = &((value_500->fn->exprs[*(value_502)]).next_sibling);
+                                (*value_504) = value_503;
                             } else {
-                                int32_t* value_358 = &((*(head)));
-                                (*value_358) = node;
+                                int32_t* value_505 = &((*(value_501)));
+                                (*value_505) = value_503;
                             }
-                            int32_t* value_359 = &((*(tail)));
-                            (*value_359) = node;
+                            int32_t* value_506 = &((*(value_502)));
+                            (*value_506) = value_503;
                         }
-                        String value_360 = spelling;
-                        Parser* value_361 = p;
-                        String value_362 = StringView(NULL, 0);
+                        String value_507 = spelling;
+                        Parser* value_508 = p;
+                        String value_509 = StringView(NULL, 0);
                         {
-                            Parser* p = value_361;
-                            int32_t expr = argument;
-                            if (expr < 0) {
-                                value_362 = StringLiteral("");
-                                goto value_363;
+                            Parser* value_511 = value_508;
+                            int32_t value_512 = argument;
+                            if (value_512 < 0) {
+                                value_509 = StringLiteral("");
+                                goto value_510;
                             }
-                            value_362 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_363: ;
+                            value_509 = compiler_ir_CText((uint8_t*)(value_511->fn->exprs[value_512]).text);
+                        value_510: ;
                         }
-                        spelling = compiler_tsx_Join(value_360, value_362, StringLiteral(""));
-                        Parser* value_364 = p;
-                        String value_365 = StringLiteral(",");
-                        bool value_366 = false;
+                        spelling = compiler_tsx_Join(value_507, value_509, StringLiteral(""));
+                        Parser* value_513 = p;
+                        String value_514 = StringLiteral(",");
+                        bool value_515 = false;
                         {
-                            Parser* p = value_364;
-                            String text = value_365;
-                            Parser* value_368 = p;
-                            String value_369 = StringView(NULL, 0);
+                            Parser* value_517 = value_513;
+                            String value_518 = value_514;
+                            String value_519 = StringView(NULL, 0);
                             {
-                                Parser* p = value_368;
-                                String value_371 = p->source;
-                                value_369 = StringRangeAt(value_371, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_521 = value_517;
+                                String value_522 = value_521->source;
+                                value_519 = StringRangeAt(value_522, (int64_t)value_521->token.begin, (int64_t)value_521->token.end);
                             }
-                            if (!StringEqual(value_369, text)) {
-                                value_366 = false;
-                                goto value_367;
+                            if (!StringEqual(value_519, value_518)) {
+                                value_515 = false;
+                                goto value_516;
                             }
-                            compiler_tsx_Advance(p);
-                            value_366 = true;
-                        value_367: ;
+                            compiler_tsx_Advance(value_517);
+                            value_515 = true;
+                        value_516: ;
                         }
-                        if (!value_366) {
+                        if (!value_515) {
                             break;
                         }
                         spelling = compiler_tsx_Join(spelling, StringLiteral(", "), StringLiteral(""));
                     }
-                    Parser* value_372 = p;
-                    String value_373 = StringLiteral(")");
+                    Parser* value_523 = p;
+                    String value_524 = StringLiteral(")");
                     {
-                        Parser* p = value_372;
-                        String text = value_373;
-                        Parser* value_375 = p;
-                        String value_376 = text;
-                        bool value_377 = false;
+                        Parser* value_526 = value_523;
+                        String value_527 = value_524;
+                        bool value_528 = false;
                         {
-                            Parser* p = value_375;
-                            String text = value_376;
-                            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                value_377 = false;
-                                goto value_378;
+                            Parser* value_530 = value_526;
+                            String value_531 = value_527;
+                            if (!StringEqual(compiler_tsx_Token(value_530), value_531)) {
+                                value_528 = false;
+                                goto value_529;
                             }
-                            compiler_tsx_Advance(p);
-                            value_377 = true;
-                        value_378: ;
+                            compiler_tsx_Advance(value_530);
+                            value_528 = true;
+                        value_529: ;
                         }
-                        if (!value_377) {
-                            Parser* value_379 = p;
-                            String value_380 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                        if (!value_528) {
+                            Parser* value_532 = value_526;
+                            String value_533 = compiler_tsx_Join(StringLiteral("expected "), value_527, StringLiteral(""));
                             {
-                                Parser* p = value_379;
-                                String message = value_380;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_535 = value_532;
+                                String value_536 = value_533;
+                                if (!value_535->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_535), StringLiteral("parse.tsx"), value_536);
                                 }
-                                bool* value_382 = &(p->failed);
-                                (*value_382) = true;
+                                bool* value_537 = &(value_535->failed);
+                                (*value_537) = true;
                             }
                         }
                     }
                     spelling = compiler_tsx_Join(spelling, StringLiteral(")"), StringLiteral(""));
-                    Parser* value_383 = p;
-                    String value_384 = StringView(NULL, 0);
+                    Parser* value_538 = p;
+                    String value_539 = StringView(NULL, 0);
                     {
-                        Parser* p = value_383;
-                        int32_t expr = result;
-                        if (expr < 0) {
-                            value_384 = StringLiteral("");
-                            goto value_385;
+                        Parser* value_541 = value_538;
+                        int32_t value_542 = result;
+                        if (value_542 < 0) {
+                            value_539 = StringLiteral("");
+                            goto value_540;
                         }
-                        value_384 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                    value_385: ;
+                        value_539 = compiler_ir_CText((uint8_t*)(value_541->fn->exprs[value_542]).text);
+                    value_540: ;
                     }
-                    String callee = value_384;
-                    String value_386 = StringView(NULL, 0);
+                    String callee = value_539;
+                    String value_543 = StringView(NULL, 0);
                     {
-                        String name = callee;
-                        if (StringEqual(name, StringLiteral("number"))) {
-                            value_386 = StringLiteral("float64");
-                            goto value_387;
+                        String value_545 = callee;
+                        if (StringEqual(value_545, StringLiteral("number"))) {
+                            value_543 = StringLiteral("float64");
+                            goto value_544;
                         }
-                        if (StringEqual(name, StringLiteral("boolean"))) {
-                            value_386 = StringLiteral("bool");
-                            goto value_387;
+                        if (StringEqual(value_545, StringLiteral("boolean"))) {
+                            value_543 = StringLiteral("bool");
+                            goto value_544;
                         }
-                        value_386 = name;
-                    value_387: ;
+                        value_543 = value_545;
+                    value_544: ;
                     }
-                    String native = value_386;
-                    bool value_388 = StringEqual(native, StringLiteral("s8")) || StringEqual(native, StringLiteral("s16")) || StringEqual(native, StringLiteral("s32"));
-                    bool value_389 = value_388 || StringEqual(native, StringLiteral("s64")) || StringEqual(native, StringLiteral("u8"));
-                    bool value_390 = value_389 || StringEqual(native, StringLiteral("u16")) || StringEqual(native, StringLiteral("u32"));
-                    bool value_391 = value_390 || StringEqual(native, StringLiteral("u64")) || StringEqual(native, StringLiteral("float32"));
-                    bool value_392 = value_391 || StringEqual(native, StringLiteral("float64")) || StringEqual(native, StringLiteral("usize"));
-                    bool conversion = value_392 || StringEqual(native, StringLiteral("isize"));
+                    String native = value_543;
+                    bool value_546 = StringEqual(native, StringLiteral("s8")) || StringEqual(native, StringLiteral("s16")) || StringEqual(native, StringLiteral("s32"));
+                    bool value_547 = value_546 || StringEqual(native, StringLiteral("s64")) || StringEqual(native, StringLiteral("u8"));
+                    bool value_548 = value_547 || StringEqual(native, StringLiteral("u16")) || StringEqual(native, StringLiteral("u32"));
+                    bool value_549 = value_548 || StringEqual(native, StringLiteral("u64")) || StringEqual(native, StringLiteral("float32"));
+                    bool value_550 = value_549 || StringEqual(native, StringLiteral("float64")) || StringEqual(native, StringLiteral("usize"));
+                    bool conversion = value_550 || StringEqual(native, StringLiteral("isize"));
                     if (StringEqual(callee, StringLiteral("nativeRef")) || StringEqual(callee, StringLiteral("nativeDeref"))) {
                         if (first < 0 || first != last) {
-                            Parser* value_393 = p;
-                            String value_394 = StringLiteral("nativeRef and nativeDeref require exactly one value");
+                            Parser* value_551 = p;
+                            String value_552 = StringLiteral("nativeRef and nativeDeref require exactly one value");
                             {
-                                Parser* p = value_393;
-                                String message = value_394;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_554 = value_551;
+                                String value_555 = value_552;
+                                if (!value_554->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_554), StringLiteral("parse.tsx"), value_555);
                                 }
-                                bool* value_396 = &(p->failed);
-                                (*value_396) = true;
+                                bool* value_556 = &(value_554->failed);
+                                (*value_556) = true;
                             }
                             return -1;
                         }
-                        String value_397 = StringView(NULL, 0);
+                        String value_557 = StringView(NULL, 0);
                         if (StringEqual(callee, StringLiteral("nativeRef"))) {
-                            value_397 = StringLiteral("&");
+                            value_557 = StringLiteral("&");
                         } else {
-                            value_397 = StringLiteral("*");
+                            value_557 = StringLiteral("*");
                         }
-                        String op = value_397;
-                        Parser* value_398 = p;
-                        ZirExprKind value_399 = (ZirExprKind)((ZirExprKind)(7));
-                        String value_400 = op;
-                        Parser* value_401 = p;
-                        String value_402 = StringView(NULL, 0);
+                        String op = value_557;
+                        Parser* value_558 = p;
+                        ZirExprKind value_559 = (ZirExprKind)((ZirExprKind)(7));
+                        String value_560 = op;
+                        Parser* value_561 = p;
+                        String value_562 = StringView(NULL, 0);
                         {
-                            Parser* p = value_401;
-                            int32_t expr = first;
-                            if (expr < 0) {
-                                value_402 = StringLiteral("");
-                                goto value_403;
+                            Parser* value_564 = value_561;
+                            int32_t value_565 = first;
+                            if (value_565 < 0) {
+                                value_562 = StringLiteral("");
+                                goto value_563;
                             }
-                            value_402 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_403: ;
+                            value_562 = compiler_ir_CText((uint8_t*)(value_564->fn->exprs[value_565]).text);
+                        value_563: ;
                         }
-                        String value_404 = compiler_tsx_Join(value_400, value_402, StringLiteral(""));
-                        ZirSourceSpan value_405 = span;
-                        int32_t value_406 = 0;
+                        String value_566 = compiler_tsx_Join(value_560, value_562, StringLiteral(""));
+                        ZirSourceSpan value_567 = span;
+                        int32_t value_568 = 0;
                         {
-                            Parser* p = value_398;
-                            ZirExprKind kind = (ZirExprKind)(value_399);
-                            String text = value_404;
-                            ZirSourceSpan span = value_405;
-                            int32_t left = -1;
-                            int32_t right = first;
-                            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                            if (node == ((void *)0)) {
-                                Parser* value_408 = p;
-                                String value_409 = StringLiteral("cannot allocate expression");
+                            Parser* value_570 = value_558;
+                            ZirExprKind value_571 = (ZirExprKind)(value_559);
+                            String value_572 = value_566;
+                            ZirSourceSpan value_573 = value_567;
+                            int32_t value_574 = -1;
+                            int32_t value_575 = first;
+                            ZirExpr* value_576 = compiler_services_AddExpr(value_570->fn, value_571, value_572, value_573);
+                            if (value_576 == ((void *)0)) {
+                                String value_577 = StringLiteral("cannot allocate expression");
                                 {
-                                    Parser* p = value_408;
-                                    String message = value_409;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_579 = value_570;
+                                    String value_580 = value_577;
+                                    if (!value_579->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_579), StringLiteral("parse.tsx"), value_580);
                                     }
-                                    bool* value_411 = &(p->failed);
-                                    (*value_411) = true;
+                                    bool* value_581 = &(value_579->failed);
+                                    (*value_581) = true;
                                 }
-                                value_406 = -1;
-                                goto value_407;
+                                value_568 = -1;
+                                goto value_569;
                             }
-                            int32_t* value_412 = &(node->left);
-                            (*value_412) = left;
-                            int32_t* value_413 = &(node->right);
-                            (*value_413) = right;
-                            value_406 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                        value_407: ;
+                            int32_t* value_582 = &(value_576->left);
+                            (*value_582) = value_574;
+                            int32_t* value_583 = &(value_576->right);
+                            (*value_583) = value_575;
+                            value_568 = (int32_t)((uint32_t)(value_570->fn->expr_count) - 1u);
+                        value_569: ;
                         }
-                        result = value_406;
+                        result = value_568;
                         if (result >= 0) {
-                            Slice value_414 = {(p->fn->exprs[result]).op, 8};
-                            compiler_ir_CopyText(value_414, op);
+                            Slice value_584 = {(p->fn->exprs[result]).op, 8};
+                            compiler_ir_CopyText(value_584, op);
                         }
                     } else if (StringEqual(callee, StringLiteral("nativeAt"))) {
-                        int32_t value_415 = 0;
+                        int32_t value_585 = 0;
                         if (first >= 0) {
-                            value_415 = (p->fn->exprs[first]).next_sibling;
+                            value_585 = (p->fn->exprs[first]).next_sibling;
                         } else {
-                            value_415 = -1;
+                            value_585 = -1;
                         }
-                        int32_t second = value_415;
+                        int32_t second = value_585;
                         if (second < 0 || second != last) {
-                            Parser* value_416 = p;
-                            String value_417 = StringLiteral("nativeAt requires a collection and one native integer index");
+                            Parser* value_586 = p;
+                            String value_587 = StringLiteral("nativeAt requires a collection and one native integer index");
                             {
-                                Parser* p = value_416;
-                                String message = value_417;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_589 = value_586;
+                                String value_590 = value_587;
+                                if (!value_589->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_589), StringLiteral("parse.tsx"), value_590);
                                 }
-                                bool* value_419 = &(p->failed);
-                                (*value_419) = true;
+                                bool* value_591 = &(value_589->failed);
+                                (*value_591) = true;
                             }
                             return -1;
                         }
-                        int32_t* value_420 = &((p->fn->exprs[first]).next_sibling);
-                        (*value_420) = -1;
-                        Parser* value_421 = p;
-                        ZirExprKind value_422 = (ZirExprKind)((ZirExprKind)(10));
-                        Parser* value_423 = p;
-                        String value_424 = StringView(NULL, 0);
+                        int32_t* value_592 = &((p->fn->exprs[first]).next_sibling);
+                        (*value_592) = -1;
+                        Parser* value_593 = p;
+                        ZirExprKind value_594 = (ZirExprKind)((ZirExprKind)(10));
+                        Parser* value_595 = p;
+                        String value_596 = StringView(NULL, 0);
                         {
-                            Parser* p = value_423;
-                            int32_t expr = first;
-                            if (expr < 0) {
-                                value_424 = StringLiteral("");
-                                goto value_425;
+                            Parser* value_598 = value_595;
+                            int32_t value_599 = first;
+                            if (value_599 < 0) {
+                                value_596 = StringLiteral("");
+                                goto value_597;
                             }
-                            value_424 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_425: ;
+                            value_596 = compiler_ir_CText((uint8_t*)(value_598->fn->exprs[value_599]).text);
+                        value_597: ;
                         }
-                        Parser* value_426 = p;
-                        String value_427 = StringView(NULL, 0);
+                        Parser* value_600 = p;
+                        String value_601 = StringView(NULL, 0);
                         {
-                            Parser* p = value_426;
-                            int32_t expr = second;
-                            if (expr < 0) {
-                                value_427 = StringLiteral("");
-                                goto value_428;
+                            Parser* value_603 = value_600;
+                            int32_t value_604 = second;
+                            if (value_604 < 0) {
+                                value_601 = StringLiteral("");
+                                goto value_602;
                             }
-                            value_427 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_428: ;
+                            value_601 = compiler_ir_CText((uint8_t*)(value_603->fn->exprs[value_604]).text);
+                        value_602: ;
                         }
-                        String value_429 = compiler_tsx_Join(value_424, StringLiteral("["), compiler_tsx_Join(value_427, StringLiteral("]"), StringLiteral("")));
-                        ZirSourceSpan value_430 = span;
-                        int32_t value_431 = 0;
+                        String value_605 = compiler_tsx_Join(value_596, StringLiteral("["), compiler_tsx_Join(value_601, StringLiteral("]"), StringLiteral("")));
+                        ZirSourceSpan value_606 = span;
+                        int32_t value_607 = 0;
                         {
-                            Parser* p = value_421;
-                            ZirExprKind kind = (ZirExprKind)(value_422);
-                            String text = value_429;
-                            ZirSourceSpan span = value_430;
-                            int32_t left = first;
-                            int32_t right = second;
-                            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                            if (node == ((void *)0)) {
-                                Parser* value_433 = p;
-                                String value_434 = StringLiteral("cannot allocate expression");
+                            Parser* value_609 = value_593;
+                            ZirExprKind value_610 = (ZirExprKind)(value_594);
+                            String value_611 = value_605;
+                            ZirSourceSpan value_612 = value_606;
+                            int32_t value_613 = first;
+                            int32_t value_614 = second;
+                            ZirExpr* value_615 = compiler_services_AddExpr(value_609->fn, value_610, value_611, value_612);
+                            if (value_615 == ((void *)0)) {
+                                String value_616 = StringLiteral("cannot allocate expression");
                                 {
-                                    Parser* p = value_433;
-                                    String message = value_434;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_618 = value_609;
+                                    String value_619 = value_616;
+                                    if (!value_618->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_618), StringLiteral("parse.tsx"), value_619);
                                     }
-                                    bool* value_436 = &(p->failed);
-                                    (*value_436) = true;
+                                    bool* value_620 = &(value_618->failed);
+                                    (*value_620) = true;
                                 }
-                                value_431 = -1;
-                                goto value_432;
+                                value_607 = -1;
+                                goto value_608;
                             }
-                            int32_t* value_437 = &(node->left);
-                            (*value_437) = left;
-                            int32_t* value_438 = &(node->right);
-                            (*value_438) = right;
-                            value_431 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                        value_432: ;
+                            int32_t* value_621 = &(value_615->left);
+                            (*value_621) = value_613;
+                            int32_t* value_622 = &(value_615->right);
+                            (*value_622) = value_614;
+                            value_607 = (int32_t)((uint32_t)(value_609->fn->expr_count) - 1u);
+                        value_608: ;
                         }
-                        result = value_431;
+                        result = value_607;
                     } else if (StringEqual(callee, StringLiteral("nativeSlice"))) {
                         if (first < 0) {
-                            Parser* value_439 = p;
-                            String value_440 = StringLiteral("nativeSlice requires backing storage and up to two native integer bounds");
+                            Parser* value_623 = p;
+                            String value_624 = StringLiteral("nativeSlice requires backing storage and up to two native integer bounds");
                             {
-                                Parser* p = value_439;
-                                String message = value_440;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_626 = value_623;
+                                String value_627 = value_624;
+                                if (!value_626->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_626), StringLiteral("parse.tsx"), value_627);
                                 }
-                                bool* value_442 = &(p->failed);
-                                (*value_442) = true;
+                                bool* value_628 = &(value_626->failed);
+                                (*value_628) = true;
                             }
                             return -1;
                         }
                         int32_t begin = (p->fn->exprs[first]).next_sibling;
-                        int32_t value_443 = 0;
+                        int32_t value_629 = 0;
                         if (begin >= 0) {
-                            value_443 = (p->fn->exprs[begin]).next_sibling;
+                            value_629 = (p->fn->exprs[begin]).next_sibling;
                         } else {
-                            value_443 = -1;
+                            value_629 = -1;
                         }
-                        int32_t end = value_443;
+                        int32_t end = value_629;
                         if (end >= 0 && (p->fn->exprs[end]).next_sibling >= 0) {
-                            Parser* value_444 = p;
-                            String value_445 = StringLiteral("nativeSlice requires backing storage and up to two native integer bounds");
+                            Parser* value_630 = p;
+                            String value_631 = StringLiteral("nativeSlice requires backing storage and up to two native integer bounds");
                             {
-                                Parser* p = value_444;
-                                String message = value_445;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_633 = value_630;
+                                String value_634 = value_631;
+                                if (!value_633->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_633), StringLiteral("parse.tsx"), value_634);
                                 }
-                                bool* value_447 = &(p->failed);
-                                (*value_447) = true;
+                                bool* value_635 = &(value_633->failed);
+                                (*value_635) = true;
                             }
                             return -1;
                         }
-                        int32_t* value_448 = &((p->fn->exprs[first]).next_sibling);
-                        (*value_448) = -1;
+                        int32_t* value_636 = &((p->fn->exprs[first]).next_sibling);
+                        (*value_636) = -1;
                         if (begin >= 0) {
-                            int32_t* value_449 = &((p->fn->exprs[begin]).next_sibling);
-                            (*value_449) = -1;
+                            int32_t* value_637 = &((p->fn->exprs[begin]).next_sibling);
+                            (*value_637) = -1;
                         }
                         if (end >= 0) {
-                            int32_t* value_450 = &((p->fn->exprs[end]).next_sibling);
-                            (*value_450) = -1;
+                            int32_t* value_638 = &((p->fn->exprs[end]).next_sibling);
+                            (*value_638) = -1;
                         }
-                        Parser* value_451 = p;
-                        ZirExprKind value_452 = (ZirExprKind)((ZirExprKind)(16));
-                        Parser* value_453 = p;
-                        String value_454 = StringView(NULL, 0);
+                        Parser* value_639 = p;
+                        ZirExprKind value_640 = (ZirExprKind)((ZirExprKind)(16));
+                        Parser* value_641 = p;
+                        String value_642 = StringView(NULL, 0);
                         {
-                            Parser* p = value_453;
-                            int32_t expr = first;
-                            if (expr < 0) {
-                                value_454 = StringLiteral("");
-                                goto value_455;
+                            Parser* value_644 = value_641;
+                            int32_t value_645 = first;
+                            if (value_645 < 0) {
+                                value_642 = StringLiteral("");
+                                goto value_643;
                             }
-                            value_454 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_455: ;
+                            value_642 = compiler_ir_CText((uint8_t*)(value_644->fn->exprs[value_645]).text);
+                        value_643: ;
                         }
-                        Parser* value_456 = p;
-                        String value_457 = StringView(NULL, 0);
+                        Parser* value_646 = p;
+                        String value_647 = StringView(NULL, 0);
                         {
-                            Parser* p = value_456;
-                            int32_t expr = begin;
-                            if (expr < 0) {
-                                value_457 = StringLiteral("");
-                                goto value_458;
+                            Parser* value_649 = value_646;
+                            int32_t value_650 = begin;
+                            if (value_650 < 0) {
+                                value_647 = StringLiteral("");
+                                goto value_648;
                             }
-                            value_457 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_458: ;
+                            value_647 = compiler_ir_CText((uint8_t*)(value_649->fn->exprs[value_650]).text);
+                        value_648: ;
                         }
-                        Parser* value_459 = p;
-                        String value_460 = StringView(NULL, 0);
+                        Parser* value_651 = p;
+                        String value_652 = StringView(NULL, 0);
                         {
-                            Parser* p = value_459;
-                            int32_t expr = end;
-                            if (expr < 0) {
-                                value_460 = StringLiteral("");
-                                goto value_461;
+                            Parser* value_654 = value_651;
+                            int32_t value_655 = end;
+                            if (value_655 < 0) {
+                                value_652 = StringLiteral("");
+                                goto value_653;
                             }
-                            value_460 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_461: ;
+                            value_652 = compiler_ir_CText((uint8_t*)(value_654->fn->exprs[value_655]).text);
+                        value_653: ;
                         }
-                        String value_462 = compiler_tsx_Join(value_454, StringLiteral("["), compiler_tsx_Join(value_457, StringLiteral(":"), compiler_tsx_Join(value_460, StringLiteral("]"), StringLiteral(""))));
-                        ZirSourceSpan value_463 = span;
-                        int32_t value_464 = 0;
+                        String value_656 = compiler_tsx_Join(value_642, StringLiteral("["), compiler_tsx_Join(value_647, StringLiteral(":"), compiler_tsx_Join(value_652, StringLiteral("]"), StringLiteral(""))));
+                        ZirSourceSpan value_657 = span;
+                        int32_t value_658 = 0;
                         {
-                            Parser* p = value_451;
-                            ZirExprKind kind = (ZirExprKind)(value_452);
-                            String text = value_462;
-                            ZirSourceSpan span = value_463;
-                            int32_t left = first;
-                            int32_t right = begin;
-                            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                            if (node == ((void *)0)) {
-                                Parser* value_466 = p;
-                                String value_467 = StringLiteral("cannot allocate expression");
+                            Parser* value_660 = value_639;
+                            ZirExprKind value_661 = (ZirExprKind)(value_640);
+                            String value_662 = value_656;
+                            ZirSourceSpan value_663 = value_657;
+                            int32_t value_664 = first;
+                            int32_t value_665 = begin;
+                            ZirExpr* value_666 = compiler_services_AddExpr(value_660->fn, value_661, value_662, value_663);
+                            if (value_666 == ((void *)0)) {
+                                String value_667 = StringLiteral("cannot allocate expression");
                                 {
-                                    Parser* p = value_466;
-                                    String message = value_467;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_669 = value_660;
+                                    String value_670 = value_667;
+                                    if (!value_669->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_669), StringLiteral("parse.tsx"), value_670);
                                     }
-                                    bool* value_469 = &(p->failed);
-                                    (*value_469) = true;
+                                    bool* value_671 = &(value_669->failed);
+                                    (*value_671) = true;
                                 }
-                                value_464 = -1;
-                                goto value_465;
+                                value_658 = -1;
+                                goto value_659;
                             }
-                            int32_t* value_470 = &(node->left);
-                            (*value_470) = left;
-                            int32_t* value_471 = &(node->right);
-                            (*value_471) = right;
-                            value_464 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                        value_465: ;
+                            int32_t* value_672 = &(value_666->left);
+                            (*value_672) = value_664;
+                            int32_t* value_673 = &(value_666->right);
+                            (*value_673) = value_665;
+                            value_658 = (int32_t)((uint32_t)(value_660->fn->expr_count) - 1u);
+                        value_659: ;
                         }
-                        result = value_464;
+                        result = value_658;
                         if (result >= 0) {
-                            int32_t* value_472 = &((p->fn->exprs[result]).third);
-                            (*value_472) = end;
+                            int32_t* value_674 = &((p->fn->exprs[result]).third);
+                            (*value_674) = end;
                         }
                     } else if (conversion) {
                         if (first < 0 || first != last) {
-                            Parser* value_473 = p;
-                            String value_474 = StringLiteral("native conversion requires exactly one value");
+                            Parser* value_675 = p;
+                            String value_676 = StringLiteral("native conversion requires exactly one value");
                             {
-                                Parser* p = value_473;
-                                String message = value_474;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_678 = value_675;
+                                String value_679 = value_676;
+                                if (!value_678->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_678), StringLiteral("parse.tsx"), value_679);
                                 }
-                                bool* value_476 = &(p->failed);
-                                (*value_476) = true;
+                                bool* value_680 = &(value_678->failed);
+                                (*value_680) = true;
                             }
                             return -1;
                         }
-                        Parser* value_477 = p;
-                        ZirExprKind value_478 = (ZirExprKind)((ZirExprKind)(11));
-                        String value_479 = native;
-                        Parser* value_480 = p;
-                        String value_481 = StringView(NULL, 0);
+                        Parser* value_681 = p;
+                        ZirExprKind value_682 = (ZirExprKind)((ZirExprKind)(11));
+                        String value_683 = native;
+                        Parser* value_684 = p;
+                        String value_685 = StringView(NULL, 0);
                         {
-                            Parser* p = value_480;
-                            int32_t expr = first;
-                            if (expr < 0) {
-                                value_481 = StringLiteral("");
-                                goto value_482;
+                            Parser* value_687 = value_684;
+                            int32_t value_688 = first;
+                            if (value_688 < 0) {
+                                value_685 = StringLiteral("");
+                                goto value_686;
                             }
-                            value_481 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_482: ;
+                            value_685 = compiler_ir_CText((uint8_t*)(value_687->fn->exprs[value_688]).text);
+                        value_686: ;
                         }
-                        String value_483 = compiler_tsx_Join(StringLiteral("cast("), value_479, compiler_tsx_Join(StringLiteral(")"), value_481, StringLiteral("")));
-                        ZirSourceSpan value_484 = span;
-                        int32_t value_485 = 0;
+                        String value_689 = compiler_tsx_Join(StringLiteral("cast("), value_683, compiler_tsx_Join(StringLiteral(")"), value_685, StringLiteral("")));
+                        ZirSourceSpan value_690 = span;
+                        int32_t value_691 = 0;
                         {
-                            Parser* p = value_477;
-                            ZirExprKind kind = (ZirExprKind)(value_478);
-                            String text = value_483;
-                            ZirSourceSpan span = value_484;
-                            int32_t left = -1;
-                            int32_t right = first;
-                            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                            if (node == ((void *)0)) {
-                                Parser* value_487 = p;
-                                String value_488 = StringLiteral("cannot allocate expression");
+                            Parser* value_693 = value_681;
+                            ZirExprKind value_694 = (ZirExprKind)(value_682);
+                            String value_695 = value_689;
+                            ZirSourceSpan value_696 = value_690;
+                            int32_t value_697 = -1;
+                            int32_t value_698 = first;
+                            ZirExpr* value_699 = compiler_services_AddExpr(value_693->fn, value_694, value_695, value_696);
+                            if (value_699 == ((void *)0)) {
+                                String value_700 = StringLiteral("cannot allocate expression");
                                 {
-                                    Parser* p = value_487;
-                                    String message = value_488;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_702 = value_693;
+                                    String value_703 = value_700;
+                                    if (!value_702->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_702), StringLiteral("parse.tsx"), value_703);
                                     }
-                                    bool* value_490 = &(p->failed);
-                                    (*value_490) = true;
+                                    bool* value_704 = &(value_702->failed);
+                                    (*value_704) = true;
                                 }
-                                value_485 = -1;
-                                goto value_486;
+                                value_691 = -1;
+                                goto value_692;
                             }
-                            int32_t* value_491 = &(node->left);
-                            (*value_491) = left;
-                            int32_t* value_492 = &(node->right);
-                            (*value_492) = right;
-                            value_485 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                        value_486: ;
+                            int32_t* value_705 = &(value_699->left);
+                            (*value_705) = value_697;
+                            int32_t* value_706 = &(value_699->right);
+                            (*value_706) = value_698;
+                            value_691 = (int32_t)((uint32_t)(value_693->fn->expr_count) - 1u);
+                        value_692: ;
                         }
-                        result = value_485;
+                        result = value_691;
                         if (result >= 0) {
-                            const char ** value_493 = &((p->fn->exprs[result]).name);
-                            uint8_t* value_494 = compiler_services_KeepName(native);
-                            (*value_493) = (const char *)(value_494);
+                            const char ** value_707 = &((p->fn->exprs[result]).name);
+                            uint8_t* value_708 = compiler_services_KeepName(native);
+                            (*value_707) = (const char *)(value_708);
                         }
                     } else {
                         int32_t target = result;
                         bool simple = ((ZirExprKind)((p->fn->exprs[target]).kind)) == ((ZirExprKind)(1));
-                        Parser* value_495 = p;
-                        ZirExprKind value_496 = (ZirExprKind)((ZirExprKind)(5));
-                        ZirSourceSpan value_497 = span;
-                        int32_t value_498 = 0;
+                        Parser* value_709 = p;
+                        ZirExprKind value_710 = (ZirExprKind)((ZirExprKind)(5));
+                        ZirSourceSpan value_711 = span;
+                        int32_t value_712 = 0;
                         if (simple) {
-                            value_498 = -1;
+                            value_712 = -1;
                         } else {
-                            value_498 = target;
+                            value_712 = target;
                         }
-                        int32_t value_499 = 0;
+                        int32_t value_713 = 0;
                         {
-                            Parser* p = value_495;
-                            ZirExprKind kind = (ZirExprKind)(value_496);
-                            String text = spelling;
-                            ZirSourceSpan span = value_497;
-                            int32_t left = value_498;
-                            int32_t right = -1;
-                            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                            if (node == ((void *)0)) {
-                                Parser* value_501 = p;
-                                String value_502 = StringLiteral("cannot allocate expression");
+                            Parser* value_715 = value_709;
+                            ZirExprKind value_716 = (ZirExprKind)(value_710);
+                            String value_717 = spelling;
+                            ZirSourceSpan value_718 = value_711;
+                            int32_t value_719 = value_712;
+                            int32_t value_720 = -1;
+                            ZirExpr* value_721 = compiler_services_AddExpr(value_715->fn, value_716, value_717, value_718);
+                            if (value_721 == ((void *)0)) {
+                                String value_722 = StringLiteral("cannot allocate expression");
                                 {
-                                    Parser* p = value_501;
-                                    String message = value_502;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_724 = value_715;
+                                    String value_725 = value_722;
+                                    if (!value_724->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_724), StringLiteral("parse.tsx"), value_725);
                                     }
-                                    bool* value_504 = &(p->failed);
-                                    (*value_504) = true;
+                                    bool* value_726 = &(value_724->failed);
+                                    (*value_726) = true;
                                 }
-                                value_499 = -1;
-                                goto value_500;
+                                value_713 = -1;
+                                goto value_714;
                             }
-                            int32_t* value_505 = &(node->left);
-                            (*value_505) = left;
-                            int32_t* value_506 = &(node->right);
-                            (*value_506) = right;
-                            value_499 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                        value_500: ;
+                            int32_t* value_727 = &(value_721->left);
+                            (*value_727) = value_719;
+                            int32_t* value_728 = &(value_721->right);
+                            (*value_728) = value_720;
+                            value_713 = (int32_t)((uint32_t)(value_715->fn->expr_count) - 1u);
+                        value_714: ;
                         }
-                        result = value_499;
+                        result = value_713;
                         if (result >= 0) {
-                            int32_t* value_507 = &((p->fn->exprs[result]).first_child);
-                            (*value_507) = first;
+                            int32_t* value_729 = &((p->fn->exprs[result]).first_child);
+                            (*value_729) = first;
                             if (simple) {
-                                const char ** value_508 = &((p->fn->exprs[result]).name);
-                                uint8_t* value_509 = compiler_services_KeepName(callee);
-                                (*value_508) = (const char *)(value_509);
+                                const char ** value_730 = &((p->fn->exprs[result]).name);
+                                uint8_t* value_731 = compiler_services_KeepName(callee);
+                                (*value_730) = (const char *)(value_731);
                             }
                         }
                     }
@@ -5542,9 +5412,9 @@ compiler_tsx_Record(Parser* p, ZirSourceSpan span, bool array)
             Parser* value_4 = p;
             String value_5 = StringView(NULL, 0);
             {
-                Parser* p = value_4;
-                String value_7 = p->source;
-                value_5 = StringRangeAt(value_7, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_7 = value_4;
+                String value_8 = value_7->source;
+                value_5 = StringRangeAt(value_8, (int64_t)value_7->token.begin, (int64_t)value_7->token.end);
             }
             value_3 = (!StringEqual(value_5, close));
         }
@@ -5552,288 +5422,278 @@ compiler_tsx_Record(Parser* p, ZirSourceSpan span, bool array)
         String field = StringLiteral("");
         ZirSourceSpan field_span = compiler_tsx_Location(p);
         if (!array) {
-            Parser* value_8 = p;
-            String value_9 = StringView(NULL, 0);
+            Parser* value_9 = p;
+            String value_10 = StringView(NULL, 0);
             {
-                Parser* p = value_8;
-                Parser* value_11 = p;
-                String value_12 = StringView(NULL, 0);
+                Parser* value_12 = value_9;
+                String value_13 = StringView(NULL, 0);
                 {
-                    Parser* p = value_11;
-                    String value_14 = p->source;
-                    value_12 = StringRangeAt(value_14, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_15 = value_12;
+                    String value_16 = value_15->source;
+                    value_13 = StringRangeAt(value_16, (int64_t)value_15->token.begin, (int64_t)value_15->token.end);
                 }
-                String result = value_12;
-                if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                    Parser* value_15 = p;
-                    String value_16 = StringLiteral("expected a native identifier");
+                String value_17 = value_13;
+                if (((TokenKind)(value_12->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_17).length >= 128LL) {
+                    String value_18 = StringLiteral("expected a native identifier");
                     {
-                        Parser* p = value_15;
-                        String message = value_16;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_20 = value_12;
+                        String value_21 = value_18;
+                        if (!value_20->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_20), StringLiteral("parse.tsx"), value_21);
                         }
-                        bool* value_18 = &(p->failed);
-                        (*value_18) = true;
-                    }
-                    value_9 = StringLiteral("");
-                    goto value_10;
-                }
-                if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                    Parser* value_19 = p;
-                    String value_20 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
-                    {
-                        Parser* p = value_19;
-                        String message = value_20;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                        }
-                        bool* value_22 = &(p->failed);
+                        bool* value_22 = &(value_20->failed);
                         (*value_22) = true;
                     }
-                    value_9 = StringLiteral("");
-                    goto value_10;
+                    value_10 = StringLiteral("");
+                    goto value_11;
                 }
-                compiler_tsx_Advance(p);
-                value_9 = result;
-            value_10: ;
-            }
-            field = value_9;
-            Parser* value_23 = p;
-            String value_24 = StringLiteral(":");
-            {
-                Parser* p = value_23;
-                String text = value_24;
-                Parser* value_26 = p;
-                String value_27 = text;
-                bool value_28 = false;
-                {
-                    Parser* p = value_26;
-                    String text = value_27;
-                    if (!StringEqual(compiler_tsx_Token(p), text)) {
-                        value_28 = false;
-                        goto value_29;
-                    }
-                    compiler_tsx_Advance(p);
-                    value_28 = true;
-                value_29: ;
-                }
-                if (!value_28) {
-                    Parser* value_30 = p;
-                    String value_31 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                if ((int64_t)(value_17).length >= 6LL && StringEqual(StringRangeAt(value_17, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                    String value_23 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                     {
-                        Parser* p = value_30;
-                        String message = value_31;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_25 = value_12;
+                        String value_26 = value_23;
+                        if (!value_25->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_25), StringLiteral("parse.tsx"), value_26);
                         }
-                        bool* value_33 = &(p->failed);
-                        (*value_33) = true;
+                        bool* value_27 = &(value_25->failed);
+                        (*value_27) = true;
+                    }
+                    value_10 = StringLiteral("");
+                    goto value_11;
+                }
+                compiler_tsx_Advance(value_12);
+                value_10 = value_17;
+            value_11: ;
+            }
+            field = value_10;
+            Parser* value_28 = p;
+            String value_29 = StringLiteral(":");
+            {
+                Parser* value_31 = value_28;
+                String value_32 = value_29;
+                bool value_33 = false;
+                {
+                    Parser* value_35 = value_31;
+                    String value_36 = value_32;
+                    if (!StringEqual(compiler_tsx_Token(value_35), value_36)) {
+                        value_33 = false;
+                        goto value_34;
+                    }
+                    compiler_tsx_Advance(value_35);
+                    value_33 = true;
+                value_34: ;
+                }
+                if (!value_33) {
+                    Parser* value_37 = value_31;
+                    String value_38 = compiler_tsx_Join(StringLiteral("expected "), value_32, StringLiteral(""));
+                    {
+                        Parser* value_40 = value_37;
+                        String value_41 = value_38;
+                        if (!value_40->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_40), StringLiteral("parse.tsx"), value_41);
+                        }
+                        bool* value_42 = &(value_40->failed);
+                        (*value_42) = true;
                     }
                 }
             }
         }
         int32_t value = compiler_tsx_Expression(p, 1);
-        Parser* value_34 = p;
-        ZirExprKind value_35 = (ZirExprKind)((ZirExprKind)(15));
-        Parser* value_36 = p;
-        String value_37 = StringView(NULL, 0);
+        Parser* value_43 = p;
+        ZirExprKind value_44 = (ZirExprKind)((ZirExprKind)(15));
+        Parser* value_45 = p;
+        String value_46 = StringView(NULL, 0);
         {
-            Parser* p = value_36;
-            int32_t expr = value;
-            if (expr < 0) {
-                value_37 = StringLiteral("");
-                goto value_38;
+            Parser* value_48 = value_45;
+            int32_t value_49 = value;
+            if (value_49 < 0) {
+                value_46 = StringLiteral("");
+                goto value_47;
             }
-            value_37 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_38: ;
+            value_46 = compiler_ir_CText((uint8_t*)(value_48->fn->exprs[value_49]).text);
+        value_47: ;
         }
-        int32_t value_39 = 0;
+        int32_t value_50 = 0;
         {
-            Parser* p = value_34;
-            ZirExprKind kind = (ZirExprKind)(value_35);
-            String text = value_37;
-            ZirSourceSpan span = field_span;
-            int32_t left = -1;
-            int32_t right = value;
-            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-            if (node == ((void *)0)) {
-                Parser* value_41 = p;
-                String value_42 = StringLiteral("cannot allocate expression");
+            Parser* value_52 = value_43;
+            ZirExprKind value_53 = (ZirExprKind)(value_44);
+            String value_54 = value_46;
+            ZirSourceSpan value_55 = field_span;
+            int32_t value_56 = -1;
+            int32_t value_57 = value;
+            ZirExpr* value_58 = compiler_services_AddExpr(value_52->fn, value_53, value_54, value_55);
+            if (value_58 == ((void *)0)) {
+                String value_59 = StringLiteral("cannot allocate expression");
                 {
-                    Parser* p = value_41;
-                    String message = value_42;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_61 = value_52;
+                    String value_62 = value_59;
+                    if (!value_61->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_61), StringLiteral("parse.tsx"), value_62);
                     }
-                    bool* value_44 = &(p->failed);
-                    (*value_44) = true;
+                    bool* value_63 = &(value_61->failed);
+                    (*value_63) = true;
                 }
-                value_39 = -1;
-                goto value_40;
+                value_50 = -1;
+                goto value_51;
             }
-            int32_t* value_45 = &(node->left);
-            (*value_45) = left;
-            int32_t* value_46 = &(node->right);
-            (*value_46) = right;
-            value_39 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-        value_40: ;
+            int32_t* value_64 = &(value_58->left);
+            (*value_64) = value_56;
+            int32_t* value_65 = &(value_58->right);
+            (*value_65) = value_57;
+            value_50 = (int32_t)((uint32_t)(value_52->fn->expr_count) - 1u);
+        value_51: ;
         }
-        int32_t child = value_39;
+        int32_t child = value_50;
         if (!array && child >= 0) {
-            const char ** value_47 = &((p->fn->exprs[child]).text);
-            String value_48 = field;
-            Parser* value_49 = p;
-            String value_50 = StringView(NULL, 0);
+            const char ** value_66 = &((p->fn->exprs[child]).text);
+            String value_67 = field;
+            Parser* value_68 = p;
+            String value_69 = StringView(NULL, 0);
             {
-                Parser* p = value_49;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_50 = StringLiteral("");
-                    goto value_51;
+                Parser* value_71 = value_68;
+                int32_t value_72 = value;
+                if (value_72 < 0) {
+                    value_69 = StringLiteral("");
+                    goto value_70;
                 }
-                value_50 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_51: ;
+                value_69 = compiler_ir_CText((uint8_t*)(value_71->fn->exprs[value_72]).text);
+            value_70: ;
             }
-            uint8_t* value_52 = compiler_services_Keep(compiler_tsx_Join(value_48, StringLiteral(" = "), value_50));
-            (*value_47) = (const char *)(value_52);
-            const char ** value_53 = &((p->fn->exprs[child]).name);
-            uint8_t* value_54 = compiler_services_KeepName(field);
-            (*value_53) = (const char *)(value_54);
-            Slice value_55 = {(p->fn->exprs[child]).op, 8};
-            compiler_ir_CopyText(value_55, StringLiteral("="));
+            uint8_t* value_73 = compiler_services_Keep(compiler_tsx_Join(value_67, StringLiteral(" = "), value_69));
+            (*value_66) = (const char *)(value_73);
+            const char ** value_74 = &((p->fn->exprs[child]).name);
+            uint8_t* value_75 = compiler_services_KeepName(field);
+            (*value_74) = (const char *)(value_75);
+            Slice value_76 = {(p->fn->exprs[child]).op, 8};
+            compiler_ir_CopyText(value_76, StringLiteral("="));
         }
         if (head >= 0) {
             text = compiler_tsx_Join(text, StringLiteral(", "), StringLiteral(""));
         }
-        String value_56 = text;
-        Parser* value_57 = p;
-        String value_58 = StringView(NULL, 0);
+        String value_77 = text;
+        Parser* value_78 = p;
+        String value_79 = StringView(NULL, 0);
         {
-            Parser* p = value_57;
-            int32_t expr = child;
-            if (expr < 0) {
-                value_58 = StringLiteral("");
-                goto value_59;
+            Parser* value_81 = value_78;
+            int32_t value_82 = child;
+            if (value_82 < 0) {
+                value_79 = StringLiteral("");
+                goto value_80;
             }
-            value_58 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_59: ;
+            value_79 = compiler_ir_CText((uint8_t*)(value_81->fn->exprs[value_82]).text);
+        value_80: ;
         }
-        text = compiler_tsx_Join(value_56, value_58, StringLiteral(""));
-        Parser* value_60 = p;
-        int32_t* value_61 = &(head);
-        int32_t* value_62 = &(tail);
+        text = compiler_tsx_Join(value_77, value_79, StringLiteral(""));
+        Parser* value_83 = p;
+        int32_t* value_84 = &(head);
+        int32_t* value_85 = &(tail);
         {
-            Parser* p = value_60;
-            int32_t* head = value_61;
-            int32_t* tail = value_62;
-            int32_t node = child;
-            if (*(tail) >= 0) {
-                int32_t* value_64 = &((p->fn->exprs[*(tail)]).next_sibling);
-                (*value_64) = node;
+            Parser* value_87 = value_83;
+            int32_t* value_88 = value_84;
+            int32_t* value_89 = value_85;
+            int32_t value_90 = child;
+            if (*(value_89) >= 0) {
+                int32_t* value_91 = &((value_87->fn->exprs[*(value_89)]).next_sibling);
+                (*value_91) = value_90;
             } else {
-                int32_t* value_65 = &((*(head)));
-                (*value_65) = node;
+                int32_t* value_92 = &((*(value_88)));
+                (*value_92) = value_90;
             }
-            int32_t* value_66 = &((*(tail)));
-            (*value_66) = node;
+            int32_t* value_93 = &((*(value_89)));
+            (*value_93) = value_90;
         }
-        Parser* value_67 = p;
-        String value_68 = StringLiteral(",");
-        bool value_69 = false;
+        Parser* value_94 = p;
+        String value_95 = StringLiteral(",");
+        bool value_96 = false;
         {
-            Parser* p = value_67;
-            String text = value_68;
-            Parser* value_71 = p;
-            String value_72 = StringView(NULL, 0);
+            Parser* value_98 = value_94;
+            String value_99 = value_95;
+            String value_100 = StringView(NULL, 0);
             {
-                Parser* p = value_71;
-                String value_74 = p->source;
-                value_72 = StringRangeAt(value_74, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_102 = value_98;
+                String value_103 = value_102->source;
+                value_100 = StringRangeAt(value_103, (int64_t)value_102->token.begin, (int64_t)value_102->token.end);
             }
-            if (!StringEqual(value_72, text)) {
-                value_69 = false;
-                goto value_70;
+            if (!StringEqual(value_100, value_99)) {
+                value_96 = false;
+                goto value_97;
             }
-            compiler_tsx_Advance(p);
-            value_69 = true;
-        value_70: ;
+            compiler_tsx_Advance(value_98);
+            value_96 = true;
+        value_97: ;
         }
-        if (!value_69) {
+        if (!value_96) {
             break;
         }
     }
-    Parser* value_75 = p;
+    Parser* value_104 = p;
     {
-        Parser* p = value_75;
-        String text = close;
-        Parser* value_77 = p;
-        String value_78 = text;
-        bool value_79 = false;
+        Parser* value_106 = value_104;
+        String value_107 = close;
+        bool value_108 = false;
         {
-            Parser* p = value_77;
-            String text = value_78;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_79 = false;
-                goto value_80;
+            Parser* value_110 = value_106;
+            String value_111 = value_107;
+            if (!StringEqual(compiler_tsx_Token(value_110), value_111)) {
+                value_108 = false;
+                goto value_109;
             }
-            compiler_tsx_Advance(p);
-            value_79 = true;
-        value_80: ;
+            compiler_tsx_Advance(value_110);
+            value_108 = true;
+        value_109: ;
         }
-        if (!value_79) {
-            Parser* value_81 = p;
-            String value_82 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_108) {
+            Parser* value_112 = value_106;
+            String value_113 = compiler_tsx_Join(StringLiteral("expected "), value_107, StringLiteral(""));
             {
-                Parser* p = value_81;
-                String message = value_82;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_115 = value_112;
+                String value_116 = value_113;
+                if (!value_115->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_115), StringLiteral("parse.tsx"), value_116);
                 }
-                bool* value_84 = &(p->failed);
-                (*value_84) = true;
+                bool* value_117 = &(value_115->failed);
+                (*value_117) = true;
             }
         }
     }
-    Parser* value_85 = p;
-    ZirExprKind value_86 = (ZirExprKind)((ZirExprKind)(12));
-    String value_87 = compiler_tsx_Join(text, close, StringLiteral(""));
-    ZirSourceSpan value_88 = span;
-    int32_t value_89 = 0;
+    Parser* value_118 = p;
+    ZirExprKind value_119 = (ZirExprKind)((ZirExprKind)(12));
+    String value_120 = compiler_tsx_Join(text, close, StringLiteral(""));
+    ZirSourceSpan value_121 = span;
+    int32_t value_122 = 0;
     {
-        Parser* p = value_85;
-        ZirExprKind kind = (ZirExprKind)(value_86);
-        String text = value_87;
-        ZirSourceSpan span = value_88;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_91 = p;
-            String value_92 = StringLiteral("cannot allocate expression");
+        Parser* value_124 = value_118;
+        ZirExprKind value_125 = (ZirExprKind)(value_119);
+        String value_126 = value_120;
+        ZirSourceSpan value_127 = value_121;
+        int32_t value_128 = -1;
+        int32_t value_129 = -1;
+        ZirExpr* value_130 = compiler_services_AddExpr(value_124->fn, value_125, value_126, value_127);
+        if (value_130 == ((void *)0)) {
+            String value_131 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_91;
-                String message = value_92;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_133 = value_124;
+                String value_134 = value_131;
+                if (!value_133->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_133), StringLiteral("parse.tsx"), value_134);
                 }
-                bool* value_94 = &(p->failed);
-                (*value_94) = true;
+                bool* value_135 = &(value_133->failed);
+                (*value_135) = true;
             }
-            value_89 = -1;
-            goto value_90;
+            value_122 = -1;
+            goto value_123;
         }
-        int32_t* value_95 = &(node->left);
-        (*value_95) = left;
-        int32_t* value_96 = &(node->right);
-        (*value_96) = right;
-        value_89 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_90: ;
+        int32_t* value_136 = &(value_130->left);
+        (*value_136) = value_128;
+        int32_t* value_137 = &(value_130->right);
+        (*value_137) = value_129;
+        value_122 = (int32_t)((uint32_t)(value_124->fn->expr_count) - 1u);
+    value_123: ;
     }
-    int32_t result = value_89;
+    int32_t result = value_122;
     if (result >= 0) {
-        int32_t* value_97 = &((p->fn->exprs[result]).first_child);
-        (*value_97) = head;
+        int32_t* value_138 = &((p->fn->exprs[result]).first_child);
+        (*value_138) = head;
     }
     return result;
 }
@@ -6088,39 +5948,39 @@ compiler_tsx_JSXText(String raw)
             {
                 int64_t range_first_41 = first;
                 int64_t range_last_41 = (int64_t)((uint64_t)end - UINT64_C(1));
-                int64_t at = range_first_41;
-                if (at <= range_last_41) for (;;) {
-                    uint8_t value_11 = 0;
-                    if ((uint8_t)line.data[at] == 9) {
-                        value_11 = 32;
+                int64_t value_11 = range_first_41;
+                if (value_11 <= range_last_41) for (;;) {
+                    uint8_t value_12 = 0;
+                    if ((uint8_t)line.data[value_11] == 9) {
+                        value_12 = 32;
                     } else {
-                        value_11 = (uint8_t)line.data[at];
+                        value_12 = (uint8_t)line.data[value_11];
                     }
-                    uint8_t value_12 = value_11;
-                    bool value_13 = false;
-                    void *value_14 = ZirVecGrow((void *)(out).data, &(out).capacity, (out).count, sizeof(*(out).data));
-                    if (value_14 != NULL) {
-                        (out).data = value_14;
-                        (out).data[(out).count++] = value_12;
-                        value_13 = true;
+                    uint8_t value_13 = value_12;
+                    bool value_14 = false;
+                    void *value_15 = ZirVecGrow((void *)(out).data, &(out).capacity, (out).count, sizeof(*(out).data));
+                    if (value_15 != NULL) {
+                        (out).data = value_15;
+                        (out).data[(out).count++] = value_13;
+                        value_14 = true;
                     }
-                    (void)value_13;
-                    if (at == range_last_41) {
+                    (void)value_14;
+                    if (value_11 == range_last_41) {
                         break;
                     }
-                    at = (int64_t)((uint64_t)at + UINT64_C(1));
+                    value_11 = (int64_t)((uint64_t)value_11 + UINT64_C(1));
                 }
             }
             if (i < last) {
-                uint8_t value_15 = 32;
-                bool value_16 = false;
-                void *value_17 = ZirVecGrow((void *)(out).data, &(out).capacity, (out).count, sizeof(*(out).data));
-                if (value_17 != NULL) {
-                    (out).data = value_17;
-                    (out).data[(out).count++] = value_15;
-                    value_16 = true;
+                uint8_t value_16 = 32;
+                bool value_17 = false;
+                void *value_18 = ZirVecGrow((void *)(out).data, &(out).capacity, (out).count, sizeof(*(out).data));
+                if (value_18 != NULL) {
+                    (out).data = value_18;
+                    (out).data[(out).count++] = value_16;
+                    value_17 = true;
                 }
-                (void)value_16;
+                (void)value_17;
             }
             if (i == range_last_24) {
                 break;
@@ -6128,16 +5988,16 @@ compiler_tsx_JSXText(String raw)
             i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
     }
-    Text value_18 = {0};
-    __type_131eebaaeb761e42 value_19 = out;
+    Text value_19 = {0};
+    __type_131eebaaeb761e42 value_20 = out;
     out.data = NULL;
     out.capacity = 0;
     out.count = 0;
-    value_18.bytes = value_19;
-    Text owned = value_18;
+    value_19.bytes = value_20;
+    Text owned = value_19;
     String view = StringView((owned.bytes).count > 0 ? (const char *)(owned.bytes).data : "", (size_t)(owned.bytes).count);
     uint8_t* kept = compiler_services_Keep(view);
-    String value_20 = compiler_ir_CText(kept);
+    String value_21 = compiler_ir_CText(kept);
     free((owned).bytes.data);
     (owned).bytes.data = NULL;
     (owned).bytes.capacity = 0;
@@ -6150,7 +6010,7 @@ compiler_tsx_JSXText(String raw)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_20;
+    return value_21;
 }
 
 static int32_t
@@ -6161,33 +6021,31 @@ compiler_tsx_JSXChildrenValues(Parser* p, String component)
     Parser* value_0 = p;
     String value_1 = StringLiteral(">");
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_3 = p;
-        String value_4 = text;
+        Parser* value_3 = value_0;
+        String value_4 = value_1;
         bool value_5 = false;
         {
-            Parser* p = value_3;
-            String text = value_4;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
+            Parser* value_7 = value_3;
+            String value_8 = value_4;
+            if (!StringEqual(compiler_tsx_Token(value_7), value_8)) {
                 value_5 = false;
                 goto value_6;
             }
-            compiler_tsx_Advance(p);
+            compiler_tsx_Advance(value_7);
             value_5 = true;
         value_6: ;
         }
         if (!value_5) {
-            Parser* value_7 = p;
-            String value_8 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            Parser* value_9 = value_3;
+            String value_10 = compiler_tsx_Join(StringLiteral("expected "), value_4, StringLiteral(""));
             {
-                Parser* p = value_7;
-                String message = value_8;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_12 = value_9;
+                String value_13 = value_10;
+                if (!value_12->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_12), StringLiteral("parse.tsx"), value_13);
                 }
-                bool* value_10 = &(p->failed);
-                (*value_10) = true;
+                bool* value_14 = &(value_12->failed);
+                (*value_14) = true;
             }
         }
     }
@@ -6195,290 +6053,276 @@ compiler_tsx_JSXChildrenValues(Parser* p, String component)
     int32_t tail = -1;
     String text = StringLiteral(".[");
     while (true) {
-        bool value_11 = !p->failed;
-        if (value_11) {
-            int64_t value_12 = (int64_t)(p->source).length;
-            value_11 = (at < value_12);
+        bool value_15 = !p->failed;
+        if (value_15) {
+            int64_t value_16 = (int64_t)(p->source).length;
+            value_15 = (at < value_16);
         }
-        if (!value_11) { break; }
+        if (!value_15) { break; }
         int32_t value = -1;
         ZirSourceSpan child_span = span;
         if ((uint8_t)p->source.data[at] == 60) {
             compiler_tsx_Seek(p, at);
             child_span = compiler_tsx_Location(p);
-            int64_t value_13 = (int64_t)((uint64_t)at + UINT64_C(1));
-            int64_t value_14 = (int64_t)(p->source).length;
-            if (value_13 < value_14 && (uint8_t)p->source.data[((int64_t)((uint64_t)at + UINT64_C(1)))] == 47) {
-                Parser* value_15 = p;
-                String value_16 = StringLiteral("<");
+            int64_t value_17 = (int64_t)((uint64_t)at + UINT64_C(1));
+            int64_t value_18 = (int64_t)(p->source).length;
+            if (value_17 < value_18 && (uint8_t)p->source.data[((int64_t)((uint64_t)at + UINT64_C(1)))] == 47) {
+                Parser* value_19 = p;
+                String value_20 = StringLiteral("<");
                 {
-                    Parser* p = value_15;
-                    String text = value_16;
-                    Parser* value_18 = p;
-                    String value_19 = text;
-                    bool value_20 = false;
+                    Parser* value_22 = value_19;
+                    String value_23 = value_20;
+                    bool value_24 = false;
                     {
-                        Parser* p = value_18;
-                        String text = value_19;
-                        if (!StringEqual(compiler_tsx_Token(p), text)) {
-                            value_20 = false;
-                            goto value_21;
+                        Parser* value_26 = value_22;
+                        String value_27 = value_23;
+                        if (!StringEqual(compiler_tsx_Token(value_26), value_27)) {
+                            value_24 = false;
+                            goto value_25;
                         }
-                        compiler_tsx_Advance(p);
-                        value_20 = true;
-                    value_21: ;
+                        compiler_tsx_Advance(value_26);
+                        value_24 = true;
+                    value_25: ;
                     }
-                    if (!value_20) {
-                        Parser* value_22 = p;
-                        String value_23 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                    if (!value_24) {
+                        Parser* value_28 = value_22;
+                        String value_29 = compiler_tsx_Join(StringLiteral("expected "), value_23, StringLiteral(""));
                         {
-                            Parser* p = value_22;
-                            String message = value_23;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_31 = value_28;
+                            String value_32 = value_29;
+                            if (!value_31->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_31), StringLiteral("parse.tsx"), value_32);
                             }
-                            bool* value_25 = &(p->failed);
-                            (*value_25) = true;
+                            bool* value_33 = &(value_31->failed);
+                            (*value_33) = true;
                         }
                     }
                 }
-                Parser* value_26 = p;
-                String value_27 = StringLiteral("/");
+                Parser* value_34 = p;
+                String value_35 = StringLiteral("/");
                 {
-                    Parser* p = value_26;
-                    String text = value_27;
-                    Parser* value_29 = p;
-                    String value_30 = text;
-                    bool value_31 = false;
+                    Parser* value_37 = value_34;
+                    String value_38 = value_35;
+                    bool value_39 = false;
                     {
-                        Parser* p = value_29;
-                        String text = value_30;
-                        if (!StringEqual(compiler_tsx_Token(p), text)) {
-                            value_31 = false;
-                            goto value_32;
+                        Parser* value_41 = value_37;
+                        String value_42 = value_38;
+                        if (!StringEqual(compiler_tsx_Token(value_41), value_42)) {
+                            value_39 = false;
+                            goto value_40;
                         }
-                        compiler_tsx_Advance(p);
-                        value_31 = true;
-                    value_32: ;
+                        compiler_tsx_Advance(value_41);
+                        value_39 = true;
+                    value_40: ;
                     }
-                    if (!value_31) {
-                        Parser* value_33 = p;
-                        String value_34 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                    if (!value_39) {
+                        Parser* value_43 = value_37;
+                        String value_44 = compiler_tsx_Join(StringLiteral("expected "), value_38, StringLiteral(""));
                         {
-                            Parser* p = value_33;
-                            String message = value_34;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_46 = value_43;
+                            String value_47 = value_44;
+                            if (!value_46->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_46), StringLiteral("parse.tsx"), value_47);
                             }
-                            bool* value_36 = &(p->failed);
-                            (*value_36) = true;
+                            bool* value_48 = &(value_46->failed);
+                            (*value_48) = true;
                         }
                     }
                 }
-                Parser* value_37 = p;
-                String value_38 = StringView(NULL, 0);
+                Parser* value_49 = p;
+                String value_50 = StringView(NULL, 0);
                 {
-                    Parser* p = value_37;
-                    Parser* value_40 = p;
-                    String value_41 = StringView(NULL, 0);
+                    Parser* value_52 = value_49;
+                    String value_53 = StringView(NULL, 0);
                     {
-                        Parser* p = value_40;
-                        String value_43 = p->source;
-                        value_41 = StringRangeAt(value_43, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_55 = value_52;
+                        String value_56 = value_55->source;
+                        value_53 = StringRangeAt(value_56, (int64_t)value_55->token.begin, (int64_t)value_55->token.end);
                     }
-                    String result = value_41;
-                    if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                        Parser* value_44 = p;
-                        String value_45 = StringLiteral("expected a native identifier");
+                    String value_57 = value_53;
+                    if (((TokenKind)(value_52->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_57).length >= 128LL) {
+                        String value_58 = StringLiteral("expected a native identifier");
                         {
-                            Parser* p = value_44;
-                            String message = value_45;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_60 = value_52;
+                            String value_61 = value_58;
+                            if (!value_60->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_60), StringLiteral("parse.tsx"), value_61);
                             }
-                            bool* value_47 = &(p->failed);
-                            (*value_47) = true;
+                            bool* value_62 = &(value_60->failed);
+                            (*value_62) = true;
                         }
-                        value_38 = StringLiteral("");
-                        goto value_39;
+                        value_50 = StringLiteral("");
+                        goto value_51;
                     }
-                    if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                        Parser* value_48 = p;
-                        String value_49 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+                    if ((int64_t)(value_57).length >= 6LL && StringEqual(StringRangeAt(value_57, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                        String value_63 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                         {
-                            Parser* p = value_48;
-                            String message = value_49;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_65 = value_52;
+                            String value_66 = value_63;
+                            if (!value_65->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_65), StringLiteral("parse.tsx"), value_66);
                             }
-                            bool* value_51 = &(p->failed);
-                            (*value_51) = true;
+                            bool* value_67 = &(value_65->failed);
+                            (*value_67) = true;
                         }
-                        value_38 = StringLiteral("");
-                        goto value_39;
+                        value_50 = StringLiteral("");
+                        goto value_51;
                     }
-                    compiler_tsx_Advance(p);
-                    value_38 = result;
-                value_39: ;
+                    compiler_tsx_Advance(value_52);
+                    value_50 = value_57;
+                value_51: ;
                 }
-                String close = value_38;
+                String close = value_50;
                 while (true) {
-                    Parser* value_52 = p;
-                    String value_53 = StringLiteral(".");
-                    bool value_54 = false;
+                    Parser* value_68 = p;
+                    String value_69 = StringLiteral(".");
+                    bool value_70 = false;
                     {
-                        Parser* p = value_52;
-                        String text = value_53;
-                        Parser* value_56 = p;
-                        String value_57 = StringView(NULL, 0);
+                        Parser* value_72 = value_68;
+                        String value_73 = value_69;
+                        String value_74 = StringView(NULL, 0);
                         {
-                            Parser* p = value_56;
-                            String value_59 = p->source;
-                            value_57 = StringRangeAt(value_59, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_76 = value_72;
+                            String value_77 = value_76->source;
+                            value_74 = StringRangeAt(value_77, (int64_t)value_76->token.begin, (int64_t)value_76->token.end);
                         }
-                        if (!StringEqual(value_57, text)) {
-                            value_54 = false;
-                            goto value_55;
+                        if (!StringEqual(value_74, value_73)) {
+                            value_70 = false;
+                            goto value_71;
                         }
-                        compiler_tsx_Advance(p);
-                        value_54 = true;
-                    value_55: ;
+                        compiler_tsx_Advance(value_72);
+                        value_70 = true;
+                    value_71: ;
                     }
-                    if (!value_54) { break; }
-                    Parser* value_60 = p;
-                    String value_61 = StringView(NULL, 0);
+                    if (!value_70) { break; }
+                    Parser* value_78 = p;
+                    String value_79 = StringView(NULL, 0);
                     {
-                        Parser* p = value_60;
-                        Parser* value_63 = p;
-                        String value_64 = StringView(NULL, 0);
+                        Parser* value_81 = value_78;
+                        String value_82 = StringView(NULL, 0);
                         {
-                            Parser* p = value_63;
-                            String value_66 = p->source;
-                            value_64 = StringRangeAt(value_66, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_84 = value_81;
+                            String value_85 = value_84->source;
+                            value_82 = StringRangeAt(value_85, (int64_t)value_84->token.begin, (int64_t)value_84->token.end);
                         }
-                        String result = value_64;
-                        if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                            Parser* value_67 = p;
-                            String value_68 = StringLiteral("expected a native identifier");
+                        String value_86 = value_82;
+                        if (((TokenKind)(value_81->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_86).length >= 128LL) {
+                            String value_87 = StringLiteral("expected a native identifier");
                             {
-                                Parser* p = value_67;
-                                String message = value_68;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_89 = value_81;
+                                String value_90 = value_87;
+                                if (!value_89->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_89), StringLiteral("parse.tsx"), value_90);
                                 }
-                                bool* value_70 = &(p->failed);
-                                (*value_70) = true;
+                                bool* value_91 = &(value_89->failed);
+                                (*value_91) = true;
                             }
-                            value_61 = StringLiteral("");
-                            goto value_62;
+                            value_79 = StringLiteral("");
+                            goto value_80;
                         }
-                        if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                            Parser* value_71 = p;
-                            String value_72 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+                        if ((int64_t)(value_86).length >= 6LL && StringEqual(StringRangeAt(value_86, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                            String value_92 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                             {
-                                Parser* p = value_71;
-                                String message = value_72;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_94 = value_81;
+                                String value_95 = value_92;
+                                if (!value_94->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_94), StringLiteral("parse.tsx"), value_95);
                                 }
-                                bool* value_74 = &(p->failed);
-                                (*value_74) = true;
+                                bool* value_96 = &(value_94->failed);
+                                (*value_96) = true;
                             }
-                            value_61 = StringLiteral("");
-                            goto value_62;
+                            value_79 = StringLiteral("");
+                            goto value_80;
                         }
-                        compiler_tsx_Advance(p);
-                        value_61 = result;
-                    value_62: ;
+                        compiler_tsx_Advance(value_81);
+                        value_79 = value_86;
+                    value_80: ;
                     }
-                    close = compiler_tsx_Join(close, StringLiteral("."), value_61);
+                    close = compiler_tsx_Join(close, StringLiteral("."), value_79);
                 }
                 if (!StringEqual(close, component)) {
-                    Parser* value_75 = p;
-                    String value_76 = StringLiteral("JSX closing component does not match");
+                    Parser* value_97 = p;
+                    String value_98 = StringLiteral("JSX closing component does not match");
                     {
-                        Parser* p = value_75;
-                        String message = value_76;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_100 = value_97;
+                        String value_101 = value_98;
+                        if (!value_100->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_100), StringLiteral("parse.tsx"), value_101);
                         }
-                        bool* value_78 = &(p->failed);
-                        (*value_78) = true;
+                        bool* value_102 = &(value_100->failed);
+                        (*value_102) = true;
                     }
                     return -1;
                 }
-                Parser* value_79 = p;
-                String value_80 = StringLiteral(">");
+                Parser* value_103 = p;
+                String value_104 = StringLiteral(">");
                 {
-                    Parser* p = value_79;
-                    String text = value_80;
-                    Parser* value_82 = p;
-                    String value_83 = text;
-                    bool value_84 = false;
+                    Parser* value_106 = value_103;
+                    String value_107 = value_104;
+                    bool value_108 = false;
                     {
-                        Parser* p = value_82;
-                        String text = value_83;
-                        if (!StringEqual(compiler_tsx_Token(p), text)) {
-                            value_84 = false;
-                            goto value_85;
+                        Parser* value_110 = value_106;
+                        String value_111 = value_107;
+                        if (!StringEqual(compiler_tsx_Token(value_110), value_111)) {
+                            value_108 = false;
+                            goto value_109;
                         }
-                        compiler_tsx_Advance(p);
-                        value_84 = true;
-                    value_85: ;
+                        compiler_tsx_Advance(value_110);
+                        value_108 = true;
+                    value_109: ;
                     }
-                    if (!value_84) {
-                        Parser* value_86 = p;
-                        String value_87 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                    if (!value_108) {
+                        Parser* value_112 = value_106;
+                        String value_113 = compiler_tsx_Join(StringLiteral("expected "), value_107, StringLiteral(""));
                         {
-                            Parser* p = value_86;
-                            String message = value_87;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_115 = value_112;
+                            String value_116 = value_113;
+                            if (!value_115->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_115), StringLiteral("parse.tsx"), value_116);
                             }
-                            bool* value_89 = &(p->failed);
-                            (*value_89) = true;
+                            bool* value_117 = &(value_115->failed);
+                            (*value_117) = true;
                         }
                     }
                 }
-                Parser* value_90 = p;
-                ZirExprKind value_91 = (ZirExprKind)((ZirExprKind)(12));
-                String value_92 = compiler_tsx_Join(text, StringLiteral("]"), StringLiteral(""));
-                ZirSourceSpan value_93 = span;
-                int32_t value_94 = 0;
+                Parser* value_118 = p;
+                ZirExprKind value_119 = (ZirExprKind)((ZirExprKind)(12));
+                String value_120 = compiler_tsx_Join(text, StringLiteral("]"), StringLiteral(""));
+                ZirSourceSpan value_121 = span;
+                int32_t value_122 = 0;
                 {
-                    Parser* p = value_90;
-                    ZirExprKind kind = (ZirExprKind)(value_91);
-                    String text = value_92;
-                    ZirSourceSpan span = value_93;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_96 = p;
-                        String value_97 = StringLiteral("cannot allocate expression");
+                    Parser* value_124 = value_118;
+                    ZirExprKind value_125 = (ZirExprKind)(value_119);
+                    String value_126 = value_120;
+                    ZirSourceSpan value_127 = value_121;
+                    int32_t value_128 = -1;
+                    int32_t value_129 = -1;
+                    ZirExpr* value_130 = compiler_services_AddExpr(value_124->fn, value_125, value_126, value_127);
+                    if (value_130 == ((void *)0)) {
+                        String value_131 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_96;
-                            String message = value_97;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_133 = value_124;
+                            String value_134 = value_131;
+                            if (!value_133->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_133), StringLiteral("parse.tsx"), value_134);
                             }
-                            bool* value_99 = &(p->failed);
-                            (*value_99) = true;
+                            bool* value_135 = &(value_133->failed);
+                            (*value_135) = true;
                         }
-                        value_94 = -1;
-                        goto value_95;
+                        value_122 = -1;
+                        goto value_123;
                     }
-                    int32_t* value_100 = &(node->left);
-                    (*value_100) = left;
-                    int32_t* value_101 = &(node->right);
-                    (*value_101) = right;
-                    value_94 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_95: ;
+                    int32_t* value_136 = &(value_130->left);
+                    (*value_136) = value_128;
+                    int32_t* value_137 = &(value_130->right);
+                    (*value_137) = value_129;
+                    value_122 = (int32_t)((uint32_t)(value_124->fn->expr_count) - 1u);
+                value_123: ;
                 }
-                int32_t result = value_94;
+                int32_t result = value_122;
                 if (result >= 0) {
-                    int32_t* value_102 = &((p->fn->exprs[result]).first_child);
-                    (*value_102) = head;
+                    int32_t* value_138 = &((p->fn->exprs[result]).first_child);
+                    (*value_138) = head;
                 }
                 return result;
             }
@@ -6487,79 +6331,75 @@ compiler_tsx_JSXChildrenValues(Parser* p, String component)
         } else if ((uint8_t)p->source.data[at] == 123) {
             compiler_tsx_Seek(p, at);
             child_span = compiler_tsx_Location(p);
-            Parser* value_103 = p;
-            String value_104 = StringLiteral("{");
+            Parser* value_139 = p;
+            String value_140 = StringLiteral("{");
             {
-                Parser* p = value_103;
-                String text = value_104;
-                Parser* value_106 = p;
-                String value_107 = text;
-                bool value_108 = false;
+                Parser* value_142 = value_139;
+                String value_143 = value_140;
+                bool value_144 = false;
                 {
-                    Parser* p = value_106;
-                    String text = value_107;
-                    if (!StringEqual(compiler_tsx_Token(p), text)) {
-                        value_108 = false;
-                        goto value_109;
+                    Parser* value_146 = value_142;
+                    String value_147 = value_143;
+                    if (!StringEqual(compiler_tsx_Token(value_146), value_147)) {
+                        value_144 = false;
+                        goto value_145;
                     }
-                    compiler_tsx_Advance(p);
-                    value_108 = true;
-                value_109: ;
+                    compiler_tsx_Advance(value_146);
+                    value_144 = true;
+                value_145: ;
                 }
-                if (!value_108) {
-                    Parser* value_110 = p;
-                    String value_111 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                if (!value_144) {
+                    Parser* value_148 = value_142;
+                    String value_149 = compiler_tsx_Join(StringLiteral("expected "), value_143, StringLiteral(""));
                     {
-                        Parser* p = value_110;
-                        String message = value_111;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_151 = value_148;
+                        String value_152 = value_149;
+                        if (!value_151->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_151), StringLiteral("parse.tsx"), value_152);
                         }
-                        bool* value_113 = &(p->failed);
-                        (*value_113) = true;
+                        bool* value_153 = &(value_151->failed);
+                        (*value_153) = true;
                     }
                 }
             }
-            Parser* value_114 = p;
-            String value_115 = StringView(NULL, 0);
+            Parser* value_154 = p;
+            String value_155 = StringView(NULL, 0);
             {
-                Parser* p = value_114;
-                String value_117 = p->source;
-                value_115 = StringRangeAt(value_117, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_157 = value_154;
+                String value_158 = value_157->source;
+                value_155 = StringRangeAt(value_158, (int64_t)value_157->token.begin, (int64_t)value_157->token.end);
             }
-            if (!StringEqual(value_115, StringLiteral("}"))) {
+            if (!StringEqual(value_155, StringLiteral("}"))) {
                 value = compiler_tsx_Expression(p, 1);
             }
-            Parser* value_118 = p;
-            String value_119 = StringLiteral("}");
+            Parser* value_159 = p;
+            String value_160 = StringLiteral("}");
             {
-                Parser* p = value_118;
-                String text = value_119;
-                Parser* value_121 = p;
-                String value_122 = text;
-                bool value_123 = false;
+                Parser* value_162 = value_159;
+                String value_163 = value_160;
+                bool value_164 = false;
                 {
-                    Parser* p = value_121;
-                    String text = value_122;
-                    if (!StringEqual(compiler_tsx_Token(p), text)) {
-                        value_123 = false;
-                        goto value_124;
+                    Parser* value_166 = value_162;
+                    String value_167 = value_163;
+                    if (!StringEqual(compiler_tsx_Token(value_166), value_167)) {
+                        value_164 = false;
+                        goto value_165;
                     }
-                    compiler_tsx_Advance(p);
-                    value_123 = true;
-                value_124: ;
+                    compiler_tsx_Advance(value_166);
+                    value_164 = true;
+                value_165: ;
                 }
-                if (!value_123) {
-                    Parser* value_125 = p;
-                    String value_126 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                if (!value_164) {
+                    Parser* value_168 = value_162;
+                    String value_169 = compiler_tsx_Join(StringLiteral("expected "), value_163, StringLiteral(""));
                     {
-                        Parser* p = value_125;
-                        String message = value_126;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_171 = value_168;
+                        String value_172 = value_169;
+                        if (!value_171->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_171), StringLiteral("parse.tsx"), value_172);
                         }
-                        bool* value_128 = &(p->failed);
-                        (*value_128) = true;
+                        bool* value_173 = &(value_171->failed);
+                        (*value_173) = true;
                     }
                 }
             }
@@ -6567,162 +6407,160 @@ compiler_tsx_JSXChildrenValues(Parser* p, String component)
         } else {
             int64_t begin = at;
             while (true) {
-                int64_t value_129 = (int64_t)(p->source).length;
-                if (!(at < value_129 && (uint8_t)p->source.data[at] != 60 && (uint8_t)p->source.data[at] != 123)) { break; }
+                int64_t value_174 = (int64_t)(p->source).length;
+                if (!(at < value_174 && (uint8_t)p->source.data[at] != 60 && (uint8_t)p->source.data[at] != 123)) { break; }
                 at = (int64_t)((uint64_t)at + UINT64_C(1));
             }
-            String value_130 = p->source;
-            String content = compiler_tsx_JSXText(StringRangeAt(value_130, (int64_t)begin, (int64_t)at));
+            String value_175 = p->source;
+            String content = compiler_tsx_JSXText(StringRangeAt(value_175, (int64_t)begin, (int64_t)at));
             if ((int64_t)(content).length > 0LL) {
                 compiler_tsx_Seek(p, begin);
                 child_span = compiler_tsx_Location(p);
-                Parser* value_131 = p;
-                ZirExprKind value_132 = (ZirExprKind)((ZirExprKind)(4));
-                String value_133 = compiler_tsx_QuoteText(content);
-                int32_t value_134 = 0;
+                Parser* value_176 = p;
+                ZirExprKind value_177 = (ZirExprKind)((ZirExprKind)(4));
+                String value_178 = compiler_tsx_QuoteText(content);
+                int32_t value_179 = 0;
                 {
-                    Parser* p = value_131;
-                    ZirExprKind kind = (ZirExprKind)(value_132);
-                    String text = value_133;
-                    ZirSourceSpan span = child_span;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_136 = p;
-                        String value_137 = StringLiteral("cannot allocate expression");
+                    Parser* value_181 = value_176;
+                    ZirExprKind value_182 = (ZirExprKind)(value_177);
+                    String value_183 = value_178;
+                    ZirSourceSpan value_184 = child_span;
+                    int32_t value_185 = -1;
+                    int32_t value_186 = -1;
+                    ZirExpr* value_187 = compiler_services_AddExpr(value_181->fn, value_182, value_183, value_184);
+                    if (value_187 == ((void *)0)) {
+                        String value_188 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_136;
-                            String message = value_137;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_190 = value_181;
+                            String value_191 = value_188;
+                            if (!value_190->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_190), StringLiteral("parse.tsx"), value_191);
                             }
-                            bool* value_139 = &(p->failed);
-                            (*value_139) = true;
+                            bool* value_192 = &(value_190->failed);
+                            (*value_192) = true;
                         }
-                        value_134 = -1;
-                        goto value_135;
+                        value_179 = -1;
+                        goto value_180;
                     }
-                    int32_t* value_140 = &(node->left);
-                    (*value_140) = left;
-                    int32_t* value_141 = &(node->right);
-                    (*value_141) = right;
-                    value_134 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_135: ;
+                    int32_t* value_193 = &(value_187->left);
+                    (*value_193) = value_185;
+                    int32_t* value_194 = &(value_187->right);
+                    (*value_194) = value_186;
+                    value_179 = (int32_t)((uint32_t)(value_181->fn->expr_count) - 1u);
+                value_180: ;
                 }
-                value = value_134;
+                value = value_179;
             }
         }
         if (value >= 0) {
-            Parser* value_142 = p;
-            String value_143 = StringView(NULL, 0);
+            Parser* value_195 = p;
+            String value_196 = StringView(NULL, 0);
             {
-                Parser* p = value_142;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_143 = StringLiteral("");
-                    goto value_144;
+                Parser* value_198 = value_195;
+                int32_t value_199 = value;
+                if (value_199 < 0) {
+                    value_196 = StringLiteral("");
+                    goto value_197;
                 }
-                value_143 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_144: ;
+                value_196 = compiler_ir_CText((uint8_t*)(value_198->fn->exprs[value_199]).text);
+            value_197: ;
             }
-            ZirStmt* statement = compiler_tsx_Statement(p, (ZirStmtKind)(5), value_143, child_span);
+            ZirStmt* statement = compiler_tsx_Statement(p, (ZirStmtKind)(5), value_196, child_span);
             if (statement != ((void *)0)) {
-                int32_t* value_145 = &(statement->expr_root);
-                (*value_145) = value;
+                int32_t* value_200 = &(statement->expr_root);
+                (*value_200) = value;
             }
-            Parser* value_146 = p;
-            ZirExprKind value_147 = (ZirExprKind)((ZirExprKind)(15));
-            Parser* value_148 = p;
-            String value_149 = StringView(NULL, 0);
+            Parser* value_201 = p;
+            ZirExprKind value_202 = (ZirExprKind)((ZirExprKind)(15));
+            Parser* value_203 = p;
+            String value_204 = StringView(NULL, 0);
             {
-                Parser* p = value_148;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_149 = StringLiteral("");
-                    goto value_150;
+                Parser* value_206 = value_203;
+                int32_t value_207 = value;
+                if (value_207 < 0) {
+                    value_204 = StringLiteral("");
+                    goto value_205;
                 }
-                value_149 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_150: ;
+                value_204 = compiler_ir_CText((uint8_t*)(value_206->fn->exprs[value_207]).text);
+            value_205: ;
             }
-            int32_t value_151 = 0;
+            int32_t value_208 = 0;
             {
-                Parser* p = value_146;
-                ZirExprKind kind = (ZirExprKind)(value_147);
-                String text = value_149;
-                ZirSourceSpan span = child_span;
-                int32_t left = -1;
-                int32_t right = value;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_153 = p;
-                    String value_154 = StringLiteral("cannot allocate expression");
+                Parser* value_210 = value_201;
+                ZirExprKind value_211 = (ZirExprKind)(value_202);
+                String value_212 = value_204;
+                ZirSourceSpan value_213 = child_span;
+                int32_t value_214 = -1;
+                int32_t value_215 = value;
+                ZirExpr* value_216 = compiler_services_AddExpr(value_210->fn, value_211, value_212, value_213);
+                if (value_216 == ((void *)0)) {
+                    String value_217 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_153;
-                        String message = value_154;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_219 = value_210;
+                        String value_220 = value_217;
+                        if (!value_219->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_219), StringLiteral("parse.tsx"), value_220);
                         }
-                        bool* value_156 = &(p->failed);
-                        (*value_156) = true;
+                        bool* value_221 = &(value_219->failed);
+                        (*value_221) = true;
                     }
-                    value_151 = -1;
-                    goto value_152;
+                    value_208 = -1;
+                    goto value_209;
                 }
-                int32_t* value_157 = &(node->left);
-                (*value_157) = left;
-                int32_t* value_158 = &(node->right);
-                (*value_158) = right;
-                value_151 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_152: ;
+                int32_t* value_222 = &(value_216->left);
+                (*value_222) = value_214;
+                int32_t* value_223 = &(value_216->right);
+                (*value_223) = value_215;
+                value_208 = (int32_t)((uint32_t)(value_210->fn->expr_count) - 1u);
+            value_209: ;
             }
-            int32_t field = value_151;
+            int32_t field = value_208;
             if (head >= 0) {
                 text = compiler_tsx_Join(text, StringLiteral(", "), StringLiteral(""));
             }
-            Parser* value_159 = p;
-            String value_160 = StringView(NULL, 0);
+            Parser* value_224 = p;
+            String value_225 = StringView(NULL, 0);
             {
-                Parser* p = value_159;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_160 = StringLiteral("");
-                    goto value_161;
+                Parser* value_227 = value_224;
+                int32_t value_228 = value;
+                if (value_228 < 0) {
+                    value_225 = StringLiteral("");
+                    goto value_226;
                 }
-                value_160 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_161: ;
+                value_225 = compiler_ir_CText((uint8_t*)(value_227->fn->exprs[value_228]).text);
+            value_226: ;
             }
-            text = compiler_tsx_Join(text, value_160, StringLiteral(""));
-            Parser* value_162 = p;
-            int32_t* value_163 = &(head);
-            int32_t* value_164 = &(tail);
+            text = compiler_tsx_Join(text, value_225, StringLiteral(""));
+            Parser* value_229 = p;
+            int32_t* value_230 = &(head);
+            int32_t* value_231 = &(tail);
             {
-                Parser* p = value_162;
-                int32_t* head = value_163;
-                int32_t* tail = value_164;
-                int32_t node = field;
-                if (*(tail) >= 0) {
-                    int32_t* value_166 = &((p->fn->exprs[*(tail)]).next_sibling);
-                    (*value_166) = node;
+                Parser* value_233 = value_229;
+                int32_t* value_234 = value_230;
+                int32_t* value_235 = value_231;
+                int32_t value_236 = field;
+                if (*(value_235) >= 0) {
+                    int32_t* value_237 = &((value_233->fn->exprs[*(value_235)]).next_sibling);
+                    (*value_237) = value_236;
                 } else {
-                    int32_t* value_167 = &((*(head)));
-                    (*value_167) = node;
+                    int32_t* value_238 = &((*(value_234)));
+                    (*value_238) = value_236;
                 }
-                int32_t* value_168 = &((*(tail)));
-                (*value_168) = node;
+                int32_t* value_239 = &((*(value_235)));
+                (*value_239) = value_236;
             }
         }
     }
-    Parser* value_169 = p;
-    String value_170 = StringLiteral("unterminated JSX component");
+    Parser* value_240 = p;
+    String value_241 = StringLiteral("unterminated JSX component");
     {
-        Parser* p = value_169;
-        String message = value_170;
-        if (!p->failed) {
-            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+        Parser* value_243 = value_240;
+        String value_244 = value_241;
+        if (!value_243->failed) {
+            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_243), StringLiteral("parse.tsx"), value_244);
         }
-        bool* value_172 = &(p->failed);
-        (*value_172) = true;
+        bool* value_245 = &(value_243->failed);
+        (*value_245) = true;
     }
     return -1;
 }
@@ -6737,20 +6575,20 @@ compiler_tsx_CopyChildValue(Parser* p, ZirFunction* source, int32_t index, int32
         Parser* value_0 = p;
         String value_1 = StringLiteral("JSX child expression nesting exceeds 128");
         {
-            Parser* p = value_0;
-            String message = value_1;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_3 = value_0;
+            String value_4 = value_1;
+            if (!value_3->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_3), StringLiteral("parse.tsx"), value_4);
             }
-            bool* value_3 = &(p->failed);
-            (*value_3) = true;
+            bool* value_5 = &(value_3->failed);
+            (*value_5) = true;
         }
         return -1;
     }
     ZirExpr value = source->exprs[index];
-    bool value_4 = ((ZirExprKind)(value.kind)) == ((ZirExprKind)(8)) && value.left >= 0 && ((ZirExprKind)((source->exprs[value.left]).kind)) == ((ZirExprKind)(1));
-    bool value_5 = value_4;
-    if (value_5 && StringEqual(compiler_ir_CText((uint8_t*)(source->exprs[value.left]).name), StringLiteral("__tsx_environment"))) {
+    bool value_6 = ((ZirExprKind)(value.kind)) == ((ZirExprKind)(8)) && value.left >= 0 && ((ZirExprKind)((source->exprs[value.left]).kind)) == ((ZirExprKind)(1));
+    bool value_7 = value_6;
+    if (value_7 && StringEqual(compiler_ir_CText((uint8_t*)(source->exprs[value.left]).name), StringLiteral("__tsx_environment"))) {
         return compiler_tsx_NameNode(p, compiler_ir_CText(compiler_tsx_ResolveName(p, compiler_ir_CText((uint8_t*)value.name))), value.span);
     }
     int32_t left = compiler_tsx_CopyChildValue(p, source, value.left, (int32_t)((uint32_t)depth + 1u));
@@ -6761,79 +6599,78 @@ compiler_tsx_CopyChildValue(Parser* p, ZirFunction* source, int32_t index, int32
     int32_t child = value.first_child;
     while (child >= 0 && !p->failed) {
         int32_t copied = compiler_tsx_CopyChildValue(p, source, child, (int32_t)((uint32_t)depth + 1u));
-        Parser* value_6 = p;
-        int32_t* value_7 = &(head);
-        int32_t* value_8 = &(tail);
+        Parser* value_8 = p;
+        int32_t* value_9 = &(head);
+        int32_t* value_10 = &(tail);
         {
-            Parser* p = value_6;
-            int32_t* head = value_7;
-            int32_t* tail = value_8;
-            int32_t node = copied;
-            if (*(tail) >= 0) {
-                int32_t* value_10 = &((p->fn->exprs[*(tail)]).next_sibling);
-                (*value_10) = node;
+            Parser* value_12 = value_8;
+            int32_t* value_13 = value_9;
+            int32_t* value_14 = value_10;
+            int32_t value_15 = copied;
+            if (*(value_14) >= 0) {
+                int32_t* value_16 = &((value_12->fn->exprs[*(value_14)]).next_sibling);
+                (*value_16) = value_15;
             } else {
-                int32_t* value_11 = &((*(head)));
-                (*value_11) = node;
+                int32_t* value_17 = &((*(value_13)));
+                (*value_17) = value_15;
             }
-            int32_t* value_12 = &((*(tail)));
-            (*value_12) = node;
+            int32_t* value_18 = &((*(value_14)));
+            (*value_18) = value_15;
         }
         child = (source->exprs[child]).next_sibling;
     }
-    Parser* value_13 = p;
-    ZirExprKind value_14 = (ZirExprKind)((ZirExprKind)(value.kind));
-    String value_15 = compiler_ir_CText((uint8_t*)value.text);
-    ZirSourceSpan value_16 = value.span;
-    int32_t value_17 = left;
-    int32_t value_18 = right;
-    int32_t value_19 = 0;
+    Parser* value_19 = p;
+    ZirExprKind value_20 = (ZirExprKind)((ZirExprKind)(value.kind));
+    String value_21 = compiler_ir_CText((uint8_t*)value.text);
+    ZirSourceSpan value_22 = value.span;
+    int32_t value_23 = left;
+    int32_t value_24 = right;
+    int32_t value_25 = 0;
     {
-        Parser* p = value_13;
-        ZirExprKind kind = (ZirExprKind)(value_14);
-        String text = value_15;
-        ZirSourceSpan span = value_16;
-        int32_t left = value_17;
-        int32_t right = value_18;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_21 = p;
-            String value_22 = StringLiteral("cannot allocate expression");
+        Parser* value_27 = value_19;
+        ZirExprKind value_28 = (ZirExprKind)(value_20);
+        String value_29 = value_21;
+        ZirSourceSpan value_30 = value_22;
+        int32_t value_31 = value_23;
+        int32_t value_32 = value_24;
+        ZirExpr* value_33 = compiler_services_AddExpr(value_27->fn, value_28, value_29, value_30);
+        if (value_33 == ((void *)0)) {
+            String value_34 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_21;
-                String message = value_22;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_36 = value_27;
+                String value_37 = value_34;
+                if (!value_36->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_36), StringLiteral("parse.tsx"), value_37);
                 }
-                bool* value_24 = &(p->failed);
-                (*value_24) = true;
+                bool* value_38 = &(value_36->failed);
+                (*value_38) = true;
             }
-            value_19 = -1;
-            goto value_20;
+            value_25 = -1;
+            goto value_26;
         }
-        int32_t* value_25 = &(node->left);
-        (*value_25) = left;
-        int32_t* value_26 = &(node->right);
-        (*value_26) = right;
-        value_19 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_20: ;
+        int32_t* value_39 = &(value_33->left);
+        (*value_39) = value_31;
+        int32_t* value_40 = &(value_33->right);
+        (*value_40) = value_32;
+        value_25 = (int32_t)((uint32_t)(value_27->fn->expr_count) - 1u);
+    value_26: ;
     }
-    int32_t result = value_19;
+    int32_t result = value_25;
     if (result < 0) {
         return -1;
     }
-    int32_t* value_27 = &(value.left);
-    (*value_27) = left;
-    int32_t* value_28 = &(value.right);
-    (*value_28) = right;
-    int32_t* value_29 = &(value.third);
-    (*value_29) = third;
-    int32_t* value_30 = &(value.first_child);
-    (*value_30) = head;
-    int32_t* value_31 = &(value.next_sibling);
-    (*value_31) = -1;
-    ZirExpr* value_32 = &(p->fn->exprs[result]);
-    (*value_32) = value;
+    int32_t* value_41 = &(value.left);
+    (*value_41) = left;
+    int32_t* value_42 = &(value.right);
+    (*value_42) = right;
+    int32_t* value_43 = &(value.third);
+    (*value_43) = third;
+    int32_t* value_44 = &(value.first_child);
+    (*value_44) = head;
+    int32_t* value_45 = &(value.next_sibling);
+    (*value_45) = -1;
+    ZirExpr* value_46 = &(p->fn->exprs[result]);
+    (*value_46) = value;
     return result;
 }
 
@@ -6845,11 +6682,11 @@ compiler_tsx_JSXChildren(Parser* p, String component)
     ZirSourceSpan value_1 = span;
     String value_2 = StringView(NULL, 0);
     {
-        String kind = value_0;
-        ZirSourceSpan span = value_1;
-        String value_4 = compiler_tsx_Decimal((int64_t)(span.line));
-        String value_5 = compiler_tsx_Decimal((int64_t)(span.column));
-        value_2 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_4, compiler_tsx_Join(StringLiteral("_"), value_5, StringLiteral(""))));
+        String value_4 = value_0;
+        ZirSourceSpan value_5 = value_1;
+        String value_6 = compiler_tsx_Decimal((int64_t)(value_5.line));
+        String value_7 = compiler_tsx_Decimal((int64_t)(value_5.column));
+        value_2 = compiler_tsx_Join(StringLiteral("__tsx_"), value_4, compiler_tsx_Join(StringLiteral("_"), value_6, compiler_tsx_Join(StringLiteral("_"), value_7, StringLiteral(""))));
     }
     String name = value_2;
     size_t parent = ((size_t)(p->fn) - (size_t)(p->module->functions)) / sizeof(ZirFunction);
@@ -6860,40 +6697,40 @@ compiler_tsx_JSXChildren(Parser* p, String component)
     int32_t previous_loop = p->loop;
     int32_t previous_loop_serial = p->loop_serial;
     int64_t previous_step_base = p->step_base;
-    int64_t* value_6 = &(p->local_base);
-    (*value_6) = previous;
-    int64_t* value_7 = &(p->capture_base);
-    (*value_7) = capture_start;
-    int32_t* value_8 = &(p->loop);
-    (*value_8) = 0;
-    int32_t* value_9 = &(p->loop_serial);
-    (*value_9) = 0;
-    int64_t* value_10 = &(p->step_base);
-    (*value_10) = p->steps.count;
-    ZirFunction** value_11 = &(p->fn);
-    ZirModule* value_12 = p->module;
-    uint8_t* value_13 = compiler_services_KeepName(name);
-    uint8_t* value_14 = compiler_services_KeepParameters(StringLiteral(""));
-    ZirFunction* value_15 = zir_foreign_compiler_tsx__ModuleAddFunction(value_12, value_13, value_14, compiler_services_KeepName(StringLiteral("void")), 0, span);
-    (*value_11) = value_15;
+    int64_t* value_8 = &(p->local_base);
+    (*value_8) = previous;
+    int64_t* value_9 = &(p->capture_base);
+    (*value_9) = capture_start;
+    int32_t* value_10 = &(p->loop);
+    (*value_10) = 0;
+    int32_t* value_11 = &(p->loop_serial);
+    (*value_11) = 0;
+    int64_t* value_12 = &(p->step_base);
+    (*value_12) = p->steps.count;
+    ZirFunction** value_13 = &(p->fn);
+    ZirModule* value_14 = p->module;
+    uint8_t* value_15 = compiler_services_KeepName(name);
+    uint8_t* value_16 = compiler_services_KeepParameters(StringLiteral(""));
+    ZirFunction* value_17 = zir_foreign_compiler_tsx__ModuleAddFunction(value_14, value_15, value_16, compiler_services_KeepName(StringLiteral("void")), 0, span);
+    (*value_13) = value_17;
     if (p->fn == ((void *)0)) {
-        Parser* value_16 = p;
-        String value_17 = StringLiteral("cannot allocate JSX child body");
+        Parser* value_18 = p;
+        String value_19 = StringLiteral("cannot allocate JSX child body");
         {
-            Parser* p = value_16;
-            String message = value_17;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_21 = value_18;
+            String value_22 = value_19;
+            if (!value_21->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_21), StringLiteral("parse.tsx"), value_22);
             }
-            bool* value_19 = &(p->failed);
-            (*value_19) = true;
+            bool* value_23 = &(value_21->failed);
+            (*value_23) = true;
         }
         return -1;
     }
-    int32_t* value_20 = &(p->fn->from_ir);
-    (*value_20) = 1;
-    int32_t* value_21 = &(p->fn->is_file_private);
-    (*value_21) = 1;
+    int32_t* value_24 = &(p->fn->from_ir);
+    (*value_24) = 1;
+    int32_t* value_25 = &(p->fn->is_file_private);
+    (*value_25) = 1;
     int32_t values = compiler_tsx_JSXChildrenValues(p, component);
     size_t child_function = ((size_t)(p->fn) - (size_t)(p->module->functions)) / sizeof(ZirFunction);
     bool empty = values < 0 || (p->fn->exprs[values]).first_child < 0;
@@ -6903,49 +6740,48 @@ compiler_tsx_JSXChildren(Parser* p, String component)
     }
     ZirFunction* source = (ZirFunction*)(((size_t)(p->module->functions) + (child_function * sizeof(ZirFunction))));
     if (empty) {
-        int32_t* value_22 = &(source->stmt_count);
-        (*value_22) = 0;
-        int32_t* value_23 = &(source->expr_count);
-        (*value_23) = 0;
+        int32_t* value_26 = &(source->stmt_count);
+        (*value_26) = 0;
+        int32_t* value_27 = &(source->expr_count);
+        (*value_27) = 0;
         return -1;
     }
     int32_t aggregate = compiler_tsx_CopyChildValue(p, source, values, 0);
-    Parser* value_24 = p;
-    ZirExprKind value_25 = (ZirExprKind)((ZirExprKind)(21));
-    String value_26 = compiler_ir_CText((uint8_t*)(p->fn->exprs[aggregate]).text);
-    ZirSourceSpan value_27 = span;
-    int32_t value_28 = 0;
+    Parser* value_28 = p;
+    ZirExprKind value_29 = (ZirExprKind)((ZirExprKind)(21));
+    String value_30 = compiler_ir_CText((uint8_t*)(p->fn->exprs[aggregate]).text);
+    ZirSourceSpan value_31 = span;
+    int32_t value_32 = 0;
     {
-        Parser* p = value_24;
-        ZirExprKind kind = (ZirExprKind)(value_25);
-        String text = value_26;
-        ZirSourceSpan span = value_27;
-        int32_t left = aggregate;
-        int32_t right = callable;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_30 = p;
-            String value_31 = StringLiteral("cannot allocate expression");
+        Parser* value_34 = value_28;
+        ZirExprKind value_35 = (ZirExprKind)(value_29);
+        String value_36 = value_30;
+        ZirSourceSpan value_37 = value_31;
+        int32_t value_38 = aggregate;
+        int32_t value_39 = callable;
+        ZirExpr* value_40 = compiler_services_AddExpr(value_34->fn, value_35, value_36, value_37);
+        if (value_40 == ((void *)0)) {
+            String value_41 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_30;
-                String message = value_31;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_43 = value_34;
+                String value_44 = value_41;
+                if (!value_43->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_43), StringLiteral("parse.tsx"), value_44);
                 }
-                bool* value_33 = &(p->failed);
-                (*value_33) = true;
+                bool* value_45 = &(value_43->failed);
+                (*value_45) = true;
             }
-            value_28 = -1;
-            goto value_29;
+            value_32 = -1;
+            goto value_33;
         }
-        int32_t* value_34 = &(node->left);
-        (*value_34) = left;
-        int32_t* value_35 = &(node->right);
-        (*value_35) = right;
-        value_28 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_29: ;
+        int32_t* value_46 = &(value_40->left);
+        (*value_46) = value_38;
+        int32_t* value_47 = &(value_40->right);
+        (*value_47) = value_39;
+        value_32 = (int32_t)((uint32_t)(value_34->fn->expr_count) - 1u);
+    value_33: ;
     }
-    int32_t result = value_28;
+    int32_t result = value_32;
     return result;
 }
 
@@ -7048,895 +6884,869 @@ compiler_tsx_JSX(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringLiteral("<");
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_3 = p;
-        String value_4 = text;
+        Parser* value_3 = value_0;
+        String value_4 = value_1;
         bool value_5 = false;
         {
-            Parser* p = value_3;
-            String text = value_4;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
+            Parser* value_7 = value_3;
+            String value_8 = value_4;
+            if (!StringEqual(compiler_tsx_Token(value_7), value_8)) {
                 value_5 = false;
                 goto value_6;
             }
-            compiler_tsx_Advance(p);
+            compiler_tsx_Advance(value_7);
             value_5 = true;
         value_6: ;
         }
         if (!value_5) {
-            Parser* value_7 = p;
-            String value_8 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            Parser* value_9 = value_3;
+            String value_10 = compiler_tsx_Join(StringLiteral("expected "), value_4, StringLiteral(""));
             {
-                Parser* p = value_7;
-                String message = value_8;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_12 = value_9;
+                String value_13 = value_10;
+                if (!value_12->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_12), StringLiteral("parse.tsx"), value_13);
                 }
-                bool* value_10 = &(p->failed);
-                (*value_10) = true;
+                bool* value_14 = &(value_12->failed);
+                (*value_14) = true;
             }
         }
     }
-    Parser* value_11 = p;
-    String value_12 = StringView(NULL, 0);
+    Parser* value_15 = p;
+    String value_16 = StringView(NULL, 0);
     {
-        Parser* p = value_11;
-        Parser* value_14 = p;
-        String value_15 = StringView(NULL, 0);
+        Parser* value_18 = value_15;
+        String value_19 = StringView(NULL, 0);
         {
-            Parser* p = value_14;
-            String value_17 = p->source;
-            value_15 = StringRangeAt(value_17, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_21 = value_18;
+            String value_22 = value_21->source;
+            value_19 = StringRangeAt(value_22, (int64_t)value_21->token.begin, (int64_t)value_21->token.end);
         }
-        String result = value_15;
-        if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-            Parser* value_18 = p;
-            String value_19 = StringLiteral("expected a native identifier");
+        String value_23 = value_19;
+        if (((TokenKind)(value_18->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_23).length >= 128LL) {
+            String value_24 = StringLiteral("expected a native identifier");
             {
-                Parser* p = value_18;
-                String message = value_19;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_26 = value_18;
+                String value_27 = value_24;
+                if (!value_26->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_26), StringLiteral("parse.tsx"), value_27);
                 }
-                bool* value_21 = &(p->failed);
-                (*value_21) = true;
+                bool* value_28 = &(value_26->failed);
+                (*value_28) = true;
             }
-            value_12 = StringLiteral("");
-            goto value_13;
+            value_16 = StringLiteral("");
+            goto value_17;
         }
-        if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-            Parser* value_22 = p;
-            String value_23 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+        if ((int64_t)(value_23).length >= 6LL && StringEqual(StringRangeAt(value_23, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+            String value_29 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
             {
-                Parser* p = value_22;
-                String message = value_23;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_31 = value_18;
+                String value_32 = value_29;
+                if (!value_31->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_31), StringLiteral("parse.tsx"), value_32);
                 }
-                bool* value_25 = &(p->failed);
-                (*value_25) = true;
+                bool* value_33 = &(value_31->failed);
+                (*value_33) = true;
             }
-            value_12 = StringLiteral("");
-            goto value_13;
+            value_16 = StringLiteral("");
+            goto value_17;
         }
-        compiler_tsx_Advance(p);
-        value_12 = result;
-    value_13: ;
+        compiler_tsx_Advance(value_18);
+        value_16 = value_23;
+    value_17: ;
     }
-    String component = value_12;
-    Parser* value_26 = p;
-    String value_27 = compiler_ir_CText(compiler_tsx_ResolveName(p, component));
-    int32_t callee = compiler_tsx_NameNode(value_26, value_27, span);
+    String component = value_16;
+    Parser* value_34 = p;
+    String value_35 = compiler_ir_CText(compiler_tsx_ResolveName(p, component));
+    int32_t callee = compiler_tsx_NameNode(value_34, value_35, span);
     while (true) {
-        Parser* value_28 = p;
-        String value_29 = StringLiteral(".");
-        bool value_30 = false;
-        {
-            Parser* p = value_28;
-            String text = value_29;
-            Parser* value_32 = p;
-            String value_33 = StringView(NULL, 0);
-            {
-                Parser* p = value_32;
-                String value_35 = p->source;
-                value_33 = StringRangeAt(value_35, (int64_t)p->token.begin, (int64_t)p->token.end);
-            }
-            if (!StringEqual(value_33, text)) {
-                value_30 = false;
-                goto value_31;
-            }
-            compiler_tsx_Advance(p);
-            value_30 = true;
-        value_31: ;
-        }
-        if (!value_30) { break; }
         Parser* value_36 = p;
-        String value_37 = StringView(NULL, 0);
+        String value_37 = StringLiteral(".");
+        bool value_38 = false;
         {
-            Parser* p = value_36;
-            Parser* value_39 = p;
-            String value_40 = StringView(NULL, 0);
+            Parser* value_40 = value_36;
+            String value_41 = value_37;
+            String value_42 = StringView(NULL, 0);
             {
-                Parser* p = value_39;
-                String value_42 = p->source;
-                value_40 = StringRangeAt(value_42, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_44 = value_40;
+                String value_45 = value_44->source;
+                value_42 = StringRangeAt(value_45, (int64_t)value_44->token.begin, (int64_t)value_44->token.end);
             }
-            String result = value_40;
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                Parser* value_43 = p;
-                String value_44 = StringLiteral("expected a native identifier");
-                {
-                    Parser* p = value_43;
-                    String message = value_44;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                    }
-                    bool* value_46 = &(p->failed);
-                    (*value_46) = true;
-                }
-                value_37 = StringLiteral("");
-                goto value_38;
+            if (!StringEqual(value_42, value_41)) {
+                value_38 = false;
+                goto value_39;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                Parser* value_47 = p;
-                String value_48 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
-                {
-                    Parser* p = value_47;
-                    String message = value_48;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                    }
-                    bool* value_50 = &(p->failed);
-                    (*value_50) = true;
-                }
-                value_37 = StringLiteral("");
-                goto value_38;
-            }
-            compiler_tsx_Advance(p);
-            value_37 = result;
-        value_38: ;
+            compiler_tsx_Advance(value_40);
+            value_38 = true;
+        value_39: ;
         }
-        String member = value_37;
+        if (!value_38) { break; }
+        Parser* value_46 = p;
+        String value_47 = StringView(NULL, 0);
+        {
+            Parser* value_49 = value_46;
+            String value_50 = StringView(NULL, 0);
+            {
+                Parser* value_52 = value_49;
+                String value_53 = value_52->source;
+                value_50 = StringRangeAt(value_53, (int64_t)value_52->token.begin, (int64_t)value_52->token.end);
+            }
+            String value_54 = value_50;
+            if (((TokenKind)(value_49->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_54).length >= 128LL) {
+                String value_55 = StringLiteral("expected a native identifier");
+                {
+                    Parser* value_57 = value_49;
+                    String value_58 = value_55;
+                    if (!value_57->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_57), StringLiteral("parse.tsx"), value_58);
+                    }
+                    bool* value_59 = &(value_57->failed);
+                    (*value_59) = true;
+                }
+                value_47 = StringLiteral("");
+                goto value_48;
+            }
+            if ((int64_t)(value_54).length >= 6LL && StringEqual(StringRangeAt(value_54, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                String value_60 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+                {
+                    Parser* value_62 = value_49;
+                    String value_63 = value_60;
+                    if (!value_62->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_62), StringLiteral("parse.tsx"), value_63);
+                    }
+                    bool* value_64 = &(value_62->failed);
+                    (*value_64) = true;
+                }
+                value_47 = StringLiteral("");
+                goto value_48;
+            }
+            compiler_tsx_Advance(value_49);
+            value_47 = value_54;
+        value_48: ;
+        }
+        String member = value_47;
         component = compiler_tsx_Join(component, StringLiteral("."), member);
-        Parser* value_51 = p;
-        ZirExprKind value_52 = (ZirExprKind)((ZirExprKind)(8));
-        Parser* value_53 = p;
-        String value_54 = StringView(NULL, 0);
+        Parser* value_65 = p;
+        ZirExprKind value_66 = (ZirExprKind)((ZirExprKind)(8));
+        Parser* value_67 = p;
+        String value_68 = StringView(NULL, 0);
         {
-            Parser* p = value_53;
-            int32_t expr = callee;
-            if (expr < 0) {
-                value_54 = StringLiteral("");
-                goto value_55;
+            Parser* value_70 = value_67;
+            int32_t value_71 = callee;
+            if (value_71 < 0) {
+                value_68 = StringLiteral("");
+                goto value_69;
             }
-            value_54 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_55: ;
+            value_68 = compiler_ir_CText((uint8_t*)(value_70->fn->exprs[value_71]).text);
+        value_69: ;
         }
-        String value_56 = compiler_tsx_Join(value_54, StringLiteral("."), member);
-        ZirSourceSpan value_57 = span;
-        int32_t value_58 = 0;
+        String value_72 = compiler_tsx_Join(value_68, StringLiteral("."), member);
+        ZirSourceSpan value_73 = span;
+        int32_t value_74 = 0;
         {
-            Parser* p = value_51;
-            ZirExprKind kind = (ZirExprKind)(value_52);
-            String text = value_56;
-            ZirSourceSpan span = value_57;
-            int32_t left = callee;
-            int32_t right = -1;
-            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-            if (node == ((void *)0)) {
-                Parser* value_60 = p;
-                String value_61 = StringLiteral("cannot allocate expression");
+            Parser* value_76 = value_65;
+            ZirExprKind value_77 = (ZirExprKind)(value_66);
+            String value_78 = value_72;
+            ZirSourceSpan value_79 = value_73;
+            int32_t value_80 = callee;
+            int32_t value_81 = -1;
+            ZirExpr* value_82 = compiler_services_AddExpr(value_76->fn, value_77, value_78, value_79);
+            if (value_82 == ((void *)0)) {
+                String value_83 = StringLiteral("cannot allocate expression");
                 {
-                    Parser* p = value_60;
-                    String message = value_61;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_85 = value_76;
+                    String value_86 = value_83;
+                    if (!value_85->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_85), StringLiteral("parse.tsx"), value_86);
                     }
-                    bool* value_63 = &(p->failed);
-                    (*value_63) = true;
+                    bool* value_87 = &(value_85->failed);
+                    (*value_87) = true;
                 }
-                value_58 = -1;
-                goto value_59;
+                value_74 = -1;
+                goto value_75;
             }
-            int32_t* value_64 = &(node->left);
-            (*value_64) = left;
-            int32_t* value_65 = &(node->right);
-            (*value_65) = right;
-            value_58 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-        value_59: ;
+            int32_t* value_88 = &(value_82->left);
+            (*value_88) = value_80;
+            int32_t* value_89 = &(value_82->right);
+            (*value_89) = value_81;
+            value_74 = (int32_t)((uint32_t)(value_76->fn->expr_count) - 1u);
+        value_75: ;
         }
-        callee = value_58;
+        callee = value_74;
         if (callee >= 0) {
-            const char ** value_66 = &((p->fn->exprs[callee]).name);
-            uint8_t* value_67 = compiler_services_KeepName(member);
-            (*value_66) = (const char *)(value_67);
-            Slice value_68 = {(p->fn->exprs[callee]).op, 8};
-            compiler_ir_CopyText(value_68, StringLiteral("."));
+            const char ** value_90 = &((p->fn->exprs[callee]).name);
+            uint8_t* value_91 = compiler_services_KeepName(member);
+            (*value_90) = (const char *)(value_91);
+            Slice value_92 = {(p->fn->exprs[callee]).op, 8};
+            compiler_ir_CopyText(value_92, StringLiteral("."));
         }
     }
     int32_t head = -1;
     int32_t tail = -1;
     String props = StringLiteral(".{");
     __type_9f828aa1372cb21a names = {0};
-    __type_9f828aa1372cb21a* value_69 = &names;
+    __type_9f828aa1372cb21a* value_93 = &names;
     while (true) {
-        bool value_70 = !p->failed;
-        bool value_71 = value_70;
-        if (value_71) {
-            Parser* value_72 = p;
-            String value_73 = StringView(NULL, 0);
+        bool value_94 = !p->failed;
+        bool value_95 = value_94;
+        if (value_95) {
+            Parser* value_96 = p;
+            String value_97 = StringView(NULL, 0);
             {
-                Parser* p = value_72;
-                String value_75 = p->source;
-                value_73 = StringRangeAt(value_75, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_99 = value_96;
+                String value_100 = value_99->source;
+                value_97 = StringRangeAt(value_100, (int64_t)value_99->token.begin, (int64_t)value_99->token.end);
             }
-            value_71 = (!StringEqual(value_73, StringLiteral("/")));
+            value_95 = (!StringEqual(value_97, StringLiteral("/")));
         }
-        bool value_76 = value_71;
-        bool value_77 = value_76;
-        if (value_77) {
-            Parser* value_78 = p;
-            String value_79 = StringView(NULL, 0);
+        bool value_101 = value_95;
+        bool value_102 = value_101;
+        if (value_102) {
+            Parser* value_103 = p;
+            String value_104 = StringView(NULL, 0);
             {
-                Parser* p = value_78;
-                String value_81 = p->source;
-                value_79 = StringRangeAt(value_81, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_106 = value_103;
+                String value_107 = value_106->source;
+                value_104 = StringRangeAt(value_107, (int64_t)value_106->token.begin, (int64_t)value_106->token.end);
             }
-            value_77 = (!StringEqual(value_79, StringLiteral(">")));
+            value_102 = (!StringEqual(value_104, StringLiteral(">")));
         }
-        if (!value_77) { break; }
+        if (!value_102) { break; }
         ZirSourceSpan prop_span = compiler_tsx_Location(p);
-        Parser* value_82 = p;
-        String value_83 = StringView(NULL, 0);
+        Parser* value_108 = p;
+        String value_109 = StringView(NULL, 0);
         {
-            Parser* p = value_82;
-            Parser* value_85 = p;
-            String value_86 = StringView(NULL, 0);
+            Parser* value_111 = value_108;
+            String value_112 = StringView(NULL, 0);
             {
-                Parser* p = value_85;
-                String value_88 = p->source;
-                value_86 = StringRangeAt(value_88, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_114 = value_111;
+                String value_115 = value_114->source;
+                value_112 = StringRangeAt(value_115, (int64_t)value_114->token.begin, (int64_t)value_114->token.end);
             }
-            String result = value_86;
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                Parser* value_89 = p;
-                String value_90 = StringLiteral("expected a native identifier");
+            String value_116 = value_112;
+            if (((TokenKind)(value_111->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_116).length >= 128LL) {
+                String value_117 = StringLiteral("expected a native identifier");
                 {
-                    Parser* p = value_89;
-                    String message = value_90;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_119 = value_111;
+                    String value_120 = value_117;
+                    if (!value_119->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_119), StringLiteral("parse.tsx"), value_120);
                     }
-                    bool* value_92 = &(p->failed);
-                    (*value_92) = true;
+                    bool* value_121 = &(value_119->failed);
+                    (*value_121) = true;
                 }
-                value_83 = StringLiteral("");
-                goto value_84;
+                value_109 = StringLiteral("");
+                goto value_110;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                Parser* value_93 = p;
-                String value_94 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+            if ((int64_t)(value_116).length >= 6LL && StringEqual(StringRangeAt(value_116, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                String value_122 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                 {
-                    Parser* p = value_93;
-                    String message = value_94;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_124 = value_111;
+                    String value_125 = value_122;
+                    if (!value_124->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_124), StringLiteral("parse.tsx"), value_125);
                     }
-                    bool* value_96 = &(p->failed);
-                    (*value_96) = true;
+                    bool* value_126 = &(value_124->failed);
+                    (*value_126) = true;
                 }
-                value_83 = StringLiteral("");
-                goto value_84;
+                value_109 = StringLiteral("");
+                goto value_110;
             }
-            compiler_tsx_Advance(p);
-            value_83 = result;
-        value_84: ;
+            compiler_tsx_Advance(value_111);
+            value_109 = value_116;
+        value_110: ;
         }
-        String name = value_83;
+        String name = value_109;
         for (int64_t it_index = 0LL; it_index < names.count; it_index++) {
             String existing = (names).data[it_index];
             if (StringEqual(existing, name)) {
-                Parser* value_97 = p;
-                String value_98 = StringLiteral("duplicate JSX property");
+                Parser* value_127 = p;
+                String value_128 = StringLiteral("duplicate JSX property");
                 {
-                    Parser* p = value_97;
-                    String message = value_98;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_130 = value_127;
+                    String value_131 = value_128;
+                    if (!value_130->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_130), StringLiteral("parse.tsx"), value_131);
                     }
-                    bool* value_100 = &(p->failed);
-                    (*value_100) = true;
+                    bool* value_132 = &(value_130->failed);
+                    (*value_132) = true;
                 }
-                int32_t value_101 = -1;
-                free((*value_69).data);
-                (*value_69).data = NULL;
-                (*value_69).capacity = 0;
-                (*value_69).count = 0;
-                return value_101;
+                int32_t value_133 = -1;
+                free((*value_93).data);
+                (*value_93).data = NULL;
+                (*value_93).capacity = 0;
+                (*value_93).count = 0;
+                return value_133;
             }
         }
-        String value_102 = name;
-        bool value_103 = false;
-        void *value_104 = ZirVecGrow((void *)(names).data, &(names).capacity, (names).count, sizeof(*(names).data));
-        if (value_104 != NULL) {
-            (names).data = value_104;
-            (names).data[(names).count++] = value_102;
-            value_103 = true;
+        String value_134 = name;
+        bool value_135 = false;
+        void *value_136 = ZirVecGrow((void *)(names).data, &(names).capacity, (names).count, sizeof(*(names).data));
+        if (value_136 != NULL) {
+            (names).data = value_136;
+            (names).data[(names).count++] = value_134;
+            value_135 = true;
         }
-        if (!value_103) {
-            Parser* value_105 = p;
-            String value_106 = StringLiteral("cannot allocate JSX properties");
+        if (!value_135) {
+            Parser* value_137 = p;
+            String value_138 = StringLiteral("cannot allocate JSX properties");
             {
-                Parser* p = value_105;
-                String message = value_106;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_140 = value_137;
+                String value_141 = value_138;
+                if (!value_140->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_140), StringLiteral("parse.tsx"), value_141);
                 }
-                bool* value_108 = &(p->failed);
-                (*value_108) = true;
+                bool* value_142 = &(value_140->failed);
+                (*value_142) = true;
             }
-            int32_t value_109 = -1;
-            free((*value_69).data);
-            (*value_69).data = NULL;
-            (*value_69).capacity = 0;
-            (*value_69).count = 0;
-            return value_109;
+            int32_t value_143 = -1;
+            free((*value_93).data);
+            (*value_93).data = NULL;
+            (*value_93).capacity = 0;
+            (*value_93).count = 0;
+            return value_143;
         }
         int32_t value = 0;
-        Parser* value_110 = p;
-        String value_111 = StringLiteral("=");
-        bool value_112 = false;
+        Parser* value_144 = p;
+        String value_145 = StringLiteral("=");
+        bool value_146 = false;
         {
-            Parser* p = value_110;
-            String text = value_111;
-            Parser* value_114 = p;
-            String value_115 = StringView(NULL, 0);
+            Parser* value_148 = value_144;
+            String value_149 = value_145;
+            String value_150 = StringView(NULL, 0);
             {
-                Parser* p = value_114;
-                String value_117 = p->source;
-                value_115 = StringRangeAt(value_117, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_152 = value_148;
+                String value_153 = value_152->source;
+                value_150 = StringRangeAt(value_153, (int64_t)value_152->token.begin, (int64_t)value_152->token.end);
             }
-            if (!StringEqual(value_115, text)) {
-                value_112 = false;
-                goto value_113;
+            if (!StringEqual(value_150, value_149)) {
+                value_146 = false;
+                goto value_147;
             }
-            compiler_tsx_Advance(p);
-            value_112 = true;
-        value_113: ;
+            compiler_tsx_Advance(value_148);
+            value_146 = true;
+        value_147: ;
         }
-        if (value_112) {
-            Parser* value_118 = p;
-            String value_119 = StringLiteral("{");
-            bool value_120 = false;
+        if (value_146) {
+            Parser* value_154 = p;
+            String value_155 = StringLiteral("{");
+            bool value_156 = false;
             {
-                Parser* p = value_118;
-                String text = value_119;
-                Parser* value_122 = p;
-                String value_123 = StringView(NULL, 0);
+                Parser* value_158 = value_154;
+                String value_159 = value_155;
+                String value_160 = StringView(NULL, 0);
                 {
-                    Parser* p = value_122;
-                    String value_125 = p->source;
-                    value_123 = StringRangeAt(value_125, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_162 = value_158;
+                    String value_163 = value_162->source;
+                    value_160 = StringRangeAt(value_163, (int64_t)value_162->token.begin, (int64_t)value_162->token.end);
                 }
-                if (!StringEqual(value_123, text)) {
-                    value_120 = false;
-                    goto value_121;
+                if (!StringEqual(value_160, value_159)) {
+                    value_156 = false;
+                    goto value_157;
                 }
-                compiler_tsx_Advance(p);
-                value_120 = true;
-            value_121: ;
+                compiler_tsx_Advance(value_158);
+                value_156 = true;
+            value_157: ;
             }
-            if (value_120) {
+            if (value_156) {
                 value = compiler_tsx_Expression(p, 1);
-                Parser* value_126 = p;
-                String value_127 = StringLiteral("}");
+                Parser* value_164 = p;
+                String value_165 = StringLiteral("}");
                 {
-                    Parser* p = value_126;
-                    String text = value_127;
-                    Parser* value_129 = p;
-                    String value_130 = text;
-                    bool value_131 = false;
+                    Parser* value_167 = value_164;
+                    String value_168 = value_165;
+                    bool value_169 = false;
                     {
-                        Parser* p = value_129;
-                        String text = value_130;
-                        if (!StringEqual(compiler_tsx_Token(p), text)) {
-                            value_131 = false;
-                            goto value_132;
+                        Parser* value_171 = value_167;
+                        String value_172 = value_168;
+                        if (!StringEqual(compiler_tsx_Token(value_171), value_172)) {
+                            value_169 = false;
+                            goto value_170;
                         }
-                        compiler_tsx_Advance(p);
-                        value_131 = true;
-                    value_132: ;
+                        compiler_tsx_Advance(value_171);
+                        value_169 = true;
+                    value_170: ;
                     }
-                    if (!value_131) {
-                        Parser* value_133 = p;
-                        String value_134 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                    if (!value_169) {
+                        Parser* value_173 = value_167;
+                        String value_174 = compiler_tsx_Join(StringLiteral("expected "), value_168, StringLiteral(""));
                         {
-                            Parser* p = value_133;
-                            String message = value_134;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_176 = value_173;
+                            String value_177 = value_174;
+                            if (!value_176->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_176), StringLiteral("parse.tsx"), value_177);
                             }
-                            bool* value_136 = &(p->failed);
-                            (*value_136) = true;
+                            bool* value_178 = &(value_176->failed);
+                            (*value_178) = true;
                         }
                     }
                 }
             } else if (((TokenKind)(p->token.kind)) == ((TokenKind)(4)) || ((TokenKind)(p->token.kind)) == ((TokenKind)(5))) {
-                Parser* value_137 = p;
-                ZirExprKind value_138 = (ZirExprKind)((ZirExprKind)(4));
-                String value_139 = compiler_tsx_Quoted(p);
-                int32_t value_140 = 0;
+                Parser* value_179 = p;
+                ZirExprKind value_180 = (ZirExprKind)((ZirExprKind)(4));
+                String value_181 = compiler_tsx_Quoted(p);
+                int32_t value_182 = 0;
                 {
-                    Parser* p = value_137;
-                    ZirExprKind kind = (ZirExprKind)(value_138);
-                    String text = value_139;
-                    ZirSourceSpan span = prop_span;
-                    int32_t left = -1;
-                    int32_t right = -1;
-                    ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                    if (node == ((void *)0)) {
-                        Parser* value_142 = p;
-                        String value_143 = StringLiteral("cannot allocate expression");
+                    Parser* value_184 = value_179;
+                    ZirExprKind value_185 = (ZirExprKind)(value_180);
+                    String value_186 = value_181;
+                    ZirSourceSpan value_187 = prop_span;
+                    int32_t value_188 = -1;
+                    int32_t value_189 = -1;
+                    ZirExpr* value_190 = compiler_services_AddExpr(value_184->fn, value_185, value_186, value_187);
+                    if (value_190 == ((void *)0)) {
+                        String value_191 = StringLiteral("cannot allocate expression");
                         {
-                            Parser* p = value_142;
-                            String message = value_143;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_193 = value_184;
+                            String value_194 = value_191;
+                            if (!value_193->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_193), StringLiteral("parse.tsx"), value_194);
                             }
-                            bool* value_145 = &(p->failed);
-                            (*value_145) = true;
+                            bool* value_195 = &(value_193->failed);
+                            (*value_195) = true;
                         }
-                        value_140 = -1;
-                        goto value_141;
+                        value_182 = -1;
+                        goto value_183;
                     }
-                    int32_t* value_146 = &(node->left);
-                    (*value_146) = left;
-                    int32_t* value_147 = &(node->right);
-                    (*value_147) = right;
-                    value_140 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                value_141: ;
+                    int32_t* value_196 = &(value_190->left);
+                    (*value_196) = value_188;
+                    int32_t* value_197 = &(value_190->right);
+                    (*value_197) = value_189;
+                    value_182 = (int32_t)((uint32_t)(value_184->fn->expr_count) - 1u);
+                value_183: ;
                 }
-                value = value_140;
+                value = value_182;
             } else {
-                Parser* value_148 = p;
-                String value_149 = StringLiteral("JSX props require a string or a braced expression");
+                Parser* value_198 = p;
+                String value_199 = StringLiteral("JSX props require a string or a braced expression");
                 {
-                    Parser* p = value_148;
-                    String message = value_149;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_201 = value_198;
+                    String value_202 = value_199;
+                    if (!value_201->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_201), StringLiteral("parse.tsx"), value_202);
                     }
-                    bool* value_151 = &(p->failed);
-                    (*value_151) = true;
+                    bool* value_203 = &(value_201->failed);
+                    (*value_203) = true;
                 }
                 break;
             }
         } else {
-            Parser* value_152 = p;
-            ZirExprKind value_153 = (ZirExprKind)((ZirExprKind)(1));
-            String value_154 = StringLiteral("true");
-            int32_t value_155 = 0;
+            Parser* value_204 = p;
+            ZirExprKind value_205 = (ZirExprKind)((ZirExprKind)(1));
+            String value_206 = StringLiteral("true");
+            int32_t value_207 = 0;
             {
-                Parser* p = value_152;
-                ZirExprKind kind = (ZirExprKind)(value_153);
-                String text = value_154;
-                ZirSourceSpan span = prop_span;
-                int32_t left = -1;
-                int32_t right = -1;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_157 = p;
-                    String value_158 = StringLiteral("cannot allocate expression");
+                Parser* value_209 = value_204;
+                ZirExprKind value_210 = (ZirExprKind)(value_205);
+                String value_211 = value_206;
+                ZirSourceSpan value_212 = prop_span;
+                int32_t value_213 = -1;
+                int32_t value_214 = -1;
+                ZirExpr* value_215 = compiler_services_AddExpr(value_209->fn, value_210, value_211, value_212);
+                if (value_215 == ((void *)0)) {
+                    String value_216 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_157;
-                        String message = value_158;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_218 = value_209;
+                        String value_219 = value_216;
+                        if (!value_218->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_218), StringLiteral("parse.tsx"), value_219);
                         }
-                        bool* value_160 = &(p->failed);
-                        (*value_160) = true;
+                        bool* value_220 = &(value_218->failed);
+                        (*value_220) = true;
                     }
-                    value_155 = -1;
-                    goto value_156;
+                    value_207 = -1;
+                    goto value_208;
                 }
-                int32_t* value_161 = &(node->left);
-                (*value_161) = left;
-                int32_t* value_162 = &(node->right);
-                (*value_162) = right;
-                value_155 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_156: ;
+                int32_t* value_221 = &(value_215->left);
+                (*value_221) = value_213;
+                int32_t* value_222 = &(value_215->right);
+                (*value_222) = value_214;
+                value_207 = (int32_t)((uint32_t)(value_209->fn->expr_count) - 1u);
+            value_208: ;
             }
-            value = value_155;
+            value = value_207;
             if (value >= 0) {
-                const char ** value_163 = &((p->fn->exprs[value]).name);
-                uint8_t* value_164 = compiler_services_KeepName(StringLiteral("true"));
-                (*value_163) = (const char *)(value_164);
+                const char ** value_223 = &((p->fn->exprs[value]).name);
+                uint8_t* value_224 = compiler_services_KeepName(StringLiteral("true"));
+                (*value_223) = (const char *)(value_224);
             }
         }
-        Parser* value_165 = p;
-        ZirExprKind value_166 = (ZirExprKind)((ZirExprKind)(15));
-        String value_167 = name;
-        Parser* value_168 = p;
-        String value_169 = StringView(NULL, 0);
+        Parser* value_225 = p;
+        ZirExprKind value_226 = (ZirExprKind)((ZirExprKind)(15));
+        String value_227 = name;
+        Parser* value_228 = p;
+        String value_229 = StringView(NULL, 0);
         {
-            Parser* p = value_168;
-            int32_t expr = value;
-            if (expr < 0) {
-                value_169 = StringLiteral("");
-                goto value_170;
+            Parser* value_231 = value_228;
+            int32_t value_232 = value;
+            if (value_232 < 0) {
+                value_229 = StringLiteral("");
+                goto value_230;
             }
-            value_169 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_170: ;
+            value_229 = compiler_ir_CText((uint8_t*)(value_231->fn->exprs[value_232]).text);
+        value_230: ;
         }
-        String value_171 = compiler_tsx_Join(value_167, StringLiteral(" = "), value_169);
-        int32_t value_172 = 0;
+        String value_233 = compiler_tsx_Join(value_227, StringLiteral(" = "), value_229);
+        int32_t value_234 = 0;
         {
-            Parser* p = value_165;
-            ZirExprKind kind = (ZirExprKind)(value_166);
-            String text = value_171;
-            ZirSourceSpan span = prop_span;
-            int32_t left = -1;
-            int32_t right = value;
-            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-            if (node == ((void *)0)) {
-                Parser* value_174 = p;
-                String value_175 = StringLiteral("cannot allocate expression");
+            Parser* value_236 = value_225;
+            ZirExprKind value_237 = (ZirExprKind)(value_226);
+            String value_238 = value_233;
+            ZirSourceSpan value_239 = prop_span;
+            int32_t value_240 = -1;
+            int32_t value_241 = value;
+            ZirExpr* value_242 = compiler_services_AddExpr(value_236->fn, value_237, value_238, value_239);
+            if (value_242 == ((void *)0)) {
+                String value_243 = StringLiteral("cannot allocate expression");
                 {
-                    Parser* p = value_174;
-                    String message = value_175;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_245 = value_236;
+                    String value_246 = value_243;
+                    if (!value_245->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_245), StringLiteral("parse.tsx"), value_246);
                     }
-                    bool* value_177 = &(p->failed);
-                    (*value_177) = true;
+                    bool* value_247 = &(value_245->failed);
+                    (*value_247) = true;
                 }
-                value_172 = -1;
-                goto value_173;
+                value_234 = -1;
+                goto value_235;
             }
-            int32_t* value_178 = &(node->left);
-            (*value_178) = left;
-            int32_t* value_179 = &(node->right);
-            (*value_179) = right;
-            value_172 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-        value_173: ;
+            int32_t* value_248 = &(value_242->left);
+            (*value_248) = value_240;
+            int32_t* value_249 = &(value_242->right);
+            (*value_249) = value_241;
+            value_234 = (int32_t)((uint32_t)(value_236->fn->expr_count) - 1u);
+        value_235: ;
         }
-        int32_t field = value_172;
+        int32_t field = value_234;
         if (field >= 0) {
-            const char ** value_180 = &((p->fn->exprs[field]).name);
-            uint8_t* value_181 = compiler_services_KeepName(name);
-            (*value_180) = (const char *)(value_181);
-            Slice value_182 = {(p->fn->exprs[field]).op, 8};
-            compiler_ir_CopyText(value_182, StringLiteral("="));
+            const char ** value_250 = &((p->fn->exprs[field]).name);
+            uint8_t* value_251 = compiler_services_KeepName(name);
+            (*value_250) = (const char *)(value_251);
+            Slice value_252 = {(p->fn->exprs[field]).op, 8};
+            compiler_ir_CopyText(value_252, StringLiteral("="));
         }
         if (head >= 0) {
             props = compiler_tsx_Join(props, StringLiteral(", "), StringLiteral(""));
         }
-        String value_183 = props;
-        Parser* value_184 = p;
-        String value_185 = StringView(NULL, 0);
+        String value_253 = props;
+        Parser* value_254 = p;
+        String value_255 = StringView(NULL, 0);
         {
-            Parser* p = value_184;
-            int32_t expr = field;
-            if (expr < 0) {
-                value_185 = StringLiteral("");
-                goto value_186;
+            Parser* value_257 = value_254;
+            int32_t value_258 = field;
+            if (value_258 < 0) {
+                value_255 = StringLiteral("");
+                goto value_256;
             }
-            value_185 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_186: ;
+            value_255 = compiler_ir_CText((uint8_t*)(value_257->fn->exprs[value_258]).text);
+        value_256: ;
         }
-        props = compiler_tsx_Join(value_183, value_185, StringLiteral(""));
-        Parser* value_187 = p;
-        int32_t* value_188 = &(head);
-        int32_t* value_189 = &(tail);
+        props = compiler_tsx_Join(value_253, value_255, StringLiteral(""));
+        Parser* value_259 = p;
+        int32_t* value_260 = &(head);
+        int32_t* value_261 = &(tail);
         {
-            Parser* p = value_187;
-            int32_t* head = value_188;
-            int32_t* tail = value_189;
-            int32_t node = field;
-            if (*(tail) >= 0) {
-                int32_t* value_191 = &((p->fn->exprs[*(tail)]).next_sibling);
-                (*value_191) = node;
+            Parser* value_263 = value_259;
+            int32_t* value_264 = value_260;
+            int32_t* value_265 = value_261;
+            int32_t value_266 = field;
+            if (*(value_265) >= 0) {
+                int32_t* value_267 = &((value_263->fn->exprs[*(value_265)]).next_sibling);
+                (*value_267) = value_266;
             } else {
-                int32_t* value_192 = &((*(head)));
-                (*value_192) = node;
+                int32_t* value_268 = &((*(value_264)));
+                (*value_268) = value_266;
             }
-            int32_t* value_193 = &((*(tail)));
-            (*value_193) = node;
+            int32_t* value_269 = &((*(value_265)));
+            (*value_269) = value_266;
         }
     }
-    Parser* value_194 = p;
-    String value_195 = StringLiteral("/");
-    bool value_196 = false;
+    Parser* value_270 = p;
+    String value_271 = StringLiteral("/");
+    bool value_272 = false;
     {
-        Parser* p = value_194;
-        String text = value_195;
-        Parser* value_198 = p;
-        String value_199 = StringView(NULL, 0);
+        Parser* value_274 = value_270;
+        String value_275 = value_271;
+        String value_276 = StringView(NULL, 0);
         {
-            Parser* p = value_198;
-            String value_201 = p->source;
-            value_199 = StringRangeAt(value_201, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_278 = value_274;
+            String value_279 = value_278->source;
+            value_276 = StringRangeAt(value_279, (int64_t)value_278->token.begin, (int64_t)value_278->token.end);
         }
-        if (!StringEqual(value_199, text)) {
-            value_196 = false;
-            goto value_197;
+        if (!StringEqual(value_276, value_275)) {
+            value_272 = false;
+            goto value_273;
         }
-        compiler_tsx_Advance(p);
-        value_196 = true;
-    value_197: ;
+        compiler_tsx_Advance(value_274);
+        value_272 = true;
+    value_273: ;
     }
-    if (value_196) {
-        Parser* value_202 = p;
-        String value_203 = StringLiteral(">");
+    if (value_272) {
+        Parser* value_280 = p;
+        String value_281 = StringLiteral(">");
         {
-            Parser* p = value_202;
-            String text = value_203;
-            Parser* value_205 = p;
-            String value_206 = text;
-            bool value_207 = false;
+            Parser* value_283 = value_280;
+            String value_284 = value_281;
+            bool value_285 = false;
             {
-                Parser* p = value_205;
-                String text = value_206;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_207 = false;
-                    goto value_208;
+                Parser* value_287 = value_283;
+                String value_288 = value_284;
+                if (!StringEqual(compiler_tsx_Token(value_287), value_288)) {
+                    value_285 = false;
+                    goto value_286;
                 }
-                compiler_tsx_Advance(p);
-                value_207 = true;
-            value_208: ;
+                compiler_tsx_Advance(value_287);
+                value_285 = true;
+            value_286: ;
             }
-            if (!value_207) {
-                Parser* value_209 = p;
-                String value_210 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_285) {
+                Parser* value_289 = value_283;
+                String value_290 = compiler_tsx_Join(StringLiteral("expected "), value_284, StringLiteral(""));
                 {
-                    Parser* p = value_209;
-                    String message = value_210;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_292 = value_289;
+                    String value_293 = value_290;
+                    if (!value_292->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_292), StringLiteral("parse.tsx"), value_293);
                     }
-                    bool* value_212 = &(p->failed);
-                    (*value_212) = true;
+                    bool* value_294 = &(value_292->failed);
+                    (*value_294) = true;
                 }
             }
         }
     } else {
         int32_t children = compiler_tsx_JSXChildren(p, component);
         if (p->failed) {
-            int32_t value_213 = -1;
-            free((*value_69).data);
-            (*value_69).data = NULL;
-            (*value_69).capacity = 0;
-            (*value_69).count = 0;
-            return value_213;
+            int32_t value_295 = -1;
+            free((*value_93).data);
+            (*value_93).data = NULL;
+            (*value_93).capacity = 0;
+            (*value_93).count = 0;
+            return value_295;
         }
         if (children >= 0) {
             for (int64_t it_index = 0LL; it_index < names.count; it_index++) {
                 String name = (names).data[it_index];
                 if (StringEqual(name, StringLiteral("children"))) {
-                    Parser* value_214 = p;
-                    String value_215 = StringLiteral("children cannot be both a property and JSX content");
+                    Parser* value_296 = p;
+                    String value_297 = StringLiteral("children cannot be both a property and JSX content");
                     {
-                        Parser* p = value_214;
-                        String message = value_215;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_299 = value_296;
+                        String value_300 = value_297;
+                        if (!value_299->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_299), StringLiteral("parse.tsx"), value_300);
                         }
-                        bool* value_217 = &(p->failed);
-                        (*value_217) = true;
+                        bool* value_301 = &(value_299->failed);
+                        (*value_301) = true;
                     }
-                    int32_t value_218 = -1;
-                    free((*value_69).data);
-                    (*value_69).data = NULL;
-                    (*value_69).capacity = 0;
-                    (*value_69).count = 0;
-                    return value_218;
+                    int32_t value_302 = -1;
+                    free((*value_93).data);
+                    (*value_93).data = NULL;
+                    (*value_93).capacity = 0;
+                    (*value_93).count = 0;
+                    return value_302;
                 }
             }
-            Parser* value_219 = p;
-            ZirExprKind value_220 = (ZirExprKind)((ZirExprKind)(15));
-            Parser* value_221 = p;
-            String value_222 = StringView(NULL, 0);
+            Parser* value_303 = p;
+            ZirExprKind value_304 = (ZirExprKind)((ZirExprKind)(15));
+            Parser* value_305 = p;
+            String value_306 = StringView(NULL, 0);
             {
-                Parser* p = value_221;
-                int32_t expr = children;
-                if (expr < 0) {
-                    value_222 = StringLiteral("");
-                    goto value_223;
+                Parser* value_308 = value_305;
+                int32_t value_309 = children;
+                if (value_309 < 0) {
+                    value_306 = StringLiteral("");
+                    goto value_307;
                 }
-                value_222 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_223: ;
+                value_306 = compiler_ir_CText((uint8_t*)(value_308->fn->exprs[value_309]).text);
+            value_307: ;
             }
-            String value_224 = compiler_tsx_Join(StringLiteral("children = "), value_222, StringLiteral(""));
-            ZirSourceSpan value_225 = span;
-            int32_t value_226 = 0;
+            String value_310 = compiler_tsx_Join(StringLiteral("children = "), value_306, StringLiteral(""));
+            ZirSourceSpan value_311 = span;
+            int32_t value_312 = 0;
             {
-                Parser* p = value_219;
-                ZirExprKind kind = (ZirExprKind)(value_220);
-                String text = value_224;
-                ZirSourceSpan span = value_225;
-                int32_t left = -1;
-                int32_t right = children;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_228 = p;
-                    String value_229 = StringLiteral("cannot allocate expression");
+                Parser* value_314 = value_303;
+                ZirExprKind value_315 = (ZirExprKind)(value_304);
+                String value_316 = value_310;
+                ZirSourceSpan value_317 = value_311;
+                int32_t value_318 = -1;
+                int32_t value_319 = children;
+                ZirExpr* value_320 = compiler_services_AddExpr(value_314->fn, value_315, value_316, value_317);
+                if (value_320 == ((void *)0)) {
+                    String value_321 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_228;
-                        String message = value_229;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_323 = value_314;
+                        String value_324 = value_321;
+                        if (!value_323->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_323), StringLiteral("parse.tsx"), value_324);
                         }
-                        bool* value_231 = &(p->failed);
-                        (*value_231) = true;
+                        bool* value_325 = &(value_323->failed);
+                        (*value_325) = true;
                     }
-                    value_226 = -1;
-                    goto value_227;
+                    value_312 = -1;
+                    goto value_313;
                 }
-                int32_t* value_232 = &(node->left);
-                (*value_232) = left;
-                int32_t* value_233 = &(node->right);
-                (*value_233) = right;
-                value_226 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_227: ;
+                int32_t* value_326 = &(value_320->left);
+                (*value_326) = value_318;
+                int32_t* value_327 = &(value_320->right);
+                (*value_327) = value_319;
+                value_312 = (int32_t)((uint32_t)(value_314->fn->expr_count) - 1u);
+            value_313: ;
             }
-            int32_t field = value_226;
+            int32_t field = value_312;
             if (field >= 0) {
-                const char ** value_234 = &((p->fn->exprs[field]).name);
-                uint8_t* value_235 = compiler_services_KeepName(StringLiteral("children"));
-                (*value_234) = (const char *)(value_235);
-                Slice value_236 = {(p->fn->exprs[field]).op, 8};
-                compiler_ir_CopyText(value_236, StringLiteral("="));
+                const char ** value_328 = &((p->fn->exprs[field]).name);
+                uint8_t* value_329 = compiler_services_KeepName(StringLiteral("children"));
+                (*value_328) = (const char *)(value_329);
+                Slice value_330 = {(p->fn->exprs[field]).op, 8};
+                compiler_ir_CopyText(value_330, StringLiteral("="));
             }
             if (head >= 0) {
                 props = compiler_tsx_Join(props, StringLiteral(", "), StringLiteral(""));
             }
-            String value_237 = props;
-            Parser* value_238 = p;
-            String value_239 = StringView(NULL, 0);
+            String value_331 = props;
+            Parser* value_332 = p;
+            String value_333 = StringView(NULL, 0);
             {
-                Parser* p = value_238;
-                int32_t expr = field;
-                if (expr < 0) {
-                    value_239 = StringLiteral("");
-                    goto value_240;
+                Parser* value_335 = value_332;
+                int32_t value_336 = field;
+                if (value_336 < 0) {
+                    value_333 = StringLiteral("");
+                    goto value_334;
                 }
-                value_239 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_240: ;
+                value_333 = compiler_ir_CText((uint8_t*)(value_335->fn->exprs[value_336]).text);
+            value_334: ;
             }
-            props = compiler_tsx_Join(value_237, value_239, StringLiteral(""));
-            Parser* value_241 = p;
-            int32_t* value_242 = &(head);
-            int32_t* value_243 = &(tail);
+            props = compiler_tsx_Join(value_331, value_333, StringLiteral(""));
+            Parser* value_337 = p;
+            int32_t* value_338 = &(head);
+            int32_t* value_339 = &(tail);
             {
-                Parser* p = value_241;
-                int32_t* head = value_242;
-                int32_t* tail = value_243;
-                int32_t node = field;
-                if (*(tail) >= 0) {
-                    int32_t* value_245 = &((p->fn->exprs[*(tail)]).next_sibling);
-                    (*value_245) = node;
+                Parser* value_341 = value_337;
+                int32_t* value_342 = value_338;
+                int32_t* value_343 = value_339;
+                int32_t value_344 = field;
+                if (*(value_343) >= 0) {
+                    int32_t* value_345 = &((value_341->fn->exprs[*(value_343)]).next_sibling);
+                    (*value_345) = value_344;
                 } else {
-                    int32_t* value_246 = &((*(head)));
-                    (*value_246) = node;
+                    int32_t* value_346 = &((*(value_342)));
+                    (*value_346) = value_344;
                 }
-                int32_t* value_247 = &((*(tail)));
-                (*value_247) = node;
+                int32_t* value_347 = &((*(value_343)));
+                (*value_347) = value_344;
             }
         }
     }
     props = compiler_tsx_Join(props, StringLiteral("}"), StringLiteral(""));
-    Parser* value_248 = p;
-    ZirExprKind value_249 = (ZirExprKind)((ZirExprKind)(12));
-    ZirSourceSpan value_250 = span;
-    int32_t value_251 = 0;
+    Parser* value_348 = p;
+    ZirExprKind value_349 = (ZirExprKind)((ZirExprKind)(12));
+    ZirSourceSpan value_350 = span;
+    int32_t value_351 = 0;
     {
-        Parser* p = value_248;
-        ZirExprKind kind = (ZirExprKind)(value_249);
-        String text = props;
-        ZirSourceSpan span = value_250;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_253 = p;
-            String value_254 = StringLiteral("cannot allocate expression");
+        Parser* value_353 = value_348;
+        ZirExprKind value_354 = (ZirExprKind)(value_349);
+        String value_355 = props;
+        ZirSourceSpan value_356 = value_350;
+        int32_t value_357 = -1;
+        int32_t value_358 = -1;
+        ZirExpr* value_359 = compiler_services_AddExpr(value_353->fn, value_354, value_355, value_356);
+        if (value_359 == ((void *)0)) {
+            String value_360 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_253;
-                String message = value_254;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_362 = value_353;
+                String value_363 = value_360;
+                if (!value_362->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_362), StringLiteral("parse.tsx"), value_363);
                 }
-                bool* value_256 = &(p->failed);
-                (*value_256) = true;
+                bool* value_364 = &(value_362->failed);
+                (*value_364) = true;
             }
-            value_251 = -1;
-            goto value_252;
+            value_351 = -1;
+            goto value_352;
         }
-        int32_t* value_257 = &(node->left);
-        (*value_257) = left;
-        int32_t* value_258 = &(node->right);
-        (*value_258) = right;
-        value_251 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_252: ;
+        int32_t* value_365 = &(value_359->left);
+        (*value_365) = value_357;
+        int32_t* value_366 = &(value_359->right);
+        (*value_366) = value_358;
+        value_351 = (int32_t)((uint32_t)(value_353->fn->expr_count) - 1u);
+    value_352: ;
     }
-    int32_t record = value_251;
+    int32_t record = value_351;
     if (record >= 0) {
-        int32_t* value_259 = &((p->fn->exprs[record]).first_child);
-        (*value_259) = head;
+        int32_t* value_367 = &((p->fn->exprs[record]).first_child);
+        (*value_367) = head;
     }
     bool simple = ((ZirExprKind)((p->fn->exprs[callee]).kind)) == ((ZirExprKind)(1));
-    Parser* value_260 = p;
-    String value_261 = StringView(NULL, 0);
+    Parser* value_368 = p;
+    String value_369 = StringView(NULL, 0);
     {
-        Parser* p = value_260;
-        int32_t expr = callee;
-        if (expr < 0) {
-            value_261 = StringLiteral("");
-            goto value_262;
+        Parser* value_371 = value_368;
+        int32_t value_372 = callee;
+        if (value_372 < 0) {
+            value_369 = StringLiteral("");
+            goto value_370;
         }
-        value_261 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-    value_262: ;
+        value_369 = compiler_ir_CText((uint8_t*)(value_371->fn->exprs[value_372]).text);
+    value_370: ;
     }
-    String callable_name = value_261;
-    Parser* value_263 = p;
-    ZirExprKind value_264 = (ZirExprKind)((ZirExprKind)(5));
-    String value_265 = callable_name;
-    String value_266 = compiler_tsx_Join(value_265, StringLiteral("("), compiler_tsx_Join(props, StringLiteral(")"), StringLiteral("")));
-    ZirSourceSpan value_267 = span;
-    int32_t value_268 = 0;
+    String callable_name = value_369;
+    Parser* value_373 = p;
+    ZirExprKind value_374 = (ZirExprKind)((ZirExprKind)(5));
+    String value_375 = callable_name;
+    String value_376 = compiler_tsx_Join(value_375, StringLiteral("("), compiler_tsx_Join(props, StringLiteral(")"), StringLiteral("")));
+    ZirSourceSpan value_377 = span;
+    int32_t value_378 = 0;
     if (simple) {
-        value_268 = -1;
+        value_378 = -1;
     } else {
-        value_268 = callee;
+        value_378 = callee;
     }
-    int32_t value_269 = 0;
+    int32_t value_379 = 0;
     {
-        Parser* p = value_263;
-        ZirExprKind kind = (ZirExprKind)(value_264);
-        String text = value_266;
-        ZirSourceSpan span = value_267;
-        int32_t left = value_268;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_271 = p;
-            String value_272 = StringLiteral("cannot allocate expression");
+        Parser* value_381 = value_373;
+        ZirExprKind value_382 = (ZirExprKind)(value_374);
+        String value_383 = value_376;
+        ZirSourceSpan value_384 = value_377;
+        int32_t value_385 = value_378;
+        int32_t value_386 = -1;
+        ZirExpr* value_387 = compiler_services_AddExpr(value_381->fn, value_382, value_383, value_384);
+        if (value_387 == ((void *)0)) {
+            String value_388 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_271;
-                String message = value_272;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_390 = value_381;
+                String value_391 = value_388;
+                if (!value_390->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_390), StringLiteral("parse.tsx"), value_391);
                 }
-                bool* value_274 = &(p->failed);
-                (*value_274) = true;
+                bool* value_392 = &(value_390->failed);
+                (*value_392) = true;
             }
-            value_269 = -1;
-            goto value_270;
+            value_379 = -1;
+            goto value_380;
         }
-        int32_t* value_275 = &(node->left);
-        (*value_275) = left;
-        int32_t* value_276 = &(node->right);
-        (*value_276) = right;
-        value_269 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_270: ;
+        int32_t* value_393 = &(value_387->left);
+        (*value_393) = value_385;
+        int32_t* value_394 = &(value_387->right);
+        (*value_394) = value_386;
+        value_379 = (int32_t)((uint32_t)(value_381->fn->expr_count) - 1u);
+    value_380: ;
     }
-    int32_t call = value_269;
+    int32_t call = value_379;
     if (call >= 0) {
-        int32_t* value_277 = &((p->fn->exprs[call]).first_child);
-        (*value_277) = record;
+        int32_t* value_395 = &((p->fn->exprs[call]).first_child);
+        (*value_395) = record;
         if (simple) {
-            const char ** value_278 = &((p->fn->exprs[call]).name);
-            uint8_t* value_279 = compiler_services_KeepName(callable_name);
-            (*value_278) = (const char *)(value_279);
+            const char ** value_396 = &((p->fn->exprs[call]).name);
+            uint8_t* value_397 = compiler_services_KeepName(callable_name);
+            (*value_396) = (const char *)(value_397);
         }
     }
-    int32_t value_280 = call;
-    free((*value_69).data);
-    (*value_69).data = NULL;
-    (*value_69).capacity = 0;
-    (*value_69).count = 0;
-    return value_280;
+    int32_t value_398 = call;
+    free((*value_93).data);
+    (*value_93).data = NULL;
+    (*value_93).capacity = 0;
+    (*value_93).count = 0;
+    return value_398;
 }
 
 static void
@@ -7946,99 +7756,95 @@ compiler_tsx_Block(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringLiteral("{");
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_3 = p;
-        String value_4 = text;
+        Parser* value_3 = value_0;
+        String value_4 = value_1;
         bool value_5 = false;
         {
-            Parser* p = value_3;
-            String text = value_4;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
+            Parser* value_7 = value_3;
+            String value_8 = value_4;
+            if (!StringEqual(compiler_tsx_Token(value_7), value_8)) {
                 value_5 = false;
                 goto value_6;
             }
-            compiler_tsx_Advance(p);
+            compiler_tsx_Advance(value_7);
             value_5 = true;
         value_6: ;
         }
         if (!value_5) {
-            Parser* value_7 = p;
-            String value_8 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            Parser* value_9 = value_3;
+            String value_10 = compiler_tsx_Join(StringLiteral("expected "), value_4, StringLiteral(""));
             {
-                Parser* p = value_7;
-                String message = value_8;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_12 = value_9;
+                String value_13 = value_10;
+                if (!value_12->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_12), StringLiteral("parse.tsx"), value_13);
                 }
-                bool* value_10 = &(p->failed);
-                (*value_10) = true;
+                bool* value_14 = &(value_12->failed);
+                (*value_14) = true;
             }
         }
     }
     while (true) {
-        bool value_11 = !p->failed;
-        bool value_12 = value_11;
-        if (value_12) {
-            Parser* value_13 = p;
-            String value_14 = StringView(NULL, 0);
+        bool value_15 = !p->failed;
+        bool value_16 = value_15;
+        if (value_16) {
+            Parser* value_17 = p;
+            String value_18 = StringView(NULL, 0);
             {
-                Parser* p = value_13;
-                String value_16 = p->source;
-                value_14 = StringRangeAt(value_16, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_20 = value_17;
+                String value_21 = value_20->source;
+                value_18 = StringRangeAt(value_21, (int64_t)value_20->token.begin, (int64_t)value_20->token.end);
             }
-            value_12 = (!StringEqual(value_14, StringLiteral("}")));
+            value_16 = (!StringEqual(value_18, StringLiteral("}")));
         }
-        if (!(value_12 && ((TokenKind)(p->token.kind)) != ((TokenKind)(0)))) { break; }
+        if (!(value_16 && ((TokenKind)(p->token.kind)) != ((TokenKind)(0)))) { break; }
         compiler_tsx_ParseStatement(p);
     }
-    Parser* value_17 = p;
-    String value_18 = StringLiteral("}");
+    Parser* value_22 = p;
+    String value_23 = StringLiteral("}");
     {
-        Parser* p = value_17;
-        String text = value_18;
-        Parser* value_20 = p;
-        String value_21 = text;
-        bool value_22 = false;
+        Parser* value_25 = value_22;
+        String value_26 = value_23;
+        bool value_27 = false;
         {
-            Parser* p = value_20;
-            String text = value_21;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_22 = false;
-                goto value_23;
+            Parser* value_29 = value_25;
+            String value_30 = value_26;
+            if (!StringEqual(compiler_tsx_Token(value_29), value_30)) {
+                value_27 = false;
+                goto value_28;
             }
-            compiler_tsx_Advance(p);
-            value_22 = true;
-        value_23: ;
+            compiler_tsx_Advance(value_29);
+            value_27 = true;
+        value_28: ;
         }
-        if (!value_22) {
-            Parser* value_24 = p;
-            String value_25 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_27) {
+            Parser* value_31 = value_25;
+            String value_32 = compiler_tsx_Join(StringLiteral("expected "), value_26, StringLiteral(""));
             {
-                Parser* p = value_24;
-                String message = value_25;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_34 = value_31;
+                String value_35 = value_32;
+                if (!value_34->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_34), StringLiteral("parse.tsx"), value_35);
                 }
-                bool* value_27 = &(p->failed);
-                (*value_27) = true;
+                bool* value_36 = &(value_34->failed);
+                (*value_36) = true;
             }
         }
     }
-    int64_t value_29 = previous;
-    bool value_30 = false;
-    if (value_29 >= 0) {
-        value_30 = value_29 <= (p->locals).capacity;
-        if (!value_30) {
-            void *value_31 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_29 - (p->locals).count, sizeof(*(p->locals).data));
-            if (value_31 != NULL) { (p->locals).data = value_31; value_30 = true; }
+    int64_t value_38 = previous;
+    bool value_39 = false;
+    if (value_38 >= 0) {
+        value_39 = value_38 <= (p->locals).capacity;
+        if (!value_39) {
+            void *value_40 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_38 - (p->locals).count, sizeof(*(p->locals).data));
+            if (value_40 != NULL) { (p->locals).data = value_40; value_39 = true; }
         }
-        if (value_30) {
-            if (value_29 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_29 - (p->locals).count) * sizeof(*(p->locals).data));
-            (p->locals).count = value_29;
+        if (value_39) {
+            if (value_38 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_38 - (p->locals).count) * sizeof(*(p->locals).data));
+            (p->locals).count = value_38;
         }
     }
-    (void)value_30;
+    (void)value_39;
 }
 
 static void
@@ -8056,28 +7862,28 @@ compiler_tsx_Declare(Parser* p, String name, String type, int32_t expr, ZirSourc
     int32_t value_4 = expr;
     String value_5 = StringView(NULL, 0);
     {
-        Parser* p = value_3;
-        int32_t expr = value_4;
-        if (expr < 0) {
+        Parser* value_7 = value_3;
+        int32_t value_8 = value_4;
+        if (value_8 < 0) {
             value_5 = StringLiteral("");
             goto value_6;
         }
-        value_5 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
+        value_5 = compiler_ir_CText((uint8_t*)(value_7->fn->exprs[value_8]).text);
     value_6: ;
     }
     String text = compiler_tsx_Join(name, value_2, value_5);
     ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
     if (st != ((void *)0)) {
-        ZirStmtNames* value_7 = &(st->names);
-        ZirStmtNames value_8 = {0};
-        uint8_t* value_9 = compiler_services_KeepName(name);
-        value_8.name = (const char *)(value_9);
-        (*value_7) = value_8;
-        const char ** value_10 = &(st->type);
-        uint8_t* value_11 = compiler_services_KeepName(type);
-        (*value_10) = (const char *)(value_11);
-        int32_t* value_12 = &(st->expr_root);
-        (*value_12) = expr;
+        ZirStmtNames* value_9 = &(st->names);
+        ZirStmtNames value_10 = {0};
+        uint8_t* value_11 = compiler_services_KeepName(name);
+        value_10.name = (const char *)(value_11);
+        (*value_9) = value_10;
+        const char ** value_12 = &(st->type);
+        uint8_t* value_13 = compiler_services_KeepName(type);
+        (*value_12) = (const char *)(value_13);
+        int32_t* value_14 = &(st->expr_root);
+        (*value_14) = expr;
     }
 }
 
@@ -8094,22 +7900,22 @@ compiler_tsx_ForOfAhead(Parser* p)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
-    bool value_4 = !StringEqual(value_1, StringLiteral("const"));
-    if (value_4) {
-        Parser* value_5 = p;
-        String value_6 = StringView(NULL, 0);
+    bool value_5 = !StringEqual(value_1, StringLiteral("const"));
+    if (value_5) {
+        Parser* value_6 = p;
+        String value_7 = StringView(NULL, 0);
         {
-            Parser* p = value_5;
-            String value_8 = p->source;
-            value_6 = StringRangeAt(value_8, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_9 = value_6;
+            String value_10 = value_9->source;
+            value_7 = StringRangeAt(value_10, (int64_t)value_9->token.begin, (int64_t)value_9->token.end);
         }
-        value_4 = (!StringEqual(value_6, StringLiteral("let")));
+        value_5 = (!StringEqual(value_7, StringLiteral("let")));
     }
-    if (value_4) {
+    if (value_5) {
         return false;
     }
     Scan name = compiler_scan_NextCodeToken(p->source, p->token.end, p->token.after_line, p->token.after_column);
@@ -8117,8 +7923,8 @@ compiler_tsx_ForOfAhead(Parser* p)
         return false;
     }
     Scan keyword = compiler_scan_NextCodeToken(p->source, name.end, name.after_line, name.after_column);
-    String value_9 = p->source;
-    return StringEqual(StringRangeAt(value_9, (int64_t)keyword.begin, (int64_t)keyword.end), StringLiteral("of"));
+    String value_11 = p->source;
+    return StringEqual(StringRangeAt(value_11, (int64_t)keyword.begin, (int64_t)keyword.end), StringLiteral("of"));
 }
 
 static String
@@ -8164,166 +7970,158 @@ compiler_tsx_ForOf(Parser* p, ZirSourceSpan span)
     String value_1 = StringLiteral("const");
     bool value_2 = false;
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_4 = p;
-        String value_5 = StringView(NULL, 0);
+        Parser* value_4 = value_0;
+        String value_5 = value_1;
+        String value_6 = StringView(NULL, 0);
         {
-            Parser* p = value_4;
-            String value_7 = p->source;
-            value_5 = StringRangeAt(value_7, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_8 = value_4;
+            String value_9 = value_8->source;
+            value_6 = StringRangeAt(value_9, (int64_t)value_8->token.begin, (int64_t)value_8->token.end);
         }
-        if (!StringEqual(value_5, text)) {
+        if (!StringEqual(value_6, value_5)) {
             value_2 = false;
             goto value_3;
         }
-        compiler_tsx_Advance(p);
+        compiler_tsx_Advance(value_4);
         value_2 = true;
     value_3: ;
     }
     bool immutable = value_2;
     if (!immutable) {
-        Parser* value_8 = p;
-        String value_9 = StringLiteral("let");
+        Parser* value_10 = p;
+        String value_11 = StringLiteral("let");
         {
-            Parser* p = value_8;
-            String text = value_9;
-            Parser* value_11 = p;
-            String value_12 = text;
-            bool value_13 = false;
+            Parser* value_13 = value_10;
+            String value_14 = value_11;
+            bool value_15 = false;
             {
-                Parser* p = value_11;
-                String text = value_12;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_13 = false;
-                    goto value_14;
+                Parser* value_17 = value_13;
+                String value_18 = value_14;
+                if (!StringEqual(compiler_tsx_Token(value_17), value_18)) {
+                    value_15 = false;
+                    goto value_16;
                 }
-                compiler_tsx_Advance(p);
-                value_13 = true;
-            value_14: ;
+                compiler_tsx_Advance(value_17);
+                value_15 = true;
+            value_16: ;
             }
-            if (!value_13) {
-                Parser* value_15 = p;
-                String value_16 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_15) {
+                Parser* value_19 = value_13;
+                String value_20 = compiler_tsx_Join(StringLiteral("expected "), value_14, StringLiteral(""));
                 {
-                    Parser* p = value_15;
-                    String message = value_16;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_22 = value_19;
+                    String value_23 = value_20;
+                    if (!value_22->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_22), StringLiteral("parse.tsx"), value_23);
                     }
-                    bool* value_18 = &(p->failed);
-                    (*value_18) = true;
+                    bool* value_24 = &(value_22->failed);
+                    (*value_24) = true;
                 }
             }
         }
     }
-    Parser* value_19 = p;
-    String value_20 = StringView(NULL, 0);
+    Parser* value_25 = p;
+    String value_26 = StringView(NULL, 0);
     {
-        Parser* p = value_19;
-        Parser* value_22 = p;
-        String value_23 = StringView(NULL, 0);
+        Parser* value_28 = value_25;
+        String value_29 = StringView(NULL, 0);
         {
-            Parser* p = value_22;
-            String result = compiler_tsx_Token(p);
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                value_23 = StringLiteral("");
-                goto value_24;
+            Parser* value_31 = value_28;
+            String value_32 = compiler_tsx_Token(value_31);
+            if (((TokenKind)(value_31->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_32).length >= 128LL) {
+                compiler_tsx_Fail(value_31, StringLiteral("expected a native identifier"));
+                value_29 = StringLiteral("");
+                goto value_30;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                value_23 = StringLiteral("");
-                goto value_24;
+            if ((int64_t)(value_32).length >= 6LL && StringEqual(StringRangeAt(value_32, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                compiler_tsx_Fail(value_31, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                value_29 = StringLiteral("");
+                goto value_30;
             }
-            compiler_tsx_Advance(p);
-            value_23 = result;
-        value_24: ;
+            compiler_tsx_Advance(value_31);
+            value_29 = value_32;
+        value_30: ;
         }
-        String name = value_23;
-        bool value_25 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-        bool value_26 = value_25 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-        bool value_27 = value_26 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-        if (value_27 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-            Parser* value_28 = p;
-            String value_29 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+        String value_33 = value_29;
+        bool value_34 = StringEqual(value_33, StringLiteral("NativeRef")) || StringEqual(value_33, StringLiteral("NativeSlice"));
+        bool value_35 = value_34 || StringEqual(value_33, StringLiteral("nativeInit")) || StringEqual(value_33, StringLiteral("nativeRef"));
+        bool value_36 = value_35 || StringEqual(value_33, StringLiteral("nativeDeref")) || StringEqual(value_33, StringLiteral("nativeSlice"));
+        bool value_37 = value_36 || StringEqual(value_33, StringLiteral("nativeAt")) || StringEqual(value_33, StringLiteral("nativeSet"));
+        if (value_37 || StringEqual(value_33, StringLiteral("nativeCallerLocation"))) {
+            String value_38 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
             {
-                Parser* p = value_28;
-                String message = value_29;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_40 = value_28;
+                String value_41 = value_38;
+                if (!value_40->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_40), StringLiteral("parse.tsx"), value_41);
                 }
-                bool* value_31 = &(p->failed);
-                (*value_31) = true;
-            }
-        }
-        value_20 = name;
-    }
-    String name = value_20;
-    Parser* value_32 = p;
-    String value_33 = StringLiteral("of");
-    {
-        Parser* p = value_32;
-        String text = value_33;
-        Parser* value_35 = p;
-        String value_36 = text;
-        bool value_37 = false;
-        {
-            Parser* p = value_35;
-            String text = value_36;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_37 = false;
-                goto value_38;
-            }
-            compiler_tsx_Advance(p);
-            value_37 = true;
-        value_38: ;
-        }
-        if (!value_37) {
-            Parser* value_39 = p;
-            String value_40 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
-            {
-                Parser* p = value_39;
-                String message = value_40;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                }
-                bool* value_42 = &(p->failed);
+                bool* value_42 = &(value_40->failed);
                 (*value_42) = true;
             }
         }
+        value_26 = value_33;
     }
-    int32_t collection = compiler_tsx_Expression(p, 1);
+    String name = value_26;
     Parser* value_43 = p;
-    String value_44 = StringLiteral(")");
+    String value_44 = StringLiteral("of");
     {
-        Parser* p = value_43;
-        String text = value_44;
-        Parser* value_46 = p;
-        String value_47 = text;
+        Parser* value_46 = value_43;
+        String value_47 = value_44;
         bool value_48 = false;
         {
-            Parser* p = value_46;
-            String text = value_47;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
+            Parser* value_50 = value_46;
+            String value_51 = value_47;
+            if (!StringEqual(compiler_tsx_Token(value_50), value_51)) {
                 value_48 = false;
                 goto value_49;
             }
-            compiler_tsx_Advance(p);
+            compiler_tsx_Advance(value_50);
             value_48 = true;
         value_49: ;
         }
         if (!value_48) {
-            Parser* value_50 = p;
-            String value_51 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            Parser* value_52 = value_46;
+            String value_53 = compiler_tsx_Join(StringLiteral("expected "), value_47, StringLiteral(""));
             {
-                Parser* p = value_50;
-                String message = value_51;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_55 = value_52;
+                String value_56 = value_53;
+                if (!value_55->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_55), StringLiteral("parse.tsx"), value_56);
                 }
-                bool* value_53 = &(p->failed);
-                (*value_53) = true;
+                bool* value_57 = &(value_55->failed);
+                (*value_57) = true;
+            }
+        }
+    }
+    int32_t collection = compiler_tsx_Expression(p, 1);
+    Parser* value_58 = p;
+    String value_59 = StringLiteral(")");
+    {
+        Parser* value_61 = value_58;
+        String value_62 = value_59;
+        bool value_63 = false;
+        {
+            Parser* value_65 = value_61;
+            String value_66 = value_62;
+            if (!StringEqual(compiler_tsx_Token(value_65), value_66)) {
+                value_63 = false;
+                goto value_64;
+            }
+            compiler_tsx_Advance(value_65);
+            value_63 = true;
+        value_64: ;
+        }
+        if (!value_63) {
+            Parser* value_67 = value_61;
+            String value_68 = compiler_tsx_Join(StringLiteral("expected "), value_62, StringLiteral(""));
+            {
+                Parser* value_70 = value_67;
+                String value_71 = value_68;
+                if (!value_70->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_70), StringLiteral("parse.tsx"), value_71);
+                }
+                bool* value_72 = &(value_70->failed);
+                (*value_72) = true;
             }
         }
     }
@@ -8331,716 +8129,699 @@ compiler_tsx_ForOf(Parser* p, ZirSourceSpan span)
         return;
     }
     compiler_tsx_Statement(p, (ZirStmtKind)(1), StringLiteral("{"), span);
-    bool value_54 = compiler_tsx_PersistentPlace(p, collection);
-    if (!value_54) {
-        String value_55 = StringLiteral("items");
-        ZirSourceSpan value_56 = span;
-        String value_57 = StringView(NULL, 0);
+    bool value_73 = compiler_tsx_PersistentPlace(p, collection);
+    if (!value_73) {
+        String value_74 = StringLiteral("items");
+        ZirSourceSpan value_75 = span;
+        String value_76 = StringView(NULL, 0);
         {
-            String kind = value_55;
-            ZirSourceSpan span = value_56;
-            String value_59 = compiler_tsx_Decimal((int64_t)(span.line));
-            String value_60 = compiler_tsx_Decimal((int64_t)(span.column));
-            value_57 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_59, compiler_tsx_Join(StringLiteral("_"), value_60, StringLiteral(""))));
+            String value_78 = value_74;
+            ZirSourceSpan value_79 = value_75;
+            String value_80 = compiler_tsx_Decimal((int64_t)(value_79.line));
+            String value_81 = compiler_tsx_Decimal((int64_t)(value_79.column));
+            value_76 = compiler_tsx_Join(StringLiteral("__tsx_"), value_78, compiler_tsx_Join(StringLiteral("_"), value_80, compiler_tsx_Join(StringLiteral("_"), value_81, StringLiteral(""))));
         }
-        String items = value_57;
-        Parser* value_61 = p;
-        String value_62 = StringLiteral("");
-        ZirSourceSpan value_63 = span;
+        String items = value_76;
+        Parser* value_82 = p;
+        String value_83 = StringLiteral("");
+        ZirSourceSpan value_84 = span;
         {
-            Parser* p = value_61;
-            String name = items;
-            String type = value_62;
-            int32_t expr = collection;
-            ZirSourceSpan span = value_63;
-            String value_65 = StringView(NULL, 0);
-            if ((int64_t)(type).length == 0LL) {
-                value_65 = StringLiteral(" := ");
+            Parser* value_86 = value_82;
+            String value_87 = items;
+            String value_88 = value_83;
+            int32_t value_89 = collection;
+            ZirSourceSpan value_90 = value_84;
+            String value_91 = StringView(NULL, 0);
+            if ((int64_t)(value_88).length == 0LL) {
+                value_91 = StringLiteral(" := ");
             } else {
-                String value_66 = compiler_tsx_Join(StringLiteral(": "), type, StringLiteral(" = "));
-                value_65 = value_66;
+                String value_92 = compiler_tsx_Join(StringLiteral(": "), value_88, StringLiteral(" = "));
+                value_91 = value_92;
             }
-            String value_67 = value_65;
-            Parser* value_68 = p;
-            int32_t value_69 = expr;
-            String value_70 = StringView(NULL, 0);
+            String value_93 = value_91;
+            String value_94 = StringView(NULL, 0);
             {
-                Parser* p = value_68;
-                int32_t expr = value_69;
-                if (expr < 0) {
-                    value_70 = StringLiteral("");
-                    goto value_71;
+                Parser* value_96 = value_86;
+                int32_t value_97 = value_89;
+                if (value_97 < 0) {
+                    value_94 = StringLiteral("");
+                    goto value_95;
                 }
-                value_70 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_71: ;
+                value_94 = compiler_ir_CText((uint8_t*)(value_96->fn->exprs[value_97]).text);
+            value_95: ;
             }
-            String text = compiler_tsx_Join(name, value_67, value_70);
-            ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
-            if (st != ((void *)0)) {
-                ZirStmtNames* value_72 = &(st->names);
-                ZirStmtNames value_73 = {0};
-                uint8_t* value_74 = compiler_services_KeepName(name);
-                value_73.name = (const char *)(value_74);
-                (*value_72) = value_73;
-                const char ** value_75 = &(st->type);
-                uint8_t* value_76 = compiler_services_KeepName(type);
-                (*value_75) = (const char *)(value_76);
-                int32_t* value_77 = &(st->expr_root);
-                (*value_77) = expr;
+            String value_98 = compiler_tsx_Join(value_87, value_93, value_94);
+            ZirStmt* value_99 = compiler_tsx_Statement(value_86, (ZirStmtKind)(3), value_98, value_90);
+            if (value_99 != ((void *)0)) {
+                ZirStmtNames* value_100 = &(value_99->names);
+                ZirStmtNames value_101 = {0};
+                uint8_t* value_102 = compiler_services_KeepName(value_87);
+                value_101.name = (const char *)(value_102);
+                (*value_100) = value_101;
+                const char ** value_103 = &(value_99->type);
+                uint8_t* value_104 = compiler_services_KeepName(value_88);
+                (*value_103) = (const char *)(value_104);
+                int32_t* value_105 = &(value_99->expr_root);
+                (*value_105) = value_89;
             }
         }
         collection = compiler_tsx_NameNode(p, items, span);
     }
-    String value_78 = StringLiteral("view");
-    ZirSourceSpan value_79 = span;
-    String value_80 = StringView(NULL, 0);
+    String value_106 = StringLiteral("view");
+    ZirSourceSpan value_107 = span;
+    String value_108 = StringView(NULL, 0);
     {
-        String kind = value_78;
-        ZirSourceSpan span = value_79;
-        String value_82 = compiler_tsx_Decimal((int64_t)(span.line));
-        String value_83 = compiler_tsx_Decimal((int64_t)(span.column));
-        value_80 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_82, compiler_tsx_Join(StringLiteral("_"), value_83, StringLiteral(""))));
+        String value_110 = value_106;
+        ZirSourceSpan value_111 = value_107;
+        String value_112 = compiler_tsx_Decimal((int64_t)(value_111.line));
+        String value_113 = compiler_tsx_Decimal((int64_t)(value_111.column));
+        value_108 = compiler_tsx_Join(StringLiteral("__tsx_"), value_110, compiler_tsx_Join(StringLiteral("_"), value_112, compiler_tsx_Join(StringLiteral("_"), value_113, StringLiteral(""))));
     }
-    String view_name = value_80;
-    Parser* value_84 = p;
-    ZirExprKind value_85 = (ZirExprKind)((ZirExprKind)(16));
-    Parser* value_86 = p;
-    String value_87 = StringView(NULL, 0);
+    String view_name = value_108;
+    Parser* value_114 = p;
+    ZirExprKind value_115 = (ZirExprKind)((ZirExprKind)(16));
+    Parser* value_116 = p;
+    String value_117 = StringView(NULL, 0);
     {
-        Parser* p = value_86;
-        int32_t expr = collection;
-        if (expr < 0) {
-            value_87 = StringLiteral("");
-            goto value_88;
+        Parser* value_119 = value_116;
+        int32_t value_120 = collection;
+        if (value_120 < 0) {
+            value_117 = StringLiteral("");
+            goto value_118;
         }
-        value_87 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-    value_88: ;
+        value_117 = compiler_ir_CText((uint8_t*)(value_119->fn->exprs[value_120]).text);
+    value_118: ;
     }
-    String value_89 = compiler_tsx_Join(value_87, StringLiteral("[:]"), StringLiteral(""));
-    ZirSourceSpan value_90 = span;
-    int32_t value_91 = 0;
+    String value_121 = compiler_tsx_Join(value_117, StringLiteral("[:]"), StringLiteral(""));
+    ZirSourceSpan value_122 = span;
+    int32_t value_123 = 0;
     {
-        Parser* p = value_84;
-        ZirExprKind kind = (ZirExprKind)(value_85);
-        String text = value_89;
-        ZirSourceSpan span = value_90;
-        int32_t left = collection;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_93 = p;
-            String value_94 = StringLiteral("cannot allocate expression");
+        Parser* value_125 = value_114;
+        ZirExprKind value_126 = (ZirExprKind)(value_115);
+        String value_127 = value_121;
+        ZirSourceSpan value_128 = value_122;
+        int32_t value_129 = collection;
+        int32_t value_130 = -1;
+        ZirExpr* value_131 = compiler_services_AddExpr(value_125->fn, value_126, value_127, value_128);
+        if (value_131 == ((void *)0)) {
+            String value_132 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_93;
-                String message = value_94;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_134 = value_125;
+                String value_135 = value_132;
+                if (!value_134->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_134), StringLiteral("parse.tsx"), value_135);
                 }
-                bool* value_96 = &(p->failed);
-                (*value_96) = true;
+                bool* value_136 = &(value_134->failed);
+                (*value_136) = true;
             }
-            value_91 = -1;
-            goto value_92;
+            value_123 = -1;
+            goto value_124;
         }
-        int32_t* value_97 = &(node->left);
-        (*value_97) = left;
-        int32_t* value_98 = &(node->right);
-        (*value_98) = right;
-        value_91 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_92: ;
+        int32_t* value_137 = &(value_131->left);
+        (*value_137) = value_129;
+        int32_t* value_138 = &(value_131->right);
+        (*value_138) = value_130;
+        value_123 = (int32_t)((uint32_t)(value_125->fn->expr_count) - 1u);
+    value_124: ;
     }
-    int32_t view = value_91;
-    Parser* value_99 = p;
-    String value_100 = StringLiteral("");
-    ZirSourceSpan value_101 = span;
+    int32_t view = value_123;
+    Parser* value_139 = p;
+    String value_140 = StringLiteral("");
+    ZirSourceSpan value_141 = span;
     {
-        Parser* p = value_99;
-        String name = view_name;
-        String type = value_100;
-        int32_t expr = view;
-        ZirSourceSpan span = value_101;
-        String value_103 = StringView(NULL, 0);
-        if ((int64_t)(type).length == 0LL) {
-            value_103 = StringLiteral(" := ");
+        Parser* value_143 = value_139;
+        String value_144 = view_name;
+        String value_145 = value_140;
+        int32_t value_146 = view;
+        ZirSourceSpan value_147 = value_141;
+        String value_148 = StringView(NULL, 0);
+        if ((int64_t)(value_145).length == 0LL) {
+            value_148 = StringLiteral(" := ");
         } else {
-            String value_104 = compiler_tsx_Join(StringLiteral(": "), type, StringLiteral(" = "));
-            value_103 = value_104;
+            String value_149 = compiler_tsx_Join(StringLiteral(": "), value_145, StringLiteral(" = "));
+            value_148 = value_149;
         }
-        String value_105 = value_103;
-        Parser* value_106 = p;
-        int32_t value_107 = expr;
-        String value_108 = StringView(NULL, 0);
+        String value_150 = value_148;
+        String value_151 = StringView(NULL, 0);
         {
-            Parser* p = value_106;
-            int32_t expr = value_107;
-            if (expr < 0) {
-                value_108 = StringLiteral("");
-                goto value_109;
+            Parser* value_153 = value_143;
+            int32_t value_154 = value_146;
+            if (value_154 < 0) {
+                value_151 = StringLiteral("");
+                goto value_152;
             }
-            value_108 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_109: ;
+            value_151 = compiler_ir_CText((uint8_t*)(value_153->fn->exprs[value_154]).text);
+        value_152: ;
         }
-        String text = compiler_tsx_Join(name, value_105, value_108);
-        ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
-        if (st != ((void *)0)) {
-            ZirStmtNames* value_110 = &(st->names);
-            ZirStmtNames value_111 = {0};
-            uint8_t* value_112 = compiler_services_KeepName(name);
-            value_111.name = (const char *)(value_112);
-            (*value_110) = value_111;
-            const char ** value_113 = &(st->type);
-            uint8_t* value_114 = compiler_services_KeepName(type);
-            (*value_113) = (const char *)(value_114);
-            int32_t* value_115 = &(st->expr_root);
-            (*value_115) = expr;
+        String value_155 = compiler_tsx_Join(value_144, value_150, value_151);
+        ZirStmt* value_156 = compiler_tsx_Statement(value_143, (ZirStmtKind)(3), value_155, value_147);
+        if (value_156 != ((void *)0)) {
+            ZirStmtNames* value_157 = &(value_156->names);
+            ZirStmtNames value_158 = {0};
+            uint8_t* value_159 = compiler_services_KeepName(value_144);
+            value_158.name = (const char *)(value_159);
+            (*value_157) = value_158;
+            const char ** value_160 = &(value_156->type);
+            uint8_t* value_161 = compiler_services_KeepName(value_145);
+            (*value_160) = (const char *)(value_161);
+            int32_t* value_162 = &(value_156->expr_root);
+            (*value_162) = value_146;
         }
     }
-    String value_116 = StringLiteral("count");
-    ZirSourceSpan value_117 = span;
-    String value_118 = StringView(NULL, 0);
+    String value_163 = StringLiteral("count");
+    ZirSourceSpan value_164 = span;
+    String value_165 = StringView(NULL, 0);
     {
-        String kind = value_116;
-        ZirSourceSpan span = value_117;
-        String value_120 = compiler_tsx_Decimal((int64_t)(span.line));
-        String value_121 = compiler_tsx_Decimal((int64_t)(span.column));
-        value_118 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_120, compiler_tsx_Join(StringLiteral("_"), value_121, StringLiteral(""))));
+        String value_167 = value_163;
+        ZirSourceSpan value_168 = value_164;
+        String value_169 = compiler_tsx_Decimal((int64_t)(value_168.line));
+        String value_170 = compiler_tsx_Decimal((int64_t)(value_168.column));
+        value_165 = compiler_tsx_Join(StringLiteral("__tsx_"), value_167, compiler_tsx_Join(StringLiteral("_"), value_169, compiler_tsx_Join(StringLiteral("_"), value_170, StringLiteral(""))));
     }
-    String count_name = value_118;
+    String count_name = value_165;
     int32_t view_place = compiler_tsx_NameNode(p, view_name, span);
-    Parser* value_122 = p;
-    ZirExprKind value_123 = (ZirExprKind)((ZirExprKind)(8));
-    String value_124 = compiler_tsx_Join(view_name, StringLiteral(".count"), StringLiteral(""));
-    ZirSourceSpan value_125 = span;
-    int32_t value_126 = 0;
-    {
-        Parser* p = value_122;
-        ZirExprKind kind = (ZirExprKind)(value_123);
-        String text = value_124;
-        ZirSourceSpan span = value_125;
-        int32_t left = view_place;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_128 = p;
-            String value_129 = StringLiteral("cannot allocate expression");
-            {
-                Parser* p = value_128;
-                String message = value_129;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                }
-                bool* value_131 = &(p->failed);
-                (*value_131) = true;
-            }
-            value_126 = -1;
-            goto value_127;
-        }
-        int32_t* value_132 = &(node->left);
-        (*value_132) = left;
-        int32_t* value_133 = &(node->right);
-        (*value_133) = right;
-        value_126 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_127: ;
-    }
-    int32_t count = value_126;
-    if (count >= 0) {
-        const char ** value_134 = &((p->fn->exprs[count]).name);
-        uint8_t* value_135 = compiler_services_KeepName(StringLiteral("count"));
-        (*value_134) = (const char *)(value_135);
-        Slice value_136 = {(p->fn->exprs[count]).op, 8};
-        compiler_ir_CopyText(value_136, StringLiteral("."));
-    }
-    Parser* value_137 = p;
-    String value_138 = StringLiteral("s64");
-    ZirSourceSpan value_139 = span;
-    {
-        Parser* p = value_137;
-        String name = count_name;
-        String type = value_138;
-        int32_t expr = count;
-        ZirSourceSpan span = value_139;
-        String value_141 = StringView(NULL, 0);
-        if ((int64_t)(type).length == 0LL) {
-            value_141 = StringLiteral(" := ");
-        } else {
-            String value_142 = compiler_tsx_Join(StringLiteral(": "), type, StringLiteral(" = "));
-            value_141 = value_142;
-        }
-        String value_143 = value_141;
-        Parser* value_144 = p;
-        int32_t value_145 = expr;
-        String value_146 = StringView(NULL, 0);
-        {
-            Parser* p = value_144;
-            int32_t expr = value_145;
-            if (expr < 0) {
-                value_146 = StringLiteral("");
-                goto value_147;
-            }
-            value_146 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_147: ;
-        }
-        String text = compiler_tsx_Join(name, value_143, value_146);
-        ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
-        if (st != ((void *)0)) {
-            ZirStmtNames* value_148 = &(st->names);
-            ZirStmtNames value_149 = {0};
-            uint8_t* value_150 = compiler_services_KeepName(name);
-            value_149.name = (const char *)(value_150);
-            (*value_148) = value_149;
-            const char ** value_151 = &(st->type);
-            uint8_t* value_152 = compiler_services_KeepName(type);
-            (*value_151) = (const char *)(value_152);
-            int32_t* value_153 = &(st->expr_root);
-            (*value_153) = expr;
-        }
-    }
-    String value_154 = StringLiteral("index");
-    ZirSourceSpan value_155 = span;
-    String value_156 = StringView(NULL, 0);
-    {
-        String kind = value_154;
-        ZirSourceSpan span = value_155;
-        String value_158 = compiler_tsx_Decimal((int64_t)(span.line));
-        String value_159 = compiler_tsx_Decimal((int64_t)(span.column));
-        value_156 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_158, compiler_tsx_Join(StringLiteral("_"), value_159, StringLiteral(""))));
-    }
-    String index_name = value_156;
-    Parser* value_160 = p;
-    ZirExprKind value_161 = (ZirExprKind)((ZirExprKind)(2));
-    String value_162 = StringLiteral("0");
-    ZirSourceSpan value_163 = span;
-    int32_t value_164 = 0;
-    {
-        Parser* p = value_160;
-        ZirExprKind kind = (ZirExprKind)(value_161);
-        String text = value_162;
-        ZirSourceSpan span = value_163;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_166 = p;
-            String value_167 = StringLiteral("cannot allocate expression");
-            {
-                Parser* p = value_166;
-                String message = value_167;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                }
-                bool* value_169 = &(p->failed);
-                (*value_169) = true;
-            }
-            value_164 = -1;
-            goto value_165;
-        }
-        int32_t* value_170 = &(node->left);
-        (*value_170) = left;
-        int32_t* value_171 = &(node->right);
-        (*value_171) = right;
-        value_164 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_165: ;
-    }
-    int32_t zero = value_164;
-    Parser* value_172 = p;
-    String value_173 = StringLiteral("s64");
+    Parser* value_171 = p;
+    ZirExprKind value_172 = (ZirExprKind)((ZirExprKind)(8));
+    String value_173 = compiler_tsx_Join(view_name, StringLiteral(".count"), StringLiteral(""));
     ZirSourceSpan value_174 = span;
+    int32_t value_175 = 0;
     {
-        Parser* p = value_172;
-        String name = index_name;
-        String type = value_173;
-        int32_t expr = zero;
-        ZirSourceSpan span = value_174;
-        String value_176 = StringView(NULL, 0);
-        if ((int64_t)(type).length == 0LL) {
-            value_176 = StringLiteral(" := ");
-        } else {
-            String value_177 = compiler_tsx_Join(StringLiteral(": "), type, StringLiteral(" = "));
-            value_176 = value_177;
-        }
-        String value_178 = value_176;
-        Parser* value_179 = p;
-        int32_t value_180 = expr;
-        String value_181 = StringView(NULL, 0);
-        {
-            Parser* p = value_179;
-            int32_t expr = value_180;
-            if (expr < 0) {
-                value_181 = StringLiteral("");
-                goto value_182;
+        Parser* value_177 = value_171;
+        ZirExprKind value_178 = (ZirExprKind)(value_172);
+        String value_179 = value_173;
+        ZirSourceSpan value_180 = value_174;
+        int32_t value_181 = view_place;
+        int32_t value_182 = -1;
+        ZirExpr* value_183 = compiler_services_AddExpr(value_177->fn, value_178, value_179, value_180);
+        if (value_183 == ((void *)0)) {
+            String value_184 = StringLiteral("cannot allocate expression");
+            {
+                Parser* value_186 = value_177;
+                String value_187 = value_184;
+                if (!value_186->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_186), StringLiteral("parse.tsx"), value_187);
+                }
+                bool* value_188 = &(value_186->failed);
+                (*value_188) = true;
             }
-            value_181 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_182: ;
+            value_175 = -1;
+            goto value_176;
         }
-        String text = compiler_tsx_Join(name, value_178, value_181);
-        ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
-        if (st != ((void *)0)) {
-            ZirStmtNames* value_183 = &(st->names);
-            ZirStmtNames value_184 = {0};
-            uint8_t* value_185 = compiler_services_KeepName(name);
-            value_184.name = (const char *)(value_185);
-            (*value_183) = value_184;
-            const char ** value_186 = &(st->type);
-            uint8_t* value_187 = compiler_services_KeepName(type);
-            (*value_186) = (const char *)(value_187);
-            int32_t* value_188 = &(st->expr_root);
-            (*value_188) = expr;
+        int32_t* value_189 = &(value_183->left);
+        (*value_189) = value_181;
+        int32_t* value_190 = &(value_183->right);
+        (*value_190) = value_182;
+        value_175 = (int32_t)((uint32_t)(value_177->fn->expr_count) - 1u);
+    value_176: ;
+    }
+    int32_t count = value_175;
+    if (count >= 0) {
+        const char ** value_191 = &((p->fn->exprs[count]).name);
+        uint8_t* value_192 = compiler_services_KeepName(StringLiteral("count"));
+        (*value_191) = (const char *)(value_192);
+        Slice value_193 = {(p->fn->exprs[count]).op, 8};
+        compiler_ir_CopyText(value_193, StringLiteral("."));
+    }
+    Parser* value_194 = p;
+    String value_195 = StringLiteral("s64");
+    ZirSourceSpan value_196 = span;
+    {
+        Parser* value_198 = value_194;
+        String value_199 = count_name;
+        String value_200 = value_195;
+        int32_t value_201 = count;
+        ZirSourceSpan value_202 = value_196;
+        String value_203 = StringView(NULL, 0);
+        if ((int64_t)(value_200).length == 0LL) {
+            value_203 = StringLiteral(" := ");
+        } else {
+            String value_204 = compiler_tsx_Join(StringLiteral(": "), value_200, StringLiteral(" = "));
+            value_203 = value_204;
+        }
+        String value_205 = value_203;
+        String value_206 = StringView(NULL, 0);
+        {
+            Parser* value_208 = value_198;
+            int32_t value_209 = value_201;
+            if (value_209 < 0) {
+                value_206 = StringLiteral("");
+                goto value_207;
+            }
+            value_206 = compiler_ir_CText((uint8_t*)(value_208->fn->exprs[value_209]).text);
+        value_207: ;
+        }
+        String value_210 = compiler_tsx_Join(value_199, value_205, value_206);
+        ZirStmt* value_211 = compiler_tsx_Statement(value_198, (ZirStmtKind)(3), value_210, value_202);
+        if (value_211 != ((void *)0)) {
+            ZirStmtNames* value_212 = &(value_211->names);
+            ZirStmtNames value_213 = {0};
+            uint8_t* value_214 = compiler_services_KeepName(value_199);
+            value_213.name = (const char *)(value_214);
+            (*value_212) = value_213;
+            const char ** value_215 = &(value_211->type);
+            uint8_t* value_216 = compiler_services_KeepName(value_200);
+            (*value_215) = (const char *)(value_216);
+            int32_t* value_217 = &(value_211->expr_root);
+            (*value_217) = value_201;
+        }
+    }
+    String value_218 = StringLiteral("index");
+    ZirSourceSpan value_219 = span;
+    String value_220 = StringView(NULL, 0);
+    {
+        String value_222 = value_218;
+        ZirSourceSpan value_223 = value_219;
+        String value_224 = compiler_tsx_Decimal((int64_t)(value_223.line));
+        String value_225 = compiler_tsx_Decimal((int64_t)(value_223.column));
+        value_220 = compiler_tsx_Join(StringLiteral("__tsx_"), value_222, compiler_tsx_Join(StringLiteral("_"), value_224, compiler_tsx_Join(StringLiteral("_"), value_225, StringLiteral(""))));
+    }
+    String index_name = value_220;
+    Parser* value_226 = p;
+    ZirExprKind value_227 = (ZirExprKind)((ZirExprKind)(2));
+    String value_228 = StringLiteral("0");
+    ZirSourceSpan value_229 = span;
+    int32_t value_230 = 0;
+    {
+        Parser* value_232 = value_226;
+        ZirExprKind value_233 = (ZirExprKind)(value_227);
+        String value_234 = value_228;
+        ZirSourceSpan value_235 = value_229;
+        int32_t value_236 = -1;
+        int32_t value_237 = -1;
+        ZirExpr* value_238 = compiler_services_AddExpr(value_232->fn, value_233, value_234, value_235);
+        if (value_238 == ((void *)0)) {
+            String value_239 = StringLiteral("cannot allocate expression");
+            {
+                Parser* value_241 = value_232;
+                String value_242 = value_239;
+                if (!value_241->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_241), StringLiteral("parse.tsx"), value_242);
+                }
+                bool* value_243 = &(value_241->failed);
+                (*value_243) = true;
+            }
+            value_230 = -1;
+            goto value_231;
+        }
+        int32_t* value_244 = &(value_238->left);
+        (*value_244) = value_236;
+        int32_t* value_245 = &(value_238->right);
+        (*value_245) = value_237;
+        value_230 = (int32_t)((uint32_t)(value_232->fn->expr_count) - 1u);
+    value_231: ;
+    }
+    int32_t zero = value_230;
+    Parser* value_246 = p;
+    String value_247 = StringLiteral("s64");
+    ZirSourceSpan value_248 = span;
+    {
+        Parser* value_250 = value_246;
+        String value_251 = index_name;
+        String value_252 = value_247;
+        int32_t value_253 = zero;
+        ZirSourceSpan value_254 = value_248;
+        String value_255 = StringView(NULL, 0);
+        if ((int64_t)(value_252).length == 0LL) {
+            value_255 = StringLiteral(" := ");
+        } else {
+            String value_256 = compiler_tsx_Join(StringLiteral(": "), value_252, StringLiteral(" = "));
+            value_255 = value_256;
+        }
+        String value_257 = value_255;
+        String value_258 = StringView(NULL, 0);
+        {
+            Parser* value_260 = value_250;
+            int32_t value_261 = value_253;
+            if (value_261 < 0) {
+                value_258 = StringLiteral("");
+                goto value_259;
+            }
+            value_258 = compiler_ir_CText((uint8_t*)(value_260->fn->exprs[value_261]).text);
+        value_259: ;
+        }
+        String value_262 = compiler_tsx_Join(value_251, value_257, value_258);
+        ZirStmt* value_263 = compiler_tsx_Statement(value_250, (ZirStmtKind)(3), value_262, value_254);
+        if (value_263 != ((void *)0)) {
+            ZirStmtNames* value_264 = &(value_263->names);
+            ZirStmtNames value_265 = {0};
+            uint8_t* value_266 = compiler_services_KeepName(value_251);
+            value_265.name = (const char *)(value_266);
+            (*value_264) = value_265;
+            const char ** value_267 = &(value_263->type);
+            uint8_t* value_268 = compiler_services_KeepName(value_252);
+            (*value_267) = (const char *)(value_268);
+            int32_t* value_269 = &(value_263->expr_root);
+            (*value_269) = value_253;
         }
     }
     int32_t index = compiler_tsx_NameNode(p, index_name, span);
     int32_t bound = compiler_tsx_NameNode(p, count_name, span);
-    Parser* value_189 = p;
-    ZirExprKind value_190 = (ZirExprKind)((ZirExprKind)(6));
-    String value_191 = compiler_tsx_Join(index_name, StringLiteral(" < "), count_name);
-    ZirSourceSpan value_192 = span;
-    int32_t value_193 = 0;
+    Parser* value_270 = p;
+    ZirExprKind value_271 = (ZirExprKind)((ZirExprKind)(6));
+    String value_272 = compiler_tsx_Join(index_name, StringLiteral(" < "), count_name);
+    ZirSourceSpan value_273 = span;
+    int32_t value_274 = 0;
     {
-        Parser* p = value_189;
-        ZirExprKind kind = (ZirExprKind)(value_190);
-        String text = value_191;
-        ZirSourceSpan span = value_192;
-        int32_t left = index;
-        int32_t right = bound;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_195 = p;
-            String value_196 = StringLiteral("cannot allocate expression");
+        Parser* value_276 = value_270;
+        ZirExprKind value_277 = (ZirExprKind)(value_271);
+        String value_278 = value_272;
+        ZirSourceSpan value_279 = value_273;
+        int32_t value_280 = index;
+        int32_t value_281 = bound;
+        ZirExpr* value_282 = compiler_services_AddExpr(value_276->fn, value_277, value_278, value_279);
+        if (value_282 == ((void *)0)) {
+            String value_283 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_195;
-                String message = value_196;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_285 = value_276;
+                String value_286 = value_283;
+                if (!value_285->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_285), StringLiteral("parse.tsx"), value_286);
                 }
-                bool* value_198 = &(p->failed);
-                (*value_198) = true;
+                bool* value_287 = &(value_285->failed);
+                (*value_287) = true;
             }
-            value_193 = -1;
-            goto value_194;
+            value_274 = -1;
+            goto value_275;
         }
-        int32_t* value_199 = &(node->left);
-        (*value_199) = left;
-        int32_t* value_200 = &(node->right);
-        (*value_200) = right;
-        value_193 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_194: ;
+        int32_t* value_288 = &(value_282->left);
+        (*value_288) = value_280;
+        int32_t* value_289 = &(value_282->right);
+        (*value_289) = value_281;
+        value_274 = (int32_t)((uint32_t)(value_276->fn->expr_count) - 1u);
+    value_275: ;
     }
-    int32_t condition = value_193;
+    int32_t condition = value_274;
     if (condition >= 0) {
-        Slice value_201 = {(p->fn->exprs[condition]).op, 8};
-        compiler_ir_CopyText(value_201, StringLiteral("<"));
+        Slice value_290 = {(p->fn->exprs[condition]).op, 8};
+        compiler_ir_CopyText(value_290, StringLiteral("<"));
     }
-    int32_t* value_202 = &(p->loop_serial);
-    (*value_202) = (int32_t)((uint32_t)((*value_202)) + 1u);
-    int32_t* value_203 = &(p->loop);
-    (*value_203) = p->loop_serial;
-    Parser* value_204 = p;
-    Parser* value_205 = p;
-    String value_206 = StringView(NULL, 0);
+    int32_t* value_291 = &(p->loop_serial);
+    (*value_291) = (int32_t)((uint32_t)((*value_291)) + 1u);
+    int32_t* value_292 = &(p->loop);
+    (*value_292) = p->loop_serial;
+    Parser* value_293 = p;
+    Parser* value_294 = p;
+    String value_295 = StringView(NULL, 0);
     {
-        Parser* p = value_205;
-        int32_t expr = condition;
-        if (expr < 0) {
-            value_206 = StringLiteral("");
-            goto value_207;
+        Parser* value_297 = value_294;
+        int32_t value_298 = condition;
+        if (value_298 < 0) {
+            value_295 = StringLiteral("");
+            goto value_296;
         }
-        value_206 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-    value_207: ;
+        value_295 = compiler_ir_CText((uint8_t*)(value_297->fn->exprs[value_298]).text);
+    value_296: ;
     }
-    String value_208 = compiler_tsx_Join(StringLiteral("while "), value_206, StringLiteral(" {"));
-    ZirStmt* loop = compiler_tsx_Statement(value_204, (ZirStmtKind)(7), value_208, span);
+    String value_299 = compiler_tsx_Join(StringLiteral("while "), value_295, StringLiteral(" {"));
+    ZirStmt* loop = compiler_tsx_Statement(value_293, (ZirStmtKind)(7), value_299, span);
     if (loop != ((void *)0)) {
-        int32_t* value_209 = &(loop->expr_root);
-        (*value_209) = condition;
-        int32_t* value_210 = &(loop->loop_id);
-        (*value_210) = p->loop;
+        int32_t* value_300 = &(loop->expr_root);
+        (*value_300) = condition;
+        int32_t* value_301 = &(loop->loop_id);
+        (*value_301) = p->loop;
     }
-    Parser* value_211 = p;
-    ZirExprKind value_212 = (ZirExprKind)((ZirExprKind)(2));
-    String value_213 = StringLiteral("1");
-    ZirSourceSpan value_214 = span;
-    int32_t value_215 = 0;
+    Parser* value_302 = p;
+    ZirExprKind value_303 = (ZirExprKind)((ZirExprKind)(2));
+    String value_304 = StringLiteral("1");
+    ZirSourceSpan value_305 = span;
+    int32_t value_306 = 0;
     {
-        Parser* p = value_211;
-        ZirExprKind kind = (ZirExprKind)(value_212);
-        String text = value_213;
-        ZirSourceSpan span = value_214;
-        int32_t left = -1;
-        int32_t right = -1;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_217 = p;
-            String value_218 = StringLiteral("cannot allocate expression");
+        Parser* value_308 = value_302;
+        ZirExprKind value_309 = (ZirExprKind)(value_303);
+        String value_310 = value_304;
+        ZirSourceSpan value_311 = value_305;
+        int32_t value_312 = -1;
+        int32_t value_313 = -1;
+        ZirExpr* value_314 = compiler_services_AddExpr(value_308->fn, value_309, value_310, value_311);
+        if (value_314 == ((void *)0)) {
+            String value_315 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_217;
-                String message = value_218;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_317 = value_308;
+                String value_318 = value_315;
+                if (!value_317->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_317), StringLiteral("parse.tsx"), value_318);
                 }
-                bool* value_220 = &(p->failed);
-                (*value_220) = true;
+                bool* value_319 = &(value_317->failed);
+                (*value_319) = true;
             }
-            value_215 = -1;
-            goto value_216;
+            value_306 = -1;
+            goto value_307;
         }
-        int32_t* value_221 = &(node->left);
-        (*value_221) = left;
-        int32_t* value_222 = &(node->right);
-        (*value_222) = right;
-        value_215 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_216: ;
+        int32_t* value_320 = &(value_314->left);
+        (*value_320) = value_312;
+        int32_t* value_321 = &(value_314->right);
+        (*value_321) = value_313;
+        value_306 = (int32_t)((uint32_t)(value_308->fn->expr_count) - 1u);
+    value_307: ;
     }
-    int32_t one = value_215;
-    Parser* value_223 = p;
-    ZirExprKind value_224 = (ZirExprKind)((ZirExprKind)(6));
-    String value_225 = compiler_tsx_Join(index_name, StringLiteral(" + 1"), StringLiteral(""));
-    ZirSourceSpan value_226 = span;
-    int32_t value_227 = 0;
+    int32_t one = value_306;
+    Parser* value_322 = p;
+    ZirExprKind value_323 = (ZirExprKind)((ZirExprKind)(6));
+    String value_324 = compiler_tsx_Join(index_name, StringLiteral(" + 1"), StringLiteral(""));
+    ZirSourceSpan value_325 = span;
+    int32_t value_326 = 0;
     {
-        Parser* p = value_223;
-        ZirExprKind kind = (ZirExprKind)(value_224);
-        String text = value_225;
-        ZirSourceSpan span = value_226;
-        int32_t left = index;
-        int32_t right = one;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_229 = p;
-            String value_230 = StringLiteral("cannot allocate expression");
+        Parser* value_328 = value_322;
+        ZirExprKind value_329 = (ZirExprKind)(value_323);
+        String value_330 = value_324;
+        ZirSourceSpan value_331 = value_325;
+        int32_t value_332 = index;
+        int32_t value_333 = one;
+        ZirExpr* value_334 = compiler_services_AddExpr(value_328->fn, value_329, value_330, value_331);
+        if (value_334 == ((void *)0)) {
+            String value_335 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_229;
-                String message = value_230;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_337 = value_328;
+                String value_338 = value_335;
+                if (!value_337->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_337), StringLiteral("parse.tsx"), value_338);
                 }
-                bool* value_232 = &(p->failed);
-                (*value_232) = true;
+                bool* value_339 = &(value_337->failed);
+                (*value_339) = true;
             }
-            value_227 = -1;
-            goto value_228;
+            value_326 = -1;
+            goto value_327;
         }
-        int32_t* value_233 = &(node->left);
-        (*value_233) = left;
-        int32_t* value_234 = &(node->right);
-        (*value_234) = right;
-        value_227 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_228: ;
+        int32_t* value_340 = &(value_334->left);
+        (*value_340) = value_332;
+        int32_t* value_341 = &(value_334->right);
+        (*value_341) = value_333;
+        value_326 = (int32_t)((uint32_t)(value_328->fn->expr_count) - 1u);
+    value_327: ;
     }
-    int32_t step_value = value_227;
+    int32_t step_value = value_326;
     if (step_value >= 0) {
-        Slice value_235 = {(p->fn->exprs[step_value]).op, 8};
-        compiler_ir_CopyText(value_235, StringLiteral("+"));
+        Slice value_342 = {(p->fn->exprs[step_value]).op, 8};
+        compiler_ir_CopyText(value_342, StringLiteral("+"));
     }
     int32_t step_at = p->fn->stmt_count;
-    Parser* value_236 = p;
-    String value_237 = index_name;
-    Parser* value_238 = p;
-    String value_239 = StringView(NULL, 0);
+    Parser* value_343 = p;
+    String value_344 = index_name;
+    Parser* value_345 = p;
+    String value_346 = StringView(NULL, 0);
     {
-        Parser* p = value_238;
-        int32_t expr = step_value;
-        if (expr < 0) {
-            value_239 = StringLiteral("");
-            goto value_240;
+        Parser* value_348 = value_345;
+        int32_t value_349 = step_value;
+        if (value_349 < 0) {
+            value_346 = StringLiteral("");
+            goto value_347;
         }
-        value_239 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-    value_240: ;
+        value_346 = compiler_ir_CText((uint8_t*)(value_348->fn->exprs[value_349]).text);
+    value_347: ;
     }
-    String value_241 = compiler_tsx_Join(value_237, StringLiteral(" = "), value_239);
-    ZirStmt* step_slot = compiler_tsx_Statement(value_236, (ZirStmtKind)(4), value_241, span);
+    String value_350 = compiler_tsx_Join(value_344, StringLiteral(" = "), value_346);
+    ZirStmt* step_slot = compiler_tsx_Statement(value_343, (ZirStmtKind)(4), value_350, span);
     if (step_slot == ((void *)0)) {
-        Parser* value_242 = p;
-        String value_243 = StringLiteral("cannot allocate collection loop step");
+        Parser* value_351 = p;
+        String value_352 = StringLiteral("cannot allocate collection loop step");
         {
-            Parser* p = value_242;
-            String message = value_243;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_354 = value_351;
+            String value_355 = value_352;
+            if (!value_354->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_354), StringLiteral("parse.tsx"), value_355);
             }
-            bool* value_245 = &(p->failed);
-            (*value_245) = true;
+            bool* value_356 = &(value_354->failed);
+            (*value_356) = true;
         }
         return;
     }
-    int32_t* value_246 = &(step_slot->lhs_root);
-    (*value_246) = index;
-    int32_t* value_247 = &(step_slot->expr_root);
-    (*value_247) = step_value;
-    Slice value_248 = {step_slot->assignment_op, 4};
-    compiler_ir_CopyText(value_248, StringLiteral("="));
+    int32_t* value_357 = &(step_slot->lhs_root);
+    (*value_357) = index;
+    int32_t* value_358 = &(step_slot->expr_root);
+    (*value_358) = step_value;
+    Slice value_359 = {step_slot->assignment_op, 4};
+    compiler_ir_CopyText(value_359, StringLiteral("="));
     ZirStmt step = p->fn->stmts[step_at];
-    int32_t* value_249 = &(p->fn->stmt_count);
-    (*value_249) = step_at;
+    int32_t* value_360 = &(p->fn->stmt_count);
+    (*value_360) = step_at;
     int64_t previous_steps = p->steps.count;
-    LoopStep value_250 = (LoopStep){.loop = p->loop, .statement = step};
-    bool value_251 = false;
-    void *value_252 = ZirVecGrow((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, sizeof(*(p->steps).data));
-    if (value_252 != NULL) {
-        (p->steps).data = value_252;
-        (p->steps).data[(p->steps).count++] = value_250;
-        value_251 = true;
+    LoopStep value_361 = (LoopStep){.loop = p->loop, .statement = step};
+    bool value_362 = false;
+    void *value_363 = ZirVecGrow((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, sizeof(*(p->steps).data));
+    if (value_363 != NULL) {
+        (p->steps).data = value_363;
+        (p->steps).data[(p->steps).count++] = value_361;
+        value_362 = true;
     }
-    if (!value_251) {
-        Parser* value_253 = p;
-        String value_254 = StringLiteral("cannot allocate collection loop step");
+    if (!value_362) {
+        Parser* value_364 = p;
+        String value_365 = StringLiteral("cannot allocate collection loop step");
         {
-            Parser* p = value_253;
-            String message = value_254;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_367 = value_364;
+            String value_368 = value_365;
+            if (!value_367->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_367), StringLiteral("parse.tsx"), value_368);
             }
-            bool* value_256 = &(p->failed);
-            (*value_256) = true;
+            bool* value_369 = &(value_367->failed);
+            (*value_369) = true;
         }
         return;
     }
-    Parser* value_257 = p;
-    ZirExprKind value_258 = (ZirExprKind)((ZirExprKind)(10));
-    String value_259 = view_name;
-    String value_260 = compiler_tsx_Join(value_259, StringLiteral("["), compiler_tsx_Join(index_name, StringLiteral("]"), StringLiteral("")));
-    ZirSourceSpan value_261 = span;
-    int32_t value_262 = 0;
+    Parser* value_370 = p;
+    ZirExprKind value_371 = (ZirExprKind)((ZirExprKind)(10));
+    String value_372 = view_name;
+    String value_373 = compiler_tsx_Join(value_372, StringLiteral("["), compiler_tsx_Join(index_name, StringLiteral("]"), StringLiteral("")));
+    ZirSourceSpan value_374 = span;
+    int32_t value_375 = 0;
     {
-        Parser* p = value_257;
-        ZirExprKind kind = (ZirExprKind)(value_258);
-        String text = value_260;
-        ZirSourceSpan span = value_261;
-        int32_t left = view_place;
-        int32_t right = index;
-        ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-        if (node == ((void *)0)) {
-            Parser* value_264 = p;
-            String value_265 = StringLiteral("cannot allocate expression");
+        Parser* value_377 = value_370;
+        ZirExprKind value_378 = (ZirExprKind)(value_371);
+        String value_379 = value_373;
+        ZirSourceSpan value_380 = value_374;
+        int32_t value_381 = view_place;
+        int32_t value_382 = index;
+        ZirExpr* value_383 = compiler_services_AddExpr(value_377->fn, value_378, value_379, value_380);
+        if (value_383 == ((void *)0)) {
+            String value_384 = StringLiteral("cannot allocate expression");
             {
-                Parser* p = value_264;
-                String message = value_265;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_386 = value_377;
+                String value_387 = value_384;
+                if (!value_386->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_386), StringLiteral("parse.tsx"), value_387);
                 }
-                bool* value_267 = &(p->failed);
-                (*value_267) = true;
+                bool* value_388 = &(value_386->failed);
+                (*value_388) = true;
             }
-            value_262 = -1;
-            goto value_263;
+            value_375 = -1;
+            goto value_376;
         }
-        int32_t* value_268 = &(node->left);
-        (*value_268) = left;
-        int32_t* value_269 = &(node->right);
-        (*value_269) = right;
-        value_262 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-    value_263: ;
+        int32_t* value_389 = &(value_383->left);
+        (*value_389) = value_381;
+        int32_t* value_390 = &(value_383->right);
+        (*value_390) = value_382;
+        value_375 = (int32_t)((uint32_t)(value_377->fn->expr_count) - 1u);
+    value_376: ;
     }
-    int32_t item = value_262;
-    Parser* value_270 = p;
-    String value_271 = name;
-    String value_272 = StringLiteral("");
-    ZirSourceSpan value_273 = span;
+    int32_t item = value_375;
+    Parser* value_391 = p;
+    String value_392 = name;
+    String value_393 = StringLiteral("");
+    ZirSourceSpan value_394 = span;
     {
-        Parser* p = value_270;
-        String name = value_271;
-        String type = value_272;
-        int32_t expr = item;
-        ZirSourceSpan span = value_273;
-        String value_275 = StringView(NULL, 0);
-        if ((int64_t)(type).length == 0LL) {
-            value_275 = StringLiteral(" := ");
+        Parser* value_396 = value_391;
+        String value_397 = value_392;
+        String value_398 = value_393;
+        int32_t value_399 = item;
+        ZirSourceSpan value_400 = value_394;
+        String value_401 = StringView(NULL, 0);
+        if ((int64_t)(value_398).length == 0LL) {
+            value_401 = StringLiteral(" := ");
         } else {
-            String value_276 = compiler_tsx_Join(StringLiteral(": "), type, StringLiteral(" = "));
-            value_275 = value_276;
+            String value_402 = compiler_tsx_Join(StringLiteral(": "), value_398, StringLiteral(" = "));
+            value_401 = value_402;
         }
-        String value_277 = value_275;
-        Parser* value_278 = p;
-        int32_t value_279 = expr;
-        String value_280 = StringView(NULL, 0);
+        String value_403 = value_401;
+        String value_404 = StringView(NULL, 0);
         {
-            Parser* p = value_278;
-            int32_t expr = value_279;
-            if (expr < 0) {
-                value_280 = StringLiteral("");
-                goto value_281;
+            Parser* value_406 = value_396;
+            int32_t value_407 = value_399;
+            if (value_407 < 0) {
+                value_404 = StringLiteral("");
+                goto value_405;
             }
-            value_280 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_281: ;
+            value_404 = compiler_ir_CText((uint8_t*)(value_406->fn->exprs[value_407]).text);
+        value_405: ;
         }
-        String text = compiler_tsx_Join(name, value_277, value_280);
-        ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
-        if (st != ((void *)0)) {
-            ZirStmtNames* value_282 = &(st->names);
-            ZirStmtNames value_283 = {0};
-            uint8_t* value_284 = compiler_services_KeepName(name);
-            value_283.name = (const char *)(value_284);
-            (*value_282) = value_283;
-            const char ** value_285 = &(st->type);
-            uint8_t* value_286 = compiler_services_KeepName(type);
-            (*value_285) = (const char *)(value_286);
-            int32_t* value_287 = &(st->expr_root);
-            (*value_287) = expr;
+        String value_408 = compiler_tsx_Join(value_397, value_403, value_404);
+        ZirStmt* value_409 = compiler_tsx_Statement(value_396, (ZirStmtKind)(3), value_408, value_400);
+        if (value_409 != ((void *)0)) {
+            ZirStmtNames* value_410 = &(value_409->names);
+            ZirStmtNames value_411 = {0};
+            uint8_t* value_412 = compiler_services_KeepName(value_397);
+            value_411.name = (const char *)(value_412);
+            (*value_410) = value_411;
+            const char ** value_413 = &(value_409->type);
+            uint8_t* value_414 = compiler_services_KeepName(value_398);
+            (*value_413) = (const char *)(value_414);
+            int32_t* value_415 = &(value_409->expr_root);
+            (*value_415) = value_399;
         }
     }
-    LocalBinding value_288 = (LocalBinding){.name = name, .immutable = immutable};
-    bool value_289 = false;
-    void *value_290 = ZirVecGrow((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, sizeof(*(p->locals).data));
-    if (value_290 != NULL) {
-        (p->locals).data = value_290;
-        (p->locals).data[(p->locals).count++] = value_288;
-        value_289 = true;
+    LocalBinding value_416 = (LocalBinding){.name = name, .immutable = immutable};
+    bool value_417 = false;
+    void *value_418 = ZirVecGrow((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, sizeof(*(p->locals).data));
+    if (value_418 != NULL) {
+        (p->locals).data = value_418;
+        (p->locals).data[(p->locals).count++] = value_416;
+        value_417 = true;
     }
-    if (!value_289) {
-        Parser* value_291 = p;
-        String value_292 = StringLiteral("cannot allocate collection binding");
+    if (!value_417) {
+        Parser* value_419 = p;
+        String value_420 = StringLiteral("cannot allocate collection binding");
         {
-            Parser* p = value_291;
-            String message = value_292;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_422 = value_419;
+            String value_423 = value_420;
+            if (!value_422->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_422), StringLiteral("parse.tsx"), value_423);
             }
-            bool* value_294 = &(p->failed);
-            (*value_294) = true;
+            bool* value_424 = &(value_422->failed);
+            (*value_424) = true;
         }
         return;
     }
     compiler_tsx_Block(p);
-    Parser* value_295 = p;
-    ZirStmtKind value_296 = (ZirStmtKind)((ZirStmtKind)(step.kind));
-    String value_297 = compiler_ir_CText((uint8_t*)step.text);
-    ZirStmt* appended = compiler_tsx_Statement(value_295, value_296, value_297, step.span);
+    Parser* value_425 = p;
+    ZirStmtKind value_426 = (ZirStmtKind)((ZirStmtKind)(step.kind));
+    String value_427 = compiler_ir_CText((uint8_t*)step.text);
+    ZirStmt* appended = compiler_tsx_Statement(value_425, value_426, value_427, step.span);
     if (appended != ((void *)0)) {
-        ZirStmt* value_298 = &(appended[0]);
-        (*value_298) = step;
+        ZirStmt* value_428 = &(appended[0]);
+        (*value_428) = step;
     }
-    int64_t value_300 = previous_steps;
-    bool value_301 = false;
-    if (value_300 >= 0) {
-        value_301 = value_300 <= (p->steps).capacity;
-        if (!value_301) {
-            void *value_302 = ZirVecReserve((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, value_300 - (p->steps).count, sizeof(*(p->steps).data));
-            if (value_302 != NULL) { (p->steps).data = value_302; value_301 = true; }
+    int64_t value_430 = previous_steps;
+    bool value_431 = false;
+    if (value_430 >= 0) {
+        value_431 = value_430 <= (p->steps).capacity;
+        if (!value_431) {
+            void *value_432 = ZirVecReserve((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, value_430 - (p->steps).count, sizeof(*(p->steps).data));
+            if (value_432 != NULL) { (p->steps).data = value_432; value_431 = true; }
         }
-        if (value_301) {
-            if (value_300 > (p->steps).count) memset((p->steps).data + (p->steps).count, 0, (size_t)(value_300 - (p->steps).count) * sizeof(*(p->steps).data));
-            (p->steps).count = value_300;
-        }
-    }
-    (void)value_301;
-    Parser* value_304 = p;
-    compiler_tsx_Statement(value_304, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
-    Parser* value_305 = p;
-    compiler_tsx_Statement(value_305, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
-    int32_t* value_306 = &(p->loop);
-    (*value_306) = previous_loop;
-    int64_t value_308 = previous;
-    bool value_309 = false;
-    if (value_308 >= 0) {
-        value_309 = value_308 <= (p->locals).capacity;
-        if (!value_309) {
-            void *value_310 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_308 - (p->locals).count, sizeof(*(p->locals).data));
-            if (value_310 != NULL) { (p->locals).data = value_310; value_309 = true; }
-        }
-        if (value_309) {
-            if (value_308 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_308 - (p->locals).count) * sizeof(*(p->locals).data));
-            (p->locals).count = value_308;
+        if (value_431) {
+            if (value_430 > (p->steps).count) memset((p->steps).data + (p->steps).count, 0, (size_t)(value_430 - (p->steps).count) * sizeof(*(p->steps).data));
+            (p->steps).count = value_430;
         }
     }
-    (void)value_309;
+    (void)value_431;
+    Parser* value_434 = p;
+    compiler_tsx_Statement(value_434, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+    Parser* value_435 = p;
+    compiler_tsx_Statement(value_435, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+    int32_t* value_436 = &(p->loop);
+    (*value_436) = previous_loop;
+    int64_t value_438 = previous;
+    bool value_439 = false;
+    if (value_438 >= 0) {
+        value_439 = value_438 <= (p->locals).capacity;
+        if (!value_439) {
+            void *value_440 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_438 - (p->locals).count, sizeof(*(p->locals).data));
+            if (value_440 != NULL) { (p->locals).data = value_440; value_439 = true; }
+        }
+        if (value_439) {
+            if (value_438 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_438 - (p->locals).count) * sizeof(*(p->locals).data));
+            (p->locals).count = value_438;
+        }
+    }
+    (void)value_439;
 }
 
 static void
@@ -9051,815 +8832,790 @@ compiler_tsx_ParseStatement(Parser* p)
     String value_1 = StringLiteral(";");
     bool value_2 = false;
     {
-        Parser* p = value_0;
-        String text = value_1;
-        Parser* value_4 = p;
-        String value_5 = StringView(NULL, 0);
+        Parser* value_4 = value_0;
+        String value_5 = value_1;
+        String value_6 = StringView(NULL, 0);
         {
-            Parser* p = value_4;
-            String value_7 = p->source;
-            value_5 = StringRangeAt(value_7, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_8 = value_4;
+            String value_9 = value_8->source;
+            value_6 = StringRangeAt(value_9, (int64_t)value_8->token.begin, (int64_t)value_8->token.end);
         }
-        if (!StringEqual(value_5, text)) {
+        if (!StringEqual(value_6, value_5)) {
             value_2 = false;
             goto value_3;
         }
-        compiler_tsx_Advance(p);
+        compiler_tsx_Advance(value_4);
         value_2 = true;
     value_3: ;
     }
     if (value_2) {
         return;
     }
-    Parser* value_8 = p;
-    String value_9 = StringLiteral("nativeSet");
-    bool value_10 = false;
+    Parser* value_10 = p;
+    String value_11 = StringLiteral("nativeSet");
+    bool value_12 = false;
     {
-        Parser* p = value_8;
-        String text = value_9;
-        Parser* value_12 = p;
-        String value_13 = StringView(NULL, 0);
+        Parser* value_14 = value_10;
+        String value_15 = value_11;
+        String value_16 = StringView(NULL, 0);
         {
-            Parser* p = value_12;
-            String value_15 = p->source;
-            value_13 = StringRangeAt(value_15, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_18 = value_14;
+            String value_19 = value_18->source;
+            value_16 = StringRangeAt(value_19, (int64_t)value_18->token.begin, (int64_t)value_18->token.end);
         }
-        if (!StringEqual(value_13, text)) {
-            value_10 = false;
-            goto value_11;
+        if (!StringEqual(value_16, value_15)) {
+            value_12 = false;
+            goto value_13;
         }
-        compiler_tsx_Advance(p);
-        value_10 = true;
-    value_11: ;
+        compiler_tsx_Advance(value_14);
+        value_12 = true;
+    value_13: ;
     }
-    if (value_10) {
-        Parser* value_16 = p;
-        String value_17 = StringLiteral("(");
+    if (value_12) {
+        Parser* value_20 = p;
+        String value_21 = StringLiteral("(");
         {
-            Parser* p = value_16;
-            String text = value_17;
-            Parser* value_19 = p;
-            String value_20 = text;
-            bool value_21 = false;
+            Parser* value_23 = value_20;
+            String value_24 = value_21;
+            bool value_25 = false;
             {
-                Parser* p = value_19;
-                String text = value_20;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_21 = false;
-                    goto value_22;
+                Parser* value_27 = value_23;
+                String value_28 = value_24;
+                if (!StringEqual(compiler_tsx_Token(value_27), value_28)) {
+                    value_25 = false;
+                    goto value_26;
                 }
-                compiler_tsx_Advance(p);
-                value_21 = true;
-            value_22: ;
+                compiler_tsx_Advance(value_27);
+                value_25 = true;
+            value_26: ;
             }
-            if (!value_21) {
-                Parser* value_23 = p;
-                String value_24 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_25) {
+                Parser* value_29 = value_23;
+                String value_30 = compiler_tsx_Join(StringLiteral("expected "), value_24, StringLiteral(""));
                 {
-                    Parser* p = value_23;
-                    String message = value_24;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_32 = value_29;
+                    String value_33 = value_30;
+                    if (!value_32->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_32), StringLiteral("parse.tsx"), value_33);
                     }
-                    bool* value_26 = &(p->failed);
-                    (*value_26) = true;
+                    bool* value_34 = &(value_32->failed);
+                    (*value_34) = true;
                 }
             }
         }
         int32_t storage = compiler_tsx_Expression(p, 1);
-        Parser* value_27 = p;
-        String value_28 = StringLiteral(",");
+        Parser* value_35 = p;
+        String value_36 = StringLiteral(",");
         {
-            Parser* p = value_27;
-            String text = value_28;
-            Parser* value_30 = p;
-            String value_31 = text;
-            bool value_32 = false;
+            Parser* value_38 = value_35;
+            String value_39 = value_36;
+            bool value_40 = false;
             {
-                Parser* p = value_30;
-                String text = value_31;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_32 = false;
-                    goto value_33;
+                Parser* value_42 = value_38;
+                String value_43 = value_39;
+                if (!StringEqual(compiler_tsx_Token(value_42), value_43)) {
+                    value_40 = false;
+                    goto value_41;
                 }
-                compiler_tsx_Advance(p);
-                value_32 = true;
-            value_33: ;
+                compiler_tsx_Advance(value_42);
+                value_40 = true;
+            value_41: ;
             }
-            if (!value_32) {
-                Parser* value_34 = p;
-                String value_35 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_40) {
+                Parser* value_44 = value_38;
+                String value_45 = compiler_tsx_Join(StringLiteral("expected "), value_39, StringLiteral(""));
                 {
-                    Parser* p = value_34;
-                    String message = value_35;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_47 = value_44;
+                    String value_48 = value_45;
+                    if (!value_47->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_47), StringLiteral("parse.tsx"), value_48);
                     }
-                    bool* value_37 = &(p->failed);
-                    (*value_37) = true;
+                    bool* value_49 = &(value_47->failed);
+                    (*value_49) = true;
                 }
             }
         }
         int32_t value = compiler_tsx_Expression(p, 1);
         int32_t place = -1;
-        Parser* value_38 = p;
-        String value_39 = StringLiteral(",");
-        bool value_40 = false;
+        Parser* value_50 = p;
+        String value_51 = StringLiteral(",");
+        bool value_52 = false;
         {
-            Parser* p = value_38;
-            String text = value_39;
-            Parser* value_42 = p;
-            String value_43 = StringView(NULL, 0);
+            Parser* value_54 = value_50;
+            String value_55 = value_51;
+            String value_56 = StringView(NULL, 0);
             {
-                Parser* p = value_42;
-                String value_45 = p->source;
-                value_43 = StringRangeAt(value_45, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_58 = value_54;
+                String value_59 = value_58->source;
+                value_56 = StringRangeAt(value_59, (int64_t)value_58->token.begin, (int64_t)value_58->token.end);
             }
-            if (!StringEqual(value_43, text)) {
-                value_40 = false;
-                goto value_41;
+            if (!StringEqual(value_56, value_55)) {
+                value_52 = false;
+                goto value_53;
             }
-            compiler_tsx_Advance(p);
-            value_40 = true;
-        value_41: ;
+            compiler_tsx_Advance(value_54);
+            value_52 = true;
+        value_53: ;
         }
-        if (value_40) {
-            Parser* value_46 = p;
-            ZirExprKind value_47 = (ZirExprKind)((ZirExprKind)(10));
-            Parser* value_48 = p;
-            String value_49 = StringView(NULL, 0);
+        if (value_52) {
+            Parser* value_60 = p;
+            ZirExprKind value_61 = (ZirExprKind)((ZirExprKind)(10));
+            Parser* value_62 = p;
+            String value_63 = StringView(NULL, 0);
             {
-                Parser* p = value_48;
-                int32_t expr = storage;
-                if (expr < 0) {
-                    value_49 = StringLiteral("");
-                    goto value_50;
+                Parser* value_65 = value_62;
+                int32_t value_66 = storage;
+                if (value_66 < 0) {
+                    value_63 = StringLiteral("");
+                    goto value_64;
                 }
-                value_49 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_50: ;
+                value_63 = compiler_ir_CText((uint8_t*)(value_65->fn->exprs[value_66]).text);
+            value_64: ;
             }
-            Parser* value_51 = p;
-            String value_52 = StringView(NULL, 0);
+            Parser* value_67 = p;
+            String value_68 = StringView(NULL, 0);
             {
-                Parser* p = value_51;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_52 = StringLiteral("");
-                    goto value_53;
+                Parser* value_70 = value_67;
+                int32_t value_71 = value;
+                if (value_71 < 0) {
+                    value_68 = StringLiteral("");
+                    goto value_69;
                 }
-                value_52 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_53: ;
+                value_68 = compiler_ir_CText((uint8_t*)(value_70->fn->exprs[value_71]).text);
+            value_69: ;
             }
-            String value_54 = compiler_tsx_Join(value_49, StringLiteral("["), compiler_tsx_Join(value_52, StringLiteral("]"), StringLiteral("")));
-            ZirSourceSpan value_55 = span;
-            int32_t value_56 = 0;
+            String value_72 = compiler_tsx_Join(value_63, StringLiteral("["), compiler_tsx_Join(value_68, StringLiteral("]"), StringLiteral("")));
+            ZirSourceSpan value_73 = span;
+            int32_t value_74 = 0;
             {
-                Parser* p = value_46;
-                ZirExprKind kind = (ZirExprKind)(value_47);
-                String text = value_54;
-                ZirSourceSpan span = value_55;
-                int32_t left = storage;
-                int32_t right = value;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_58 = p;
-                    String value_59 = StringLiteral("cannot allocate expression");
+                Parser* value_76 = value_60;
+                ZirExprKind value_77 = (ZirExprKind)(value_61);
+                String value_78 = value_72;
+                ZirSourceSpan value_79 = value_73;
+                int32_t value_80 = storage;
+                int32_t value_81 = value;
+                ZirExpr* value_82 = compiler_services_AddExpr(value_76->fn, value_77, value_78, value_79);
+                if (value_82 == ((void *)0)) {
+                    String value_83 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_58;
-                        String message = value_59;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_85 = value_76;
+                        String value_86 = value_83;
+                        if (!value_85->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_85), StringLiteral("parse.tsx"), value_86);
                         }
-                        bool* value_61 = &(p->failed);
-                        (*value_61) = true;
+                        bool* value_87 = &(value_85->failed);
+                        (*value_87) = true;
                     }
-                    value_56 = -1;
-                    goto value_57;
+                    value_74 = -1;
+                    goto value_75;
                 }
-                int32_t* value_62 = &(node->left);
-                (*value_62) = left;
-                int32_t* value_63 = &(node->right);
-                (*value_63) = right;
-                value_56 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_57: ;
+                int32_t* value_88 = &(value_82->left);
+                (*value_88) = value_80;
+                int32_t* value_89 = &(value_82->right);
+                (*value_89) = value_81;
+                value_74 = (int32_t)((uint32_t)(value_76->fn->expr_count) - 1u);
+            value_75: ;
             }
-            place = value_56;
+            place = value_74;
             value = compiler_tsx_Expression(p, 1);
         } else {
-            Parser* value_64 = p;
-            ZirExprKind value_65 = (ZirExprKind)((ZirExprKind)(7));
-            Parser* value_66 = p;
-            String value_67 = StringView(NULL, 0);
+            Parser* value_90 = p;
+            ZirExprKind value_91 = (ZirExprKind)((ZirExprKind)(7));
+            Parser* value_92 = p;
+            String value_93 = StringView(NULL, 0);
             {
-                Parser* p = value_66;
-                int32_t expr = storage;
-                if (expr < 0) {
-                    value_67 = StringLiteral("");
-                    goto value_68;
+                Parser* value_95 = value_92;
+                int32_t value_96 = storage;
+                if (value_96 < 0) {
+                    value_93 = StringLiteral("");
+                    goto value_94;
                 }
-                value_67 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_68: ;
+                value_93 = compiler_ir_CText((uint8_t*)(value_95->fn->exprs[value_96]).text);
+            value_94: ;
             }
-            String value_69 = compiler_tsx_Join(StringLiteral("*"), value_67, StringLiteral(""));
-            ZirSourceSpan value_70 = span;
-            int32_t value_71 = 0;
+            String value_97 = compiler_tsx_Join(StringLiteral("*"), value_93, StringLiteral(""));
+            ZirSourceSpan value_98 = span;
+            int32_t value_99 = 0;
             {
-                Parser* p = value_64;
-                ZirExprKind kind = (ZirExprKind)(value_65);
-                String text = value_69;
-                ZirSourceSpan span = value_70;
-                int32_t left = -1;
-                int32_t right = storage;
-                ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                if (node == ((void *)0)) {
-                    Parser* value_73 = p;
-                    String value_74 = StringLiteral("cannot allocate expression");
+                Parser* value_101 = value_90;
+                ZirExprKind value_102 = (ZirExprKind)(value_91);
+                String value_103 = value_97;
+                ZirSourceSpan value_104 = value_98;
+                int32_t value_105 = -1;
+                int32_t value_106 = storage;
+                ZirExpr* value_107 = compiler_services_AddExpr(value_101->fn, value_102, value_103, value_104);
+                if (value_107 == ((void *)0)) {
+                    String value_108 = StringLiteral("cannot allocate expression");
                     {
-                        Parser* p = value_73;
-                        String message = value_74;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_110 = value_101;
+                        String value_111 = value_108;
+                        if (!value_110->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_110), StringLiteral("parse.tsx"), value_111);
                         }
-                        bool* value_76 = &(p->failed);
-                        (*value_76) = true;
+                        bool* value_112 = &(value_110->failed);
+                        (*value_112) = true;
                     }
-                    value_71 = -1;
-                    goto value_72;
+                    value_99 = -1;
+                    goto value_100;
                 }
-                int32_t* value_77 = &(node->left);
-                (*value_77) = left;
-                int32_t* value_78 = &(node->right);
-                (*value_78) = right;
-                value_71 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-            value_72: ;
+                int32_t* value_113 = &(value_107->left);
+                (*value_113) = value_105;
+                int32_t* value_114 = &(value_107->right);
+                (*value_114) = value_106;
+                value_99 = (int32_t)((uint32_t)(value_101->fn->expr_count) - 1u);
+            value_100: ;
             }
-            place = value_71;
+            place = value_99;
             if (place >= 0) {
-                Slice value_79 = {(p->fn->exprs[place]).op, 8};
-                compiler_ir_CopyText(value_79, StringLiteral("*"));
+                Slice value_115 = {(p->fn->exprs[place]).op, 8};
+                compiler_ir_CopyText(value_115, StringLiteral("*"));
             }
         }
-        Parser* value_80 = p;
-        String value_81 = StringLiteral(")");
+        Parser* value_116 = p;
+        String value_117 = StringLiteral(")");
         {
-            Parser* p = value_80;
-            String text = value_81;
-            Parser* value_83 = p;
-            String value_84 = text;
-            bool value_85 = false;
+            Parser* value_119 = value_116;
+            String value_120 = value_117;
+            bool value_121 = false;
             {
-                Parser* p = value_83;
-                String text = value_84;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_85 = false;
-                    goto value_86;
+                Parser* value_123 = value_119;
+                String value_124 = value_120;
+                if (!StringEqual(compiler_tsx_Token(value_123), value_124)) {
+                    value_121 = false;
+                    goto value_122;
                 }
-                compiler_tsx_Advance(p);
-                value_85 = true;
-            value_86: ;
+                compiler_tsx_Advance(value_123);
+                value_121 = true;
+            value_122: ;
             }
-            if (!value_85) {
-                Parser* value_87 = p;
-                String value_88 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_121) {
+                Parser* value_125 = value_119;
+                String value_126 = compiler_tsx_Join(StringLiteral("expected "), value_120, StringLiteral(""));
                 {
-                    Parser* p = value_87;
-                    String message = value_88;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_128 = value_125;
+                    String value_129 = value_126;
+                    if (!value_128->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_128), StringLiteral("parse.tsx"), value_129);
                     }
-                    bool* value_90 = &(p->failed);
-                    (*value_90) = true;
+                    bool* value_130 = &(value_128->failed);
+                    (*value_130) = true;
                 }
             }
         }
         if (p->failed) {
             return;
         }
-        Parser* value_91 = p;
-        Parser* value_92 = p;
-        String value_93 = StringView(NULL, 0);
+        Parser* value_131 = p;
+        Parser* value_132 = p;
+        String value_133 = StringView(NULL, 0);
         {
-            Parser* p = value_92;
-            int32_t expr = place;
-            if (expr < 0) {
-                value_93 = StringLiteral("");
-                goto value_94;
+            Parser* value_135 = value_132;
+            int32_t value_136 = place;
+            if (value_136 < 0) {
+                value_133 = StringLiteral("");
+                goto value_134;
             }
-            value_93 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_94: ;
+            value_133 = compiler_ir_CText((uint8_t*)(value_135->fn->exprs[value_136]).text);
+        value_134: ;
         }
-        Parser* value_95 = p;
-        String value_96 = StringView(NULL, 0);
+        Parser* value_137 = p;
+        String value_138 = StringView(NULL, 0);
         {
-            Parser* p = value_95;
-            int32_t expr = value;
-            if (expr < 0) {
-                value_96 = StringLiteral("");
-                goto value_97;
+            Parser* value_140 = value_137;
+            int32_t value_141 = value;
+            if (value_141 < 0) {
+                value_138 = StringLiteral("");
+                goto value_139;
             }
-            value_96 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-        value_97: ;
+            value_138 = compiler_ir_CText((uint8_t*)(value_140->fn->exprs[value_141]).text);
+        value_139: ;
         }
-        String value_98 = compiler_tsx_Join(value_93, StringLiteral("="), value_96);
-        ZirStmt* st = compiler_tsx_Statement(value_91, (ZirStmtKind)(4), value_98, span);
+        String value_142 = compiler_tsx_Join(value_133, StringLiteral("="), value_138);
+        ZirStmt* st = compiler_tsx_Statement(value_131, (ZirStmtKind)(4), value_142, span);
         if (st != ((void *)0)) {
-            int32_t* value_99 = &(st->lhs_root);
-            (*value_99) = place;
-            int32_t* value_100 = &(st->expr_root);
-            (*value_100) = value;
-            Slice value_101 = {st->assignment_op, 4};
-            compiler_ir_CopyText(value_101, StringLiteral("="));
+            int32_t* value_143 = &(st->lhs_root);
+            (*value_143) = place;
+            int32_t* value_144 = &(st->expr_root);
+            (*value_144) = value;
+            Slice value_145 = {st->assignment_op, 4};
+            compiler_ir_CopyText(value_145, StringLiteral("="));
         }
     } else {
-        Parser* value_102 = p;
-        String value_103 = StringLiteral("return");
-        bool value_104 = false;
+        Parser* value_146 = p;
+        String value_147 = StringLiteral("return");
+        bool value_148 = false;
         {
-            Parser* p = value_102;
-            String text = value_103;
-            Parser* value_106 = p;
-            String value_107 = StringView(NULL, 0);
+            Parser* value_150 = value_146;
+            String value_151 = value_147;
+            String value_152 = StringView(NULL, 0);
             {
-                Parser* p = value_106;
-                String value_109 = p->source;
-                value_107 = StringRangeAt(value_109, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_154 = value_150;
+                String value_155 = value_154->source;
+                value_152 = StringRangeAt(value_155, (int64_t)value_154->token.begin, (int64_t)value_154->token.end);
             }
-            if (!StringEqual(value_107, text)) {
-                value_104 = false;
-                goto value_105;
+            if (!StringEqual(value_152, value_151)) {
+                value_148 = false;
+                goto value_149;
             }
-            compiler_tsx_Advance(p);
-            value_104 = true;
-        value_105: ;
+            compiler_tsx_Advance(value_150);
+            value_148 = true;
+        value_149: ;
         }
-        if (value_104) {
+        if (value_148) {
             int32_t expr = -1;
-            Parser* value_110 = p;
-            String value_111 = StringView(NULL, 0);
+            Parser* value_156 = p;
+            String value_157 = StringView(NULL, 0);
             {
-                Parser* p = value_110;
-                String value_113 = p->source;
-                value_111 = StringRangeAt(value_113, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_159 = value_156;
+                String value_160 = value_159->source;
+                value_157 = StringRangeAt(value_160, (int64_t)value_159->token.begin, (int64_t)value_159->token.end);
             }
-            bool value_114 = !StringEqual(value_111, StringLiteral(";"));
-            if (value_114) {
-                Parser* value_115 = p;
-                String value_116 = StringView(NULL, 0);
+            bool value_161 = !StringEqual(value_157, StringLiteral(";"));
+            if (value_161) {
+                Parser* value_162 = p;
+                String value_163 = StringView(NULL, 0);
                 {
-                    Parser* p = value_115;
-                    String value_118 = p->source;
-                    value_116 = StringRangeAt(value_118, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_165 = value_162;
+                    String value_166 = value_165->source;
+                    value_163 = StringRangeAt(value_166, (int64_t)value_165->token.begin, (int64_t)value_165->token.end);
                 }
-                value_114 = (!StringEqual(value_116, StringLiteral("}")));
+                value_161 = (!StringEqual(value_163, StringLiteral("}")));
             }
-            if (value_114) {
+            if (value_161) {
                 expr = compiler_tsx_Expression(p, 1);
             }
-            Parser* value_119 = p;
-            Parser* value_120 = p;
-            int32_t value_121 = expr;
-            String value_122 = StringView(NULL, 0);
+            Parser* value_167 = p;
+            Parser* value_168 = p;
+            int32_t value_169 = expr;
+            String value_170 = StringView(NULL, 0);
             {
-                Parser* p = value_120;
-                int32_t expr = value_121;
-                if (expr < 0) {
-                    value_122 = StringLiteral("");
-                    goto value_123;
+                Parser* value_172 = value_168;
+                int32_t value_173 = value_169;
+                if (value_173 < 0) {
+                    value_170 = StringLiteral("");
+                    goto value_171;
                 }
-                value_122 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_123: ;
+                value_170 = compiler_ir_CText((uint8_t*)(value_172->fn->exprs[value_173]).text);
+            value_171: ;
             }
-            String value_124 = compiler_tsx_Join(StringLiteral("return "), value_122, StringLiteral(""));
-            ZirStmt* st = compiler_tsx_Statement(value_119, (ZirStmtKind)(10), value_124, span);
+            String value_174 = compiler_tsx_Join(StringLiteral("return "), value_170, StringLiteral(""));
+            ZirStmt* st = compiler_tsx_Statement(value_167, (ZirStmtKind)(10), value_174, span);
             if (st != ((void *)0)) {
-                int32_t* value_125 = &(st->expr_root);
-                (*value_125) = expr;
+                int32_t* value_175 = &(st->expr_root);
+                (*value_175) = expr;
             }
         } else {
-            Parser* value_126 = p;
-            String value_127 = StringView(NULL, 0);
+            Parser* value_176 = p;
+            String value_177 = StringView(NULL, 0);
             {
-                Parser* p = value_126;
-                String value_129 = p->source;
-                value_127 = StringRangeAt(value_129, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_179 = value_176;
+                String value_180 = value_179->source;
+                value_177 = StringRangeAt(value_180, (int64_t)value_179->token.begin, (int64_t)value_179->token.end);
             }
-            bool value_130 = StringEqual(value_127, StringLiteral("let"));
-            if (!value_130) {
-                Parser* value_131 = p;
-                String value_132 = StringView(NULL, 0);
+            bool value_181 = StringEqual(value_177, StringLiteral("let"));
+            if (!value_181) {
+                Parser* value_182 = p;
+                String value_183 = StringView(NULL, 0);
                 {
-                    Parser* p = value_131;
-                    String value_134 = p->source;
-                    value_132 = StringRangeAt(value_134, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_185 = value_182;
+                    String value_186 = value_185->source;
+                    value_183 = StringRangeAt(value_186, (int64_t)value_185->token.begin, (int64_t)value_185->token.end);
                 }
-                value_130 = (StringEqual(value_132, StringLiteral("const")));
+                value_181 = (StringEqual(value_183, StringLiteral("const")));
             }
-            if (value_130) {
-                Parser* value_135 = p;
-                String value_136 = StringView(NULL, 0);
+            if (value_181) {
+                Parser* value_187 = p;
+                String value_188 = StringView(NULL, 0);
                 {
-                    Parser* p = value_135;
-                    String value_138 = p->source;
-                    value_136 = StringRangeAt(value_138, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_190 = value_187;
+                    String value_191 = value_190->source;
+                    value_188 = StringRangeAt(value_191, (int64_t)value_190->token.begin, (int64_t)value_190->token.end);
                 }
-                bool immutable = StringEqual(value_136, StringLiteral("const"));
+                bool immutable = StringEqual(value_188, StringLiteral("const"));
                 compiler_tsx_Advance(p);
-                Parser* value_139 = p;
-                String value_140 = StringView(NULL, 0);
+                Parser* value_192 = p;
+                String value_193 = StringView(NULL, 0);
                 {
-                    Parser* p = value_139;
-                    Parser* value_142 = p;
-                    String value_143 = StringView(NULL, 0);
+                    Parser* value_195 = value_192;
+                    String value_196 = StringView(NULL, 0);
                     {
-                        Parser* p = value_142;
-                        String result = compiler_tsx_Token(p);
-                        if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                            compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                            value_143 = StringLiteral("");
-                            goto value_144;
+                        Parser* value_198 = value_195;
+                        String value_199 = compiler_tsx_Token(value_198);
+                        if (((TokenKind)(value_198->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_199).length >= 128LL) {
+                            compiler_tsx_Fail(value_198, StringLiteral("expected a native identifier"));
+                            value_196 = StringLiteral("");
+                            goto value_197;
                         }
-                        if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                            compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                            value_143 = StringLiteral("");
-                            goto value_144;
+                        if ((int64_t)(value_199).length >= 6LL && StringEqual(StringRangeAt(value_199, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                            compiler_tsx_Fail(value_198, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                            value_196 = StringLiteral("");
+                            goto value_197;
                         }
-                        compiler_tsx_Advance(p);
-                        value_143 = result;
-                    value_144: ;
+                        compiler_tsx_Advance(value_198);
+                        value_196 = value_199;
+                    value_197: ;
                     }
-                    String name = value_143;
-                    bool value_145 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-                    bool value_146 = value_145 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-                    bool value_147 = value_146 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-                    if (value_147 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-                        Parser* value_148 = p;
-                        String value_149 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+                    String value_200 = value_196;
+                    bool value_201 = StringEqual(value_200, StringLiteral("NativeRef")) || StringEqual(value_200, StringLiteral("NativeSlice"));
+                    bool value_202 = value_201 || StringEqual(value_200, StringLiteral("nativeInit")) || StringEqual(value_200, StringLiteral("nativeRef"));
+                    bool value_203 = value_202 || StringEqual(value_200, StringLiteral("nativeDeref")) || StringEqual(value_200, StringLiteral("nativeSlice"));
+                    bool value_204 = value_203 || StringEqual(value_200, StringLiteral("nativeAt")) || StringEqual(value_200, StringLiteral("nativeSet"));
+                    if (value_204 || StringEqual(value_200, StringLiteral("nativeCallerLocation"))) {
+                        String value_205 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
                         {
-                            Parser* p = value_148;
-                            String message = value_149;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_207 = value_195;
+                            String value_208 = value_205;
+                            if (!value_207->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_207), StringLiteral("parse.tsx"), value_208);
                             }
-                            bool* value_151 = &(p->failed);
-                            (*value_151) = true;
+                            bool* value_209 = &(value_207->failed);
+                            (*value_209) = true;
                         }
                     }
-                    value_140 = name;
+                    value_193 = value_200;
                 }
-                String name = value_140;
+                String name = value_193;
                 String type = StringLiteral("");
-                Parser* value_152 = p;
-                String value_153 = StringLiteral(":");
-                bool value_154 = false;
+                Parser* value_210 = p;
+                String value_211 = StringLiteral(":");
+                bool value_212 = false;
                 {
-                    Parser* p = value_152;
-                    String text = value_153;
-                    Parser* value_156 = p;
-                    String value_157 = StringView(NULL, 0);
+                    Parser* value_214 = value_210;
+                    String value_215 = value_211;
+                    String value_216 = StringView(NULL, 0);
                     {
-                        Parser* p = value_156;
-                        String value_159 = p->source;
-                        value_157 = StringRangeAt(value_159, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_218 = value_214;
+                        String value_219 = value_218->source;
+                        value_216 = StringRangeAt(value_219, (int64_t)value_218->token.begin, (int64_t)value_218->token.end);
                     }
-                    if (!StringEqual(value_157, text)) {
-                        value_154 = false;
-                        goto value_155;
+                    if (!StringEqual(value_216, value_215)) {
+                        value_212 = false;
+                        goto value_213;
                     }
-                    compiler_tsx_Advance(p);
-                    value_154 = true;
-                value_155: ;
+                    compiler_tsx_Advance(value_214);
+                    value_212 = true;
+                value_213: ;
                 }
-                if (value_154) {
-                    Parser* value_160 = p;
-                    String value_161 = StringView(NULL, 0);
+                if (value_212) {
+                    Parser* value_220 = p;
+                    String value_221 = StringView(NULL, 0);
                     {
-                        Parser* p = value_160;
-                        int32_t* value_163 = &(p->depth);
-                        (*value_163) = (int32_t)((uint32_t)((*value_163)) + 1u);
-                        if (p->depth > 128) {
-                            Parser* value_164 = p;
-                            String value_165 = StringLiteral("type nesting exceeds 128");
+                        Parser* value_223 = value_220;
+                        int32_t* value_224 = &(value_223->depth);
+                        (*value_224) = (int32_t)((uint32_t)((*value_224)) + 1u);
+                        if (value_223->depth > 128) {
+                            String value_225 = StringLiteral("type nesting exceeds 128");
                             {
-                                Parser* p = value_164;
-                                String message = value_165;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_227 = value_223;
+                                String value_228 = value_225;
+                                if (!value_227->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_227), StringLiteral("parse.tsx"), value_228);
                                 }
-                                bool* value_167 = &(p->failed);
-                                (*value_167) = true;
+                                bool* value_229 = &(value_227->failed);
+                                (*value_229) = true;
                             }
-                            int32_t* value_168 = &(p->depth);
-                            (*value_168) = (int32_t)((uint32_t)((*value_168)) - 1u);
-                            value_161 = StringLiteral("");
-                            goto value_162;
+                            int32_t* value_230 = &(value_223->depth);
+                            (*value_230) = (int32_t)((uint32_t)((*value_230)) - 1u);
+                            value_221 = StringLiteral("");
+                            goto value_222;
                         }
-                        String result = compiler_tsx_TypePrimary(p);
-                        int32_t* value_169 = &(p->depth);
-                        (*value_169) = (int32_t)((uint32_t)((*value_169)) - 1u);
-                        if ((int64_t)(result).length >= 128LL) {
-                            Parser* value_170 = p;
-                            String value_171 = StringLiteral("type exceeds the native IR name limit");
+                        String value_231 = compiler_tsx_TypePrimary(value_223);
+                        int32_t* value_232 = &(value_223->depth);
+                        (*value_232) = (int32_t)((uint32_t)((*value_232)) - 1u);
+                        if ((int64_t)(value_231).length >= 128LL) {
+                            String value_233 = StringLiteral("type exceeds the native IR name limit");
                             {
-                                Parser* p = value_170;
-                                String message = value_171;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_235 = value_223;
+                                String value_236 = value_233;
+                                if (!value_235->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_235), StringLiteral("parse.tsx"), value_236);
                                 }
-                                bool* value_173 = &(p->failed);
-                                (*value_173) = true;
+                                bool* value_237 = &(value_235->failed);
+                                (*value_237) = true;
                             }
                         }
-                        value_161 = result;
-                    value_162: ;
+                        value_221 = value_231;
+                    value_222: ;
                     }
-                    type = value_161;
+                    type = value_221;
                 }
                 int32_t expr = -1;
-                Parser* value_174 = p;
-                String value_175 = StringLiteral("=");
-                bool value_176 = false;
+                Parser* value_238 = p;
+                String value_239 = StringLiteral("=");
+                bool value_240 = false;
                 {
-                    Parser* p = value_174;
-                    String text = value_175;
-                    Parser* value_178 = p;
-                    String value_179 = StringView(NULL, 0);
+                    Parser* value_242 = value_238;
+                    String value_243 = value_239;
+                    String value_244 = StringView(NULL, 0);
                     {
-                        Parser* p = value_178;
-                        String value_181 = p->source;
-                        value_179 = StringRangeAt(value_181, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_246 = value_242;
+                        String value_247 = value_246->source;
+                        value_244 = StringRangeAt(value_247, (int64_t)value_246->token.begin, (int64_t)value_246->token.end);
                     }
-                    if (!StringEqual(value_179, text)) {
-                        value_176 = false;
-                        goto value_177;
+                    if (!StringEqual(value_244, value_243)) {
+                        value_240 = false;
+                        goto value_241;
                     }
-                    compiler_tsx_Advance(p);
-                    value_176 = true;
-                value_177: ;
+                    compiler_tsx_Advance(value_242);
+                    value_240 = true;
+                value_241: ;
                 }
-                if (value_176) {
+                if (value_240) {
                     expr = compiler_tsx_Expression(p, 1);
                 } else {
-                    Parser* value_182 = p;
-                    String value_183 = StringLiteral("native bindings require an initializer");
+                    Parser* value_248 = p;
+                    String value_249 = StringLiteral("native bindings require an initializer");
                     {
-                        Parser* p = value_182;
-                        String message = value_183;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_251 = value_248;
+                        String value_252 = value_249;
+                        if (!value_251->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_251), StringLiteral("parse.tsx"), value_252);
                         }
-                        bool* value_185 = &(p->failed);
-                        (*value_185) = true;
+                        bool* value_253 = &(value_251->failed);
+                        (*value_253) = true;
                     }
                     return;
                 }
                 String text = compiler_tsx_Join(name, StringLiteral(": "), type);
                 if ((int64_t)(type).length == 0LL) {
-                    String value_186 = name;
-                    Parser* value_187 = p;
-                    int32_t value_188 = expr;
-                    String value_189 = StringView(NULL, 0);
+                    String value_254 = name;
+                    Parser* value_255 = p;
+                    int32_t value_256 = expr;
+                    String value_257 = StringView(NULL, 0);
                     {
-                        Parser* p = value_187;
-                        int32_t expr = value_188;
-                        if (expr < 0) {
-                            value_189 = StringLiteral("");
-                            goto value_190;
+                        Parser* value_259 = value_255;
+                        int32_t value_260 = value_256;
+                        if (value_260 < 0) {
+                            value_257 = StringLiteral("");
+                            goto value_258;
                         }
-                        value_189 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                    value_190: ;
+                        value_257 = compiler_ir_CText((uint8_t*)(value_259->fn->exprs[value_260]).text);
+                    value_258: ;
                     }
-                    text = compiler_tsx_Join(value_186, StringLiteral(" := "), value_189);
+                    text = compiler_tsx_Join(value_254, StringLiteral(" := "), value_257);
                 } else if (expr >= 0) {
-                    String value_191 = text;
-                    Parser* value_192 = p;
-                    int32_t value_193 = expr;
-                    String value_194 = StringView(NULL, 0);
+                    String value_261 = text;
+                    Parser* value_262 = p;
+                    int32_t value_263 = expr;
+                    String value_264 = StringView(NULL, 0);
                     {
-                        Parser* p = value_192;
-                        int32_t expr = value_193;
-                        if (expr < 0) {
-                            value_194 = StringLiteral("");
-                            goto value_195;
+                        Parser* value_266 = value_262;
+                        int32_t value_267 = value_263;
+                        if (value_267 < 0) {
+                            value_264 = StringLiteral("");
+                            goto value_265;
                         }
-                        value_194 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                    value_195: ;
+                        value_264 = compiler_ir_CText((uint8_t*)(value_266->fn->exprs[value_267]).text);
+                    value_265: ;
                     }
-                    text = compiler_tsx_Join(value_191, StringLiteral(" = "), value_194);
+                    text = compiler_tsx_Join(value_261, StringLiteral(" = "), value_264);
                 }
-                LocalBinding value_196 = (LocalBinding){.name = name, .immutable = immutable};
-                bool value_197 = false;
-                void *value_198 = ZirVecGrow((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, sizeof(*(p->locals).data));
-                if (value_198 != NULL) {
-                    (p->locals).data = value_198;
-                    (p->locals).data[(p->locals).count++] = value_196;
-                    value_197 = true;
+                LocalBinding value_268 = (LocalBinding){.name = name, .immutable = immutable};
+                bool value_269 = false;
+                void *value_270 = ZirVecGrow((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, sizeof(*(p->locals).data));
+                if (value_270 != NULL) {
+                    (p->locals).data = value_270;
+                    (p->locals).data[(p->locals).count++] = value_268;
+                    value_269 = true;
                 }
-                if (!value_197) {
-                    Parser* value_199 = p;
-                    String value_200 = StringLiteral("cannot allocate local binding");
+                if (!value_269) {
+                    Parser* value_271 = p;
+                    String value_272 = StringLiteral("cannot allocate local binding");
                     {
-                        Parser* p = value_199;
-                        String message = value_200;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_274 = value_271;
+                        String value_275 = value_272;
+                        if (!value_274->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_274), StringLiteral("parse.tsx"), value_275);
                         }
-                        bool* value_202 = &(p->failed);
-                        (*value_202) = true;
+                        bool* value_276 = &(value_274->failed);
+                        (*value_276) = true;
                     }
                     return;
                 }
                 ZirStmt* st = compiler_tsx_Statement(p, (ZirStmtKind)(3), text, span);
                 if (st != ((void *)0)) {
-                    ZirStmtNames* value_203 = &(st->names);
-                    ZirStmtNames value_204 = {0};
-                    uint8_t* value_205 = compiler_services_KeepName(name);
-                    value_204.name = (const char *)(value_205);
-                    (*value_203) = value_204;
-                    const char ** value_206 = &(st->type);
-                    uint8_t* value_207 = compiler_services_KeepName(type);
-                    (*value_206) = (const char *)(value_207);
-                    int32_t* value_208 = &(st->expr_root);
-                    (*value_208) = expr;
+                    ZirStmtNames* value_277 = &(st->names);
+                    ZirStmtNames value_278 = {0};
+                    uint8_t* value_279 = compiler_services_KeepName(name);
+                    value_278.name = (const char *)(value_279);
+                    (*value_277) = value_278;
+                    const char ** value_280 = &(st->type);
+                    uint8_t* value_281 = compiler_services_KeepName(type);
+                    (*value_280) = (const char *)(value_281);
+                    int32_t* value_282 = &(st->expr_root);
+                    (*value_282) = expr;
                 }
             } else {
-                Parser* value_209 = p;
-                String value_210 = StringLiteral("for");
-                bool value_211 = false;
+                Parser* value_283 = p;
+                String value_284 = StringLiteral("for");
+                bool value_285 = false;
                 {
-                    Parser* p = value_209;
-                    String text = value_210;
-                    Parser* value_213 = p;
-                    String value_214 = StringView(NULL, 0);
+                    Parser* value_287 = value_283;
+                    String value_288 = value_284;
+                    String value_289 = StringView(NULL, 0);
                     {
-                        Parser* p = value_213;
-                        String value_216 = p->source;
-                        value_214 = StringRangeAt(value_216, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_291 = value_287;
+                        String value_292 = value_291->source;
+                        value_289 = StringRangeAt(value_292, (int64_t)value_291->token.begin, (int64_t)value_291->token.end);
                     }
-                    if (!StringEqual(value_214, text)) {
-                        value_211 = false;
-                        goto value_212;
+                    if (!StringEqual(value_289, value_288)) {
+                        value_285 = false;
+                        goto value_286;
                     }
-                    compiler_tsx_Advance(p);
-                    value_211 = true;
-                value_212: ;
+                    compiler_tsx_Advance(value_287);
+                    value_285 = true;
+                value_286: ;
                 }
-                if (value_211) {
-                    Parser* value_217 = p;
-                    String value_218 = StringLiteral("(");
+                if (value_285) {
+                    Parser* value_293 = p;
+                    String value_294 = StringLiteral("(");
                     {
-                        Parser* p = value_217;
-                        String text = value_218;
-                        Parser* value_220 = p;
-                        String value_221 = text;
-                        bool value_222 = false;
+                        Parser* value_296 = value_293;
+                        String value_297 = value_294;
+                        bool value_298 = false;
                         {
-                            Parser* p = value_220;
-                            String text = value_221;
-                            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                value_222 = false;
-                                goto value_223;
+                            Parser* value_300 = value_296;
+                            String value_301 = value_297;
+                            if (!StringEqual(compiler_tsx_Token(value_300), value_301)) {
+                                value_298 = false;
+                                goto value_299;
                             }
-                            compiler_tsx_Advance(p);
-                            value_222 = true;
-                        value_223: ;
+                            compiler_tsx_Advance(value_300);
+                            value_298 = true;
+                        value_299: ;
                         }
-                        if (!value_222) {
-                            Parser* value_224 = p;
-                            String value_225 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                        if (!value_298) {
+                            Parser* value_302 = value_296;
+                            String value_303 = compiler_tsx_Join(StringLiteral("expected "), value_297, StringLiteral(""));
                             {
-                                Parser* p = value_224;
-                                String message = value_225;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_305 = value_302;
+                                String value_306 = value_303;
+                                if (!value_305->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_305), StringLiteral("parse.tsx"), value_306);
                                 }
-                                bool* value_227 = &(p->failed);
-                                (*value_227) = true;
+                                bool* value_307 = &(value_305->failed);
+                                (*value_307) = true;
                             }
                         }
                     }
-                    Parser* value_228 = p;
-                    bool value_229 = false;
+                    Parser* value_308 = p;
+                    bool value_309 = false;
                     {
-                        Parser* p = value_228;
-                        Parser* value_231 = p;
-                        String value_232 = StringView(NULL, 0);
+                        Parser* value_311 = value_308;
+                        String value_312 = StringView(NULL, 0);
                         {
-                            Parser* p = value_231;
-                            String value_234 = p->source;
-                            value_232 = StringRangeAt(value_234, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_314 = value_311;
+                            String value_315 = value_314->source;
+                            value_312 = StringRangeAt(value_315, (int64_t)value_314->token.begin, (int64_t)value_314->token.end);
                         }
-                        bool value_235 = !StringEqual(value_232, StringLiteral("const"));
-                        if (value_235) {
-                            Parser* value_236 = p;
-                            String value_237 = StringView(NULL, 0);
+                        bool value_316 = !StringEqual(value_312, StringLiteral("const"));
+                        if (value_316) {
+                            String value_317 = StringView(NULL, 0);
                             {
-                                Parser* p = value_236;
-                                String value_239 = p->source;
-                                value_237 = StringRangeAt(value_239, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_319 = value_311;
+                                String value_320 = value_319->source;
+                                value_317 = StringRangeAt(value_320, (int64_t)value_319->token.begin, (int64_t)value_319->token.end);
                             }
-                            value_235 = (!StringEqual(value_237, StringLiteral("let")));
+                            value_316 = (!StringEqual(value_317, StringLiteral("let")));
                         }
-                        if (value_235) {
-                            value_229 = false;
-                            goto value_230;
+                        if (value_316) {
+                            value_309 = false;
+                            goto value_310;
                         }
-                        Scan name = compiler_scan_NextCodeToken(p->source, p->token.end, p->token.after_line, p->token.after_column);
-                        if (((TokenKind)(name.kind)) != ((TokenKind)(1))) {
-                            value_229 = false;
-                            goto value_230;
+                        Scan value_321 = compiler_scan_NextCodeToken(value_311->source, value_311->token.end, value_311->token.after_line, value_311->token.after_column);
+                        if (((TokenKind)(value_321.kind)) != ((TokenKind)(1))) {
+                            value_309 = false;
+                            goto value_310;
                         }
-                        Scan keyword = compiler_scan_NextCodeToken(p->source, name.end, name.after_line, name.after_column);
-                        String value_240 = p->source;
-                        value_229 = StringEqual(StringRangeAt(value_240, (int64_t)keyword.begin, (int64_t)keyword.end), StringLiteral("of"));
-                    value_230: ;
+                        Scan value_322 = compiler_scan_NextCodeToken(value_311->source, value_321.end, value_321.after_line, value_321.after_column);
+                        String value_323 = value_311->source;
+                        value_309 = StringEqual(StringRangeAt(value_323, (int64_t)value_322.begin, (int64_t)value_322.end), StringLiteral("of"));
+                    value_310: ;
                     }
-                    if (value_229) {
+                    if (value_309) {
                         compiler_tsx_ForOf(p, span);
                         return;
                     }
                     int64_t locals = p->locals.count;
                     int32_t previous_loop = p->loop;
                     compiler_tsx_Statement(p, (ZirStmtKind)(1), StringLiteral("{"), span);
-                    Parser* value_241 = p;
-                    String value_242 = StringLiteral(";");
-                    bool value_243 = false;
+                    Parser* value_324 = p;
+                    String value_325 = StringLiteral(";");
+                    bool value_326 = false;
                     {
-                        Parser* p = value_241;
-                        String text = value_242;
-                        Parser* value_245 = p;
-                        String value_246 = StringView(NULL, 0);
+                        Parser* value_328 = value_324;
+                        String value_329 = value_325;
+                        String value_330 = StringView(NULL, 0);
                         {
-                            Parser* p = value_245;
-                            String value_248 = p->source;
-                            value_246 = StringRangeAt(value_248, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_332 = value_328;
+                            String value_333 = value_332->source;
+                            value_330 = StringRangeAt(value_333, (int64_t)value_332->token.begin, (int64_t)value_332->token.end);
                         }
-                        if (!StringEqual(value_246, text)) {
-                            value_243 = false;
-                            goto value_244;
+                        if (!StringEqual(value_330, value_329)) {
+                            value_326 = false;
+                            goto value_327;
                         }
-                        compiler_tsx_Advance(p);
-                        value_243 = true;
-                    value_244: ;
+                        compiler_tsx_Advance(value_328);
+                        value_326 = true;
+                    value_327: ;
                     }
-                    if (!value_243) {
+                    if (!value_326) {
                         compiler_tsx_ParseStatement(p);
                     }
                     int32_t condition = 0;
-                    Parser* value_249 = p;
-                    String value_250 = StringView(NULL, 0);
+                    Parser* value_334 = p;
+                    String value_335 = StringView(NULL, 0);
                     {
-                        Parser* p = value_249;
-                        String value_252 = p->source;
-                        value_250 = StringRangeAt(value_252, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_337 = value_334;
+                        String value_338 = value_337->source;
+                        value_335 = StringRangeAt(value_338, (int64_t)value_337->token.begin, (int64_t)value_337->token.end);
                     }
-                    if (StringEqual(value_250, StringLiteral(";"))) {
-                        Parser* value_253 = p;
-                        condition = compiler_tsx_NameNode(value_253, StringLiteral("true"), compiler_tsx_Location(p));
+                    if (StringEqual(value_335, StringLiteral(";"))) {
+                        Parser* value_339 = p;
+                        condition = compiler_tsx_NameNode(value_339, StringLiteral("true"), compiler_tsx_Location(p));
                     } else {
                         condition = compiler_tsx_Expression(p, 1);
                     }
-                    Parser* value_254 = p;
-                    String value_255 = StringLiteral(";");
+                    Parser* value_340 = p;
+                    String value_341 = StringLiteral(";");
                     {
-                        Parser* p = value_254;
-                        String text = value_255;
-                        Parser* value_257 = p;
-                        String value_258 = text;
-                        bool value_259 = false;
+                        Parser* value_343 = value_340;
+                        String value_344 = value_341;
+                        bool value_345 = false;
                         {
-                            Parser* p = value_257;
-                            String text = value_258;
-                            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                value_259 = false;
-                                goto value_260;
+                            Parser* value_347 = value_343;
+                            String value_348 = value_344;
+                            if (!StringEqual(compiler_tsx_Token(value_347), value_348)) {
+                                value_345 = false;
+                                goto value_346;
                             }
-                            compiler_tsx_Advance(p);
-                            value_259 = true;
-                        value_260: ;
+                            compiler_tsx_Advance(value_347);
+                            value_345 = true;
+                        value_346: ;
                         }
-                        if (!value_259) {
-                            Parser* value_261 = p;
-                            String value_262 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                        if (!value_345) {
+                            Parser* value_349 = value_343;
+                            String value_350 = compiler_tsx_Join(StringLiteral("expected "), value_344, StringLiteral(""));
                             {
-                                Parser* p = value_261;
-                                String message = value_262;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_352 = value_349;
+                                String value_353 = value_350;
+                                if (!value_352->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_352), StringLiteral("parse.tsx"), value_353);
                                 }
-                                bool* value_264 = &(p->failed);
-                                (*value_264) = true;
+                                bool* value_354 = &(value_352->failed);
+                                (*value_354) = true;
                             }
                         }
                     }
                     int32_t step_at = p->fn->stmt_count;
-                    Parser* value_265 = p;
-                    String value_266 = StringView(NULL, 0);
+                    Parser* value_355 = p;
+                    String value_356 = StringView(NULL, 0);
                     {
-                        Parser* p = value_265;
-                        String value_268 = p->source;
-                        value_266 = StringRangeAt(value_268, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_358 = value_355;
+                        String value_359 = value_358->source;
+                        value_356 = StringRangeAt(value_359, (int64_t)value_358->token.begin, (int64_t)value_358->token.end);
                     }
-                    bool has_step = (!StringEqual(value_266, StringLiteral(")")));
+                    bool has_step = (!StringEqual(value_356, StringLiteral(")")));
                     ZirStmt step = {0};
                     if (has_step) {
                         compiler_tsx_ParseStatement(p);
@@ -9867,384 +9623,377 @@ compiler_tsx_ParseStatement(Parser* p)
                             return;
                         }
                         if (p->fn->stmt_count != (int32_t)((uint32_t)step_at + 1u) || (((ZirStmtKind)((p->fn->stmts[step_at]).kind)) != ((ZirStmtKind)(4)) && ((ZirStmtKind)((p->fn->stmts[step_at]).kind)) != ((ZirStmtKind)(5)))) {
-                            Parser* value_269 = p;
-                            String value_270 = StringLiteral("for step requires an assignment or call");
+                            Parser* value_360 = p;
+                            String value_361 = StringLiteral("for step requires an assignment or call");
                             {
-                                Parser* p = value_269;
-                                String message = value_270;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_363 = value_360;
+                                String value_364 = value_361;
+                                if (!value_363->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_363), StringLiteral("parse.tsx"), value_364);
                                 }
-                                bool* value_272 = &(p->failed);
-                                (*value_272) = true;
+                                bool* value_365 = &(value_363->failed);
+                                (*value_365) = true;
                             }
                             return;
                         }
                         step = p->fn->stmts[step_at];
-                        int32_t* value_273 = &(p->fn->stmt_count);
-                        (*value_273) = step_at;
+                        int32_t* value_366 = &(p->fn->stmt_count);
+                        (*value_366) = step_at;
                     }
-                    Parser* value_274 = p;
-                    String value_275 = StringLiteral(")");
+                    Parser* value_367 = p;
+                    String value_368 = StringLiteral(")");
                     {
-                        Parser* p = value_274;
-                        String text = value_275;
-                        Parser* value_277 = p;
-                        String value_278 = text;
-                        bool value_279 = false;
+                        Parser* value_370 = value_367;
+                        String value_371 = value_368;
+                        bool value_372 = false;
                         {
-                            Parser* p = value_277;
-                            String text = value_278;
-                            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                value_279 = false;
-                                goto value_280;
+                            Parser* value_374 = value_370;
+                            String value_375 = value_371;
+                            if (!StringEqual(compiler_tsx_Token(value_374), value_375)) {
+                                value_372 = false;
+                                goto value_373;
                             }
-                            compiler_tsx_Advance(p);
-                            value_279 = true;
-                        value_280: ;
+                            compiler_tsx_Advance(value_374);
+                            value_372 = true;
+                        value_373: ;
                         }
-                        if (!value_279) {
-                            Parser* value_281 = p;
-                            String value_282 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                        if (!value_372) {
+                            Parser* value_376 = value_370;
+                            String value_377 = compiler_tsx_Join(StringLiteral("expected "), value_371, StringLiteral(""));
                             {
-                                Parser* p = value_281;
-                                String message = value_282;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_379 = value_376;
+                                String value_380 = value_377;
+                                if (!value_379->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_379), StringLiteral("parse.tsx"), value_380);
                                 }
-                                bool* value_284 = &(p->failed);
-                                (*value_284) = true;
+                                bool* value_381 = &(value_379->failed);
+                                (*value_381) = true;
                             }
                         }
                     }
-                    int32_t* value_285 = &(p->loop_serial);
-                    (*value_285) = (int32_t)((uint32_t)((*value_285)) + 1u);
-                    int32_t* value_286 = &(p->loop);
-                    (*value_286) = p->loop_serial;
-                    Parser* value_287 = p;
-                    Parser* value_288 = p;
-                    String value_289 = StringView(NULL, 0);
+                    int32_t* value_382 = &(p->loop_serial);
+                    (*value_382) = (int32_t)((uint32_t)((*value_382)) + 1u);
+                    int32_t* value_383 = &(p->loop);
+                    (*value_383) = p->loop_serial;
+                    Parser* value_384 = p;
+                    Parser* value_385 = p;
+                    String value_386 = StringView(NULL, 0);
                     {
-                        Parser* p = value_288;
-                        int32_t expr = condition;
-                        if (expr < 0) {
-                            value_289 = StringLiteral("");
-                            goto value_290;
+                        Parser* value_388 = value_385;
+                        int32_t value_389 = condition;
+                        if (value_389 < 0) {
+                            value_386 = StringLiteral("");
+                            goto value_387;
                         }
-                        value_289 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                    value_290: ;
+                        value_386 = compiler_ir_CText((uint8_t*)(value_388->fn->exprs[value_389]).text);
+                    value_387: ;
                     }
-                    String value_291 = compiler_tsx_Join(StringLiteral("while "), value_289, StringLiteral(" {"));
-                    ZirStmt* loop = compiler_tsx_Statement(value_287, (ZirStmtKind)(7), value_291, span);
+                    String value_390 = compiler_tsx_Join(StringLiteral("while "), value_386, StringLiteral(" {"));
+                    ZirStmt* loop = compiler_tsx_Statement(value_384, (ZirStmtKind)(7), value_390, span);
                     if (loop != ((void *)0)) {
-                        int32_t* value_292 = &(loop->expr_root);
-                        (*value_292) = condition;
-                        int32_t* value_293 = &(loop->loop_id);
-                        (*value_293) = p->loop;
+                        int32_t* value_391 = &(loop->expr_root);
+                        (*value_391) = condition;
+                        int32_t* value_392 = &(loop->loop_id);
+                        (*value_392) = p->loop;
                     }
                     int64_t previous_steps = p->steps.count;
-                    bool value_294 = has_step;
-                    bool value_295 = value_294;
-                    if (value_295) {
-                        LoopStep value_296 = (LoopStep){.loop = p->loop, .statement = step};
-                        bool value_297 = false;
-                        void *value_298 = ZirVecGrow((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, sizeof(*(p->steps).data));
-                        if (value_298 != NULL) {
-                            (p->steps).data = value_298;
-                            (p->steps).data[(p->steps).count++] = value_296;
-                            value_297 = true;
+                    bool value_393 = has_step;
+                    bool value_394 = value_393;
+                    if (value_394) {
+                        LoopStep value_395 = (LoopStep){.loop = p->loop, .statement = step};
+                        bool value_396 = false;
+                        void *value_397 = ZirVecGrow((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, sizeof(*(p->steps).data));
+                        if (value_397 != NULL) {
+                            (p->steps).data = value_397;
+                            (p->steps).data[(p->steps).count++] = value_395;
+                            value_396 = true;
                         }
-                        value_295 = !value_297;
+                        value_394 = !value_396;
                     }
-                    if (value_295) {
-                        Parser* value_299 = p;
-                        String value_300 = StringLiteral("cannot allocate loop step");
+                    if (value_394) {
+                        Parser* value_398 = p;
+                        String value_399 = StringLiteral("cannot allocate loop step");
                         {
-                            Parser* p = value_299;
-                            String message = value_300;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_401 = value_398;
+                            String value_402 = value_399;
+                            if (!value_401->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_401), StringLiteral("parse.tsx"), value_402);
                             }
-                            bool* value_302 = &(p->failed);
-                            (*value_302) = true;
+                            bool* value_403 = &(value_401->failed);
+                            (*value_403) = true;
                         }
                         return;
                     }
                     compiler_tsx_Block(p);
                     if (has_step) {
-                        Parser* value_303 = p;
-                        ZirStmtKind value_304 = (ZirStmtKind)((ZirStmtKind)(step.kind));
-                        String value_305 = compiler_ir_CText((uint8_t*)step.text);
-                        ZirStmt* appended = compiler_tsx_Statement(value_303, value_304, value_305, step.span);
+                        Parser* value_404 = p;
+                        ZirStmtKind value_405 = (ZirStmtKind)((ZirStmtKind)(step.kind));
+                        String value_406 = compiler_ir_CText((uint8_t*)step.text);
+                        ZirStmt* appended = compiler_tsx_Statement(value_404, value_405, value_406, step.span);
                         if (appended != ((void *)0)) {
-                            ZirStmt* value_306 = &(appended[0]);
-                            (*value_306) = step;
+                            ZirStmt* value_407 = &(appended[0]);
+                            (*value_407) = step;
                         }
-                        int64_t value_308 = previous_steps;
-                        bool value_309 = false;
-                        if (value_308 >= 0) {
-                            value_309 = value_308 <= (p->steps).capacity;
-                            if (!value_309) {
-                                void *value_310 = ZirVecReserve((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, value_308 - (p->steps).count, sizeof(*(p->steps).data));
-                                if (value_310 != NULL) { (p->steps).data = value_310; value_309 = true; }
+                        int64_t value_409 = previous_steps;
+                        bool value_410 = false;
+                        if (value_409 >= 0) {
+                            value_410 = value_409 <= (p->steps).capacity;
+                            if (!value_410) {
+                                void *value_411 = ZirVecReserve((void *)(p->steps).data, &(p->steps).capacity, (p->steps).count, value_409 - (p->steps).count, sizeof(*(p->steps).data));
+                                if (value_411 != NULL) { (p->steps).data = value_411; value_410 = true; }
                             }
-                            if (value_309) {
-                                if (value_308 > (p->steps).count) memset((p->steps).data + (p->steps).count, 0, (size_t)(value_308 - (p->steps).count) * sizeof(*(p->steps).data));
-                                (p->steps).count = value_308;
+                            if (value_410) {
+                                if (value_409 > (p->steps).count) memset((p->steps).data + (p->steps).count, 0, (size_t)(value_409 - (p->steps).count) * sizeof(*(p->steps).data));
+                                (p->steps).count = value_409;
                             }
                         }
-                        (void)value_309;
+                        (void)value_410;
                     }
-                    Parser* value_312 = p;
-                    compiler_tsx_Statement(value_312, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
-                    Parser* value_313 = p;
-                    compiler_tsx_Statement(value_313, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
-                    int32_t* value_314 = &(p->loop);
-                    (*value_314) = previous_loop;
-                    int64_t value_316 = locals;
-                    bool value_317 = false;
-                    if (value_316 >= 0) {
-                        value_317 = value_316 <= (p->locals).capacity;
-                        if (!value_317) {
-                            void *value_318 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_316 - (p->locals).count, sizeof(*(p->locals).data));
-                            if (value_318 != NULL) { (p->locals).data = value_318; value_317 = true; }
+                    Parser* value_413 = p;
+                    compiler_tsx_Statement(value_413, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+                    Parser* value_414 = p;
+                    compiler_tsx_Statement(value_414, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+                    int32_t* value_415 = &(p->loop);
+                    (*value_415) = previous_loop;
+                    int64_t value_417 = locals;
+                    bool value_418 = false;
+                    if (value_417 >= 0) {
+                        value_418 = value_417 <= (p->locals).capacity;
+                        if (!value_418) {
+                            void *value_419 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_417 - (p->locals).count, sizeof(*(p->locals).data));
+                            if (value_419 != NULL) { (p->locals).data = value_419; value_418 = true; }
                         }
-                        if (value_317) {
-                            if (value_316 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_316 - (p->locals).count) * sizeof(*(p->locals).data));
-                            (p->locals).count = value_316;
+                        if (value_418) {
+                            if (value_417 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_417 - (p->locals).count) * sizeof(*(p->locals).data));
+                            (p->locals).count = value_417;
                         }
                     }
-                    (void)value_317;
+                    (void)value_418;
                     return;
                 } else {
-                    Parser* value_320 = p;
-                    String value_321 = StringView(NULL, 0);
+                    Parser* value_421 = p;
+                    String value_422 = StringView(NULL, 0);
                     {
-                        Parser* p = value_320;
-                        String value_323 = p->source;
-                        value_321 = StringRangeAt(value_323, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_424 = value_421;
+                        String value_425 = value_424->source;
+                        value_422 = StringRangeAt(value_425, (int64_t)value_424->token.begin, (int64_t)value_424->token.end);
                     }
-                    bool value_324 = StringEqual(value_321, StringLiteral("if"));
-                    if (!value_324) {
-                        Parser* value_325 = p;
-                        String value_326 = StringView(NULL, 0);
+                    bool value_426 = StringEqual(value_422, StringLiteral("if"));
+                    if (!value_426) {
+                        Parser* value_427 = p;
+                        String value_428 = StringView(NULL, 0);
                         {
-                            Parser* p = value_325;
-                            String value_328 = p->source;
-                            value_326 = StringRangeAt(value_328, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_430 = value_427;
+                            String value_431 = value_430->source;
+                            value_428 = StringRangeAt(value_431, (int64_t)value_430->token.begin, (int64_t)value_430->token.end);
                         }
-                        value_324 = (StringEqual(value_326, StringLiteral("while")));
+                        value_426 = (StringEqual(value_428, StringLiteral("while")));
                     }
-                    if (value_324) {
-                        Parser* value_329 = p;
-                        String value_330 = StringView(NULL, 0);
+                    if (value_426) {
+                        Parser* value_432 = p;
+                        String value_433 = StringView(NULL, 0);
                         {
-                            Parser* p = value_329;
-                            String value_332 = p->source;
-                            value_330 = StringRangeAt(value_332, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_435 = value_432;
+                            String value_436 = value_435->source;
+                            value_433 = StringRangeAt(value_436, (int64_t)value_435->token.begin, (int64_t)value_435->token.end);
                         }
-                        String keyword = value_330;
+                        String keyword = value_433;
                         compiler_tsx_Advance(p);
-                        Parser* value_333 = p;
-                        String value_334 = StringLiteral("(");
+                        Parser* value_437 = p;
+                        String value_438 = StringLiteral("(");
                         {
-                            Parser* p = value_333;
-                            String text = value_334;
-                            Parser* value_336 = p;
-                            String value_337 = text;
-                            bool value_338 = false;
+                            Parser* value_440 = value_437;
+                            String value_441 = value_438;
+                            bool value_442 = false;
                             {
-                                Parser* p = value_336;
-                                String text = value_337;
-                                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                    value_338 = false;
-                                    goto value_339;
+                                Parser* value_444 = value_440;
+                                String value_445 = value_441;
+                                if (!StringEqual(compiler_tsx_Token(value_444), value_445)) {
+                                    value_442 = false;
+                                    goto value_443;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_338 = true;
-                            value_339: ;
+                                compiler_tsx_Advance(value_444);
+                                value_442 = true;
+                            value_443: ;
                             }
-                            if (!value_338) {
-                                Parser* value_340 = p;
-                                String value_341 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                            if (!value_442) {
+                                Parser* value_446 = value_440;
+                                String value_447 = compiler_tsx_Join(StringLiteral("expected "), value_441, StringLiteral(""));
                                 {
-                                    Parser* p = value_340;
-                                    String message = value_341;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_449 = value_446;
+                                    String value_450 = value_447;
+                                    if (!value_449->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_449), StringLiteral("parse.tsx"), value_450);
                                     }
-                                    bool* value_343 = &(p->failed);
-                                    (*value_343) = true;
+                                    bool* value_451 = &(value_449->failed);
+                                    (*value_451) = true;
                                 }
                             }
                         }
                         int32_t condition = compiler_tsx_Expression(p, 1);
-                        Parser* value_344 = p;
-                        String value_345 = StringLiteral(")");
+                        Parser* value_452 = p;
+                        String value_453 = StringLiteral(")");
                         {
-                            Parser* p = value_344;
-                            String text = value_345;
-                            Parser* value_347 = p;
-                            String value_348 = text;
-                            bool value_349 = false;
+                            Parser* value_455 = value_452;
+                            String value_456 = value_453;
+                            bool value_457 = false;
                             {
-                                Parser* p = value_347;
-                                String text = value_348;
-                                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                                    value_349 = false;
-                                    goto value_350;
+                                Parser* value_459 = value_455;
+                                String value_460 = value_456;
+                                if (!StringEqual(compiler_tsx_Token(value_459), value_460)) {
+                                    value_457 = false;
+                                    goto value_458;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_349 = true;
-                            value_350: ;
+                                compiler_tsx_Advance(value_459);
+                                value_457 = true;
+                            value_458: ;
                             }
-                            if (!value_349) {
-                                Parser* value_351 = p;
-                                String value_352 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+                            if (!value_457) {
+                                Parser* value_461 = value_455;
+                                String value_462 = compiler_tsx_Join(StringLiteral("expected "), value_456, StringLiteral(""));
                                 {
-                                    Parser* p = value_351;
-                                    String message = value_352;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_464 = value_461;
+                                    String value_465 = value_462;
+                                    if (!value_464->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_464), StringLiteral("parse.tsx"), value_465);
                                     }
-                                    bool* value_354 = &(p->failed);
-                                    (*value_354) = true;
+                                    bool* value_466 = &(value_464->failed);
+                                    (*value_466) = true;
                                 }
                             }
                         }
                         int32_t previous_loop = p->loop;
-                        ZirStmtKind value_355 = (ZirStmtKind)(0);
+                        ZirStmtKind value_467 = (ZirStmtKind)(0);
                         if (StringEqual(keyword, StringLiteral("if"))) {
-                            value_355 = (ZirStmtKind)(6);
+                            value_467 = (ZirStmtKind)(6);
                         } else {
-                            value_355 = (ZirStmtKind)(7);
+                            value_467 = (ZirStmtKind)(7);
                         }
-                        ZirStmtKind kind = value_355;
-                        Parser* value_356 = p;
-                        ZirStmtKind value_357 = (ZirStmtKind)(kind);
-                        String value_358 = keyword;
-                        Parser* value_359 = p;
-                        String value_360 = StringView(NULL, 0);
+                        ZirStmtKind kind = value_467;
+                        Parser* value_468 = p;
+                        ZirStmtKind value_469 = (ZirStmtKind)(kind);
+                        String value_470 = keyword;
+                        Parser* value_471 = p;
+                        String value_472 = StringView(NULL, 0);
                         {
-                            Parser* p = value_359;
-                            int32_t expr = condition;
-                            if (expr < 0) {
-                                value_360 = StringLiteral("");
-                                goto value_361;
+                            Parser* value_474 = value_471;
+                            int32_t value_475 = condition;
+                            if (value_475 < 0) {
+                                value_472 = StringLiteral("");
+                                goto value_473;
                             }
-                            value_360 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                        value_361: ;
+                            value_472 = compiler_ir_CText((uint8_t*)(value_474->fn->exprs[value_475]).text);
+                        value_473: ;
                         }
-                        String value_362 = compiler_tsx_Join(value_358, StringLiteral(" "), compiler_tsx_Join(value_360, StringLiteral(" {"), StringLiteral("")));
-                        ZirStmt* st = compiler_tsx_Statement(value_356, value_357, value_362, span);
+                        String value_476 = compiler_tsx_Join(value_470, StringLiteral(" "), compiler_tsx_Join(value_472, StringLiteral(" {"), StringLiteral("")));
+                        ZirStmt* st = compiler_tsx_Statement(value_468, value_469, value_476, span);
                         if (st != ((void *)0)) {
-                            int32_t* value_363 = &(st->expr_root);
-                            (*value_363) = condition;
+                            int32_t* value_477 = &(st->expr_root);
+                            (*value_477) = condition;
                         }
                         if (StringEqual(keyword, StringLiteral("while"))) {
-                            int32_t* value_364 = &(p->loop_serial);
-                            (*value_364) = (int32_t)((uint32_t)((*value_364)) + 1u);
-                            int32_t* value_365 = &(p->loop);
-                            (*value_365) = p->loop_serial;
+                            int32_t* value_478 = &(p->loop_serial);
+                            (*value_478) = (int32_t)((uint32_t)((*value_478)) + 1u);
+                            int32_t* value_479 = &(p->loop);
+                            (*value_479) = p->loop_serial;
                             if (st != ((void *)0)) {
-                                int32_t* value_366 = &(st->loop_id);
-                                (*value_366) = p->loop;
+                                int32_t* value_480 = &(st->loop_id);
+                                (*value_480) = p->loop;
                             }
                         }
                         compiler_tsx_Block(p);
-                        Parser* value_367 = p;
-                        compiler_tsx_Statement(value_367, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
-                        int32_t* value_368 = &(p->loop);
-                        (*value_368) = previous_loop;
-                        bool value_369 = StringEqual(keyword, StringLiteral("if"));
-                        bool value_370 = value_369;
-                        if (value_370) {
-                            Parser* value_371 = p;
-                            String value_372 = StringLiteral("else");
-                            bool value_373 = false;
+                        Parser* value_481 = p;
+                        compiler_tsx_Statement(value_481, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+                        int32_t* value_482 = &(p->loop);
+                        (*value_482) = previous_loop;
+                        bool value_483 = StringEqual(keyword, StringLiteral("if"));
+                        bool value_484 = value_483;
+                        if (value_484) {
+                            Parser* value_485 = p;
+                            String value_486 = StringLiteral("else");
+                            bool value_487 = false;
                             {
-                                Parser* p = value_371;
-                                String text = value_372;
-                                Parser* value_375 = p;
-                                String value_376 = StringView(NULL, 0);
+                                Parser* value_489 = value_485;
+                                String value_490 = value_486;
+                                String value_491 = StringView(NULL, 0);
                                 {
-                                    Parser* p = value_375;
-                                    String value_378 = p->source;
-                                    value_376 = StringRangeAt(value_378, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                    Parser* value_493 = value_489;
+                                    String value_494 = value_493->source;
+                                    value_491 = StringRangeAt(value_494, (int64_t)value_493->token.begin, (int64_t)value_493->token.end);
                                 }
-                                if (!StringEqual(value_376, text)) {
-                                    value_373 = false;
-                                    goto value_374;
+                                if (!StringEqual(value_491, value_490)) {
+                                    value_487 = false;
+                                    goto value_488;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_373 = true;
-                            value_374: ;
+                                compiler_tsx_Advance(value_489);
+                                value_487 = true;
+                            value_488: ;
                             }
-                            value_370 = value_373;
+                            value_484 = value_487;
                         }
-                        if (value_370) {
-                            Parser* value_379 = p;
-                            ZirStmt* otherwise = compiler_tsx_Statement(value_379, (ZirStmtKind)(6), StringLiteral("else {"), compiler_tsx_Location(p));
+                        if (value_484) {
+                            Parser* value_495 = p;
+                            ZirStmt* otherwise = compiler_tsx_Statement(value_495, (ZirStmtKind)(6), StringLiteral("else {"), compiler_tsx_Location(p));
                             if (otherwise != ((void *)0)) {
-                                int32_t* value_380 = &(otherwise->is_else);
-                                (*value_380) = 1;
+                                int32_t* value_496 = &(otherwise->is_else);
+                                (*value_496) = 1;
                             }
-                            Parser* value_381 = p;
-                            String value_382 = StringView(NULL, 0);
+                            Parser* value_497 = p;
+                            String value_498 = StringView(NULL, 0);
                             {
-                                Parser* p = value_381;
-                                String value_384 = p->source;
-                                value_382 = StringRangeAt(value_384, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_500 = value_497;
+                                String value_501 = value_500->source;
+                                value_498 = StringRangeAt(value_501, (int64_t)value_500->token.begin, (int64_t)value_500->token.end);
                             }
-                            if (StringEqual(value_382, StringLiteral("if"))) {
+                            if (StringEqual(value_498, StringLiteral("if"))) {
                                 compiler_tsx_ParseStatement(p);
                             } else {
                                 compiler_tsx_Block(p);
                             }
-                            Parser* value_385 = p;
-                            compiler_tsx_Statement(value_385, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+                            Parser* value_502 = p;
+                            compiler_tsx_Statement(value_502, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
                         }
                         return;
                     } else {
-                        Parser* value_386 = p;
-                        String value_387 = StringView(NULL, 0);
+                        Parser* value_503 = p;
+                        String value_504 = StringView(NULL, 0);
                         {
-                            Parser* p = value_386;
-                            String value_389 = p->source;
-                            value_387 = StringRangeAt(value_389, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_506 = value_503;
+                            String value_507 = value_506->source;
+                            value_504 = StringRangeAt(value_507, (int64_t)value_506->token.begin, (int64_t)value_506->token.end);
                         }
-                        bool value_390 = StringEqual(value_387, StringLiteral("break"));
-                        if (!value_390) {
-                            Parser* value_391 = p;
-                            String value_392 = StringView(NULL, 0);
+                        bool value_508 = StringEqual(value_504, StringLiteral("break"));
+                        if (!value_508) {
+                            Parser* value_509 = p;
+                            String value_510 = StringView(NULL, 0);
                             {
-                                Parser* p = value_391;
-                                String value_394 = p->source;
-                                value_392 = StringRangeAt(value_394, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_512 = value_509;
+                                String value_513 = value_512->source;
+                                value_510 = StringRangeAt(value_513, (int64_t)value_512->token.begin, (int64_t)value_512->token.end);
                             }
-                            value_390 = (StringEqual(value_392, StringLiteral("continue")));
+                            value_508 = (StringEqual(value_510, StringLiteral("continue")));
                         }
-                        if (value_390) {
-                            Parser* value_395 = p;
-                            String value_396 = StringView(NULL, 0);
+                        if (value_508) {
+                            Parser* value_514 = p;
+                            String value_515 = StringView(NULL, 0);
                             {
-                                Parser* p = value_395;
-                                String value_398 = p->source;
-                                value_396 = StringRangeAt(value_398, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_517 = value_514;
+                                String value_518 = value_517->source;
+                                value_515 = StringRangeAt(value_518, (int64_t)value_517->token.begin, (int64_t)value_517->token.end);
                             }
-                            String keyword = value_396;
+                            String keyword = value_515;
                             compiler_tsx_Advance(p);
                             if (p->loop == 0) {
-                                Parser* value_399 = p;
-                                String value_400 = StringLiteral("loop control requires an enclosing loop");
+                                Parser* value_519 = p;
+                                String value_520 = StringLiteral("loop control requires an enclosing loop");
                                 {
-                                    Parser* p = value_399;
-                                    String message = value_400;
-                                    if (!p->failed) {
-                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                    Parser* value_522 = value_519;
+                                    String value_523 = value_520;
+                                    if (!value_522->failed) {
+                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_522), StringLiteral("parse.tsx"), value_523);
                                     }
-                                    bool* value_402 = &(p->failed);
-                                    (*value_402) = true;
+                                    bool* value_524 = &(value_522->failed);
+                                    (*value_524) = true;
                                 }
                                 return;
                             }
@@ -10256,15 +10005,15 @@ compiler_tsx_ParseStatement(Parser* p)
                                     if (index <= range_last_182) for (;;) {
                                         LoopStep step = (p->steps).data[index];
                                         if (step.loop == p->loop) {
-                                            Parser* value_403 = p;
-                                            ZirStmtKind value_404 = (ZirStmtKind)((ZirStmtKind)(step.statement.kind));
-                                            String value_405 = compiler_ir_CText((uint8_t*)step.statement.text);
-                                            ZirStmt* appended = compiler_tsx_Statement(value_403, value_404, value_405, span);
+                                            Parser* value_525 = p;
+                                            ZirStmtKind value_526 = (ZirStmtKind)((ZirStmtKind)(step.statement.kind));
+                                            String value_527 = compiler_ir_CText((uint8_t*)step.statement.text);
+                                            ZirStmt* appended = compiler_tsx_Statement(value_525, value_526, value_527, span);
                                             if (appended != ((void *)0)) {
-                                                ZirStmt* value_406 = &(appended[0]);
-                                                (*value_406) = step.statement;
-                                                ZirSourceSpan* value_407 = &(appended->span);
-                                                (*value_407) = span;
+                                                ZirStmt* value_528 = &(appended[0]);
+                                                (*value_528) = step.statement;
+                                                ZirSourceSpan* value_529 = &(appended->span);
+                                                (*value_529) = span;
                                             }
                                         }
                                         if (index == range_last_182) {
@@ -10274,71 +10023,71 @@ compiler_tsx_ParseStatement(Parser* p)
                                     }
                                 }
                             }
-                            ZirStmtKind value_408 = (ZirStmtKind)(0);
+                            ZirStmtKind value_530 = (ZirStmtKind)(0);
                             if (StringEqual(keyword, StringLiteral("break"))) {
-                                value_408 = (ZirStmtKind)(11);
+                                value_530 = (ZirStmtKind)(11);
                             } else {
-                                value_408 = (ZirStmtKind)(12);
+                                value_530 = (ZirStmtKind)(12);
                             }
-                            ZirStmt* st = compiler_tsx_Statement(p, value_408, keyword, span);
+                            ZirStmt* st = compiler_tsx_Statement(p, value_530, keyword, span);
                             if (st != ((void *)0)) {
-                                int32_t* value_409 = &(st->target_id);
-                                (*value_409) = p->loop;
+                                int32_t* value_531 = &(st->target_id);
+                                (*value_531) = p->loop;
                             }
                         } else {
-                            Parser* value_410 = p;
-                            String value_411 = StringView(NULL, 0);
+                            Parser* value_532 = p;
+                            String value_533 = StringView(NULL, 0);
                             {
-                                Parser* p = value_410;
-                                String value_413 = p->source;
-                                value_411 = StringRangeAt(value_413, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                Parser* value_535 = value_532;
+                                String value_536 = value_535->source;
+                                value_533 = StringRangeAt(value_536, (int64_t)value_535->token.begin, (int64_t)value_535->token.end);
                             }
-                            if (StringEqual(value_411, StringLiteral("{"))) {
+                            if (StringEqual(value_533, StringLiteral("{"))) {
                                 compiler_tsx_Statement(p, (ZirStmtKind)(1), StringLiteral("{"), span);
                                 compiler_tsx_Block(p);
-                                Parser* value_414 = p;
-                                compiler_tsx_Statement(value_414, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
+                                Parser* value_537 = p;
+                                compiler_tsx_Statement(value_537, (ZirStmtKind)(2), StringLiteral("}"), compiler_tsx_Location(p));
                                 return;
                             } else {
-                                Parser* value_415 = p;
-                                String value_416 = StringView(NULL, 0);
+                                Parser* value_538 = p;
+                                String value_539 = StringView(NULL, 0);
                                 {
-                                    Parser* p = value_415;
-                                    String value_418 = p->source;
-                                    value_416 = StringRangeAt(value_418, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                    Parser* value_541 = value_538;
+                                    String value_542 = value_541->source;
+                                    value_539 = StringRangeAt(value_542, (int64_t)value_541->token.begin, (int64_t)value_541->token.end);
                                 }
-                                bool value_419 = StringEqual(value_416, StringLiteral("BuilderPrint"));
-                                if (value_419) {
-                                    Parser* value_420 = p;
-                                    bool value_421 = false;
+                                bool value_543 = StringEqual(value_539, StringLiteral("BuilderPrint"));
+                                if (value_543) {
+                                    Parser* value_544 = p;
+                                    bool value_545 = false;
                                     {
-                                        Parser* p = value_420;
-                                        Scan next = compiler_scan_NextCodeToken(p->source, p->token.end, p->token.after_line, p->token.after_column);
-                                        if (((TokenKind)(next.kind)) == ((TokenKind)(0))) {
-                                            value_421 = false;
-                                            goto value_422;
+                                        Parser* value_547 = value_544;
+                                        Scan value_548 = compiler_scan_NextCodeToken(value_547->source, value_547->token.end, value_547->token.after_line, value_547->token.after_column);
+                                        if (((TokenKind)(value_548.kind)) == ((TokenKind)(0))) {
+                                            value_545 = false;
+                                            goto value_546;
                                         }
-                                        String value_423 = p->source;
-                                        value_421 = (StringEqual(StringRangeAt(value_423, (int64_t)next.begin, (int64_t)next.end), StringLiteral("(")));
-                                    value_422: ;
+                                        String value_549 = value_547->source;
+                                        value_545 = (StringEqual(StringRangeAt(value_549, (int64_t)value_548.begin, (int64_t)value_548.end), StringLiteral("(")));
+                                    value_546: ;
                                     }
-                                    value_419 = value_421;
+                                    value_543 = value_545;
                                 }
-                                if (value_419) {
+                                if (value_543) {
                                     compiler_tsx_BuilderPrintStatement(p, span);
                                     return;
                                 }
                                 int32_t left = compiler_tsx_Expression(p, 1);
-                                Parser* value_424 = p;
-                                String value_425 = StringView(NULL, 0);
+                                Parser* value_550 = p;
+                                String value_551 = StringView(NULL, 0);
                                 {
-                                    Parser* p = value_424;
-                                    String value_427 = p->source;
-                                    value_425 = StringRangeAt(value_427, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                    Parser* value_553 = value_550;
+                                    String value_554 = value_553->source;
+                                    value_551 = StringRangeAt(value_554, (int64_t)value_553->token.begin, (int64_t)value_553->token.end);
                                 }
-                                String op = value_425;
-                                bool value_428 = StringEqual(op, StringLiteral("=")) || StringEqual(op, StringLiteral("+=")) || StringEqual(op, StringLiteral("-="));
-                                if (value_428 || StringEqual(op, StringLiteral("*=")) || StringEqual(op, StringLiteral("/="))) {
+                                String op = value_551;
+                                bool value_555 = StringEqual(op, StringLiteral("=")) || StringEqual(op, StringLiteral("+=")) || StringEqual(op, StringLiteral("-="));
+                                if (value_555 || StringEqual(op, StringLiteral("*=")) || StringEqual(op, StringLiteral("/="))) {
                                     String binding_name = compiler_tsx_AssignedBinding(p, left);
                                     if ((int64_t)(binding_name).length > 0LL) {
                                         int64_t local = p->locals.count;
@@ -10347,16 +10096,16 @@ compiler_tsx_ParseStatement(Parser* p)
                                             LocalBinding binding = (p->locals).data[local];
                                             if (StringEqual(binding.name, binding_name)) {
                                                 if (binding.immutable) {
-                                                    Parser* value_429 = p;
-                                                    String value_430 = StringLiteral("cannot assign to a const binding");
+                                                    Parser* value_556 = p;
+                                                    String value_557 = StringLiteral("cannot assign to a const binding");
                                                     {
-                                                        Parser* p = value_429;
-                                                        String message = value_430;
-                                                        if (!p->failed) {
-                                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                                        Parser* value_559 = value_556;
+                                                        String value_560 = value_557;
+                                                        if (!value_559->failed) {
+                                                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_559), StringLiteral("parse.tsx"), value_560);
                                                         }
-                                                        bool* value_432 = &(p->failed);
-                                                        (*value_432) = true;
+                                                        bool* value_561 = &(value_559->failed);
+                                                        (*value_561) = true;
                                                     }
                                                     return;
                                                 }
@@ -10368,143 +10117,142 @@ compiler_tsx_ParseStatement(Parser* p)
                                     int32_t right = compiler_tsx_Expression(p, 1);
                                     if (!StringEqual(op, StringLiteral("="))) {
                                         if (((ZirExprKind)((p->fn->exprs[left]).kind)) != ((ZirExprKind)(1))) {
-                                            Parser* value_433 = p;
-                                            String value_434 = StringLiteral("compound assignment currently requires a local binding");
+                                            Parser* value_562 = p;
+                                            String value_563 = StringLiteral("compound assignment currently requires a local binding");
                                             {
-                                                Parser* p = value_433;
-                                                String message = value_434;
-                                                if (!p->failed) {
-                                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                                Parser* value_565 = value_562;
+                                                String value_566 = value_563;
+                                                if (!value_565->failed) {
+                                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_565), StringLiteral("parse.tsx"), value_566);
                                                 }
-                                                bool* value_436 = &(p->failed);
-                                                (*value_436) = true;
+                                                bool* value_567 = &(value_565->failed);
+                                                (*value_567) = true;
                                             }
                                             return;
                                         }
-                                        Parser* value_437 = p;
-                                        ZirExprKind value_438 = (ZirExprKind)((ZirExprKind)(6));
-                                        Parser* value_439 = p;
-                                        String value_440 = StringView(NULL, 0);
+                                        Parser* value_568 = p;
+                                        ZirExprKind value_569 = (ZirExprKind)((ZirExprKind)(6));
+                                        Parser* value_570 = p;
+                                        String value_571 = StringView(NULL, 0);
                                         {
-                                            Parser* p = value_439;
-                                            int32_t expr = left;
-                                            if (expr < 0) {
-                                                value_440 = StringLiteral("");
-                                                goto value_441;
+                                            Parser* value_573 = value_570;
+                                            int32_t value_574 = left;
+                                            if (value_574 < 0) {
+                                                value_571 = StringLiteral("");
+                                                goto value_572;
                                             }
-                                            value_440 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                                        value_441: ;
+                                            value_571 = compiler_ir_CText((uint8_t*)(value_573->fn->exprs[value_574]).text);
+                                        value_572: ;
                                         }
-                                        String value_442 = StringRangeAt(op, (int64_t)0, (int64_t)1LL);
-                                        Parser* value_443 = p;
-                                        String value_444 = StringView(NULL, 0);
+                                        String value_575 = StringRangeAt(op, (int64_t)0, (int64_t)1LL);
+                                        Parser* value_576 = p;
+                                        String value_577 = StringView(NULL, 0);
                                         {
-                                            Parser* p = value_443;
-                                            int32_t expr = right;
-                                            if (expr < 0) {
-                                                value_444 = StringLiteral("");
-                                                goto value_445;
+                                            Parser* value_579 = value_576;
+                                            int32_t value_580 = right;
+                                            if (value_580 < 0) {
+                                                value_577 = StringLiteral("");
+                                                goto value_578;
                                             }
-                                            value_444 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                                        value_445: ;
+                                            value_577 = compiler_ir_CText((uint8_t*)(value_579->fn->exprs[value_580]).text);
+                                        value_578: ;
                                         }
-                                        String value_446 = compiler_tsx_Join(value_440, value_442, value_444);
-                                        ZirSourceSpan value_447 = span;
-                                        int32_t value_448 = left;
-                                        int32_t value_449 = right;
-                                        int32_t value_450 = 0;
+                                        String value_581 = compiler_tsx_Join(value_571, value_575, value_577);
+                                        ZirSourceSpan value_582 = span;
+                                        int32_t value_583 = left;
+                                        int32_t value_584 = right;
+                                        int32_t value_585 = 0;
                                         {
-                                            Parser* p = value_437;
-                                            ZirExprKind kind = (ZirExprKind)(value_438);
-                                            String text = value_446;
-                                            ZirSourceSpan span = value_447;
-                                            int32_t left = value_448;
-                                            int32_t right = value_449;
-                                            ZirExpr* node = compiler_services_AddExpr(p->fn, kind, text, span);
-                                            if (node == ((void *)0)) {
-                                                Parser* value_452 = p;
-                                                String value_453 = StringLiteral("cannot allocate expression");
+                                            Parser* value_587 = value_568;
+                                            ZirExprKind value_588 = (ZirExprKind)(value_569);
+                                            String value_589 = value_581;
+                                            ZirSourceSpan value_590 = value_582;
+                                            int32_t value_591 = value_583;
+                                            int32_t value_592 = value_584;
+                                            ZirExpr* value_593 = compiler_services_AddExpr(value_587->fn, value_588, value_589, value_590);
+                                            if (value_593 == ((void *)0)) {
+                                                String value_594 = StringLiteral("cannot allocate expression");
                                                 {
-                                                    Parser* p = value_452;
-                                                    String message = value_453;
-                                                    if (!p->failed) {
-                                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                                    Parser* value_596 = value_587;
+                                                    String value_597 = value_594;
+                                                    if (!value_596->failed) {
+                                                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_596), StringLiteral("parse.tsx"), value_597);
                                                     }
-                                                    bool* value_455 = &(p->failed);
-                                                    (*value_455) = true;
+                                                    bool* value_598 = &(value_596->failed);
+                                                    (*value_598) = true;
                                                 }
-                                                value_450 = -1;
-                                                goto value_451;
+                                                value_585 = -1;
+                                                goto value_586;
                                             }
-                                            int32_t* value_456 = &(node->left);
-                                            (*value_456) = left;
-                                            int32_t* value_457 = &(node->right);
-                                            (*value_457) = right;
-                                            value_450 = (int32_t)((uint32_t)(p->fn->expr_count) - 1u);
-                                        value_451: ;
+                                            int32_t* value_599 = &(value_593->left);
+                                            (*value_599) = value_591;
+                                            int32_t* value_600 = &(value_593->right);
+                                            (*value_600) = value_592;
+                                            value_585 = (int32_t)((uint32_t)(value_587->fn->expr_count) - 1u);
+                                        value_586: ;
                                         }
-                                        int32_t binary = value_450;
+                                        int32_t binary = value_585;
                                         if (binary >= 0) {
-                                            Slice value_458 = {(p->fn->exprs[binary]).op, 8};
-                                            compiler_ir_CopyText(value_458, StringRangeAt(op, (int64_t)0, (int64_t)1LL));
+                                            Slice value_601 = {(p->fn->exprs[binary]).op, 8};
+                                            compiler_ir_CopyText(value_601, StringRangeAt(op, (int64_t)0, (int64_t)1LL));
                                         }
                                         right = binary;
                                         op = StringLiteral("=");
                                     }
-                                    Parser* value_459 = p;
-                                    Parser* value_460 = p;
-                                    String value_461 = StringView(NULL, 0);
+                                    Parser* value_602 = p;
+                                    Parser* value_603 = p;
+                                    String value_604 = StringView(NULL, 0);
                                     {
-                                        Parser* p = value_460;
-                                        int32_t expr = left;
-                                        if (expr < 0) {
-                                            value_461 = StringLiteral("");
-                                            goto value_462;
+                                        Parser* value_606 = value_603;
+                                        int32_t value_607 = left;
+                                        if (value_607 < 0) {
+                                            value_604 = StringLiteral("");
+                                            goto value_605;
                                         }
-                                        value_461 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                                    value_462: ;
+                                        value_604 = compiler_ir_CText((uint8_t*)(value_606->fn->exprs[value_607]).text);
+                                    value_605: ;
                                     }
-                                    String value_463 = op;
-                                    Parser* value_464 = p;
-                                    String value_465 = StringView(NULL, 0);
+                                    String value_608 = op;
+                                    Parser* value_609 = p;
+                                    String value_610 = StringView(NULL, 0);
                                     {
-                                        Parser* p = value_464;
-                                        int32_t expr = right;
-                                        if (expr < 0) {
-                                            value_465 = StringLiteral("");
-                                            goto value_466;
+                                        Parser* value_612 = value_609;
+                                        int32_t value_613 = right;
+                                        if (value_613 < 0) {
+                                            value_610 = StringLiteral("");
+                                            goto value_611;
                                         }
-                                        value_465 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                                    value_466: ;
+                                        value_610 = compiler_ir_CText((uint8_t*)(value_612->fn->exprs[value_613]).text);
+                                    value_611: ;
                                     }
-                                    String value_467 = compiler_tsx_Join(value_461, value_463, value_465);
-                                    ZirStmt* st = compiler_tsx_Statement(value_459, (ZirStmtKind)(4), value_467, span);
+                                    String value_614 = compiler_tsx_Join(value_604, value_608, value_610);
+                                    ZirStmt* st = compiler_tsx_Statement(value_602, (ZirStmtKind)(4), value_614, span);
                                     if (st != ((void *)0)) {
-                                        int32_t* value_468 = &(st->lhs_root);
-                                        (*value_468) = left;
-                                        int32_t* value_469 = &(st->expr_root);
-                                        (*value_469) = right;
-                                        Slice value_470 = {st->assignment_op, 4};
-                                        compiler_ir_CopyText(value_470, op);
+                                        int32_t* value_615 = &(st->lhs_root);
+                                        (*value_615) = left;
+                                        int32_t* value_616 = &(st->expr_root);
+                                        (*value_616) = right;
+                                        Slice value_617 = {st->assignment_op, 4};
+                                        compiler_ir_CopyText(value_617, op);
                                     }
                                 } else {
-                                    Parser* value_471 = p;
-                                    Parser* value_472 = p;
-                                    String value_473 = StringView(NULL, 0);
+                                    Parser* value_618 = p;
+                                    Parser* value_619 = p;
+                                    String value_620 = StringView(NULL, 0);
                                     {
-                                        Parser* p = value_472;
-                                        int32_t expr = left;
-                                        if (expr < 0) {
-                                            value_473 = StringLiteral("");
-                                            goto value_474;
+                                        Parser* value_622 = value_619;
+                                        int32_t value_623 = left;
+                                        if (value_623 < 0) {
+                                            value_620 = StringLiteral("");
+                                            goto value_621;
                                         }
-                                        value_473 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-                                    value_474: ;
+                                        value_620 = compiler_ir_CText((uint8_t*)(value_622->fn->exprs[value_623]).text);
+                                    value_621: ;
                                     }
-                                    ZirStmt* st = compiler_tsx_Statement(value_471, (ZirStmtKind)(5), value_473, span);
+                                    ZirStmt* st = compiler_tsx_Statement(value_618, (ZirStmtKind)(5), value_620, span);
                                     if (st != ((void *)0)) {
-                                        int32_t* value_475 = &(st->expr_root);
-                                        (*value_475) = left;
+                                        int32_t* value_624 = &(st->expr_root);
+                                        (*value_624) = left;
                                     }
                                 }
                             }
@@ -10514,28 +10262,27 @@ compiler_tsx_ParseStatement(Parser* p)
             }
         }
     }
-    Parser* value_476 = p;
-    String value_477 = StringLiteral(";");
-    bool value_478 = false;
+    Parser* value_625 = p;
+    String value_626 = StringLiteral(";");
+    bool value_627 = false;
     {
-        Parser* p = value_476;
-        String text = value_477;
-        Parser* value_480 = p;
-        String value_481 = StringView(NULL, 0);
+        Parser* value_629 = value_625;
+        String value_630 = value_626;
+        String value_631 = StringView(NULL, 0);
         {
-            Parser* p = value_480;
-            String value_483 = p->source;
-            value_481 = StringRangeAt(value_483, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_633 = value_629;
+            String value_634 = value_633->source;
+            value_631 = StringRangeAt(value_634, (int64_t)value_633->token.begin, (int64_t)value_633->token.end);
         }
-        if (!StringEqual(value_481, text)) {
-            value_478 = false;
-            goto value_479;
+        if (!StringEqual(value_631, value_630)) {
+            value_627 = false;
+            goto value_628;
         }
-        compiler_tsx_Advance(p);
-        value_478 = true;
-    value_479: ;
+        compiler_tsx_Advance(value_629);
+        value_627 = true;
+    value_628: ;
     }
-    (void)value_478;
+    (void)value_627;
 }
 
 static void
@@ -10545,189 +10292,185 @@ compiler_tsx_Function(Parser* p, bool public)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        Parser* value_3 = p;
+        Parser* value_3 = value_0;
         String value_4 = StringView(NULL, 0);
         {
-            Parser* p = value_3;
-            String result = compiler_tsx_Token(p);
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
+            Parser* value_6 = value_3;
+            String value_7 = compiler_tsx_Token(value_6);
+            if (((TokenKind)(value_6->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_7).length >= 128LL) {
+                compiler_tsx_Fail(value_6, StringLiteral("expected a native identifier"));
                 value_4 = StringLiteral("");
                 goto value_5;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+            if ((int64_t)(value_7).length >= 6LL && StringEqual(StringRangeAt(value_7, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                compiler_tsx_Fail(value_6, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
                 value_4 = StringLiteral("");
                 goto value_5;
             }
-            compiler_tsx_Advance(p);
-            value_4 = result;
+            compiler_tsx_Advance(value_6);
+            value_4 = value_7;
         value_5: ;
         }
-        String name = value_4;
-        bool value_6 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-        bool value_7 = value_6 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-        bool value_8 = value_7 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-        if (value_8 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-            Parser* value_9 = p;
-            String value_10 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+        String value_8 = value_4;
+        bool value_9 = StringEqual(value_8, StringLiteral("NativeRef")) || StringEqual(value_8, StringLiteral("NativeSlice"));
+        bool value_10 = value_9 || StringEqual(value_8, StringLiteral("nativeInit")) || StringEqual(value_8, StringLiteral("nativeRef"));
+        bool value_11 = value_10 || StringEqual(value_8, StringLiteral("nativeDeref")) || StringEqual(value_8, StringLiteral("nativeSlice"));
+        bool value_12 = value_11 || StringEqual(value_8, StringLiteral("nativeAt")) || StringEqual(value_8, StringLiteral("nativeSet"));
+        if (value_12 || StringEqual(value_8, StringLiteral("nativeCallerLocation"))) {
+            String value_13 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
             {
-                Parser* p = value_9;
-                String message = value_10;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_15 = value_3;
+                String value_16 = value_13;
+                if (!value_15->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_15), StringLiteral("parse.tsx"), value_16);
                 }
-                bool* value_12 = &(p->failed);
-                (*value_12) = true;
+                bool* value_17 = &(value_15->failed);
+                (*value_17) = true;
             }
         }
-        value_1 = name;
+        value_1 = value_8;
     }
     String name = value_1;
     int64_t previous = p->locals.count;
-    int32_t* value_13 = &(p->loop);
-    (*value_13) = 0;
-    int32_t* value_14 = &(p->loop_serial);
-    (*value_14) = 0;
-    int64_t* value_15 = &(p->step_base);
-    (*value_15) = p->steps.count;
+    int32_t* value_18 = &(p->loop);
+    (*value_18) = 0;
+    int32_t* value_19 = &(p->loop_serial);
+    (*value_19) = 0;
+    int64_t* value_20 = &(p->step_base);
+    (*value_20) = p->steps.count;
     String defaults = StringLiteral("");
     ZirFunction declaration = {0};
-    Slice value_16 = {declaration.name, 128};
-    compiler_ir_CopyText(value_16, name);
-    ZirSourceSpan* value_17 = &(declaration.span);
-    (*value_17) = span;
-    int32_t* value_18 = &(declaration.is_public);
-    int32_t value_19 = 0;
+    Slice value_21 = {declaration.name, 128};
+    compiler_ir_CopyText(value_21, name);
+    ZirSourceSpan* value_22 = &(declaration.span);
+    (*value_22) = span;
+    int32_t* value_23 = &(declaration.is_public);
+    int32_t value_24 = 0;
     if (public) {
-        value_19 = 1;
+        value_24 = 1;
     } else {
-        value_19 = 0;
+        value_24 = 0;
     }
-    (*value_18) = value_19;
+    (*value_23) = value_24;
     String args = compiler_tsx_Parameters(p, true, &(defaults), &(declaration));
     String result = StringLiteral("void");
-    Parser* value_20 = p;
-    String value_21 = StringLiteral(":");
-    bool value_22 = false;
+    Parser* value_25 = p;
+    String value_26 = StringLiteral(":");
+    bool value_27 = false;
     {
-        Parser* p = value_20;
-        String text = value_21;
-        Parser* value_24 = p;
-        String value_25 = StringView(NULL, 0);
+        Parser* value_29 = value_25;
+        String value_30 = value_26;
+        String value_31 = StringView(NULL, 0);
         {
-            Parser* p = value_24;
-            String value_27 = p->source;
-            value_25 = StringRangeAt(value_27, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_33 = value_29;
+            String value_34 = value_33->source;
+            value_31 = StringRangeAt(value_34, (int64_t)value_33->token.begin, (int64_t)value_33->token.end);
         }
-        if (!StringEqual(value_25, text)) {
-            value_22 = false;
-            goto value_23;
+        if (!StringEqual(value_31, value_30)) {
+            value_27 = false;
+            goto value_28;
         }
-        compiler_tsx_Advance(p);
-        value_22 = true;
-    value_23: ;
+        compiler_tsx_Advance(value_29);
+        value_27 = true;
+    value_28: ;
     }
-    if (value_22) {
-        Parser* value_28 = p;
-        String value_29 = StringView(NULL, 0);
+    if (value_27) {
+        Parser* value_35 = p;
+        String value_36 = StringView(NULL, 0);
         {
-            Parser* p = value_28;
-            int32_t* value_31 = &(p->depth);
-            (*value_31) = (int32_t)((uint32_t)((*value_31)) + 1u);
-            if (p->depth > 128) {
-                Parser* value_32 = p;
-                String value_33 = StringLiteral("type nesting exceeds 128");
+            Parser* value_38 = value_35;
+            int32_t* value_39 = &(value_38->depth);
+            (*value_39) = (int32_t)((uint32_t)((*value_39)) + 1u);
+            if (value_38->depth > 128) {
+                String value_40 = StringLiteral("type nesting exceeds 128");
                 {
-                    Parser* p = value_32;
-                    String message = value_33;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_42 = value_38;
+                    String value_43 = value_40;
+                    if (!value_42->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_42), StringLiteral("parse.tsx"), value_43);
                     }
-                    bool* value_35 = &(p->failed);
-                    (*value_35) = true;
+                    bool* value_44 = &(value_42->failed);
+                    (*value_44) = true;
                 }
-                int32_t* value_36 = &(p->depth);
-                (*value_36) = (int32_t)((uint32_t)((*value_36)) - 1u);
-                value_29 = StringLiteral("");
-                goto value_30;
+                int32_t* value_45 = &(value_38->depth);
+                (*value_45) = (int32_t)((uint32_t)((*value_45)) - 1u);
+                value_36 = StringLiteral("");
+                goto value_37;
             }
-            String result = compiler_tsx_TypePrimary(p);
-            int32_t* value_37 = &(p->depth);
-            (*value_37) = (int32_t)((uint32_t)((*value_37)) - 1u);
-            if ((int64_t)(result).length >= 128LL) {
-                Parser* value_38 = p;
-                String value_39 = StringLiteral("type exceeds the native IR name limit");
+            String value_46 = compiler_tsx_TypePrimary(value_38);
+            int32_t* value_47 = &(value_38->depth);
+            (*value_47) = (int32_t)((uint32_t)((*value_47)) - 1u);
+            if ((int64_t)(value_46).length >= 128LL) {
+                String value_48 = StringLiteral("type exceeds the native IR name limit");
                 {
-                    Parser* p = value_38;
-                    String message = value_39;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_50 = value_38;
+                    String value_51 = value_48;
+                    if (!value_50->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_50), StringLiteral("parse.tsx"), value_51);
                     }
-                    bool* value_41 = &(p->failed);
-                    (*value_41) = true;
+                    bool* value_52 = &(value_50->failed);
+                    (*value_52) = true;
                 }
             }
-            value_29 = result;
-        value_30: ;
+            value_36 = value_46;
+        value_37: ;
         }
-        result = value_29;
+        result = value_36;
     }
-    ZirFunction** value_42 = &(p->fn);
-    ZirModule* value_43 = p->module;
-    uint8_t* value_44 = compiler_services_KeepName(name);
-    uint8_t* value_45 = compiler_services_KeepParameters(args);
-    ZirFunction* value_46 = zir_foreign_compiler_tsx__ModuleAddFunction(value_43, value_44, value_45, compiler_services_KeepName(result), 0, span);
-    (*value_42) = value_46;
+    ZirFunction** value_53 = &(p->fn);
+    ZirModule* value_54 = p->module;
+    uint8_t* value_55 = compiler_services_KeepName(name);
+    uint8_t* value_56 = compiler_services_KeepParameters(args);
+    ZirFunction* value_57 = zir_foreign_compiler_tsx__ModuleAddFunction(value_54, value_55, value_56, compiler_services_KeepName(result), 0, span);
+    (*value_53) = value_57;
     if (p->fn == ((void *)0)) {
-        Parser* value_47 = p;
-        String value_48 = StringLiteral("cannot allocate function");
+        Parser* value_58 = p;
+        String value_59 = StringLiteral("cannot allocate function");
         {
-            Parser* p = value_47;
-            String message = value_48;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_61 = value_58;
+            String value_62 = value_59;
+            if (!value_61->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_61), StringLiteral("parse.tsx"), value_62);
             }
-            bool* value_50 = &(p->failed);
-            (*value_50) = true;
+            bool* value_63 = &(value_61->failed);
+            (*value_63) = true;
         }
         return;
     }
-    int32_t* value_51 = &(p->fn->is_public);
-    int32_t value_52 = 0;
+    int32_t* value_64 = &(p->fn->is_public);
+    int32_t value_65 = 0;
     if (public) {
-        value_52 = 1;
+        value_65 = 1;
     } else {
-        value_52 = 0;
+        value_65 = 0;
     }
-    (*value_51) = value_52;
+    (*value_64) = value_65;
     if ((int64_t)(defaults).length > 0LL) {
-        const char ** value_53 = &(p->fn->default_args_text);
-        uint8_t* value_54 = compiler_services_KeepParameters(defaults);
-        (*value_53) = (const char *)(value_54);
-        int32_t* value_55 = &(p->fn->default_helpers_created);
-        (*value_55) = 1;
+        const char ** value_66 = &(p->fn->default_args_text);
+        uint8_t* value_67 = compiler_services_KeepParameters(defaults);
+        (*value_66) = (const char *)(value_67);
+        int32_t* value_68 = &(p->fn->default_helpers_created);
+        (*value_68) = 1;
     }
-    int32_t* value_56 = &(p->fn->from_ir);
-    (*value_56) = 1;
+    int32_t* value_69 = &(p->fn->from_ir);
+    (*value_69) = 1;
     compiler_tsx_Block(p);
-    int64_t value_58 = previous;
-    bool value_59 = false;
-    if (value_58 >= 0) {
-        value_59 = value_58 <= (p->locals).capacity;
-        if (!value_59) {
-            void *value_60 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_58 - (p->locals).count, sizeof(*(p->locals).data));
-            if (value_60 != NULL) { (p->locals).data = value_60; value_59 = true; }
+    int64_t value_71 = previous;
+    bool value_72 = false;
+    if (value_71 >= 0) {
+        value_72 = value_71 <= (p->locals).capacity;
+        if (!value_72) {
+            void *value_73 = ZirVecReserve((void *)(p->locals).data, &(p->locals).capacity, (p->locals).count, value_71 - (p->locals).count, sizeof(*(p->locals).data));
+            if (value_73 != NULL) { (p->locals).data = value_73; value_72 = true; }
         }
-        if (value_59) {
-            if (value_58 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_58 - (p->locals).count) * sizeof(*(p->locals).data));
-            (p->locals).count = value_58;
+        if (value_72) {
+            if (value_71 > (p->locals).count) memset((p->locals).data + (p->locals).count, 0, (size_t)(value_71 - (p->locals).count) * sizeof(*(p->locals).data));
+            (p->locals).count = value_71;
         }
     }
-    (void)value_59;
-    ZirFunction** value_62 = &(p->fn);
-    (*value_62) = (void *)0;
+    (void)value_72;
+    ZirFunction** value_75 = &(p->fn);
+    (*value_75) = (void *)0;
 }
 
 static void
@@ -10736,162 +10479,155 @@ compiler_tsx_ModuleBinding(Parser* p, bool public)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        String value_3 = p->source;
-        value_1 = StringRangeAt(value_3, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_3 = value_0;
+        String value_4 = value_3->source;
+        value_1 = StringRangeAt(value_4, (int64_t)value_3->token.begin, (int64_t)value_3->token.end);
     }
     bool immutable = StringEqual(value_1, StringLiteral("const"));
     compiler_tsx_Advance(p);
     ZirSourceSpan span = compiler_tsx_Location(p);
-    Parser* value_4 = p;
-    String value_5 = StringView(NULL, 0);
+    Parser* value_5 = p;
+    String value_6 = StringView(NULL, 0);
     {
-        Parser* p = value_4;
-        Parser* value_7 = p;
-        String value_8 = StringView(NULL, 0);
+        Parser* value_8 = value_5;
+        String value_9 = StringView(NULL, 0);
         {
-            Parser* p = value_7;
-            String result = compiler_tsx_Token(p);
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                value_8 = StringLiteral("");
-                goto value_9;
+            Parser* value_11 = value_8;
+            String value_12 = compiler_tsx_Token(value_11);
+            if (((TokenKind)(value_11->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_12).length >= 128LL) {
+                compiler_tsx_Fail(value_11, StringLiteral("expected a native identifier"));
+                value_9 = StringLiteral("");
+                goto value_10;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                value_8 = StringLiteral("");
-                goto value_9;
+            if ((int64_t)(value_12).length >= 6LL && StringEqual(StringRangeAt(value_12, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                compiler_tsx_Fail(value_11, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                value_9 = StringLiteral("");
+                goto value_10;
             }
-            compiler_tsx_Advance(p);
-            value_8 = result;
-        value_9: ;
+            compiler_tsx_Advance(value_11);
+            value_9 = value_12;
+        value_10: ;
         }
-        String name = value_8;
-        bool value_10 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-        bool value_11 = value_10 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-        bool value_12 = value_11 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-        if (value_12 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-            Parser* value_13 = p;
-            String value_14 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+        String value_13 = value_9;
+        bool value_14 = StringEqual(value_13, StringLiteral("NativeRef")) || StringEqual(value_13, StringLiteral("NativeSlice"));
+        bool value_15 = value_14 || StringEqual(value_13, StringLiteral("nativeInit")) || StringEqual(value_13, StringLiteral("nativeRef"));
+        bool value_16 = value_15 || StringEqual(value_13, StringLiteral("nativeDeref")) || StringEqual(value_13, StringLiteral("nativeSlice"));
+        bool value_17 = value_16 || StringEqual(value_13, StringLiteral("nativeAt")) || StringEqual(value_13, StringLiteral("nativeSet"));
+        if (value_17 || StringEqual(value_13, StringLiteral("nativeCallerLocation"))) {
+            String value_18 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
             {
-                Parser* p = value_13;
-                String message = value_14;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_20 = value_8;
+                String value_21 = value_18;
+                if (!value_20->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_20), StringLiteral("parse.tsx"), value_21);
                 }
-                bool* value_16 = &(p->failed);
-                (*value_16) = true;
+                bool* value_22 = &(value_20->failed);
+                (*value_22) = true;
             }
         }
-        value_5 = name;
+        value_6 = value_13;
     }
-    String name = value_5;
-    Parser* value_17 = p;
-    String value_18 = StringLiteral(":");
+    String name = value_6;
+    Parser* value_23 = p;
+    String value_24 = StringLiteral(":");
     {
-        Parser* p = value_17;
-        String text = value_18;
-        Parser* value_20 = p;
-        String value_21 = text;
-        bool value_22 = false;
+        Parser* value_26 = value_23;
+        String value_27 = value_24;
+        bool value_28 = false;
         {
-            Parser* p = value_20;
-            String text = value_21;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_22 = false;
-                goto value_23;
+            Parser* value_30 = value_26;
+            String value_31 = value_27;
+            if (!StringEqual(compiler_tsx_Token(value_30), value_31)) {
+                value_28 = false;
+                goto value_29;
             }
-            compiler_tsx_Advance(p);
-            value_22 = true;
-        value_23: ;
+            compiler_tsx_Advance(value_30);
+            value_28 = true;
+        value_29: ;
         }
-        if (!value_22) {
-            Parser* value_24 = p;
-            String value_25 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_28) {
+            Parser* value_32 = value_26;
+            String value_33 = compiler_tsx_Join(StringLiteral("expected "), value_27, StringLiteral(""));
             {
-                Parser* p = value_24;
-                String message = value_25;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_35 = value_32;
+                String value_36 = value_33;
+                if (!value_35->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_35), StringLiteral("parse.tsx"), value_36);
                 }
-                bool* value_27 = &(p->failed);
-                (*value_27) = true;
+                bool* value_37 = &(value_35->failed);
+                (*value_37) = true;
             }
         }
     }
-    Parser* value_28 = p;
-    String value_29 = StringView(NULL, 0);
+    Parser* value_38 = p;
+    String value_39 = StringView(NULL, 0);
     {
-        Parser* p = value_28;
-        int32_t* value_31 = &(p->depth);
-        (*value_31) = (int32_t)((uint32_t)((*value_31)) + 1u);
-        if (p->depth > 128) {
-            Parser* value_32 = p;
-            String value_33 = StringLiteral("type nesting exceeds 128");
+        Parser* value_41 = value_38;
+        int32_t* value_42 = &(value_41->depth);
+        (*value_42) = (int32_t)((uint32_t)((*value_42)) + 1u);
+        if (value_41->depth > 128) {
+            String value_43 = StringLiteral("type nesting exceeds 128");
             {
-                Parser* p = value_32;
-                String message = value_33;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_45 = value_41;
+                String value_46 = value_43;
+                if (!value_45->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_45), StringLiteral("parse.tsx"), value_46);
                 }
-                bool* value_35 = &(p->failed);
-                (*value_35) = true;
+                bool* value_47 = &(value_45->failed);
+                (*value_47) = true;
             }
-            int32_t* value_36 = &(p->depth);
-            (*value_36) = (int32_t)((uint32_t)((*value_36)) - 1u);
-            value_29 = StringLiteral("");
-            goto value_30;
+            int32_t* value_48 = &(value_41->depth);
+            (*value_48) = (int32_t)((uint32_t)((*value_48)) - 1u);
+            value_39 = StringLiteral("");
+            goto value_40;
         }
-        String result = compiler_tsx_TypePrimary(p);
-        int32_t* value_37 = &(p->depth);
-        (*value_37) = (int32_t)((uint32_t)((*value_37)) - 1u);
-        if ((int64_t)(result).length >= 128LL) {
-            Parser* value_38 = p;
-            String value_39 = StringLiteral("type exceeds the native IR name limit");
+        String value_49 = compiler_tsx_TypePrimary(value_41);
+        int32_t* value_50 = &(value_41->depth);
+        (*value_50) = (int32_t)((uint32_t)((*value_50)) - 1u);
+        if ((int64_t)(value_49).length >= 128LL) {
+            String value_51 = StringLiteral("type exceeds the native IR name limit");
             {
-                Parser* p = value_38;
-                String message = value_39;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_53 = value_41;
+                String value_54 = value_51;
+                if (!value_53->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_53), StringLiteral("parse.tsx"), value_54);
                 }
-                bool* value_41 = &(p->failed);
-                (*value_41) = true;
+                bool* value_55 = &(value_53->failed);
+                (*value_55) = true;
             }
         }
-        value_29 = result;
-    value_30: ;
+        value_39 = value_49;
+    value_40: ;
     }
-    String type = value_29;
-    Parser* value_42 = p;
-    String value_43 = StringLiteral("=");
+    String type = value_39;
+    Parser* value_56 = p;
+    String value_57 = StringLiteral("=");
     {
-        Parser* p = value_42;
-        String text = value_43;
-        Parser* value_45 = p;
-        String value_46 = text;
-        bool value_47 = false;
+        Parser* value_59 = value_56;
+        String value_60 = value_57;
+        bool value_61 = false;
         {
-            Parser* p = value_45;
-            String text = value_46;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_47 = false;
-                goto value_48;
+            Parser* value_63 = value_59;
+            String value_64 = value_60;
+            if (!StringEqual(compiler_tsx_Token(value_63), value_64)) {
+                value_61 = false;
+                goto value_62;
             }
-            compiler_tsx_Advance(p);
-            value_47 = true;
-        value_48: ;
+            compiler_tsx_Advance(value_63);
+            value_61 = true;
+        value_62: ;
         }
-        if (!value_47) {
-            Parser* value_49 = p;
-            String value_50 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_61) {
+            Parser* value_65 = value_59;
+            String value_66 = compiler_tsx_Join(StringLiteral("expected "), value_60, StringLiteral(""));
             {
-                Parser* p = value_49;
-                String message = value_50;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_68 = value_65;
+                String value_69 = value_66;
+                if (!value_68->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_68), StringLiteral("parse.tsx"), value_69);
                 }
-                bool* value_52 = &(p->failed);
-                (*value_52) = true;
+                bool* value_70 = &(value_68->failed);
+                (*value_70) = true;
             }
         }
     }
@@ -10899,24 +10635,24 @@ compiler_tsx_ModuleBinding(Parser* p, bool public)
         return;
     }
     {
-        Slice value_53 = {(p->imports).data, (p->imports).count};
-        Slice loop_view_10 = SliceRangeAt(value_53, 0LL, p->imports.count, sizeof(*(p->imports).data));
+        Slice value_71 = {(p->imports).data, (p->imports).count};
+        Slice loop_view_10 = SliceRangeAt(value_71, 0LL, p->imports.count, sizeof(*(p->imports).data));
         int64_t loop_count_10 = (int64_t)(loop_view_10).length;
         int64_t loop_cursor_10 = 0LL;
         while (loop_cursor_10 < loop_count_10) {
             int64_t loop_index_10 = loop_cursor_10;
             ImportedName imported = ((ImportedName *)(loop_view_10).data)[loop_index_10];
             if (StringEqual(imported.alias, name)) {
-                Parser* value_54 = p;
-                String value_55 = StringLiteral("module binding conflicts with an import");
+                Parser* value_72 = p;
+                String value_73 = StringLiteral("module binding conflicts with an import");
                 {
-                    Parser* p = value_54;
-                    String message = value_55;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_75 = value_72;
+                    String value_76 = value_73;
+                    if (!value_75->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_75), StringLiteral("parse.tsx"), value_76);
                     }
-                    bool* value_57 = &(p->failed);
-                    (*value_57) = true;
+                    bool* value_77 = &(value_75->failed);
+                    (*value_77) = true;
                 }
                 return;
             }
@@ -10928,18 +10664,18 @@ compiler_tsx_ModuleBinding(Parser* p, bool public)
         int32_t range_last_16 = (int32_t)((uint32_t)(p->module->global_count) - 1u);
         int32_t i = range_first_16;
         if (i <= range_last_16) for (;;) {
-            String value_58 = compiler_ir_CText(&(((p->module->globals[i]).name)[0]));
-            if (StringEqual(value_58, name)) {
-                Parser* value_59 = p;
-                String value_60 = StringLiteral("duplicate module binding");
+            String value_78 = compiler_ir_CText(&(((p->module->globals[i]).name)[0]));
+            if (StringEqual(value_78, name)) {
+                Parser* value_79 = p;
+                String value_80 = StringLiteral("duplicate module binding");
                 {
-                    Parser* p = value_59;
-                    String message = value_60;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_82 = value_79;
+                    String value_83 = value_80;
+                    if (!value_82->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_82), StringLiteral("parse.tsx"), value_83);
                     }
-                    bool* value_62 = &(p->failed);
-                    (*value_62) = true;
+                    bool* value_84 = &(value_82->failed);
+                    (*value_84) = true;
                 }
                 return;
             }
@@ -10954,18 +10690,18 @@ compiler_tsx_ModuleBinding(Parser* p, bool public)
         int32_t range_last_22 = (int32_t)((uint32_t)(p->module->define_count) - 1u);
         int32_t i = range_first_22;
         if (i <= range_last_22) for (;;) {
-            String value_63 = compiler_ir_CText(&(((p->module->defines[i]).name)[0]));
-            if (StringEqual(value_63, name)) {
-                Parser* value_64 = p;
-                String value_65 = StringLiteral("duplicate module binding");
+            String value_85 = compiler_ir_CText(&(((p->module->defines[i]).name)[0]));
+            if (StringEqual(value_85, name)) {
+                Parser* value_86 = p;
+                String value_87 = StringLiteral("duplicate module binding");
                 {
-                    Parser* p = value_64;
-                    String message = value_65;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_89 = value_86;
+                    String value_90 = value_87;
+                    if (!value_89->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_89), StringLiteral("parse.tsx"), value_90);
                     }
-                    bool* value_67 = &(p->failed);
-                    (*value_67) = true;
+                    bool* value_91 = &(value_89->failed);
+                    (*value_91) = true;
                 }
                 return;
             }
@@ -10978,204 +10714,203 @@ compiler_tsx_ModuleBinding(Parser* p, bool public)
     ZirSourceSpan initializer = compiler_tsx_Location(p);
     if (immutable) {
         if (!StringEqual(type, StringLiteral("string")) || (((TokenKind)(p->token.kind)) != ((TokenKind)(4)) && ((TokenKind)(p->token.kind)) != ((TokenKind)(5)))) {
-            Parser* value_68 = p;
-            String value_69 = StringLiteral("module const currently requires a string literal and the string type");
+            Parser* value_92 = p;
+            String value_93 = StringLiteral("module const currently requires a string literal and the string type");
             {
-                Parser* p = value_68;
-                String message = value_69;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_95 = value_92;
+                String value_96 = value_93;
+                if (!value_95->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_95), StringLiteral("parse.tsx"), value_96);
                 }
-                bool* value_71 = &(p->failed);
-                (*value_71) = true;
+                bool* value_97 = &(value_95->failed);
+                (*value_97) = true;
             }
             return;
         }
         String value = compiler_tsx_Quoted(p);
         if (!p->failed) {
-            ZirModule* value_72 = p->module;
-            uint8_t* value_73 = compiler_services_KeepName(name);
-            uint8_t* value_74 = compiler_services_Keep(value);
-            ZirDefine* definition = zir_foreign_compiler_tsx__ModuleAddDefine(value_72, value_73, value_74, span);
+            ZirModule* value_98 = p->module;
+            uint8_t* value_99 = compiler_services_KeepName(name);
+            uint8_t* value_100 = compiler_services_Keep(value);
+            ZirDefine* definition = zir_foreign_compiler_tsx__ModuleAddDefine(value_98, value_99, value_100, span);
             if (definition == ((void *)0)) {
-                Parser* value_75 = p;
-                String value_76 = StringLiteral("cannot allocate module constant");
+                Parser* value_101 = p;
+                String value_102 = StringLiteral("cannot allocate module constant");
                 {
-                    Parser* p = value_75;
-                    String message = value_76;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_104 = value_101;
+                    String value_105 = value_102;
+                    if (!value_104->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_104), StringLiteral("parse.tsx"), value_105);
                     }
-                    bool* value_78 = &(p->failed);
-                    (*value_78) = true;
+                    bool* value_106 = &(value_104->failed);
+                    (*value_106) = true;
                 }
                 return;
             }
-            int32_t* value_79 = &(definition->is_public);
-            int32_t value_80 = 0;
+            int32_t* value_107 = &(definition->is_public);
+            int32_t value_108 = 0;
             if (public) {
-                value_80 = 1;
+                value_108 = 1;
             } else {
-                value_80 = 0;
+                value_108 = 0;
             }
-            (*value_79) = value_80;
-            int32_t* value_81 = &(definition->is_file_private);
-            int32_t value_82 = 0;
+            (*value_107) = value_108;
+            int32_t* value_109 = &(definition->is_file_private);
+            int32_t value_110 = 0;
             if (public) {
-                value_82 = 0;
+                value_110 = 0;
             } else {
-                value_82 = 1;
+                value_110 = 1;
             }
-            (*value_81) = value_82;
+            (*value_109) = value_110;
         }
     } else {
         int32_t index = p->module->global_count;
-        ZirModule* value_83 = p->module;
-        uint8_t* value_84 = compiler_services_KeepName(name);
-        uint8_t* value_85 = compiler_services_KeepName(type);
-        uint8_t* value_86 = compiler_services_Keep(StringLiteral(""));
-        zir_foreign_compiler_tsx__ModuleAddGlobal(value_83, value_84, value_85, value_86, span);
+        ZirModule* value_111 = p->module;
+        uint8_t* value_112 = compiler_services_KeepName(name);
+        uint8_t* value_113 = compiler_services_KeepName(type);
+        uint8_t* value_114 = compiler_services_Keep(StringLiteral(""));
+        zir_foreign_compiler_tsx__ModuleAddGlobal(value_111, value_112, value_113, value_114, span);
         if (p->module->global_count != (int32_t)((uint32_t)index + 1u)) {
-            Parser* value_87 = p;
-            String value_88 = StringLiteral("cannot allocate module global");
+            Parser* value_115 = p;
+            String value_116 = StringLiteral("cannot allocate module global");
             {
-                Parser* p = value_87;
-                String message = value_88;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_118 = value_115;
+                String value_119 = value_116;
+                if (!value_118->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_118), StringLiteral("parse.tsx"), value_119);
                 }
-                bool* value_90 = &(p->failed);
-                (*value_90) = true;
+                bool* value_120 = &(value_118->failed);
+                (*value_120) = true;
             }
             return;
         }
-        int32_t* value_91 = &((p->module->globals[index]).is_file_private);
-        int32_t value_92 = 0;
+        int32_t* value_121 = &((p->module->globals[index]).is_file_private);
+        int32_t value_122 = 0;
         if (public) {
-            value_92 = 0;
+            value_122 = 0;
         } else {
-            value_92 = 1;
+            value_122 = 1;
         }
-        (*value_91) = value_92;
-        int32_t* value_93 = &((p->module->globals[index]).is_static);
-        int32_t value_94 = 0;
+        (*value_121) = value_122;
+        int32_t* value_123 = &((p->module->globals[index]).is_static);
+        int32_t value_124 = 0;
         if (public) {
-            value_94 = 0;
+            value_124 = 0;
         } else {
-            value_94 = 1;
+            value_124 = 1;
         }
-        (*value_93) = value_94;
-        String value_95 = StringLiteral("global_init");
-        ZirSourceSpan value_96 = span;
-        String value_97 = StringView(NULL, 0);
+        (*value_123) = value_124;
+        String value_125 = StringLiteral("global_init");
+        ZirSourceSpan value_126 = span;
+        String value_127 = StringView(NULL, 0);
         {
-            String kind = value_95;
-            ZirSourceSpan span = value_96;
-            String value_99 = compiler_tsx_Decimal((int64_t)(span.line));
-            String value_100 = compiler_tsx_Decimal((int64_t)(span.column));
-            value_97 = compiler_tsx_Join(StringLiteral("__tsx_"), kind, compiler_tsx_Join(StringLiteral("_"), value_99, compiler_tsx_Join(StringLiteral("_"), value_100, StringLiteral(""))));
+            String value_129 = value_125;
+            ZirSourceSpan value_130 = value_126;
+            String value_131 = compiler_tsx_Decimal((int64_t)(value_130.line));
+            String value_132 = compiler_tsx_Decimal((int64_t)(value_130.column));
+            value_127 = compiler_tsx_Join(StringLiteral("__tsx_"), value_129, compiler_tsx_Join(StringLiteral("_"), value_131, compiler_tsx_Join(StringLiteral("_"), value_132, StringLiteral(""))));
         }
-        String startup = value_97;
-        int32_t* value_101 = &(p->loop);
-        (*value_101) = 0;
-        int32_t* value_102 = &(p->loop_serial);
-        (*value_102) = 0;
-        int64_t* value_103 = &(p->step_base);
-        (*value_103) = p->steps.count;
-        ZirFunction** value_104 = &(p->fn);
-        ZirModule* value_105 = p->module;
-        uint8_t* value_106 = compiler_services_KeepName(startup);
-        uint8_t* value_107 = compiler_services_KeepParameters(StringLiteral(""));
-        uint8_t* value_108 = compiler_services_KeepName(StringLiteral("void"));
-        ZirFunction* value_109 = zir_foreign_compiler_tsx__ModuleAddFunction(value_105, value_106, value_107, value_108, 0, initializer);
-        (*value_104) = value_109;
+        String startup = value_127;
+        int32_t* value_133 = &(p->loop);
+        (*value_133) = 0;
+        int32_t* value_134 = &(p->loop_serial);
+        (*value_134) = 0;
+        int64_t* value_135 = &(p->step_base);
+        (*value_135) = p->steps.count;
+        ZirFunction** value_136 = &(p->fn);
+        ZirModule* value_137 = p->module;
+        uint8_t* value_138 = compiler_services_KeepName(startup);
+        uint8_t* value_139 = compiler_services_KeepParameters(StringLiteral(""));
+        uint8_t* value_140 = compiler_services_KeepName(StringLiteral("void"));
+        ZirFunction* value_141 = zir_foreign_compiler_tsx__ModuleAddFunction(value_137, value_138, value_139, value_140, 0, initializer);
+        (*value_136) = value_141;
         if (p->fn == ((void *)0)) {
-            Parser* value_110 = p;
-            String value_111 = StringLiteral("cannot allocate global initializer");
+            Parser* value_142 = p;
+            String value_143 = StringLiteral("cannot allocate global initializer");
             {
-                Parser* p = value_110;
-                String message = value_111;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_145 = value_142;
+                String value_146 = value_143;
+                if (!value_145->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_145), StringLiteral("parse.tsx"), value_146);
                 }
-                bool* value_113 = &(p->failed);
-                (*value_113) = true;
+                bool* value_147 = &(value_145->failed);
+                (*value_147) = true;
             }
             return;
         }
-        int32_t* value_114 = &(p->fn->from_ir);
-        (*value_114) = 1;
-        int32_t* value_115 = &(p->fn->is_global_initializer);
-        (*value_115) = 1;
-        int32_t* value_116 = &(p->fn->is_public);
-        (*value_116) = 0;
-        int32_t* value_117 = &(p->fn->is_file_private);
-        (*value_117) = 1;
+        int32_t* value_148 = &(p->fn->from_ir);
+        (*value_148) = 1;
+        int32_t* value_149 = &(p->fn->is_global_initializer);
+        (*value_149) = 1;
+        int32_t* value_150 = &(p->fn->is_public);
+        (*value_150) = 0;
+        int32_t* value_151 = &(p->fn->is_file_private);
+        (*value_151) = 1;
         int32_t left = compiler_tsx_NameNode(p, name, span);
         int32_t value = compiler_tsx_Expression(p, 1);
         if (!p->failed) {
-            Parser* value_118 = p;
-            String value_119 = name;
-            Parser* value_120 = p;
-            String value_121 = StringView(NULL, 0);
+            Parser* value_152 = p;
+            String value_153 = name;
+            Parser* value_154 = p;
+            String value_155 = StringView(NULL, 0);
             {
-                Parser* p = value_120;
-                int32_t expr = value;
-                if (expr < 0) {
-                    value_121 = StringLiteral("");
-                    goto value_122;
+                Parser* value_157 = value_154;
+                int32_t value_158 = value;
+                if (value_158 < 0) {
+                    value_155 = StringLiteral("");
+                    goto value_156;
                 }
-                value_121 = compiler_ir_CText((uint8_t*)(p->fn->exprs[expr]).text);
-            value_122: ;
+                value_155 = compiler_ir_CText((uint8_t*)(value_157->fn->exprs[value_158]).text);
+            value_156: ;
             }
-            String value_123 = compiler_tsx_Join(value_119, StringLiteral(" = "), value_121);
-            ZirStmt* st = compiler_tsx_Statement(value_118, (ZirStmtKind)(4), value_123, initializer);
+            String value_159 = compiler_tsx_Join(value_153, StringLiteral(" = "), value_155);
+            ZirStmt* st = compiler_tsx_Statement(value_152, (ZirStmtKind)(4), value_159, initializer);
             if (st == ((void *)0)) {
-                Parser* value_124 = p;
-                String value_125 = StringLiteral("cannot allocate global assignment");
+                Parser* value_160 = p;
+                String value_161 = StringLiteral("cannot allocate global assignment");
                 {
-                    Parser* p = value_124;
-                    String message = value_125;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_163 = value_160;
+                    String value_164 = value_161;
+                    if (!value_163->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_163), StringLiteral("parse.tsx"), value_164);
                     }
-                    bool* value_127 = &(p->failed);
-                    (*value_127) = true;
+                    bool* value_165 = &(value_163->failed);
+                    (*value_165) = true;
                 }
             } else {
-                int32_t* value_128 = &(st->lhs_root);
-                (*value_128) = left;
-                int32_t* value_129 = &(st->expr_root);
-                (*value_129) = value;
-                Slice value_130 = {st->assignment_op, 4};
-                compiler_ir_CopyText(value_130, StringLiteral("="));
+                int32_t* value_166 = &(st->lhs_root);
+                (*value_166) = left;
+                int32_t* value_167 = &(st->expr_root);
+                (*value_167) = value;
+                Slice value_168 = {st->assignment_op, 4};
+                compiler_ir_CopyText(value_168, StringLiteral("="));
             }
         }
-        ZirFunction** value_131 = &(p->fn);
-        (*value_131) = (void *)0;
+        ZirFunction** value_169 = &(p->fn);
+        (*value_169) = (void *)0;
     }
-    Parser* value_132 = p;
-    String value_133 = StringLiteral(";");
-    bool value_134 = false;
+    Parser* value_170 = p;
+    String value_171 = StringLiteral(";");
+    bool value_172 = false;
     {
-        Parser* p = value_132;
-        String text = value_133;
-        Parser* value_136 = p;
-        String value_137 = StringView(NULL, 0);
+        Parser* value_174 = value_170;
+        String value_175 = value_171;
+        String value_176 = StringView(NULL, 0);
         {
-            Parser* p = value_136;
-            String value_139 = p->source;
-            value_137 = StringRangeAt(value_139, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_178 = value_174;
+            String value_179 = value_178->source;
+            value_176 = StringRangeAt(value_179, (int64_t)value_178->token.begin, (int64_t)value_178->token.end);
         }
-        if (!StringEqual(value_137, text)) {
-            value_134 = false;
-            goto value_135;
+        if (!StringEqual(value_176, value_175)) {
+            value_172 = false;
+            goto value_173;
         }
-        compiler_tsx_Advance(p);
-        value_134 = true;
-    value_135: ;
+        compiler_tsx_Advance(value_174);
+        value_172 = true;
+    value_173: ;
     }
-    (void)value_134;
+    (void)value_172;
 }
 
 static void
@@ -11185,130 +10920,127 @@ compiler_tsx_Interface(Parser* p, bool public)
     Parser* value_0 = p;
     String value_1 = StringView(NULL, 0);
     {
-        Parser* p = value_0;
-        Parser* value_3 = p;
+        Parser* value_3 = value_0;
         String value_4 = StringView(NULL, 0);
         {
-            Parser* p = value_3;
-            String result = compiler_tsx_Token(p);
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
+            Parser* value_6 = value_3;
+            String value_7 = compiler_tsx_Token(value_6);
+            if (((TokenKind)(value_6->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_7).length >= 128LL) {
+                compiler_tsx_Fail(value_6, StringLiteral("expected a native identifier"));
                 value_4 = StringLiteral("");
                 goto value_5;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+            if ((int64_t)(value_7).length >= 6LL && StringEqual(StringRangeAt(value_7, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                compiler_tsx_Fail(value_6, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
                 value_4 = StringLiteral("");
                 goto value_5;
             }
-            compiler_tsx_Advance(p);
-            value_4 = result;
+            compiler_tsx_Advance(value_6);
+            value_4 = value_7;
         value_5: ;
         }
-        String name = value_4;
-        bool value_6 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-        bool value_7 = value_6 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-        bool value_8 = value_7 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-        if (value_8 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-            Parser* value_9 = p;
-            String value_10 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+        String value_8 = value_4;
+        bool value_9 = StringEqual(value_8, StringLiteral("NativeRef")) || StringEqual(value_8, StringLiteral("NativeSlice"));
+        bool value_10 = value_9 || StringEqual(value_8, StringLiteral("nativeInit")) || StringEqual(value_8, StringLiteral("nativeRef"));
+        bool value_11 = value_10 || StringEqual(value_8, StringLiteral("nativeDeref")) || StringEqual(value_8, StringLiteral("nativeSlice"));
+        bool value_12 = value_11 || StringEqual(value_8, StringLiteral("nativeAt")) || StringEqual(value_8, StringLiteral("nativeSet"));
+        if (value_12 || StringEqual(value_8, StringLiteral("nativeCallerLocation"))) {
+            String value_13 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
             {
-                Parser* p = value_9;
-                String message = value_10;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_15 = value_3;
+                String value_16 = value_13;
+                if (!value_15->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_15), StringLiteral("parse.tsx"), value_16);
                 }
-                bool* value_12 = &(p->failed);
-                (*value_12) = true;
+                bool* value_17 = &(value_15->failed);
+                (*value_17) = true;
             }
         }
-        value_1 = name;
+        value_1 = value_8;
     }
     String name = value_1;
     int64_t previous = p->type_parameters.count;
     String parameters = StringLiteral("");
-    Parser* value_13 = p;
-    String value_14 = StringLiteral("<");
-    bool value_15 = false;
+    Parser* value_18 = p;
+    String value_19 = StringLiteral("<");
+    bool value_20 = false;
     {
-        Parser* p = value_13;
-        String text = value_14;
-        Parser* value_17 = p;
-        String value_18 = StringView(NULL, 0);
+        Parser* value_22 = value_18;
+        String value_23 = value_19;
+        String value_24 = StringView(NULL, 0);
         {
-            Parser* p = value_17;
-            String value_20 = p->source;
-            value_18 = StringRangeAt(value_20, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_26 = value_22;
+            String value_27 = value_26->source;
+            value_24 = StringRangeAt(value_27, (int64_t)value_26->token.begin, (int64_t)value_26->token.end);
         }
-        if (!StringEqual(value_18, text)) {
-            value_15 = false;
-            goto value_16;
+        if (!StringEqual(value_24, value_23)) {
+            value_20 = false;
+            goto value_21;
         }
-        compiler_tsx_Advance(p);
-        value_15 = true;
-    value_16: ;
+        compiler_tsx_Advance(value_22);
+        value_20 = true;
+    value_21: ;
     }
-    if (value_15) {
+    if (value_20) {
         while (!p->failed) {
-            Parser* value_21 = p;
-            String value_22 = StringView(NULL, 0);
+            Parser* value_28 = p;
+            String value_29 = StringView(NULL, 0);
             {
-                Parser* p = value_21;
-                Parser* value_24 = p;
-                String value_25 = StringView(NULL, 0);
+                Parser* value_31 = value_28;
+                String value_32 = StringView(NULL, 0);
                 {
-                    Parser* p = value_24;
-                    String result = compiler_tsx_Token(p);
-                    if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                        compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                        value_25 = StringLiteral("");
-                        goto value_26;
+                    Parser* value_34 = value_31;
+                    String value_35 = compiler_tsx_Token(value_34);
+                    if (((TokenKind)(value_34->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_35).length >= 128LL) {
+                        compiler_tsx_Fail(value_34, StringLiteral("expected a native identifier"));
+                        value_32 = StringLiteral("");
+                        goto value_33;
                     }
-                    if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                        compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                        value_25 = StringLiteral("");
-                        goto value_26;
+                    if ((int64_t)(value_35).length >= 6LL && StringEqual(StringRangeAt(value_35, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                        compiler_tsx_Fail(value_34, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                        value_32 = StringLiteral("");
+                        goto value_33;
                     }
-                    compiler_tsx_Advance(p);
-                    value_25 = result;
-                value_26: ;
+                    compiler_tsx_Advance(value_34);
+                    value_32 = value_35;
+                value_33: ;
                 }
-                String name = value_25;
-                bool value_27 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-                bool value_28 = value_27 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-                bool value_29 = value_28 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-                if (value_29 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-                    Parser* value_30 = p;
-                    String value_31 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+                String value_36 = value_32;
+                bool value_37 = StringEqual(value_36, StringLiteral("NativeRef")) || StringEqual(value_36, StringLiteral("NativeSlice"));
+                bool value_38 = value_37 || StringEqual(value_36, StringLiteral("nativeInit")) || StringEqual(value_36, StringLiteral("nativeRef"));
+                bool value_39 = value_38 || StringEqual(value_36, StringLiteral("nativeDeref")) || StringEqual(value_36, StringLiteral("nativeSlice"));
+                bool value_40 = value_39 || StringEqual(value_36, StringLiteral("nativeAt")) || StringEqual(value_36, StringLiteral("nativeSet"));
+                if (value_40 || StringEqual(value_36, StringLiteral("nativeCallerLocation"))) {
+                    String value_41 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
                     {
-                        Parser* p = value_30;
-                        String message = value_31;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_43 = value_31;
+                        String value_44 = value_41;
+                        if (!value_43->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_43), StringLiteral("parse.tsx"), value_44);
                         }
-                        bool* value_33 = &(p->failed);
-                        (*value_33) = true;
+                        bool* value_45 = &(value_43->failed);
+                        (*value_45) = true;
                     }
                 }
-                value_22 = name;
+                value_29 = value_36;
             }
-            String parameter = value_22;
+            String parameter = value_29;
             {
                 int64_t range_first_7 = previous;
                 int64_t range_last_7 = (int64_t)((uint64_t)(p->type_parameters.count) - UINT64_C(1));
                 int64_t at = range_first_7;
                 if (at <= range_last_7) for (;;) {
                     if (StringEqual((p->type_parameters).data[at], parameter)) {
-                        Parser* value_34 = p;
-                        String value_35 = StringLiteral("duplicate native type parameter");
+                        Parser* value_46 = p;
+                        String value_47 = StringLiteral("duplicate native type parameter");
                         {
-                            Parser* p = value_34;
-                            String message = value_35;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_49 = value_46;
+                            String value_50 = value_47;
+                            if (!value_49->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_49), StringLiteral("parse.tsx"), value_50);
                             }
-                            bool* value_37 = &(p->failed);
-                            (*value_37) = true;
+                            bool* value_51 = &(value_49->failed);
+                            (*value_51) = true;
                         }
                         return;
                     }
@@ -11318,25 +11050,25 @@ compiler_tsx_Interface(Parser* p, bool public)
                     at = (int64_t)((uint64_t)at + UINT64_C(1));
                 }
             }
-            String value_38 = parameter;
-            bool value_39 = false;
-            void *value_40 = ZirVecGrow((void *)(p->type_parameters).data, &(p->type_parameters).capacity, (p->type_parameters).count, sizeof(*(p->type_parameters).data));
-            if (value_40 != NULL) {
-                (p->type_parameters).data = value_40;
-                (p->type_parameters).data[(p->type_parameters).count++] = value_38;
-                value_39 = true;
+            String value_52 = parameter;
+            bool value_53 = false;
+            void *value_54 = ZirVecGrow((void *)(p->type_parameters).data, &(p->type_parameters).capacity, (p->type_parameters).count, sizeof(*(p->type_parameters).data));
+            if (value_54 != NULL) {
+                (p->type_parameters).data = value_54;
+                (p->type_parameters).data[(p->type_parameters).count++] = value_52;
+                value_53 = true;
             }
-            if (!value_39) {
-                Parser* value_41 = p;
-                String value_42 = StringLiteral("cannot allocate type parameter");
+            if (!value_53) {
+                Parser* value_55 = p;
+                String value_56 = StringLiteral("cannot allocate type parameter");
                 {
-                    Parser* p = value_41;
-                    String message = value_42;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_58 = value_55;
+                    String value_59 = value_56;
+                    if (!value_58->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_58), StringLiteral("parse.tsx"), value_59);
                     }
-                    bool* value_44 = &(p->failed);
-                    (*value_44) = true;
+                    bool* value_60 = &(value_58->failed);
+                    (*value_60) = true;
                 }
                 return;
             }
@@ -11344,420 +11076,403 @@ compiler_tsx_Interface(Parser* p, bool public)
                 parameters = compiler_tsx_Join(parameters, StringLiteral(","), StringLiteral(""));
             }
             parameters = compiler_tsx_Join(parameters, parameter, StringLiteral(""));
-            Parser* value_45 = p;
-            String value_46 = StringLiteral(",");
-            bool value_47 = false;
+            Parser* value_61 = p;
+            String value_62 = StringLiteral(",");
+            bool value_63 = false;
             {
-                Parser* p = value_45;
-                String text = value_46;
-                Parser* value_49 = p;
-                String value_50 = StringView(NULL, 0);
+                Parser* value_65 = value_61;
+                String value_66 = value_62;
+                String value_67 = StringView(NULL, 0);
                 {
-                    Parser* p = value_49;
-                    String value_52 = p->source;
-                    value_50 = StringRangeAt(value_52, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_69 = value_65;
+                    String value_70 = value_69->source;
+                    value_67 = StringRangeAt(value_70, (int64_t)value_69->token.begin, (int64_t)value_69->token.end);
                 }
-                if (!StringEqual(value_50, text)) {
-                    value_47 = false;
-                    goto value_48;
+                if (!StringEqual(value_67, value_66)) {
+                    value_63 = false;
+                    goto value_64;
                 }
-                compiler_tsx_Advance(p);
-                value_47 = true;
-            value_48: ;
+                compiler_tsx_Advance(value_65);
+                value_63 = true;
+            value_64: ;
             }
-            if (!value_47) {
+            if (!value_63) {
                 break;
             }
         }
-        Parser* value_53 = p;
+        Parser* value_71 = p;
         {
-            Parser* p = value_53;
-            Parser* value_55 = p;
-            String value_56 = StringView(NULL, 0);
+            Parser* value_73 = value_71;
+            String value_74 = StringView(NULL, 0);
             {
-                Parser* p = value_55;
-                String value_58 = p->source;
-                value_56 = StringRangeAt(value_58, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_76 = value_73;
+                String value_77 = value_76->source;
+                value_74 = StringRangeAt(value_77, (int64_t)value_76->token.begin, (int64_t)value_76->token.end);
             }
-            String text = value_56;
-            if ((int64_t)(text).length == 0LL || (uint8_t)text.data[0] != 62) {
-                Parser* value_59 = p;
-                String value_60 = StringLiteral("expected > after native type arguments");
+            String value_78 = value_74;
+            if ((int64_t)(value_78).length == 0LL || (uint8_t)value_78.data[0] != 62) {
+                String value_79 = StringLiteral("expected > after native type arguments");
                 {
-                    Parser* p = value_59;
-                    String message = value_60;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_81 = value_73;
+                    String value_82 = value_79;
+                    if (!value_81->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_81), StringLiteral("parse.tsx"), value_82);
                     }
-                    bool* value_62 = &(p->failed);
-                    (*value_62) = true;
+                    bool* value_83 = &(value_81->failed);
+                    (*value_83) = true;
                 }
-                goto value_54;
+                goto value_72;
             }
-            if ((int64_t)(text).length == 1LL) {
-                compiler_tsx_Advance(p);
+            if ((int64_t)(value_78).length == 1LL) {
+                compiler_tsx_Advance(value_73);
             } else {
-                int64_t* value_63 = &(p->token.begin);
-                (*value_63) = (int64_t)((uint64_t)((*value_63)) + UINT64_C(1));
-                int32_t* value_64 = &(p->token.column);
-                (*value_64) = (int32_t)((uint32_t)((*value_64)) + 1u);
+                int64_t* value_84 = &(value_73->token.begin);
+                (*value_84) = (int64_t)((uint64_t)((*value_84)) + UINT64_C(1));
+                int32_t* value_85 = &(value_73->token.column);
+                (*value_85) = (int32_t)((uint32_t)((*value_85)) + 1u);
             }
-        value_54: ;
+        value_72: ;
         }
     }
-    Parser* value_65 = p;
-    String value_66 = StringLiteral("{");
+    Parser* value_86 = p;
+    String value_87 = StringLiteral("{");
     {
-        Parser* p = value_65;
-        String text = value_66;
-        Parser* value_68 = p;
-        String value_69 = text;
-        bool value_70 = false;
+        Parser* value_89 = value_86;
+        String value_90 = value_87;
+        bool value_91 = false;
         {
-            Parser* p = value_68;
-            String text = value_69;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_70 = false;
-                goto value_71;
+            Parser* value_93 = value_89;
+            String value_94 = value_90;
+            if (!StringEqual(compiler_tsx_Token(value_93), value_94)) {
+                value_91 = false;
+                goto value_92;
             }
-            compiler_tsx_Advance(p);
-            value_70 = true;
-        value_71: ;
+            compiler_tsx_Advance(value_93);
+            value_91 = true;
+        value_92: ;
         }
-        if (!value_70) {
-            Parser* value_72 = p;
-            String value_73 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_91) {
+            Parser* value_95 = value_89;
+            String value_96 = compiler_tsx_Join(StringLiteral("expected "), value_90, StringLiteral(""));
             {
-                Parser* p = value_72;
-                String message = value_73;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_98 = value_95;
+                String value_99 = value_96;
+                if (!value_98->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_98), StringLiteral("parse.tsx"), value_99);
                 }
-                bool* value_75 = &(p->failed);
-                (*value_75) = true;
+                bool* value_100 = &(value_98->failed);
+                (*value_100) = true;
             }
         }
     }
     String fields = StringLiteral("");
     while (true) {
-        bool value_76 = !p->failed;
-        bool value_77 = value_76;
-        if (value_77) {
-            Parser* value_78 = p;
-            String value_79 = StringView(NULL, 0);
+        bool value_101 = !p->failed;
+        bool value_102 = value_101;
+        if (value_102) {
+            Parser* value_103 = p;
+            String value_104 = StringView(NULL, 0);
             {
-                Parser* p = value_78;
-                String value_81 = p->source;
-                value_79 = StringRangeAt(value_81, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_106 = value_103;
+                String value_107 = value_106->source;
+                value_104 = StringRangeAt(value_107, (int64_t)value_106->token.begin, (int64_t)value_106->token.end);
             }
-            value_77 = (!StringEqual(value_79, StringLiteral("}")));
+            value_102 = (!StringEqual(value_104, StringLiteral("}")));
         }
-        if (!value_77) { break; }
-        Parser* value_82 = p;
-        String value_83 = StringView(NULL, 0);
+        if (!value_102) { break; }
+        Parser* value_108 = p;
+        String value_109 = StringView(NULL, 0);
         {
-            Parser* p = value_82;
-            Parser* value_85 = p;
-            String value_86 = StringView(NULL, 0);
+            Parser* value_111 = value_108;
+            String value_112 = StringView(NULL, 0);
             {
-                Parser* p = value_85;
-                String value_88 = p->source;
-                value_86 = StringRangeAt(value_88, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_114 = value_111;
+                String value_115 = value_114->source;
+                value_112 = StringRangeAt(value_115, (int64_t)value_114->token.begin, (int64_t)value_114->token.end);
             }
-            String result = value_86;
-            if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                Parser* value_89 = p;
-                String value_90 = StringLiteral("expected a native identifier");
+            String value_116 = value_112;
+            if (((TokenKind)(value_111->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_116).length >= 128LL) {
+                String value_117 = StringLiteral("expected a native identifier");
                 {
-                    Parser* p = value_89;
-                    String message = value_90;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_119 = value_111;
+                    String value_120 = value_117;
+                    if (!value_119->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_119), StringLiteral("parse.tsx"), value_120);
                     }
-                    bool* value_92 = &(p->failed);
-                    (*value_92) = true;
+                    bool* value_121 = &(value_119->failed);
+                    (*value_121) = true;
                 }
-                value_83 = StringLiteral("");
-                goto value_84;
+                value_109 = StringLiteral("");
+                goto value_110;
             }
-            if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                Parser* value_93 = p;
-                String value_94 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
+            if ((int64_t)(value_116).length >= 6LL && StringEqual(StringRangeAt(value_116, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                String value_122 = StringLiteral("the __tsx_ prefix is reserved for frontend declarations");
                 {
-                    Parser* p = value_93;
-                    String message = value_94;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_124 = value_111;
+                    String value_125 = value_122;
+                    if (!value_124->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_124), StringLiteral("parse.tsx"), value_125);
                     }
-                    bool* value_96 = &(p->failed);
-                    (*value_96) = true;
+                    bool* value_126 = &(value_124->failed);
+                    (*value_126) = true;
                 }
-                value_83 = StringLiteral("");
-                goto value_84;
+                value_109 = StringLiteral("");
+                goto value_110;
             }
-            compiler_tsx_Advance(p);
-            value_83 = result;
-        value_84: ;
+            compiler_tsx_Advance(value_111);
+            value_109 = value_116;
+        value_110: ;
         }
-        String field = value_83;
-        Parser* value_97 = p;
-        String value_98 = StringLiteral("\?");
-        bool value_99 = false;
+        String field = value_109;
+        Parser* value_127 = p;
+        String value_128 = StringLiteral("\?");
+        bool value_129 = false;
         {
-            Parser* p = value_97;
-            String text = value_98;
-            Parser* value_101 = p;
-            String value_102 = StringView(NULL, 0);
+            Parser* value_131 = value_127;
+            String value_132 = value_128;
+            String value_133 = StringView(NULL, 0);
             {
-                Parser* p = value_101;
-                String value_104 = p->source;
-                value_102 = StringRangeAt(value_104, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_135 = value_131;
+                String value_136 = value_135->source;
+                value_133 = StringRangeAt(value_136, (int64_t)value_135->token.begin, (int64_t)value_135->token.end);
             }
-            if (!StringEqual(value_102, text)) {
-                value_99 = false;
-                goto value_100;
+            if (!StringEqual(value_133, value_132)) {
+                value_129 = false;
+                goto value_130;
             }
-            compiler_tsx_Advance(p);
-            value_99 = true;
-        value_100: ;
+            compiler_tsx_Advance(value_131);
+            value_129 = true;
+        value_130: ;
         }
-        bool optional = value_99;
-        Parser* value_105 = p;
-        String value_106 = StringLiteral(":");
+        bool optional = value_129;
+        Parser* value_137 = p;
+        String value_138 = StringLiteral(":");
         {
-            Parser* p = value_105;
-            String text = value_106;
-            Parser* value_108 = p;
-            String value_109 = text;
-            bool value_110 = false;
+            Parser* value_140 = value_137;
+            String value_141 = value_138;
+            bool value_142 = false;
             {
-                Parser* p = value_108;
-                String text = value_109;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_110 = false;
-                    goto value_111;
+                Parser* value_144 = value_140;
+                String value_145 = value_141;
+                if (!StringEqual(compiler_tsx_Token(value_144), value_145)) {
+                    value_142 = false;
+                    goto value_143;
                 }
-                compiler_tsx_Advance(p);
-                value_110 = true;
-            value_111: ;
+                compiler_tsx_Advance(value_144);
+                value_142 = true;
+            value_143: ;
             }
-            if (!value_110) {
-                Parser* value_112 = p;
-                String value_113 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_142) {
+                Parser* value_146 = value_140;
+                String value_147 = compiler_tsx_Join(StringLiteral("expected "), value_141, StringLiteral(""));
                 {
-                    Parser* p = value_112;
-                    String message = value_113;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_149 = value_146;
+                    String value_150 = value_147;
+                    if (!value_149->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_149), StringLiteral("parse.tsx"), value_150);
                     }
-                    bool* value_115 = &(p->failed);
-                    (*value_115) = true;
+                    bool* value_151 = &(value_149->failed);
+                    (*value_151) = true;
                 }
             }
         }
-        Parser* value_116 = p;
-        String value_117 = StringView(NULL, 0);
+        Parser* value_152 = p;
+        String value_153 = StringView(NULL, 0);
         {
-            Parser* p = value_116;
-            int32_t* value_119 = &(p->depth);
-            (*value_119) = (int32_t)((uint32_t)((*value_119)) + 1u);
-            if (p->depth > 128) {
-                Parser* value_120 = p;
-                String value_121 = StringLiteral("type nesting exceeds 128");
+            Parser* value_155 = value_152;
+            int32_t* value_156 = &(value_155->depth);
+            (*value_156) = (int32_t)((uint32_t)((*value_156)) + 1u);
+            if (value_155->depth > 128) {
+                String value_157 = StringLiteral("type nesting exceeds 128");
                 {
-                    Parser* p = value_120;
-                    String message = value_121;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_159 = value_155;
+                    String value_160 = value_157;
+                    if (!value_159->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_159), StringLiteral("parse.tsx"), value_160);
                     }
-                    bool* value_123 = &(p->failed);
-                    (*value_123) = true;
+                    bool* value_161 = &(value_159->failed);
+                    (*value_161) = true;
                 }
-                int32_t* value_124 = &(p->depth);
-                (*value_124) = (int32_t)((uint32_t)((*value_124)) - 1u);
-                value_117 = StringLiteral("");
-                goto value_118;
+                int32_t* value_162 = &(value_155->depth);
+                (*value_162) = (int32_t)((uint32_t)((*value_162)) - 1u);
+                value_153 = StringLiteral("");
+                goto value_154;
             }
-            String result = compiler_tsx_TypePrimary(p);
-            int32_t* value_125 = &(p->depth);
-            (*value_125) = (int32_t)((uint32_t)((*value_125)) - 1u);
-            if ((int64_t)(result).length >= 128LL) {
-                Parser* value_126 = p;
-                String value_127 = StringLiteral("type exceeds the native IR name limit");
+            String value_163 = compiler_tsx_TypePrimary(value_155);
+            int32_t* value_164 = &(value_155->depth);
+            (*value_164) = (int32_t)((uint32_t)((*value_164)) - 1u);
+            if ((int64_t)(value_163).length >= 128LL) {
+                String value_165 = StringLiteral("type exceeds the native IR name limit");
                 {
-                    Parser* p = value_126;
-                    String message = value_127;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_167 = value_155;
+                    String value_168 = value_165;
+                    if (!value_167->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_167), StringLiteral("parse.tsx"), value_168);
                     }
-                    bool* value_129 = &(p->failed);
-                    (*value_129) = true;
+                    bool* value_169 = &(value_167->failed);
+                    (*value_169) = true;
                 }
             }
-            value_117 = result;
-        value_118: ;
+            value_153 = value_163;
+        value_154: ;
         }
-        String type = value_117;
+        String type = value_153;
         if (optional) {
             type = compiler_tsx_Join(type, StringLiteral(" #note \"optional\""), StringLiteral(""));
         }
-        String value_130 = fields;
-        String value_131 = field;
-        fields = compiler_tsx_Join(value_130, value_131, compiler_tsx_Join(StringLiteral(": "), type, StringLiteral("\n")));
+        String value_170 = fields;
+        String value_171 = field;
+        fields = compiler_tsx_Join(value_170, value_171, compiler_tsx_Join(StringLiteral(": "), type, StringLiteral("\n")));
         if ((int64_t)(fields).length >= 8192LL) {
-            Parser* value_132 = p;
-            String value_133 = StringLiteral("record declaration exceeds native IR limit");
+            Parser* value_172 = p;
+            String value_173 = StringLiteral("record declaration exceeds native IR limit");
             {
-                Parser* p = value_132;
-                String message = value_133;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_175 = value_172;
+                String value_176 = value_173;
+                if (!value_175->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_175), StringLiteral("parse.tsx"), value_176);
                 }
-                bool* value_135 = &(p->failed);
-                (*value_135) = true;
+                bool* value_177 = &(value_175->failed);
+                (*value_177) = true;
             }
             return;
         }
-        Parser* value_136 = p;
-        String value_137 = StringLiteral(";");
-        bool value_138 = false;
+        Parser* value_178 = p;
+        String value_179 = StringLiteral(";");
+        bool value_180 = false;
         {
-            Parser* p = value_136;
-            String text = value_137;
-            Parser* value_140 = p;
-            String value_141 = StringView(NULL, 0);
+            Parser* value_182 = value_178;
+            String value_183 = value_179;
+            String value_184 = StringView(NULL, 0);
             {
-                Parser* p = value_140;
-                String value_143 = p->source;
-                value_141 = StringRangeAt(value_143, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_186 = value_182;
+                String value_187 = value_186->source;
+                value_184 = StringRangeAt(value_187, (int64_t)value_186->token.begin, (int64_t)value_186->token.end);
             }
-            if (!StringEqual(value_141, text)) {
-                value_138 = false;
-                goto value_139;
+            if (!StringEqual(value_184, value_183)) {
+                value_180 = false;
+                goto value_181;
             }
-            compiler_tsx_Advance(p);
-            value_138 = true;
-        value_139: ;
+            compiler_tsx_Advance(value_182);
+            value_180 = true;
+        value_181: ;
         }
-        (void)value_138;
-        Parser* value_144 = p;
-        String value_145 = StringLiteral(",");
-        bool value_146 = false;
+        (void)value_180;
+        Parser* value_188 = p;
+        String value_189 = StringLiteral(",");
+        bool value_190 = false;
         {
-            Parser* p = value_144;
-            String text = value_145;
-            Parser* value_148 = p;
-            String value_149 = StringView(NULL, 0);
+            Parser* value_192 = value_188;
+            String value_193 = value_189;
+            String value_194 = StringView(NULL, 0);
             {
-                Parser* p = value_148;
-                String value_151 = p->source;
-                value_149 = StringRangeAt(value_151, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_196 = value_192;
+                String value_197 = value_196->source;
+                value_194 = StringRangeAt(value_197, (int64_t)value_196->token.begin, (int64_t)value_196->token.end);
             }
-            if (!StringEqual(value_149, text)) {
-                value_146 = false;
-                goto value_147;
+            if (!StringEqual(value_194, value_193)) {
+                value_190 = false;
+                goto value_191;
             }
-            compiler_tsx_Advance(p);
-            value_146 = true;
-        value_147: ;
+            compiler_tsx_Advance(value_192);
+            value_190 = true;
+        value_191: ;
         }
-        (void)value_146;
+        (void)value_190;
     }
-    Parser* value_152 = p;
-    String value_153 = StringLiteral("}");
+    Parser* value_198 = p;
+    String value_199 = StringLiteral("}");
     {
-        Parser* p = value_152;
-        String text = value_153;
-        Parser* value_155 = p;
-        String value_156 = text;
-        bool value_157 = false;
+        Parser* value_201 = value_198;
+        String value_202 = value_199;
+        bool value_203 = false;
         {
-            Parser* p = value_155;
-            String text = value_156;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_157 = false;
-                goto value_158;
+            Parser* value_205 = value_201;
+            String value_206 = value_202;
+            if (!StringEqual(compiler_tsx_Token(value_205), value_206)) {
+                value_203 = false;
+                goto value_204;
             }
-            compiler_tsx_Advance(p);
-            value_157 = true;
-        value_158: ;
+            compiler_tsx_Advance(value_205);
+            value_203 = true;
+        value_204: ;
         }
-        if (!value_157) {
-            Parser* value_159 = p;
-            String value_160 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_203) {
+            Parser* value_207 = value_201;
+            String value_208 = compiler_tsx_Join(StringLiteral("expected "), value_202, StringLiteral(""));
             {
-                Parser* p = value_159;
-                String message = value_160;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_210 = value_207;
+                String value_211 = value_208;
+                if (!value_210->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_210), StringLiteral("parse.tsx"), value_211);
                 }
-                bool* value_162 = &(p->failed);
-                (*value_162) = true;
+                bool* value_212 = &(value_210->failed);
+                (*value_212) = true;
             }
         }
     }
-    ZirModule* value_163 = p->module;
-    uint8_t* value_164 = compiler_services_KeepName(name);
-    ZirType* record = zir_foreign_compiler_tsx__ModuleAddType(value_163, value_164, span);
+    ZirModule* value_213 = p->module;
+    uint8_t* value_214 = compiler_services_KeepName(name);
+    ZirType* record = zir_foreign_compiler_tsx__ModuleAddType(value_213, value_214, span);
     if (record == ((void *)0)) {
-        Parser* value_165 = p;
-        String value_166 = StringLiteral("cannot allocate record");
+        Parser* value_215 = p;
+        String value_216 = StringLiteral("cannot allocate record");
         {
-            Parser* p = value_165;
-            String message = value_166;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_218 = value_215;
+            String value_219 = value_216;
+            if (!value_218->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_218), StringLiteral("parse.tsx"), value_219);
             }
-            bool* value_168 = &(p->failed);
-            (*value_168) = true;
+            bool* value_220 = &(value_218->failed);
+            (*value_220) = true;
         }
         return;
     }
-    Slice value_169 = {record->body, 8192};
-    compiler_ir_CopyText(value_169, fields);
-    int32_t* value_170 = &(record->is_public);
-    int32_t value_171 = 0;
+    Slice value_221 = {record->body, 8192};
+    compiler_ir_CopyText(value_221, fields);
+    int32_t* value_222 = &(record->is_public);
+    int32_t value_223 = 0;
     if (public) {
-        value_171 = 1;
+        value_223 = 1;
     } else {
-        value_171 = 0;
+        value_223 = 0;
     }
-    (*value_170) = value_171;
-    int32_t* value_172 = &(record->requires_all_fields);
-    (*value_172) = 1;
+    (*value_222) = value_223;
+    int32_t* value_224 = &(record->requires_all_fields);
+    (*value_224) = 1;
     if ((int64_t)(parameters).length > 0LL) {
-        int32_t* value_173 = &(record->is_record_template);
-        (*value_173) = 1;
-        Slice value_174 = {record->template_params, 128};
-        bool value_175 = compiler_ir_CopyText(value_174, parameters);
-        if (!value_175) {
-            Parser* value_176 = p;
-            String value_177 = StringLiteral("type parameters exceed the native IR name limit");
+        int32_t* value_225 = &(record->is_record_template);
+        (*value_225) = 1;
+        Slice value_226 = {record->template_params, 128};
+        bool value_227 = compiler_ir_CopyText(value_226, parameters);
+        if (!value_227) {
+            Parser* value_228 = p;
+            String value_229 = StringLiteral("type parameters exceed the native IR name limit");
             {
-                Parser* p = value_176;
-                String message = value_177;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_231 = value_228;
+                String value_232 = value_229;
+                if (!value_231->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_231), StringLiteral("parse.tsx"), value_232);
                 }
-                bool* value_179 = &(p->failed);
-                (*value_179) = true;
+                bool* value_233 = &(value_231->failed);
+                (*value_233) = true;
             }
         }
     }
-    int64_t value_181 = previous;
-    bool value_182 = false;
-    if (value_181 >= 0) {
-        value_182 = value_181 <= (p->type_parameters).capacity;
-        if (!value_182) {
-            void *value_183 = ZirVecReserve((void *)(p->type_parameters).data, &(p->type_parameters).capacity, (p->type_parameters).count, value_181 - (p->type_parameters).count, sizeof(*(p->type_parameters).data));
-            if (value_183 != NULL) { (p->type_parameters).data = value_183; value_182 = true; }
+    int64_t value_235 = previous;
+    bool value_236 = false;
+    if (value_235 >= 0) {
+        value_236 = value_235 <= (p->type_parameters).capacity;
+        if (!value_236) {
+            void *value_237 = ZirVecReserve((void *)(p->type_parameters).data, &(p->type_parameters).capacity, (p->type_parameters).count, value_235 - (p->type_parameters).count, sizeof(*(p->type_parameters).data));
+            if (value_237 != NULL) { (p->type_parameters).data = value_237; value_236 = true; }
         }
-        if (value_182) {
-            if (value_181 > (p->type_parameters).count) memset((p->type_parameters).data + (p->type_parameters).count, 0, (size_t)(value_181 - (p->type_parameters).count) * sizeof(*(p->type_parameters).data));
-            (p->type_parameters).count = value_181;
+        if (value_236) {
+            if (value_235 > (p->type_parameters).count) memset((p->type_parameters).data + (p->type_parameters).count, 0, (size_t)(value_235 - (p->type_parameters).count) * sizeof(*(p->type_parameters).data));
+            (p->type_parameters).count = value_235;
         }
     }
-    (void)value_182;
+    (void)value_236;
 }
 
 static void
@@ -11771,284 +11486,275 @@ compiler_tsx_Import(Parser* p, bool collect)
     String value_2 = StringLiteral("*");
     bool value_3 = false;
     {
-        Parser* p = value_1;
-        String text = value_2;
-        Parser* value_5 = p;
-        String value_6 = StringView(NULL, 0);
+        Parser* value_5 = value_1;
+        String value_6 = value_2;
+        String value_7 = StringView(NULL, 0);
         {
-            Parser* p = value_5;
-            String value_8 = p->source;
-            value_6 = StringRangeAt(value_8, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_9 = value_5;
+            String value_10 = value_9->source;
+            value_7 = StringRangeAt(value_10, (int64_t)value_9->token.begin, (int64_t)value_9->token.end);
         }
-        if (!StringEqual(value_6, text)) {
+        if (!StringEqual(value_7, value_6)) {
             value_3 = false;
             goto value_4;
         }
-        compiler_tsx_Advance(p);
+        compiler_tsx_Advance(value_5);
         value_3 = true;
     value_4: ;
     }
     if (value_3) {
-        Parser* value_9 = p;
-        String value_10 = StringLiteral("as");
+        Parser* value_11 = p;
+        String value_12 = StringLiteral("as");
         {
-            Parser* p = value_9;
-            String text = value_10;
-            Parser* value_12 = p;
-            String value_13 = text;
-            bool value_14 = false;
+            Parser* value_14 = value_11;
+            String value_15 = value_12;
+            bool value_16 = false;
             {
-                Parser* p = value_12;
-                String text = value_13;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_14 = false;
-                    goto value_15;
+                Parser* value_18 = value_14;
+                String value_19 = value_15;
+                if (!StringEqual(compiler_tsx_Token(value_18), value_19)) {
+                    value_16 = false;
+                    goto value_17;
                 }
-                compiler_tsx_Advance(p);
-                value_14 = true;
-            value_15: ;
+                compiler_tsx_Advance(value_18);
+                value_16 = true;
+            value_17: ;
             }
-            if (!value_14) {
-                Parser* value_16 = p;
-                String value_17 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_16) {
+                Parser* value_20 = value_14;
+                String value_21 = compiler_tsx_Join(StringLiteral("expected "), value_15, StringLiteral(""));
                 {
-                    Parser* p = value_16;
-                    String message = value_17;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_23 = value_20;
+                    String value_24 = value_21;
+                    if (!value_23->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_23), StringLiteral("parse.tsx"), value_24);
                     }
-                    bool* value_19 = &(p->failed);
-                    (*value_19) = true;
+                    bool* value_25 = &(value_23->failed);
+                    (*value_25) = true;
                 }
             }
         }
-        Parser* value_20 = p;
-        String value_21 = StringView(NULL, 0);
+        Parser* value_26 = p;
+        String value_27 = StringView(NULL, 0);
         {
-            Parser* p = value_20;
-            Parser* value_23 = p;
-            String value_24 = StringView(NULL, 0);
+            Parser* value_29 = value_26;
+            String value_30 = StringView(NULL, 0);
             {
-                Parser* p = value_23;
-                String result = compiler_tsx_Token(p);
-                if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                    compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                    value_24 = StringLiteral("");
-                    goto value_25;
+                Parser* value_32 = value_29;
+                String value_33 = compiler_tsx_Token(value_32);
+                if (((TokenKind)(value_32->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_33).length >= 128LL) {
+                    compiler_tsx_Fail(value_32, StringLiteral("expected a native identifier"));
+                    value_30 = StringLiteral("");
+                    goto value_31;
                 }
-                if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                    compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                    value_24 = StringLiteral("");
-                    goto value_25;
+                if ((int64_t)(value_33).length >= 6LL && StringEqual(StringRangeAt(value_33, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                    compiler_tsx_Fail(value_32, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                    value_30 = StringLiteral("");
+                    goto value_31;
                 }
-                compiler_tsx_Advance(p);
-                value_24 = result;
-            value_25: ;
+                compiler_tsx_Advance(value_32);
+                value_30 = value_33;
+            value_31: ;
             }
-            String name = value_24;
-            bool value_26 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-            bool value_27 = value_26 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-            bool value_28 = value_27 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-            if (value_28 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-                Parser* value_29 = p;
-                String value_30 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+            String value_34 = value_30;
+            bool value_35 = StringEqual(value_34, StringLiteral("NativeRef")) || StringEqual(value_34, StringLiteral("NativeSlice"));
+            bool value_36 = value_35 || StringEqual(value_34, StringLiteral("nativeInit")) || StringEqual(value_34, StringLiteral("nativeRef"));
+            bool value_37 = value_36 || StringEqual(value_34, StringLiteral("nativeDeref")) || StringEqual(value_34, StringLiteral("nativeSlice"));
+            bool value_38 = value_37 || StringEqual(value_34, StringLiteral("nativeAt")) || StringEqual(value_34, StringLiteral("nativeSet"));
+            if (value_38 || StringEqual(value_34, StringLiteral("nativeCallerLocation"))) {
+                String value_39 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
                 {
-                    Parser* p = value_29;
-                    String message = value_30;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_41 = value_29;
+                    String value_42 = value_39;
+                    if (!value_41->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_41), StringLiteral("parse.tsx"), value_42);
                     }
-                    bool* value_32 = &(p->failed);
-                    (*value_32) = true;
-                }
-            }
-            value_21 = name;
-        }
-        name = value_21;
-    } else {
-        Parser* value_33 = p;
-        String value_34 = StringLiteral("{");
-        {
-            Parser* p = value_33;
-            String text = value_34;
-            Parser* value_36 = p;
-            String value_37 = text;
-            bool value_38 = false;
-            {
-                Parser* p = value_36;
-                String text = value_37;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_38 = false;
-                    goto value_39;
-                }
-                compiler_tsx_Advance(p);
-                value_38 = true;
-            value_39: ;
-            }
-            if (!value_38) {
-                Parser* value_40 = p;
-                String value_41 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
-                {
-                    Parser* p = value_40;
-                    String message = value_41;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
-                    }
-                    bool* value_43 = &(p->failed);
+                    bool* value_43 = &(value_41->failed);
                     (*value_43) = true;
+                }
+            }
+            value_27 = value_34;
+        }
+        name = value_27;
+    } else {
+        Parser* value_44 = p;
+        String value_45 = StringLiteral("{");
+        {
+            Parser* value_47 = value_44;
+            String value_48 = value_45;
+            bool value_49 = false;
+            {
+                Parser* value_51 = value_47;
+                String value_52 = value_48;
+                if (!StringEqual(compiler_tsx_Token(value_51), value_52)) {
+                    value_49 = false;
+                    goto value_50;
+                }
+                compiler_tsx_Advance(value_51);
+                value_49 = true;
+            value_50: ;
+            }
+            if (!value_49) {
+                Parser* value_53 = value_47;
+                String value_54 = compiler_tsx_Join(StringLiteral("expected "), value_48, StringLiteral(""));
+                {
+                    Parser* value_56 = value_53;
+                    String value_57 = value_54;
+                    if (!value_56->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_56), StringLiteral("parse.tsx"), value_57);
+                    }
+                    bool* value_58 = &(value_56->failed);
+                    (*value_58) = true;
                 }
             }
         }
         while (true) {
-            bool value_44 = !p->failed;
-            bool value_45 = value_44;
-            if (value_45) {
-                Parser* value_46 = p;
-                String value_47 = StringView(NULL, 0);
+            bool value_59 = !p->failed;
+            bool value_60 = value_59;
+            if (value_60) {
+                Parser* value_61 = p;
+                String value_62 = StringView(NULL, 0);
                 {
-                    Parser* p = value_46;
-                    String value_49 = p->source;
-                    value_47 = StringRangeAt(value_49, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_64 = value_61;
+                    String value_65 = value_64->source;
+                    value_62 = StringRangeAt(value_65, (int64_t)value_64->token.begin, (int64_t)value_64->token.end);
                 }
-                value_45 = (!StringEqual(value_47, StringLiteral("}")));
+                value_60 = (!StringEqual(value_62, StringLiteral("}")));
             }
-            if (!value_45) { break; }
-            Parser* value_50 = p;
-            String value_51 = StringView(NULL, 0);
+            if (!value_60) { break; }
+            Parser* value_66 = p;
+            String value_67 = StringView(NULL, 0);
             {
-                Parser* p = value_50;
-                Parser* value_53 = p;
-                String value_54 = StringView(NULL, 0);
+                Parser* value_69 = value_66;
+                String value_70 = StringView(NULL, 0);
                 {
-                    Parser* p = value_53;
-                    String result = compiler_tsx_Token(p);
-                    if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                        compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                        value_54 = StringLiteral("");
-                        goto value_55;
+                    Parser* value_72 = value_69;
+                    String value_73 = compiler_tsx_Token(value_72);
+                    if (((TokenKind)(value_72->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_73).length >= 128LL) {
+                        compiler_tsx_Fail(value_72, StringLiteral("expected a native identifier"));
+                        value_70 = StringLiteral("");
+                        goto value_71;
                     }
-                    if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                        compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                        value_54 = StringLiteral("");
-                        goto value_55;
+                    if ((int64_t)(value_73).length >= 6LL && StringEqual(StringRangeAt(value_73, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                        compiler_tsx_Fail(value_72, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                        value_70 = StringLiteral("");
+                        goto value_71;
                     }
-                    compiler_tsx_Advance(p);
-                    value_54 = result;
-                value_55: ;
+                    compiler_tsx_Advance(value_72);
+                    value_70 = value_73;
+                value_71: ;
                 }
-                String name = value_54;
-                bool value_56 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-                bool value_57 = value_56 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-                bool value_58 = value_57 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-                if (value_58 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-                    Parser* value_59 = p;
-                    String value_60 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+                String value_74 = value_70;
+                bool value_75 = StringEqual(value_74, StringLiteral("NativeRef")) || StringEqual(value_74, StringLiteral("NativeSlice"));
+                bool value_76 = value_75 || StringEqual(value_74, StringLiteral("nativeInit")) || StringEqual(value_74, StringLiteral("nativeRef"));
+                bool value_77 = value_76 || StringEqual(value_74, StringLiteral("nativeDeref")) || StringEqual(value_74, StringLiteral("nativeSlice"));
+                bool value_78 = value_77 || StringEqual(value_74, StringLiteral("nativeAt")) || StringEqual(value_74, StringLiteral("nativeSet"));
+                if (value_78 || StringEqual(value_74, StringLiteral("nativeCallerLocation"))) {
+                    String value_79 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
                     {
-                        Parser* p = value_59;
-                        String message = value_60;
-                        if (!p->failed) {
-                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                        Parser* value_81 = value_69;
+                        String value_82 = value_79;
+                        if (!value_81->failed) {
+                            compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_81), StringLiteral("parse.tsx"), value_82);
                         }
-                        bool* value_62 = &(p->failed);
-                        (*value_62) = true;
+                        bool* value_83 = &(value_81->failed);
+                        (*value_83) = true;
                     }
                 }
-                value_51 = name;
+                value_67 = value_74;
             }
-            String original = value_51;
+            String original = value_67;
             String alias = original;
-            Parser* value_63 = p;
-            String value_64 = StringLiteral("as");
-            bool value_65 = false;
+            Parser* value_84 = p;
+            String value_85 = StringLiteral("as");
+            bool value_86 = false;
             {
-                Parser* p = value_63;
-                String text = value_64;
-                Parser* value_67 = p;
-                String value_68 = StringView(NULL, 0);
+                Parser* value_88 = value_84;
+                String value_89 = value_85;
+                String value_90 = StringView(NULL, 0);
                 {
-                    Parser* p = value_67;
-                    String value_70 = p->source;
-                    value_68 = StringRangeAt(value_70, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_92 = value_88;
+                    String value_93 = value_92->source;
+                    value_90 = StringRangeAt(value_93, (int64_t)value_92->token.begin, (int64_t)value_92->token.end);
                 }
-                if (!StringEqual(value_68, text)) {
-                    value_65 = false;
-                    goto value_66;
+                if (!StringEqual(value_90, value_89)) {
+                    value_86 = false;
+                    goto value_87;
                 }
-                compiler_tsx_Advance(p);
-                value_65 = true;
-            value_66: ;
+                compiler_tsx_Advance(value_88);
+                value_86 = true;
+            value_87: ;
             }
-            if (value_65) {
-                Parser* value_71 = p;
-                String value_72 = StringView(NULL, 0);
+            if (value_86) {
+                Parser* value_94 = p;
+                String value_95 = StringView(NULL, 0);
                 {
-                    Parser* p = value_71;
-                    Parser* value_74 = p;
-                    String value_75 = StringView(NULL, 0);
+                    Parser* value_97 = value_94;
+                    String value_98 = StringView(NULL, 0);
                     {
-                        Parser* p = value_74;
-                        String result = compiler_tsx_Token(p);
-                        if (((TokenKind)(p->token.kind)) != ((TokenKind)(1)) || (int64_t)(result).length >= 128LL) {
-                            compiler_tsx_Fail(p, StringLiteral("expected a native identifier"));
-                            value_75 = StringLiteral("");
-                            goto value_76;
+                        Parser* value_100 = value_97;
+                        String value_101 = compiler_tsx_Token(value_100);
+                        if (((TokenKind)(value_100->token.kind)) != ((TokenKind)(1)) || (int64_t)(value_101).length >= 128LL) {
+                            compiler_tsx_Fail(value_100, StringLiteral("expected a native identifier"));
+                            value_98 = StringLiteral("");
+                            goto value_99;
                         }
-                        if ((int64_t)(result).length >= 6LL && StringEqual(StringRangeAt(result, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
-                            compiler_tsx_Fail(p, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
-                            value_75 = StringLiteral("");
-                            goto value_76;
+                        if ((int64_t)(value_101).length >= 6LL && StringEqual(StringRangeAt(value_101, (int64_t)0, (int64_t)6LL), StringLiteral("__tsx_"))) {
+                            compiler_tsx_Fail(value_100, StringLiteral("the __tsx_ prefix is reserved for frontend declarations"));
+                            value_98 = StringLiteral("");
+                            goto value_99;
                         }
-                        compiler_tsx_Advance(p);
-                        value_75 = result;
-                    value_76: ;
+                        compiler_tsx_Advance(value_100);
+                        value_98 = value_101;
+                    value_99: ;
                     }
-                    String name = value_75;
-                    bool value_77 = StringEqual(name, StringLiteral("NativeRef")) || StringEqual(name, StringLiteral("NativeSlice")) || StringEqual(name, StringLiteral("nativeInit"));
-                    bool value_78 = value_77 || StringEqual(name, StringLiteral("nativeRef")) || StringEqual(name, StringLiteral("nativeDeref"));
-                    bool value_79 = value_78 || StringEqual(name, StringLiteral("nativeSlice")) || StringEqual(name, StringLiteral("nativeAt"));
-                    if (value_79 || StringEqual(name, StringLiteral("nativeSet")) || StringEqual(name, StringLiteral("nativeCallerLocation"))) {
-                        Parser* value_80 = p;
-                        String value_81 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
+                    String value_102 = value_98;
+                    bool value_103 = StringEqual(value_102, StringLiteral("NativeRef")) || StringEqual(value_102, StringLiteral("NativeSlice"));
+                    bool value_104 = value_103 || StringEqual(value_102, StringLiteral("nativeInit")) || StringEqual(value_102, StringLiteral("nativeRef"));
+                    bool value_105 = value_104 || StringEqual(value_102, StringLiteral("nativeDeref")) || StringEqual(value_102, StringLiteral("nativeSlice"));
+                    bool value_106 = value_105 || StringEqual(value_102, StringLiteral("nativeAt")) || StringEqual(value_102, StringLiteral("nativeSet"));
+                    if (value_106 || StringEqual(value_102, StringLiteral("nativeCallerLocation"))) {
+                        String value_107 = StringLiteral("this identifier is reserved for a native TypeScript intrinsic");
                         {
-                            Parser* p = value_80;
-                            String message = value_81;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_109 = value_97;
+                            String value_110 = value_107;
+                            if (!value_109->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_109), StringLiteral("parse.tsx"), value_110);
                             }
-                            bool* value_83 = &(p->failed);
-                            (*value_83) = true;
+                            bool* value_111 = &(value_109->failed);
+                            (*value_111) = true;
                         }
                     }
-                    value_72 = name;
+                    value_95 = value_102;
                 }
-                alias = value_72;
+                alias = value_95;
             }
             if ((int64_t)(name).length == 0LL) {
                 name = compiler_tsx_Join(StringLiteral("__tsx_import_"), alias, StringLiteral(""));
             }
-            ImportedName value_84 = {0};
-            value_84.alias = alias;
-            uint8_t* value_85 = compiler_services_KeepName(compiler_tsx_Join(name, StringLiteral("."), original));
-            value_84.path = value_85;
-            ImportedName value_86 = value_84;
-            bool value_87 = false;
-            void *value_88 = ZirVecGrow((void *)(mappings).data, &(mappings).capacity, (mappings).count, sizeof(*(mappings).data));
-            if (value_88 != NULL) {
-                (mappings).data = value_88;
-                (mappings).data[(mappings).count++] = value_86;
-                value_87 = true;
+            ImportedName value_112 = {0};
+            value_112.alias = alias;
+            uint8_t* value_113 = compiler_services_KeepName(compiler_tsx_Join(name, StringLiteral("."), original));
+            value_112.path = value_113;
+            ImportedName value_114 = value_112;
+            bool value_115 = false;
+            void *value_116 = ZirVecGrow((void *)(mappings).data, &(mappings).capacity, (mappings).count, sizeof(*(mappings).data));
+            if (value_116 != NULL) {
+                (mappings).data = value_116;
+                (mappings).data[(mappings).count++] = value_114;
+                value_115 = true;
             }
-            if (!value_87) {
-                Parser* value_89 = p;
-                String value_90 = StringLiteral("cannot allocate named import");
+            if (!value_115) {
+                Parser* value_117 = p;
+                String value_118 = StringLiteral("cannot allocate named import");
                 {
-                    Parser* p = value_89;
-                    String message = value_90;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_120 = value_117;
+                    String value_121 = value_118;
+                    if (!value_120->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_120), StringLiteral("parse.tsx"), value_121);
                     }
-                    bool* value_92 = &(p->failed);
-                    (*value_92) = true;
+                    bool* value_122 = &(value_120->failed);
+                    (*value_122) = true;
                 }
                 free((*value_0).data);
                 (*value_0).data = NULL;
@@ -12056,75 +11762,72 @@ compiler_tsx_Import(Parser* p, bool collect)
                 (*value_0).count = 0;
                 return;
             }
-            Parser* value_93 = p;
-            String value_94 = StringLiteral(",");
-            bool value_95 = false;
+            Parser* value_123 = p;
+            String value_124 = StringLiteral(",");
+            bool value_125 = false;
             {
-                Parser* p = value_93;
-                String text = value_94;
-                Parser* value_97 = p;
-                String value_98 = StringView(NULL, 0);
+                Parser* value_127 = value_123;
+                String value_128 = value_124;
+                String value_129 = StringView(NULL, 0);
                 {
-                    Parser* p = value_97;
-                    String value_100 = p->source;
-                    value_98 = StringRangeAt(value_100, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_131 = value_127;
+                    String value_132 = value_131->source;
+                    value_129 = StringRangeAt(value_132, (int64_t)value_131->token.begin, (int64_t)value_131->token.end);
                 }
-                if (!StringEqual(value_98, text)) {
-                    value_95 = false;
-                    goto value_96;
+                if (!StringEqual(value_129, value_128)) {
+                    value_125 = false;
+                    goto value_126;
                 }
-                compiler_tsx_Advance(p);
-                value_95 = true;
-            value_96: ;
+                compiler_tsx_Advance(value_127);
+                value_125 = true;
+            value_126: ;
             }
-            if (!value_95) {
+            if (!value_125) {
                 break;
             }
         }
-        Parser* value_101 = p;
-        String value_102 = StringLiteral("}");
+        Parser* value_133 = p;
+        String value_134 = StringLiteral("}");
         {
-            Parser* p = value_101;
-            String text = value_102;
-            Parser* value_104 = p;
-            String value_105 = text;
-            bool value_106 = false;
+            Parser* value_136 = value_133;
+            String value_137 = value_134;
+            bool value_138 = false;
             {
-                Parser* p = value_104;
-                String text = value_105;
-                if (!StringEqual(compiler_tsx_Token(p), text)) {
-                    value_106 = false;
-                    goto value_107;
+                Parser* value_140 = value_136;
+                String value_141 = value_137;
+                if (!StringEqual(compiler_tsx_Token(value_140), value_141)) {
+                    value_138 = false;
+                    goto value_139;
                 }
-                compiler_tsx_Advance(p);
-                value_106 = true;
-            value_107: ;
+                compiler_tsx_Advance(value_140);
+                value_138 = true;
+            value_139: ;
             }
-            if (!value_106) {
-                Parser* value_108 = p;
-                String value_109 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+            if (!value_138) {
+                Parser* value_142 = value_136;
+                String value_143 = compiler_tsx_Join(StringLiteral("expected "), value_137, StringLiteral(""));
                 {
-                    Parser* p = value_108;
-                    String message = value_109;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_145 = value_142;
+                    String value_146 = value_143;
+                    if (!value_145->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_145), StringLiteral("parse.tsx"), value_146);
                     }
-                    bool* value_111 = &(p->failed);
-                    (*value_111) = true;
+                    bool* value_147 = &(value_145->failed);
+                    (*value_147) = true;
                 }
             }
         }
         if ((int64_t)(name).length == 0LL) {
-            Parser* value_112 = p;
-            String value_113 = StringLiteral("empty named import is unsupported");
+            Parser* value_148 = p;
+            String value_149 = StringLiteral("empty named import is unsupported");
             {
-                Parser* p = value_112;
-                String message = value_113;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_151 = value_148;
+                String value_152 = value_149;
+                if (!value_151->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_151), StringLiteral("parse.tsx"), value_152);
                 }
-                bool* value_115 = &(p->failed);
-                (*value_115) = true;
+                bool* value_153 = &(value_151->failed);
+                (*value_153) = true;
             }
             free((*value_0).data);
             (*value_0).data = NULL;
@@ -12133,50 +11836,48 @@ compiler_tsx_Import(Parser* p, bool collect)
             return;
         }
     }
-    Parser* value_116 = p;
-    String value_117 = StringLiteral("from");
+    Parser* value_154 = p;
+    String value_155 = StringLiteral("from");
     {
-        Parser* p = value_116;
-        String text = value_117;
-        Parser* value_119 = p;
-        String value_120 = text;
-        bool value_121 = false;
+        Parser* value_157 = value_154;
+        String value_158 = value_155;
+        bool value_159 = false;
         {
-            Parser* p = value_119;
-            String text = value_120;
-            if (!StringEqual(compiler_tsx_Token(p), text)) {
-                value_121 = false;
-                goto value_122;
+            Parser* value_161 = value_157;
+            String value_162 = value_158;
+            if (!StringEqual(compiler_tsx_Token(value_161), value_162)) {
+                value_159 = false;
+                goto value_160;
             }
-            compiler_tsx_Advance(p);
-            value_121 = true;
-        value_122: ;
+            compiler_tsx_Advance(value_161);
+            value_159 = true;
+        value_160: ;
         }
-        if (!value_121) {
-            Parser* value_123 = p;
-            String value_124 = compiler_tsx_Join(StringLiteral("expected "), text, StringLiteral(""));
+        if (!value_159) {
+            Parser* value_163 = value_157;
+            String value_164 = compiler_tsx_Join(StringLiteral("expected "), value_158, StringLiteral(""));
             {
-                Parser* p = value_123;
-                String message = value_124;
-                if (!p->failed) {
-                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                Parser* value_166 = value_163;
+                String value_167 = value_164;
+                if (!value_166->failed) {
+                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_166), StringLiteral("parse.tsx"), value_167);
                 }
-                bool* value_126 = &(p->failed);
-                (*value_126) = true;
+                bool* value_168 = &(value_166->failed);
+                (*value_168) = true;
             }
         }
     }
     if (((TokenKind)(p->token.kind)) != ((TokenKind)(4)) && ((TokenKind)(p->token.kind)) != ((TokenKind)(5))) {
-        Parser* value_127 = p;
-        String value_128 = StringLiteral("expected module path");
+        Parser* value_169 = p;
+        String value_170 = StringLiteral("expected module path");
         {
-            Parser* p = value_127;
-            String message = value_128;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_172 = value_169;
+            String value_173 = value_170;
+            if (!value_172->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_172), StringLiteral("parse.tsx"), value_173);
             }
-            bool* value_130 = &(p->failed);
-            (*value_130) = true;
+            bool* value_174 = &(value_172->failed);
+            (*value_174) = true;
         }
         free((*value_0).data);
         (*value_0).data = NULL;
@@ -12184,25 +11885,25 @@ compiler_tsx_Import(Parser* p, bool collect)
         (*value_0).count = 0;
         return;
     }
-    Parser* value_131 = p;
-    String value_132 = StringView(NULL, 0);
+    Parser* value_175 = p;
+    String value_176 = StringView(NULL, 0);
     {
-        Parser* p = value_131;
-        String value_134 = p->source;
-        value_132 = StringRangeAt(value_134, (int64_t)p->token.begin, (int64_t)p->token.end);
+        Parser* value_178 = value_175;
+        String value_179 = value_178->source;
+        value_176 = StringRangeAt(value_179, (int64_t)value_178->token.begin, (int64_t)value_178->token.end);
     }
-    String target = value_132;
+    String target = value_176;
     if ((int64_t)(target).length < 2LL) {
-        Parser* value_135 = p;
-        String value_136 = StringLiteral("invalid module path");
+        Parser* value_180 = p;
+        String value_181 = StringLiteral("invalid module path");
         {
-            Parser* p = value_135;
-            String message = value_136;
-            if (!p->failed) {
-                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+            Parser* value_183 = value_180;
+            String value_184 = value_181;
+            if (!value_183->failed) {
+                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_183), StringLiteral("parse.tsx"), value_184);
             }
-            bool* value_138 = &(p->failed);
-            (*value_138) = true;
+            bool* value_185 = &(value_183->failed);
+            (*value_185) = true;
         }
         free((*value_0).data);
         (*value_0).data = NULL;
@@ -12214,31 +11915,31 @@ compiler_tsx_Import(Parser* p, bool collect)
     compiler_tsx_Advance(p);
     if (collect) {
         String signature = StringLiteral("");
-        bool value_139 = (int64_t)(target).length >= 2LL && StringEqual(StringRangeAt(target, (int64_t)0LL, (int64_t)2LL), StringLiteral("./"));
-        if (value_139 || ((int64_t)(target).length >= 3LL && StringEqual(StringRangeAt(target, (int64_t)0LL, (int64_t)3LL), StringLiteral("../")))) {
+        bool value_186 = (int64_t)(target).length >= 2LL && StringEqual(StringRangeAt(target, (int64_t)0LL, (int64_t)2LL), StringLiteral("./"));
+        if (value_186 || ((int64_t)(target).length >= 3LL && StringEqual(StringRangeAt(target, (int64_t)0LL, (int64_t)3LL), StringLiteral("../")))) {
             int64_t size = (int64_t)(target).length;
-            bool value_140 = size > 4LL && StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(4))), (int64_t)target.length), StringLiteral(".tsx"));
-            bool value_141 = !value_140;
-            if (value_141) {
-                bool value_142 = size > 3LL;
-                if (value_142) {
-                    bool value_143 = StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)target.length), StringLiteral(".zi"));
-                    bool value_144 = value_143 || StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)target.length), StringLiteral(".ts"));
-                    value_142 = value_144;
+            bool value_187 = size > 4LL && StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(4))), (int64_t)target.length), StringLiteral(".tsx"));
+            bool value_188 = !value_187;
+            if (value_188) {
+                bool value_189 = size > 3LL;
+                if (value_189) {
+                    bool value_190 = StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)target.length), StringLiteral(".zi"));
+                    bool value_191 = value_190 || StringEqual(StringRangeAt(target, (int64_t)((int64_t)((uint64_t)size - UINT64_C(3))), (int64_t)target.length), StringLiteral(".ts"));
+                    value_189 = value_191;
                 }
-                value_141 = !value_142;
+                value_188 = !value_189;
             }
-            if (value_141) {
-                Parser* value_145 = p;
-                String value_146 = StringLiteral("relative import requires a .zi, .ts, or .tsx path");
+            if (value_188) {
+                Parser* value_192 = p;
+                String value_193 = StringLiteral("relative import requires a .zi, .ts, or .tsx path");
                 {
-                    Parser* p = value_145;
-                    String message = value_146;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_195 = value_192;
+                    String value_196 = value_193;
+                    if (!value_195->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_195), StringLiteral("parse.tsx"), value_196);
                     }
-                    bool* value_148 = &(p->failed);
-                    (*value_148) = true;
+                    bool* value_197 = &(value_195->failed);
+                    (*value_197) = true;
                 }
                 free((*value_0).data);
                 (*value_0).data = NULL;
@@ -12253,24 +11954,24 @@ compiler_tsx_Import(Parser* p, bool collect)
         for (int64_t it_index = 0LL; it_index < mappings.count; it_index++) {
             ImportedName mapping = (mappings).data[it_index];
             {
-                Slice value_149 = {(p->imports).data, (p->imports).count};
-                Slice loop_view_57 = SliceRangeAt(value_149, 0LL, p->imports.count, sizeof(*(p->imports).data));
+                Slice value_198 = {(p->imports).data, (p->imports).count};
+                Slice loop_view_57 = SliceRangeAt(value_198, 0LL, p->imports.count, sizeof(*(p->imports).data));
                 int64_t loop_count_57 = (int64_t)(loop_view_57).length;
                 int64_t loop_cursor_57 = 0LL;
                 while (loop_cursor_57 < loop_count_57) {
                     int64_t loop_index_57 = loop_cursor_57;
                     ImportedName existing = ((ImportedName *)(loop_view_57).data)[loop_index_57];
                     if (StringEqual(existing.alias, mapping.alias)) {
-                        Parser* value_150 = p;
-                        String value_151 = StringLiteral("duplicate named import");
+                        Parser* value_199 = p;
+                        String value_200 = StringLiteral("duplicate named import");
                         {
-                            Parser* p = value_150;
-                            String message = value_151;
-                            if (!p->failed) {
-                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                            Parser* value_202 = value_199;
+                            String value_203 = value_200;
+                            if (!value_202->failed) {
+                                compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_202), StringLiteral("parse.tsx"), value_203);
                             }
-                            bool* value_153 = &(p->failed);
-                            (*value_153) = true;
+                            bool* value_204 = &(value_202->failed);
+                            (*value_204) = true;
                         }
                         free((*value_0).data);
                         (*value_0).data = NULL;
@@ -12281,25 +11982,25 @@ compiler_tsx_Import(Parser* p, bool collect)
                     loop_cursor_57 = (int64_t)((uint64_t)loop_cursor_57 + UINT64_C(1));
                 }
             }
-            ImportedName value_154 = mapping;
-            bool value_155 = false;
-            void *value_156 = ZirVecGrow((void *)(p->imports).data, &(p->imports).capacity, (p->imports).count, sizeof(*(p->imports).data));
-            if (value_156 != NULL) {
-                (p->imports).data = value_156;
-                (p->imports).data[(p->imports).count++] = value_154;
-                value_155 = true;
+            ImportedName value_205 = mapping;
+            bool value_206 = false;
+            void *value_207 = ZirVecGrow((void *)(p->imports).data, &(p->imports).capacity, (p->imports).count, sizeof(*(p->imports).data));
+            if (value_207 != NULL) {
+                (p->imports).data = value_207;
+                (p->imports).data[(p->imports).count++] = value_205;
+                value_206 = true;
             }
-            if (!value_155) {
-                Parser* value_157 = p;
-                String value_158 = StringLiteral("cannot allocate import binding");
+            if (!value_206) {
+                Parser* value_208 = p;
+                String value_209 = StringLiteral("cannot allocate import binding");
                 {
-                    Parser* p = value_157;
-                    String message = value_158;
-                    if (!p->failed) {
-                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                    Parser* value_211 = value_208;
+                    String value_212 = value_209;
+                    if (!value_211->failed) {
+                        compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_211), StringLiteral("parse.tsx"), value_212);
                     }
-                    bool* value_160 = &(p->failed);
-                    (*value_160) = true;
+                    bool* value_213 = &(value_211->failed);
+                    (*value_213) = true;
                 }
                 free((*value_0).data);
                 (*value_0).data = NULL;
@@ -12309,28 +12010,27 @@ compiler_tsx_Import(Parser* p, bool collect)
             }
         }
     }
-    Parser* value_161 = p;
-    String value_162 = StringLiteral(";");
-    bool value_163 = false;
+    Parser* value_214 = p;
+    String value_215 = StringLiteral(";");
+    bool value_216 = false;
     {
-        Parser* p = value_161;
-        String text = value_162;
-        Parser* value_165 = p;
-        String value_166 = StringView(NULL, 0);
+        Parser* value_218 = value_214;
+        String value_219 = value_215;
+        String value_220 = StringView(NULL, 0);
         {
-            Parser* p = value_165;
-            String value_168 = p->source;
-            value_166 = StringRangeAt(value_168, (int64_t)p->token.begin, (int64_t)p->token.end);
+            Parser* value_222 = value_218;
+            String value_223 = value_222->source;
+            value_220 = StringRangeAt(value_223, (int64_t)value_222->token.begin, (int64_t)value_222->token.end);
         }
-        if (!StringEqual(value_166, text)) {
-            value_163 = false;
-            goto value_164;
+        if (!StringEqual(value_220, value_219)) {
+            value_216 = false;
+            goto value_217;
         }
-        compiler_tsx_Advance(p);
-        value_163 = true;
-    value_164: ;
+        compiler_tsx_Advance(value_218);
+        value_216 = true;
+    value_217: ;
     }
-    (void)value_163;
+    (void)value_216;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
@@ -12395,20 +12095,19 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
             String value_12 = StringLiteral("import");
             bool value_13 = false;
             {
-                Parser* p = value_11;
-                String text = value_12;
-                Parser* value_15 = p;
-                String value_16 = StringView(NULL, 0);
+                Parser* value_15 = value_11;
+                String value_16 = value_12;
+                String value_17 = StringView(NULL, 0);
                 {
-                    Parser* p = value_15;
-                    String value_18 = p->source;
-                    value_16 = StringRangeAt(value_18, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_19 = value_15;
+                    String value_20 = value_19->source;
+                    value_17 = StringRangeAt(value_20, (int64_t)value_19->token.begin, (int64_t)value_19->token.end);
                 }
-                if (!StringEqual(value_16, text)) {
+                if (!StringEqual(value_17, value_16)) {
                     value_13 = false;
                     goto value_14;
                 }
-                compiler_tsx_Advance(p);
+                compiler_tsx_Advance(value_15);
                 value_13 = true;
             value_14: ;
             }
@@ -12417,190 +12116,185 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
         if (value_10) {
             compiler_tsx_Import(&(p), true);
         } else {
-            Parser* value_19 = &(p);
-            String value_20 = StringView(NULL, 0);
+            Parser* value_21 = &(p);
+            String value_22 = StringView(NULL, 0);
             {
-                Parser* p = value_19;
-                String value_22 = p->source;
-                value_20 = StringRangeAt(value_22, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_24 = value_21;
+                String value_25 = value_24->source;
+                value_22 = StringRangeAt(value_25, (int64_t)value_24->token.begin, (int64_t)value_24->token.end);
             }
-            if (StringEqual(value_20, StringLiteral("{"))) {
+            if (StringEqual(value_22, StringLiteral("{"))) {
                 braces = (int32_t)((uint32_t)braces + 1u);
             } else {
-                Parser* value_23 = &(p);
-                String value_24 = StringView(NULL, 0);
+                Parser* value_26 = &(p);
+                String value_27 = StringView(NULL, 0);
                 {
-                    Parser* p = value_23;
-                    String value_26 = p->source;
-                    value_24 = StringRangeAt(value_26, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_29 = value_26;
+                    String value_30 = value_29->source;
+                    value_27 = StringRangeAt(value_30, (int64_t)value_29->token.begin, (int64_t)value_29->token.end);
                 }
-                if (StringEqual(value_24, StringLiteral("}"))) {
+                if (StringEqual(value_27, StringLiteral("}"))) {
                     braces = (int32_t)((uint32_t)braces - 1u);
                 }
             }
             compiler_tsx_Advance(&(p));
         }
     }
-    Scan* value_27 = &(p.token);
-    (*value_27) = (Scan){.after_line = 1, .after_column = 1};
-    int64_t* value_28 = &(p.consumed);
-    (*value_28) = 0LL;
+    Scan* value_31 = &(p.token);
+    (*value_31) = (Scan){.after_line = 1, .after_column = 1};
+    int64_t* value_32 = &(p.consumed);
+    (*value_32) = 0LL;
     compiler_tsx_Advance(&(p));
     while (!p.failed && ((TokenKind)(p.token.kind)) != ((TokenKind)(0))) {
-        Parser* value_29 = &(p);
-        String value_30 = StringLiteral("export");
-        bool value_31 = false;
+        Parser* value_33 = &(p);
+        String value_34 = StringLiteral("export");
+        bool value_35 = false;
         {
-            Parser* p = value_29;
-            String text = value_30;
-            Parser* value_33 = p;
-            String value_34 = StringView(NULL, 0);
+            Parser* value_37 = value_33;
+            String value_38 = value_34;
+            String value_39 = StringView(NULL, 0);
             {
-                Parser* p = value_33;
-                String value_36 = p->source;
-                value_34 = StringRangeAt(value_36, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_41 = value_37;
+                String value_42 = value_41->source;
+                value_39 = StringRangeAt(value_42, (int64_t)value_41->token.begin, (int64_t)value_41->token.end);
             }
-            if (!StringEqual(value_34, text)) {
-                value_31 = false;
-                goto value_32;
+            if (!StringEqual(value_39, value_38)) {
+                value_35 = false;
+                goto value_36;
             }
-            compiler_tsx_Advance(p);
-            value_31 = true;
-        value_32: ;
+            compiler_tsx_Advance(value_37);
+            value_35 = true;
+        value_36: ;
         }
-        bool public = value_31;
-        Parser* value_37 = &(p);
-        String value_38 = StringLiteral("function");
-        bool value_39 = false;
+        bool public = value_35;
+        Parser* value_43 = &(p);
+        String value_44 = StringLiteral("function");
+        bool value_45 = false;
         {
-            Parser* p = value_37;
-            String text = value_38;
-            Parser* value_41 = p;
-            String value_42 = StringView(NULL, 0);
+            Parser* value_47 = value_43;
+            String value_48 = value_44;
+            String value_49 = StringView(NULL, 0);
             {
-                Parser* p = value_41;
-                String value_44 = p->source;
-                value_42 = StringRangeAt(value_44, (int64_t)p->token.begin, (int64_t)p->token.end);
+                Parser* value_51 = value_47;
+                String value_52 = value_51->source;
+                value_49 = StringRangeAt(value_52, (int64_t)value_51->token.begin, (int64_t)value_51->token.end);
             }
-            if (!StringEqual(value_42, text)) {
-                value_39 = false;
-                goto value_40;
+            if (!StringEqual(value_49, value_48)) {
+                value_45 = false;
+                goto value_46;
             }
-            compiler_tsx_Advance(p);
-            value_39 = true;
-        value_40: ;
+            compiler_tsx_Advance(value_47);
+            value_45 = true;
+        value_46: ;
         }
-        if (value_39) {
+        if (value_45) {
             compiler_tsx_Function(&(p), public);
         } else {
-            Parser* value_45 = &(p);
-            String value_46 = StringLiteral("interface");
-            bool value_47 = false;
+            Parser* value_53 = &(p);
+            String value_54 = StringLiteral("interface");
+            bool value_55 = false;
             {
-                Parser* p = value_45;
-                String text = value_46;
-                Parser* value_49 = p;
-                String value_50 = StringView(NULL, 0);
+                Parser* value_57 = value_53;
+                String value_58 = value_54;
+                String value_59 = StringView(NULL, 0);
                 {
-                    Parser* p = value_49;
-                    String value_52 = p->source;
-                    value_50 = StringRangeAt(value_52, (int64_t)p->token.begin, (int64_t)p->token.end);
+                    Parser* value_61 = value_57;
+                    String value_62 = value_61->source;
+                    value_59 = StringRangeAt(value_62, (int64_t)value_61->token.begin, (int64_t)value_61->token.end);
                 }
-                if (!StringEqual(value_50, text)) {
-                    value_47 = false;
-                    goto value_48;
+                if (!StringEqual(value_59, value_58)) {
+                    value_55 = false;
+                    goto value_56;
                 }
-                compiler_tsx_Advance(p);
-                value_47 = true;
-            value_48: ;
+                compiler_tsx_Advance(value_57);
+                value_55 = true;
+            value_56: ;
             }
-            if (value_47) {
+            if (value_55) {
                 compiler_tsx_Interface(&(p), public);
             } else {
-                Parser* value_53 = &(p);
-                String value_54 = StringLiteral("type");
-                bool value_55 = false;
+                Parser* value_63 = &(p);
+                String value_64 = StringLiteral("type");
+                bool value_65 = false;
                 {
-                    Parser* p = value_53;
-                    String text = value_54;
-                    Parser* value_57 = p;
-                    String value_58 = StringView(NULL, 0);
+                    Parser* value_67 = value_63;
+                    String value_68 = value_64;
+                    String value_69 = StringView(NULL, 0);
                     {
-                        Parser* p = value_57;
-                        String value_60 = p->source;
-                        value_58 = StringRangeAt(value_60, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_71 = value_67;
+                        String value_72 = value_71->source;
+                        value_69 = StringRangeAt(value_72, (int64_t)value_71->token.begin, (int64_t)value_71->token.end);
                     }
-                    if (!StringEqual(value_58, text)) {
-                        value_55 = false;
-                        goto value_56;
+                    if (!StringEqual(value_69, value_68)) {
+                        value_65 = false;
+                        goto value_66;
                     }
-                    compiler_tsx_Advance(p);
-                    value_55 = true;
-                value_56: ;
+                    compiler_tsx_Advance(value_67);
+                    value_65 = true;
+                value_66: ;
                 }
-                if (value_55) {
+                if (value_65) {
                     compiler_tsx_TypeAlias(&(p), public);
                 } else {
-                    Parser* value_61 = &(p);
-                    String value_62 = StringView(NULL, 0);
+                    Parser* value_73 = &(p);
+                    String value_74 = StringView(NULL, 0);
                     {
-                        Parser* p = value_61;
-                        String value_64 = p->source;
-                        value_62 = StringRangeAt(value_64, (int64_t)p->token.begin, (int64_t)p->token.end);
+                        Parser* value_76 = value_73;
+                        String value_77 = value_76->source;
+                        value_74 = StringRangeAt(value_77, (int64_t)value_76->token.begin, (int64_t)value_76->token.end);
                     }
-                    bool value_65 = StringEqual(value_62, StringLiteral("let"));
-                    if (!value_65) {
-                        Parser* value_66 = &(p);
-                        String value_67 = StringView(NULL, 0);
+                    bool value_78 = StringEqual(value_74, StringLiteral("let"));
+                    if (!value_78) {
+                        Parser* value_79 = &(p);
+                        String value_80 = StringView(NULL, 0);
                         {
-                            Parser* p = value_66;
-                            String value_69 = p->source;
-                            value_67 = StringRangeAt(value_69, (int64_t)p->token.begin, (int64_t)p->token.end);
+                            Parser* value_82 = value_79;
+                            String value_83 = value_82->source;
+                            value_80 = StringRangeAt(value_83, (int64_t)value_82->token.begin, (int64_t)value_82->token.end);
                         }
-                        value_65 = (StringEqual(value_67, StringLiteral("const")));
+                        value_78 = (StringEqual(value_80, StringLiteral("const")));
                     }
-                    if (value_65) {
+                    if (value_78) {
                         compiler_tsx_ModuleBinding(&(p), public);
                     } else {
-                        bool value_70 = !public;
-                        bool value_71 = value_70;
-                        if (value_71) {
-                            Parser* value_72 = &(p);
-                            String value_73 = StringLiteral("import");
-                            bool value_74 = false;
+                        bool value_84 = !public;
+                        bool value_85 = value_84;
+                        if (value_85) {
+                            Parser* value_86 = &(p);
+                            String value_87 = StringLiteral("import");
+                            bool value_88 = false;
                             {
-                                Parser* p = value_72;
-                                String text = value_73;
-                                Parser* value_76 = p;
-                                String value_77 = StringView(NULL, 0);
+                                Parser* value_90 = value_86;
+                                String value_91 = value_87;
+                                String value_92 = StringView(NULL, 0);
                                 {
-                                    Parser* p = value_76;
-                                    String value_79 = p->source;
-                                    value_77 = StringRangeAt(value_79, (int64_t)p->token.begin, (int64_t)p->token.end);
+                                    Parser* value_94 = value_90;
+                                    String value_95 = value_94->source;
+                                    value_92 = StringRangeAt(value_95, (int64_t)value_94->token.begin, (int64_t)value_94->token.end);
                                 }
-                                if (!StringEqual(value_77, text)) {
-                                    value_74 = false;
-                                    goto value_75;
+                                if (!StringEqual(value_92, value_91)) {
+                                    value_88 = false;
+                                    goto value_89;
                                 }
-                                compiler_tsx_Advance(p);
-                                value_74 = true;
-                            value_75: ;
+                                compiler_tsx_Advance(value_90);
+                                value_88 = true;
+                            value_89: ;
                             }
-                            value_71 = value_74;
+                            value_85 = value_88;
                         }
-                        if (value_71) {
+                        if (value_85) {
                             compiler_tsx_Import(&(p), false);
                         } else {
-                            Parser* value_80 = &(p);
-                            String value_81 = StringLiteral("unsupported native TypeScript declaration");
+                            Parser* value_96 = &(p);
+                            String value_97 = StringLiteral("unsupported native TypeScript declaration");
                             {
-                                Parser* p = value_80;
-                                String message = value_81;
-                                if (!p->failed) {
-                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(p), StringLiteral("parse.tsx"), message);
+                                Parser* value_99 = value_96;
+                                String value_100 = value_97;
+                                if (!value_99->failed) {
+                                    compiler_services_Diagnose__overload_1(compiler_tsx_Location(value_99), StringLiteral("parse.tsx"), value_100);
                                 }
-                                bool* value_83 = &(p->failed);
-                                (*value_83) = true;
+                                bool* value_101 = &(value_99->failed);
+                                (*value_101) = true;
                             }
                         }
                     }
@@ -12610,7 +12304,7 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
     }
     if (p.failed) {
         zir_foreign_compiler_tsx__ProgramFree(program);
-        ZirProgram* value_84 = (void *)0;
+        ZirProgram* value_102 = (void *)0;
         free((p).imports.data);
         (p).imports.data = NULL;
         (p).imports.capacity = 0;
@@ -12631,9 +12325,9 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
         (p).steps.data = NULL;
         (p).steps.capacity = 0;
         (p).steps.count = 0;
-        return value_84;
+        return value_102;
     }
-    ZirProgram* value_85 = program;
+    ZirProgram* value_103 = program;
     free((p).imports.data);
     (p).imports.data = NULL;
     (p).imports.capacity = 0;
@@ -12654,5 +12348,5 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
     (p).steps.data = NULL;
     (p).steps.capacity = 0;
     (p).steps.count = 0;
-    return value_85;
+    return value_103;
 }

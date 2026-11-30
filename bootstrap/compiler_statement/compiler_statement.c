@@ -66,20 +66,20 @@ compiler_statement_SplitControlLine(String source)
                     String value_3 = StringRangeAt(source, (int64_t)0LL, (int64_t)token.begin);
                     String value_4 = StringView(NULL, 0);
                     {
-                        String source = value_3;
-                        SourceRange range = compiler_text_TrimRange(source);
-                        value_4 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+                        String value_6 = value_3;
+                        SourceRange value_7 = compiler_text_TrimRange(value_6);
+                        value_4 = StringRangeAt(value_6, (int64_t)value_7.begin, (int64_t)value_7.end);
                     }
                     (*value_2) = value_4;
-                    String value_6 = source;
-                    int64_t value_7 = compiler_text_SkipSpace(source, token.end, true);
-                    String body = StringRangeAt(value_6, (int64_t)value_7, (int64_t)value_6.length);
+                    String value_8 = source;
+                    int64_t value_9 = compiler_text_SkipSpace(source, token.end, true);
+                    String body = StringRangeAt(value_8, (int64_t)value_9, (int64_t)value_8.length);
                     if ((int64_t)(body).length > 0LL && (uint8_t)body.data[0] == 123) {
-                        String* value_8 = &(result.inline_body);
-                        (*value_8) = body;
+                        String* value_10 = &(result.inline_body);
+                        (*value_10) = body;
                     } else {
-                        String* value_9 = &(result.queued_body);
-                        (*value_9) = body;
+                        String* value_11 = &(result.queued_body);
+                        (*value_11) = body;
                     }
                     return result;
                 }
@@ -89,26 +89,26 @@ compiler_statement_SplitControlLine(String source)
         }
     }
     if (compiler_source_StartsWord(source, StringLiteral("else"))) {
-        String value_10 = source;
-        int64_t value_11 = compiler_text_SkipSpace(source, 4LL, true);
-        String body = StringRangeAt(value_10, (int64_t)value_11, (int64_t)value_10.length);
-        bool value_12 = (int64_t)(body).length > 0LL && (uint8_t)body.data[0] != 123;
-        bool value_13 = value_12;
-        if (value_13) {
-            bool value_14 = compiler_source_StartsWord(body, StringLiteral("if"));
-            value_13 = !value_14;
+        String value_12 = source;
+        int64_t value_13 = compiler_text_SkipSpace(source, 4LL, true);
+        String body = StringRangeAt(value_12, (int64_t)value_13, (int64_t)value_12.length);
+        bool value_14 = (int64_t)(body).length > 0LL && (uint8_t)body.data[0] != 123;
+        bool value_15 = value_14;
+        if (value_15) {
+            bool value_16 = compiler_source_StartsWord(body, StringLiteral("if"));
+            value_15 = !value_16;
         }
-        bool value_15 = value_13;
-        bool value_16 = value_15;
-        if (value_16) {
-            bool value_17 = compiler_source_StartsWord(body, StringLiteral("#if"));
-            value_16 = !value_17;
+        bool value_17 = value_15;
+        bool value_18 = value_17;
+        if (value_18) {
+            bool value_19 = compiler_source_StartsWord(body, StringLiteral("#if"));
+            value_18 = !value_19;
         }
-        if (value_16) {
-            String* value_18 = &(result.header);
-            (*value_18) = StringRangeAt(source, (int64_t)0LL, (int64_t)4LL);
-            String* value_19 = &(result.queued_body);
-            (*value_19) = body;
+        if (value_18) {
+            String* value_20 = &(result.header);
+            (*value_20) = StringRangeAt(source, (int64_t)0LL, (int64_t)4LL);
+            String* value_21 = &(result.queued_body);
+            (*value_21) = body;
         }
     }
     return result;
@@ -123,86 +123,86 @@ compiler_statement_CompileCondition(String source)
     String value_1 = StringLiteral("#if");
     bool value_2 = false;
     {
-        String source = value_0;
-        String prefix = value_1;
-        if ((int64_t)(source).length < (int64_t)(prefix).length || !StringEqual(StringRangeAt(source, (int64_t)0LL, (int64_t)(int64_t)(prefix).length), prefix)) {
+        String value_4 = value_0;
+        String value_5 = value_1;
+        if ((int64_t)(value_4).length < (int64_t)(value_5).length || !StringEqual(StringRangeAt(value_4, (int64_t)0LL, (int64_t)(int64_t)(value_5).length), value_5)) {
             value_2 = false;
             goto value_3;
         }
-        value_2 = (int64_t)(source).length == (int64_t)(prefix).length || compiler_text_SpaceByte((uint8_t)source.data[(int64_t)(prefix).length]);
+        value_2 = (int64_t)(value_4).length == (int64_t)(value_5).length || compiler_text_SpaceByte((uint8_t)value_4.data[(int64_t)(value_5).length]);
     value_3: ;
     }
     if (value_2) {
-        int32_t* value_4 = &(result.kind);
-        (*value_4) = 1;
+        int32_t* value_6 = &(result.kind);
+        (*value_6) = 1;
         prefix = 3LL;
     } else {
-        String value_5 = source;
-        String value_6 = StringLiteral("else #if");
-        bool value_7 = false;
+        String value_7 = source;
+        String value_8 = StringLiteral("else #if");
+        bool value_9 = false;
         {
-            String source = value_5;
-            String prefix = value_6;
-            if ((int64_t)(source).length < (int64_t)(prefix).length || !StringEqual(StringRangeAt(source, (int64_t)0LL, (int64_t)(int64_t)(prefix).length), prefix)) {
-                value_7 = false;
-                goto value_8;
+            String value_11 = value_7;
+            String value_12 = value_8;
+            if ((int64_t)(value_11).length < (int64_t)(value_12).length || !StringEqual(StringRangeAt(value_11, (int64_t)0LL, (int64_t)(int64_t)(value_12).length), value_12)) {
+                value_9 = false;
+                goto value_10;
             }
-            value_7 = (int64_t)(source).length == (int64_t)(prefix).length || compiler_text_SpaceByte((uint8_t)source.data[(int64_t)(prefix).length]);
-        value_8: ;
+            value_9 = (int64_t)(value_11).length == (int64_t)(value_12).length || compiler_text_SpaceByte((uint8_t)value_11.data[(int64_t)(value_12).length]);
+        value_10: ;
         }
-        if (value_7) {
-            int32_t* value_9 = &(result.kind);
-            (*value_9) = 2;
+        if (value_9) {
+            int32_t* value_13 = &(result.kind);
+            (*value_13) = 2;
             prefix = 8LL;
         } else {
-            String value_10 = source;
-            String value_11 = StringLiteral("} else #if");
-            bool value_12 = false;
+            String value_14 = source;
+            String value_15 = StringLiteral("} else #if");
+            bool value_16 = false;
             {
-                String source = value_10;
-                String prefix = value_11;
-                if ((int64_t)(source).length < (int64_t)(prefix).length || !StringEqual(StringRangeAt(source, (int64_t)0LL, (int64_t)(int64_t)(prefix).length), prefix)) {
-                    value_12 = false;
-                    goto value_13;
+                String value_18 = value_14;
+                String value_19 = value_15;
+                if ((int64_t)(value_18).length < (int64_t)(value_19).length || !StringEqual(StringRangeAt(value_18, (int64_t)0LL, (int64_t)(int64_t)(value_19).length), value_19)) {
+                    value_16 = false;
+                    goto value_17;
                 }
-                value_12 = (int64_t)(source).length == (int64_t)(prefix).length || compiler_text_SpaceByte((uint8_t)source.data[(int64_t)(prefix).length]);
-            value_13: ;
+                value_16 = (int64_t)(value_18).length == (int64_t)(value_19).length || compiler_text_SpaceByte((uint8_t)value_18.data[(int64_t)(value_19).length]);
+            value_17: ;
             }
-            if (value_12) {
-                int32_t* value_14 = &(result.kind);
-                (*value_14) = 2;
+            if (value_16) {
+                int32_t* value_20 = &(result.kind);
+                (*value_20) = 2;
                 prefix = 10LL;
             } else {
                 return result;
             }
         }
     }
-    String value_15 = StringRangeAt(source, (int64_t)prefix, (int64_t)source.length);
-    String value_16 = StringView(NULL, 0);
+    String value_21 = StringRangeAt(source, (int64_t)prefix, (int64_t)source.length);
+    String value_22 = StringView(NULL, 0);
     {
-        String source = value_15;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_16 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_24 = value_21;
+        SourceRange value_25 = compiler_text_TrimRange(value_24);
+        value_22 = StringRangeAt(value_24, (int64_t)value_25.begin, (int64_t)value_25.end);
     }
-    String condition = value_16;
+    String condition = value_22;
     if ((int64_t)(condition).length == 0LL || (uint8_t)condition.data[((int64_t)((uint64_t)((int64_t)(condition).length) - UINT64_C(1)))] != 123) {
         return (CompileHeader){0};
     }
-    String* value_18 = &(result.condition);
-    String value_19 = StringRangeAt(condition, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(condition).length) - UINT64_C(1))));
-    String value_20 = StringView(NULL, 0);
+    String* value_26 = &(result.condition);
+    String value_27 = StringRangeAt(condition, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(condition).length) - UINT64_C(1))));
+    String value_28 = StringView(NULL, 0);
     {
-        String source = value_19;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_20 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_30 = value_27;
+        SourceRange value_31 = compiler_text_TrimRange(value_30);
+        value_28 = StringRangeAt(value_30, (int64_t)value_31.begin, (int64_t)value_31.end);
     }
-    (*value_18) = value_20;
+    (*value_26) = value_28;
     if ((int64_t)(result.condition).length == 0LL) {
         return (CompileHeader){0};
     }
     {
-        String value_22 = result.condition;
-        String loop_view_25 = StringRangeAt(value_22, (int64_t)0, (int64_t)value_22.length);
+        String value_32 = result.condition;
+        String loop_view_25 = StringRangeAt(value_32, (int64_t)0, (int64_t)value_32.length);
         int64_t loop_count_25 = (int64_t)(loop_view_25).length;
         int64_t loop_cursor_25 = 0LL;
         while (loop_cursor_25 < loop_count_25) {
@@ -242,42 +242,41 @@ compiler_statement_ForHeader(String source, int64_t name_limit, int64_t text_lim
     String value_1 = StringLiteral("for");
     String value_2 = StringView(NULL, 0);
     {
-        String source = value_0;
-        String keyword = value_1;
-        int64_t limit = text_limit;
-        String value_4 = source;
-        String value_5 = StringView(NULL, 0);
+        String value_4 = value_0;
+        String value_5 = value_1;
+        int64_t value_6 = text_limit;
+        String value_7 = StringView(NULL, 0);
         {
-            String source = value_4;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_5 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_9 = value_4;
+            SourceRange value_10 = compiler_text_TrimRange(value_9);
+            value_7 = StringRangeAt(value_9, (int64_t)value_10.begin, (int64_t)value_10.end);
         }
-        source = value_5;
-        bool value_7 = compiler_source_StartsWord(source, keyword);
-        if (!value_7) {
+        value_4 = value_7;
+        bool value_11 = compiler_source_StartsWord(value_4, value_5);
+        if (!value_11) {
             value_2 = StringLiteral("");
             goto value_3;
         }
-        String value_8 = StringRangeAt(source, (int64_t)(int64_t)(keyword).length, (int64_t)source.length);
-        String value_9 = StringView(NULL, 0);
+        String value_12 = StringRangeAt(value_4, (int64_t)(int64_t)(value_5).length, (int64_t)value_4.length);
+        String value_13 = StringView(NULL, 0);
         {
-            String source = value_8;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_9 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_15 = value_12;
+            SourceRange value_16 = compiler_text_TrimRange(value_15);
+            value_13 = StringRangeAt(value_15, (int64_t)value_16.begin, (int64_t)value_16.end);
         }
-        String header = value_9;
-        if ((int64_t)(header).length == 0LL || (int64_t)(header).length >= limit || (uint8_t)header.data[((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1)))] != 123) {
+        String value_17 = value_13;
+        if ((int64_t)(value_17).length == 0LL || (int64_t)(value_17).length >= value_6 || (uint8_t)value_17.data[((int64_t)((uint64_t)((int64_t)(value_17).length) - UINT64_C(1)))] != 123) {
             value_2 = StringLiteral("");
             goto value_3;
         }
-        String value_11 = StringRangeAt(header, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1))));
-        String value_12 = StringView(NULL, 0);
+        String value_18 = StringRangeAt(value_17, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_17).length) - UINT64_C(1))));
+        String value_19 = StringView(NULL, 0);
         {
-            String source = value_11;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_12 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_21 = value_18;
+            SourceRange value_22 = compiler_text_TrimRange(value_21);
+            value_19 = StringRangeAt(value_21, (int64_t)value_22.begin, (int64_t)value_22.end);
         }
-        value_2 = value_12;
+        value_2 = value_19;
     value_3: ;
     }
     String header = value_2;
@@ -289,23 +288,23 @@ compiler_statement_ForHeader(String source, int64_t name_limit, int64_t text_lim
             if (result.reverse) {
                 return (LoopHeader){0};
             }
-            bool* value_14 = &(result.reverse);
-            (*value_14) = true;
+            bool* value_23 = &(result.reverse);
+            (*value_23) = true;
         } else {
             if (result.pointer) {
                 return (LoopHeader){0};
             }
-            bool* value_15 = &(result.pointer);
-            (*value_15) = true;
+            bool* value_24 = &(result.pointer);
+            (*value_24) = true;
         }
-        String value_16 = StringRangeAt(header, (int64_t)1LL, (int64_t)header.length);
-        String value_17 = StringView(NULL, 0);
+        String value_25 = StringRangeAt(header, (int64_t)1LL, (int64_t)header.length);
+        String value_26 = StringView(NULL, 0);
         {
-            String source = value_16;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_17 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_28 = value_25;
+            SourceRange value_29 = compiler_text_TrimRange(value_28);
+            value_26 = StringRangeAt(value_28, (int64_t)value_29.begin, (int64_t)value_29.end);
         }
-        header = value_17;
+        header = value_26;
     }
     uint8_t delimiters[128] = {0};
     int64_t depth = 0LL;
@@ -328,8 +327,8 @@ compiler_statement_ForHeader(String source, int64_t name_limit, int64_t text_lim
             if (depth == 128) {
                 return (LoopHeader){0};
             }
-            uint8_t* value_19 = &(delimiters[depth]);
-            (*value_19) = byte;
+            uint8_t* value_30 = &(delimiters[depth]);
+            (*value_30) = byte;
             depth = (int64_t)((uint64_t)depth + UINT64_C(1));
         } else if (byte == 41 || byte == 93 || byte == 125) {
             if (depth == 0LL) {
@@ -363,110 +362,110 @@ compiler_statement_ForHeader(String source, int64_t name_limit, int64_t text_lim
     if (depth != 0LL) {
         return (LoopHeader){0};
     }
-    String* value_20 = &(result.value_name);
-    (*value_20) = StringLiteral("it");
-    String* value_21 = &(result.index_name);
-    (*value_21) = StringLiteral("it_index");
+    String* value_31 = &(result.value_name);
+    (*value_31) = StringLiteral("it");
+    String* value_32 = &(result.index_name);
+    (*value_32) = StringLiteral("it_index");
     String expression = header;
     if (colon >= 0LL) {
-        String value_22 = StringRangeAt(header, (int64_t)0LL, (int64_t)colon);
-        String value_23 = StringView(NULL, 0);
+        String value_33 = StringRangeAt(header, (int64_t)0LL, (int64_t)colon);
+        String value_34 = StringView(NULL, 0);
         {
-            String source = value_22;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_23 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_36 = value_33;
+            SourceRange value_37 = compiler_text_TrimRange(value_36);
+            value_34 = StringRangeAt(value_36, (int64_t)value_37.begin, (int64_t)value_37.end);
         }
-        String names = value_23;
+        String names = value_34;
         int64_t comma = compiler_statement_FindByte(names, 44);
         if (comma >= 0LL) {
             if (dots >= 0LL) {
                 return (LoopHeader){0};
             }
-            String* value_25 = &(result.index_name);
-            String value_26 = StringRangeAt(names, (int64_t)((int64_t)((uint64_t)comma + UINT64_C(1))), (int64_t)names.length);
-            String value_27 = StringView(NULL, 0);
+            String* value_38 = &(result.index_name);
+            String value_39 = StringRangeAt(names, (int64_t)((int64_t)((uint64_t)comma + UINT64_C(1))), (int64_t)names.length);
+            String value_40 = StringView(NULL, 0);
             {
-                String source = value_26;
-                SourceRange range = compiler_text_TrimRange(source);
-                value_27 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+                String value_42 = value_39;
+                SourceRange value_43 = compiler_text_TrimRange(value_42);
+                value_40 = StringRangeAt(value_42, (int64_t)value_43.begin, (int64_t)value_43.end);
             }
-            (*value_25) = value_27;
-            String value_29 = StringRangeAt(names, (int64_t)0LL, (int64_t)comma);
-            String value_30 = StringView(NULL, 0);
+            (*value_38) = value_40;
+            String value_44 = StringRangeAt(names, (int64_t)0LL, (int64_t)comma);
+            String value_45 = StringView(NULL, 0);
             {
-                String source = value_29;
-                SourceRange range = compiler_text_TrimRange(source);
-                value_30 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+                String value_47 = value_44;
+                SourceRange value_48 = compiler_text_TrimRange(value_47);
+                value_45 = StringRangeAt(value_47, (int64_t)value_48.begin, (int64_t)value_48.end);
             }
-            names = value_30;
+            names = value_45;
         }
-        String* value_32 = &(result.value_name);
-        (*value_32) = names;
-        String value_33 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)header.length);
-        String value_34 = StringView(NULL, 0);
+        String* value_49 = &(result.value_name);
+        (*value_49) = names;
+        String value_50 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)header.length);
+        String value_51 = StringView(NULL, 0);
         {
-            String source = value_33;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_34 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_53 = value_50;
+            SourceRange value_54 = compiler_text_TrimRange(value_53);
+            value_51 = StringRangeAt(value_53, (int64_t)value_54.begin, (int64_t)value_54.end);
         }
-        expression = value_34;
+        expression = value_51;
     }
-    String value_36 = result.value_name;
-    bool value_37 = false;
+    String value_55 = result.value_name;
+    bool value_56 = false;
     {
-        String source = value_36;
-        int64_t limit = name_limit;
-        value_37 = (int64_t)(source).length < limit && compiler_source_IdentifierText(source, false);
+        String value_58 = value_55;
+        int64_t value_59 = name_limit;
+        value_56 = (int64_t)(value_58).length < value_59 && compiler_source_IdentifierText(value_58, false);
     }
-    if (!value_37) {
+    if (!value_56) {
         return (LoopHeader){0};
     }
     if (dots >= 0LL) {
         if (result.pointer) {
             return (LoopHeader){0};
         }
-        String* value_39 = &(result.first);
-        String value_40 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)dots);
-        String value_41 = StringView(NULL, 0);
+        String* value_60 = &(result.first);
+        String value_61 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)dots);
+        String value_62 = StringView(NULL, 0);
         {
-            String source = value_40;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_41 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_64 = value_61;
+            SourceRange value_65 = compiler_text_TrimRange(value_64);
+            value_62 = StringRangeAt(value_64, (int64_t)value_65.begin, (int64_t)value_65.end);
         }
-        (*value_39) = value_41;
-        String* value_43 = &(result.last);
-        String value_44 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)dots + UINT64_C(2))), (int64_t)header.length);
-        String value_45 = StringView(NULL, 0);
+        (*value_60) = value_62;
+        String* value_66 = &(result.last);
+        String value_67 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)dots + UINT64_C(2))), (int64_t)header.length);
+        String value_68 = StringView(NULL, 0);
         {
-            String source = value_44;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_45 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_70 = value_67;
+            SourceRange value_71 = compiler_text_TrimRange(value_70);
+            value_68 = StringRangeAt(value_70, (int64_t)value_71.begin, (int64_t)value_71.end);
         }
-        (*value_43) = value_45;
+        (*value_66) = value_68;
         if ((int64_t)(result.first).length == 0LL || (int64_t)(result.last).length == 0LL) {
             return (LoopHeader){0};
         }
-        LoopKind* value_47 = &(result.kind);
-        (*value_47) = LoopKind_Range;
+        LoopKind* value_72 = &(result.kind);
+        (*value_72) = LoopKind_Range;
     } else {
-        bool value_48 = (int64_t)(expression).length == 0LL;
-        if (!value_48) {
-            String value_49 = result.index_name;
-            bool value_50 = false;
+        bool value_73 = (int64_t)(expression).length == 0LL;
+        if (!value_73) {
+            String value_74 = result.index_name;
+            bool value_75 = false;
             {
-                String source = value_49;
-                int64_t limit = name_limit;
-                value_50 = (int64_t)(source).length < limit && compiler_source_IdentifierText(source, false);
+                String value_77 = value_74;
+                int64_t value_78 = name_limit;
+                value_75 = (int64_t)(value_77).length < value_78 && compiler_source_IdentifierText(value_77, false);
             }
-            value_48 = !value_50;
+            value_73 = !value_75;
         }
-        if (value_48 || StringEqual(result.value_name, result.index_name)) {
+        if (value_73 || StringEqual(result.value_name, result.index_name)) {
             return (LoopHeader){0};
         }
-        String* value_52 = &(result.collection);
-        (*value_52) = expression;
-        LoopKind* value_53 = &(result.kind);
-        (*value_53) = LoopKind_Collection;
+        String* value_79 = &(result.collection);
+        (*value_79) = expression;
+        LoopKind* value_80 = &(result.kind);
+        (*value_80) = LoopKind_Collection;
     }
     return result;
 }
@@ -479,42 +478,41 @@ compiler_statement_WhileHeader(String source, int64_t name_limit, int64_t text_l
     String value_1 = StringLiteral("while");
     String value_2 = StringView(NULL, 0);
     {
-        String source = value_0;
-        String keyword = value_1;
-        int64_t limit = text_limit;
-        String value_4 = source;
-        String value_5 = StringView(NULL, 0);
+        String value_4 = value_0;
+        String value_5 = value_1;
+        int64_t value_6 = text_limit;
+        String value_7 = StringView(NULL, 0);
         {
-            String source = value_4;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_5 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_9 = value_4;
+            SourceRange value_10 = compiler_text_TrimRange(value_9);
+            value_7 = StringRangeAt(value_9, (int64_t)value_10.begin, (int64_t)value_10.end);
         }
-        source = value_5;
-        bool value_7 = compiler_source_StartsWord(source, keyword);
-        if (!value_7) {
+        value_4 = value_7;
+        bool value_11 = compiler_source_StartsWord(value_4, value_5);
+        if (!value_11) {
             value_2 = StringLiteral("");
             goto value_3;
         }
-        String value_8 = StringRangeAt(source, (int64_t)(int64_t)(keyword).length, (int64_t)source.length);
-        String value_9 = StringView(NULL, 0);
+        String value_12 = StringRangeAt(value_4, (int64_t)(int64_t)(value_5).length, (int64_t)value_4.length);
+        String value_13 = StringView(NULL, 0);
         {
-            String source = value_8;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_9 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_15 = value_12;
+            SourceRange value_16 = compiler_text_TrimRange(value_15);
+            value_13 = StringRangeAt(value_15, (int64_t)value_16.begin, (int64_t)value_16.end);
         }
-        String header = value_9;
-        if ((int64_t)(header).length == 0LL || (int64_t)(header).length >= limit || (uint8_t)header.data[((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1)))] != 123) {
+        String value_17 = value_13;
+        if ((int64_t)(value_17).length == 0LL || (int64_t)(value_17).length >= value_6 || (uint8_t)value_17.data[((int64_t)((uint64_t)((int64_t)(value_17).length) - UINT64_C(1)))] != 123) {
             value_2 = StringLiteral("");
             goto value_3;
         }
-        String value_11 = StringRangeAt(header, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1))));
-        String value_12 = StringView(NULL, 0);
+        String value_18 = StringRangeAt(value_17, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_17).length) - UINT64_C(1))));
+        String value_19 = StringView(NULL, 0);
         {
-            String source = value_11;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_12 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_21 = value_18;
+            SourceRange value_22 = compiler_text_TrimRange(value_21);
+            value_19 = StringRangeAt(value_21, (int64_t)value_22.begin, (int64_t)value_22.end);
         }
-        value_2 = value_12;
+        value_2 = value_19;
     value_3: ;
     }
     String header = value_2;
@@ -523,31 +521,31 @@ compiler_statement_WhileHeader(String source, int64_t name_limit, int64_t text_l
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
     String name = StringRangeAt(header, (int64_t)0LL, (int64_t)at);
-    String value_14 = StringRangeAt(header, (int64_t)at, (int64_t)header.length);
-    String value_15 = StringView(NULL, 0);
+    String value_23 = StringRangeAt(header, (int64_t)at, (int64_t)header.length);
+    String value_24 = StringView(NULL, 0);
     {
-        String source = value_14;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_15 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_26 = value_23;
+        SourceRange value_27 = compiler_text_TrimRange(value_26);
+        value_24 = StringRangeAt(value_26, (int64_t)value_27.begin, (int64_t)value_27.end);
     }
-    String after = value_15;
-    bool value_17 = false;
+    String after = value_24;
+    bool value_28 = false;
     {
-        String source = name;
-        int64_t limit = name_limit;
-        value_17 = (int64_t)(source).length < limit && compiler_source_IdentifierText(source, false);
+        String value_30 = name;
+        int64_t value_31 = name_limit;
+        value_28 = (int64_t)(value_30).length < value_31 && compiler_source_IdentifierText(value_30, false);
     }
-    if (!value_17 || (int64_t)(after).length < 2LL || !StringEqual(StringRangeAt(after, (int64_t)0LL, (int64_t)2LL), StringLiteral(":="))) {
+    if (!value_28 || (int64_t)(after).length < 2LL || !StringEqual(StringRangeAt(after, (int64_t)0LL, (int64_t)2LL), StringLiteral(":="))) {
         return result;
     }
-    String value_19 = StringRangeAt(after, (int64_t)2LL, (int64_t)after.length);
-    String value_20 = StringView(NULL, 0);
+    String value_32 = StringRangeAt(after, (int64_t)2LL, (int64_t)after.length);
+    String value_33 = StringView(NULL, 0);
     {
-        String source = value_19;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_20 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_35 = value_32;
+        SourceRange value_36 = compiler_text_TrimRange(value_35);
+        value_33 = StringRangeAt(value_35, (int64_t)value_36.begin, (int64_t)value_36.end);
     }
-    String condition = value_20;
+    String condition = value_33;
     if ((int64_t)(condition).length == 0LL) {
         return result;
     }
@@ -561,50 +559,50 @@ compiler_statement_ControlTarget(String source, bool continuation, int64_t name_
     String value_0 = source;
     String value_1 = StringView(NULL, 0);
     {
-        String source = value_0;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_1 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_3 = value_0;
+        SourceRange value_4 = compiler_text_TrimRange(value_3);
+        value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
     }
     source = value_1;
     String keyword = StringLiteral("break");
     if (continuation) {
         keyword = StringLiteral("continue");
     }
-    bool value_3 = (int64_t)(source).length == (int64_t)((uint64_t)((int64_t)(keyword).length) + UINT64_C(1)) && StringEqual(StringRangeAt(source, (int64_t)0LL, (int64_t)(int64_t)(keyword).length), keyword);
-    bool bare_semicolon = value_3 && (uint8_t)source.data[(int64_t)(keyword).length] == 59;
-    bool value_4 = compiler_source_StartsWord(source, keyword);
-    if (!value_4 && !bare_semicolon) {
+    bool value_5 = (int64_t)(source).length == (int64_t)((uint64_t)((int64_t)(keyword).length) + UINT64_C(1)) && StringEqual(StringRangeAt(source, (int64_t)0LL, (int64_t)(int64_t)(keyword).length), keyword);
+    bool bare_semicolon = value_5 && (uint8_t)source.data[(int64_t)(keyword).length] == 59;
+    bool value_6 = compiler_source_StartsWord(source, keyword);
+    if (!value_6 && !bare_semicolon) {
         return result;
     }
-    String value_5 = StringRangeAt(source, (int64_t)(int64_t)(keyword).length, (int64_t)source.length);
-    String value_6 = StringView(NULL, 0);
+    String value_7 = StringRangeAt(source, (int64_t)(int64_t)(keyword).length, (int64_t)source.length);
+    String value_8 = StringView(NULL, 0);
     {
-        String source = value_5;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_6 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_10 = value_7;
+        SourceRange value_11 = compiler_text_TrimRange(value_10);
+        value_8 = StringRangeAt(value_10, (int64_t)value_11.begin, (int64_t)value_11.end);
     }
-    String target = value_6;
+    String target = value_8;
     if ((int64_t)(target).length > 0LL && (uint8_t)target.data[((int64_t)((uint64_t)((int64_t)(target).length) - UINT64_C(1)))] == 59) {
-        String value_8 = StringRangeAt(target, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(target).length) - UINT64_C(1))));
-        String value_9 = StringView(NULL, 0);
+        String value_12 = StringRangeAt(target, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(target).length) - UINT64_C(1))));
+        String value_13 = StringView(NULL, 0);
         {
-            String source = value_8;
-            SourceRange range = compiler_text_TrimRange(source);
-            value_9 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+            String value_15 = value_12;
+            SourceRange value_16 = compiler_text_TrimRange(value_15);
+            value_13 = StringRangeAt(value_15, (int64_t)value_16.begin, (int64_t)value_16.end);
         }
-        target = value_9;
+        target = value_13;
     }
-    bool value_11 = (int64_t)(target).length > 0LL;
-    if (value_11) {
-        bool value_12 = false;
+    bool value_17 = (int64_t)(target).length > 0LL;
+    if (value_17) {
+        bool value_18 = false;
         {
-            String source = target;
-            int64_t limit = name_limit;
-            value_12 = (int64_t)(source).length < limit && compiler_source_IdentifierText(source, false);
+            String value_20 = target;
+            int64_t value_21 = name_limit;
+            value_18 = (int64_t)(value_20).length < value_21 && compiler_source_IdentifierText(value_20, false);
         }
-        value_11 = !value_12;
+        value_17 = !value_18;
     }
-    if (value_11) {
+    if (value_17) {
         return result;
     }
     return (LoopControl){.valid = true, .name = target};
@@ -693,34 +691,34 @@ compiler_statement_HeaderBody(String source, String keyword, int64_t limit)
     String value_0 = source;
     String value_1 = StringView(NULL, 0);
     {
-        String source = value_0;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_1 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_3 = value_0;
+        SourceRange value_4 = compiler_text_TrimRange(value_3);
+        value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
     }
     source = value_1;
-    bool value_3 = compiler_source_StartsWord(source, keyword);
-    if (!value_3) {
+    bool value_5 = compiler_source_StartsWord(source, keyword);
+    if (!value_5) {
         return StringLiteral("");
     }
-    String value_4 = StringRangeAt(source, (int64_t)(int64_t)(keyword).length, (int64_t)source.length);
-    String value_5 = StringView(NULL, 0);
+    String value_6 = StringRangeAt(source, (int64_t)(int64_t)(keyword).length, (int64_t)source.length);
+    String value_7 = StringView(NULL, 0);
     {
-        String source = value_4;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_5 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_9 = value_6;
+        SourceRange value_10 = compiler_text_TrimRange(value_9);
+        value_7 = StringRangeAt(value_9, (int64_t)value_10.begin, (int64_t)value_10.end);
     }
-    String header = value_5;
+    String header = value_7;
     if ((int64_t)(header).length == 0LL || (int64_t)(header).length >= limit || (uint8_t)header.data[((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1)))] != 123) {
         return StringLiteral("");
     }
-    String value_7 = StringRangeAt(header, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1))));
-    String value_8 = StringView(NULL, 0);
+    String value_11 = StringRangeAt(header, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(header).length) - UINT64_C(1))));
+    String value_12 = StringView(NULL, 0);
     {
-        String source = value_7;
-        SourceRange range = compiler_text_TrimRange(source);
-        value_8 = StringRangeAt(source, (int64_t)range.begin, (int64_t)range.end);
+        String value_14 = value_11;
+        SourceRange value_15 = compiler_text_TrimRange(value_14);
+        value_12 = StringRangeAt(value_14, (int64_t)value_15.begin, (int64_t)value_15.end);
     }
-    return value_8;
+    return value_12;
 }
 
 static int64_t

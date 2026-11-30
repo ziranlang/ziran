@@ -255,6 +255,7 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
     prologue := CChild(c, body)
     skip: s32 = 0
     count: s32 = 0
+    entry_argv := ""
     while parameter >= 0 && parameter != body {
         if CNodeKind(c, parameter) != "ParmVarDecl" { CUnsupported(c, parameter, "c2zi.function.attribute"); return }
         if c.generated && TextHasPrefix(CField(c, parameter, "name"), "array_result_") {
@@ -277,13 +278,17 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
                 prologue = CNext(c, prologue)
                 skip += 1
             }
+            if !c.generated && type_name == "**s8" && CTypeName(c, parameter) == "char **" {
+                entry_argv = CRegisterLocal(c, parameter)
+                type_name = "**u8"
+            }
             if type_name != "**u8" { CFail(c, parameter, "c2zi.entry.argv-type", CTypeName(c, parameter)); return }
         }
         if main && count == 0 && type_name != "s32" { CFail(c, parameter, "c2zi.entry.argc-type", CTypeName(c, parameter)); return }
         pname := CField(c, local, "name")
         if !CIdentifier(pname) { CFail(c, parameter, "c2zi.function.parameter", pname); return }
         if count > 0 { CPut(c, ", ") }
-        CPut(c, CRegisterLocal(c, local))
+        CPut(c, ifx count == 1 && entry_argv != "" then "c2zi_argv" else CRegisterLocal(c, local))
         CPut(c, ": ")
         CPut(c, type_name)
         count += 1
@@ -293,7 +298,14 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
         if result != "s32" || (count != 0 && count != 2) { CUnsupported(c, node, "c2zi.entry.signature"); return }
         c.has_main = true
     }
-    if CNext(c, body) >= 0 { CUnsupported(c, CNext(c, body), "c2zi.function.attribute"); return }
+    attribute := CNext(c, body)
+    while attribute >= 0 {
+        if !c.generated || storage != "static" || CNodeKind(c, attribute) != "UnusedAttr" {
+            CUnsupported(c, attribute, "c2zi.function.attribute")
+            return
+        }
+        attribute = CNext(c, attribute)
+    }
     CPut(c, ")")
     implicit_success := main && !CHasReturn(c, body)
     if result != "void" && !implicit_success {
@@ -301,6 +313,11 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
         CPut(c, result)
     }
     CPut(c, " {\n")
+    if entry_argv != "" {
+        CPut(c, "    ")
+        CPut(c, entry_argv)
+        CPut(c, ": **s8 = cast(**s8)(c2zi_argv)\n")
+    }
     CStatementBody(c, body, null, skip)
     if main && !implicit_success {
         tail := CChild(c, body)

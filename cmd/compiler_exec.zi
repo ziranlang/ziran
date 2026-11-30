@@ -1285,6 +1285,16 @@ ExecPlanFused :: (handler: LirExecHandler) -> LirExecHandler {
     return .Slow
 }
 
+ExecReadPointerElementBase :: 2
+
+ExecPlanReadWordFlag :: (plan: *LirExecPlan, type: s32) -> s32 #inline {
+    value := *plan.program.types[type]
+    if value.kind == .Pointer && plan.program.types[value.element].kind != .Void {
+        return value.element + ExecReadPointerElementBase
+    }
+    return cast(s32)(plan.type_masks[type] == 0)
+}
+
 // Translates one instruction. `work` and `fuel` are what ExecStep charges
 // for it, apart from the copies of a terminator's edge (ExecPlanEdges).
 ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, types: []s32,
@@ -1430,7 +1440,7 @@ ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, type
             <<work = 1 + member_cost + ExecCopyCost(size)
             if out.result >= 0 {
                 out.handler = ifx indexed then .ExtractWordIndexed else .ExtractWord
-                out.flag = cast(s32)(plan.type_masks[types[result]] == 0)
+                out.flag = ExecPlanReadWordFlag(plan, types[result])
                 out.immediate = ExecPlanMask(plan, types[result])
             } else {
                 out.handler = ifx indexed then .ExtractBytesIndexed else .ExtractBytes
@@ -1489,7 +1499,7 @@ ExecPlanInstruction :: (program: LirProgram, plan: *LirExecPlan, base: s64, type
         if location < 0 { out.x = ~location }
         if op == .Load {
             out.handler = .Load
-            out.flag = cast(s32)(plan.type_masks[types[value]] == 0)
+            out.flag = ExecPlanReadWordFlag(plan, out.type)
             out.immediate = ExecPlanMask(plan, types[value])
         } else { out.handler = .Store }
         return .Fast
@@ -1782,7 +1792,8 @@ ExecPlanCode :: (program: LirProgram, plan: *LirExecPlan) -> LirExecProblem {
             index: s64
             while index + 1 < count {
                 if kinds[index] == .Fast && kinds[index + 1] == .Fast &&
-                    codes[index].handler == .ExtractWord && codes[index + 1].handler == .ExtractWord {
+                    codes[index].handler == .ExtractWord && codes[index + 1].handler == .ExtractWord &&
+                    codes[index].flag < ExecReadPointerElementBase && codes[index + 1].flag < ExecReadPointerElementBase {
                     second := codes[index + 1]
                     codes[index].handler = .ExtractWordPair
                     codes[index].b = second.result
@@ -2052,13 +2063,30 @@ ExecCopyValueToStorage :: (instance: *LirExecInstance, frame_index: s64,
         destination, size)
 }
 
+ExecPointerWordNeedsRetype :: (instance: *LirExecInstance, bits: u64, element: s32) -> bool #inline {
+    address := ExecFindAddress(instance, bits)
+    return address >= 0 && instance.addresses[address].type != element && ExecAddressValid(instance, address)
+}
+
+ExecWriteReadWord :: (instance: *LirExecInstance, destination: s32, bits: u64) -> bool {
+    type := *instance.plan.program.types[instance.current_value_types[destination]]
+    value := bits
+    if type.kind == .Pointer && instance.plan.program.types[type.element].kind != .Void &&
+        ExecPointerWordNeedsRetype(instance, bits, type.element) {
+        if !ExecBitcastAddress(instance, bits, type, type, 0, *value) { return false }
+    }
+    ExecWriteSlotBits(instance, destination, value)
+    return instance.failure.problem == .None
+}
+
 ExecCopyStorageToValue :: (instance: *LirExecInstance, source: s64,
-    frame_index: s64, destination: s32) -> bool {
+    frame_index: s64, destination: s32, read_member: bool = false) -> bool {
     size := ExecValueSize(instance, frame_index, destination)
     if ExecValueIsWord(instance, frame_index, destination) {
         if !ExecSpend(instance, ExecCopyCost(size)) { return false }
-        ExecWriteSlotBits(instance, destination,
-            ExecReadBits(instance.storage[:], source, size))
+        bits := ExecReadBits(instance.storage[:], source, size)
+        if read_member { return ExecWriteReadWord(instance, destination, bits) }
+        ExecWriteSlotBits(instance, destination, bits)
         return instance.failure.problem == .None
     }
     if !ExecCopyStorage(instance, source,
@@ -3056,7 +3084,7 @@ ExecExtractInsert :: (instance: *LirExecInstance, frame_index: s64, instruction:
     if instruction.op == .Extract {
         if !ExecCopyStorageToValue(instance,
             ExecFrameValueOffset(instance, frame_index, aggregate) + offset,
-            frame_index, instruction.result) { return false }
+            frame_index, instruction.result, true) { return false }
     } else {
         if !ExecCopySlot(instance, frame_index, aggregate, instruction.result) { return false }
         replacement := ExecOperand(instruction, 1)
@@ -3193,8 +3221,7 @@ ExecCopyAddressToValue :: (instance: *LirExecInstance, address_index: s64,
     if !ExecSpend(instance, ExecCopyCost(size)) { return false }
     if ExecValueIsWord(instance, frame_index, destination) {
         bits := ExecReadBits(ExecAddressTail(instance, address, source), 0, size)
-        ExecWriteSlotBits(instance, destination, bits)
-        return instance.failure.problem == .None
+        return ExecWriteReadWord(instance, destination, bits)
     }
     destination_at := ExecFrameValueOffset(instance, frame_index, destination)
     bytes := ExecAddressTail(instance, address, source)
@@ -4742,8 +4769,17 @@ ExecBail :: -3
 
 // The bits of a word a Load or Extract reads: bools as 0 or 1, integers masked.
 ExecFastCanonical :: (code: *LirExecCode, bits: u64) -> u64 #inline {
-    if code.flag != 0 { return cast(u64)(bits != 0) }
+    if code.flag == 1 { return cast(u64)(bits != 0) }
     return bits & code.immediate
+}
+
+ExecFastReadWord :: (instance: *LirExecInstance, code: *LirExecCode, bits: u64, destination: *u64) -> bool #inline {
+    if code.flag >= ExecReadPointerElementBase &&
+        ExecPointerWordNeedsRetype(instance, bits, code.flag - ExecReadPointerElementBase) {
+        return false
+    }
+    <<destination = ExecFastCanonical(code, bits)
+    return true
 }
 
 // Load and Store through a pointer word; false hands the instruction over.
@@ -4767,8 +4803,7 @@ ExecFastMemory :: (instance: *LirExecInstance, words: []u64, storage: []u8, owne
             if address.owned { bits = ExecGetBits(owned, at, size) }
             else if address.frame < 0 { bits = ExecGetBits(globals, at, size) }
             else { bits = ExecGetBits(storage, at, size) }
-            words[word_base + code.result] = ExecFastCanonical(code, bits)
-            return true
+            return ExecFastReadWord(instance, code, bits, *words[word_base + code.result])
         }
         to := storage_base + code.x
         if address.owned { for byte: cast(s64)0..size - 1 { storage[to + byte] = owned[at + byte] } }
@@ -4880,8 +4915,7 @@ ExecFastFusedMemory :: (instance: *LirExecInstance, words: []u64, storage: []u8,
             if address.owned { bits = ExecGetBits(owned, at, size) }
             else if address.frame < 0 { bits = ExecGetBits(globals, at, size) }
             else { bits = ExecGetBits(storage, at, size) }
-            words[word_base + code.result] = ExecFastCanonical(code, bits)
-            return true
+            return ExecFastReadWord(instance, code, bits, *words[word_base + code.result])
         }
         to := storage_base + code.w
         if address.owned { for byte: cast(s64)0..size - 1 { storage[to + byte] = owned[at + byte] } }
@@ -5112,7 +5146,8 @@ ExecRunCode :: (instance: *LirExecInstance, frame_index: s64, start: s64) -> s64
             words[wb + c.result] = cast(u64)condition
             next = ExecFastEdge(instance, words, storage, frame_index, c.edge + cast(s64)!condition, wb, sb)
         } else if h == .ExtractWord {
-            words[wb + c.result] = ExecFastCanonical(c, ExecGetBits(storage, sb + c.x, c.size))
+            bits := ExecGetBits(storage, sb + c.x, c.size)
+            if !ExecFastReadWord(instance, c, bits, *words[wb + c.result]) { return pc }
         } else if h == .ExtractBytes {
             ExecCopyBytes(storage, sb + c.x, sb + c.y, c.size)
         } else if h == .ExtractWordPair {
@@ -5126,7 +5161,8 @@ ExecRunCode :: (instance: *LirExecInstance, frame_index: s64, start: s64) -> s64
         } else if h == .ExtractWordIndexed {
             member := words[wb + c.c]
             if (member & c.sign_c) != 0 || member >= c.extra { return pc }
-            words[wb + c.result] = ExecFastCanonical(c, ExecGetBits(storage, sb + c.x + cast(s64)member * c.size, c.size))
+            bits := ExecGetBits(storage, sb + c.x + cast(s64)member * c.size, c.size)
+            if !ExecFastReadWord(instance, c, bits, *words[wb + c.result]) { return pc }
         } else if h == .ExtractBytesIndexed {
             member := words[wb + c.c]
             if (member & c.sign_c) != 0 || member >= c.extra { return pc }

@@ -39,7 +39,6 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
-- C converters (`cmd/c2zi/`): extend `tests/c_roundtrip_cases.zi` for C static linkage through Go and native argv once the corresponding backend gaps are fixed.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,

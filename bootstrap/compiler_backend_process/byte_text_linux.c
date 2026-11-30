@@ -6,6 +6,7 @@
 String
 TextFromBytes(Slice buffer)
 {
+    (void)sizeof("ziran.c.export-root");
     Slice value_0 = buffer;
     return StringView((const char *)(value_0).data, (size_t)(value_0).length);
 }
@@ -13,6 +14,7 @@ TextFromBytes(Slice buffer)
 Slice
 BytesFromPointer(uint8_t* data, uint64_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     Slice result = {0};
     if (data == ((void *)0) || count > 9223372036854775807ULL) {
         return result;
@@ -27,6 +29,7 @@ BytesFromPointer(uint8_t* data, uint64_t count)
 String
 TextFromCString(uint8_t* value)
 {
+    (void)sizeof("ziran.c.export-root");
     if (value == ((void *)0)) {
         return StringLiteral("");
     }

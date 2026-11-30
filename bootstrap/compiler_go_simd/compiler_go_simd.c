@@ -235,6 +235,7 @@ compiler_go_simd_IsAlnum(uint8_t c)
 void
 GoSimdBegin(void)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)g_go_helper_count - 1u);
@@ -564,6 +565,7 @@ compiler_go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
 void
 GoSimdCollect(uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     if (text == ((void *)0)) {
         return;
     }
@@ -2467,6 +2469,7 @@ compiler_go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
 int32_t
 GoSimdWrite(uint8_t* out_dir, uint8_t* pkg)
 {
+    (void)sizeof("ziran.c.export-root");
     if (g_go_helper_count == 0) {
         return 0;
     }
@@ -2476,6 +2479,7 @@ GoSimdWrite(uint8_t* out_dir, uint8_t* pkg)
 int32_t
 GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
 {
+    (void)sizeof("ziran.c.export-root");
     GoSimdBegin();
     int32_t missing = 0;
     void* value_0 = zir_foreign_compiler_go_simd__AllocateOrExit(sizeof(GoValue));

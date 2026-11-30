@@ -472,6 +472,7 @@ static uint8_t ScratchKey_normalize_function_arrays = {0};
 int32_t
 private_check_reference_owned_field(ZirModule* module, ZirFunction* fn, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0 || index >= fn->expr_count) {
         return 0;
     }
@@ -653,6 +654,7 @@ compiler_check_function_reject_read_of_moved(Checker* c, int32_t root, int32_t n
 int32_t
 private_check_check_go_method(Checker* c, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!((fn->go_method)[0] != 0)) {
         int32_t value_0 = 0;
         if (!(fn->go_method_results != 0)) {
@@ -2114,6 +2116,7 @@ compiler_check_function_check_function_with_buffers(Checker* c, ZirFunction* fn,
 int32_t
 private_check_check_function(Checker* c, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_check_function), sizeof(CheckFunctionBuffers));
     CheckFunctionBuffers* buffers = (CheckFunctionBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_function_check_function_with_buffers(c, fn, buffers);
@@ -2124,6 +2127,7 @@ private_check_check_function(Checker* c, ZirFunction* fn)
 int32_t
 private_check_check_template_declaration(Checker* c, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction** value_0 = &(c->fn);
     (*value_0) = fn;
     zir_foreign_compiler_check_function__select_lookup_file(c->module, fn->span);
@@ -2586,6 +2590,7 @@ compiler_check_function_normalize_function_arrays_with_buffers(ZirModule* module
 int32_t
 private_check_normalize_function_arrays(ZirModule* module, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_normalize_function_arrays), sizeof(NormalizeFunctionArraysBuffers));
     NormalizeFunctionArraysBuffers* buffers = (NormalizeFunctionArraysBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_function_normalize_function_arrays_with_buffers(module, fn, buffers);

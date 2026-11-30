@@ -41,6 +41,7 @@ static String cpu_arguments[4] = {{"none", sizeof("none") - 1}, {"x64", sizeof("
 uint8_t*
 CompilerTargetOSName(int32_t os)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (os >= 0 && os < 6) {
         value_0 = os;
@@ -54,6 +55,7 @@ CompilerTargetOSName(int32_t os)
 uint8_t*
 CompilerTargetCPUName(int32_t cpu)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (cpu >= 0 && cpu < 4) {
         value_0 = cpu;
@@ -67,6 +69,7 @@ CompilerTargetCPUName(int32_t cpu)
 uint8_t*
 CompilerTargetBackendName(int32_t target)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (target >= 0 && target < 4) {
         value_0 = target;
@@ -80,6 +83,7 @@ CompilerTargetBackendName(int32_t target)
 int32_t
 CompilerParseTargetOS(uint8_t* name, int32_t* os)
 {
+    (void)sizeof("ziran.c.export-root");
     if (name == ((void *)0)) {
         return 0;
     }
@@ -100,6 +104,7 @@ CompilerParseTargetOS(uint8_t* name, int32_t* os)
 int32_t
 CompilerParseTargetCPU(uint8_t* name, int32_t* cpu)
 {
+    (void)sizeof("ziran.c.export-root");
     if (name == ((void *)0)) {
         return 0;
     }
@@ -120,6 +125,7 @@ CompilerParseTargetCPU(uint8_t* name, int32_t* cpu)
 void
 CompilerConfigureTarget(int32_t target, int32_t os, int32_t cpu)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirTargetFacts* facts = zir_foreign_compiler_target_bridge__CompilerTargetFactsAddress();
     uint8_t* options = zir_foreign_compiler_target_bridge__CompilerTargetOptionsAddress();
     uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("target=%s os=%s cpu=%s"));
@@ -133,6 +139,7 @@ CompilerConfigureTarget(int32_t target, int32_t os, int32_t cpu)
 ZirTargetFacts
 CompilerTargetFacts(void)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirTargetFacts* facts = zir_foreign_compiler_target_bridge__CompilerTargetFactsAddress();
     if (((uint8_t*)facts->options) == ((void *)0)) {
         CompilerConfigureTarget(3, 0, 0);
@@ -143,6 +150,7 @@ CompilerTargetFacts(void)
 int32_t
 TargetNameKnown(uint8_t* target)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = target != ((void *)0);
     bool value_1 = value_0 && compiler_type_TargetKnown(compiler_ir_CText(target));
     int32_t value_2 = 0;
@@ -155,6 +163,7 @@ TargetNameKnown(uint8_t* target)
 int32_t
 TargetProcedureTypeSupported(uint8_t* target, int32_t c_call)
 {
+    (void)sizeof("ziran.c.export-root");
     if (TargetNameKnown(target) == 0) {
         return 0;
     }
@@ -169,6 +178,7 @@ TargetProcedureTypeSupported(uint8_t* target, int32_t c_call)
 int32_t
 CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = program == ((void *)0);
     if (value_0 || TargetNameKnown(target) == 0) {
         return 0;

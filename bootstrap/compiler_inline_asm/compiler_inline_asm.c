@@ -2443,6 +2443,7 @@ compiler_inline_asm_CheckBlock(ZirFunction* fn, int32_t statement, AssemblyBindi
 int32_t
 CheckAssemblyBlock(ZirFunction* fn, int32_t statement, AssemblyBinding binding, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_inline_asm_CheckBlock(fn, statement, binding, context, binding == NULL);
 }
 
@@ -2455,6 +2456,7 @@ compiler_inline_asm_CheckBlockStatement(ZirFunction* fn, int32_t statement)
 int32_t
 AssemblyBlockOperands(ZirFunction* fn, int32_t statement, uint8_t** names, uint8_t** types, int32_t capacity, int32_t* outputs)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* value_0 = fn;
     ZirStmt* value_1 = (void *)0;
     {
@@ -2640,6 +2642,7 @@ compiler_inline_asm_FreeAssemblyOutputs(AssemblyOutputs* outputs)
 int32_t
 AssemblyVariantNext(ZirModule* module, ZirFunction* fn, int32_t statement, uint8_t** cursor, AssemblyVariant* variant)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = cursor == ((void *)0) || *(cursor) == ((void *)0);
     if (value_0 || compiler_inline_asm_NextByte(*(cursor)) == 0) {
         return 0;
@@ -3136,6 +3139,7 @@ compiler_inline_asm_CheckProcedureVariants(ZirFunction* fn, AssemblyOutputs* out
 int32_t
 CheckAssembly(ZirModule* module, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     if (((uint8_t*)fn->assembly_text) == ((void *)0) || fn->assembly_text[0] == 0) {
         return 1;
     }
@@ -3283,6 +3287,7 @@ CheckAssembly(ZirModule* module, ZirFunction* fn)
 int32_t
 AssemblyInputNeedsStorage(uint8_t* constraint)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("0123456789,=+&%!*#\? rfvxwabcdqSDAt");
     uint8_t* value_1 = (void *)0;
     {
@@ -3325,6 +3330,7 @@ AssemblyInputNeedsStorage(uint8_t* constraint)
 int32_t
 AssemblyTiedOutput(AssemblyVariant* source, uint8_t* constraint)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t value_0 = constraint[0];
     bool value_1 = false;
     {
@@ -3371,6 +3377,7 @@ AssemblyTiedOutput(AssemblyVariant* source, uint8_t* constraint)
 int32_t
 AssemblyAlternativeCount(AssemblyVariant* source)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t count = 0;
     {
         int32_t range_first_1 = 0;
@@ -3413,6 +3420,7 @@ AssemblyAlternativeCount(AssemblyVariant* source)
 uint8_t*
 AssemblyConstraintAlternative(uint8_t* constraint, int32_t column)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* at = constraint;
     while (at[0] == 61 || at[0] == 37) {
         uint8_t* value_0 = (void *)0;
@@ -6192,30 +6200,35 @@ compiler_inline_asm_AssemblyFunction(void* out, ZirModule* module, ZirFunction* 
 void
 EmitAssemblyHelpers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* args)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_inline_asm_AssemblyHelpers(out, module, fn, target, result_type, args, (void *)0);
 }
 
 void
 EmitAssembly(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_inline_asm_AssemblyFunction(out, module, fn, target, result_type, (void *)0);
 }
 
 void
 EmitAssemblyTryHelpers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* args, uint8_t* available)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_inline_asm_AssemblyHelpers(out, module, fn, target, result_type, args, available);
 }
 
 void
 EmitAssemblyTry(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* available)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_inline_asm_AssemblyFunction(out, module, fn, target, result_type, available);
 }
 
 void
 EmitAssemblyAvailable(void* out, ZirFunction* fn, int32_t statement)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* cursor = (uint8_t*)fn->assembly_text;
     if (statement >= 0) {
         ZirFunction* value_0 = fn;
@@ -7366,24 +7379,28 @@ compiler_inline_asm_AssemblyBlock(void* out, ZirModule* module, ZirFunction* fn,
 void
 EmitAssemblyBlockHelpers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_inline_asm_AssemblyBlockHelpers(out, module, fn, target, 0, fn->stmt_count);
 }
 
 void
 EmitAssemblyBlockHelpersAt(void* out, ZirModule* module, ZirFunction* fn, int32_t statement)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_inline_asm_AssemblyBlockHelpers(out, module, fn, (ZirTarget)(0), statement, (int32_t)((uint32_t)statement + 1u));
 }
 
 int32_t
 EmitAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_inline_asm_AssemblyBlock(out, module, fn, statement, target, compiler_inline_asm_UnmappedOperand, (void *)0, false);
 }
 
 int32_t
 EmitAssemblyBlockMapped(void* out, ZirModule* module, ZirFunction* fn, int32_t statement, AssemblyOperandResolver resolver, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_inline_asm_AssemblyBlock(out, module, fn, statement, (ZirTarget)(0), resolver, context, resolver != NULL);
 }
 
@@ -8357,6 +8374,7 @@ compiler_inline_asm_AssemblyAbiName(int32_t architecture, int32_t platform)
 bool
 AssemblyVariantSelector(uint8_t* text, ZirSourceSpan span, uint8_t** architecture, uint8_t** os, uint8_t** abi, uint64_t* features)
 {
+    (void)sizeof("ziran.c.export-root");
     Assembly assembly = {0};
     uint8_t** value_0 = &(assembly.part[0]);
     (*value_0) = text;
@@ -9148,6 +9166,7 @@ compiler_inline_asm_AssemblyTextMatches(uint8_t* source, uint8_t* resolved)
 int32_t
 ResolveAssemblyConstants(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(module->function_count) - 1u);
@@ -9232,6 +9251,7 @@ ResolveAssemblyConstants(ZirModule* module)
 uint8_t*
 ExtractAssemblyModifiers(uint8_t* header, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("#asm");
     uint8_t* value_1 = (void *)0;
     {
@@ -9353,6 +9373,7 @@ ExtractAssemblyModifiers(uint8_t* header, ZirSourceSpan span)
 uint8_t*
 AssemblyBlockText(uint8_t* header, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* start = zir_foreign_compiler_inline_asm__skip_ws(header);
     uint8_t* at = start;
     int32_t count = 0;

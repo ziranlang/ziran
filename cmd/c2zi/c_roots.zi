@@ -1,0 +1,10 @@
+#import "c_ast"
+#import "c_expr"
+
+CExportRootMarker :: (c: *CTranslation, node: s32) -> bool {
+    if CNodeKind(c, node) != "CStyleCastExpr" || CField(c, node, "castKind") != "ToVoid" || CTypeName(c, node) != "void" { return false }
+    size := CChild(c, node)
+    if CNodeKind(c, size) != "UnaryExprOrTypeTraitExpr" || CField(c, size, "name") != "sizeof" || CNext(c, size) >= 0 { return false }
+    literal := CTransparent(c, CChild(c, size))
+    return CNodeKind(c, literal) == "StringLiteral" && CField(c, literal, "value") == "\"ziran.c.export-root\""
+}

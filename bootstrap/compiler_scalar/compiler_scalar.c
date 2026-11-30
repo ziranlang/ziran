@@ -340,6 +340,7 @@ compiler_scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsig
 uint32_t
 ScalarWidthZiran(void* type)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_ir_CText((uint8_t*)(type));
     uint32_t value_1 = 0;
     {
@@ -378,6 +379,7 @@ ScalarWidthZiran(void* type)
 uint64_t
 ScalarMask(uint32_t width)
 {
+    (void)sizeof("ziran.c.export-root");
     uint32_t value_0 = width;
     uint64_t value_1 = 0;
     {
@@ -395,6 +397,7 @@ ScalarMask(uint32_t width)
 int64_t
 ScalarSigned(uint64_t bits, uint32_t width)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t value_0 = bits;
     uint32_t value_1 = width;
     int64_t value_2 = 0;
@@ -438,6 +441,7 @@ ScalarSigned(uint64_t bits, uint32_t width)
 int64_t
 ScalarStoredZiran(uint64_t bits, void* type)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t value_0 = bits;
     String value_1 = compiler_ir_CText((uint8_t*)(type));
     int64_t value_2 = 0;
@@ -538,6 +542,7 @@ ScalarStoredZiran(uint64_t bits, void* type)
 int32_t
 ScalarCompare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t value_0 = a;
     uint64_t value_1 = b;
     uint32_t value_2 = width;

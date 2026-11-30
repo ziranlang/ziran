@@ -1,6 +1,7 @@
 #import "c_ast"
 #import "c_types"
 #import "c_expr"
+#import "c_initialization"
 #import "std/text_tools"
 
 CLoop :: struct {
@@ -8,7 +9,18 @@ CLoop :: struct {
     post: s32
     label: s32
     switch_arm: bool
+    backward: bool
+    loop_node: s32
+    switch_node: s32
+    switch_labels: []CSwitchLabel
 }
+
+CSwitchLabel :: struct {
+    node: s32
+    arm: s32
+}
+
+CControlName :: (c: *CTranslation, prefix: string, node: s32) { BuilderPrint(*c.output, "%_%", prefix, node) }
 
 CConstantArray :: (c: *CTranslation, node: s32, type_name: string) -> bool {
     if !c.generated || CField(c, node, "storageClass") != "static" || !TextHasPrefix(CTypeName(c, node), "const ") ||
@@ -224,16 +236,6 @@ CArrayResultDestination :: (c: *CTranslation, call: s32) -> s32 {
     if CField(c, argument, "castKind") != "ArrayToPointerDecay" ||
         CNodeKind(c, destination) != "DeclRefExpr" || CType(c, CTypeName(c, destination)) != type_name { return -1 }
     return destination
-}
-
-CReferencesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
-    if CNodeKind(c, node) == "DeclRefExpr" && CField(c, CRef(c, node), "id") == id { return true }
-    child := CChild(c, node)
-    while child >= 0 {
-        if CReferencesVariable(c, child, id) { return true }
-        child = CNext(c, child)
-    }
-    return false
 }
 
 CArrayResultReadsDestination :: (c: *CTranslation, call: s32, id: string) -> bool {
@@ -505,6 +507,78 @@ CJumpName :: (c: *CTranslation, label: s32) {
     CPut(c, CField(c, label, "name"))
 }
 
+CJumpReferences :: (c: *CTranslation, node: s32, target: string) -> bool {
+    if CNodeKind(c, node) == "GotoStmt" && CField(c, node, "targetLabelDeclId") == target { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CJumpReferences(c, child, target) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CJumpHasDeclaration :: (c: *CTranslation, node: s32) -> bool {
+    if CNodeKind(c, node) == "DeclStmt" { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CJumpHasDeclaration(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CBackwardRegion :: (c: *CTranslation, first: s32, loop_context: *CLoop) -> bool {
+    label := first
+    while label >= 0 && CNodeKind(c, label) != "LabelStmt" { label = CNext(c, label) }
+    if label < 0 { return false }
+    target := CField(c, label, "declId")
+    if !CJumpReferences(c, c.declaration, target) {
+        CStatementSequence(c, first, label, loop_context)
+        CStatement(c, CChild(c, label), loop_context)
+        CStatementSequence(c, CNext(c, label), -1, loop_context)
+        return true
+    }
+    statement := first
+    while statement != label {
+        if CJumpReferences(c, statement, target) {
+            CUnsupported(c, label, "c2zi.goto.label-direction")
+            return true
+        }
+        statement = CNext(c, statement)
+    }
+    statement = label
+    while statement >= 0 {
+        if CJumpHasDeclaration(c, statement) {
+            CUnsupported(c, label, "c2zi.goto.variable-lifetime")
+            return true
+        }
+        statement = CNext(c, statement)
+    }
+    last := CStatementLast(c, first)
+    returned := ifx CNodeKind(c, last) == "ReturnStmt" then last else -1
+    if returned < 0 && CFunctionResult(c, c.declaration) != "void" {
+        CUnsupported(c, label, "c2zi.goto.return-flow")
+        return true
+    }
+    CStatementSequence(c, first, label, loop_context)
+    CIndent(c)
+    CPut(c, "while ")
+    CJumpName(c, label)
+    CPut(c, " := true {\n")
+    context: CLoop = .{parent = loop_context, post = -1, label = label, backward = true}
+    c.depth += 1
+    CStatement(c, CChild(c, label), *context)
+    CStatementSequence(c, CNext(c, label), returned, *context)
+    CIndent(c)
+    CPut(c, "break ")
+    CJumpName(c, label)
+    CPut(c, "\n")
+    c.depth -= 1
+    CLine(c, "}")
+    if returned >= 0 { CStatement(c, returned, loop_context) }
+    return true
+}
+
 CStatementBody :: (c: *CTranslation, node: s32, loop_context: *CLoop, skip: s32 = 0) {
     c.depth += 1
     if CNodeKind(c, node) == "CompoundStmt" {
@@ -521,7 +595,7 @@ CStatementBody :: (c: *CTranslation, node: s32, loop_context: *CLoop, skip: s32 
             CStatementSequence(c, first, last, *context)
             c.depth -= 1
             CLine(c, "}")
-        } else {
+        } else if !CBackwardRegion(c, first, loop_context) {
             CStatementSequence(c, first, -1, loop_context)
         }
     } else { CStatement(c, node, loop_context) }
@@ -552,6 +626,208 @@ CSwitchBody :: (c: *CTranslation, node: s32, skip: s32, context: *CLoop) {
     CLine(c, "}")
 }
 
+CSwitchControlLabel :: (c: *CTranslation, node: s32) -> bool {
+    return CCaseLabel(c, node) || CNodeKind(c, node) == "LabelStmt"
+}
+
+CSwitchLabelBody :: (c: *CTranslation, node: s32) -> s32 {
+    return CChild(c, node, ifx CNodeKind(c, node) == "CaseStmt" then 1 else 0)
+}
+
+CSwitchHasNamedLabels :: (c: *CTranslation, body: s32) -> bool {
+    arm := CChild(c, body)
+    while arm >= 0 {
+        label := arm
+        while CSwitchControlLabel(c, label) {
+            if CNodeKind(c, label) == "LabelStmt" { return true }
+            label = CSwitchLabelBody(c, label)
+        }
+        arm = CNext(c, arm)
+    }
+    return false
+}
+
+CSwitchWithLabels :: (c: *CTranslation, node: s32, outer: *CLoop) {
+    body := CChild(c, node, 1)
+    if CJumpHasDeclaration(c, body) { CUnsupported(c, body, "c2zi.goto.variable-lifetime"); return }
+    arms: Vec(s32)
+    labels: Vec(CSwitchLabel)
+    defer VecFree(arms)
+    defer VecFree(labels)
+    default_arm: s32 = -1
+    arm := CChild(c, body)
+    while arm >= 0 {
+        if !CSwitchControlLabel(c, arm) { CUnsupported(c, arm, "c2zi.switch.statement-before-label"); return }
+        index := cast(s32)arms.count
+        unused VecPush(arms, arm)
+        label := arm
+        while CSwitchControlLabel(c, label) {
+            if CNodeKind(c, label) == "CaseStmt" && CChild(c, label, 2) >= 0 { CUnsupported(c, label, "c2zi.switch.case-range"); return }
+            if CNodeKind(c, label) == "DefaultStmt" { default_arm = index }
+            unused VecPush(labels, .{node = label, arm = index})
+            label = CSwitchLabelBody(c, label)
+        }
+        arm = CNext(c, arm)
+        while arm >= 0 && !CSwitchControlLabel(c, arm) { arm = CNext(c, arm) }
+    }
+    CLine(c, "{")
+    c.depth += 1
+    CIndent(c)
+    CControlName(c, "c2zi_switch_state", node)
+    CPut(c, ": s32 = -1\n")
+    CIndent(c)
+    CPut(c, "if ")
+    CExpr(c, CChild(c, node))
+    CPut(c, " == {\n")
+    c.depth += 1
+    for label: labels {
+        if CNodeKind(c, label.node) != "CaseStmt" { continue }
+        CIndent(c)
+        CPut(c, "case ")
+        CExpr(c, CChild(c, label.node))
+        CPut(c, ";\n")
+        c.depth += 1
+        CIndent(c)
+        CControlName(c, "c2zi_switch_state", node)
+        BuilderPrint(*c.output, " = %\n", label.arm)
+        c.depth -= 1
+    }
+    if default_arm >= 0 {
+        CLine(c, "case;")
+        c.depth += 1
+        CIndent(c)
+        CControlName(c, "c2zi_switch_state", node)
+        BuilderPrint(*c.output, " = %\n", default_arm)
+        c.depth -= 1
+    }
+    c.depth -= 1
+    CLine(c, "}")
+    CIndent(c)
+    CPut(c, "while ")
+    CControlName(c, "c2zi_switch", node)
+    CPut(c, " := true {\n")
+    c.depth += 1
+    context: CLoop = .{parent = outer, post = -1, switch_arm = true, switch_node = node, switch_labels = labels[:]}
+    for index: 0..arms.count - 1 {
+        CIndent(c)
+        CPut(c, "if ")
+        CControlName(c, "c2zi_switch_state", node)
+        CPut(c, " >= 0 && ")
+        CControlName(c, "c2zi_switch_state", node)
+        BuilderPrint(*c.output, " <= % {\n", index)
+        c.depth += 1
+        label := arms[index]
+        while CSwitchControlLabel(c, label) { label = CSwitchLabelBody(c, label) }
+        CStatement(c, label, *context)
+        statement := CNext(c, arms[index])
+        while statement >= 0 && !CSwitchControlLabel(c, statement) && c.diagnostic.code == "" {
+            CStatement(c, statement, *context)
+            statement = CNext(c, statement)
+        }
+        c.depth -= 1
+        CLine(c, "}")
+    }
+    CIndent(c)
+    CPut(c, "break ")
+    CControlName(c, "c2zi_switch", node)
+    CPut(c, "\n")
+    c.depth -= 1
+    CLine(c, "}")
+    c.depth -= 1
+    CLine(c, "}")
+}
+
+CSwitchNeedsExpansion :: (c: *CTranslation, body: s32) -> bool {
+    arm := CChild(c, body)
+    while arm >= 0 {
+        label := arm
+        while CCaseLabel(c, label) {
+            if CNodeKind(c, label) == "DefaultStmt" {
+                if label != arm || CCaseLabel(c, CChild(c, label)) { return true }
+                sibling := CNext(c, arm)
+                while sibling >= 0 {
+                    if CCaseLabel(c, sibling) { return true }
+                    sibling = CNext(c, sibling)
+                }
+            }
+            label = CChild(c, label, ifx CNodeKind(c, label) == "CaseStmt" then 1 else 0)
+        }
+        arm = CNext(c, arm)
+        while arm >= 0 && !CCaseLabel(c, arm) { arm = CNext(c, arm) }
+    }
+    return false
+}
+
+CSwitchContinuation :: (c: *CTranslation, arms: []s32, start: s64, context: *CLoop) {
+    for index: start..arms.count - 1 {
+        arm := arms[index]
+        label := arm
+        while CCaseLabel(c, label) { label = CChild(c, label, ifx CNodeKind(c, label) == "CaseStmt" then 1 else 0) }
+        sibling := CNext(c, arm)
+        last := label
+        while sibling >= 0 && !CCaseLabel(c, sibling) { last = sibling; sibling = CNext(c, sibling) }
+        tail := CSwitchTerminal(c, last)
+        terminal := CNodeKind(c, tail)
+        CSwitchBody(c, label, ifx label == last && terminal == "BreakStmt" then tail else -1, context)
+        statement := CNext(c, arm)
+        while statement >= 0 && statement != sibling && c.diagnostic.code == "" {
+            CSwitchBody(c, statement, ifx statement == last && terminal == "BreakStmt" then tail else -1, context)
+            statement = CNext(c, statement)
+        }
+        if terminal == "BreakStmt" || terminal == "ReturnStmt" || terminal == "GotoStmt" || terminal == "ContinueStmt" { return }
+    }
+}
+
+CSwitchExpanded :: (c: *CTranslation, node: s32, outer: *CLoop) {
+    arms: Vec(s32)
+    defer VecFree(arms)
+    arm := CChild(c, CChild(c, node, 1))
+    while arm >= 0 {
+        if !CCaseLabel(c, arm) { CUnsupported(c, arm, "c2zi.switch.statement-before-label"); return }
+        unused VecPush(arms, arm)
+        label := arm
+        while CCaseLabel(c, label) {
+            if CNodeKind(c, label) == "CaseStmt" && CChild(c, label, 2) >= 0 { CUnsupported(c, label, "c2zi.switch.case-range"); return }
+            label = CChild(c, label, ifx CNodeKind(c, label) == "CaseStmt" then 1 else 0)
+        }
+        if CNodeKind(c, label) == "DeclStmt" { CUnsupported(c, label, "c2zi.switch.shared-scope"); return }
+        arm = CNext(c, arm)
+        while arm >= 0 && !CCaseLabel(c, arm) {
+            if CNodeKind(c, arm) == "DeclStmt" { CUnsupported(c, arm, "c2zi.switch.shared-scope"); return }
+            arm = CNext(c, arm)
+        }
+    }
+    CIndent(c)
+    CPut(c, "if ")
+    CExpr(c, CChild(c, node))
+    CPut(c, " == {\n")
+    c.depth += 1
+    context: CLoop = .{parent = outer, post = -1, switch_arm = true}
+    default_arm: s64 = -1
+    for index: 0..arms.count - 1 {
+        label := arms[index]
+        while CCaseLabel(c, label) && c.diagnostic.code == "" {
+            if CNodeKind(c, label) == "DefaultStmt" { default_arm = cast(s64)index; label = CChild(c, label); continue }
+            CIndent(c)
+            CPut(c, "case ")
+            CExpr(c, CChild(c, label))
+            CPut(c, ";\n")
+            c.depth += 1
+            CSwitchContinuation(c, arms[:], cast(s64)index, *context)
+            c.depth -= 1
+            label = CChild(c, label, 1)
+        }
+    }
+    if default_arm >= 0 {
+        CLine(c, "case;")
+        c.depth += 1
+        CSwitchContinuation(c, arms[:], default_arm, *context)
+        c.depth -= 1
+    }
+    c.depth -= 1
+    CLine(c, "}")
+}
+
 CSwitch :: (c: *CTranslation, node: s32, outer: *CLoop) {
     selector := CChild(c, node)
     body := CChild(c, node, 1)
@@ -559,6 +835,8 @@ CSwitch :: (c: *CTranslation, node: s32, outer: *CLoop) {
         CUnsupported(c, node, "c2zi.switch.shape")
         return
     }
+    if CSwitchHasNamedLabels(c, body) { CSwitchWithLabels(c, node, outer); return }
+    if CSwitchNeedsExpansion(c, body) { CSwitchExpanded(c, node, outer); return }
     CIndent(c)
     CPut(c, "if ")
     CExpr(c, selector)
@@ -617,16 +895,6 @@ CSwitch :: (c: *CTranslation, node: s32, outer: *CLoop) {
     }
     c.depth -= 1
     CLine(c, "}")
-}
-
-CReferenceId :: (c: *CTranslation, node: s32) -> string {
-    value := CTransparent(c, node)
-    operand := CChild(c, value)
-    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" &&
-        CType(c, CTypeName(c, value)) == "s64" && CType(c, CTypeName(c, operand)) == "s64" {
-        value = CTransparent(c, operand)
-    }
-    return CField(c, CRef(c, value), "id")
 }
 
 CGeneratedArrayInitialization :: (c: *CTranslation, declaration: s32, local: s32) -> bool {
@@ -722,7 +990,7 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         child := first
         while child >= 0 {
             if CNodeKind(c, child) != "VarDecl" { CUnsupported(c, child, "c2zi.declaration.local"); return }
-            CVariable(c, child, false, CGeneratedArrayInitialization(c, node, child))
+            CVariable(c, child, false, CInitializedBeforeUse(c, node, child) || CGeneratedArrayInitialization(c, node, child))
             child = CNext(c, child)
         }
     } else if kind == "ParenExpr" || (kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid") {
@@ -753,10 +1021,12 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
     } else if kind == "IfStmt" || kind == "WhileStmt" {
         CIndent(c)
         CPut(c, ifx kind == "IfStmt" then "if " else "while ")
+        loop_node := ifx kind == "WhileStmt" && CInitializationHasGoto(c, node) then node else 0
+        if loop_node != 0 { CControlName(c, "c2zi_loop", node); CPut(c, " := ") }
         CCondition(c, first)
         CPut(c, " {\n")
         if kind == "WhileStmt" {
-            current: CLoop = .{parent = loop_context, post = -1}
+            current: CLoop = .{parent = loop_context, post = -1, loop_node = loop_node}
             CStatementBody(c, second, *current)
         } else { CStatementBody(c, second, loop_context) }
         other := CChild(c, node, 2)
@@ -776,6 +1046,8 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         CPut(c, " := true\n")
         CIndent(c)
         CPut(c, "while ")
+        loop_node := ifx CInitializationHasGoto(c, node) then node else 0
+        if loop_node != 0 { CControlName(c, "c2zi_loop", node); CPut(c, " := ") }
         CPut(c, initial)
         CPut(c, " || (")
         CCondition(c, second)
@@ -784,7 +1056,7 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         CIndent(c)
         CPut(c, initial)
         CPut(c, " = false\n")
-        current: CLoop = .{parent = loop_context, post = -1}
+        current: CLoop = .{parent = loop_context, post = -1, loop_node = loop_node}
         CStatement(c, first, *current)
         c.depth -= 1
         CLine(c, "}")
@@ -797,9 +1069,11 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         if CNodeKind(c, first) != "" { CStatement(c, first, loop_context) }
         condition := CChild(c, node, 2)
         post := CChild(c, node, 3)
-        current: CLoop = .{parent = loop_context, post = post}
+        loop_node := ifx CInitializationHasGoto(c, node) then node else 0
+        current: CLoop = .{parent = loop_context, post = post, loop_node = loop_node}
         CIndent(c)
         CPut(c, "while ")
+        if loop_node != 0 { CControlName(c, "c2zi_loop", node); CPut(c, " := ") }
         if CNodeKind(c, condition) == "" { CPut(c, "true") }
         else { CCondition(c, condition) }
         CPut(c, " {\n")
@@ -814,25 +1088,64 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
     else if kind == "GotoStmt" {
         target := CField(c, node, "targetLabelDeclId")
         context := loop_context
-        while context != null && (context.label == 0 || CField(c, context.label, "declId") != target) { context = context.parent }
+        while context != null {
+            if target != "" && context.label != 0 && CField(c, context.label, "declId") == target { break }
+            if target != "" && context.switch_node != 0 {
+                for label: context.switch_labels {
+                    if CNodeKind(c, label.node) == "LabelStmt" && CField(c, label.node, "declId") == target {
+                        CIndent(c)
+                        CControlName(c, "c2zi_switch_state", context.switch_node)
+                        BuilderPrint(*c.output, " = %\n", label.arm)
+                        CIndent(c)
+                        CPut(c, "continue ")
+                        CControlName(c, "c2zi_switch", context.switch_node)
+                        CPut(c, "\n")
+                        return
+                    }
+                }
+            }
+            context = context.parent
+        }
         if context == null || target == "" { CUnsupported(c, node, "c2zi.goto.non-structured"); return }
         CIndent(c)
-        CPut(c, "break ")
+        CPut(c, ifx context.backward then "continue " else "break ")
         CJumpName(c, context.label)
         CPut(c, "\n")
     } else if kind == "LabelStmt" { CUnsupported(c, node, "c2zi.goto.label-position") }
     else if kind == "CaseStmt" || kind == "DefaultStmt" { CUnsupported(c, node, "c2zi.switch.label-scope") }
     else if kind == "BreakStmt" {
-        if loop_context != null && loop_context.switch_arm { CUnsupported(c, node, "c2zi.switch.early-break"); return }
-        if loop_context != null && loop_context.label != 0 { CUnsupported(c, node, "c2zi.break.crosses-goto-region"); return }
-        CLine(c, "break")
+        context := loop_context
+        crossed: bool = false
+        while context != null && context.label != 0 { crossed = true; context = context.parent }
+        if context != null && context.switch_node != 0 {
+            CIndent(c)
+            CPut(c, "break ")
+            CControlName(c, "c2zi_switch", context.switch_node)
+            CPut(c, "\n")
+            return
+        }
+        if context != null && context.switch_arm { CUnsupported(c, node, "c2zi.switch.early-break"); return }
+        if crossed {
+            if context == null || context.loop_node == 0 { CUnsupported(c, node, "c2zi.break.crosses-goto-region"); return }
+            CIndent(c)
+            CPut(c, "break ")
+            CControlName(c, "c2zi_loop", context.loop_node)
+            CPut(c, "\n")
+        } else { CLine(c, "break") }
     }
     else if kind == "ContinueStmt" {
         context := loop_context
-        while context != null && context.switch_arm { context = context.parent }
-        if context != null && context.label != 0 { CUnsupported(c, node, "c2zi.continue.crosses-goto-region"); return }
+        crossed: bool = false
+        while context != null && (context.switch_arm || context.label != 0) {
+            if context.label != 0 { crossed = true }
+            context = context.parent
+        }
+        if crossed && (context == null || context.loop_node == 0) { CUnsupported(c, node, "c2zi.continue.crosses-goto-region"); return }
         if context != null && CNodeKind(c, context.post) != "" { CStatement(c, context.post, context.parent) }
-        CLine(c, "continue")
+        CIndent(c)
+        CPut(c, "continue")
+        if context != null && context.loop_node != 0 { CPut(c, " "); CControlName(c, "c2zi_loop", context.loop_node) }
+        CPut(c, "\n")
     } else if kind == "NullStmt" { return }
     else if CPrint(c, node) || CAssignment(c, node) { return }
     else if kind == "CallExpr" {

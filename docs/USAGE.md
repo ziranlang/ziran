@@ -1722,23 +1722,32 @@ go2c --std std -o /tmp/hello-c-again /tmp/hello-go
 
 The checked C subset includes scalar arithmetic, fixed arrays, records,
 direct calls, file-local functions and globals, linked globals, structured
-loops and switches, selected forward jumps, and literal-format decimal
-output. It preserves integer promotions in compound assignments to named
-variables and evaluates comma expressions whose result is discarded in
-order. It supports casts between data pointers and typed pointer subscripts
+loops and switches, structured forward and backward jumps, and literal-format
+decimal output. Switches preserve shared defaults and fallthrough. Jumps among
+labels in a switch preserve break and continue to enclosing loops when no
+local variable lifetime is crossed. It preserves integer promotions in compound
+assignments to named variables and evaluates comma expressions whose result
+is discarded in order. It supports casts between data pointers and typed pointer subscripts
 with nonnegative literals or unsigned indices. C executables can receive
-arguments through `int main(int argc, char **argv)`.
+arguments through `int main(int argc, char **argv)`. Empty array parameter
+bounds and bounds formed from numeric constants and operators use Clang's
+adjusted pointer type. Erased or effectful parameter bounds receive a named
+diagnostic. Externally linked C99 inline functions require a native external
+definition; `__func__` retains one immutable name object per function.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
-output. Source metadata eliminated by `zi2c`, such as generic templates and
-compile-time declarations, cannot be recovered.
+output. Generated C preserves the identity of emitted external definitions
+across conversion without retaining unrelated source functions. Source metadata
+eliminated by `zi2c`, such as generic templates and compile-time declarations,
+cannot be recovered.
 
 Unsupported constructs produce named diagnostics. `--diagnostics=json`
 includes a code and source location where available. Examples include
-variable-length arrays, indirect calls, C argument orders with conflicting
-side effects and calls into external C libraries. A pipeline also requires
-that the recovered program can be exported to the selected target. A
+variable-length arrays, unsupported function-pointer signatures, C argument
+orders with conflicting side effects and unmodeled external C symbols. A
+pipeline also requires that the recovered program can be exported to the
+selected target. A
 failed conversion leaves the requested output directory unpublished.
 
 ## Generate C and Go binaries
@@ -2021,8 +2030,11 @@ of fabricating results. Build the generated Go package with `go build .` or
 availability checks require Go; pruning a portable entry can remove them.
 
 Pass `--entry module:function` to a C99 build to retain functions, types,
-globals, and constants reachable from that entry. A native host implementation
-of a called foreign function is retained when it is among the input modules.
+globals, and constants reachable from that entry. With `zi2c`, repeat
+`--retain module:function` to keep additional entry points and their dependencies,
+including public functions needed by a C caller. `--retain` requires `--entry`.
+A native host implementation of a called foreign function is retained when it
+is among the input modules.
 Type-only linked modules emit headers without empty C files. Without `--entry`,
 all checked declarations and module C files are emitted as before. Runtime
 branches in reachable functions remain; this pass does not specialize them.

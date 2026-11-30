@@ -1,0 +1,22 @@
+#import "c_ast"
+
+CFunctionHasAttribute :: (c: *CTranslation, node: s32, kind: string) -> bool {
+    child := CChild(c, node)
+    while child >= 0 {
+        if CNodeKind(c, child) == kind { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CInlineExternalDefinition :: (c: *CTranslation, node: s32) -> bool {
+    if CFunctionHasAttribute(c, node, "GNUInlineAttr") { return CField(c, node, "storageClass") != "extern" }
+    name := CField(c, node, "name")
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "FunctionDecl" && CField(c, declaration, "name") == name &&
+            (!CFlag(c, declaration, "inline") || CField(c, declaration, "storageClass") == "extern") { return true }
+        declaration = CNext(c, declaration)
+    }
+    return false
+}

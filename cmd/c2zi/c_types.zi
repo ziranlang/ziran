@@ -242,11 +242,92 @@ CProcedureTypeName :: (c: *CTranslation, spelling: string) -> string {
     return BuilderFinish(wrapped)
 }
 
+CVariableArraySpelling :: (spelling: string) -> bool {
+    remaining := spelling
+    while true {
+        open := TextFind(remaining, "[")
+        if open < 0 { return false }
+        remaining = remaining[open + 1:]
+        close := TextFind(remaining, "]")
+        if close < 0 { return false }
+        bound := TextTrim(remaining[:close])
+        count, valid := TextInteger(bound)
+        unused count
+        if bound != "" && !valid { return true }
+        remaining = remaining[close + 1:]
+    }
+    return false
+}
+
+CArrayBoundHasNoEffects :: (bound: string) -> bool {
+    position: s64 = 0
+    while position < bound.count {
+        byte := bound[position]
+        if byte == #char " " || byte == #char "\t" || byte == #char "\n" || byte == #char "\r" { position += 1; continue }
+        if byte >= #char "0" && byte <= #char "9" {
+            position += 1
+            while position < bound.count {
+                part := bound[position]
+                if (part >= #char "0" && part <= #char "9") || (part >= #char "a" && part <= #char "f") ||
+                    (part >= #char "A" && part <= #char "F") || part == #char "x" || part == #char "X" ||
+                    part == #char "u" || part == #char "U" || part == #char "l" || part == #char "L" { position += 1 }
+                else { break }
+            }
+            continue
+        }
+        if byte == #char "+" || byte == #char "-" {
+            if position + 1 < bound.count && bound[position + 1] == byte { return false }
+        }
+        if TextFind("()+-*/%<>&|^!~?:", bound[position:position + 1]) < 0 { return false }
+        position += 1
+    }
+    return true
+}
+
+CAuthoredArrayBounds :: (source: string) -> bool {
+    if TextFind(source, "/*") >= 0 || TextFind(source, "//") >= 0 { return false }
+    remaining := source
+    while true {
+        open := TextFind(remaining, "[")
+        if open < 0 { return true }
+        remaining = remaining[open + 1:]
+        close := TextFind(remaining, "]")
+        if close < 0 || !CArrayBoundHasNoEffects(remaining[:close]) { return false }
+        remaining = remaining[close + 1:]
+    }
+    return false
+}
+
+CAuthoredParameterShape :: (c: *CTranslation, node: s32) -> bool {
+    if c.generated || CNodeKind(c, node) != "ParmVarDecl" || TextFind(CTypeName(c, node), "*") < 0 { return true }
+    range := CMember(c, node, "range")
+    begin := CMember(c, range, "begin")
+    finish := CMember(c, range, "end")
+    if CMember(c, begin, "expansionLoc") >= 0 || CMember(c, finish, "expansionLoc") >= 0 {
+        CFail(c, node, "c2zi.function.parameter-source", "macro-adjusted pointer parameter requires original declarator proof")
+        return false
+    }
+    start := COffset(c, begin)
+    end := COffset(c, finish)
+    if start < 0 || end < start || end >= c.source.count {
+        CFail(c, node, "c2zi.function.parameter-source", "pointer parameter declarator is unavailable")
+        return false
+    }
+    if !CAuthoredArrayBounds(c.source[start:end + 1]) {
+        CFail(c, node, "c2zi.array.parameter-adjustment", "adjusted array parameter bounds are erased or may have effects")
+        return false
+    }
+    return true
+}
+
 CNodeType :: (c: *CTranslation, node: s32) -> string {
     spelling := CTypeName(c, node)
     if CSliceSpelling(c, spelling) { return CInferredSlice(c, node) }
     translated := CType(c, spelling)
-    if translated == "" { CFail(c, node, "c2zi.type", spelling) }
+    if translated == "" {
+        if CVariableArraySpelling(spelling) { CFail(c, node, "c2zi.array.variable-length", spelling) }
+        else { CFail(c, node, "c2zi.type", spelling) }
+    }
     return translated
 }
 

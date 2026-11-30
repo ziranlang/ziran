@@ -5,6 +5,7 @@
 String
 TextUntilNul(Slice buffer)
 {
+    (void)sizeof("ziran.c.export-root");
     int64_t index = 0LL;
     while (index < (int64_t)(buffer).length) {
         if (((uint8_t *)(buffer).data)[index] == 0) {

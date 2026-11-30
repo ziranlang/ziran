@@ -187,6 +187,7 @@ header_Flag(uint8_t* argument, String flag)
 int32_t
 zir_main_7db90aa6b11633cd(int32_t argc, uint8_t** argv)
 {
+    (void)sizeof("ziran.c.export-root");
     __type_131eebaaeb761e42 output = {0};
     __type_131eebaaeb761e42* value_0 = &output;
     bool ok = true;

@@ -65,6 +65,7 @@ static uint8_t* compiler_overlay_canonical_path(uint8_t* path) ZIRAN_MAYBE_UNUSE
 int32_t
 SourceOverlayBegin(uint8_t* path, uint8_t* source, size_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     S15OverlayState* value_0 = zir_foreign_compiler_overlay__S15OverlayStateAddress();
     bool value_1 = value_0->path != ((void *)0) || !(path != ((void *)0)) || !(source != ((void *)0));
     bool value_2 = value_1;
@@ -90,6 +91,7 @@ SourceOverlayBegin(uint8_t* path, uint8_t* source, size_t count)
 uint8_t*
 SourceOverlayRead(uint8_t* path, size_t* count)
 {
+    (void)sizeof("ziran.c.export-root");
     S15OverlayState* value_0 = zir_foreign_compiler_overlay__S15OverlayStateAddress();
     bool value_1 = !(value_0->path != ((void *)0));
     bool value_2 = value_1;
@@ -110,6 +112,7 @@ SourceOverlayRead(uint8_t* path, size_t* count)
 void
 SourceOverlayRestrict(uint8_t* root, uint8_t* standard)
 {
+    (void)sizeof("ziran.c.export-root");
     S15OverlayState* value_0 = zir_foreign_compiler_overlay__S15OverlayStateAddress();
     uint8_t** value_1 = &(value_0->root);
     (*value_1) = root;
@@ -140,6 +143,7 @@ compiler_overlay_within(uint8_t* path, uint8_t* root)
 int32_t
 SourceOverlayPermitRoot(uint8_t* root)
 {
+    (void)sizeof("ziran.c.export-root");
     S15OverlayState* value_0 = zir_foreign_compiler_overlay__S15OverlayStateAddress();
     if (!(value_0->path != ((void *)0)) || !(root != ((void *)0))) {
         return 0;
@@ -189,6 +193,7 @@ compiler_overlay_canonical_path(uint8_t* path)
 int32_t
 SourceOverlayAllowed(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     S15OverlayState* value_0 = zir_foreign_compiler_overlay__S15OverlayStateAddress();
     bool value_1 = !(value_0->path != ((void *)0));
     bool value_2 = value_1;
@@ -244,6 +249,7 @@ SourceOverlayAllowed(uint8_t* path)
 void
 SourceOverlayEnd(void)
 {
+    (void)sizeof("ziran.c.export-root");
     S15OverlayState* value_0 = zir_foreign_compiler_overlay__S15OverlayStateAddress();
     uint8_t** value_1 = &(value_0->root);
     (*value_1) = (void *)0;

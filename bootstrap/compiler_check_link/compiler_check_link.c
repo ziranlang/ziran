@@ -276,6 +276,7 @@ static uint8_t ScratchKey_instantiate_specializations = {0};
 int32_t
 private_check_check_foreign_slice_returns(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t p = 0;
         while (true) {
@@ -360,6 +361,7 @@ private_check_check_foreign_slice_returns(ZirProgram** programs, int32_t count)
 int32_t
 private_check_canonical_type_arguments(uint8_t* source, uint8_t* output, size_t capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t used = (size_t)(0LL);
     int32_t space = 0;
     uint8_t quote = 0;
@@ -437,6 +439,7 @@ private_check_canonical_type_arguments(uint8_t* source, uint8_t* output, size_t 
 int32_t
 private_check_type_application_identity(ZirModule* module, uint8_t* canonical, uint8_t* output, size_t capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t used = 0;
     size_t at = 0;
     uint8_t quote = 0;
@@ -542,6 +545,7 @@ private_check_type_application_identity(ZirModule* module, uint8_t* canonical, u
 uint64_t
 private_check_type_application_hash(ZirModule* owner, ZirType* generic, uint8_t* identity)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t hash = 14695981039346656037ULL;
     uint8_t* declaring_name = &(owner->name[0]);
     while (declaring_name[0] != 0) {
@@ -586,6 +590,7 @@ private_check_type_application_hash(ZirModule* owner, ZirType* generic, uint8_t*
 void
 TypeApplicationScope(ZirModule* module, uint8_t* arguments, int32_t template_public, int32_t template_file_private, int32_t template_package_private, ZirType* instance)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t is_public = template_public;
     int32_t is_file_private = template_file_private;
     int32_t is_package_private = template_package_private;
@@ -970,6 +975,7 @@ compiler_check_link_rewrite_type_applications_with_buffers(ZirModule* module, ui
 int32_t
 private_check_rewrite_type_applications(ZirModule* module, uint8_t* source, uint8_t* output, size_t capacity, ZirSourceSpan span, int32_t recursion)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_rewrite_type_applications), sizeof(RewriteTypeApplicationsBuffers));
     RewriteTypeApplicationsBuffers* buffers = (RewriteTypeApplicationsBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_link_rewrite_type_applications_with_buffers(module, source, output, capacity, span, recursion, buffers);
@@ -1303,6 +1309,7 @@ compiler_check_link_normalize_type_applications_with_buffers(ZirModule* module, 
 int32_t
 private_check_normalize_type_applications(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_normalize_type_applications), sizeof(NormalizeTypeApplicationsBuffers));
     NormalizeTypeApplicationsBuffers* buffers = (NormalizeTypeApplicationsBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_link_normalize_type_applications_with_buffers(module, buffers);
@@ -1400,6 +1407,7 @@ compiler_check_link_order_local_types_with_buffers(ZirModule* module, OrderLocal
 int32_t
 private_check_order_local_types(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_order_local_types), sizeof(OrderLocalTypesBuffers));
     OrderLocalTypesBuffers* buffers = (OrderLocalTypesBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_link_order_local_types_with_buffers(module, buffers);
@@ -1410,6 +1418,7 @@ private_check_order_local_types(ZirModule* module)
 int32_t
 JaiTypeSpelling(ZirSourceSpan span, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* start = zir_foreign_compiler_check_link__skip_ws(type);
     int32_t brackets = 0;
     int32_t parens = 0;
@@ -1591,6 +1600,7 @@ compiler_check_link_jai_parameter_types(ZirSourceSpan span, uint8_t* args)
 int32_t
 private_check_jai_module_types(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -1763,6 +1773,7 @@ private_check_jai_module_types(ZirModule* module)
 int32_t
 private_check_fill_late_type_instances(ZirModule* module, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t filled = 0;
     uint8_t* body = (void *)0;
     uint8_t* expanded = (void *)0;
@@ -1848,6 +1859,7 @@ private_check_fill_late_type_instances(ZirModule* module, ZirSourceSpan span)
 int32_t
 private_check_canonical_field(ZirModule* module, uint8_t* field, size_t capacity, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = zir_foreign_compiler_check_link__strchr(field, 40);
     if (value_0 == (uint8_t*)(((void *)0))) {
         return 1;
@@ -2422,6 +2434,7 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
 int32_t
 private_check_instantiate_specializations(Checker* checker)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_instantiate_specializations), sizeof(InstantiateSpecializationsBuffers));
     InstantiateSpecializationsBuffers* buffers = (InstantiateSpecializationsBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_link_instantiate_specializations_with_buffers(checker, buffers);
@@ -2432,6 +2445,7 @@ private_check_instantiate_specializations(Checker* checker)
 int32_t
 LinkImports(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (count > 0 && programs != ((void *)0) && programs[0] != ((void *)0)) {
         value_0 = (uint8_t*)(programs[0])->context;

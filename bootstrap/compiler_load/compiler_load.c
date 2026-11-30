@@ -686,6 +686,7 @@ compiler_load_ToolchainIncludeDirectory(void)
 void
 ProgramsFree(ProgramSet* set)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -4399,6 +4400,7 @@ compiler_load_ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** 
 void
 FrontendCacheDiagnostic(void)
 {
+    (void)sizeof("ziran.c.export-root");
     frontend_cache_diagnostics = (int32_t)((uint32_t)frontend_cache_diagnostics + 1u);
 }
 

@@ -4,6 +4,8 @@
 #import "c_slices"
 #import "c_statements"
 #import "c_foreign"
+#import "c_roots"
+#import "c_linkage"
 #import "std/text_tools"
 
 CBody :: (c: *CTranslation, node: s32) -> s32 {
@@ -234,17 +236,28 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
         parameter = CNext(c, parameter)
     }
     storage := CField(c, node, "storageClass")
-    if CFlag(c, node, "inline") && storage != "static" && !c.generated { CFail(c, node, "c2zi.function.inline-linkage", original); return }
+    if CFlag(c, node, "inline") && storage != "static" && !c.generated && !CInlineExternalDefinition(c, node) {
+        CFail(c, node, "c2zi.function.inline-linkage", original)
+        return
+    }
+    export_root := c.generated && CExportRootMarker(c, CChild(c, body))
+    if export_root && (storage == "static" || main) { CFail(c, node, "c2zi.export-root.linkage", original); return }
     if storage == "static" { CLine(c, "#scope_file") }
-    else if !main && (!c.generated || original == name) {
-        CPut(c, "#program_export \"")
-        CPut(c, original)
-        CPut(c, "\"\n")
+    else if !main && (!c.generated || original == name || export_root) {
+        symbol := CForeignSymbol(c, node)
+        if symbol == "" { CFail(c, node, "c2zi.function.symbol", original); return }
+        CPut(c, "#program_export ")
+        bytes: Vec(u8)
+        unused BuilderAppend(bytes, symbol)
+        CQuote(c, bytes[:])
+        VecFree(bytes)
+        CPut(c, "\n")
     }
     CPut(c, name)
     CPut(c, " :: (")
     prologue := CChild(c, body)
     skip: s32 = 0
+    if export_root { prologue = CNext(c, prologue); skip = 1 }
     count: s32 = 0
     entry_argv := ""
     while parameter >= 0 && parameter != body {
@@ -253,6 +266,7 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
             CUnsupported(c, parameter, "c2zi.array.result-parameter")
             return
         }
+        if !CAuthoredParameterShape(c, parameter) { return }
         local := parameter
         type_name := CArrayParameterType(c, parameter)
         if type_name != "" {
@@ -295,6 +309,7 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
     }
     attribute := CNext(c, body)
     while attribute >= 0 {
+        if CNodeKind(c, attribute) == "GNUInlineAttr" && CFlag(c, node, "inline") { attribute = CNext(c, attribute); continue }
         if !c.generated || storage != "static" || CNodeKind(c, attribute) != "UnusedAttr" {
             CUnsupported(c, attribute, "c2zi.function.attribute")
             return

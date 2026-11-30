@@ -125,36 +125,42 @@ file_linux_OpenWithFlags(String path, int32_t flags)
 FileHandle
 OpenRead(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     return file_linux_OpenWithFlags(path, 0);
 }
 
 FileHandle
 OpenUpdate(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     return file_linux_OpenWithFlags(path, 66);
 }
 
 FileHandle
 OpenWrite(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     return file_linux_OpenWithFlags(path, 1);
 }
 
 FileHandle
 OpenReplace(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     return file_linux_OpenWithFlags(path, 577);
 }
 
 FileHandle
 OpenNew(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     return file_linux_OpenWithFlags(path, 193);
 }
 
 FileHandle
 OpenExclusivePrivate(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     FileHandle result = {0};
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
@@ -172,6 +178,7 @@ OpenExclusivePrivate(String path)
 bool
 RemoveFile(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(path, value_0);
@@ -184,6 +191,7 @@ RemoveFile(String path)
 bool
 PathIsLink(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(path, value_0);
@@ -197,6 +205,7 @@ PathIsLink(String path)
 bool
 PathExists(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(path, value_0);
@@ -229,6 +238,7 @@ file_linux_DirectoryExists(String path)
 bool
 RenamePath(String source, String destination)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t old_name[4096] = {0};
     uint8_t new_name[4096] = {0};
     Slice value_0 = {old_name, 4096};
@@ -248,6 +258,7 @@ RenamePath(String source, String destination)
 bool
 RenameNoReplace(String source, String destination)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t old_name[4096] = {0};
     uint8_t new_name[4096] = {0};
     Slice value_0 = {old_name, 4096};
@@ -267,6 +278,7 @@ RenameNoReplace(String source, String destination)
 bool
 LinkFile(String source, String destination)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t old_name[4096] = {0};
     uint8_t new_name[4096] = {0};
     Slice value_0 = {old_name, 4096};
@@ -286,6 +298,7 @@ LinkFile(String source, String destination)
 bool
 CreateDirectory(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(path, value_0);
@@ -301,6 +314,7 @@ CreateDirectory(String path)
 bool
 CreatePrivateDirectory(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(path, value_0);
@@ -316,6 +330,7 @@ CreatePrivateDirectory(String path)
 int64_t
 FileSize(FileHandle file)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid) {
         return -1LL;
     }
@@ -325,6 +340,7 @@ FileSize(FileHandle file)
 int64_t
 ReadAt(FileHandle file, Slice output, int64_t offset)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid || offset < 0LL) {
         return -1LL;
     }
@@ -338,6 +354,7 @@ ReadAt(FileHandle file, Slice output, int64_t offset)
 int64_t
 WriteAt(FileHandle file, Slice input, int64_t offset)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid || offset < 0LL) {
         return -1LL;
     }
@@ -351,6 +368,7 @@ WriteAt(FileHandle file, Slice input, int64_t offset)
 int64_t
 WriteTextAt(FileHandle file, String input, int64_t offset)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid || offset < 0LL) {
         return -1LL;
     }
@@ -384,6 +402,7 @@ WriteTextAt(FileHandle file, String input, int64_t offset)
 bool
 CloseFile(FileHandle file)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid) {
         return false;
     }
@@ -393,6 +412,7 @@ CloseFile(FileHandle file)
 bool
 SyncFile(FileHandle file)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid) {
         return false;
     }
@@ -402,6 +422,7 @@ SyncFile(FileHandle file)
 int64_t
 Read(FileHandle file, Slice output)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid || (int64_t)(output).length > 2147483647LL) {
         return -1LL;
     }
@@ -415,6 +436,7 @@ Read(FileHandle file, Slice output)
 int64_t
 Write(FileHandle file, Slice input)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!file.valid || (int64_t)(input).length > 2147483647LL) {
         return -1LL;
     }
@@ -428,6 +450,7 @@ Write(FileHandle file, Slice input)
 DirectoryCursor
 OpenDirectory(String path)
 {
+    (void)sizeof("ziran.c.export-root");
     DirectoryCursor result = {0};
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
@@ -445,6 +468,7 @@ OpenDirectory(String path)
 DirectoryEntry
 NextDirectoryEntry(DirectoryCursor* cursor)
 {
+    (void)sizeof("ziran.c.export-root");
     DirectoryEntry result = {0};
     if (cursor == ((void *)0) || !cursor->valid || cursor->failed) {
         return result;
@@ -503,6 +527,7 @@ NextDirectoryEntry(DirectoryCursor* cursor)
 bool
 CloseDirectory(DirectoryCursor* cursor)
 {
+    (void)sizeof("ziran.c.export-root");
     if (cursor == ((void *)0) || !cursor->valid) {
         return false;
     }

@@ -665,6 +665,7 @@ compiler_ir_cleanup_normalize_one(BodyNormalizer* n, int32_t depth)
 int32_t
 NormalizeJaiBodies(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_ir_cleanup__AllocateOrExit(sizeof(BodyNormalizer));
     BodyNormalizer* normalizer_storage_0 = (BodyNormalizer*)(value_0);
     zir_foreign_compiler_ir_cleanup__memset((void*)(normalizer_storage_0), 0, sizeof(BodyNormalizer));
@@ -1619,6 +1620,7 @@ compiler_ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffe
 int32_t
 LowerCleanup(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_LowerCleanup), sizeof(LowerCleanupBuffers));
     LowerCleanupBuffers* buffers = (LowerCleanupBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_ir_cleanup_LowerCleanup_with_buffers(fn, buffers);
@@ -2116,6 +2118,7 @@ compiler_ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoo
 int32_t
 BindJaiLoopControls(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_BindJaiLoopControls), sizeof(BindJaiLoopControlsBuffers));
     BindJaiLoopControlsBuffers* buffers = (BindJaiLoopControlsBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_ir_cleanup_BindJaiLoopControls_with_buffers(fn, buffers);
@@ -3718,6 +3721,7 @@ compiler_ir_cleanup_lower_one_collection(ZirFunction* fn, ZirModule* module, int
 int32_t
 LowerJaiFor(ZirFunction* fn, ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
         while (true) {

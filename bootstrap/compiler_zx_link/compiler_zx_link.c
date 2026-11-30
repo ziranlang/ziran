@@ -8671,6 +8671,7 @@ compiler_zx_link_SourceSpellingMatches(String source, uint8_t* wanted)
 int32_t
 ResolveProgramModule(ZirProgram* program, uint8_t* module)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = zir_foreign_compiler_zx_link__strchr(module, 47);
     if (value_0 == ((void *)0)) {
         ZirModule* matched = (void *)0;
@@ -8873,6 +8874,7 @@ compiler_zx_link_SameHostDeclaration(ZirModule* left_owner, ZirImport* left, Zir
 int32_t
 BindHostProvider(ZirProgram* program, uint8_t* spec)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* equals = zir_foreign_compiler_zx_link__strchr(spec, 61);
     uint8_t source[256] = {0};
     uint8_t provider[256] = {0};
@@ -9291,6 +9293,7 @@ compiler_zx_link_BoundTwice(ZirProgram* program, ZirImport* matched, uint8_t* ca
 int32_t
 BindHostModule(ZirProgram* program, uint8_t* spec)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t provider_module[128] = {0};
     ZirModule* provider = (void *)0;
     bool value_0 = zir_foreign_compiler_zx_link__strlen(spec) >= 128;
@@ -10247,6 +10250,7 @@ compiler_zx_link_ProgramContext(ZirProgram* program)
 ZirProgram*
 CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirProgram* value_0 = program;
     uint8_t* value_1 = (void *)0;
     {
@@ -10326,6 +10330,7 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
 ZirProgram*
 NativeLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirProgram* value_0 = program;
     uint8_t* value_1 = (void *)0;
     {
@@ -10347,6 +10352,7 @@ NativeLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
 ZirProgram*
 NativeGoLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirProgram* value_0 = program;
     uint8_t* value_1 = (void *)0;
     {
@@ -10406,6 +10412,7 @@ compiler_zx_link_FunctionUses(ZirModule* module, ZirFunction* function, ZirFunct
 int32_t
 ProgramUsesFunction(ZirProgram* program, ZirFunction* function)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* previous = zir_foreign_compiler_zx_link__CompilerContextSelect((uint8_t*)program->context);
     bool used = false;
     {

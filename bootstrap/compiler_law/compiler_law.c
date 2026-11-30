@@ -575,6 +575,7 @@ compiler_law_SweepEffects(ZirProgram* program)
 int32_t
 effect_rank(uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_ir_CText(name);
     int32_t value_1 = 0;
     {
@@ -600,12 +601,14 @@ effect_rank(uint8_t* name)
 int32_t
 EvaluateEffectLaw(ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_law_EvaluateEffect(module, law, detail, size);
 }
 
 void
 DeriveEffectClasses(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     for (int64_t pass = 0LL; pass <= 63LL; pass++) {
         bool changed = false;
         {

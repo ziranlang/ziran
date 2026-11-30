@@ -3355,12 +3355,14 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
 ZirLaw*
 FindVisibleLaw(ZirModule* m, uint8_t* name, ZirModule** owner)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_proof_FindLaw(m, compiler_ir_CText(name), 0, owner);
 }
 
 int32_t
 ParseProofDeclaration(ZirModule* m, uint8_t* source, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     String text = compiler_ir_CText(source);
     __type_131eebaaeb761e42 clean = {0};
     __type_131eebaaeb761e42* value_0 = &clean;
@@ -3437,6 +3439,7 @@ ParseProofDeclaration(ZirModule* m, uint8_t* source, ZirSourceSpan span)
 int32_t
 PrepareLawProofs(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     for (int64_t pass = 0LL; pass <= 1LL; pass++) {
         {
             int32_t range_first_1 = 0;
@@ -3530,6 +3533,7 @@ PrepareLawProofs(ZirProgram** programs, int32_t count)
 int32_t
 EvaluateTheorem(ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     Slice out = compiler_ir_CBuffer(detail, size);
     if (law->claim == ((void *)0) || ((ZirProof*)law->proof) == ((void *)0)) {
         compiler_ir_CopyText(out, StringLiteral("theorem has no proof certificate"));

@@ -499,6 +499,7 @@ compiler_check_simd_check_simd_count(Checker* c, int32_t index, SimdOp* op, int3
 int32_t
 private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirExpr* e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
     SimdOp* op = zir_foreign_compiler_check_simd__SimdOpChecked((uint8_t*)(((uint8_t*)e->name)));
     int32_t value_0 = 0;
@@ -945,6 +946,7 @@ compiler_check_simd_check_native_vectors(Checker* c, ZirFunction* fn)
 void
 private_check_check_simd_procedure(Checker* c, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_check_simd_check_native_vectors(c, fn);
     if (!(fn->simd_target != 0)) {
         return;

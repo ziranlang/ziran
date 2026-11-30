@@ -3093,6 +3093,7 @@ compiler_go_asm_x64_translate(GoAmd64Plan* plan)
 GoAmd64Plan*
 GoAmd64Prepare(AssemblyVariant* source, int32_t block, int32_t by_value, uint8_t* storage)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t features = 0;
     bool value_0 = compiler_go_asm_x64_feature_mask(source->target, &(features)) != 0;
     if (!value_0) {
@@ -3222,18 +3223,21 @@ GoAmd64Prepare(AssemblyVariant* source, int32_t block, int32_t by_value, uint8_t
 int32_t
 GoAmd64Supported(GoAmd64Plan* plan)
 {
+    (void)sizeof("ziran.c.export-root");
     return plan->supported;
 }
 
 uint64_t
 GoAmd64Features(GoAmd64Plan* plan)
 {
+    (void)sizeof("ziran.c.export-root");
     return plan->features;
 }
 
 void
 GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     AssemblyVariant* source = &(plan->source);
     String value_0 = StringLiteral("//go:noescape\nfunc ");
     uint8_t* value_1 = (void *)0;
@@ -3571,6 +3575,7 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
 void
 GoAmd64Cpu(void* go, void* assembly, uint8_t* prefix)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("func %sCpuid(leaf, sub uint32) (ra, rb, rc, rd uint32)\nfunc %sXgetbv() uint64\n");
     uint8_t* value_1 = (void *)0;
     {
@@ -3597,6 +3602,7 @@ GoAmd64Cpu(void* go, void* assembly, uint8_t* prefix)
 void
 GoAmd64Close(GoAmd64Plan* plan)
 {
+    (void)sizeof("ziran.c.export-root");
     if (plan == (GoAmd64Plan*)(((void *)0))) {
         return;
     }

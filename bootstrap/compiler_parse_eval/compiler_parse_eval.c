@@ -474,6 +474,7 @@ compiler_parse_eval_expand_compile_text_depth(CompileText* out, ZirConsts* const
 uint8_t*
 private_parse_expand_compile_text(ZirConsts* consts, uint8_t* src, uint8_t* lookup_path)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_eval__AllocateOrExit(sizeof(ParserArray17__ZirConst));
     ParserArray17__ZirConst* active_storage_0 = (ParserArray17__ZirConst*)(value_0);
     zir_foreign_compiler_parse_eval__memset((void*)(active_storage_0), 0, sizeof(ParserArray17__ZirConst));
@@ -502,6 +503,7 @@ private_parse_expand_compile_text(ZirConsts* consts, uint8_t* src, uint8_t* look
 void
 private_parse_expand_compile_expr(uint8_t* dst, size_t dst_size, ZirConsts* consts, uint8_t* src, uint8_t* lookup_path)
 {
+    (void)sizeof("ziran.c.export-root");
     if (dst_size == (size_t)(0LL)) {
         return;
     }
@@ -520,6 +522,7 @@ private_parse_expand_compile_expr(uint8_t* dst, size_t dst_size, ZirConsts* cons
 int32_t
 private_parse_eval_integer_type(uint8_t* type, int64_t value)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = zir_foreign_compiler_parse_eval__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("s8"))) != 0;
     if (!value_0) {
         int32_t value_1 = 0;
@@ -586,6 +589,7 @@ private_parse_eval_integer_type(uint8_t* type, int64_t value)
 int32_t
 private_parse_eval_close(ZirFunction* fn, int32_t opening, int32_t stop)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t depth = 1;
     {
         int32_t i = (int32_t)((uint32_t)opening + 1u);
@@ -716,6 +720,7 @@ compiler_parse_eval_find_imported_define(ZirModule* module, uint8_t* lookup_path
 void
 compile_set_literal(CompileValue* value, uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t length = zir_foreign_compiler_parse_eval__strlen(text);
     if (length < (size_t)(sizeof(ParserArray64_u8))) {
         zir_foreign_compiler_parse_eval__memcpy((void*)((uint8_t*)(&(value->spelling.items))), (void*)(text), length + (size_t)(1LL));
@@ -733,6 +738,7 @@ compile_set_literal(CompileValue* value, uint8_t* text)
 void
 compile_text_add(CompileText* text, uint8_t* bytes, size_t length)
 {
+    (void)sizeof("ziran.c.export-root");
     if (text->failed != 0) {
         return;
     }
@@ -778,12 +784,14 @@ compile_text_add(CompileText* text, uint8_t* bytes, size_t length)
 void
 compile_text_put(CompileText* text, uint8_t* piece)
 {
+    (void)sizeof("ziran.c.export-root");
     compile_text_add(text, piece, zir_foreign_compiler_parse_eval__strlen(piece));
 }
 
 void
 compile_text_string(CompileText* text, uint8_t* bytes, size_t length)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_eval__AllocateOrExit(sizeof(ParserArray17_u8));
     ParserArray17_u8* hex_storage_0 = (ParserArray17_u8*)(value_0);
     zir_foreign_compiler_parse_eval__memset((void*)(hex_storage_0), 0, sizeof(ParserArray17_u8));
@@ -857,6 +865,7 @@ compile_text_string(CompileText* text, uint8_t* bytes, size_t length)
 int32_t
 private_parse_compile_value_literal(CompileValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     if ((uint32_t)(value->kind) == 1) {
         bool value_0 = zir_foreign_compiler_parse_eval__strcmp((uint8_t*)(&(value->type.items)), compiler_parse_types_ParserCString(StringLiteral("u64"))) != 0;
         bool value_1 = value_0;
@@ -947,6 +956,7 @@ private_parse_compile_value_literal(CompileValue* value)
 int32_t
 private_parse_compile_truth(CompileValue* value, int32_t* truth)
 {
+    (void)sizeof("ziran.c.export-root");
     if ((uint32_t)(value->kind) == 1) {
         int64_t value_0 = value->integer;
         int32_t value_1 = 0;
@@ -971,6 +981,7 @@ private_parse_compile_truth(CompileValue* value, int32_t* truth)
 int32_t
 private_parse_compile_type_value(uint8_t* type, CompileValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     if ((uint32_t)(value->kind) == 5) {
         uint8_t* value_0 = type;
         bool value_1 = zir_foreign_compiler_parse_eval__strcmp(value_0, compiler_parse_types_ParserCString(StringLiteral("Vec(u8)"))) != 0;
@@ -1099,6 +1110,7 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
 int32_t
 private_parse_wrap_compile_integer(uint8_t* type, int64_t* value)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_parse_eval_ScalarWidth(type) != 0;
     if (!value_0) {
         return 0;
@@ -1110,6 +1122,7 @@ private_parse_wrap_compile_integer(uint8_t* type, int64_t* value)
 int32_t
 compile_law_exact_double(CompileValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     if (value->kind == 2) {
         return 1;
     }
@@ -1143,6 +1156,7 @@ compile_law_exact_double(CompileValue* value)
 uint8_t*
 compile_string_bytes(CompileValue* value, size_t* length)
 {
+    (void)sizeof("ziran.c.export-root");
     CompileValue* value_0 = value;
     uint8_t* value_1 = (void *)0;
     {
@@ -1175,6 +1189,7 @@ compile_string_bytes(CompileValue* value, size_t* length)
 int32_t
 private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int32_t* equal)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t* law_evaluation = zir_foreign_compiler_parse_eval__ZirLawEvaluationAddress();
     if ((uint32_t)(left->kind) == 3 && (uint32_t)(right->kind) == 3) {
         size_t an = (size_t)(0LL);
@@ -1296,6 +1311,7 @@ private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int3
 int32_t
 private_parse_compile_compound_value_in_state(EvaluationState* evaluation, ZirFunction* probe, ZirExpr* expression, ZirModule* module, ZirModule* type_module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t concrete[128] = {0};
     zir_foreign_compiler_parse_eval__copy_text(&(concrete[0]), (128) * (sizeof(uint8_t)), (uint8_t*)expression->name);
     if (zir_foreign_compiler_parse_eval__canonical_field(type_module, &(concrete[0]), (128) * (sizeof(uint8_t)), expression->span) == 0) {
@@ -1576,6 +1592,7 @@ private_parse_compile_compound_value_in_state(EvaluationState* evaluation, ZirFu
 int32_t
 private_parse_compile_compound_value(ZirFunction* probe, ZirExpr* expression, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return private_parse_compile_compound_value_in_state(&(evaluation), probe, expression, module, module, path, depth, fuel, result);
 }
@@ -1654,6 +1671,7 @@ compiler_parse_eval_compile_compound_member_with_buffers_in_state(EvaluationStat
 int32_t
 private_parse_compile_compound_member_in_state(EvaluationState* evaluation, CompileValue* compound, uint8_t* member, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_compile_compound_member), sizeof(CompileCompoundMemberBuffers));
     CompileCompoundMemberBuffers* buffers = (CompileCompoundMemberBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_parse_eval_compile_compound_member_with_buffers_in_state(evaluation, compound, member, module, path, depth, fuel, result, buffers);
@@ -1664,6 +1682,7 @@ private_parse_compile_compound_member_in_state(EvaluationState* evaluation, Comp
 int32_t
 private_parse_compile_compound_member(CompileValue* compound, uint8_t* member, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return private_parse_compile_compound_member_in_state(&(evaluation), compound, member, module, path, depth, fuel, result);
 }
@@ -1736,6 +1755,7 @@ compiler_parse_eval_compile_compound_index_with_buffers_in_state(EvaluationState
 int32_t
 private_parse_compile_compound_index_in_state(EvaluationState* evaluation, CompileValue* compound, int64_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_compile_compound_index), sizeof(CompileCompoundIndexBuffers));
     CompileCompoundIndexBuffers* buffers = (CompileCompoundIndexBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_parse_eval_compile_compound_index_with_buffers_in_state(evaluation, compound, index, module, path, depth, fuel, result, buffers);
@@ -1746,6 +1766,7 @@ private_parse_compile_compound_index_in_state(EvaluationState* evaluation, Compi
 int32_t
 private_parse_compile_compound_index(CompileValue* compound, int64_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return private_parse_compile_compound_index_in_state(&(evaluation), compound, index, module, path, depth, fuel, result);
 }
@@ -1927,6 +1948,7 @@ compiler_parse_eval_find_open_imported_define(ZirModule* module, uint8_t* path, 
 int32_t
 private_parse_evaluate_imported_typed_define_in_state(EvaluationState* evaluation, ZirModule* module, uint8_t* path, uint8_t* name, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t* law_evaluation = zir_foreign_compiler_parse_eval__ZirLawEvaluationAddress();
     ZirModule* owner = (void *)0;
     uint8_t* value_0 = zir_foreign_compiler_parse_eval__strchr(name, 46);
@@ -1998,6 +2020,7 @@ private_parse_evaluate_imported_typed_define_in_state(EvaluationState* evaluatio
 int32_t
 private_parse_evaluate_imported_typed_define(ZirModule* module, uint8_t* path, uint8_t* name, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return private_parse_evaluate_imported_typed_define_in_state(&(evaluation), module, path, name, depth, fuel, result);
 }

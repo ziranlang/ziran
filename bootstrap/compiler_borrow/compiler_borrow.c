@@ -9105,6 +9105,7 @@ compiler_borrow_checks_requested(ZirProgram** programs, int32_t count)
 int32_t
 CheckSliceLifetimes(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_borrow_checks_requested(programs, count);
     if (!value_0) {
         return 1;

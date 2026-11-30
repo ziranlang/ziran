@@ -20,6 +20,7 @@ timer_linux_ClockSleepRaw(int32_t clock, int32_t flags, timer_linux_ClockValue* 
 int64_t
 MonotonicNanoseconds(void)
 {
+    (void)sizeof("ziran.c.export-root");
     timer_linux_ClockValue value = {0};
     if (zir_foreign_timer_linux__ClockGetTimeRaw(6, &(value)) != 0) {
         return -1LL;
@@ -35,6 +36,7 @@ MonotonicNanoseconds(void)
 int64_t
 MonotonicMilliseconds(void)
 {
+    (void)sizeof("ziran.c.export-root");
     timer_linux_ClockValue value[1] = {0};
     if (zir_foreign_timer_linux__ClockGetTimeRaw(6, &(value[0])) != 0) {
         return -1LL;
@@ -67,6 +69,7 @@ timer_linux_MakeClockValue(int64_t milliseconds)
 bool
 SleepMilliseconds(int64_t milliseconds)
 {
+    (void)sizeof("ziran.c.export-root");
     if (milliseconds < 0LL || milliseconds > 86400000LL) {
         return false;
     }

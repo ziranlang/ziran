@@ -6911,6 +6911,7 @@ compiler_parse_source_code_colons(uint8_t* t)
 ZirProgram*
 parse_file_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     return parse_file_with_imports_defined(path, root, resolver, context, (void *)0, 0);
 }
 
@@ -6928,24 +6929,28 @@ compiler_parse_source_resolve_imports_outside_operation(void* opaque, ZirProgram
 ZirProgram*
 parse_file_with_imports_defined(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count)
 {
+    (void)sizeof("ziran.c.export-root");
     return zir_foreign_compiler_parse_source__ParserWithRecovery(path, root, (void *)0, resolver, context, defines, define_count, (void *)0);
 }
 
 ZirProgram*
 parse_module_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count, ZirImport* site)
 {
+    (void)sizeof("ziran.c.export-root");
     return zir_foreign_compiler_parse_source__ParserWithRecovery(path, root, (void *)0, resolver, context, defines, define_count, site);
 }
 
 ZirProgram*
 parse_file(uint8_t* path, uint8_t* root)
 {
+    (void)sizeof("ziran.c.export-root");
     return parse_file_with_imports(path, root, 0, (void *)0);
 }
 
 ZirProgram*
 parse_source_text(uint8_t* path, uint8_t* source)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("."));
     return zir_foreign_compiler_parse_source__ParserWithRecovery(path, value_0, source, 0, (void *)0, (void *)0, 0, (void *)0);
 }
@@ -7023,6 +7028,7 @@ compiler_parse_source_parse_source(uint8_t* path, uint8_t* root, uint8_t* source
 ZirProgram*
 private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* source, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count, ZirImport* site)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = source != ((void *)0);
     bool value_1 = value_0;
     if (value_1) {

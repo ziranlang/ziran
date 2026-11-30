@@ -13329,6 +13329,7 @@ compiler_go_backend_FreeBuffer(void* memory)
 int32_t
 go_lower_in_context(ZirProgram** programs, int32_t count, uint8_t* root, uint8_t* output, uint8_t* package, int32_t no_main)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_go_backend__AllocateOrExit(sizeof(GoLowerState));
     GoLowerState* ctx = (GoLowerState*)(value_0);
     zir_foreign_compiler_go_backend__memset((void*)(ctx), 0, sizeof(GoLowerState));
@@ -13340,6 +13341,7 @@ go_lower_in_context(ZirProgram** programs, int32_t count, uint8_t* root, uint8_t
 int32_t
 go_lower(ZirProgram** programs, int32_t count, uint8_t* root, uint8_t* output, uint8_t* package, int32_t no_main)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_go_backend__AllocateOrExit(sizeof(GoLowerState));
     GoLowerState* ctx = (GoLowerState*)(value_0);
     zir_foreign_compiler_go_backend__memset((void*)(ctx), 0, sizeof(GoLowerState));

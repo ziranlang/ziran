@@ -5136,6 +5136,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
 int32_t
 private_check_ScopeTextArguments(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(TextScope));
     TextScope* scope_storage_0 = (TextScope*)(value_0);
     zir_foreign_compiler_check_text__memset((void*)(scope_storage_0), 0, sizeof(TextScope));

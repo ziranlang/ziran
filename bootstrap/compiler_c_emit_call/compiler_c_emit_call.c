@@ -418,6 +418,7 @@ compiler_c_emit_call_OwnedCallField(Emitter* e, ZirType* record, uint8_t* wanted
 void
 GoCallbackName(ZirModule* module, uint8_t* name, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirModule* owner = (void *)0;
     ZirFunction* function = (void *)0;
     bool value_0 = zir_foreign_compiler_c_emit_call__CResolveFunction(module, name, &(owner), &(function)) != 1;
@@ -1058,6 +1059,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
 int32_t
 EmitGlobalInitializer(ZirModule* module, ZirGlobal* global, ZirTarget target, ZirGlobalScalarRewrite scalar, ZirGlobalTypeRewrite type_name, ZirGlobalFieldRewrite field_name, void* context, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (size == 0 || global->init[0] == 0) {
         return 0;
     }
@@ -1107,6 +1109,7 @@ EmitGlobalInitializer(ZirModule* module, ZirGlobal* global, ZirTarget target, Zi
 uint8_t*
 EmitGlobalInitializerText(ZirModule* module, ZirGlobal* global, ZirTarget target, ZirGlobalScalarRewrite scalar, ZirGlobalTypeRewrite type_name, ZirGlobalFieldRewrite field_name, void* context, int32_t* status)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t size = (zir_foreign_compiler_c_emit_call__strlen((uint8_t*)global->init) * 4) + 4096;
     for (int64_t attempt = 0LL; attempt <= 1LL; attempt++) {
         void* value_0 = zir_foreign_compiler_c_emit_call__AllocateOrExit(size);
@@ -1430,6 +1433,7 @@ compiler_c_emit_call_EmitGlobalSlotWrapper(ZirModule* module, ZirGlobal* global,
 void
 VisitGlobalSlots(ZirModule* module, ZirGlobal* global, ZirGlobalSlotVisitor visitor, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = global->init[0] == 0;
     bool value_1 = value_0;
     if (!value_1) {
@@ -1455,6 +1459,7 @@ VisitGlobalSlots(ZirModule* module, ZirGlobal* global, ZirGlobalSlotVisitor visi
 void
 EmitGlobalSlotWrappers(void* out, ZirModule* module, ZirGlobal* global, ZirTarget target, ZirResolveTarget resolver, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     if (target != ((ZirTarget)(0))) {
         return;
     }
@@ -1725,6 +1730,7 @@ compiler_c_emit_call_LocalStorageRoot(ZirFunction* fn, int32_t index, uint8_t* n
 int32_t
 zir_emit_call_can_change(Emitter* e, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0) {
         return 0;
     }
@@ -1883,6 +1889,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
 void
 zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096);
     uint8_t* text_buf = (uint8_t*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit_call__calloc(64, 128);
@@ -2409,6 +2416,7 @@ compiler_c_emit_call_SlotWrapperName(ZirModule* module, ZirFunction* fn, int32_t
 void
 EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolver, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = target != ((ZirTarget)(0));
     if (value_0 || zir_foreign_compiler_c_emit_call__CanEmitBody(module, fn) == 0) {
         return;
@@ -2626,6 +2634,7 @@ EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target
 void
 zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096);
     uint8_t* call_buf = (uint8_t*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096);
@@ -3023,6 +3032,7 @@ zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t siz
 int32_t
 zir_emit_member_path(ZirFunction* fn, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirExpr* expr = &(fn->exprs[index]);
     if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
         return 1;
@@ -3053,6 +3063,7 @@ zir_emit_member_path(ZirFunction* fn, int32_t index)
 int32_t
 zir_emit_expression_calls(ZirFunction* fn, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0 || index >= fn->expr_count) {
         return 0;
     }
@@ -3405,6 +3416,7 @@ compiler_c_emit_call_PostfixExpression(uint8_t* text)
 void
 zir_emit_emit_print(Emitter* e, ZirExpr* expr)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_call__calloc(64, sizeof(PrintPiece));
     PrintPiece* pieces = (PrintPiece*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit_call__calloc(64, 4096);

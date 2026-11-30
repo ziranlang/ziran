@@ -310,6 +310,7 @@ compiler_zx_run_NoSpan(void)
 int32_t
 ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t failed = 125;
     bool value_0 = program->entry < 0;
     if (!value_0) {
@@ -670,6 +671,7 @@ compiler_zx_run_HexDigit(uint8_t digit)
 int32_t
 ZxRunModuleImageParse(uint8_t* spec, ZxRunModuleImage* image)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* name_end = zir_foreign_compiler_zx_run__strchr(spec, 61);
     if (name_end == ((void *)0) || name_end == spec) {
         return 0;
@@ -960,6 +962,7 @@ compiler_zx_run_GuestRunClose(GuestRun* run)
 int32_t
 ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, compiler_zx_run_BundleInstanceOptions* options, uint8_t** arguments, size_t argument_count, int64_t* result, int32_t* has_result)
 {
+    (void)sizeof("ziran.c.export-root");
     GuestRun run = {0};
     bool value_0 = compiler_zx_run_GuestRunOpen(bundle, path, arguments, argument_count, &(run));
     if (!value_0) {
@@ -1343,6 +1346,7 @@ compiler_zx_run_LowerDiagnosticSpan(LirProgram program, LirDiagnostic diagnostic
 int32_t
 ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBuild* link, int32_t optimize, ZxLowerOwner* owner)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_zx_run__memset((uint8_t*)(owner), 0, (size_t)(sizeof(ZxLowerOwner)));
     if (link->export_count > 0) {
         AssemblyProgram** value_0 = &(owner->lowered);
@@ -1478,6 +1482,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
 LirProgram*
 ZxLowerView(ZxLowerOwner* owner)
 {
+    (void)sizeof("ziran.c.export-root");
     if (owner->lowered == ((void *)0)) {
         return (void *)0;
     }
@@ -1487,6 +1492,7 @@ ZxLowerView(ZxLowerOwner* owner)
 LirOptResult*
 ZxLowerOptimization(ZxLowerOwner* owner)
 {
+    (void)sizeof("ziran.c.export-root");
     if (owner->has_optimization == 0) {
         return (void *)0;
     }
@@ -1496,6 +1502,7 @@ ZxLowerOptimization(ZxLowerOwner* owner)
 void
 ZxLowerFree(ZxLowerOwner* owner)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_opt_LirOptFree(&(owner->optimized));
     AssemblyFree(owner->lowered);
     zir_foreign_compiler_zx_run__memset((uint8_t*)(owner), 0, (size_t)(sizeof(ZxLowerOwner)));
@@ -1535,6 +1542,7 @@ compiler_zx_run_ContainerFailure(uint8_t* action, ZxExecResult result)
 uint8_t*
 ZxExecBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBuild* link, Slice assets, int32_t debug, size_t* size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxLowerOwner lower = {0};
     if (ZxLowerBuild(program, module, function, link, 1, &(lower)) == 0) {
         size_t* value_0 = &((*(size)));

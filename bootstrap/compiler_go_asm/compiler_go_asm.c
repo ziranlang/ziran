@@ -609,6 +609,7 @@ compiler_go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
 GoAssembly*
 GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_go_asm__AllocateOrExit(sizeof(GoAssembly));
     GoAssembly* assembly = (GoAssembly*)(value_0);
     zir_foreign_compiler_go_asm__memset((void*)(assembly), 0, sizeof(GoAssembly));
@@ -1063,6 +1064,7 @@ compiler_go_asm_go_signature(void* out, ZirModule* module, GoAssemblySite* site,
 void
 GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
 {
+    (void)sizeof("ziran.c.export-root");
     GoAssemblySite* site = compiler_go_asm_find_site(assembly, function, -1);
     if (site == (GoAssemblySite*)(((void *)0))) {
         return;
@@ -1300,6 +1302,7 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
 int32_t
 GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     (void)module;
     GoAssemblySite* site = compiler_go_asm_find_site((GoAssembly*)(context), fn, statement);
     if (site == (GoAssemblySite*)(((void *)0))) {
@@ -2473,6 +2476,7 @@ compiler_go_asm_write_direct(GoAssembly* assembly, uint8_t* path, uint8_t* packa
 int32_t
 GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!(assembly->count != 0)) {
         return 0;
     }
@@ -2806,6 +2810,7 @@ GoAssemblyWrite(GoAssembly* assembly, uint8_t* path, uint8_t* package)
 void
 GoAssemblyClose(GoAssembly* assembly)
 {
+    (void)sizeof("ziran.c.export-root");
     if (assembly != ((void *)0)) {
         {
             int32_t i = 0;
@@ -2836,6 +2841,7 @@ GoAssemblyClose(GoAssembly* assembly)
 int32_t
 GoAssemblyAvailability(uint8_t* directory, uint8_t* package, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t enabled = 0;
         while (true) {

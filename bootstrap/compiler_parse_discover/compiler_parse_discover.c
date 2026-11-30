@@ -1306,6 +1306,7 @@ compiler_parse_discover_TextHas(String text, uint8_t byte)
 uint8_t*
 private_parse_foreign_syntax_hint(uint8_t* line, int32_t* column)
 {
+    (void)sizeof("ziran.c.export-root");
     ParserText value_2 = {0};
     value_2.data = line;
     size_t value_3 = zir_foreign_compiler_parse_discover__strlen(line);
@@ -1325,6 +1326,7 @@ private_parse_foreign_syntax_hint(uint8_t* line, int32_t* column)
 int32_t
 private_parse_normalize_jai_source_line_with_buffers(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t in_string, int32_t* uses_resizable_arrays, NormalizeJaiSourceTokensBuffers* buffers)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!(in_string != 0)) {
         int32_t column = 0;
         uint8_t* hint = private_parse_foreign_syntax_hint(line, &(column));
@@ -1387,6 +1389,7 @@ private_parse_normalize_jai_source_line_with_buffers(uint8_t* line, uint8_t* pat
 int32_t
 private_parse_normalize_jai_source_line(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t in_string, int32_t* uses_resizable_arrays)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(normalize_scratch), sizeof(NormalizeJaiSourceTokensBuffers));
     NormalizeJaiSourceTokensBuffers* buffers = (NormalizeJaiSourceTokensBuffers*)(value_0);
     int32_t cleanup_return_0 = private_parse_normalize_jai_source_line_with_buffers(line, path, physical_path, line_no, in_string, uses_resizable_arrays, buffers);
@@ -1397,6 +1400,7 @@ private_parse_normalize_jai_source_line(uint8_t* line, uint8_t* path, uint8_t* p
 void
 private_parse_normalize_jai_source_tokens(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t* uses_resizable_arrays)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = private_parse_normalize_jai_source_line(line, path, physical_path, line_no, 0, uses_resizable_arrays);
     (void)(void)(value_0);
 }
@@ -1404,6 +1408,7 @@ private_parse_normalize_jai_source_tokens(uint8_t* line, uint8_t* path, uint8_t*
 uint8_t*
 private_parse_read_source_line(uint8_t* line, size_t size, uint8_t** source, uint8_t* path, int32_t line_no)
 {
+    (void)sizeof("ziran.c.export-root");
     if ((int32_t)((int8_t)(source[0][0])) == 0) {
         return (void *)0;
     }
@@ -1896,6 +1901,7 @@ compiler_parse_discover_defer_conditional_type(ZirDeferredTypes* deferred, uint8
 void
 private_parse_free_deferred_types(ZirDeferredTypes* deferred)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -2346,6 +2352,7 @@ compiler_parse_discover_remember_discovered_file(ZirDiscoveredFiles* files, uint
 void
 private_parse_free_discovered_files(ZirDiscoveredFiles* files)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -2363,6 +2370,7 @@ private_parse_free_discovered_files(ZirDiscoveredFiles* files)
 void
 private_parse_free_discovered_functions(ZirFunctions* functions)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -3028,6 +3036,7 @@ compiler_parse_discover_discover_file_scope_with_buffers(uint8_t* source, uint8_
 void
 private_parse_discover_file_scope(uint8_t* source, uint8_t* path, uint8_t* rel, uint8_t* root, ZirConsts* future_constants, ZirUsings* future_usings, ZirImports* future_imports, ZirTypes* future_types, ZirDeferredTypes* deferred_types, ZirFunctions* future_functions, ZirGlobals* future_globals, ZirDiscoveredFiles* files, ZirInserts* inserts, int32_t depth, int32_t* uses_resizable_arrays)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(discover_file_scope_scratch), sizeof(DiscoverFileScopeBuffers));
     DiscoverFileScopeBuffers* buffers = (DiscoverFileScopeBuffers*)(value_0);
     compiler_parse_discover_discover_file_scope_with_buffers(source, path, rel, root, future_constants, future_usings, future_imports, future_types, deferred_types, future_functions, future_globals, files, inserts, depth, buffers, uses_resizable_arrays);
@@ -3093,6 +3102,7 @@ compiler_parse_discover_insert_constant(ZirConsts* consts, ZirConsts* future, Zi
 void
 private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts* consts, ZirConsts* future_constants, ZirUsings* future_usings, ZirImports* future_imports, ZirTypes* future_types, ZirDeferredTypes* deferred_types, ZirFunctions* future_functions, ZirGlobals* future_globals, ZirDiscoveredFiles* files, CompileParseContext* context, uint8_t* path, uint8_t* root, int32_t* uses_resizable_arrays)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -3241,6 +3251,7 @@ private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts
 void
 private_parse_free_inserts(ZirInserts* inserts)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -3314,6 +3325,7 @@ compiler_parse_discover_discover_conditional_type(ZirDeferredType* item, ZirModu
 void
 private_parse_discover_conditional_types(ZirDeferredTypes* deferred, ZirModule* module, ZirConsts* constants, CompileParseContext* context, ZirTypes* future, int32_t* uses_resizable_arrays)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_discover__CompilerCalloc((size_t)(deferred->count) + (size_t)(1LL), (size_t)(1LL));
     uint8_t* done = (uint8_t*)(value_0);
     if (done == (uint8_t*)(((void *)0))) {
@@ -3712,6 +3724,7 @@ compiler_parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumV
 void
 private_parse_lower_enum_values(ZirType* type)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(lower_enum_values_scratch), sizeof(LowerEnumValuesBuffers));
     LowerEnumValuesBuffers* buffers = (LowerEnumValuesBuffers*)(value_0);
     compiler_parse_discover_lower_enum_values_with_buffers(type, buffers);
@@ -3721,6 +3734,7 @@ private_parse_lower_enum_values(ZirType* type)
 void
 private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
 {
+    (void)sizeof("ziran.c.export-root");
     int64_t value_0 = 0;
     if (type->is_enum_flags != 0) {
         value_0 = 10LL;
@@ -3857,6 +3871,7 @@ private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
 int32_t
 SubstituteGenericType(uint8_t* source, uint8_t* output, size_t capacity, ParserArray128_u8* params, ParserArray128_u8* actual, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t used = (size_t)(0LL);
     while (true) {
         bool loop_78 = source[0] != 0;
@@ -4295,6 +4310,7 @@ compiler_parse_discover_record_substitute(uint8_t* source, ParserArray128_u8* pa
 int32_t
 CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, uint8_t* source, uint8_t* output, size_t capacity, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     ParserArray128_u8 parameters[16] = {0};
     ParserArray128_u8 actual[16] = {0};
     int32_t count = zir_foreign_compiler_parse_discover__split_top_level(&(generic->template_params[0]), (uint8_t*)(&(parameters[0])), 16, sizeof(ParserArray128_u8));
@@ -4765,18 +4781,21 @@ compiler_parse_discover_expand_record_inserts(ZirModule* module, ZirModule* user
 int32_t
 RecordHasInsert(ZirType* record)
 {
+    (void)sizeof("ziran.c.export-root");
     return zir_foreign_compiler_parse_discover__contains_source_directive(&(record->body[0]), compiler_parse_types_ParserCString(StringLiteral("#insert")));
 }
 
 int32_t
 ExpandRecordInserts(ZirModule* module, ZirType* record)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_parse_discover_expand_record_inserts(module, module, record, (void *)0, (void *)0, 0);
 }
 
 int32_t
 InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = owner != ((void *)0) && user != ((void *)0);
     bool value_1 = value_0 && StringEqual(compiler_ir_CText(&(owner->standard_name[0])), StringLiteral("callable"));
     bool value_2 = value_1;
@@ -5048,6 +5067,7 @@ InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner
 ZirType*
 ReflectionRecordAt(ZirModule* module, uint8_t* type, ZirType* temporary, ZirModule** owner)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirModule* found_owner = (void *)0;
     ZirType* record = zir_foreign_compiler_parse_discover__FindType(module, type, &(found_owner));
     ZirModule* value_0 = (void *)0;
@@ -5223,6 +5243,7 @@ compiler_parse_discover_read_lowered_source_with_buffers(uint8_t* path, ReadLowe
 uint8_t*
 private_parse_read_lowered_source(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(read_lowered_source_scratch), sizeof(ReadLoweredSourceBuffers));
     ReadLoweredSourceBuffers* buffers = (ReadLoweredSourceBuffers*)(value_0);
     uint8_t* cleanup_return_0 = compiler_parse_discover_read_lowered_source_with_buffers(path, buffers, true);
@@ -5233,6 +5254,7 @@ private_parse_read_lowered_source(uint8_t* path)
 uint8_t*
 private_parse_import_string_source(uint8_t* line, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* directive = zir_foreign_compiler_parse_discover__skip_ws(line);
     bool value_0 = zir_foreign_compiler_parse_discover__starts_word(directive, compiler_parse_types_ParserCString(StringLiteral("#import"))) != 0;
     if (!value_0 && zir_foreign_compiler_parse_discover__strncmp(directive, compiler_parse_types_ParserCString(StringLiteral("#import,")), (size_t)(8LL)) != 0) {
@@ -5432,6 +5454,7 @@ compiler_parse_discover_compile_value_clear(CompileValue* value)
 uint8_t*
 private_parse_read_authored_source(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(read_lowered_source_scratch), sizeof(ReadLoweredSourceBuffers));
     ReadLoweredSourceBuffers* buffers = (ReadLoweredSourceBuffers*)(value_0);
     uint8_t* cleanup_return_0 = compiler_parse_discover_read_lowered_source_with_buffers(path, buffers, false);

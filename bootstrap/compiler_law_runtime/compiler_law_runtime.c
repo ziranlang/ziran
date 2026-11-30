@@ -1920,6 +1920,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
 int32_t
 EvaluateLaw(ZirProgram* program, ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     (void)program;
     ZirLaw* cached = (ZirLaw*)(law);
     bool value_0 = ((ZirModule*)cached->evaluated_in) == module && ((ZirProof*)cached->evaluated_proof) == ((ZirProof*)law->proof);
@@ -2054,6 +2055,7 @@ compiler_law_runtime_evaluate_law_uncached(ZirModule* module, ZirLaw* law, uint8
 uint8_t*
 LawStatusName(int32_t status)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_law_runtime_law_status_name(status);
 }
 
@@ -2444,6 +2446,7 @@ compiler_law_runtime_check_law_gates(ZirProgram** programs, int32_t count)
 int32_t
 CheckLawGates(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t started = zir_foreign_compiler_law_runtime__ProfileStart();
     int32_t passed = compiler_law_runtime_check_law_gates(programs, count);
     zir_foreign_compiler_law_runtime__ProfileEnd(compiler_parse_types_ParserCString(StringLiteral("check.laws")), started);
@@ -2490,6 +2493,7 @@ compiler_law_runtime_print_json_string(void* out, uint8_t* text)
 void
 PrintLawResults(ZirProgram** programs, int32_t count, void* out)
 {
+    (void)sizeof("ziran.c.export-root");
     if (out == ((void *)0)) {
         return;
     }
@@ -6364,6 +6368,7 @@ compiler_law_runtime_check_parallel_region(ZirProgram* program, ZirModule* modul
 int32_t
 CheckParallelRegions(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t p = 0;
         while (true) {

@@ -22,8 +22,11 @@ Declarations are requester scoped. Each authored import selects a projection
 using its checked package identity. `#scope_package` declarations and reexports
 appear for requesters in that package; external imports receive public names
 only. Transitive references keep the original requester. Saved checked graphs retain
-that identity; TS/TSX import spellings use their recorded authored source paths
-when those source files remain available. File/module-private
+that identity. TS/TSX import spellings use root-relative authored source paths.
+When projecting saved IR, supply the authored source folders with `--root` or
+`--module-path`, in addition to the folders containing the IR. Missing or
+ambiguous authored sources produce an error. These source roots are command
+inputs and are not added to saved IR. File/module-private
 names stay hidden in every projection. A reachable private signature type can
 use an anonymous generated support name; it does not publish its source name.
 Native qualified lookup selects reexports, so plain internal open imports do

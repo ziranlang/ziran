@@ -71,6 +71,20 @@ func (c *converter) vectorPushOwner(exp ast.Expr) bool {
 	if c.addressableVectorOwner(exp) {
 		return true
 	}
-	pointer, ok := ast.Unparen(exp).(*ast.StarExpr)
-	return ok && c.stableVectorPointer(pointer.X)
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.StarExpr:
+		return c.stableVectorPointer(e.X)
+	case *ast.SelectorExpr:
+		// A field selected through a stable pointer names fixed storage, like
+		// its explicit dereference.
+		selection := c.info.Selections[e]
+		if selection == nil || selection.Kind() != types.FieldVal {
+			return false
+		}
+		if !selection.Indirect() {
+			return c.vectorPushOwner(e.X)
+		}
+		return len(selection.Index()) == 1 && c.stableVectorPointer(e.X)
+	}
+	return false
 }

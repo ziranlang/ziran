@@ -253,6 +253,17 @@ func (c *converter) vectorClone(stmts []ast.Stmt) int {
 }
 
 func (c *converter) builderTemporary(stmts []ast.Stmt) int {
+	// A TextView argument stages its byte view before the append closure.
+	var staging *ast.Ident
+	var viewInitial ast.Expr
+	if id, exp := generatedValue(stmts[0]); id != nil && byteSlice(c.object(id).Type()) && c.uses[c.object(id)] == 2 && c.usedNames["TextView"] == 0 {
+		staging, viewInitial = id, exp
+		stmts = stmts[1:]
+	}
+	staged := 0
+	if staging != nil {
+		staged = 1
+	}
 	if len(stmts) < 3 {
 		return 0
 	}
@@ -278,7 +289,7 @@ func (c *converter) builderTemporary(stmts []ast.Stmt) int {
 			return 0
 		}
 		owner := c.vectorData(appendAssign.Lhs[0])
-		if owner == nil || !c.addressableVectorOwner(owner) {
+		if owner == nil || !c.vectorPushOwner(owner) {
 			return 0
 		}
 		vector := c.vectors[types.Unalias(c.info.TypeOf(owner)).(*types.Named).Obj()]
@@ -290,6 +301,12 @@ func (c *converter) builderTemporary(stmts []ast.Stmt) int {
 			return 0
 		}
 		text := appendCall.Args[1]
+		if staging != nil {
+			call, ok := ast.Unparen(text).(*ast.CallExpr)
+			if !ok || c.textViewObject(call) != c.object(staging) {
+				return 0
+			}
+		}
 		template := fmt.Sprintf(`%[1]s = func() (ok bool) {
  defer func() { if recover() != nil { ok = false } }()
  %[2]s.Data = append(%[2]s.Data, %[3]s...)
@@ -300,8 +317,17 @@ func (c *converter) builderTemporary(stmts []ast.Stmt) int {
 		if !c.vectorTemplate(stmts[1:2], template) || c.uses[c.object(result)] != 2 || !c.firstStatementRead(c.object(result), stmts[2]) {
 			return 0
 		}
-		c.bindings[c.object(result)] = binding{name: "BuilderAppend(" + c.expr(owner) + ", " + c.exprAs(text, types.Typ[types.String]) + ")"}
-		return 2
+		argument := ""
+		if staging != nil {
+			argument = "TextView(" + c.expr(viewInitial) + ")"
+		} else {
+			argument = c.exprAs(text, types.Typ[types.String])
+		}
+		c.bindings[c.object(result)] = binding{name: "BuilderAppend(" + c.expr(owner) + ", " + argument + ")"}
+		return 2 + staged
+	}
+	if staging != nil {
+		return 0
 	}
 	value := c.info.Types[zero].Value
 	if len(stmts) < 6 || c.object(result).Type() != types.Typ[types.String] || value == nil || value.Kind() != constant.String || constant.StringVal(value) != "" || len(call.Args) != 1 {
@@ -312,7 +338,7 @@ func (c *converter) builderTemporary(stmts []ast.Stmt) int {
 		return 0
 	}
 	owner := c.vectorData(view.X)
-	if owner == nil || !c.addressableVectorOwner(owner) {
+	if owner == nil || !c.vectorPushOwner(owner) {
 		return 0
 	}
 	vector := c.vectors[types.Unalias(c.info.TypeOf(owner)).(*types.Named).Obj()]

@@ -62,7 +62,11 @@ Generated reserve, resize and bounded resize closures recover their checked
 vector operation only when the recovery, size bounds, growth, copy, owned-drop
 and count-commit steps all match. Pushes through indexed vector receivers are
 recovered when the pushed value is effect-free and cannot panic. Native <code>New</code>
-is recovered for scalars and module-local plain records.</p>
+is recovered for scalars and module-local plain records. Vector growth,
+appends, swaps, clears and frees through a stable pointer receiver or one of
+its fields keep their receiver identity; the arena, context and hexadecimal
+decoding specs retain exact Go output and behavior through these operations
+and through partial record literals with owned fields.</p>
 <p>C export orders record definitions through fixed-array element dependencies.
 Fixed arrays of slices retain their native slice-record layout in fields, locals
 and globals. The retained exporter check exercises these layouts from source

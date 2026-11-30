@@ -270,7 +270,7 @@ func (c *converter) ownedDiscard(stmts []ast.Stmt) (string, int) {
 
 func (c *converter) vectorOperation(stmts []ast.Stmt) (string, int) {
 	owner := c.ownedPlace(stmts)
-	if owner == nil || !c.vectorType(c.info.TypeOf(owner)) || !c.addressableVectorOwner(owner) {
+	if owner == nil || !c.vectorType(c.info.TypeOf(owner)) || !c.vectorPushOwner(owner) {
 		return "", 0
 	}
 	n := c.ownedElements(c.info.TypeOf(owner), owner, stmts)
@@ -313,7 +313,7 @@ func (c *converter) vectorSwap(stmts []ast.Stmt) (string, int) {
 		return "", 0
 	}
 	capture, left := generatedValue(stmts[0])
-	if capture == nil || !c.vectorType(c.object(capture).Type()) || c.uses[c.object(capture)] != 1 || !c.addressableVectorOwner(left) {
+	if capture == nil || !c.vectorType(c.object(capture).Type()) || c.uses[c.object(capture)] != 1 || !c.vectorPushOwner(left) {
 		return "", 0
 	}
 	a, ok := stmts[1].(*ast.AssignStmt)
@@ -322,7 +322,7 @@ func (c *converter) vectorSwap(stmts []ast.Stmt) (string, int) {
 	}
 	right := a.Rhs[0]
 	b, ok := stmts[2].(*ast.AssignStmt)
-	if !ok || b.Tok != token.ASSIGN || len(b.Lhs) != 1 || len(b.Rhs) != 1 || !sameExpr(c, b.Lhs[0], right) || !sameExpr(c, b.Rhs[0], capture) || !c.addressableVectorOwner(right) || !types.Identical(c.info.TypeOf(right), c.object(capture).Type()) {
+	if !ok || b.Tok != token.ASSIGN || len(b.Lhs) != 1 || len(b.Rhs) != 1 || !sameExpr(c, b.Lhs[0], right) || !sameExpr(c, b.Rhs[0], capture) || !c.vectorPushOwner(right) || !types.Identical(c.info.TypeOf(right), c.object(capture).Type()) {
 		return "", 0
 	}
 	return "VecSwap(" + c.expr(left) + ", " + c.expr(right) + ")", 3

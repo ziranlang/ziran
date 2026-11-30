@@ -153,6 +153,10 @@
   Recover checked VecReserve, VecResize and bounded resize allocations, pushes
   through indexed vector receivers with effect-free values, and native `New`
   allocations of scalars and module-local plain records.
+  Recover vector growth, appends, swaps, clears and frees through stable
+  pointer receivers and their fields, `BuilderAppend` of `TextView` bytes,
+  partial record literals with owned fields, and staged captures read through
+  builtin lengths, call statements and local addresses.
 
 - Order generated C record definitions through fixed-array element dependencies.
   Emit fixed arrays of slices as arrays of native slice records in fields, local

@@ -1214,35 +1214,34 @@ func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
 	}
 	obj := c.object(value)
 	record, ok := obj.Type().Underlying().(*types.Struct)
-	if !ok || record.NumFields() == 0 || c.uses[obj] != record.NumFields()+1 || !c.zeroValue(zero, obj.Type()) {
+	if !ok || record.NumFields() == 0 || !c.zeroValue(zero, obj.Type()) {
 		return "", 0
 	}
+	// Omitted fields keep the zero destination, so a leading run of distinct
+	// field stores is a literal naming only those fields.
 	seen := make(map[*types.Var]bool)
 	var members []*types.Var
 	var values []ast.Expr
 	index := 1
-	for len(members) < record.NumFields() {
-		if index >= len(stmts) {
-			return "", 0
-		}
-		var staged *ast.Ident
-		var initial ast.Expr
-		if staged, initial = generatedValue(stmts[index]); staged != nil {
+	for index < len(stmts) && len(members) < record.NumFields() {
+		at := index
+		staged, initial := generatedValue(stmts[at])
+		if staged != nil {
 			if c.uses[c.object(staged)] != 1 {
-				return "", 0
+				break
 			}
-			index++
+			at++
+			if at >= len(stmts) {
+				break
+			}
 		}
-		if index >= len(stmts) {
-			return "", 0
-		}
-		assign, ok := stmts[index].(*ast.AssignStmt)
+		assign, ok := stmts[at].(*ast.AssignStmt)
 		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
-			return "", 0
+			break
 		}
 		field, ok := ast.Unparen(assign.Lhs[0]).(*ast.SelectorExpr)
 		if !ok || !sameExpr(c, field.X, value) {
-			return "", 0
+			break
 		}
 		selection := c.info.Selections[field]
 		if selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
@@ -1262,18 +1261,22 @@ func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
 		}
 		members = append(members, member)
 		values = append(values, rhs)
-		index++
+		index = at + 1
 	}
-	if index >= len(stmts) {
+	if len(members) == 0 || c.uses[obj] != len(members)+1 || index >= len(stmts) {
 		return "", 0
 	}
-	ret, ok := stmts[index].(*ast.ReturnStmt)
-	if !ok || len(ret.Results) != 1 || !sameExpr(c, ret.Results[0], value) {
-		return "", 0
+	prefix := "return "
+	if ret, ok := stmts[index].(*ast.ReturnStmt); !ok || len(ret.Results) != 1 || !sameExpr(c, ret.Results[0], value) {
+		def, ok := stmts[index].(*ast.AssignStmt)
+		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || ident(def.Lhs[0]) == nil || c.info.Defs[ident(def.Lhs[0])] == nil || !sameExpr(c, def.Rhs[0], value) {
+			return "", 0
+		}
+		prefix = c.expr(def.Lhs[0]) + " := "
 	}
 	fields := make([]string, len(members))
 	for i, member := range members {
 		fields[i] = c.field(member) + " = " + c.expr(values[i])
 	}
-	return "return " + c.typename(obj.Type(), value) + ".{" + strings.Join(fields, ", ") + "}", index + 1
+	return prefix + c.typename(obj.Type(), value) + ".{" + strings.Join(fields, ", ") + "}", index + 1
 }

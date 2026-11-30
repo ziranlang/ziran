@@ -428,6 +428,15 @@ GO
         RoundtripCase(*test, spec, sources[:], CheckConcat("text_view_", name), "main", CheckConcat(name, ":main"))
         if test.failed { return 1 }
     }
+    pointer_owner_mains := string.["temp_arena_spec", "context_scope_spec"]
+    for name: pointer_owner_mains {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        RoundtripCase(*test, spec, sources[:], CheckConcat("pointer_owner_", name), "main", CheckConcat(name, ":main"), "", "", true)
+        if test.failed { return 1 }
+    }
+    hex_sources := string.[CheckPath(spec, "text_hex_decode.zi")]
+    RoundtripCase(*test, spec, hex_sources[:], "builder_text_view_hex", "main", "text_hex_decode:SelfTest")
+    if test.failed { return 1 }
     binary_sources := string.[CheckPath(spec, "std_binary.zi")]
     binary_probe := "package ziran\nimport \"testing\"\nfunc TestRoundtrip(t *testing.T) { if StdBinary_SelfTest()!=42 { t.Fatal(\"binary TextView and float decoding\") } }\n"
     RoundtripCase(*test, spec, binary_sources[:], "text_view_std_binary", "ziran", "", binary_probe)

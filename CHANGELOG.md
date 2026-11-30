@@ -147,6 +147,9 @@
   array literals with zero-filled omissions and source-ordered value evaluation.
   Recover checked vector pushes through stable local and parameter pointers,
   preserving value evaluation order through Base64 decoding and encoding.
+  Recover checked VecReserve, VecResize and bounded resize allocations, pushes
+  through indexed vector receivers with effect-free values, and native `New`
+  allocations of scalars and module-local plain records.
 
 - Order generated C record definitions through fixed-array element dependencies.
   Emit fixed arrays of slices as arrays of native slice records in fields, local

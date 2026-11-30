@@ -456,6 +456,9 @@ func (c *converter) builtin(e *ast.CallExpr, name string) string {
 		}
 		return ""
 	case "new", "make", "append", "copy", "delete", "clear", "panic":
+		if name == "new" && c.active.generated && c.nativeNewAllocation(e) {
+			return "New(" + c.typeExpr(e.Args[0]) + ")"
+		}
 		start := 0
 		if name == "new" || name == "make" {
 			start = 1

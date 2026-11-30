@@ -109,7 +109,7 @@ jobs:
     name: sanitize
     runs-on: ubuntu-24.04
     # Runner speed varies; execute the whole lean suite under both sanitizers.
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         # site_pages.sh marks std modules shipped in the latest v* tag.

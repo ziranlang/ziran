@@ -39,6 +39,14 @@ GoTestModules :: struct {
     capacity: usize
 }
 
+GoNumberHelperOutput :: struct {
+    path: [1024]u8
+    span: IR.ZirSourceSpan
+    needed: u32
+    test_only: bool
+    next: *GoNumberHelperOutput
+}
+
 ZirGoExtern :: struct {
     source: [256]u8
     go: [256]u8
@@ -156,6 +164,7 @@ ZirParameters :: struct {
 #scope_file
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
+strtod :: (source: *u8, end: **u8) -> float64 #foreign libc "strtod";
 VisitGlobalSlots :: (module: *IR.ZirModule, global: *IR.ZirGlobal,
                      visitor: GoGlobalSlotVisitor, context: *void) #foreign compiler "VisitGlobalSlots";
 GoCallbackName :: (module: *IR.ZirModule, name: *u8, out: *u8, size: usize) #foreign compiler "GoCallbackName";
@@ -176,7 +185,8 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: s32
 EmitConstantTablesBegin :: (prefix: *u8, target: s32) #foreign compiler "EmitConstantTablesBegin";
 EmitConstantTablesEnd :: () -> *u8 #foreign compiler "EmitConstantTablesEnd";
 EmitGlobalInitializerText :: (module: *IR.ZirModule, global: *IR.ZirGlobal, target: s32, scalar: GoGlobalRewrite, type_name: GoGlobalRewrite, field_name: GoGlobalFieldRewrite, context: *void, status: *s32) -> *u8 #foreign compiler "EmitGlobalInitializerText";
-EmitGoNumberHelpers :: (out: *void, text: *u8, written: *u32) #foreign compiler "EmitGoNumberHelpers";
+GoNumberHelperMask :: (text: *u8) -> u32 #foreign compiler "GoNumberHelperMask";
+EmitGoNumberHelpers :: (out: *void, needed: u32) #foreign compiler "EmitGoNumberHelpers";
 EmitGoPrintSupport :: (out: *void) #foreign compiler "EmitGoPrintSupport";
 EmitSlotType :: (out: *void, slot: *IR.ZirType, target: s32, resolve_type: GoResolveTarget, context: *void) #foreign compiler "EmitSlotType";
 EvaluateCompileLiteral :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, executing: s32, literal: **u8, type_owner: **IR.ZirModule) -> s32 #foreign compiler "EvaluateCompileLiteral";
@@ -491,7 +501,7 @@ go_function_name :: (ctx: *GoLowerState, module: *IR.ZirModule, fn: *IR.ZirFunct
 }
 
 go_validate_exports :: (ctx: *GoLowerState, programs: **IR.ZirProgram, count: s32) -> s32 {
-    reserved: [58]*u8 = .{CStr("_"), CStr("init"), CStr("main"), CStr("any"), CStr("bool"), CStr("byte"), CStr("comparable"), CStr("complex64"), CStr("complex128"), CStr("error"), CStr("float32"), CStr("float64"), CStr("int"), CStr("int8"), CStr("int16"), CStr("int32"), CStr("int64"), CStr("rune"), CStr("string"), CStr("uint"), CStr("uint8"), CStr("uint16"), CStr("uint32"), CStr("uint64"), CStr("uintptr"), CStr("true"), CStr("false"), CStr("iota"), CStr("nil"), CStr("append"), CStr("cap"), CStr("clear"), CStr("close"), CStr("complex"), CStr("copy"), CStr("delete"), CStr("imag"), CStr("len"), CStr("make"), CStr("max"), CStr("min"), CStr("new"), CStr("panic"), CStr("print"), CStr("println"), CStr("real"), CStr("recover"), CStr("unsafe"), CStr("signedBits"), CStr("wrapAdd"), CStr("wrapSub"), CStr("wrapMul"), CStr("floatToInt"), CStr("integerOp"), CStr("shiftCount"), CStr("zirGoCgoEnabled"), CStr("zirGoAssemblyEnabled"), cast(*u8)(null)}
+    reserved: [60]*u8 = .{CStr("_"), CStr("init"), CStr("main"), CStr("any"), CStr("bool"), CStr("byte"), CStr("comparable"), CStr("complex64"), CStr("complex128"), CStr("error"), CStr("float32"), CStr("float64"), CStr("int"), CStr("int8"), CStr("int16"), CStr("int32"), CStr("int64"), CStr("rune"), CStr("string"), CStr("uint"), CStr("uint8"), CStr("uint16"), CStr("uint32"), CStr("uint64"), CStr("uintptr"), CStr("true"), CStr("false"), CStr("iota"), CStr("nil"), CStr("append"), CStr("cap"), CStr("clear"), CStr("close"), CStr("complex"), CStr("copy"), CStr("delete"), CStr("imag"), CStr("len"), CStr("make"), CStr("max"), CStr("min"), CStr("new"), CStr("panic"), CStr("print"), CStr("println"), CStr("real"), CStr("recover"), CStr("unsafe"), CStr("signedBits"), CStr("float32Value"), CStr("float64Value"), CStr("wrapAdd"), CStr("wrapSub"), CStr("wrapMul"), CStr("floatToInt"), CStr("integerOp"), CStr("shiftCount"), CStr("zirGoCgoEnabled"), CStr("zirGoAssemblyEnabled"), cast(*u8)(null)}
     {
         i: s32 = 0
         while true {
@@ -1340,6 +1350,17 @@ go_set_module :: (ctx: *GoLowerState, m: *IR.ZirModule, guard: *u8) {
         }
     }
     go_specialize_c_variadics(ctx, m)
+}
+
+go_negative_zero :: (source: *u8, narrow: bool = false) -> bool {
+    text := skip_ws(source)
+    if text[0] != #char "-" || (strchr(text, cast(s32)#char ".") == null &&
+       strchr(text, cast(s32)#char "e") == null && strchr(text, cast(s32)#char "E") == null) { return false }
+    end: *u8 = null
+    value := strtod(text, *end)
+    if end == text || (value != 0.0 && !(narrow && cast(float32)value == 0.0)) { return false }
+    if end[0] == #char "f" || end[0] == #char "F" { end = cast(*u8)(cast(usize)end + 1) }
+    return skip_ws(end)[0] == 0
 }
 
 conv_arg :: (ctx: *GoLowerState, source_type: *u8, expr: *u8) -> *u8 {
@@ -2855,6 +2876,16 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
         return
     }
     fputs(CStr("/*\n#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdio.h>\n#define ZIR_C_STRINGIFY_(x) #x\n#define ZIR_C_STRINGIFY(x) ZIR_C_STRINGIFY_(x)\n#define ZIR_C_ASM_NAME(symbol) ZIR_C_STRINGIFY(__USER_LABEL_PREFIX__) symbol\n"), out)
+    math_library := false
+    for index: 0..module.import_count - 1 {
+        library := IR.CText(*module.imports[index].extern_library[0])
+        if module.imports[index].extern_kind == .C && (library == "m" || library == "libm") { math_library = true }
+    }
+    for index: 0..module.function_count - 1 {
+        library := IR.CText(*module.functions[index].extern_library[0])
+        if module.functions[index].is_extern != 0 && (library == "m" || library == "libm") { math_library = true }
+    }
+    if math_library { fputs(CStr("#cgo !windows LDFLAGS: -lm\n"), out) }
     go_callback_typedefs(ctx, out, module)
     headers: *GoCHeaders = cast(*GoCHeaders)(AllocateOrExit(size_of(GoCHeaders)))
     memset(cast(*void)(headers), 0, size_of(GoCHeaders))
@@ -3699,8 +3730,50 @@ go_startup_root :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule
     return true
 }
 
+go_free_number_helper_outputs :: (outputs: *GoNumberHelperOutput) {
+    current := outputs
+    while current != null {
+        next := current.next
+        free(cast(*void)current)
+        current = next
+    }
+}
+
+go_write_number_helpers :: (outputs: *GoNumberHelperOutput) -> s32 {
+    current := outputs
+    while current != null {
+        needed := current.needed
+        other := outputs
+        while other != null {
+            if (!other.test_only && current.test_only) ||
+               (other.test_only == current.test_only && strcmp(*other.path[0], *current.path[0]) < 0) {
+                needed &= ~other.needed
+            }
+            other = other.next
+        }
+        if needed != 0 {
+            out := fopen(*current.path[0], CStr("ab"))
+            if out == null {
+                Diagnostic(current.span, CStr("zir_go.global"), CStr("cannot create Go output: %s"), *current.path[0])
+                return 1
+            }
+            fputc(cast(s32)#char "\n", out)
+            EmitGoNumberHelpers(out, needed)
+            failed := ferror(out) != 0
+            if fclose(out) != 0 { failed = true }
+            if failed {
+                Diagnostic(current.span, CStr("zir_go.global"), CStr("cannot finish Go output: %s"), *current.path[0])
+                return 1
+            }
+        }
+        current = current.next
+    }
+    return 0
+}
+
 go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count: s32, root: *u8, out_dir: *u8, pkg: *u8, no_main: s32, buffers: *GoLowerBuffers) -> s32 {
-    number_helpers: u32 = cast(u32)(0)
+    number_helpers: *GoNumberHelperOutput = null
+    defer { go_free_number_helper_outputs(number_helpers) }
     assembly_present: s32 = 0
     go_build_global_functions(ctx, progs, prog_count)
     if !((go_validate_exports(ctx, progs, prog_count) != 0)) {
@@ -4384,6 +4457,11 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                checked_literal != null {
                                 value = checked_literal
                             }
+                            if go_negative_zero(value) {
+                                fprintf(f, CStr("var %s = negativeZero()\n"), *cname[0])
+                                i += 1
+                                continue
+                            }
                             if (strlen(value) >= cast(usize)((8192 / 4))) {
                                 capacity: usize = ((strlen(value) * cast(usize)(4)) + cast(usize)(64))
                                 literal: *u8 = cast(*u8)(malloc(capacity))
@@ -4442,7 +4520,10 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             if EvaluateCompileLiteral(m, value, g.span, 0, *checked_literal, null) != 0 && checked_literal != null {
                                 value = checked_literal
                             }
-                            if !((ScalarLiteral(*((g).type)[0], value, cast(s32)(Native.ZirTarget.ZIR_GO), (g).span, *((buffers).ginit)[0], size_of([8192]u8)) != 0)) {
+                            if go_negative_zero(value, strcmp(*gt[0], CStr("float32")) == 0) &&
+                               (strcmp(*gt[0], CStr("float32")) == 0 || strcmp(*gt[0], CStr("float64")) == 0) {
+                                snprintf(*buffers.ginit[0], 8192, CStr("%s(negativeZero())"), *gt[0])
+                            } else if !((ScalarLiteral(*((g).type)[0], value, cast(s32)(Native.ZirTarget.ZIR_GO), (g).span, *((buffers).ginit)[0], size_of([8192]u8)) != 0)) {
                                 compound: s32 = 0
                                 rewrite: GlobalRewrite = .{state = ctx, global = g}
                                 compound_text = EmitGlobalInitializerText(m, g, cast(s32)(Native.ZirTarget.ZIR_GO), rewrite_global_scalar, rewrite_global_type, rewrite_global_field, cast(*void)(*rewrite), *(compound))
@@ -4538,46 +4619,32 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                         GoAssemblyClose(assembly)
                         return 1
                     }
-                    helper_stream: TextStream
-                    helpers: *u8 = cast(*u8)(null)
-                    helper_length: usize = cast(usize)(0)
-                    f = TextStreamOpen(*(helper_stream), *(helpers), *(helper_length))
-                    if (f == null) {
-                        free(cast(*void)(text))
-                        Diagnostic((m).span, CStr("zir_go.global"), CStr("cannot create Go output: %s"), *((buffers).path)[0])
-                        GoAssemblyClose(assembly)
-                        return 1
+                    needed := GoNumberHelperMask(text)
+                    if needed != 0 {
+                        helper := cast(*GoNumberHelperOutput)AllocateOrExit(size_of(GoNumberHelperOutput))
+                        copy_text(*helper.path[0], 1024, *buffers.path[0])
+                        helper.span = m.span
+                        helper.needed = needed
+                        helper.test_only = native_test != 0
+                        helper.next = number_helpers
+                        number_helpers = helper
                     }
-                    EmitGoNumberHelpers(f, text, *(number_helpers))
                     GoSimdCollect(text)
-                    if (TextStreamClose(*(helper_stream)) != 0) {
-                        free(cast(*void)(text))
-                        Diagnostic((m).span, CStr("zir_go.global"), CStr("cannot finish Go output: %s"), *((buffers).path)[0])
-                        GoAssemblyClose(assembly)
-                        return 1
-                    }
-                    tail: *u8 = (ifx (helper_length != 0) then helpers else text)
-                    remaining: *usize = (ifx (helper_length != 0) then *(helper_length) else *(length))
                     while true {
-                        if !(((((remaining)[0] > cast(usize)(1)) && ((tail)[((remaining)[0] - cast(usize)(2))] == #char "\n")) && ((tail)[((remaining)[0] - cast(usize)(1))] == #char "\n"))) { break }
-                        (remaining)[0] -= 1
+                        if !(length > 1 && text[length - 2] == #char "\n" && text[length - 1] == #char "\n") { break }
+                        length -= 1
                     }
                     GeneratedOutputRecord(*((buffers).path)[0])
                     output: *void = fopen(*((buffers).path)[0], CStr("wb"))
                     if (output == null) {
                         Diagnostic((m).span, CStr("zir_go.global"), CStr("cannot create Go output: %s"), *((buffers).path)[0])
                         free(cast(*void)(text))
-                        free(cast(*void)(helpers))
                         GoAssemblyClose(assembly)
                         return 1
                     }
                     failed: s32 = cast(s32)((fwrite(cast(*void)(text), cast(usize)(1), length, output) != length))
-                    if (!((failed != 0)) && (helper_length != 0)) {
-                        failed = cast(s32)((fwrite(cast(*void)(helpers), cast(usize)(1), helper_length, output) != helper_length))
-                    }
                     failed = (failed | cast(s32)((fclose(output) != 0)))
                     free(cast(*void)(text))
-                    free(cast(*void)(helpers))
                     if (failed != 0) {
                         Diagnostic((m).span, CStr("zir_go.global"), CStr("cannot finish Go output: %s"), *((buffers).path)[0])
                         GoAssemblyClose(assembly)
@@ -4606,6 +4673,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
             pi += 1
         }
     }
+    if go_write_number_helpers(number_helpers) != 0 { return 1 }
     if emit_go_callback_registry(progs, prog_count, out_dir, pkg) != 0 { return 1 }
     if (GoSimdWrite(out_dir, pkg) != 0) {
         return 1

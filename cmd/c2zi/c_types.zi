@@ -1,6 +1,13 @@
 #import "c_ast"
 #import "std/text_tools"
 
+CReadOnlyType :: (spelling: string) -> bool {
+    name := spelling
+    array := TextFind(name, "[")
+    if array >= 0 { name = TextTrim(name[:array]) }
+    return TextHasSuffix(name, " const") || (TextHasPrefix(name, "const ") && TextFind(name, "*") < 0)
+}
+
 CType :: (c: *CTranslation, spelling: string) -> string {
     name := TextTrim(spelling)
     if name == "void" { return "void" }
@@ -73,7 +80,163 @@ CType :: (c: *CTranslation, spelling: string) -> string {
         }
         return base
     }
+    procedure := CProcedureTypeName(c, name)
+    if procedure != "" { return procedure }
     return ""
+}
+
+CProcedureGroups :: (spelling: string) -> (result: string, parameters: string, after: string) {
+    if spelling.count < 6 { return "", "", "" }
+    depth: s32 = 0
+    end: s64 = -1
+    start: s64 = -1
+    index: s64 = cast(s64)spelling.count - 1
+    while index >= 0 {
+        if spelling[index] == #char ")" {
+            if depth == 0 { end = index }
+            depth += 1
+        } else if spelling[index] == #char "(" {
+            depth -= 1
+            if depth == 0 { start = index; break }
+        }
+        index -= 1
+    }
+    if start < 0 || end < 0 || start == 0 { return "", "", "" }
+    pointer_end := start - 1
+    while pointer_end >= 0 && spelling[pointer_end] == #char " " { pointer_end -= 1 }
+    if pointer_end < 0 || spelling[pointer_end] != #char ")" { return "", "", "" }
+    pointer_depth: s32 = 0
+    pointer_start: s64 = -1
+    index = pointer_end
+    while index >= 0 {
+        if spelling[index] == #char ")" { pointer_depth += 1 }
+        else if spelling[index] == #char "(" {
+            pointer_depth -= 1
+            if pointer_depth == 0 { pointer_start = index; break }
+        }
+        index -= 1
+    }
+    if pointer_start < 0 { return "", "", "" }
+    bounds := ""
+    pointers: s32 = 0
+    position := pointer_start + 1
+    while position < pointer_end {
+        byte := spelling[position]
+        if byte == #char "*" { pointers += 1; position += 1; continue }
+        if byte == #char " " { position += 1; continue }
+        if byte == #char "[" {
+            close := position + 1
+            while close < pointer_end && spelling[close] != #char "]" { close += 1 }
+            if close >= pointer_end { return "", "", "" }
+            segment: Vec(u8)
+            BuilderAppend(segment, bounds)
+            BuilderAppend(segment, spelling[position:close + 1])
+            bounds = BuilderFinish(segment)
+            position = close + 1
+            continue
+        }
+        if position + 5 <= pointer_end && spelling[position:position + 5] == "const" {
+            position += 5
+            continue
+        }
+        return "", "", ""
+    }
+    if pointers != 1 { return "", "", "" }
+    trailing := TextTrim(spelling[end + 1:])
+    after := bounds
+    if trailing != "" {
+        buffer: Vec(u8)
+        BuilderAppend(buffer, bounds)
+        BuilderAppend(buffer, trailing)
+        after = BuilderFinish(buffer)
+    }
+    return TextTrim(spelling[:pointer_start]), spelling[start + 1:end], after
+}
+
+CProcedureTypeName :: (c: *CTranslation, spelling: string) -> string {
+    result_type, parameters, after := CProcedureGroups(spelling)
+    if result_type == "" || parameters == "" { return "" }
+    if TextFind(parameters, "...") >= 0 { return "" }
+    result := CType(c, result_type)
+    if result == "" || TextHasPrefix(result, "[") { return "" }
+    entries: Vec(string)
+    trimmed := TextTrim(parameters)
+    if trimmed != "" && trimmed != "void" {
+        begin: s64 = 0
+        depth: s32 = 0
+        for position: 0..trimmed.count - 1 {
+            if trimmed[position] == #char "(" { depth += 1 }
+            else if trimmed[position] == #char ")" { depth -= 1 }
+            else if trimmed[position] == #char "," && depth == 0 {
+                entry := CType(c, TextTrim(trimmed[begin:position]))
+                if entry == "" { return "" }
+                unused VecPush(entries, entry)
+                begin = cast(s64)position + 1
+            }
+        }
+        entry := CType(c, TextTrim(trimmed[begin:]))
+        if entry == "" { return "" }
+        unused VecPush(entries, entry)
+    }
+    signature: Vec(u8)
+    BuilderPrint(*signature, "% <- (", result)
+    for index: 0..entries.count - 1 {
+        if index > 0 { unused BuilderAppend(signature, ", ") }
+        unused BuilderAppend(signature, entries[index])
+    }
+    unused BuilderAppend(signature, ")")
+    spelling_key := BuilderFinish(signature)
+    name := ""
+    for index: 0..c.procedure_types.count - 1 {
+        if c.procedure_types[index].spelling == spelling_key { name = c.procedure_types[index].name; break }
+    }
+    if name == "" {
+        sanitized: Vec(u8)
+        for index: 0..spelling_key.count - 1 {
+            byte := spelling_key[index]
+            if byte == #char "_" || (byte >= #char "0" && byte <= #char "9") ||
+                (byte >= #char "A" && byte <= #char "Z") || (byte >= #char "a" && byte <= #char "z") {
+                unused BuilderAppend(sanitized, spelling_key[index:index + 1])
+            } else {
+                unused BuilderAppend(sanitized, "_")
+            }
+        }
+        prefix: Vec(u8)
+        BuilderPrint(*prefix, "c2zi_procedure_%", TextView(sanitized[:]))
+        base := BuilderFinish(prefix)
+        candidate := base
+        suffix: s32 = 1
+        while true {
+            collision := false
+            for index: 0..c.procedure_types.count - 1 {
+                if c.procedure_types[index].name == candidate { collision = true; break }
+            }
+            if !collision { break }
+            numbered: Vec(u8)
+            BuilderPrint(*numbered, "%_%", base, suffix)
+            candidate = BuilderFinish(numbered)
+            suffix += 1
+        }
+        declaration: Vec(u8)
+        BuilderPrint(*declaration, "% :: #type (", candidate)
+        for index: 0..entries.count - 1 {
+            if index > 0 { unused BuilderAppend(declaration, ", ") }
+            unused BuilderAppend(declaration, entries[index])
+        }
+        BuilderPrint(*declaration, ") -> % #c_call;", result)
+        unused VecPush(c.procedure_types, .{spelling = spelling_key, name = candidate, declaration = BuilderFinish(declaration)})
+        name = candidate
+    }
+
+    if after == "" { return name }
+    if after[0] != #char "[" { return "" }
+    close := TextFind(after, "]")
+    if close < 0 { return "" }
+    count, ok := TextInteger(after[1:close])
+    if !ok || count <= 0 || close != after.count - 1 { return "" }
+    wrapped: Vec(u8)
+    BuilderPrint(*wrapped, "[%]%", count, name)
+    return BuilderFinish(wrapped)
 }
 
 CNodeType :: (c: *CTranslation, node: s32) -> string {

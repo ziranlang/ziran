@@ -1,0 +1,45 @@
+#import "native_test"
+#import "check_support"
+#import "std/file_tree_linux"
+using Vectors :: #import "std/vec"
+
+RoundtripSameFiles :: (test: *NativeTest, first: string, second: string, suffix: string, label: string) -> bool {
+    left := NativeFiles(first, suffix, true)
+    right := NativeFiles(second, suffix, true)
+    if !NativeAssert(test, left.count > 0 && left.count == right.count, CheckConcat(label, " inventory differs")) { return false }
+    for index: cast(s64)0..left.count - 1 {
+        name := left[index][first.count + 1:]
+        same := name == right[index][second.count + 1:] && NativeSameFile(left[index], right[index])
+        if !NativeAssert(test, same, CheckConcat(label, CheckConcat(" differs: ", name))) { return false }
+    }
+    return true
+}
+
+RoundtripSaveIr :: (test: *NativeTest, root: string, sources: []string, output: string, entry: string) {
+    standard := CheckPath(test.repo, "std")
+    save: Vec(string)
+    base := string.[test.ziran, "ir", "--root", root, "--module-path", standard, "-o", output]
+    for word: base { VecPush(save, word) }
+    for source: sources { VecPush(save, source) }
+    unused NativeRun(test, save[:])
+    if test.failed || entry == "" { return }
+    saved := NativeFiles(output, ".zir", true)
+    link: Vec(string)
+    zi2zx := CheckPath(PathParent(test.ziran), "zi2zx")
+    options := string.[zi2zx, "--root", output, "--module-path", standard, "--entry", entry, "--opt", "--emit", "lir",
+        "-o", CheckConcat(output, ".lir")]
+    for word: options { VecPush(link, word) }
+    for module: saved { VecPush(link, module) }
+    unused NativeRun(test, link[:])
+}
+
+RoundtripSameIr :: (test: *NativeTest, work: string, first_root: string, first_sources: []string,
+    second_root: string, second_sources: []string, entry: string) {
+    first := CheckPath(work, "ir-first")
+    second := CheckPath(work, "ir-second")
+    RoundtripSaveIr(test, first_root, first_sources, first, entry)
+    RoundtripSaveIr(test, second_root, second_sources, second, entry)
+    if test.failed || !RoundtripSameFiles(test, first, second, ".zir", "checked IR") || entry == "" { return }
+    unused NativeAssert(test, NativeSameFile(CheckConcat(first, ".lir"), CheckConcat(second, ".lir")),
+        CheckConcat("optimized LIR differs: ", work))
+}

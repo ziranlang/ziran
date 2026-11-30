@@ -198,6 +198,15 @@ RunProgram :: (program: *LIR.LirProgram, limits: Exec.LirExecLimits, heap_report
         Diagnostic(NoSpan(), CStr("assembly.execute"), CStr("command entry must have no parameters and return void, bool or an integer"))
         return failed
     }
+    for function: program.functions {
+        if function.external && function.calling == .C {
+            Diagnostic(NoSpan(), CStr("assembly.native-import.engine"),
+                CStr("C import %.*s:%.*s requires native execution before initialization"),
+                cast(s32)function.foreign_library.count, TextData(*function.foreign_library),
+                cast(s32)function.foreign_symbol.count, TextData(*function.foreign_symbol))
+            return failed
+        }
+    }
     plan: Exec.LirExecPlan
     instance: Exec.LirExecInstance
     console: ZxConsole

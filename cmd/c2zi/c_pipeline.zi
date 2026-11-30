@@ -28,7 +28,7 @@ CPipelineUsage :: (pipeline: CPipeline, help: bool) -> s32 {
     usage: Vec(u8)
     BuilderPrint(*usage, "usage: % -o DIR [--% PATH] [--% PATH] [--ziran PATH] [--std DIR] [--diagnostics=text|json] ",
         pipeline.name, pipeline.source_tool, pipeline.target_tool)
-    if pipeline.go_target { unused BuilderAppend(usage, "[--clang PATH] [--c-standard c99|c11] C-DIR | FILE.c ...\n") }
+    if pipeline.go_target { unused BuilderAppend(usage, "[--clang PATH] [--c-standard c99|c11] [--define NAME[=VALUE]] C-DIR | FILE.c ...\n") }
     else { unused BuilderAppend(usage, "[--entry FUNCTION] [--goos OS] [--goarch ARCH] [--tags TAGS] GO-DIR | FILE.go ...\n") }
     if help { unused WriteOutput(TextView(usage[:])); return 0 }
     unused PrintError(TextView(usage[:]))
@@ -156,7 +156,7 @@ CPipelineMain :: (pipeline: CPipeline, argc: s32, argv: **u8) -> s32 {
             else if word == "--std" { options.std = value }
             else if word == TextView(source_flag[:]) { options.source_tool = value }
             else if word == TextView(target_flag[:]) { options.target_tool = value }
-            else if word == "--ziran" || (pipeline.go_target && (word == "--clang" || word == "--c-standard")) ||
+            else if word == "--ziran" || (pipeline.go_target && (word == "--clang" || word == "--c-standard" || word == "--define")) ||
                 (!pipeline.go_target && (word == "--entry" || word == "--goos" || word == "--goarch" || word == "--tags")) {
                 unused VecPush(options.source_options, word)
                 unused VecPush(options.source_options, value)

@@ -1,6 +1,8 @@
 Json :: #import "std/json_document"
 #import "c_ast"
 #import "c_types"
+#import "c_foreign"
+#import "c_format"
 #import "std/text_tools"
 
 CComparison :: (op: string) -> bool {
@@ -9,10 +11,20 @@ CComparison :: (op: string) -> bool {
 
 CLogical :: (op: string) -> bool { return op == "&&" || op == "||" }
 
+CCallEffectFree :: (c: *CTranslation, node: s32) -> bool {
+    name := CCallName(c, node)
+    if CProgramDefinesFunction(c, name) { return false }
+    return name == "fabs" || name == "fabsf" || name == "copysign" || name == "copysignf" ||
+        name == "__builtin_signbit" || name == "__builtin_signbitf" || name == "__builtin_isnan" ||
+        name == "__builtin_isinf_sign" || name == "__builtin_isinf" ||
+        name == "__builtin_fabs" || name == "__builtin_fabsf" ||
+        name == "__builtin_inf" || name == "__builtin_inff" || name == "__builtin_huge_val" || name == "__builtin_huge_valf"
+}
+
 CEffect :: (c: *CTranslation, node: s32) -> bool {
     kind := CNodeKind(c, node)
     if kind == "UnaryExprOrTypeTraitExpr" { return false }
-    if kind == "CallExpr" && CGeneratedStringOperation(c, node) == "" && !CSliceRange(c, node) {
+    if kind == "CallExpr" && !CCallEffectFree(c, node) && CGeneratedStringOperation(c, node) == "" && !CSliceRange(c, node) {
         return !CGeneratedEmptyString(c, node) && CGeneratedLiteral(c, node) < 0
     }
     if kind == "CompoundAssignOperator" { return true }
@@ -123,6 +135,45 @@ CCallName :: (c: *CTranslation, node: s32) -> string {
     ref := CRef(c, callee)
     if CNodeKind(c, ref) != "FunctionDecl" { return "" }
     return CField(c, ref, "name")
+}
+
+CWriteIndirect :: (c: *CTranslation, node: s32) {
+    callee := CTransparent(c, CChild(c, node))
+    if CNodeKind(c, callee) == "UnaryOperator" && CField(c, callee, "opcode") == "*" {
+        callee = CTransparent(c, CChild(c, callee))
+    }
+    if CNodeKind(c, callee) == "DeclRefExpr" && CNodeKind(c, CRef(c, callee)) != "VarDecl" &&
+        CNodeKind(c, CRef(c, callee)) != "ParmVarDecl" {
+        CUnsupported(c, node, "c2zi.call.indirect")
+        return
+    }
+    value_type := CType(c, CTypeName(c, callee))
+    known := false
+    for index: 0..c.procedure_types.count - 1 {
+        if c.procedure_types[index].name == value_type { known = true; break }
+    }
+    if !known { CUnsupported(c, node, "c2zi.call.indirect"); return }
+    argument := CChild(c, node, 1)
+    if !CArgumentsOrdered(c, argument, "") { return }
+    CPut(c, "(")
+    CExpr(c, callee)
+    CPut(c, ")(")
+    first := true
+    while argument >= 0 {
+        if !first { CPut(c, ", ") }
+        CExpr(c, argument)
+        first = false
+        argument = CNext(c, argument)
+    }
+    CPut(c, ")")
+}
+
+CProcedureValue :: (c: *CTranslation, spelling: string) -> bool {
+    translated := CType(c, spelling)
+    for index: 0..c.procedure_types.count - 1 {
+        if c.procedure_types[index].name == translated { return true }
+    }
+    return false
 }
 
 CGeneratedNumericHelper :: (c: *CTranslation, node: s32) -> bool {
@@ -434,7 +485,7 @@ CCondition :: (c: *CTranslation, node: s32) {
     CPut(c, "(")
     CExpr(c, value)
     if TextHasPrefix(type_name, "*") { CPut(c, " != null)") }
-    else if CIsInteger(type_name) || type_name == "float32" || type_name == "float64" { CPut(c, " != 0)") }
+    else if CIsInteger(type_name) || type_name == "float32" || type_name == "float64" { CPut(c, " != "); CZero(c, type_name); CPut(c, ")") }
     else { CFail(c, value, "c2zi.condition.type", CTypeName(c, value)) }
 }
 
@@ -519,6 +570,7 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
 }
 
 CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
+    if !CCheckCallFormat(c, node) { return }
     if CGeneratedString(c, node) { return }
     if CSliceRange(c, node) {
         first := CChild(c, node, 1)
@@ -564,9 +616,14 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
     result_spelling: Text = CArrayResultSpelling(c, parameter)
     returns_array := result_spelling.bytes.count != 0
     if target == "" {
-        if name == "" { CUnsupported(c, node, "c2zi.call.indirect"); return }
+        if name == "" { CWriteIndirect(c, node); return }
         external = CExternalBindingIndex(c, name, "FunctionDecl")
-        if external < 0 { CFail(c, node, "c2zi.call.external", name); return }
+        if external < 0 {
+            procedure := CRef(c, CTransparent(c, CChild(c, node)))
+            target = CFloatBuiltinTarget(c, name, CChild(c, node, 1))
+            if target == "" { target = CForeignTarget(c, procedure, node) }
+            if target == "" { CFail(c, node, "c2zi.call.external", name); return }
+        } else {
         procedure := CRef(c, CTransparent(c, CChild(c, node)))
         if CTypeName(c, procedure) != c.external_bindings[external].signature {
             CFail(c, node, "c2zi.call.external-type", name)
@@ -574,6 +631,7 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
         }
         target = CImportBinding(c, external)
         returns_array = c.external_bindings[external].array_result != ""
+        }
     }
     if returns_array && !array_result { CFail(c, node, "c2zi.array.result-call", name); return }
     CPut(c, target)
@@ -610,6 +668,22 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
         if argument >= 0 { CPut(c, ", ") }
     }
     CPut(c, ")")
+}
+
+CCheckCallFormat :: (c: *CTranslation, node: s32) -> bool {
+    name := CCallName(c, node)
+    if CProgramDefinesFunction(c, name) { return true }
+    index: s32 = 0
+    if name == "printf" { index = 1 }
+    else if name == "sprintf" || name == "fprintf" { index = 2 }
+    else if name == "snprintf" { index = 3 }
+    if index == 0 { return true }
+    format := CChild(c, node, index)
+    literal := CCharArrayLiteral(c, format)
+    if literal < 0 { return true }
+    bytes: Vec(u8)
+    CDecodeString(c, literal, *bytes)
+    return c.diagnostic.code == "" && CFormatCheck(c, node, bytes[:], CNext(c, format))
 }
 
 CCheckedOperator :: (c: *CTranslation, node: s32, narrowed: string = "") -> bool {
@@ -813,7 +887,7 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
         while child >= 0 && field >= 0 {
             if CNodeKind(c, child) != "ImplicitValueInitExpr" {
                 if has_field { CPut(c, ", ") }
-                CPut(c, CSourceName(CField(c, field, "name")))
+                CPut(c, CSourceName(c, CField(c, field, "name")))
                 CPut(c, " = ")
                 CInitializer(c, child, CNodeType(c, field))
                 has_field = true
@@ -835,7 +909,6 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
         CFail(c, node, "c2zi.initializer.aggregate", CTypeName(c, node))
         return
     }
-    CPut(c, ".[")
     filler := CMember(c, node, "array_filler")
     child := CChild(c, node)
     if filler >= 0 {
@@ -846,8 +919,14 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
         }
         child = CNext(c, zero)
     }
-    if !CArgumentsOrdered(c, child, CTypeName(c, node), "c2zi.initializer.evaluation-order") { return }
     element_type := type_name[TextFind(type_name, "]") + 1:]
+    procedure_element := false
+    for index: 0..c.procedure_types.count - 1 {
+        if c.procedure_types[index].name == element_type { procedure_element = true; break }
+    }
+    if procedure_element { CPut(c, element_type) }
+    CPut(c, ".[")
+    if !CArgumentsOrdered(c, child, CTypeName(c, node), "c2zi.initializer.evaluation-order") { return }
     while child >= 0 {
         CInitializer(c, child, element_type)
         child = CNext(c, child)
@@ -915,7 +994,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             id := CField(c, ref, "id")
             local := CLocalIndex(c, id)
             if local >= 0 { unused BuilderAppend(c.output, c.locals[local].name); return }
-            if CGlobalVariable(c, name) >= 0 { CPut(c, CSourceName(name)); return }
+            if CGlobalVariable(c, name) >= 0 { CPut(c, CSourceName(c, name)); return }
             external := CExternalBindingIndex(c, name, "VarDecl")
             if external >= 0 {
                 if CTypeName(c, ref) != c.external_bindings[external].signature { CFail(c, value, "c2zi.variable.external-type", name); return }
@@ -923,13 +1002,19 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 return
             }
         }
+        if ref_kind == "FunctionDecl" {
+            function_target := CGlobalName(c, name)
+            if function_target == "" { CFail(c, value, "c2zi.reference", name); return }
+            CPut(c, function_target)
+            return
+        }
         if ref_kind == "EnumConstantDecl" {
             declaration := CChild(c, c.tree.root)
             while declaration >= 0 {
                 if CNodeKind(c, declaration) == "EnumDecl" && COwnTypeDeclaration(c, declaration) {
                     member := CChild(c, declaration)
                     while member >= 0 {
-                        if CField(c, member, "id") == CField(c, ref, "id") { CPut(c, CSourceName(name)); return }
+                        if CField(c, member, "id") == CField(c, ref, "id") { CPut(c, CSourceName(c, name)); return }
                         member = CNext(c, member)
                     }
                 }
@@ -941,11 +1026,26 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CFail(c, value, "c2zi.reference", name)
     } else if kind == "ImplicitCastExpr" || kind == "CStyleCastExpr" {
         cast_kind := CField(c, value, "castKind")
-        if cast_kind == "NullToPointer" { CPut(c, "null"); return }
+        if cast_kind == "NullToPointer" {
+            if CProcedureValue(c, CTypeName(c, value)) { CUnsupported(c, value, "c2zi.function.null"); return }
+            CPut(c, "null")
+            return
+        }
+        if cast_kind == "FunctionToPointerDecay" { CExpr(c, child); return }
         pointer_cast := cast_kind == "BitCast" && TextHasPrefix(CType(c, CTypeName(c, value)), "*") &&
             TextHasPrefix(CType(c, CTypeName(c, child)), "*")
         if pointer_cast && CField(c, CTransparent(c, child), "castKind") == "NullToPointer" { CPut(c, "null"); return }
         if cast_kind == "ArrayToPointerDecay" {
+            literal := CTransparent(c, child)
+            if !c.generated && CNodeKind(c, literal) == "StringLiteral" {
+                index: s64 = -1
+                for at: 0..c.string_literals.count - 1 {
+                    if c.string_literals[at] == literal { index = at; break }
+                }
+                if index < 0 { index = c.string_literals.count; unused VecPush(c.string_literals, literal) }
+                BuilderPrint(*c.output, "(*c2zi_string_%[0])", index)
+                return
+            }
             if !c.generated && TextHasPrefix(CType(c, CTypeName(c, child)), "[") && CNodeKind(c, CTransparent(c, child)) != "StringLiteral" {
                 CPut(c, "(*(")
                 CExpr(c, child)
@@ -991,6 +1091,11 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, ")")
     } else if kind == "BinaryOperator" { CWriteBinary(c, value, boolean) }
     else if kind == "UnaryOperator" {
+        if op == "&" && CNodeKind(c, CTransparent(c, child)) == "UnaryOperator" &&
+            CField(c, CTransparent(c, child), "opcode") == "*" {
+            CExpr(c, CChild(c, CTransparent(c, child)))
+            return
+        }
         if op == "!" {
             if !boolean { CCastOpen(c, "s32") }
             CPut(c, "!(")
@@ -998,6 +1103,13 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             CPut(c, ")")
             if !boolean { CPut(c, ")") }
         } else if op == "+" { CExpr(c, child) }
+        else if op == "&" && CNodeKind(c, CTransparent(c, child)) == "DeclRefExpr" &&
+            CNodeKind(c, CRef(c, CTransparent(c, child))) == "FunctionDecl" {
+            fn_name := CField(c, CRef(c, CTransparent(c, child)), "name")
+            fn_target := CGlobalName(c, fn_name)
+            if fn_target == "" { CFail(c, value, "c2zi.reference", fn_name); return }
+            CPut(c, fn_target)
+        }
         else if op == "-" || op == "~" || op == "&" || op == "*" {
             CPut(c, "(")
             if op == "&" { CPut(c, "*") }
@@ -1024,7 +1136,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, "(")
         CExpr(c, child)
         CPut(c, ").")
-        CPut(c, CSourceName(CField(c, value, "name")))
+        CPut(c, CSourceName(c, CField(c, value, "name")))
     }
     else if kind == "ArraySubscriptExpr" {
         base := CChild(c, value)

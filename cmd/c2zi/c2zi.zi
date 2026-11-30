@@ -18,6 +18,7 @@ COptions :: struct {
     checker: string
     std: string
     standard: string
+    defines: []string
     json: bool
 }
 
@@ -31,7 +32,7 @@ CUnit :: struct {
 }
 
 CUsage :: () -> string {
-    return "usage: c2zi -o DIR [--clang PATH] [--ziran PATH] [--std DIR] [--c-standard c99|c11] [--diagnostics=text|json] C-DIR | FILE.c ...\n"
+    return "usage: c2zi -o DIR [--clang PATH] [--ziran PATH] [--std DIR] [--c-standard c99|c11] [--define NAME[=VALUE]] [--diagnostics=text|json] C-DIR | FILE.c ...\n"
 }
 
 CReport :: (options: COptions, source: string, diagnostic: CDiagnostic) -> s32 {
@@ -137,7 +138,15 @@ CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 
     standard_bytes: Vec(u8)
     BuilderPrint(*standard_bytes, "-std=%", options.standard)
     standard := TextView(standard_bytes[:])
-    args := string.[options.frontend, standard, "-x", "c", "-fsyntax-only", "-fno-color-diagnostics", "-Werror=return-type", "-Werror=format", "-Xclang", "-ast-dump=json", "--", options.input]
+    args: Vec(string)
+    base := string.[options.frontend, standard, "-x", "c", "-fsyntax-only", "-fno-color-diagnostics", "-Werror=return-type", "-Xclang", "-ast-dump=json"]
+    for word: base { unused VecPush(args, word) }
+    for definition: options.defines {
+        unused VecPush(args, "-D")
+        unused VecPush(args, definition)
+    }
+    unused VecPush(args, "--")
+    unused VecPush(args, options.input)
     result: ProcessRun
     ast_path := TextView(ast)
     error_path := TextView(errors)
@@ -291,6 +300,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     clang := EnvironmentText("ZIRAN_C2ZI_CLANG")
     if clang != "" { options.frontend = clang }
     inputs: Vec(string)
+    defines: Vec(string)
     index: s32 = 1
     positional := false
     while index < argc {
@@ -300,7 +310,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         else if word == "--" { positional = true }
         else if word == "--diagnostics=json" { options.json = true }
         else if word == "--diagnostics=text" { options.json = false }
-        else if word == "-o" || word == "--clang" || word == "--ziran" || word == "--std" || word == "--c-standard" {
+        else if word == "-o" || word == "--clang" || word == "--ziran" || word == "--std" || word == "--c-standard" || word == "--define" {
             if index + 1 >= argc { unused PrintError(CUsage()); return 2 }
             index += 1
             parameter := TextFromCString(argv[index])
@@ -308,6 +318,12 @@ main :: (argc: s32, argv: **u8) -> s32 {
             else if word == "--clang" { options.frontend = parameter }
             else if word == "--ziran" { options.checker = parameter }
             else if word == "--std" { options.std = parameter }
+            else if word == "--define" {
+                equal := TextFind(parameter, "=")
+                name := ifx equal < 0 then parameter else parameter[:equal]
+                if !CIdentifier(name) { return CError(options, "c2zi.option.define", parameter) }
+                unused VecPush(defines, parameter)
+            }
             else { options.standard = parameter }
         } else { unused PrintError(CUsage()); return 2 }
         index += 1
@@ -316,5 +332,6 @@ main :: (argc: s32, argv: **u8) -> s32 {
         unused PrintError(CUsage())
         return 2
     }
+    options.defines = defines[:]
     return CRun(options, inputs[:])
 }

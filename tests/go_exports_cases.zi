@@ -5,6 +5,56 @@
 #import "check_support"
 #import "std/environment_linux"
 
+GoCExit :: (go: *GoCase) {
+    GoWrite(go, "$work/exit.zi", #string ZI
+libc :: #system_library "libc";
+math :: #system_library "m";
+StaticText :: struct { data: *u8; count: usize }
+CStr :: (text: string) -> *u8 { return (cast(*StaticText)(*text)).data }
+Printf :: (format: *u8, arguments: ..any) -> s32 #foreign libc "printf";
+Done :: #type () -> void #c_call;
+Register :: (done: Done) -> s32 #foreign libc "atexit";
+Pow :: (left: float64, right: float64) -> float64 #foreign math "pow";
+OnExit :: () { unused Printf(CStr("closed\n")) }
+Prepare :: () {
+    if Pow(2.0, 5.0) != 32.0 { unused Printf(CStr("bad math\n")) }
+    unused Register(OnExit)
+    unused Printf(CStr("body\n"))
+}
+Void :: () { Prepare() }
+Yes :: () -> bool { Prepare(); return true }
+No :: () -> bool { Prepare(); return false }
+Integer :: () -> s32 { Prepare(); return 42 }
+Args :: (argc: s32, argv: **u8) -> bool {
+    Prepare()
+    return argc == 2 && argv[1][0] == #char "x" && argv[2] == null
+}
+ArgsVoid :: (argc: s32, argv: **u8) { if !Args(argc, argv) { unused Printf(CStr("bad arguments\n")) } }
+ArgsYes :: (argc: s32, argv: **u8) -> bool { return Args(argc, argv) }
+ArgsNo :: (argc: s32, argv: **u8) -> bool { return !Args(argc, argv) }
+ArgsInteger :: (argc: s32, argv: **u8) -> s32 { return ifx Args(argc, argv) then 42 else 1 }
+ZI
+    )
+    GoRun(go, "$ziran ir --root $work -o $work/ir $work/exit.zi")
+    entries := string.["Void", "Yes", "No", "Integer", "ArgsVoid", "ArgsYes", "ArgsNo", "ArgsInteger"]
+    codes := s32.[0, 1, 0, 42, 0, 1, 0, 42]
+    for form: go_forms {
+        GoForm(go, form, "exit")
+        for index: cast(s64)0..entries.count - 1 {
+            entry := entries[index]
+            GoRun(go, CheckConcat("$ziran build --target=go --exe --pkg main --root $root --entry exit:",
+                CheckConcat(entry, " -o $out $file")))
+            GoRun(go, "CGO_ENABLED=1 GO111MODULE=off go build -p 2 -o $work/program .", "$out")
+            result := GoInvoke(go, "$work/program x")
+            if !go.test.failed {
+                unused NativeAssert(go.test, result.code == codes[index] && result.output == "body\nclosed\n",
+                    CheckConcat("C process termination differs: ", CheckConcat(entry, CheckConcat("\n", result.output))))
+            }
+        }
+    }
+    GoPassed(go, "Go C process termination: buffered stdout, atexit and entry status: passed")
+}
+
 GoCCallbacks :: (go: *GoCase) {
     GoSources(go, "fixture.c types.zi target.zi callback.zi globals.zi entry.zi settings_android.zi settings_values.zi")
     compiler := EnvironmentText("CC")
@@ -284,6 +334,6 @@ ZI
 main :: (argc: s32, argv: **u8) -> s32 {
     // Heaviest cases launch first so shorter cases fill their shadow.
     cases := GoCaseEntry.[.{"named_exports", GoNamedExports}, .{"c_headers", GoCHeaders}, .{"c_callbacks", GoCCallbacks},
-        .{"method_exports", GoMethodExports}, .{"package_init", GoPackageInit}]
+        .{"method_exports", GoMethodExports}, .{"package_init", GoPackageInit}, .{"c_exit", GoCExit}]
     return GoGroup(argc, argv, "go-exports-", cases[:])
 }

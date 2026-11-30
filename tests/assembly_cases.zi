@@ -1047,6 +1047,27 @@ StringExercise :: (test: *NativeTest, compiler: string) -> bool {
     return !test.failed
 }
 
+EngineForeignDiagnostics :: (test: *NativeTest, compiler: string) -> bool {
+    source := CheckPath(test.work, "foreign_engine.zi")
+    program := "libc :: #system_library \"libc\";\nAbs :: (value: s32) -> s32 #foreign libc \"abs\";\nstate: s32 = Seed();\nSeed :: () -> s32 { print(\"initializer-ran\"); return 1 }\nAnswer :: () -> s32 { return Abs(-42) + state - 1 }\n"
+    if !NativeWrite(test, source, program) { return false }
+    output := CheckPath(test.work, "foreign_engine.zx")
+    if !Compile(test, compiler, source, "foreign_engine:Answer", "zx", output) { return false }
+    for debug: 0..1 {
+        run: Vec(string)
+        arguments := string.[compiler, "run", "--diagnostics=json", "--backend", "engine"]
+        for argument: arguments { unused VecPush(run, argument) }
+        if debug == 1 { unused VecPush(run, "--frames"); unused VecPush(run, "65536") }
+        unused VecPush(run, output)
+        result := NativeInvoke(test, run[:])
+        code := ifx debug == 0 then "zx.native-import.engine" else "assembly.native-import.engine"
+        if !NativeAssert(test, result.code != 0 && result.output == "" &&
+            TextContains(result.error, code) && TextContains(result.error, "libc:abs") &&
+            !TextContains(result.error, "host call failed"), result.error) { return false }
+    }
+    return true
+}
+
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "assembly-")
@@ -1064,6 +1085,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     native_execution = TextContains(host.output, "Linux") && TextContains(host.output, "x86_64")
     if !native_execution { print("direct ELF encoding/maps only: execution requires Linux x86-64\n") }
     compiler := CheckPath(PathParent(test.ziran), "zi2zx")
+    if !EngineForeignDiagnostics(*test, compiler) { return 1 }
     scalar := NativeRead(*test, CheckPath(test.repo, "tests/spec/assembly_scalar.zi"))
     if !Exercise(*test, compiler, "scalar", scalar, 42) { return 1 }
     if !WireReject(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }

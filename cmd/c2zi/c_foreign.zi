@@ -1,0 +1,165 @@
+#import "c_ast"
+#import "c_types"
+#import "std/text_tools"
+
+CForeignType :: (c: *CTranslation, spelling: string) -> string {
+    cleaned := TextReplace(spelling, "restrict", "")
+    return CType(c, TextView(cleaned))
+}
+
+CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature: string) {
+    size := ifx c.pointer_size == 8 then "u64" else "u32"
+    if name == "abs" { return "libc", "s32(s32)" }
+    if name == "labs" {
+        long := ifx c.long_size == 8 then "s64" else "s32"
+        signature: Vec(u8)
+        BuilderPrint(*signature, "%(%)", long, long)
+        return "libc", BuilderFinish(signature)
+    }
+    if name == "llabs" { return "libc", "s64(s64)" }
+    if name == "atoi" { return "libc", "s32(*s8)" }
+    if name == "atof" { return "libc", "float64(*s8)" }
+    if name == "strcmp" { return "libc", "s32(*s8,*s8)" }
+    if name == "strcpy" || name == "strcat" { return "libc", "*s8(*s8,*s8)" }
+    if name == "puts" { return "libc", "s32(*s8)" }
+    if name == "putchar" { return "libc", "s32(s32)" }
+    if name == "printf" { return "libc", "s32(*s8,...)" }
+    if name == "sprintf" { return "libc", "s32(*s8,*s8,...)" }
+    if name == "free" { return "libc", "void(*void)" }
+    if name == "exit" { return "libc", "void(s32)" }
+    if name == "abort" { return "libc", "void()" }
+    signature: Vec(u8)
+    if name == "strlen" { BuilderPrint(*signature, "%(*s8)", size) }
+    else if name == "malloc" { BuilderPrint(*signature, "*void(%)", size) }
+    else if name == "calloc" { BuilderPrint(*signature, "*void(%,%)", size, size) }
+    else if name == "realloc" { BuilderPrint(*signature, "*void(*void,%)", size) }
+    else if name == "memcmp" { BuilderPrint(*signature, "s32(*void,*void,%)", size) }
+    else if name == "memcpy" || name == "memmove" { BuilderPrint(*signature, "*void(*void,*void,%)", size) }
+    else if name == "memset" { BuilderPrint(*signature, "*void(*void,s32,%)", size) }
+    else if name == "strncmp" { BuilderPrint(*signature, "s32(*s8,*s8,%)", size) }
+    else if name == "strncpy" || name == "strncat" { BuilderPrint(*signature, "*s8(*s8,*s8,%)", size) }
+    else if name == "snprintf" { BuilderPrint(*signature, "s32(*s8,%,*s8,...)", size) }
+    if signature.count > 0 { return "libc", BuilderFinish(signature) }
+    base := name
+    float_type := "float64"
+    if TextHasSuffix(base, "f") { base = base[:base.count - 1]; float_type = "float32" }
+    unary := "|fabs|sqrt|cbrt|floor|ceil|trunc|round|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|exp|exp2|log|log2|log10|"
+    binary := "|pow|atan2|fmod|remainder|copysign|fmin|fmax|hypot|"
+    needle: Vec(u8)
+    BuilderPrint(*needle, "|%|", base)
+    math_signature: Vec(u8)
+    if TextContains(unary, TextView(needle[:])) { BuilderPrint(*math_signature, "%(%)", float_type, float_type) }
+    else if TextContains(binary, TextView(needle[:])) { BuilderPrint(*math_signature, "%(%,%)", float_type, float_type, float_type) }
+    if math_signature.count > 0 { return "m", BuilderFinish(math_signature) }
+    return "", ""
+}
+
+CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
+    name := CField(c, procedure, "name")
+    library, expected := CForeignSpec(c, name)
+    if library == "" { return "" }
+    if c.unsigned_char { expected = TextDetach(TextReplace(expected, "*s8", "*u8")) }
+    spelling := CTypeName(c, procedure)
+    if TextHasSuffix(spelling, " __attribute__((noreturn))") {
+        spelling = spelling[:spelling.count - " __attribute__((noreturn))".count]
+    }
+    open := TextFind(spelling, "(")
+    if open <= 0 || !TextHasSuffix(spelling, ")") { CFail(c, site, "c2zi.foreign.signature", name); return "" }
+    result := CForeignType(c, TextTrim(spelling[:open]))
+    parameters := TextSplit(spelling[open + 1:spelling.count - 1], ",")
+    signature: Vec(u8)
+    BuilderPrint(*signature, "%(", result)
+    declaration: Vec(u8)
+    target: Vec(u8)
+    BuilderPrint(*target, "c2zi_foreign_%", name)
+    translated := BuilderFinish(target)
+    BuilderPrint(*declaration, "% :: (", translated)
+    count: s64 = 0
+    for parameter: parameters {
+        part := TextTrim(parameter)
+        if parameters.count == 1 && (part == "" || part == "void") { break }
+        type_name := ifx part == "..." then "..." else CForeignType(c, part)
+        if type_name == "" { CFail(c, site, "c2zi.foreign.signature", name); return "" }
+        if count > 0 { unused BuilderAppend(signature, ","); unused BuilderAppend(declaration, ", ") }
+        unused BuilderAppend(signature, type_name)
+        if type_name == "..." { unused BuilderAppend(declaration, "arguments: ..any") }
+        else { BuilderPrint(*declaration, "argument_%: %", count, type_name) }
+        count += 1
+    }
+    unused BuilderAppend(signature, ")")
+    if result == "" || TextView(signature[:]) != expected {
+        CFail(c, site, "c2zi.foreign.signature", spelling)
+        return ""
+    }
+    for imported: c.foreign_imports { if imported.symbol == name { return imported.name } }
+    BuilderPrint(*declaration, ") -> % #foreign c2zi_library_% \"%\";", result, library, name)
+    unused VecPush(c.foreign_imports, .{symbol = name, library = library, name = translated, declaration = BuilderFinish(declaration)})
+    return translated
+}
+
+CForeignDeclarations :: (c: *CTranslation) {
+    libc := false
+    math := false
+    for imported: c.foreign_imports {
+        if imported.library == "libc" { libc = true }
+        if imported.library == "m" { math = true }
+    }
+    if libc { CLine(c, "c2zi_library_libc :: #system_library \"libc\";") }
+    if math { CLine(c, "c2zi_library_m :: #system_library \"m\";") }
+    for imported: c.foreign_imports { CLine(c, imported.declaration) }
+}
+
+CFloatBuiltinTarget :: (c: *CTranslation, name: string, argument: s32) -> string {
+    operation := ""
+    if name == "__builtin_signbit" || name == "__builtin_signbitf" { operation = "signbit" }
+    else if name == "__builtin_isnan" { operation = "isnan" }
+    else if name == "__builtin_isinf_sign" { operation = "isinf_sign" }
+    else if name == "__builtin_isinf" { operation = "isinf" }
+    else if name == "__builtin_fabs" || name == "__builtin_fabsf" { operation = "fabs" }
+    else if name == "__builtin_inf" || name == "__builtin_inff" ||
+        name == "__builtin_huge_val" || name == "__builtin_huge_valf" { operation = "infinity" }
+    if operation == "" { return "" }
+    type_name := ifx operation == "infinity" then (ifx TextHasSuffix(name, "f") then "float32" else "float64") else CType(c, CTypeName(c, argument))
+    if (operation == "infinity" && argument >= 0) || (operation != "infinity" &&
+        (argument < 0 || CNext(c, argument) >= 0 || (type_name != "float32" && type_name != "float64"))) {
+        CFail(c, argument, "c2zi.builtin.signature", name)
+        return ""
+    }
+    for helper: c.float_builtins {
+        if helper.operation == operation && helper.type_name == type_name { return helper.name }
+    }
+    target: Vec(u8)
+    BuilderPrint(*target, "c2zi_builtin_%_%", operation, type_name)
+    translated := BuilderFinish(target)
+    unused VecPush(c.float_builtins, .{operation = operation, type_name = type_name, name = translated})
+    return translated
+}
+
+CFloatBuiltinDeclarations :: (c: *CTranslation) {
+    for helper: c.float_builtins {
+        bits := ifx helper.type_name == "float32" then "u32" else "u64"
+        sign := ifx helper.type_name == "float32" then 31 else 63
+        magnitude := ifx helper.type_name == "float32" then "2147483647" else "9223372036854775807"
+        infinity := ifx helper.type_name == "float32" then "2139095040" else "9218868437227405312"
+        if helper.operation == "infinity" {
+            BuilderPrint(*c.output, "% :: () -> % {\n    bits := cast(%)(%)\n    return <<cast(*%)(*bits)\n}\n",
+                helper.name, helper.type_name, bits, infinity, helper.type_name)
+            continue
+        }
+        result := ifx helper.operation == "fabs" then helper.type_name else "s32"
+        BuilderPrint(*c.output, "% :: (value: %) -> % {\n", helper.name, helper.type_name, result)
+        BuilderPrint(*c.output, "    bits := <<cast(*%)(*value)\n", bits)
+        if helper.operation == "signbit" {
+            BuilderPrint(*c.output, "    return cast(s32)(bits >> cast(%)(%))\n", bits, sign)
+        } else if helper.operation == "fabs" {
+            BuilderPrint(*c.output, "    bits &= cast(%)(%)\n    return <<cast(*%)(*bits)\n", bits, magnitude, helper.type_name)
+        } else if helper.operation == "isinf_sign" {
+            BuilderPrint(*c.output, "    if (bits & cast(%)(%)) != cast(%)(%) { return 0 }\n", bits, magnitude, bits, infinity)
+            BuilderPrint(*c.output, "    return ifx bits >> cast(%)(%) == cast(%)0 then 1 else -1\n", bits, sign, bits)
+        } else {
+            compare := ifx helper.operation == "isnan" then ">" else "=="
+            BuilderPrint(*c.output, "    return cast(s32)((bits & cast(%)(%)) % cast(%)(%))\n", bits, magnitude, compare, bits, infinity)
+        }
+        CLine(c, "}")
+    }
+}

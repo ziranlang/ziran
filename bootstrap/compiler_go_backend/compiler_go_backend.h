@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_GoEnumStorage
 #define ZIRAN_TYPE_FORWARD_GoEnumStorage
@@ -26,6 +27,12 @@ typedef struct ZirGoGlobalFunction ZirGoGlobalFunction;
 #ifndef ZIRAN_TYPE_FORWARD_GoTestModules
 #define ZIRAN_TYPE_FORWARD_GoTestModules
 typedef struct GoTestModules GoTestModules;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_GoNumberHelperOutput
+#define ZIRAN_TYPE_FORWARD_GoNumberHelperOutput
+typedef struct GoNumberHelperOutput GoNumberHelperOutput;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
@@ -241,6 +248,16 @@ struct GoTestModules {
     ZirModule** modules;
     size_t count;
     size_t capacity;
+};
+#endif
+#ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
+
+struct GoNumberHelperOutput {
+    uint8_t path[1024];
+    ZirSourceSpan span;
+    uint32_t needed;
+    bool test_only;
+    struct GoNumberHelperOutput* next;
 };
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE

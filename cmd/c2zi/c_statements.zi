@@ -19,7 +19,7 @@ CConstantArray :: (c: *CTranslation, node: s32, type_name: string) -> bool {
     element := type_name[close + 1:]
     if !CIsInteger(element) && element != "float32" && element != "float64" && element != "bool" { return false }
     CIndent(c)
-    CPut(c, CSourceName(CField(c, node, "name")))
+    CPut(c, CSourceName(c, CField(c, node, "name")))
     CPut(c, " :: ")
     CPut(c, element)
     CInitializer(c, initializer, type_name)
@@ -72,7 +72,7 @@ CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_
         CFail(c, node, "c2zi.variable.storage", name)
         return
     }
-    if global && (TextHasPrefix(spelling, "const ") || TextHasSuffix(spelling, " const")) {
+    if global && CReadOnlyType(spelling) {
         if CConstantArray(c, node, type_name) { return }
         CFail(c, node, "c2zi.variable.read-only-linkage", name)
         return
@@ -89,7 +89,7 @@ CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_
     }
     if CNext(c, initializer) >= 0 { CUnsupported(c, CNext(c, initializer), "c2zi.variable.attribute"); return }
     CIndent(c)
-    CPut(c, ifx global then CSourceName(name) else CRegisterLocal(c, node))
+    CPut(c, ifx global then CSourceName(c, name) else CRegisterLocal(c, node))
     CPut(c, ": ")
     CPut(c, type_name)
     aggregate_zero := CNodeKind(c, initializer) == "InitListExpr" &&
@@ -311,6 +311,8 @@ CPrint :: (c: *CTranslation, node: s32) -> bool {
     if CNodeKind(c, node) != "CallExpr" { return false }
     name := CCallName(c, node)
     if (name != "printf" && name != "puts") || CProgramDefinesFunction(c, name) { return false }
+    if !c.generated { return false }
+    if !CCheckCallFormat(c, node) { return true }
     format_node := CCharArrayLiteral(c, CChild(c, node, 1))
     if format_node < 0 {
         CFail(c, node, "c2zi.print.format", "format must be a narrow string literal")
@@ -442,6 +444,41 @@ CStatementLast :: (c: *CTranslation, first: s32) -> s32 {
     return last
 }
 
+CVariableReferences :: (c: *CTranslation, node: s32, id: string) -> s32 {
+    if CNodeKind(c, node) == "DeclRefExpr" && CField(c, CRef(c, node), "id") == id { return 1 }
+    count: s32 = 0
+    child := CChild(c, node)
+    while child >= 0 {
+        count += CVariableReferences(c, child, id)
+        child = CNext(c, child)
+    }
+    return count
+}
+
+CStagedStore :: (c: *CTranslation, declaration: s32, statement: s32) -> bool {
+    if !c.generated || CNodeKind(c, declaration) != "DeclStmt" ||
+        CNodeKind(c, statement) != "BinaryOperator" || CField(c, statement, "opcode") != "=" { return false }
+    local := CChild(c, declaration)
+    initializer := CChild(c, local)
+    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || CNext(c, initializer) >= 0 || initializer < 0 ||
+        CField(c, local, "storageClass") != "" || !TextHasPrefix(CField(c, local, "name"), "value_") ||
+        !TextHasPrefix(CType(c, CTypeName(c, local)), "*") || CEffect(c, initializer) { return false }
+    id := CField(c, local, "id")
+    left := CTransparent(c, CChild(c, statement))
+    right := CChild(c, statement, 1)
+    if CNodeKind(c, left) != "UnaryOperator" || CField(c, left, "opcode") != "*" ||
+        CReferenceId(c, CChild(c, left)) != id || CEffect(c, right) ||
+        CVariableReferences(c, c.declaration, id) != 1 { return false }
+    CIndent(c)
+    address := CTransparent(c, initializer)
+    if CNodeKind(c, address) == "UnaryOperator" && CField(c, address, "opcode") == "&" { CExpr(c, CChild(c, address)) }
+    else { CPut(c, "(<<("); CExpr(c, initializer); CPut(c, "))") }
+    CPut(c, " = ")
+    CExpr(c, right)
+    CPut(c, "\n")
+    return true
+}
+
 CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *CLoop) {
     child := first
     while child >= 0 && child != stop && c.diagnostic.code == "" {
@@ -456,7 +493,8 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
             CExpr(c, returned)
             CPut(c, "\n")
             child = next
-        } else if next == stop || !CArrayResultDeclaration(c, child, next) { CStatement(c, child, loop_context) }
+        } else if next != stop && CStagedStore(c, child, next) { child = next }
+        else if next == stop || !CArrayResultDeclaration(c, child, next) { CStatement(c, child, loop_context) }
         else { child = next }
         child = CNext(c, child)
     }

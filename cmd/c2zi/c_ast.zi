@@ -1,4 +1,5 @@
 Json :: #import "std/json_document"
+#import "std/file"
 #import "std/text_tools"
 
 CDiagnostic :: struct {
@@ -17,12 +18,16 @@ CTranslation :: struct {
     diagnostic: CDiagnostic
     output: Vec(u8)
     bindings: Vec(CBinding)
+    procedure_types: Vec(CProcedureType)
+    foreign_imports: Vec(CForeignImport)
+    float_builtins: Vec(CFloatBuiltin)
     locals: Vec(CLocal)
     address_taken: Vec(string)
     slice_types: Vec(CSliceType)
     external_bindings: []CExternalBinding
     imports: Vec(s32)
     header_declarations: Vec(CHeaderDeclaration)
+    string_literals: Vec(s32)
     signed_bits_helper: string
     float_to_int_helper: string
     array_return_parameter: s32
@@ -59,9 +64,18 @@ CBinding :: struct {
     node: s32
 }
 
+CProcedureType :: struct {
+    spelling: string
+    name: string
+    declaration: string
+}
+
+CForeignImport :: struct { symbol: string; library: string; name: string; declaration: string }
+CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
+
 CLocal :: struct { id: string; name: string }
 
-CHeaderDeclaration :: struct { node: s32; file: string }
+CHeaderDeclaration :: struct { node: s32; file: string; source: string }
 
 CMember :: (c: *CTranslation, node: s32, key: string) -> s32 {
     return Json.JsonMember(c.tree, node, key)
@@ -123,7 +137,7 @@ CFail :: (c: *CTranslation, node: s32, code: string, detail: string) {
         }
         if file == "" { offset = -1 }
     }
-    c.diagnostic = .{code = code, detail = detail, offset = offset, file = file}
+    c.diagnostic = .{code = code, detail = TextDetach(TextCopy(detail)), offset = offset, file = file}
 }
 
 CUnsupported :: (c: *CTranslation, node: s32, code: string) {
@@ -146,6 +160,8 @@ COwnTypeDeclaration :: (c: *CTranslation, node: s32) -> bool {
 CReadHeaderDeclarations :: (c: *CTranslation, generated_header: string) {
     directory := c.source_path[:TextFindLast(c.source_path, "/") + 1]
     file := ""
+    loaded := ""
+    source := ""
     node := CChild(c, c.tree.root)
     while node >= 0 {
         location := CMember(c, node, "loc")
@@ -154,11 +170,25 @@ CReadHeaderDeclarations :: (c: *CTranslation, generated_header: string) {
         sibling := ifx c.generated then file == generated_header else TextHasSuffix(file, ".h") && file[:TextFindLast(file, "/") + 1] == directory
         if sibling && file != "" && CField(c, CMember(c, location, "includedFrom"), "file") == c.source_path {
             kind := CNodeKind(c, node)
-            if kind == "RecordDecl" || kind == "TypedefDecl" || kind == "EnumDecl" {
-                unused VecPush(c.header_declarations, .{node = node, file = file})
+            definition := (kind == "FunctionDecl" || kind == "VarDecl") && CField(c, node, "storageClass") == "static" && CFlag(c, node, "isUsed")
+            if kind == "RecordDecl" || kind == "TypedefDecl" || kind == "EnumDecl" || definition {
+                if loaded != file {
+                    text, ok := ReadEntireFile(file)
+                    if !ok { CFail(c, node, "c2zi.input.header-read", file); return }
+                    source = TextDetach(TextCopy(text))
+                    loaded = file
+                }
+                unused VecPush(c.header_declarations, .{node = node, file = file, source = source})
             }
         }
         node = CNext(c, node)
+    }
+}
+
+CDeclarationSource :: (c: *CTranslation, node: s32, source: string) {
+    c.source = source
+    for declaration: c.header_declarations {
+        if declaration.node == node { c.source = declaration.source; return }
     }
 }
 
@@ -180,7 +210,7 @@ CTransparent :: (c: *CTranslation, node: s32) -> s32 {
         kind := CNodeKind(c, current)
         cast_kind := CField(c, current, "castKind")
         if kind == "ParenExpr" || kind == "ConstantExpr" || (kind == "ImplicitCastExpr" &&
-            (cast_kind == "LValueToRValue" || cast_kind == "FunctionToPointerDecay" || cast_kind == "NoOp")) {
+            (cast_kind == "LValueToRValue" || cast_kind == "FunctionToPointerDecay" || cast_kind == "BuiltinFnToFnPtr" || cast_kind == "NoOp")) {
             current = CChild(c, current)
         } else { break }
     }
@@ -218,7 +248,8 @@ CSliceElement :: (c: *CTranslation, node: s32) -> string {
     return c.slice_types[root].element
 }
 
-CSourceName :: (name: string) -> string {
+CSourceName :: (c: *CTranslation, name: string) -> string {
+    if c.generated { return name }
     reserved := "|_|bool|break|case|cast|continue|defer|enum|false|float32|float64|for|if|ifx|int|integer|isize|it|it_index|loop|null|print|real|s8|s16|s32|s64|string|struct|then|true|u8|u16|u32|u64|union|unused|usize|using|void|while|"
     out: Vec(u8)
     BuilderPrint(*out, "|%|", name)
@@ -232,7 +263,7 @@ CSourceName :: (name: string) -> string {
 }
 
 CRegisterLocal :: (c: *CTranslation, node: s32) -> string {
-    name := CSourceName(CField(c, node, "name"))
+    name := CSourceName(c, CField(c, node, "name"))
     for local: c.locals {
         if local.name == name {
             escaped: Vec(u8)

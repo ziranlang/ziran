@@ -169,9 +169,9 @@ typedef struct SimdOp SimdOp;
 #define ZIRAN_TYPE_FORWARD_SimdOperand
 typedef struct SimdOperand SimdOperand;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_TextTypeAnswer
-#define ZIRAN_TYPE_FORWARD_TextTypeAnswer
-typedef struct TextTypeAnswer TextTypeAnswer;
+#ifndef ZIRAN_TYPE_FORWARD_BorrowTypeAnswer
+#define ZIRAN_TYPE_FORWARD_BorrowTypeAnswer
+typedef struct BorrowTypeAnswer BorrowTypeAnswer;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_S12Array27__u8
 #define ZIRAN_TYPE_FORWARD_S12Array27__u8
@@ -336,9 +336,9 @@ struct BindingShadow {
 };
 
 struct BorrowCheck {
-    TextTypeAnswer* text_types;
-    size_t text_type_capacity;
-    size_t text_type_count;
+    BorrowTypeAnswer* borrow_types;
+    size_t borrow_type_capacity;
+    size_t borrow_type_count;
     ForeignAnswer* foreign_answers;
     size_t foreign_capacity;
     size_t foreign_count;
@@ -592,10 +592,11 @@ struct SimdOperand {
     int64_t value;
 };
 
-struct TextTypeAnswer {
+struct BorrowTypeAnswer {
     ZirModule* module;
-    S12Array128_u8 type;
-    int32_t holds_text;
+    uint8_t* type;
+    int32_t kind;
+    int32_t holds;
 };
 
 struct S12Array27__u8 {

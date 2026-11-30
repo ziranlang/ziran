@@ -170,7 +170,18 @@ func (c *converter) textViewTemporaries(stmts []ast.Stmt) int {
 	var values []*ast.Ident
 	initial := make(map[types.Object]ast.Expr)
 	views := make(map[types.Object]ast.Expr)
-	for _, stmt := range stmts {
+	bounds := make(map[types.Object]ast.Expr)
+	for at, stmt := range stmts {
+		// A computed bound is staged once for both limits of the full view.
+		if bound, exp := generatedValue(stmt); bound != nil && at+1 < len(stmts) && c.uses[c.object(bound)] == 2 && c.effectFree(exp) {
+			if next, nextExp, _ := c.textViewCapture(stmts[at+1]); next != nil {
+				if view, ok := ast.Unparen(nextExp).(*ast.SliceExpr); ok && view.Slice3 && sameExpr(c, view.High, bound) && sameExpr(c, view.Max, bound) {
+					bounds[c.object(bound)] = exp
+					values = append(values, bound)
+					continue
+				}
+			}
+		}
 		id, exp, view := c.textViewCapture(stmt)
 		if id == nil {
 			id, exp = generatedValue(stmt)
@@ -200,7 +211,13 @@ func (c *converter) textViewTemporaries(stmts []ast.Stmt) int {
 			continue
 		}
 		result := statementExpression(stmts[count])
-		if result == nil || !c.sameCaptureOrder(values[:count], initial, views, result) {
+		var ordered []*ast.Ident
+		for _, id := range values[:count] {
+			if bounds[c.object(id)] == nil {
+				ordered = append(ordered, id)
+			}
+		}
+		if result == nil || !c.sameCaptureOrder(ordered, initial, views, result) {
 			continue
 		}
 		if c.textViews == nil {
@@ -208,6 +225,10 @@ func (c *converter) textViewTemporaries(stmts []ast.Stmt) int {
 		}
 		for _, id := range values[:count] {
 			obj := c.object(id)
+			if bound := bounds[obj]; bound != nil {
+				c.bindings[obj] = binding{name: c.exprAs(bound, obj.Type())}
+				continue
+			}
 			if view := views[obj]; view != nil {
 				c.textViews[obj] = "TextView(" + c.expr(view) + ")"
 			} else {

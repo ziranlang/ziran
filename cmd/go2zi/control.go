@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // Recover a conditional's staged condition and complete result together.
@@ -73,6 +74,10 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 			continue
 		}
 		if count := c.textViewTemporaries(body[i:]); count > 0 {
+			i += count - 1
+			continue
+		}
+		if count := c.vectorLookup(body[i:]); count > 0 {
 			i += count - 1
 			continue
 		}
@@ -194,6 +199,10 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 			return c.firstRead(obj, e.Args[0])
 		}
 		if fn := ident(e.Fun); fn != nil && len(e.Args) == 1 && (c.object(fn) == types.Universe.Lookup("len") || c.object(fn) == types.Universe.Lookup("cap")) {
+			return c.firstRead(obj, e.Args[0])
+		}
+		// A declared function's callee evaluation reads nothing.
+		if len(e.Args) > 0 && !e.Ellipsis.IsValid() && c.staticCall(e) {
 			return c.firstRead(obj, e.Args[0])
 		}
 		return c.firstRead(obj, e.Fun)
@@ -335,7 +344,7 @@ func (c *converter) inlineArgumentTemporaries(stmts []ast.Stmt) int {
 		if value == nil || c.uses[c.object(value)] != 1 {
 			break
 		}
-		if _, array := c.object(value).Type().Underlying().(*types.Array); array {
+		if _, array := c.object(value).Type().Underlying().(*types.Array); array && c.simdResult(expression) == "" {
 			break
 		}
 		values = append(values, value)
@@ -365,6 +374,10 @@ func (c *converter) inlineArgumentTemporaries(stmts []ast.Stmt) int {
 			arg = cast.Args[0]
 		}
 		if !sameExpr(c, arg, values[next]) {
+			// The exporter leaves unstaged only reads no staged call can change.
+			if next > 0 && c.unstagedArgument(arg) {
+				continue
+			}
 			return 0
 		}
 		next++
@@ -388,10 +401,13 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 	initial := make(map[types.Object]ast.Expr)
 	for _, stmt := range stmts {
 		value, exp := generatedValue(stmt)
+		if value == nil {
+			value, exp = variableSnapshot(stmt)
+		}
 		if value == nil || c.uses[c.object(value)] != 1 {
 			break
 		}
-		if _, array := c.object(value).Type().Underlying().(*types.Array); array {
+		if _, array := c.object(value).Type().Underlying().(*types.Array); array && c.simdResult(exp) == "" {
 			break
 		}
 		values = append(values, value)
@@ -587,6 +603,9 @@ func (c *converter) effectFree(exp ast.Expr) bool {
 	case *ast.BinaryExpr:
 		return c.effectFree(e.X) && c.effectFree(e.Y)
 	case *ast.CallExpr:
+		if fn := ident(e.Fun); fn != nil && len(e.Args) == 1 && (c.object(fn) == types.Universe.Lookup("len") || c.object(fn) == types.Universe.Lookup("cap")) {
+			return c.effectFree(e.Args[0])
+		}
 		if !c.info.Types[e.Fun].IsType() {
 			callee := c.callTarget(e)
 			if callee == nil || !c.helpers[callee] || (callee.Name() != "floatToInt" && callee.Name() != "shiftCount") {
@@ -610,7 +629,7 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	}
 	obj := c.object(value)
 	zero := c.info.Types[initial].Value
-	isZero := zero != nil && (zero.Kind() == constant.Int || zero.Kind() == constant.Float) && constant.Sign(zero) == 0
+	isZero := zero != nil && ((zero.Kind() == constant.Int || zero.Kind() == constant.Float) && constant.Sign(zero) == 0 || zero.Kind() == constant.String && constant.StringVal(zero) == "")
 	if c.uses[obj] != 3 || !(isZero || c.zeroValue(initial, obj.Type())) || !c.firstStatementRead(obj, next) {
 		return false
 	}
@@ -662,7 +681,7 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 		// source casts instead fold early and would change the exported Go.
 		ret, returns := next.(*ast.ReturnStmt)
 		contextual := returns && len(ret.Results) == 1 && types.Identical(c.resultType, obj.Type()) && sameExpr(c, ret.Results[0], value)
-		if _, declaration := next.(*ast.DeclStmt); declaration {
+		if definition, ok := next.(*ast.AssignStmt); ok && definition.Tok == token.DEFINE || isDecl(next) {
 			name, source := rangeDefinition(next)
 			contextual = name != nil && types.Identical(c.object(name).Type(), obj.Type()) && sameExpr(c, source, value)
 		}
@@ -694,4 +713,82 @@ func (c *converter) localAddress(exp ast.Expr) bool {
 		return selection != nil && selection.Kind() == types.FieldVal && !selection.Indirect() && c.localAddress(e.X)
 	}
 	return false
+}
+
+func isDecl(stmt ast.Stmt) bool {
+	_, declaration := stmt.(*ast.DeclStmt)
+	return declaration
+}
+
+// The exporter snapshots a sliced or indexed variable before a later staged
+// call with value_N := variable.
+func variableSnapshot(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
+	def, ok := stmt.(*ast.AssignStmt)
+	if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || ident(def.Rhs[0]) == nil {
+		return nil, nil
+	}
+	value := ident(def.Lhs[0])
+	if value == nil || !strings.HasPrefix(value.Name, "value_") {
+		return nil, nil
+	}
+	return value, def.Rhs[0]
+}
+
+// An unaliased local, a direct field of one, a numeric conversion of either
+// or the exporter's float formatting of one reads state no call can change.
+func (c *converter) unstagedArgument(exp ast.Expr) bool {
+	if c.stableScalarRead(exp) {
+		return true
+	}
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.SelectorExpr:
+		selection := c.info.Selections[e]
+		if selection == nil || selection.Kind() != types.FieldVal || selection.Indirect() {
+			return false
+		}
+		if id := ident(e.X); id != nil {
+			return c.stableLocal(id)
+		}
+		return c.unstagedArgument(e.X)
+	case *ast.CallExpr:
+		if c.info.Types[e.Fun].IsType() {
+			return len(e.Args) == 1 && c.unstagedArgument(e.Args[0])
+		}
+		if id := ident(e.Fun); id != nil && id.Name == "formatFloat" && c.skippedObject(c.object(id)) && len(e.Args) == 2 {
+			return c.unstagedArgument(e.Args[0]) && c.info.Types[e.Args[1]].Value != nil
+		}
+	}
+	return false
+}
+
+// A local variable whose address is never taken and that no closure uses.
+func (c *converter) stableLocal(id *ast.Ident) bool {
+	obj, ok := c.object(id).(*types.Var)
+	if !ok || obj.IsField() || obj.Parent() == nil || obj.Parent() == c.pkg.Scope() {
+		return false
+	}
+	if _, pointer := obj.Type().Underlying().(*types.Pointer); pointer {
+		return false
+	}
+	stable := true
+	for _, file := range c.files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND && storageRoot(address.X) != nil && sameExpr(c, storageRoot(address.X), id) {
+				stable = false
+			}
+			if closure, ok := n.(*ast.FuncLit); ok {
+				ast.Inspect(closure, func(inner ast.Node) bool {
+					if use, ok := inner.(*ast.Ident); ok && c.object(use) == obj {
+						stable = false
+					}
+					return stable
+				})
+			}
+			return stable
+		})
+		if !stable {
+			break
+		}
+	}
+	return stable
 }

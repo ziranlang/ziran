@@ -399,17 +399,23 @@ func (c *converter) aliasSymbol(s *ast.TypeSpec) (string, string) {
 	return pkg, symbol
 }
 
-func (c *converter) signatureType(sig *types.Signature, node ast.Node) string {
+func (c *converter) signatureType(sig *types.Signature, node *ast.TypeSpec) string {
 	if sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() > 0 {
 		return c.fail(node, "procedure type has unavailable variadic, result or generic semantics")
 	}
+	// Keep source aliases such as the exporter's *byte spelling for *void.
+	// go/types resolves *byte to *uint8 and loses that native distinction.
+	syntax := ast.Unparen(node.Type).(*ast.FuncType)
 	var params []string
-	for i := 0; i < sig.Params().Len(); i++ {
-		params = append(params, c.typename(sig.Params().At(i).Type(), node))
+	for _, field := range syntax.Params.List {
+		typ := c.typeExpr(field.Type)
+		for i := 0; i < max(1, len(field.Names)); i++ {
+			params = append(params, typ)
+		}
 	}
 	result := "void"
 	if sig.Results().Len() == 1 {
-		result = c.typename(sig.Results().At(0).Type(), node)
+		result = c.typeExpr(syntax.Results.List[0].Type)
 	}
 	return "#type (" + strings.Join(params, ", ") + ") -> " + result
 }

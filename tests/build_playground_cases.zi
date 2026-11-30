@@ -46,6 +46,21 @@ PlaygroundArguments :: (test: *NativeTest, document: *JsonDocument, expected: []
     return true
 }
 
+PlaygroundConvert :: (test: *NativeTest, work: string, provider: string, output: string) -> NativeCommand {
+    unused RemoveFile(output)
+    tools := PathParent(test.ziran)
+    conversion := CheckPath(work, "converted")
+    unused RemoveTree(conversion)
+    globals := CheckPath(work, "types/native.d.ts")
+    args := string.[CheckPath(tools, "ts2zi"), "--root", work, "--native-globals", globals,
+        "--check-tool", CheckPath(tools, "zi2zir"), "--out", conversion, provider]
+    result := NativeInvoke(test, args[:])
+    if result.code == 0 {
+        NativeSet(test, "ZIRAN_CONVERTED_SOURCES", CheckPath(conversion, "sources.map"))
+    }
+    return result
+}
+
 PlaygroundBundle :: (test: *NativeTest) -> bool {
     compiler_root := NativeRepository(PathParent(test.ziran))
     work := CheckPath(test.work, "bundle"); generated := CheckPath(work, "generated")
@@ -81,15 +96,25 @@ PlaygroundBundle :: (test: *NativeTest) -> bool {
     if !NativeAssert(test, native_mismatch.code == 1 && native_mismatch.error != "" && !PathExists(output), CheckConcat("browser bridge accepted a wrong native provider signature: ", native_mismatch.error)) { return false }
     print("generic browser bridge native provider passed\n")
     command[3] = CheckConcat(host, CheckConcat("\n", provider)); command[6] = "host:Compute=provider:Answer"
+    standard := CheckPath(compiler_root, "std")
+    project := string.[CheckPath(PathParent(test.ziran), "zi-api"), "--typescript", "--root", standard,
+        "--out", CheckPath(work, "types"), CheckPath(standard, "option.zi")]
+    unused NativeRun(test, project[:])
+    converted := PlaygroundConvert(test, work, provider, output)
+    if !NativeAssert(test, converted.code == 0, converted.error) { return false }
     unused NativeRun(test, command[:])
     if !NativeExpect(test, run[:], "42\n") { return false }
     if !NativeWrite(test, provider, "export function Answer(value: number): number { return value; }\n") { return false }
+    converted = PlaygroundConvert(test, work, provider, output)
+    if !NativeAssert(test, converted.code == 0, converted.error) { return false }
     mismatch := NativeInvoke(test, command[:])
     if !NativeAssert(test, mismatch.code == 1 && TextContains(mismatch.error, "signature") && !PathExists(output), CheckConcat("browser bridge accepted a wrong provider signature or retained stale output: ", mismatch.error)) { return false }
     if !NativeWrite(test, provider, TextReplace(source, "value={value", "misspelled={value")) { return false }
-    bad_property := NativeInvoke(test, command[:])
+    bad_property := PlaygroundConvert(test, work, provider, output)
     if !NativeAssert(test, bad_property.code == 1 && TextContains(bad_property.error, "provider.tsx:4:") && TextContains(bad_property.error, "misspelled") && !PathExists(output), CheckConcat("browser bridge lost authored TSX property diagnostics: ", bad_property.error)) { return false }
     if !NativeWrite(test, provider, source) { return false }
+    converted = PlaygroundConvert(test, work, provider, output)
+    if !NativeAssert(test, converted.code == 0, converted.error) { return false }
     unused NativeRun(test, command[:])
     return NativeExpect(test, run[:], "42\n")
 }

@@ -288,10 +288,11 @@ CHECK_CORE_MODULES := check check_value check_statement check_expr check_text
 CHECK_PROGRAM_MODULES := check_function check_program check_link check_simd borrow
 CHECK_PORT_MODULES := check_types $(CHECK_CORE_MODULES) check_s12_types $(CHECK_PROGRAM_MODULES)
 S14_PARSE_MODULES := parse_declaration parse_eval parse_typed ir_cleanup
-PARSE_PORT_MODULES := modify parse_types parse_condition parse_discover tsx parse_source \
+BROWSER_TSX_DEFINE := $(if $(findstring emscripten,$(TARGET_MACHINE)),--define ZIRAN_BROWSER_TSX)
+PARSE_PORT_MODULES := modify parse_types parse_condition parse_discover $(if $(BROWSER_TSX_DEFINE),tsx) parse_source \
     frontend_parse parse_s14_types $(S14_PARSE_MODULES)
 SUPPORT_PORT_MODULES := context document diagnostic files source_store overlay semantic sha256 profile
-PERSISTENCE_PORT_MODULES := zir_serial load package_resolve zx_assets
+PERSISTENCE_PORT_MODULES := zir_serial converted_sources load package_resolve zx_assets
 FRONTEND_PORT_MODULES := cli edit context_types $(SUPPORT_PORT_MODULES) frontend_ir law_runtime target_bridge $(PERSISTENCE_PORT_MODULES) zx_link inline_asm
 compiler-port-dir = $(if $(filter 1,$(BOOTSTRAP)),$(BOOTSTRAP_ROOT)/compiler_$(1),$(BUILD_DIR)/compiler-$(subst _,-,$(1)))
 compiler-port-seed = $(addprefix $(BOOTSTRAP_ROOT)/compiler_$(1)/compiler_$(1).,c h)
@@ -412,7 +413,7 @@ LEAN ?= lean
 # contains it. Every ordinary run executes the complete retained suite.
 CHECK_JOBS ?=
 CHECK_FILTER ?=
-all: $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(BIN_DIR)/zi-api $(BIN_DIR)/zi-inspect $(BIN_DIR)/zi2c $(BIN_DIR)/zi2go $(BIN_DIR)/zi2zx $(BIN_DIR)/zx2wasm $(BIN_DIR)/zx2native $(BIN_DIR)/zx $(BUILD_DIR)/libziran.a
+all: $(BIN_DIR)/ts2zi $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(BIN_DIR)/zi-api $(BIN_DIR)/zi-inspect $(BIN_DIR)/zi2c $(BIN_DIR)/zi2go $(BIN_DIR)/zi2zx $(BIN_DIR)/zx2wasm $(BIN_DIR)/zx2native $(BIN_DIR)/zx $(BUILD_DIR)/libziran.a
 
 proof-model: $(PROOF_KERNEL_OBJECT)
 	mkdir -p $(BUILD_DIR)/proofs
@@ -430,7 +431,7 @@ ZX_DESKTOP := org.ziran_lang.zx.desktop
 ZX_MIME := application/x-ziran-bundle
 install-user: all
 	mkdir -p $(USER_BIN) $(USER_SHARE)/build/bin
-	@set -e; for tool in ziran zi-fmt zi-edit zi2zir zi-api zi-inspect zi2c zi2go zi2zx zx2wasm zx2native zx; do \
+	@set -e; for tool in ziran ts2zi zi-fmt zi-edit zi2zir zi-api zi-inspect zi2c zi2go zi2zx zx2wasm zx2native zx; do \
 		temporary=$$(mktemp "$(USER_SHARE)/build/bin/.$$tool.XXXXXX"); \
 		trap 'rm -f "$$temporary"' EXIT; \
 		cp "$(BIN_DIR)/$$tool" "$$temporary"; chmod 755 "$$temporary"; \
@@ -645,7 +646,7 @@ $(BIN_DIR):
 	mkdir -p $@
 
 PACKAGE_C := $(BUILD_DIR)/package-c
-PACKAGE_SOURCES := cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
+PACKAGE_SOURCES := cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_typescript.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
     cmd/package_add.zi cmd/package_guide.zi \
     cmd/package_capabilities.zi cmd/package_features.zi cmd/package_explain.zi cmd/package_learn.zi cmd/package_learn_teacher.zi cmd/package_learn_tuning.zi cmd/compiler_learning_tuning.zi cmd/compiler_bundle.zi cmd/compiler_lowered_ir.zi std/sort.zi cmd/compiler_learning_policy.zi cmd/compiler_learning_fixture.zi cmd/package_common.zi cmd/compiler_target.zi \
     cmd/package_manifest.zi cmd/package_source.zi cmd/package_lock.zi cmd/package_map.zi cmd/package_options.zi cmd/package_compile_commands.zi cmd/package_template.zi \
@@ -856,6 +857,10 @@ $(BIN_DIR)/zi2go: cmd/zi2go.zi cmd/compiler_cli.zi cmd/compiler_ir.zi $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2go:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2GO_C) cmd/zi2go.zi
 	$(NICE) $(CC) $(CFLAGS) -I$(ZI2GO_C) -o $@ $(ZI2GO_C)/zi2go.c $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) -lm
 
+$(BIN_DIR)/ts2zi: $(wildcard cmd/ts2zi/*.go) cmd/ts2zi/go.mod cmd/ts2zi/go.sum | $(BIN_DIR)
+	@command -v $(GO) >/dev/null || { echo 'ts2zi requires a local Go toolchain' >&2; exit 1; }
+	env GOTOOLCHAIN=local GO111MODULE=on CGO_ENABLED=0 $(GO) -C cmd/ts2zi build -p $(JOBS) -mod=readonly -trimpath -o $(abspath $@) .
+
 .PHONY: go2zi install-go2zi
 go2zi: $(BIN_DIR)/go2zi
 
@@ -981,6 +986,7 @@ $(call compiler-port-object,$(1)): $(call compiler-port-ready,$(1)) $(2) $(BUILD
 ifneq ($$(BOOTSTRAP),1)
 $(call compiler-port-dir,$(1))/.generated: cmd/compiler_$(1).zi $(3) $$(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $$(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
+	    $(if $(filter $(1),load parse_source check_expr check_value),$(BROWSER_TSX_DEFINE)) \
 	    -o $(call compiler-port-dir,$(1)) cmd/compiler_$(1).zi
 	touch $$@
 endif
@@ -1002,7 +1008,7 @@ $(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE
 $(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,check_types) $(call compiler-port-ready,parse_s14_types),$(PARSE_PORT_IMPORTS) cmd/compiler_type.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_services.zi cmd/compiler_check_types.zi cmd/compiler_parse_s14_types.zi))
 $(eval $(call compiler-port-rules,tsx,$(IR_READY) $(SCANNER_READY) $(SERVICES_READY),cmd/compiler_ir.zi cmd/compiler_scan.zi cmd/compiler_services.zi std/vec.zi))
 $(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
-$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,tsx) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler_tsx.zi cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
+$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(if $(BROWSER_TSX_DEFINE),$(call compiler-port-ready,tsx)) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) $(if $(BROWSER_TSX_DEFINE),cmd/compiler_tsx.zi) cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,frontend_parse,$(PARSE_PORT_HEADERS) $(SOURCE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_scan.zi))
 S14_PARSE_IMPORTS := $(PARSE_PORT_IMPORTS) cmd/compiler_statement.zi cmd/compiler_declaration.zi \
     cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_modify.zi
@@ -1052,7 +1058,8 @@ PACKAGE_RESOLVE_IMPORTS := $(PERSISTENCE_FILES_IMPORTS) cmd/compiler_source_stor
 PACKAGE_RESOLVE_HEADERS := $(PERSISTENCE_FILES_HEADERS) $(call compiler-port-ready,source_store) $(PROOF_KERNEL_READY)
 $(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS) $(call compiler-port-ready,context_types),$(SERIAL_IMPORTS) $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi))
 $(eval $(call compiler-port-rules,package_resolve,$(PACKAGE_RESOLVE_HEADERS),$(PACKAGE_RESOLVE_IMPORTS)))
-$(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi))
+$(eval $(call compiler-port-rules,converted_sources,$(IR_READY),cmd/compiler_ir.zi std/vec.zi))
+$(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(call compiler-port-ready,converted_sources) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi cmd/compiler_converted_sources.zi))
 $(eval $(call compiler-port-rules,zx_assets,$(PERSISTENCE_FILES_HEADERS) $(BUNDLE_READY),$(PERSISTENCE_FILES_IMPORTS) cmd/compiler_bundle.zi))
 $(call obj,$(PERSISTENCE_HOST)): $(SERIAL_HEADERS) $(PACKAGE_RESOLVE_HEADERS) $(BUNDLE_READY) \
     $(foreach module,$(PERSISTENCE_PORT_MODULES),$(call compiler-port-ready,$(module)))

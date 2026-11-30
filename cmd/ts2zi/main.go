@@ -1,0 +1,281 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+)
+
+type nativeOptions struct {
+	modulePaths []string
+	defines     []string
+	target      string
+	targetOS    string
+	targetCPU   string
+}
+
+func (options nativeOptions) arguments(arguments []string, check bool) []string {
+	if options.target != "" {
+		if check {
+			arguments = append(arguments, "--target="+options.target)
+		} else {
+			arguments = append(arguments, "--target", options.target)
+		}
+	}
+	if options.targetOS != "" {
+		arguments = append(arguments, "--target-os", options.targetOS)
+	}
+	if options.targetCPU != "" {
+		arguments = append(arguments, "--target-cpu", options.targetCPU)
+	}
+	for _, path := range options.modulePaths {
+		arguments = append(arguments, "--module-path", path)
+	}
+	for _, define := range options.defines {
+		arguments = append(arguments, "--define", define)
+	}
+	return arguments
+}
+
+func main() {
+	project := flag.String("project", "", "TypeScript project configuration")
+	root := flag.String("root", "", "TypeScript source root for file arguments")
+	out := flag.String("out", "", "new output directory")
+	ziran := flag.String("ziran", "ziran", "Ziran compiler executable")
+	checkTool := flag.String("check-tool", "", "zi2zir compiler executable")
+	globals := flag.String("native-globals", "", "checked Ziran native declaration file")
+	apiTool := flag.String("api-tool", "", "Ziran API tool for resolving native imports")
+	nativeAPI := flag.String("native-api", "", "checked Ziran declaration manifest")
+	nativeModules := make(map[string]string)
+	flag.Func("native-module", "Ziran module and checked declaration as MODULE=FILE", func(value string) error {
+		name, file, ok := strings.Cut(value, "=")
+		if !ok || name == "" || file == "" {
+			return fmt.Errorf("expected MODULE=FILE")
+		}
+		absolute, err := filepath.Abs(file)
+		if err != nil {
+			return err
+		}
+		path := filepath.ToSlash(absolute)
+		if previous := nativeModules[path]; previous != "" && previous != name {
+			return fmt.Errorf("declaration file has two native modules: %s and %s", previous, name)
+		}
+		nativeModules[path] = name
+		return nil
+	})
+	var native nativeOptions
+	flag.StringVar(&native.target, "native-target", "", "Ziran output target")
+	flag.StringVar(&native.targetOS, "target-os", "", "Ziran target operating system")
+	flag.StringVar(&native.targetCPU, "target-cpu", "", "Ziran target CPU")
+	flag.Func("define", "Ziran compile-time definition", func(value string) error {
+		native.defines = append(native.defines, value)
+		return nil
+	})
+	flag.Func("module-path", "Ziran module search path", func(value string) error {
+		native.modulePaths = append(native.modulePaths, value)
+		return nil
+	})
+	flag.Parse()
+	if *out == "" || (*project != "" && *root != "") || (*root != "" && flag.NArg() == 0) || (*root == "" && *project == "" && flag.NArg() != 0) {
+		flag.Usage()
+		os.Exit(2)
+	}
+	if *project == "" && *root == "" {
+		*project = "tsconfig.json"
+	}
+	checker := []string{*ziran, "check"}
+	if *checkTool != "" {
+		checker = []string{*checkTool, "--check-only"}
+	}
+	if err := convert(context.Background(), *project, *root, flag.Args(), checker, *out, *globals, *nativeAPI, *apiTool, nativeModules, native); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func convert(ctx context.Context, project, root string, sources, checker []string, output, globals, nativeAPI, apiTool string, nativeModules map[string]string, native nativeOptions) error {
+	var imports nativeImportTable
+	if apiTool != "" && (nativeAPI != "" || len(nativeModules) != 0) {
+		return frontendError{code: "ts2zi.native.api", message: "use API discovery or supply native declarations"}
+	}
+	if apiTool != "" {
+		directory, err := os.MkdirTemp("", "ts2zi-api-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(directory)
+		var projected string
+		projected, imports, sources, err = discoverNativeAPI(ctx, apiTool, project, root, sources, native, directory, nativeModules)
+		if err != nil {
+			return err
+		}
+		if projected != "" {
+			globals = projected
+		}
+	}
+	if nativeAPI != "" {
+		if globals != "" || len(nativeModules) != 0 {
+			return frontendError{code: "ts2zi.native.api", message: "use the declaration manifest or individual native declaration flags"}
+		}
+		var err error
+		globals, imports, _, err = readNativeAPI(nativeAPI, nativeModules)
+		if err != nil {
+			return err
+		}
+	}
+	if globals != "" {
+		var err error
+		globals, err = filepath.Abs(globals)
+		if err != nil {
+			return err
+		}
+		globals = filepath.ToSlash(globals)
+	}
+	program, rewrites, err := openProject(ctx, project, root, sources, globals, imports)
+	if err != nil {
+		return err
+	}
+	if globals != "" {
+		declaration := program.GetSourceFile(tspath.ToRootedFilePath(globals, ""))
+		if declaration == nil || !declaration.IsDeclarationFile {
+			return frontendError{code: "ts2zi.native.globals", message: "include the native declaration file in the tsconfig project: " + globals}
+		}
+	}
+	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites)
+	if err != nil {
+		return err
+	}
+	if len(modules) == 0 {
+		return frontendError{code: "ts2zi.project.empty", message: "project has no TypeScript implementation files"}
+	}
+	if _, err := os.Lstat(output); err == nil || !os.IsNotExist(err) {
+		if err != nil {
+			return err
+		}
+		return frontendError{code: "ts2zi.output.exists", message: "output already exists: " + output}
+	}
+	parent := filepath.Dir(output)
+	if err := os.MkdirAll(parent, 0755); err != nil {
+		return err
+	}
+	stage, err := os.MkdirTemp(parent, ".ts2zi-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	stage, err = filepath.Abs(stage)
+	if err != nil {
+		return err
+	}
+	for _, module := range modules {
+		path := filepath.Join(stage, module.Path)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, []byte(module.text), 0644); err != nil {
+			return err
+		}
+	}
+	inventory := struct {
+		Version int            `json:"schema_version"`
+		Modules []moduleOutput `json:"modules"`
+	}{Version: 1, Modules: modules}
+	data, err := json.MarshalIndent(inventory, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(stage, "manifest.json"), append(data, '\n'), 0644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(stage, "sources.map"), []byte(encodeSourceMap(modules)), 0600); err != nil {
+		return err
+	}
+	if err := checkModules(ctx, checker, stage, modules, native); err != nil {
+		return err
+	}
+	return os.Rename(stage, output)
+}
+
+func encodeSourceMap(modules []moduleOutput) string {
+	var sourceMap strings.Builder
+	sourceMap.WriteString("ts2zi-sources-v2\n")
+	for _, module := range modules {
+		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Source)))
+		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Path)))
+		for index, position := range module.imports {
+			if index > 0 {
+				sourceMap.WriteByte(' ')
+			}
+			fmt.Fprintf(&sourceMap, "%d %d %d", position.generatedLine, position.authoredLine, position.authoredCol)
+		}
+		sourceMap.WriteByte('\n')
+	}
+	return sourceMap.String()
+}
+
+func checkModules(ctx context.Context, checker []string, root string, modules []moduleOutput, native nativeOptions) error {
+	arguments := native.arguments(append(checker[1:], "--checks", "--diagnostics=json", "--root", root), true)
+	for _, module := range modules {
+		arguments = append(arguments, filepath.Join(root, module.Path))
+	}
+	command := exec.CommandContext(ctx, checker[0], arguments...)
+	command.Env = append(os.Environ(), "ZIRAN_CONVERTED_SOURCES="+filepath.Join(root, "sources.map"))
+	output, err := command.CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	if len(output) == 0 {
+		return fmt.Errorf("ts2zi.ziran.check: %w", err)
+	}
+	var text strings.Builder
+	scanner := bufio.NewScanner(bytes.NewReader(output))
+	for scanner.Scan() {
+		line := scanner.Text()
+		if item, ok := checkedDiagnostic(line, root, modules); ok {
+			line = item.Error()
+		}
+		if text.Len() != 0 {
+			text.WriteByte('\n')
+		}
+		text.WriteString(line)
+	}
+	if scanner.Err() != nil {
+		return scanner.Err()
+	}
+	return fmt.Errorf("%s", text.String())
+}
+
+func checkedDiagnostic(line, root string, modules []moduleOutput) (frontendError, bool) {
+	var diagnostic struct {
+		Path    string `json:"path"`
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		Line    int    `json:"line"`
+	}
+	if json.Unmarshal([]byte(line), &diagnostic) != nil || diagnostic.Code == "" {
+		return frontendError{}, false
+	}
+	if filepath.IsAbs(diagnostic.Path) {
+		path, err := filepath.Rel(root, diagnostic.Path)
+		if err != nil {
+			return frontendError{}, false
+		}
+		diagnostic.Path = path
+	}
+	for _, module := range modules {
+		if diagnostic.Path == module.Path && diagnostic.Line > 0 && diagnostic.Line <= len(module.Lines) {
+			return frontendError{module.Lines[diagnostic.Line-1], diagnostic.Code, diagnostic.Message}, true
+		}
+	}
+	return frontendError{}, false
+}

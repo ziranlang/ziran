@@ -41,6 +41,11 @@ TargetNameKnown :: (name: *u8) -> s32 #foreign compiler "TargetNameKnown";
 CheckTargetCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 #foreign compiler "CheckTargetCapabilities";
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
                             defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
+ResolveTypeScriptImport :: (source: *u8, import_name: *u8, root: *u8, paths: **u8,
+    count: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ResolveTypeScriptImport";
+ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
+    defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadDeclarations";
+CheckProgramDeclarations :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckProgramDeclarations";
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
 CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";
 SourceOverlayBegin :: (path: *u8, source: *u8, count: usize) -> s32 #foreign compiler "SourceOverlayBegin";
@@ -347,9 +352,9 @@ ModuleSelected :: (name: *u8) -> s32 {
 // Options may follow the input files: move every option, with its value, in
 // front of them so `ziran api app.zi --module NAME` reads as written.
 OptionsFirst :: (argc: s32, argv: **u8) {
-    valued: [11]*u8 = .{CStr("--target"), CStr("--target-os"), CStr("--target-cpu"),
+    valued: [12]*u8 = .{CStr("--target"), CStr("--target-os"), CStr("--target-cpu"),
         CStr("--module"), CStr("--symbol"), CStr("--max-symbols"), CStr("--max-bytes"),
-        CStr("--root"), CStr("--module-path"), CStr("--define"), CStr("--out")}
+        CStr("--root"), CStr("--module-path"), CStr("--define"), CStr("--out"), CStr("--typescript-views")}
     ordered := cast(**u8)calloc(cast(usize)argc + 1, size_of(*u8))
     if ordered == null { return }
     defer free(cast(*void)ordered)
@@ -970,7 +975,7 @@ ShowModule :: (module: *IR.ZirModule, json: s32) {
             PutChar(#char ",")
             JsonMember(CStr("target"), *item.target[0])
             Put(CStr(",\"resolved_module\":"))
-            if item.resolved_module != null { JsonString(*(item.resolved_module.name[0])) } else { Put(CStr("null")) }
+            if item.resolved_module != null { JsonString(cast(*u8)*(item.resolved_module.name[0])) } else { Put(CStr("null")) }
             PutChar(#char ",")
             JsonMember(CStr("foreign_target"), ExternKind(item))
             PutChar(#char ",")
@@ -1320,7 +1325,25 @@ PositiveBound :: (text: *u8, minimum: usize, maximum: usize, value: *usize) -> s
 
 API_TARGET_C :: 0
 API_TARGET_GO :: 1
+API_TARGET_WASM :: 2
 API_TARGET_ZX :: 3
+
+WriteTypeScriptInputs :: (set: *IR.ProgramSet) -> s32 {
+    for i: 0..set.count - 1 {
+        path := set.paths[i]
+        text := IR.CText(path)
+        if text.count < 4 { continue }
+        suffix := text[text.count - 4:]
+        if text[text.count - 3:] != ".ts" && suffix != ".tsx" && suffix != ".mts" && suffix != ".cts" { continue }
+        if strchr(path, 10) != null || strchr(path, 13) != null {
+            Diagnostic(Span(path, 1, 1), CStr("ts2zi.input.path"), CStr("a TypeScript input path cannot contain a line break"))
+            return 1
+        }
+        length := strlen(path)
+        if fwrite(cast(*void)path, 1, length, api_output) != length || fputc(10, api_output) < 0 { return 1 }
+    }
+    return 0
+}
 
 RunApi :: (argc: s32, argv: **u8) -> s32 {
     root: *u8 = null
@@ -1331,6 +1354,9 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     target_cpu_name: *u8 = null
     json: s32 = 0
     typescript: s32 = 0
+    typescript_inputs: s32 = 0
+    typescript_check_inputs: s32 = 0
+    typescript_views: *u8 = null
     output_directory: *u8 = null
     result: s32 = 1
     set: IR.ProgramSet = .{}
@@ -1343,11 +1369,16 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     module_path_count: s32 = 0
     api_output = StandardOutput()
     SetFormatArguments(argc, argv)
-    options: [14]CLI.CommandOption = .{
+    options: [19]CLI.CommandOption = .{
         .{name = CStr("--json"), flag = *(json)},
         .{name = CStr("--typescript"), flag = *(typescript)},
+        .{name = CStr("--typescript-inputs"), flag = *typescript_inputs},
+        .{name = CStr("--typescript-check-inputs"), flag = *typescript_check_inputs},
+        .{name = CStr("--typescript-views"), value = *typescript_views},
         .{name = CStr("--out"), value = *(output_directory)},
         .{name = CStr("--target"), value = *(target)},
+        .{name = CStr("--target-os"), value = *target_os_name},
+        .{name = CStr("--target-cpu"), value = *target_cpu_name},
         .{name = CStr("--target-os"), value = *(target_os_name)},
         .{name = CStr("--target-cpu"), value = *(target_cpu_name)},
         .{name = CStr("--module"), value = *(filter_module)},
@@ -1372,7 +1403,7 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     }
     if (typescript != 0 && (output_directory == null || output_directory[0] == 0 || json != 0 ||
         filter_module != null || filter_symbol != null || imports_only != 0 || max_symbols != null || max_bytes != null)) ||
-        (typescript == 0 && output_directory != null) {
+        (typescript == 0 && (output_directory != null || typescript_views != null)) {
         Usage()
         return 2
     }
@@ -1388,23 +1419,42 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
         Usage()
         return 2
     }
-    if target != null && TargetNameKnown(target) == 0 {
+    wasm := target != null && strcmp(target, CStr("wasm")) == 0 &&
+        (typescript_inputs != 0 || typescript_check_inputs != 0 || typescript_views != null)
+    if target != null && TargetNameKnown(target) == 0 && !wasm {
         Diagnostic(CommandSpan(), CStr("command.arguments"), CStr("unknown API target: %s"), target)
         return 2
     }
     backend: s32 = API_TARGET_C
     if target == null || strcmp(target, CStr("zx")) == 0 { backend = API_TARGET_ZX }
     else if strcmp(target, CStr("go")) == 0 { backend = API_TARGET_GO }
+    else if wasm { backend = API_TARGET_WASM }
     target_os: s32 = 0
     if CLI.CommandConfigureTarget(backend, target_os_name, target_cpu_name, *(target_os)) == 0 {
         Usage()
         return 2
     }
+    if backend == API_TARGET_C && target_os != CLI.CliOSWeb &&
+        (typescript_inputs != 0 || typescript_check_inputs != 0 || typescript_views != null) &&
+        !CLI.CommandEnablePosixThreads(defines[:], *define_count) { return 1 }
     inputs := cast(**u8)(cast(usize)argv + cast(usize)first_file * size_of(*u8))
-    if ProgramsLoadWithDefines(*(set), root, module_paths, module_path_count,
-                               cast(**u8)(*defines[0]), define_count,
-                               inputs, argc - first_file) == 0 { return result }
-    if CheckApiPrograms(*(set), target) == 0 { return result }
+    if typescript_inputs != 0 || typescript_check_inputs != 0 {
+        if ProgramsLoadDeclarations(*set, root, module_paths, module_path_count,
+                cast(**u8)*defines[0], define_count, inputs, argc - first_file) == 0 {
+            if typescript_check_inputs != 0 { CLI.CommandNoteStopped() }
+            return result
+        }
+        return WriteTypeScriptInputs(*set)
+    }
+    if typescript_views != null {
+        if ProgramsLoadDeclarations(*set, root, module_paths, module_path_count,
+                cast(**u8)*defines[0], define_count, inputs, argc - first_file) == 0 ||
+            CheckProgramDeclarations(set.programs, set.count) == 0 { return result }
+    } else {
+        if ProgramsLoadWithDefines(*set, root, module_paths, module_path_count,
+                cast(**u8)*defines[0], define_count, inputs, argc - first_file) == 0 ||
+            CheckApiPrograms(*set, target) == 0 { return result }
+    }
     module_count: s32 = 0
     i: s32 = 0
     while i < set.count {
@@ -1427,7 +1477,7 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
         i += 1
     }
     qsort(cast(*u8)modules, cast(usize)module_count, size_of(*IR.ZirModule), ModuleOrder)
-    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, vec_builtins[:], root, module_paths, module_path_count) }
+    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, vec_builtins[:], root, module_paths, module_path_count, typescript_views) }
     // A name that selects nothing is a mistake, not an empty API.
     selected: s32 = 0
     i = 0
@@ -1499,5 +1549,19 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
 
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
+    if argc == 3 && IR.CText(argv[1]) == "--invalidate-typescript" {
+        return ifx TypeScript.Invalidate(argv[2]) != 0 then 0 else 1
+    }
+    if argc >= 5 && IR.CText(argv[1]) == "--resolve-ts-import" {
+        path: [4096]u8
+        status := ResolveTypeScriptImport(argv[2], argv[3], argv[4],
+            cast(**u8)(cast(usize)argv + 5 * size_of(*u8)), argc - 5, *path[0], size_of([4096]u8))
+        if status < 0 { return 1 }
+        if status == 0 { return 3 }
+        length := strlen(*path[0])
+        output := StandardOutput()
+        if fwrite(cast(*void)*path[0], 1, length, output) != length || fputc(10, output) < 0 { return 1 }
+        return 0
+    }
     return RunApi(argc, argv)
 }

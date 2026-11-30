@@ -7,7 +7,7 @@ on:
       - examples/**
       - site/**
       - web/playground.c
-      - web/bundle.c
+      - web/bundle.zi
       - scripts/build_playground.zi
       - scripts/site_target*
       - scripts/site_library_targets.py
@@ -23,6 +23,7 @@ on:
       - tests/site_targets.sh
       - bootstrap/runtime/**
       - cmd/package*.zi
+      - cmd/ts2zi/**
       - cmd/compiler_*.zi
       - bootstrap/**
       - std/**
@@ -48,6 +49,10 @@ jobs:
           # Receipt checks read inputs at the commits that measured and published them.
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: cmd/ts2zi/go.sum
       - name: Set up Emscripten
         uses: emscripten-core/setup-emsdk@v15
         with:

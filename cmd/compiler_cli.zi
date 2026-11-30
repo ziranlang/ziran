@@ -21,6 +21,7 @@ free :: (memory: *void) #foreign libc "free";
 atexit :: (handler: ExitHandler) -> s32 #foreign libc "atexit";
 fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
 fclose :: (stream: *void) -> s32 #foreign libc "fclose";
+fputs :: (text: *u8, stream: *void) -> s32 #foreign libc "fputs";
 fseek :: (stream: *void, offset: isize, whence: s32) -> s32 #foreign libc "fseek";
 ftell :: (stream: *void) -> isize #foreign libc "ftell";
 fread :: (output: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fread";
@@ -36,6 +37,9 @@ isalpha :: (byte: s32) -> s32 #foreign libc "isalpha";
 isalnum :: (byte: s32) -> s32 #foreign libc "isalnum";
 SetDiagnosticFormat :: (format: *u8) -> s32 #foreign compiler "SetDiagnosticFormat";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
+DiagnosticErrorCount :: () -> s32 #foreign compiler "DiagnosticErrorCount";
+DiagnosticJsonEnabled :: () -> s32 #foreign compiler "DiagnosticJsonEnabled";
+StandardError :: () -> *void #foreign compiler "CompilerStandardError";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
 CompilerHostOS :: () -> s32 #foreign compiler "CompilerHostOS";
@@ -49,9 +53,30 @@ CommandPriorityGet :: (error: *s32) -> s32 #foreign compiler "ZiranCommandPriori
 CommandPrioritySet :: (value: s32) #foreign compiler "ZiranCommandPrioritySet";
 CommandPriorityIo :: (value: s32) #foreign compiler "ZiranCommandPriorityIo";
 
+CliTargetWasm :: 2
 CliTargetZX :: 3
 CliOSWeb :: 5
 CliCPUWasm32 :: 3
+
+CommandNoteStopped :: () {
+    if DiagnosticErrorCount() > 0 && DiagnosticJsonEnabled() == 0 {
+        unused fputs(CStr("  note: checking stopped at this error; errors after it, in this file and in other files, are not listed until it is fixed\n"), StandardError())
+    }
+}
+
+CommandEnablePosixThreads :: (defines: []*u8, count: *s32) -> bool {
+    for i: 0..count[0] - 1 {
+        if IR.CText(defines[i]) == "POSIX_THREADS" { return true }
+    }
+    if count[0] >= defines.count {
+        Diagnostic(Span(CStr("<command>"), 1, 1), CStr("command.arguments"),
+            CStr("no define slot left for native thread capability"))
+        return false
+    }
+    defines[count[0]] = CStr("POSIX_THREADS")
+    count[0] += 1
+    return true
+}
 
 // Options belong to each command; only their bounded argv mechanics are
 // shared. A value consumes the next word even when it starts with '-'.
@@ -210,7 +235,10 @@ CommandRetainFunctions :: (program: *IR.ZirProgram, roots: **u8, count: s32, cod
 CommandConfigureTarget :: (backend: s32, os_name: *u8, cpu_name: *u8, os: *s32) -> s32 {
     target_os: s32 = 0
     target_cpu: s32 = 0
-    if backend != CliTargetZX {
+    if backend == CliTargetWasm {
+        target_os = CliOSWeb
+        target_cpu = CliCPUWasm32
+    } else if backend != CliTargetZX {
         target_os = CompilerHostOS()
         target_cpu = CompilerHostCPU()
     }

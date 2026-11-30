@@ -1,0 +1,189 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/astnav"
+	"github.com/microsoft/TypeScript/tsc/internal/bundled"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/core"
+	"github.com/microsoft/TypeScript/tsc/internal/module"
+	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
+)
+
+type sourceSpan struct {
+	Path   string `json:"path"`
+	Start  int    `json:"start"`
+	End    int    `json:"end"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
+}
+
+func spanAt(file *ast.SourceFile, start, end int) sourceSpan {
+	start = min(max(0, start), len(file.Text()))
+	end = min(max(start, end), len(file.Text()))
+	lines := file.ECMALineMap()
+	line, exact := slices.BinarySearch(lines, core.TextPos(start))
+	if !exact {
+		line--
+	}
+	return sourceSpan{
+		Path: file.FileName().AsString(), Start: start, End: end,
+		Line: line + 1, Column: start - int(lines[line]) + 1,
+	}
+}
+
+func nodeSpan(file *ast.SourceFile, node *ast.Node) sourceSpan {
+	return spanAt(file, astnav.GetStartOfNode(node, file, false), node.End())
+}
+
+type frontendError struct {
+	span    sourceSpan
+	code    string
+	message string
+}
+
+func (err frontendError) Error() string {
+	if err.span.Path == "" {
+		return fmt.Sprintf("%s: %s", err.code, err.message)
+	}
+	return fmt.Sprintf("%s:%d:%d: %s: %s", err.span.Path, err.span.Line, err.span.Column, err.code, err.message)
+}
+
+func tsgoErrors(diagnostics []*ast.Diagnostic, rewrites sourceRewrites) error {
+	if len(diagnostics) == 0 {
+		return nil
+	}
+	ordered := slices.Clone(diagnostics)
+	slices.SortStableFunc(ordered, ast.CompareDiagnostics)
+	var result strings.Builder
+	for _, diagnostic := range ordered {
+		issue := frontendError{code: fmt.Sprintf("TS%d", diagnostic.Code()), message: diagnostic.String()}
+		if file := diagnostic.File(); file != nil {
+			issue.span = rewrites.span(file, diagnostic.Pos(), diagnostic.End())
+		}
+		if result.Len() > 0 {
+			result.WriteByte('\n')
+		}
+		result.WriteString(issue.Error())
+	}
+	return fmt.Errorf("%s", result.String())
+}
+
+func projectConfig(fs vfs.FS, configPath, root string, sources []string) (*tsoptions.ParsedCommandLine, error) {
+	if configPath == "" {
+		absolute, err := filepath.Abs(root)
+		if err != nil {
+			return nil, err
+		}
+		base := tspath.ToRootedDirectoryPath(filepath.ToSlash(absolute), "")
+		files, err := sourceFiles(sources)
+		if err != nil {
+			return nil, err
+		}
+		options := &core.CompilerOptions{
+			Strict: core.TSTrue, Target: core.ScriptTargetES2022, Module: core.ModuleKindESNext,
+			ModuleResolution: core.ModuleResolutionKindBundler, Jsx: core.JsxEmitPreserve,
+			NoEmit: core.TSTrue, AllowImportingTsExtensions: core.TSTrue, AllowArbitraryExtensions: core.TSTrue,
+		}
+		return tsoptions.NewParsedCommandLine(options, files, nil, base, fs.CaseSensitivity()), nil
+	}
+	absolute, err := filepath.Abs(configPath)
+	if err != nil {
+		return nil, err
+	}
+	configFile := tspath.ToRootedFilePath(filepath.ToSlash(absolute), "")
+	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(configFile, &core.CompilerOptions{}, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
+	if err := tsgoErrors(diagnostics, nil); err != nil {
+		return nil, err
+	}
+	if config == nil {
+		return nil, frontendError{code: "ts2zi.project.config", message: "cannot load " + configPath}
+	}
+	if len(sources) > 0 {
+		files, err := sourceFiles(sources)
+		if err != nil {
+			return nil, err
+		}
+		config = config.WithFileNames(files)
+	}
+	return config, nil
+}
+
+func sourceFiles(sources []string) ([]tspath.RootedFilePath, error) {
+	files := make([]tspath.RootedFilePath, 0, len(sources))
+	seen := make(map[tspath.RootedFilePath]bool, len(sources))
+	for _, source := range sources {
+		path, err := filepath.Abs(source)
+		if err != nil {
+			return nil, err
+		}
+		file := tspath.ToRootedFilePath(filepath.ToSlash(path), "")
+		if !seen[file] {
+			files = append(files, file)
+			seen[file] = true
+		}
+	}
+	return files, nil
+}
+
+func openProject(ctx context.Context, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
+	fs := bundled.WrapFS(osvfs.FS())
+	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
+	config, err := projectConfig(fs, configPath, root, sources)
+	if err != nil {
+		return nil, nil, err
+	}
+	if config.CompilerOptions().NoCheck == core.TSTrue {
+		return nil, nil, frontendError{code: "ts2zi.project.no_check", message: "compilerOptions.noCheck disables the type checker required by ts2zi"}
+	}
+	if globals != "" {
+		path := tspath.ToRootedFilePath(globals, "")
+		if files := config.FileNames(); !slices.Contains(files, path) {
+			config = config.WithFileNames(append(slices.Clone(files), path))
+		}
+	}
+	options := compiler.ProgramOptions{
+		ProgramConfig: compiler.ProgramConfig{Config: config},
+		ProgramHosts:  compiler.ProgramHosts{Host: host},
+	}
+	if len(imports) > 0 {
+		options.CreateModuleResolver = func(options module.ResolverOptions) module.Resolver {
+			return nativeModuleResolver{Resolver: module.NewResolver(options), imports: imports, caseSensitivity: fs.CaseSensitivity()}
+		}
+	}
+	program, err := compiler.NewProgram(ctx, options)
+	if err != nil {
+		return nil, nil, err
+	}
+	var rewrites sourceRewrites
+	if globals != "" {
+		if err := tsgoErrors(program.GetSyntacticDiagnostics(ctx, nil), nil); err != nil {
+			return nil, nil, err
+		}
+		rewrites, err = rewriteNativeJSX(ctx, program)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(rewrites) > 0 {
+			options.Host = nativeJSXHost{CompilerHost: host, rewrites: rewrites}
+			program, err = compiler.NewProgram(ctx, options)
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	diagnostics := compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics)
+	if err := tsgoErrors(diagnostics, rewrites); err != nil {
+		return nil, nil, err
+	}
+	return program, rewrites, nil
+}

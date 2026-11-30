@@ -1,4 +1,5 @@
 #import "package_common"
+#import "package_typescript"
 #import "file_linux"
 #import "byte_text_linux"
 #import "text"
@@ -147,7 +148,8 @@ FingerprintTree :: (path: string, state: *string, seen: *Vec(string), depth: s32
                name == "node_modules" { continue }
             if !FingerprintTree(child, state, seen, depth + 1, ignored) { valid = false; break }
         } else if PkgCompilerInput(name) || Ends(name, ".h") ||
-                  name == "ziran.toml" || name == "ziran.lock" || name == "ziran.local.toml" {
+                  name == "ziran.toml" || name == "ziran.lock" || name == "ziran.local.toml" ||
+                  name == "tsconfig.json" || name == "package.json" {
             if !FingerprintFile(child, state) { valid = false; break }
         }
     }
@@ -163,6 +165,13 @@ CacheKey :: (binary: string, source: string, root: string, entry: string,
     for option: options { state = Hash(PkgJoin(state, Hash(option))) }
     seen: Vec(string)
     <<valid = FingerprintFile(binary, *state) && FingerprintFile(source, *state)
+    tools := ParentDirectory(binary)
+    if PathExists(PkgJoin(tools, "/ts2zi")) {
+        available := string.["ts2zi", "zi-api", "zi2zir"]
+        for tool: available {
+            <<valid = <<valid && FingerprintFile(PkgJoin3(tools, "/", tool), *state)
+        }
+    }
     if map.count > 0 { <<valid = <<valid && FingerprintFile(map, *state) }
     if links_file.count > 0 { <<valid = <<valid && FingerprintFile(links_file, *state) }
     for path: search {
@@ -289,9 +298,19 @@ ScriptRun :: (arguments: []string, binary: string, project_root: string,
         VecPush(build, "-o"); VecPush(build, directory)
         for option: VecSlice(options, 0, options.count) { VecPush(build, option) }
         VecPush(build, source)
-        names: [3]string = .["ZIRAN_PACKAGE_MAP", "LDLIBS", "ZIRAN_PACKAGE_LINKS"]
-        values: [3]string = .[map, libraries, links_file]
-        result := PkgRun(VecSlice(build, 0, build.count), "", names[:], values[:])
+        names: [4]string = .["ZIRAN_PACKAGE_MAP", "LDLIBS", "ZIRAN_PACKAGE_LINKS", "ZIRAN_CONVERTED_SOURCES"]
+        values: [4]string = .[map, libraries, links_file, ""]
+        count: s64 = 3
+        converted := ""
+        defer { if converted.count != 0 { unused Trees.RemoveTree(converted) } }
+        prepared := PkgPrepareTypeScript(VecSlice(build, 0, build.count), project_root, ParentDirectory(binary), cache_root,
+            names[:count], values[:count], *converted)
+        if prepared != 0 { VecFree(build); return prepared }
+        if converted.count > 0 {
+            values[3] = PkgJoin(converted, "/source/sources.map")
+            count = 4
+        }
+        result := PkgRun(VecSlice(build, 0, build.count), "", names[:count], values[:count])
         VecFree(build)
         if result != 0 { return result }
         stable: bool

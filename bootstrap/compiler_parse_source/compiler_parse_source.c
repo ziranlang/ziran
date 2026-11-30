@@ -7108,40 +7108,15 @@ private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* so
         zir_foreign_compiler_parse_source__die_at(value_3, compiler_parse_types_ParserCString(StringLiteral("source document identity limit exceeded")));
         abort();
     }
-    String path_text = compiler_ir_CText(path);
-    bool value_4 = (int64_t)(path_text).length >= 4LL && StringEqual(StringRangeAt(path_text, (int64_t)((int64_t)((uint64_t)((int64_t)(path_text).length) - UINT64_C(4))), (int64_t)path_text.length), StringLiteral(".tsx"));
-    if (value_4 || ((int64_t)(path_text).length >= 3LL && StringEqual(StringRangeAt(path_text, (int64_t)((int64_t)((uint64_t)((int64_t)(path_text).length) - UINT64_C(3))), (int64_t)path_text.length), StringLiteral(".ts")))) {
-        uint8_t* value_5 = (void *)0;
-        if (source != ((void *)0)) {
-            uint8_t* value_6 = zir_foreign_compiler_parse_source__CompilerStrdup(source);
-            value_5 = value_6;
-        } else {
-            uint8_t* value_7 = zir_foreign_compiler_parse_source__read_authored_source(path);
-            value_5 = value_7;
-        }
-        uint8_t* authored = value_5;
-        if (authored == ((void *)0)) {
-            return (void *)0;
-        }
-        ZirProgram* program = ZiranParseTSX(path, root, authored);
-        if (program != ((void *)0) && program->module_count > 0) {
-            const struct ZirDocument ** value_8 = &((program->modules[0]).document);
-            uint8_t* value_9 = zir_foreign_compiler_parse_source__DocumentFind(path);
-            (*value_8) = (const struct ZirDocument *)(value_9);
-        }
-        ZirProgram* cleanup_return_0 = program;
-        zir_foreign_compiler_parse_source__CompilerFree((void*)(authored));
-        return cleanup_return_0;
-    }
-    uint8_t* value_10 = (void *)0;
+    uint8_t* value_4 = (void *)0;
     if (source != ((void *)0)) {
-        uint8_t* value_11 = zir_foreign_compiler_parse_source__lower_jai_multiline_strings(source, path);
-        value_10 = value_11;
+        uint8_t* value_5 = zir_foreign_compiler_parse_source__lower_jai_multiline_strings(source, path);
+        value_4 = value_5;
     } else {
-        uint8_t* value_12 = zir_foreign_compiler_parse_source__read_lowered_source(path);
-        value_10 = value_12;
+        uint8_t* value_6 = zir_foreign_compiler_parse_source__read_lowered_source(path);
+        value_4 = value_6;
     }
-    uint8_t* lowered = value_10;
+    uint8_t* lowered = value_4;
     zir_foreign_compiler_parse_source__ParseRememberSource(lowered);
     ImportResolver imports = {.resolve = resolver, .context = context};
     ZirCompileImportResolver callback = 0;

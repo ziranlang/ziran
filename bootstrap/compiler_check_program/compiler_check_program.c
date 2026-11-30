@@ -506,8 +506,8 @@ static int32_t compiler_check_program_native_type(uint8_t* type) ZIRAN_MAYBE_UNU
 static int32_t compiler_check_program_check_native_storage(ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_program_generated_helper_name(uint8_t* name) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_program_reserved_declaration(ZirModule* module) ZIRAN_MAYBE_UNUSED;
-static int32_t compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, CheckProgramsBuffers* buffers) ZIRAN_MAYBE_UNUSED;
-static int32_t compiler_check_program_CheckPrograms_in_context(ZirProgram** programs, int32_t count) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, CheckProgramsBuffers* buffers, bool declarations) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_check_program_CheckPrograms_in_context(ZirProgram** programs, int32_t count, bool declarations) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_program_written_cast(ZirFunction* fn, int32_t index) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_program_lint_cast(ZirFunction* fn, int32_t index, int32_t whole_value) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_program_holds_number_token(uint8_t* text, uint8_t* number) ZIRAN_MAYBE_UNUSED;
@@ -891,7 +891,7 @@ compiler_check_program_reserved_declaration(ZirModule* module)
 }
 
 static int32_t
-compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, CheckProgramsBuffers* buffers)
+compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, CheckProgramsBuffers* buffers, bool declarations)
 {
     zir_foreign_compiler_check_program__memset((void*)(&(buffers->c)), 0, (size_t)((uint64_t)(sizeof(Checker))));
     ZirProgram*** value_0 = &(buffers->c.programs);
@@ -2249,6 +2249,9 @@ compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t
             compiler_check_s12_types_S12Post2(&(p));
         }
     }
+    if (declarations) {
+        return 1;
+    }
     {
         int32_t p = 0;
         while (true) {
@@ -2553,12 +2556,12 @@ compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t
 }
 
 static int32_t
-compiler_check_program_CheckPrograms_in_context(ZirProgram** programs, int32_t count)
+compiler_check_program_CheckPrograms_in_context(ZirProgram** programs, int32_t count, bool declarations)
 {
     uint64_t profile_started = zir_foreign_compiler_check_program__ProfileStart();
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_CheckPrograms), sizeof(CheckProgramsBuffers));
     CheckProgramsBuffers* buffers = (CheckProgramsBuffers*)(value_0);
-    int32_t returned = compiler_check_program_CheckPrograms_with_buffers(programs, count, buffers);
+    int32_t returned = compiler_check_program_CheckPrograms_with_buffers(programs, count, buffers, declarations);
     compiler_check_types_CheckScratchRelease(&(ScratchKey_CheckPrograms), (void*)(buffers));
     zir_foreign_compiler_check_program__ProfileEnd(compiler_check_types_CheckCString(StringLiteral("check")), profile_started);
     return returned;
@@ -3715,7 +3718,7 @@ CheckPrograms(ZirProgram** programs, int32_t count)
         value_0 = value_1;
     }
     uint8_t* previous = zir_foreign_compiler_check_program__CompilerContextSelect(value_0);
-    int32_t result = compiler_check_program_CheckPrograms_in_context(programs, count);
+    int32_t result = compiler_check_program_CheckPrograms_in_context(programs, count, false);
     zir_foreign_compiler_check_program__CompilerContextSelect(previous);
     return result;
 }
@@ -3755,4 +3758,19 @@ compiler_check_program_FunctionArgs(ZirFunction* fn)
         value_0 = value_1;
     }
     return value_0;
+}
+
+int32_t
+CheckProgramDeclarations(ZirProgram** programs, int32_t count)
+{
+    (void)sizeof("ziran.c.export-root");
+    if (count <= 0 || programs == ((void *)0) || programs[0] == ((void *)0)) {
+        return 0;
+    }
+    uint8_t* previous = zir_foreign_compiler_check_program__CompilerContextSelect((uint8_t*)(programs[0])->context);
+    int32_t cleanup_return_0 = compiler_check_program_CheckPrograms_in_context(programs, count, true);
+    {
+        zir_foreign_compiler_check_program__CompilerContextSelect(previous);
+    }
+    return cleanup_return_0;
 }

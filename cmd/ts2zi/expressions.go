@@ -1,0 +1,339 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+)
+
+func (l *lowerer) expression(node *ast.Node) string {
+	if l.err != nil {
+		return ""
+	}
+	switch node.Kind {
+	case ast.KindIdentifier:
+		return l.reference(node)
+	case ast.KindNumericLiteral:
+		number, err := strconv.ParseFloat(node.Text(), 64)
+		if err != nil || math.IsInf(number, 0) {
+			return l.unsupported(node, "numeric_literal")
+		}
+		text := strconv.FormatFloat(number, 'f', -1, 64)
+		if !strings.Contains(text, ".") {
+			text += ".0"
+		}
+		return text
+	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
+		return quoteZiran(node.Text())
+	case ast.KindTrueKeyword:
+		return "true"
+	case ast.KindFalseKeyword:
+		return "false"
+	case ast.KindParenthesizedExpression:
+		return l.expression(node.Expression())
+	case ast.KindAsExpression:
+		if node.Type().Kind == ast.KindNeverKeyword && l.synthetic(node.Type()) {
+			return l.expression(node.Expression())
+		}
+		return l.unsupported(node, "type_assertion")
+	case ast.KindPropertyAccessExpression:
+		p := node.AsPropertyAccessExpression()
+		if p.QuestionDotToken != nil || l.globals == "" && p.Expression.Kind != ast.KindIdentifier {
+			return l.unsupported(node, "property_access")
+		}
+		if l.globals == "" && l.imports[l.check.GetSymbolAtLocation(p.Expression)] == "" {
+			return l.unsupported(node, "property_access")
+		}
+		if authoredOptionalField(l.check.GetSymbolAtLocation(node.Name())) {
+			return l.fail(node, "optional.field", "use a typed nullish-coalescing expression to read an optional native record field")
+		}
+		return l.expression(p.Expression) + "." + l.name(node.Name())
+	case ast.KindElementAccessExpression:
+		if l.globals == "" || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+			return l.unsupported(node, "element_access")
+		}
+		e := node.AsElementAccessExpression()
+		return l.expression(e.Expression) + "[" + l.expression(e.ArgumentExpression) + "]"
+	case ast.KindArrayLiteralExpression:
+		if l.globals == "" {
+			return l.unsupported(node, "array_identity")
+		}
+		var values []string
+		for _, element := range node.Elements() {
+			values = append(values, l.expression(element))
+		}
+		prefix := ""
+		if l.synthetic(node) {
+			typ := l.check.GetContextualType(node, 0)
+			if typ != nil && typ.IsTupleType() {
+				args := l.check.GetTypeArguments(typ)
+				if len(args) > 0 {
+					prefix = l.resolvedType(node, args[0])
+				}
+			} else if typ != nil && l.check.GetElementTypeOfArrayType(typ) != nil {
+				prefix = l.resolvedType(node, l.check.GetElementTypeOfArrayType(typ))
+			}
+		}
+		return prefix + ".[" + strings.Join(values, ", ") + "]"
+	case ast.KindPrefixUnaryExpression:
+		unary := node.AsPrefixUnaryExpression()
+		switch unary.Operator {
+		case ast.KindMinusToken:
+			if l.check.GetTypeAtLocation(unary.Operand).Flags()&checker.TypeFlagsNumberLike != 0 {
+				return "(-" + l.expression(unary.Operand) + ")"
+			}
+		case ast.KindExclamationToken:
+			return "(!" + l.condition(unary.Operand) + ")"
+		case ast.KindTildeToken:
+			if l.globals != "" {
+				return "(~" + l.expression(unary.Operand) + ")"
+			}
+		}
+		return l.unsupported(node, "unary")
+	case ast.KindBinaryExpression:
+		return l.binary(node)
+	case ast.KindConditionalExpression:
+		ternary := node.AsConditionalExpression()
+		return "(ifx " + l.condition(ternary.Condition) + " then " + l.expression(ternary.WhenTrue) + " else " + l.expression(ternary.WhenFalse) + ")"
+	case ast.KindCallExpression:
+		return l.call(node)
+	case ast.KindArrowFunction:
+		return l.procedureLiteral(node)
+	case ast.KindObjectLiteralExpression:
+		if l.globals == "" {
+			return l.unsupported(node, "object_identity")
+		}
+		return l.recordValue(node)
+	default:
+		return l.unsupported(node, "expression")
+	}
+}
+
+func quoteZiran(value string) string {
+	var out strings.Builder
+	out.WriteByte('"')
+	for _, b := range []byte(value) {
+		switch b {
+		case 0:
+			out.WriteString("\\0")
+		case '\\', '"':
+			out.WriteByte('\\')
+			out.WriteByte(b)
+		case '\n':
+			out.WriteString("\\n")
+		case '\r':
+			out.WriteString("\\r")
+		case '\t':
+			out.WriteString("\\t")
+		default:
+			out.WriteByte(b)
+		}
+	}
+	out.WriteByte('"')
+	return out.String()
+}
+
+func (l *lowerer) binary(node *ast.Node) string {
+	binary := node.AsBinaryExpression()
+	kind := binary.OperatorToken.Kind
+	operator := scanner.TokenToString(kind)
+	left := l.check.GetTypeAtLocation(binary.Left).Flags()
+	right := l.check.GetTypeAtLocation(binary.Right).Flags()
+	switch kind {
+	case ast.KindQuestionQuestionToken:
+		return l.coalesce(node, binary.Left, binary.Right)
+	case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken:
+		return l.fail(node, "lower.coercive_equality", "coercive equality is unsupported")
+	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		const comparable = checker.TypeFlagsNumberLike | checker.TypeFlagsBooleanLike | checker.TypeFlagsStringLike
+		if l.globals == "" && (left&comparable == 0 || right&comparable == 0) {
+			return l.unsupported(node, "strict_equality")
+		}
+		operator = operator[:2]
+	case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
+		return "(" + l.condition(binary.Left) + " " + operator + " " + l.condition(binary.Right) + ")"
+	case ast.KindAmpersandToken, ast.KindBarToken, ast.KindCaretToken,
+		ast.KindLessThanLessThanToken, ast.KindGreaterThanGreaterThanToken:
+		if l.globals == "" {
+			return l.unsupported(node, "bitwise")
+		}
+	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken, ast.KindSlashToken,
+		ast.KindLessThanToken, ast.KindLessThanEqualsToken, ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken:
+		numeric := checker.TypeFlagsNumberLike
+		if l.globals != "" {
+			numeric |= checker.TypeFlagsBigIntLike
+		}
+		if left&numeric == 0 || right&numeric == 0 {
+			return l.unsupported(node, "binary_operands")
+		}
+	default:
+		return l.unsupported(node, "binary_operator")
+	}
+	return "(" + l.expression(binary.Left) + " " + operator + " " + l.expression(binary.Right) + ")"
+}
+
+func (l *lowerer) call(node *ast.Node) string {
+	call := node.AsCallExpression()
+	signature := l.check.GetResolvedSignature(node)
+	if call.QuestionDotToken != nil || signature == nil {
+		return l.unsupported(node, "call")
+	}
+	if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" {
+		if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {
+			return l.fail(node, "native.init_type", "nativeInit requires an explicit native record type")
+		}
+		if len(call.Arguments.Nodes) != 1 || call.Arguments.Nodes[0].Kind != ast.KindObjectLiteralExpression {
+			return l.fail(node, "native.init_record", "nativeInit requires one record initializer")
+		}
+		return l.typeNode(call.TypeArguments.Nodes[0]) + l.recordValue(call.Arguments.Nodes[0])
+	}
+	if call.TypeArguments != nil {
+		return l.unsupported(node, "call_type_arguments")
+	}
+	castType := ""
+	if l.isNative(call.Expression) && nativeScalar(call.Expression.Text()) {
+		castType = call.Expression.Text()
+	} else if call.Expression.Kind == ast.KindIdentifier && call.Expression.Text() == "Number" && l.synthetic(call.Expression) {
+		castType = "float64"
+	}
+	if castType != "" {
+		if len(call.Arguments.Nodes) != 1 {
+			return l.fail(node, "native.cast_arity", "native scalar cast requires one argument")
+		}
+		arg := call.Arguments.Nodes[0]
+		value := ""
+		if arg.Kind == ast.KindBigIntLiteral {
+			text := strings.TrimSuffix(arg.Text(), "n")
+			integer, err := strconv.ParseUint(text, 0, 64)
+			if err != nil {
+				return l.unsupported(arg, "integer_literal")
+			}
+			value = strconv.FormatUint(integer, 10)
+		} else {
+			value = l.expression(arg)
+		}
+		return "cast(" + castType + ")(" + value + ")"
+	}
+	if l.isNative(call.Expression) && call.Expression.Text() == "nativeCallerLocation" {
+		if node.Parent.Kind != ast.KindParameter || node.Parent.Initializer() != node {
+			return l.fail(node, "native.caller_location", "nativeCallerLocation() is only supported as a named parameter default")
+		}
+		return "#caller_location"
+	}
+	args := make([]string, 0, len(call.Arguments.Nodes))
+	for _, arg := range call.Arguments.Nodes {
+		args = append(args, l.expression(arg))
+	}
+	if l.isNative(call.Expression) {
+		switch call.Expression.Text() {
+		case "nativeRef", "nativeDeref":
+			if len(args) != 1 {
+				return l.fail(node, "native.reference_arity", "nativeRef and nativeDeref require exactly one value")
+			}
+			op := "*"
+			if call.Expression.Text() == "nativeDeref" {
+				op = "<<"
+			}
+			return "(" + op + args[0] + ")"
+		case "nativeAt":
+			if len(args) != 2 {
+				return l.fail(node, "native.index_arity", "nativeAt requires a collection and one native integer index")
+			}
+			return args[0] + "[" + args[1] + "]"
+		case "nativeSlice":
+			if len(args) < 1 || len(args) > 3 {
+				return l.fail(node, "native.slice_arity", "nativeSlice requires backing storage and up to two native integer bounds")
+			}
+			bounds := [2]string{}
+			copy(bounds[:], args[1:])
+			return args[0] + "[" + bounds[0] + ":" + bounds[1] + "]"
+		case "nativeSet":
+			return l.fail(node, "native.set_expression", "nativeSet requires statement context")
+		}
+	}
+	if decl := signature.Declaration(); l.globals != "" && decl != nil && decl.Kind == ast.KindFunctionDeclaration {
+		for _, parameter := range decl.Parameters()[min(len(args), len(decl.Parameters())):] {
+			value := parameter.Initializer()
+			if value == nil || value.Kind != ast.KindCallExpression || !l.isNative(value.Expression()) || value.Expression().Text() != "nativeCallerLocation" {
+				continue
+			}
+			span := l.span(node)
+			args = append(args, fmt.Sprintf("%s = .{fully_pathed_filename = %s, line_number = %d, column_number = %d}", l.name(parameter.Name()), quoteZiran(span.Path), span.Line, span.Column))
+		}
+	}
+	return l.expression(call.Expression) + "(" + strings.Join(args, ", ") + ")"
+}
+
+func (l *lowerer) recordValue(node *ast.Node) string {
+	var fields []string
+	optional := make(map[string]bool)
+	var optionalOrder []string
+	if typ := l.check.GetContextualType(node, 0); typ != nil {
+		for _, property := range l.check.GetPropertiesOfType(typ) {
+			if authoredOptionalField(property) {
+				optional[property.Name()] = true
+				optionalOrder = append(optionalOrder, property.Name())
+			}
+		}
+	}
+	for _, field := range node.AsObjectLiteralExpression().Properties.Nodes {
+		if field.Kind != ast.KindPropertyAssignment {
+			return l.unsupported(field, "record_initializer")
+		}
+		name := l.name(field.Name())
+		value := l.expression(field.Initializer())
+		if optional[name] {
+			value = ".{has_value = true, value = " + value + "}"
+			delete(optional, name)
+		}
+		fields = append(fields, name+" = "+value)
+	}
+	for _, name := range optionalOrder {
+		if optional[name] {
+			fields = append(fields, name+" = .{}")
+		}
+	}
+	return ".{" + strings.Join(fields, ", ") + "}"
+}
+
+func authoredOptionalField(symbol *ast.Symbol) bool {
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsOptional == 0 {
+		return false
+	}
+	for _, declaration := range symbol.Declarations() {
+		if declaration.Kind == ast.KindPropertySignature && !ast.GetSourceFileOfNode(declaration).IsDeclarationFile {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *lowerer) coalesce(node, left, right *ast.Node) string {
+	for left.Kind == ast.KindParenthesizedExpression {
+		left = left.Expression()
+	}
+	if left.Kind != ast.KindPropertyAccessExpression || !authoredOptionalField(l.check.GetSymbolAtLocation(left.Name())) {
+		return l.fail(node, "optional.coalesce", "nullish coalescing requires an optional native record field")
+	}
+	property := left.AsPropertyAccessExpression()
+	if property.QuestionDotToken != nil || !stableRecordPlace(property.Expression) {
+		return l.fail(node, "optional.place", "bind the record to a local before reading its optional field")
+	}
+	field := l.expression(property.Expression) + "." + l.name(left.Name())
+	return "(ifx " + field + ".has_value then " + field + ".value else " + l.expression(right) + ")"
+}
+
+func stableRecordPlace(node *ast.Node) bool {
+	for node.Kind == ast.KindParenthesizedExpression || node.Kind == ast.KindPropertyAccessExpression {
+		if node.Flags&ast.NodeFlagsOptionalChain != 0 {
+			return false
+		}
+		node = node.Expression()
+	}
+	return node.Kind == ast.KindIdentifier
+}

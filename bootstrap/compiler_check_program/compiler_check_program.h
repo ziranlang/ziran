@@ -12,6 +12,7 @@ extern "C" {
 #endif
 int32_t LintPrograms(ZirProgram** programs, int32_t count);
 int32_t CheckPrograms(ZirProgram** programs, int32_t count);
+int32_t CheckProgramDeclarations(ZirProgram** programs, int32_t count);
 
 #ifdef __cplusplus
 }

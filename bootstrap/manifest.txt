@@ -86,6 +86,7 @@ zx_run	engine	cmd/compiler_zx_run.zi	compiler_zx_run.c compiler_zx_run.h
 proof	compiler	cmd/compiler_proof.zi	compiler_proof.c compiler_proof.h vec.h
 law	compiler	cmd/compiler_law.zi	compiler_law.c compiler_law.h
 go_asm	compiler	cmd/compiler_go_asm.zi	compiler_go_asm.c compiler_go_asm.h
+converted_sources	compiler	cmd/compiler_converted_sources.zi	compiler_converted_sources.c compiler_converted_sources.h vec.h
 load	compiler	cmd/compiler_load.zi	compiler_load.c compiler_load.h
 go_backend	compiler	cmd/compiler_go_backend.zi	compiler_go_backend.c compiler_go_backend.h
 runtime_emit	darwin	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h

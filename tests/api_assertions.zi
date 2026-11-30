@@ -157,7 +157,15 @@ TSX
     saved_environment: Vec(string); unused VecClone(saved_environment, test.environment)
     defer VecSwap(test.environment, saved_environment)
     NativeSet(test, "ZIRAN_PACKAGE_MAP", map)
-    args := string.[CheckPath(PathParent(test.ziran), "zi-api"), "--typescript", "--out", output, "--target", "c", "--root", client, source]
+    tools := PathParent(test.ziran)
+    api := CheckPath(tools, "zi-api")
+    checker := CheckPath(tools, "zi2zir")
+    converted := CheckPath(root, "converted")
+    convert := string.[CheckPath(tools, "ts2zi"), "--root", client, "--out", converted,
+        "--api-tool", api, "--check-tool", checker, "--native-target", "c", source]
+    unused NativeRun(test, convert[:]); if test.failed { return false }
+    NativeSet(test, "ZIRAN_CONVERTED_SOURCES", CheckPath(converted, "sources.map"))
+    args := string.[api, "--typescript", "--out", output, "--target", "c", "--root", client, source]
     unused NativeRun(test, args[:]); if test.failed { return false }
     internal_file := ApiImportFile(test, output, wrapper, "domain")
     external_file := ApiImportFile(test, output, source, "library/domain")
@@ -199,9 +207,13 @@ TSX
             !TextContains(declaration, "FileSecret"), "saved graph lost Props or exposed module/file scope") { return false }
     }
     invalid := CheckConcat(client_source, "\nexport function Invalid(): s32 { return Domain.InternalCall({value: s32(1)}); }\n")
-    if !NativeWrite(test, source, invalid) { return false }
-    rejected := NativeInvoke(test, args[:])
-    return NativeAssert(test, rejected.code != 0 && !PathExists(CheckPath(output, "manifest.json")),
+    if !NativeWrite(test, source, invalid) || !RemoveTree(converted) { return false }
+    NativeUnset(test, "ZIRAN_CONVERTED_SOURCES")
+    invalidate := string.[api, "--invalidate-typescript", output]
+    unused NativeRun(test, invalidate[:])
+    rejected := NativeInvoke(test, convert[:])
+    return NativeAssert(test, rejected.code != 0 && TextContains(rejected.error, "main.tsx:") &&
+        TextContains(rejected.error, "InternalCall") && !PathExists(CheckPath(output, "manifest.json")),
         "external native package access succeeded or retained stale declarations")
 }
 

@@ -13,6 +13,7 @@
 #import "package_compile_commands"
 #import "package_template"
 #import "package_script"
+#import "package_typescript"
 #import "package_bundle_run"
 #import "package_learn"
 #import "file_linux"
@@ -339,8 +340,8 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     if project && !current_toolchain { tool_directory = PkgToolDirectory(launcher, locked.tool_path, executable) }
     if tool_directory.count == 0 { return PkgFail("cannot find Ziran binaries") }
     binary: string = PkgJoin3(tool_directory, "/", executable)
-    names: [8]string
-    values: [8]string
+    names: [9]string
+    values: [9]string
     names[0] = "ZIRAN_PACKAGE_MAP"
     values[0] = ""
     // The tool names the driver that chose it when it rejects a file another
@@ -493,6 +494,28 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             // app entry here would put a second error in front of that one.
             child[count] = entry
             count += 1
+        }
+    }
+    converted := ""
+    defer { if converted.count != 0 { unused RemoveTree(converted) } }
+    if PkgGetenv("ZIRAN_CONVERTED_SOURCES").count == 0 &&
+       (check || bundle || build || command == "api" || command == "ir" || (command == "inspect" && !zx_inspect)) {
+        if command == "api" && PkgHasArgument(arguments, "--typescript") && PathExists(PkgJoin(tool_directory, "/ts2zi")) {
+            output := ""
+            for at: 1..count - 2 { if child[at] == "--out" { output = child[at + 1] } }
+            if output.count != 0 {
+                invalidate := string.[binary, "--invalidate-typescript", output]
+                status := PkgRun(invalidate[:], "", names[:environment], values[:environment])
+                if status != 0 { return status }
+            }
+        }
+        code := PkgPrepareTypeScript(child[:count], root, tool_directory, PkgCacheRoot(),
+            names[:environment], values[:environment], *converted)
+        if code != 0 { return code }
+        if converted.count > 0 {
+            names[environment] = "ZIRAN_CONVERTED_SOURCES"
+            values[environment] = PkgJoin(converted, "/source/sources.map")
+            environment += 1
         }
     }
     if command == "run" && !has_source {

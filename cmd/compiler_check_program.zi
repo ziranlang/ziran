@@ -291,7 +291,7 @@ reserved_declaration :: (module: *IR.ZirModule) -> s32 {
 }
 
 #scope_file
-CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *CheckProgramsBuffers) -> s32 {
+CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *CheckProgramsBuffers, declarations: bool) -> s32 {
     memset(cast(*void)(*((buffers).c)), 0, cast(usize)(cast(u64)size_of(State.Checker)))
     ((buffers).c).programs = programs
     ((buffers).c).program_count = count
@@ -1069,6 +1069,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
             S12Post2(*(p))
         }
     }
+    if declarations { return 1 }
     {
         p: s32 = 0
         while check_loop_106 := (p < count) {
@@ -1247,10 +1248,10 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
 }
 
 #scope_file
-CheckPrograms_in_context :: (programs: **IR.ZirProgram, count: s32) -> s32 {
+CheckPrograms_in_context :: (programs: **IR.ZirProgram, count: s32, declarations: bool = false) -> s32 {
     profile_started := ProfileStart()
     buffers := cast(*CheckProgramsBuffers)CheckScratchTake(*ScratchKey_CheckPrograms, size_of(CheckProgramsBuffers))
-    returned := CheckPrograms_with_buffers(programs, count, buffers)
+    returned := CheckPrograms_with_buffers(programs, count, buffers, declarations)
     CheckScratchRelease(*ScratchKey_CheckPrograms, cast(*void)buffers)
     ProfileEnd(CheckCString("check"), profile_started)
     return returned
@@ -1778,4 +1779,13 @@ ParseExprNoDefaults :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, s
 #scope_file
 FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
     return (ifx ((fn).args_text != null) then (fn).args_text else CheckCString(""))
+}
+
+#scope_export
+#program_export "CheckProgramDeclarations"
+CheckProgramDeclarations :: (programs: **IR.ZirProgram, count: s32) -> s32 {
+    if count <= 0 || programs == null || programs[0] == null { return 0 }
+    previous := CompilerContextSelect(programs[0].context)
+    defer { unused CompilerContextSelect(previous) }
+    return CheckPrograms_in_context(programs, count, true)
 }

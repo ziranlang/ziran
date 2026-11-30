@@ -280,7 +280,7 @@ interface Box<T> { local: T; }
 interface Model { local: number; }
 interface GenericFrame { slot: s32; }
 type Factory = (value: number) => Holder<number>;
-function Echo(props: Props): number { return props.value + props.other; }
+function Echo(props: Props): number { return props.value + (props.other ?? 0); }
 function Tail(props: EmptyProps): string { return "tail"; }
 function Parts(props: PartsProps): s32 { return Domain.Parts(props.children); }
 function Apply(props: ActionProps): number { return props.action(props.value); }
@@ -514,7 +514,7 @@ TsxApplication :: () -> string {
 TsxHeaders :: (test: *NativeTest, source: string, root: string, label: string) -> bool {
     output := CheckPath(test.work, CheckConcat(label, "-headers"))
     domain := CheckPath(root, ifx TextHasSuffix(source, ".zir") then "domain.zir" else "domain.zi")
-    emit := string.[CheckPath(PathParent(test.ziran), "zi2c"), "--no-main", "--root", root, "-o", output, domain]
+    emit := string.[test.ziran, "build", "--target=c", "--no-main", "--root", root, "-o", output, domain]
     unused NativeRun(test, emit[:])
     headers := NativeFiles(output, ".h")
     for header: headers {
@@ -569,7 +569,7 @@ TsxTargets :: (test: *NativeTest, source: string, root: string, label: string) -
     native_run := string.[executable]
     if test.failed || !NativeExpect(test, native_run[:], expected) { return false }
     wasm := CheckPath(test.work, CheckConcat(label, ".wasm"))
-    compile := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, bundle]
+    compile := string.[test.ziran, "build", "--target=wasm", "--entry", "native_app:main", "--root", root, "-o", wasm, source]
     unused NativeRun(test, compile[:])
     run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm, "--output"]
     return !test.failed && NativeExpect(test, run[:], expected)
@@ -714,15 +714,15 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if !TsxReject(*test, root, "coercion", "export function main(): s32 { if (1 == 1) { return s32(0); } return s32(1); }", "coercive equality is unsupported") ||
         !TsxReject(*test, root, "untyped", "interface Props { value: any; }", "no native checked representation") ||
         !TsxReject(*test, root, "duplicate", "interface Props { value: number; } function Item(props: Props): number { return props.value; } export function main(): s32 { return s32(<Item value={1} value={2}/>); }", "duplicate JSX property") ||
-        !TsxReject(*test, root, "constant", "export function main(): s32 { const value = 1; value = 2; return s32(value); }", "cannot assign to a const binding") ||
-        !TsxReject(*test, root, "uninitialized", "export function main(): s32 { let value: number; return s32(value); }", "native bindings require an initializer") ||
-        !TsxReject(*test, root, "collection_const", "export function main(): s32 { const values: [number] = [1]; for (const value of values) { value = 2; } return s32(0); }", "cannot assign to a const binding") ||
+        !TsxReject(*test, root, "constant", "export function main(): s32 { const value = 1; value = 2; return s32(value); }", "TS2588") ||
+        !TsxReject(*test, root, "uninitialized", "export function main(): s32 { let value: number; return s32(value); }", "TS2454") ||
+        !TsxReject(*test, root, "collection_const", "export function main(): s32 { const values: [number] = [1]; for (const value of values) { value = 2; } return s32(0); }", "TS2588") ||
         !TsxReject(*test, root, "collection_borrow", "import * as Domain from \"domain\"; import { Vec } from \"std/vec\"; export function main(): s32 { const values: Vec<number> = Domain.Numbers(); for (const value of values) { VecPush(values, value); } return s32(0); }", "borrow") ||
         !TsxReject(*test, root, "vec_record_identity", "import * as State from \"global_state\"; interface Model { value: number; id: u64; } export function main(): s32 { const values: NativeSlice<Model> = nativeSlice(State.model_values); return s32(0); }", "type mismatch") ||
         !TsxReject(*test, root, "generic_nested_identity", "import * as Domain from \"domain\"; interface Box<T> { value: T; } interface Holder<T> { value: T; } export function main(): s32 { const native: Holder<Domain.Box<number>> = {value: Domain.Wrapped()}; const local: Holder<Box<number>> = native; return s32(0); }", "type") ||
-        !TsxReject(*test, root, "generic_type", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {value: true}; return s32(box.value); }", "type") ||
-        !TsxReject(*test, root, "action", "import * as Domain from \"domain\"; export function main(): s32 { Domain.Increment(true); return s32(0); }", "argument") ||
-        !TsxReject(*test, root, "visibility", "import { HalfImpl } from \"logic\"; export function main(): s32 { return s32(HalfImpl(0)); }", "unresolved function:") ||
+        !TsxReject(*test, root, "generic_type", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {value: true}; return s32(box.value); }", "TS2322") ||
+        !TsxReject(*test, root, "action", "import * as Domain from \"domain\"; export function main(): s32 { Domain.Increment(true); return s32(0); }", "TS2345") ||
+        !TsxReject(*test, root, "visibility", "import { HalfImpl } from \"logic\"; export function main(): s32 { return s32(HalfImpl(0)); }", "TS2459") ||
         !TsxReject(*test, root, "capture", "type Action = () => number; export function main(): s32 { const value = 1; const action: Action = (): number => value; return s32(action()); }", "requires an Owned(Signature) context") ||
         !TsxReject(*test, root, "capture_view", "import { Owned } from \"std/callable\"; type Action = () => number; export function main(): s32 { const text: string = \"borrowed\"; const action: Owned<Action> = (): number => number(text.count); return s32(0); }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
         !TsxReject(*test, root, "scoped_escape", "import { Scoped } from \"std/callable\"; type Action = () => number; export function Leak(): Scoped<Action> { const value = 1; const action: Scoped<Action> = (): number => value; return action; }", "Scoped callable cannot be returned or retained") ||
@@ -730,10 +730,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "capture_escape", "import { Owned } from \"std/callable\"; import { Text, TextCopy } from \"std/vec\"; type Action = () => string; export function main(): s32 { const text: Text = TextCopy(\"owned\"); const action: Owned<Action> = (): string => TextView(text); return s32(0); }", "returned text view borrows local or temporary storage") ||
         !TsxReject(*test, root, "capture_write", TSX_CAPTURE_WRITE, "callback captures are immutable snapshots") ||
         !TsxReject(*test, root, "capture_move", "import { Owned } from \"std/callable\"; import { Text, TextCopy } from \"std/vec\"; type Action = () => number; export function main(): s32 { const text: Text = TextCopy(\"owned\"); const action: Owned<Action> = (): number => number(TextView(text).count); return s32(TextView(text).count); }", "after moving") ||
-        !TsxReject(*test, root, "callback", "type Action = (value: number) => number; export function main(): s32 { const action: Action = (value: boolean): number => 1; return s32(0); }", "type") ||
-        !TsxReject(*test, root, "property", "interface Props { value: number; } function Item(props: Props): number { return props.value; } export function main(): s32 { return s32(<Item value={true}/>); }", "type") ||
-        !TsxReject(*test, root, "missing_property", "interface Props { value: number; } function Item(props: Props): number { return props.value; } export function main(): s32 { return s32(<Item/>); }", "missing required initializer field") ||
-        !TsxReject(*test, root, "missing_generic_field", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {}; return s32(box.value); }", "missing required initializer field") ||
+        !TsxReject(*test, root, "callback", "type Action = (value: number) => number; export function main(): s32 { const action: Action = (value: boolean): number => 1; return s32(0); }", "TS2322") ||
+        !TsxReject(*test, root, "property", "interface Props { value: number; } function Item(props: Props): number { return props.value; } export function main(): s32 { return s32(<Item value={true}/>); }", "TS2322") ||
+        !TsxReject(*test, root, "missing_property", "interface Props { value: number; } function Item(props: Props): number { return props.value; } export function main(): s32 { return s32(<Item/>); }", "TS2741") ||
+        !TsxReject(*test, root, "missing_generic_field", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {}; return s32(box.value); }", "TS2741") ||
         !TsxReject(*test, root, "local_view", "import { Text, TextCopy } from \"std/vec\"; export function Leak(): string { const owned: Text = TextCopy(\"temporary\"); return TextView(owned); }", "returned text view borrows local or temporary storage") ||
         !LiteralReject(*test, root, "literal_capture", "main :: () -> s32 { value: float64 = 1; action: Action = () -> float64 { return value }; return 0 }", "requires an Owned(Signature) context") ||
         !LiteralReject(*test, root, "literal_capture_view", "main :: () -> s32 { text := \"borrowed\"; action: Owned(Action) = () -> float64 { return cast(float64)text.count }; return 0 }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
@@ -746,7 +746,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !LiteralReject(*test, root, "literal_file_scope", "handler: Action = () -> float64 { return 1 };\n", "procedure literals are supported in procedure bodies") ||
         !LiteralReject(*test, root, "literal_polymorphic", "Each :: (value: $T) -> s32 { action: Action = () -> float64 { return 1 }; return 0 }", "procedure literals in polymorphic procedures are not supported yet") ||
         !LiteralReject(*test, root, "literal_directive", "main :: () -> s32 { action := #closure zi_closure_1; return 0 }", "unknown expression directive #closure") ||
-        !TsxReject(*test, root, "closing", "interface Props { children: string[]; } function Item(props: Props): s32 { return s32(0); } export function main(): s32 { return <Item>text</Other>; }", "closing component does not match") { return 1 }
+        !TsxReject(*test, root, "closing", "interface Props { children: string[]; } function Item(props: Props): s32 { return s32(0); } export function main(): s32 { return <Item>text</Other>; }", "TS17002") { return 1 }
     foreign_source := CheckPath(root, "foreign_scoped.zi")
     if !NativeWrite(*test, foreign_source, "using C :: #import \"std/callable\";\nAction :: #type () -> float64;\nlib :: #system_library \"c\";\nForeign :: (action: Scoped(Action)) -> float64 #foreign lib \"foreign_scoped\";\n") { return 1 }
     foreign_check := string.[test.ziran, "check", "--checks", "--root", root, foreign_source]
@@ -754,23 +754,23 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if !NativeAssert(*test, foreign_result.code > 0 && foreign_result.code < 124 &&
         TextContains(foreign_result.error, "Scoped parameters require a checked nonescaping procedure body") &&
         TextContains(foreign_result.error, "foreign_scoped.zi:"), "foreign procedure accepted a scoped callback without a checked body") { return 1 }
-    if !TsxReject(*test, root, "default_type", "export function Value(extra: s32 = true): s32 { return extra; }", "type") ||
-       !TsxReject(*test, root, "native_init_type_argument", "export function Value(): s32 { const value = nativeInit({}); return s32(0); }", "requires an explicit native record type") ||
-       !TsxReject(*test, root, "native_init_unknown_field", "import * as Domain from \"domain\"; export function Value(): s32 { const value = nativeInit<Domain.Model>({missing: true}); return s32(0); }", "unknown initializer field") ||
-       !TsxReject(*test, root, "native_init_required_field", "interface Required { value: number; } export function Value(): s32 { const value = nativeInit<Required>({}); return s32(0); }", "missing required initializer field") ||
-       !TsxReject(*test, root, "vec_option_missing", "import * as Domain from \"domain\"; export function Value(): s32 { const values = Domain.Numbers(); const value = VecPop(values); return s32(0); }", "Vec result requires the Option record") ||
+    if !TsxReject(*test, root, "default_type", "export function Value(extra: s32 = true): s32 { return extra; }", "TS2322") ||
+       !TsxReject(*test, root, "native_init_type_argument", "export function Value(): s32 { const value = nativeInit({}); return s32(0); }", "TS2345") ||
+       !TsxReject(*test, root, "native_init_unknown_field", "import * as Domain from \"domain\"; export function Value(): s32 { const value = nativeInit<Domain.Model>({missing: true}); return s32(0); }", "TS2353") ||
+       !TsxReject(*test, root, "native_init_required_field", "interface Required { value: number; } export function Value(): s32 { const value = nativeInit<Required>({}); return s32(0); }", "TS2741") ||
+       !TsxReject(*test, root, "vec_option_missing", "import * as Domain from \"domain\"; export function Value(): s32 { const values = Domain.Numbers(); const value = VecPop(values); return s32(0); }", "TS2304") ||
        !TsxReject(*test, root, "vec_option_ambiguous", "import * as Domain from \"domain\"; import * as First from \"std/option\"; import * as Other from \"other_option\"; export function Value(): s32 { const values = Domain.Numbers(); const value = VecPop(values); return s32(0); }", "Vec result has ambiguous Option imports") ||
-       !TsxReject(*test, root, "default_location_type", "export function Value(extra: s32 = nativeCallerLocation()): s32 { return extra; }", "nativeCallerLocation() requires a Source_Code_Location parameter") ||
+       !TsxReject(*test, root, "default_location_type", "export function Value(extra: s32 = nativeCallerLocation()): s32 { return extra; }", "TS2322") ||
        !TsxReject(*test, root, "native_intrinsic_binding", "export function nativeRef(): s32 { return s32(0); }", "reserved for a native TypeScript intrinsic") ||
-       !TsxReject(*test, root, "native_reference_type", "export function Value(value: *s32): s32 { return s32(0); }", "use NativeRef<T>") ||
-       !TsxReject(*test, root, "native_reference_expression", "export function Value(): s32 { let value = s32(0); const pointer = &value; return value; }", "use nativeRef(place)") ||
-       !TsxReject(*test, root, "native_range_expression", "export function Value(): s32 { const values: [number] = [1]; const view = values[:]; return s32(0); }", "use nativeSlice") ||
-       !TsxReject(*test, root, "native_reference_arity", "export function Value(): s32 { return nativeDeref(); }", "require exactly one value") ||
-       !TsxReject(*test, root, "native_slice_arity", "export function Value(): s32 { const values: [number] = [1]; const view = nativeSlice(values, s32(0), s32(1), s32(2)); return s32(0); }", "up to two native integer bounds") ||
+       !TsxReject(*test, root, "native_reference_type", "export function Value(value: *s32): s32 { return s32(0); }", "TS1005") ||
+       !TsxReject(*test, root, "native_reference_expression", "export function Value(): s32 { let value = s32(0); const pointer = &value; return value; }", "TS1109") ||
+       !TsxReject(*test, root, "native_range_expression", "export function Value(): s32 { const values: [number] = [1]; const view = values[:]; return s32(0); }", "TS1109") ||
+       !TsxReject(*test, root, "native_reference_arity", "export function Value(): s32 { return nativeDeref(); }", "TS2554") ||
+       !TsxReject(*test, root, "native_slice_arity", "export function Value(): s32 { const values: [number] = [1]; const view = nativeSlice(values, s32(0), s32(1), s32(2)); return s32(0); }", "TS2554") ||
        !TsxReject(*test, root, "native_location_body", "export function Value(): Source_Code_Location { return nativeCallerLocation(); }", "only supported as a named parameter default") ||
        !TsxReject(*test, root, "native_float_bitwise", "export function Value(): number { return 1 | 2; }", "integer") ||
-       !TsxReject(*test, root, "native_string_write", "export function Value(): s32 { const text = \"read-only\"; nativeSet(text, s64(0), u8(0)); return s32(0); }", "borrowed string bytes are read-only") ||
-       !TsxReject(*test, root, "native_index_type", "export function Value(): s32 { const values: [number] = [1]; return s32(nativeAt(values, true)); }", "integer") ||
+       !TsxReject(*test, root, "native_string_write", "export function Value(): s32 { const text = \"read-only\"; nativeSet(text, s64(0), u8(0)); return s32(0); }", "TS2345") ||
+       !TsxReject(*test, root, "native_index_type", "export function Value(): s32 { const values: [number] = [1]; return s32(nativeAt(values, true)); }", "TS2769") ||
        !TsxReject(*test, root, "builder_print_format", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); let f = \"%\"; BuilderPrint(nativeRef(line), f, s64(1)); return s32(0); }", "BuilderPrint needs a builder and a literal format") ||
        !TsxReject(*test, root, "builder_print_percent", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"% %\", s64(1)); return s32(0); }", "BuilderPrint format has more % than arguments") ||
        !TsxReject(*test, root, "builder_print_arguments", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%\", s64(1), s64(2)); return s32(0); }", "BuilderPrint has more arguments than % in its format") ||

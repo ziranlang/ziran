@@ -117,6 +117,10 @@ typedef struct ParserSlice ParserSlice;
 #define ZIRAN_TYPE_FORWARD_StoreStep
 typedef struct StoreStep StoreStep;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ModifyBinding
+#define ZIRAN_TYPE_FORWARD_ModifyBinding
+typedef struct ModifyBinding ModifyBinding;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_TypedBody
 #define ZIRAN_TYPE_FORWARD_TypedBody
 typedef struct TypedBody TypedBody;
@@ -196,10 +200,6 @@ typedef struct ParserArray16_s32 ParserArray16_s32;
 #ifndef ZIRAN_TYPE_FORWARD_ParserArray16__u8
 #define ZIRAN_TYPE_FORWARD_ParserArray16__u8
 typedef struct ParserArray16__u8 ParserArray16__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ModifyBinding
-#define ZIRAN_TYPE_FORWARD_ModifyBinding
-typedef struct ModifyBinding ModifyBinding;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_EvaluationState
 #define ZIRAN_TYPE_FORWARD_EvaluationState
@@ -400,6 +400,13 @@ struct StoreStep {
     int64_t index;
 };
 
+struct ModifyBinding {
+    ZirModule* owner;
+    String parameters;
+    String arguments;
+    ZirFunction* probe;
+};
+
 struct TypedBody {
     ZirModule* module;
     ZirFunction* fn;
@@ -412,6 +419,10 @@ struct TypedBody {
     int32_t* serials;
     int32_t next_serial;
     struct TypedBody* outer;
+    ModifyBinding generic;
+    ParserArray128_u8 type_parameters[16];
+    ParserArray128_u8 type_arguments[16];
+    int32_t type_count;
 };
 
 struct TypedBodyConditionBuffers {
@@ -510,13 +521,6 @@ struct ParserArray16_s32 {
 
 struct ParserArray16__u8 {
     uint8_t* items[16];
-};
-
-struct ModifyBinding {
-    ZirModule* owner;
-    String parameters;
-    String arguments;
-    ZirFunction* probe;
 };
 
 struct EvaluationState {

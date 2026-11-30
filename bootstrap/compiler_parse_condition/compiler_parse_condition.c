@@ -458,50 +458,52 @@ private_parse_visible_compile_module(ZirModule* parsed, CompileParseContext* con
     }
     ZirType* value_14 = compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirType(parsed->types, parsed->type_count, value_12, value_13, &(visible->type_count));
     (*value_11) = value_14;
-    ZirFunctions* value_15 = (void *)0;
+    int32_t* value_15 = &(visible->type_cap);
+    (*value_15) = visible->type_count;
+    ZirFunctions* value_16 = (void *)0;
     if (context != ((void *)0)) {
-        value_15 = context->future_functions;
+        value_16 = context->future_functions;
     } else {
-        value_15 = (void *)0;
+        value_16 = (void *)0;
     }
-    ZirFunctions* future_functions = value_15;
-    ZirFunction** value_16 = &(visible->functions);
-    ZirFunction* value_17 = (void *)0;
+    ZirFunctions* future_functions = value_16;
+    ZirFunction** value_17 = &(visible->functions);
+    ZirFunction* value_18 = (void *)0;
     if (future_functions != ((void *)0)) {
-        value_17 = future_functions->items;
+        value_18 = future_functions->items;
     } else {
-        value_17 = (void *)0;
+        value_18 = (void *)0;
     }
-    int32_t value_18 = 0;
+    int32_t value_19 = 0;
     if (future_functions != ((void *)0)) {
-        value_18 = future_functions->count;
+        value_19 = future_functions->count;
     } else {
-        value_18 = 0;
+        value_19 = 0;
     }
-    ZirFunction* value_19 = compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirFunction(parsed->functions, parsed->function_count, value_17, value_18, &(visible->function_count));
-    (*value_16) = value_19;
-    ZirGlobals* value_20 = (void *)0;
+    ZirFunction* value_20 = compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirFunction(parsed->functions, parsed->function_count, value_18, value_19, &(visible->function_count));
+    (*value_17) = value_20;
+    ZirGlobals* value_21 = (void *)0;
     if (context != ((void *)0)) {
-        value_20 = context->future_globals;
+        value_21 = context->future_globals;
     } else {
-        value_20 = (void *)0;
+        value_21 = (void *)0;
     }
-    ZirGlobals* future_globals = value_20;
-    ZirGlobal** value_21 = &(visible->globals);
-    ZirGlobal* value_22 = (void *)0;
+    ZirGlobals* future_globals = value_21;
+    ZirGlobal** value_22 = &(visible->globals);
+    ZirGlobal* value_23 = (void *)0;
     if (future_globals != ((void *)0)) {
-        value_22 = future_globals->items;
+        value_23 = future_globals->items;
     } else {
-        value_22 = (void *)0;
+        value_23 = (void *)0;
     }
-    int32_t value_23 = 0;
+    int32_t value_24 = 0;
     if (future_globals != ((void *)0)) {
-        value_23 = future_globals->count;
+        value_24 = future_globals->count;
     } else {
-        value_23 = 0;
+        value_24 = 0;
     }
-    ZirGlobal* value_24 = compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirGlobal(parsed->globals, parsed->global_count, value_22, value_23, &(visible->global_count));
-    (*value_21) = value_24;
+    ZirGlobal* value_25 = compiler_parse_condition_compiler_parse_condition_visible_items_for_ZirGlobal(parsed->globals, parsed->global_count, value_23, value_24, &(visible->global_count));
+    (*value_22) = value_25;
 }
 
 void

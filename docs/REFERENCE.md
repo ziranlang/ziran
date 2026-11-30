@@ -21,18 +21,14 @@ Pi :: 3.14159;               // constant (float64)
 greeting :: "hello";         // constant string
 counter: s64;                // file-scope variable: ends with ';', starts at zero
 total: s32 = 5;              // file-scope variable with a value
-
 Add :: (a: s32, b: s32) -> s32 {
     return a + b
 }
-
 // A parameter default; callers may name arguments: Scale(factor = 3, value = 2).
 Scale :: (value: s64, factor: s64 = 2) -> s64 { return value * factor }
-
 Log :: (message: string) {   // no result type: returns nothing
     print("%\n", message)
 }
-
 main :: () -> s32 {
     x := 1                   // s64
     y: s64 = 2
@@ -64,14 +60,10 @@ Point :: struct {
     x: s32
     y: s32
 }
-
 Shape :: enum u8 { Circle; Square; Triangle :: 7; }
-
 Box :: struct($T: Type) { value: T; }    // generic record
 IntBox :: Box(s32)
-
 Identity :: (value: $T) -> T { return value }   // generic procedure
-
 Describe :: (shape: Shape) -> string {
     if shape == {                       // the switch statement
         case .Circle; return "circle"
@@ -80,7 +72,6 @@ Describe :: (shape: Shape) -> string {
     }
     return ""
 }
-
 main :: () -> s32 {
     p := Point.{x = 3}                  // fields not named are zero
     q: Point = .{x = 1, y = 2}          // type known from the declaration
@@ -114,6 +105,25 @@ Record templates bind types and compile-time values; `#insert` generates checked
 Fixed :: struct($T: Type, $N: s64) { items: [N]T; }
 Generated :: struct($Body: string) { #insert Body; }
 #assert type_info(Fixed(s32, 2 + 2)).size == 16;
+```
+
+Generic procedures also run at compile time. Their bound types work in
+`type_info(T)`, `size_of(T)`, casts, literals, locals, and nested calls.
+Imported helpers preserve the caller's type identity.
+
+`std/soa` provides `SOA(Row)`, an ordinary generic record with one owned
+`Vec(FieldType)` column per row field. Access and mutate columns directly;
+column lengths are independent. Row push/pop/get/set helpers are pending.
+
+```zi
+using Columns :: #import "std/soa"
+Particle :: struct { position: s32; speed: s32; }
+Fill :: () -> s32 {
+    particles: SOA(Particle)
+    if !VecPush(particles.position, 40) { return 1 }
+    if !VecPush(particles.speed, 2) { return 1 }
+    return particles.position[0] + particles.speed[0]
+}
 ```
 
 A non-void pointer supports an explicit bounded view, `data[lo:hi]` or
@@ -165,13 +175,11 @@ new text.
 
 ```zi
 #import "std/text_tools"
-
 Shout :: (name: string) -> Text {
     out: Vec(u8)
     BuilderPrint(*out, "HELLO, %! (% bytes, 100%%)\n", name, name.count)
     return BuilderFinish(out)
 }
-
 main :: () -> s32 {
     s := "hello world"
     first := s[0:5]                       // view of bytes 0..4
@@ -197,7 +205,6 @@ Strings compare with `==`; there is no `+` for strings: build with
 ```zi
 #import "std/option"
 #import "std/hash_map"
-
 main :: () -> s32 {
     numbers: Vec(s64)                  // empty; no constructor call
     VecPush(numbers, 4)
@@ -213,7 +220,6 @@ main :: () -> s32 {
     }                                  // the view ends with its block; numbers may grow again
     if !VecReserve(numbers, 100) { return 1 }
     VecClear(numbers)
-
     ages: HashMap(string, s32)
     HashMapSet(*ages, "ada", 36)
     age: s32
@@ -238,9 +244,7 @@ Divide :: (a: s64, b: s64) -> (quotient: s64, ok: bool) {
     if b == 0 { return 0, false }
     return a / b, true
 }
-
 Half :: (value: s64) -> s64 #must { return value / 2 }
-
 main :: () -> s32 {
     value, ok := Divide(10, 2)
     if !ok { return 1 }
@@ -285,15 +289,10 @@ time; view lifetimes (rules 3 and 6) are checked in `--checks` builds.
 
 ```zi
 #import "std/text_tools"
-
 Group :: struct { name: string; parts: Vec(string); }
-
 Grow :: (values: *Vec(s64), x: s64) { VecPush(<<values, x) }
-
 Name :: () -> Text { return TextCopy("ada") }
-
 Take :: (values: Vec(s64)) -> s64 { return values.count }   // consumes `values`
-
 main :: () -> s32 {
     items: Vec(s64)
     Grow(*items, 1)                      // pointer: items stays usable
@@ -321,7 +320,6 @@ no `&x`, no `*p = v`, no `p->field`.
 
 ```zi
 Point :: struct { x: s32; y: s32; }
-
 Move :: (p: *Point, dx: s32) {
     p.x += dx                            // field through a pointer
     <<p = Point.{x = p.x, y = 2}         // store the whole value
@@ -536,6 +534,7 @@ see [native TypeScript](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
 | Import | Signatures |
 | --- | --- |
 | (none) | `print(format: string, ..)`, `Vec(T)`, `Text`, `TextCopy(s: string) -> Text`, `TextView(t: Text) -> string`, `TextDetach(t: Text) -> string`, `BuilderPrint(out: *Vec(u8), format, ..)`, `BuilderFinish(bytes: Vec(u8)) -> string`, `BuilderAppend(bytes: Vec(u8), s: string)` |
+| `std/soa` | `SOA(Row)` owns one `Vec(FieldType)` per field of `Row`; direct column access; column lengths are independent |
 | `std/format` | `Append(out: *Vec(u8), value: string or s64 or u64 or bool or float64)` |
 | `std/option` | `Option(T)` with `has_value`, `value`; needed by `VecPop` |
 | `std/text_tools` | `TextFind(text, needle, from := 0) -> s64`, `TextSplit(text, sep) -> Vec(string)`, `TextLines(text) -> Vec(string)`, `TextTrim(text) -> string`, `TextHasPrefix(text, prefix) -> bool`, `TextReplace(text, old, new) -> Text`, `TextJoin(parts: []string, sep) -> Text`, `TextInteger(text) -> (value: s64, ok: bool)` |

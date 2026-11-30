@@ -3552,7 +3552,10 @@ TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
         while status == 1 {
             if key != "count" && number == ordinal {
                 if key[0] == #char "n" { return type_info_text(IR.CText(*field.name[0]), output, capacity) }
-                if key[0] == #char "t" { return type_info_text(IR.CText(*field.type[0]), output, capacity) }
+                if key[0] == #char "t" {
+                    if record_field_type_at_use(module, ifx owner != null then owner else module, type, *field.type[0], size_of(type_of(field.type))) == 0 { return .UNKNOWN }
+                    return type_info_text(IR.CText(*field.type[0]), output, capacity)
+                }
                 if key[0] == #char "s" {
                     literal := IR.CText(*field.note[0])
                     if literal.count > 0 && IR.CopyText(IR.CBuffer(output, capacity), literal) { return .STRING }

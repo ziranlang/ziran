@@ -179,6 +179,7 @@ visible_compile_module :: (parsed: *IR.ZirModule, context: *CompileParseContext,
     visible.imports = visible_items(parsed.imports, parsed.import_count, ifx future_imports != null then future_imports.items else null, ifx future_imports != null then future_imports.count else 0, *visible.import_count)
     future_types := ifx context != null then context.future_types else null
     visible.types = visible_items(parsed.types, parsed.type_count, ifx future_types != null then future_types.items else null, ifx future_types != null then future_types.count else 0, *visible.type_count)
+    visible.type_cap = visible.type_count
     future_functions := ifx context != null then context.future_functions else null
     visible.functions = visible_items(parsed.functions, parsed.function_count, ifx future_functions != null then future_functions.items else null, ifx future_functions != null then future_functions.count else 0, *visible.function_count)
     future_globals := ifx context != null then context.future_globals else null

@@ -2053,8 +2053,8 @@ check_reads_slots :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunct
             slot: *IR.ZirType = (ifx (((e).is_function_value != 0) && ((e).name != null)) then reads_slot(module, (e).type) else null)
             owner: *IR.ZirModule = null
             callee: *IR.ZirFunction = null
-            kept_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-            defer CompilerFree(cast(*void)kept_storage_0)
+            kept_storage_0 := cast(*CheckArray4096_u8)CheckScratchTake(*ScratchKey_kept_slot, size_of(CheckArray4096_u8))
+            defer CheckScratchRelease(*ScratchKey_kept_slot, cast(*void)kept_storage_0)
             if (((((slot == cast(*IR.ZirType)((null))) || (ResolveFunction(module, (e).name, *(owner), *(callee)) != 1)) || (callee == cast(*IR.ZirFunction)((null)))) || (owner == cast(*IR.ZirModule)((null)))) || (reads_only(scope, owner, callee, cast(*u8)(*((kept_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != 0)) {
                 CheckPost0(*(x))
                 continue check_loop_339
@@ -2112,8 +2112,8 @@ check_reads_initializer :: (scope: *TextScope, scope_module: *IR.ZirModule, type
     if (slot != cast(*IR.ZirType)((null))) {
         owner: *IR.ZirModule = null
         callee: *IR.ZirFunction = null
-        kept_storage_1 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-        defer CompilerFree(cast(*void)kept_storage_1)
+        kept_storage_1 := cast(*CheckArray4096_u8)CheckScratchTake(*ScratchKey_kept_slot, size_of(CheckArray4096_u8))
+        defer CheckScratchRelease(*ScratchKey_kept_slot, cast(*void)kept_storage_1)
         name: *u8 = (ifx (((e).text != null) && (((e).text)[0] != 0)) then (e).text else (e).name)
         if (((((((cast(s32)((e).kind) != 1) && (cast(s32)((e).kind) != 8)) || (name == cast(*u8)((null)))) || (ResolveFunction(scope_module, name, *(owner), *(callee)) != 1)) || (callee == cast(*IR.ZirFunction)((null)))) || (owner == cast(*IR.ZirModule)((null)))) || (reads_only(scope, owner, callee, cast(*u8)(*((kept_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != 0)) {
             return 1
@@ -2271,3 +2271,6 @@ FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
 ParseExprTyped :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan, expected_type: *u8) -> s32 {
     return CompilerParseExprTyped(fn, cast(*IR.ZirModule)(module), cast(*void)(text), span, cast(*void)(expected_type))
 }
+
+#scope_file
+ScratchKey_kept_slot: u8;

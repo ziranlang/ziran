@@ -422,8 +422,8 @@ overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types
     total: s32
     next: s32
     while goto_done := true {
-        parameters = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
-        defaults = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+        parameters = split_type_parts()
+        defaults = split_type_parts()
         filled_storage_0[0] = .{}
         score = 0
         total = (-1)
@@ -499,8 +499,8 @@ overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types
         }
         break
     }
-    CompilerFree(cast(*void)(parameters))
-    CompilerFree(cast(*void)(defaults))
+    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
+    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)defaults)
     return score
 }
 
@@ -509,15 +509,15 @@ append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias
     if !((FunctionDefaultArgs(fn))[0] != 0) {
         return
     }
-    parameters: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
-    defaults: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+    parameters: *CheckArray4096_u8 = split_type_parts()
+    defaults: *CheckArray4096_u8 = split_type_parts()
     used_storage_0 := cast(*CheckArray64_u8)AllocateOrExit(size_of(CheckArray64_u8))
     defer CompilerFree(cast(*void)used_storage_0)
     memset(cast(*void)used_storage_0, 0, size_of(CheckArray64_u8))
     used_storage_0[0] = .{}
     if ((parameters == cast(*CheckArray4096_u8)((null))) || (defaults == cast(*CheckArray4096_u8)((null)))) {
-        CompilerFree(cast(*void)(parameters))
-        CompilerFree(cast(*void)(defaults))
+        CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
+        CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)defaults)
         (c).failed = 1
         return
     }
@@ -611,8 +611,8 @@ append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias
             CheckPost0(*(i))
         }
     }
-    CompilerFree(cast(*void)(parameters))
-    CompilerFree(cast(*void)(defaults))
+    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
+    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)defaults)
 }
 
 #scope_file
@@ -3287,19 +3287,19 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     error(c, (e).span, CheckCString("cannot resolve polymorphic procedure"), (e).name)
                     break check_switch_243
                 }
-                parameters: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+                parameters: *CheckArray4096_u8 = split_type_parts()
                 if (parameters == cast(*CheckArray4096_u8)((null))) {
                     (c).failed = 1
                     break check_switch_243
                 }
                 parameter_count: s32 = (ifx ((skip_ws(FunctionArgs(callee)))[0] != 0) then split_top_level(FunctionArgs(callee), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
                 if !(bind_call_arguments(c, e, parameters, parameter_count, cast(*u8)(*((display_name_storage_17[0]).items)), FunctionDefaultArgs(callee)) != 0) {
-                    CompilerFree(cast(*void)(parameters))
+                    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
                     break check_switch_243
                 }
                 bound: *CheckArray128_u8 = cast(*CheckArray128_u8)(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(CheckArray128_u8))))
                 if (bound == cast(*CheckArray128_u8)((null))) {
-                    CompilerFree(cast(*void)(parameters))
+                    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
                     (c).failed = 1
                     break check_switch_243
                 }
@@ -3409,7 +3409,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         child = ((((c).fn).exprs)[child]).next_sibling
                     }
                 }
-                CompilerFree(cast(*void)(parameters))
+                CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
                 concrete_storage_33 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
                 defer CompilerFree(cast(*void)concrete_storage_33)
                 memset(cast(*void)concrete_storage_33, 0, size_of(CheckArray128_u8))
@@ -3502,7 +3502,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             }
             if slot != null { callee_owner = slot_owner }
             qualified_host: *IR.ZirImport = null
-            parts: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+            parts: *CheckArray4096_u8 = split_type_parts()
             actual: s32 = 0
             expected: s32
             varargs: s32 = 0
@@ -3587,7 +3587,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 found := ResolveForeignImportAt(c.module, e.name, SpanPath(e.span), *callee_owner, *declaration)
                 if found < 0 {
                     error(c, e.span, CheckCString("ambiguous imported function"), e.name)
-                    CompilerFree(cast(*void)parts)
+                    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parts)
                     break check_switch_243
                 }
                 if found > 0 {
@@ -3644,13 +3644,13 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             if ((varargs != 0) && (expected > 0)) {
                 if !(bind_varargs_call(c, e, parts, fixed, cast(*u8)(*((display_name_storage_17[0]).items))) != 0) {
                     CompilerFree(cast(*void)qualified_host)
-                    CompilerFree(cast(*void)(parts))
+                    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parts)
                     break check_switch_243
                 }
             } else {
                 if ((args != null) && !(bind_call_arguments(c, e, parts, expected, cast(*u8)(*((display_name_storage_17[0]).items)), (ifx (callee != null) then FunctionDefaultArgs(callee) else null)) != 0)) {
                     CompilerFree(cast(*void)qualified_host)
-                    CompilerFree(cast(*void)(parts))
+                    CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parts)
                     break check_switch_243
                 }
             }
@@ -3743,7 +3743,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 BindForeignCall(c, e, qualified_host, callee_owner, parts, expected, type)
             }
             CompilerFree(cast(*void)qualified_host)
-            CompilerFree(cast(*void)(parts))
+            CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parts)
             break check_switch_243
         }
         else if check_choice_243 == cast(IR.ZirExprKind)((6)) {
@@ -4042,6 +4042,20 @@ scratch_parts :: (count: usize, size: usize) -> *u8 {
     i: usize = 0
     while i < count {
         parts[i * size] = 0
+        i += 1
+    }
+    return parts
+}
+
+#scope_file
+ScratchKey_split_type_parts: u8;
+
+#scope_file
+split_type_parts :: () -> *CheckArray4096_u8 {
+    parts := cast(*CheckArray4096_u8)CheckScratchTake(*ScratchKey_split_type_parts, 64 * size_of(CheckArray4096_u8))
+    i: usize = 0
+    while i < 64 {
+        parts[i].items[0] = 0
         i += 1
     }
     return parts

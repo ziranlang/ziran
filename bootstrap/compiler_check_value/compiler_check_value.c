@@ -52,9 +52,9 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_value__select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable) __asm__("_private_tsx_select_children");
+int32_t zir_foreign_compiler_check_value__select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable, uint8_t* expected) __asm__("_private_tsx_select_children");
 #else
-int32_t zir_foreign_compiler_check_value__select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable) __asm__("private_tsx_select_children");
+int32_t zir_foreign_compiler_check_value__select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable, uint8_t* expected) __asm__("private_tsx_select_children");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_check_value__order_using_expressions(ZirFunction* function) __asm__("_private_check_order_using_expressions");
@@ -4206,7 +4206,7 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
             value_0 = 1;
         }
         int32_t callable = value_0;
-        if (zir_foreign_compiler_check_value__select_children(c->module, c->fn, index, callable) != 0) {
+        if (zir_foreign_compiler_check_value__select_children(c->module, c->fn, index, callable, expected) != 0) {
             int32_t* value_1 = &(c->aggregate_rewritten);
             (*value_1) = 1;
         }

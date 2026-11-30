@@ -173,7 +173,8 @@ struct __type_03dabf6e228fe315 {
     int64_t capacity;
 };
 #endif
-int32_t private_tsx_select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable);
+int32_t private_tsx_select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable, uint8_t* expected);
+bool compiler_tsx_ChildrenScalarSlot(ZirModule* module, uint8_t* expected);
 ZirProgram* ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source);
 
 #ifdef __cplusplus

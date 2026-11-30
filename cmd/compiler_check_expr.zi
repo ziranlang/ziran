@@ -2334,15 +2334,18 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 offset: usize = 0
                 field: IR.ZirTypeField
                 while TypeNextField(record, *offset, *field) == 1 {
-                    supplied := false
-                    child := e.first_child
-                    while child >= 0 {
-                        entry := c.fn.exprs[child]
-                        if strcmp(entry.name, *field.name[0]) == 0 { supplied = true; break }
-                        child = entry.next_sibling
-                    }
-                    if !supplied {
-                        error(c, e.span, CheckCString("missing required initializer field"), KeepName(*field.name[0]))
+                    optional := strcmp(*field.note[0], CheckCString("\"optional\"")) == 0
+                    if !optional {
+                        supplied := false
+                        child := e.first_child
+                        while child >= 0 {
+                            entry := c.fn.exprs[child]
+                            if strcmp(entry.name, *field.name[0]) == 0 { supplied = true; break }
+                            child = entry.next_sibling
+                        }
+                        if !supplied {
+                            error(c, e.span, CheckCString("missing required initializer field"), KeepName(*field.name[0]))
+                        }
                     }
                 }
             }

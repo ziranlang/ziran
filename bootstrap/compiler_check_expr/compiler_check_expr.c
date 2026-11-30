@@ -5211,21 +5211,24 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                     size_t offset = 0;
                     ZirTypeField field = {0};
                     while (zir_foreign_compiler_check_expr__TypeNextField(record, &(offset), &(field)) == 1) {
-                        bool supplied = false;
-                        int32_t child = e->first_child;
-                        while (child >= 0) {
-                            ZirExpr entry = c->fn->exprs[child];
-                            if (zir_foreign_compiler_check_expr__strcmp((uint8_t*)entry.name, &(field.name[0])) == 0) {
-                                supplied = true;
-                                break;
+                        bool optional = zir_foreign_compiler_check_expr__strcmp(&(field.note[0]), compiler_check_types_CheckCString(StringLiteral("\"optional\""))) == 0;
+                        if (!optional) {
+                            bool supplied = false;
+                            int32_t child = e->first_child;
+                            while (child >= 0) {
+                                ZirExpr entry = c->fn->exprs[child];
+                                if (zir_foreign_compiler_check_expr__strcmp((uint8_t*)entry.name, &(field.name[0])) == 0) {
+                                    supplied = true;
+                                    break;
+                                }
+                                child = entry.next_sibling;
                             }
-                            child = entry.next_sibling;
-                        }
-                        if (!supplied) {
-                            Checker* value_218 = c;
-                            ZirSourceSpan value_219 = e->span;
-                            uint8_t* value_220 = compiler_check_types_CheckCString(StringLiteral("missing required initializer field"));
-                            zir_foreign_compiler_check_expr__error(value_218, value_219, value_220, zir_foreign_compiler_check_expr__KeepName(&(field.name[0])));
+                            if (!supplied) {
+                                Checker* value_218 = c;
+                                ZirSourceSpan value_219 = e->span;
+                                uint8_t* value_220 = compiler_check_types_CheckCString(StringLiteral("missing required initializer field"));
+                                zir_foreign_compiler_check_expr__error(value_218, value_219, value_220, zir_foreign_compiler_check_expr__KeepName(&(field.name[0])));
+                            }
                         }
                     }
                 }

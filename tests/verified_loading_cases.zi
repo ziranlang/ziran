@@ -13,6 +13,9 @@ using Lir :: #import "compiler_lowered_ir"
 using Serial :: #import "compiler_exec_serial"
 using Verify :: #import "compiler_lowered_verify"
 using Vectors :: #import "std/vec"
+using CompilerMessages :: #import "compiler_context_types"
+IR :: #import "compiler_ir"
+#import "std/c_string"
 
 // GOOD, from source, loads a global through a pointer. The returned path
 // holds the same program with that load's value retyped to another integer
@@ -63,11 +66,85 @@ Retyped :: (test: *NativeTest, good: string, path: string) -> bool {
     return NativeWrite(test, path, TextView(bundle[:]))
 }
 
+#scope_file
+compiler :: #system_library "ziran";
+CompilerMessageSinkSelect :: (sink: *CompilerMessageSink) -> *CompilerMessageSink #foreign compiler "CompilerMessageSinkSelect";
+ProgramsLoad :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
+    inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoad";
+ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
+CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";
+
+MessageSequence :: struct {
+    kinds: [8]CompilerMessageKind
+    count: s32
+    valid_diagnostic: bool
+    loaded: bool
+    checked: bool
+}
+
+CollectMessage :: (state: *void, message: *CompilerMessage) {
+    observed := cast(*MessageSequence)state
+    if observed.count < 8 { observed.kinds[observed.count] = message.kind }
+    observed.count += 1
+    if message.kind == .LoadFinished { observed.loaded = message.status != 0 }
+    if message.kind == .CheckFinished { observed.checked = message.status != 0 }
+    if message.kind == .Diagnostic {
+        observed.valid_diagnostic |= message.severity[0] == #char "e" &&
+            message.code[0] != 0 && message.text[0] != 0 && message.span.line > 0
+    }
+}
+
+CheckMessages :: (test: *NativeTest, root: string, input: string, valid: bool, parse_ok: bool = true) -> bool {
+    root_bytes: [IR.ZIR_PATH_MAX]u8
+    input_bytes: [IR.ZIR_PATH_MAX]u8
+    if !CopyCString(root, root_bytes[:]) || !CopyCString(input, input_bytes[:]) { return false }
+    input_path := *input_bytes[0]
+    set: IR.ProgramSet
+    defer ProgramsFree(*set)
+    observed: MessageSequence
+    sink: CompilerMessageSink = .{.handler = CollectMessage, .user = cast(*void)*observed}
+    previous := CompilerMessageSinkSelect(*sink)
+    defer { unused CompilerMessageSinkSelect(previous) }
+    loaded := ProgramsLoad(*set, *root_bytes[0], null, 0, *input_path, 1) != 0
+    if !NativeAssert(test, loaded == parse_ok && observed.loaded == loaded,
+        "load status matches the closing compiler message") { return false }
+    if !loaded {
+        return NativeAssert(test, observed.count >= 3 && observed.count <= 8 && observed.valid_diagnostic &&
+            observed.kinds[0] == .LoadStarted && observed.kinds[1] == .Diagnostic &&
+            observed.kinds[observed.count - 1] == .LoadFinished, "load failure closes its message sequence")
+    }
+    checked := CheckCanonicalPrograms(set.programs, set.count, set.paths) != 0
+    if !NativeAssert(test, observed.count >= 4 && observed.count <= 8, "received compiler message sequence") { return false }
+    return NativeAssert(test, checked == valid && observed.checked == valid &&
+        observed.kinds[0] == .LoadStarted && observed.kinds[1] == .LoadFinished &&
+        observed.kinds[2] == .CheckStarted && observed.kinds[observed.count - 1] == .CheckFinished &&
+        (ifx valid then observed.count == 4 else observed.kinds[3] == .Diagnostic && observed.valid_diagnostic),
+        "compiler messages preserve phase and diagnostic order")
+}
+
+CheckCompilerMessages :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "messages")
+    source := CheckPath(root, "good.zi")
+    invalid := CheckPath(root, "invalid.zi")
+    syntax := CheckPath(root, "syntax.zi")
+    if !NativeWrite(test, source, "Answer :: () -> s32 { return 42 }\n") ||
+        !NativeWrite(test, invalid, "Answer :: () -> s32 { return \"wrong\" }\n") ||
+        !NativeWrite(test, syntax, "Answer :: () -> s32 {\n") { return false }
+    saved := CheckPath(root, "ir")
+    save := string.[test.ziran, "ir", "--root", root, "-o", saved, source]
+    unused NativeRun(test, save[:])
+    return !test.failed && CheckMessages(test, root, source, true) &&
+        CheckMessages(test, saved, CheckPath(saved, "good.zir"), true) &&
+        CheckMessages(test, root, invalid, false) && CheckMessages(test, root, syntax, false, false)
+}
+
+#scope_export
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "verified-loading-")
     if test.failed { return 1 }
     defer NativeCleanup(*test)
+    if !CheckCompilerMessages(*test) { return 1 }
     tools := PathParent(test.ziran)
     source_good := CheckPath(test.work, "loading.zi")
     if !NativeWrite(*test, source_good, "slot: s64 = 7;\nsmall: s32 = 0;\n#program_export\nmain :: () -> s64 {\n    pointer := *slot\n    return <<pointer + cast(s64)small\n}\n") { return 1 }

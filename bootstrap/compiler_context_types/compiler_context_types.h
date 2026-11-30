@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include "zir_slice.h"
 #ifndef ZIRAN_TYPE_FORWARD_Storage
@@ -41,6 +42,18 @@ typedef struct ParserArray12__void ParserArray12__void;
 #ifndef ZIRAN_TYPE_FORWARD_ParserArray128_CompilerKeptText
 #define ZIRAN_TYPE_FORWARD_ParserArray128_CompilerKeptText
 typedef struct ParserArray128_CompilerKeptText ParserArray128_CompilerKeptText;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_CompilerMessageKind
+#define ZIRAN_TYPE_FORWARD_CompilerMessageKind
+typedef int32_t CompilerMessageKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_CompilerMessage
+#define ZIRAN_TYPE_FORWARD_CompilerMessage
+typedef struct CompilerMessage CompilerMessage;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_CompilerMessageSink
+#define ZIRAN_TYPE_FORWARD_CompilerMessageSink
+typedef struct CompilerMessageSink CompilerMessageSink;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CompilerThread
 #define ZIRAN_TYPE_FORWARD_CompilerThread
@@ -134,6 +147,10 @@ typedef void (*S15Callback0)(void*);
 #define ZIRAN_CALLABLE_S15Callback1
 typedef void (*S15Callback1)(uint32_t*, uint8_t*, size_t);
 #endif
+#ifndef ZIRAN_CALLABLE_CompilerMessageHandler
+#define ZIRAN_CALLABLE_CompilerMessageHandler
+typedef void (*CompilerMessageHandler)(void*, CompilerMessage*);
+#endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_check_types.h"
@@ -192,6 +209,29 @@ struct ParserArray128_CompilerKeptText {
     CompilerKeptText items[128];
 };
 
+enum {
+    CompilerMessageKind_LoadStarted = 0,
+    CompilerMessageKind_LoadFinished = 1,
+    CompilerMessageKind_CheckStarted = 2,
+    CompilerMessageKind_CheckFinished = 3,
+    CompilerMessageKind_Diagnostic = 4,
+};
+
+struct CompilerMessage {
+    CompilerMessageKind kind;
+    int32_t status;
+    int32_t program_count;
+    ZirSourceSpan span;
+    uint8_t* severity;
+    uint8_t* code;
+    uint8_t* text;
+};
+
+struct CompilerMessageSink {
+    CompilerMessageHandler handler;
+    void* user;
+};
+
 struct CompilerThread {
     void* memory;
     void* active_memory;
@@ -201,6 +241,8 @@ struct CompilerThread {
     ParserArray12__void storage_hints;
     uint64_t kept_identity;
     ParserArray128_CompilerKeptText kept;
+    CompilerMessageSink* message_sink;
+    bool message_active;
 };
 
 struct JsonBuffer {

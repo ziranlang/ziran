@@ -14,6 +14,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+CompilerMessageSink* CompilerMessageSinkSelect(CompilerMessageSink* sink);
+void CompilerEmitMessage(CompilerMessage* message);
+void CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count);
 CompilerContext* CompilerContextCurrent(void);
 CompilerContext* CompilerContextSelect(CompilerContext* context_local);
 uint64_t CompilerThreadIdentity(CompilerThread* thread);

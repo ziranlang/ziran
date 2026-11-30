@@ -171,6 +171,7 @@ typedef void (*CacheExitHandler)(void);
 #include "compiler_package_resolve.h"
 #include "compiler_check_types.h"
 #include "compiler_zir_serial.h"
+#include "compiler_context_types.h"
 
 #ifdef __cplusplus
 extern "C" {

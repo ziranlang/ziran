@@ -1049,7 +1049,7 @@ PERSISTENCE_FILES_IMPORTS := $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_ty
 PERSISTENCE_FILES_HEADERS := $(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types) $(call compiler-port-ready,files)
 PACKAGE_RESOLVE_IMPORTS := $(PERSISTENCE_FILES_IMPORTS) cmd/compiler_source_store.zi std/vec.zi
 PACKAGE_RESOLVE_HEADERS := $(PERSISTENCE_FILES_HEADERS) $(call compiler-port-ready,source_store) $(PROOF_KERNEL_READY)
-$(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS),$(SERIAL_IMPORTS)))
+$(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS) $(call compiler-port-ready,context_types),$(SERIAL_IMPORTS) $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi))
 $(eval $(call compiler-port-rules,package_resolve,$(PACKAGE_RESOLVE_HEADERS),$(PACKAGE_RESOLVE_IMPORTS)))
 $(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi))
 $(eval $(call compiler-port-rules,zx_assets,$(PERSISTENCE_FILES_HEADERS) $(BUNDLE_READY),$(PERSISTENCE_FILES_IMPORTS) cmd/compiler_bundle.zi))

@@ -8,6 +8,7 @@ Text :: #import "compiler_text"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
+CompilerEmitMessage :: (message: *CompilerMessage) #foreign compiler "CompilerEmitMessage";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 FrontendCacheDiagnostic :: () #foreign compiler "FrontendCacheDiagnostic";
 DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
@@ -257,6 +258,9 @@ ZiranDiagnosticsEndCollection :: () -> *u8 {
 #program_export "DiagnosticOutOfMemory"
 DiagnosticOutOfMemory :: () {
     S15IntAdd(cast(*void)(*(diagnostic_diagnostic_errors)), 1)
+    event: CompilerMessage = .{.kind = .Diagnostic, .severity = ParserCString("error"),
+        .code = ParserCString("compiler.memory"), .text = ParserCString("out of memory")}
+    CompilerEmitMessage(*event)
     if (DiagnosticJsonEnabled() != 0) {
         fputs(ParserCString("{\"schema_version\":2,\"severity\":\"error\",\"code\":\"compiler.memory\",\"message\":\"out of memory\",\"path\":\"\",\"line\":0,\"column\":0,\"end_line\":0,\"end_column\":0,\"semantic_id\":null,\"cause\":null,\"document\":null,\"related_graph\":{\"nodes\":[],\"edges\":[]},\"alternatives\":[],\"truncation\":{\"message\":false,\"metadata\":false}}\n"), CompilerStandardError())
     } else {
@@ -367,6 +371,9 @@ report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.Dia
         S15IntAdd(cast(*void)(*(diagnostic_diagnostic_errors)), 1)
     }
     S15PlatformDiagnosticLog(warning, SpanPath(span), span.line, span.column, cast(*u8)*buffers.message.items, code)
+    event: CompilerMessage = .{.kind = .Diagnostic, .span = span, .severity = severity, .code = code,
+        .text = *buffers.message.items[0]}
+    CompilerEmitMessage(*event)
     while check_loop_22 := (S15FlagTake(cast(*void)(*(diagnostic_diagnostic_lock))) != 0) {
     }
     if ((json != 0) || (diagnostic_collecting != 0)) {

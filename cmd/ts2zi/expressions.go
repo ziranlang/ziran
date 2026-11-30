@@ -190,6 +190,9 @@ func (l *lowerer) call(node *ast.Node) string {
 		if len(call.Arguments.Nodes) != 1 || call.Arguments.Nodes[0].Kind != ast.KindObjectLiteralExpression {
 			return l.fail(node, "native.init_record", "nativeInit requires one record initializer")
 		}
+		if l.synthetic(call.Expression) {
+			return l.recordValue(call.Arguments.Nodes[0])
+		}
 		return l.typeNode(call.TypeArguments.Nodes[0]) + l.recordValue(call.Arguments.Nodes[0])
 	}
 	if call.TypeArguments != nil {

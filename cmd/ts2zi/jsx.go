@@ -204,9 +204,18 @@ func (r *sourceRewrite) jsxCall(node *ast.Node, start int) {
 		return
 	}
 	put := func(text string) { r.write(text, start, node.End(), false) }
+	tagStart := astnav.GetStartOfNode(tag, r.original, false)
+	signatures := r.checker.GetSignaturesOfType(r.checker.GetTypeAtLocation(tag), checker.SignatureKindCall)
+	initialize := len(signatures) == 1 && len(signatures[0].Parameters()) > 0 && len(signatures[0].TypeParameters()) == 0
 	put("(")
-	r.copy(astnav.GetStartOfNode(tag, r.original, false), tag.End())
-	put("({")
+	r.copy(tagStart, tag.End())
+	put("(")
+	if initialize {
+		put("nativeInit<typeof ")
+		r.copy(tagStart, tag.End())
+		put(" extends (props: infer NativeProps, ...args: never[]) => unknown ? NativeProps : never>(")
+	}
+	put("{")
 	seen := make(map[string]bool)
 	for _, attribute := range attributes.AsJsxAttributes().Properties.Nodes {
 		if attribute.Kind != ast.KindJsxAttribute || attribute.Name().Kind != ast.KindIdentifier {
@@ -240,7 +249,11 @@ func (r *sourceRewrite) jsxCall(node *ast.Node, start int) {
 	if len(children) > 0 {
 		r.jsxChildren(tag, children, seen["children"])
 	}
-	put("}))")
+	put("}")
+	if initialize {
+		put(")")
+	}
+	put("))")
 }
 
 type jsxChild struct {

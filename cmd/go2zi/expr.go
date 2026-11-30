@@ -270,8 +270,8 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 				return text
 			}
 		}
-		if int64(len(e.Elts)) != u.Len() {
-			return c.fail(e, "sparse array literal requires explicit placement")
+		if int64(len(e.Elts)) > u.Len() {
+			return c.fail(e, "array literal exceeds its checked bound")
 		}
 		var values []string
 		for _, elt := range e.Elts {
@@ -279,6 +279,9 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 				return c.fail(elt, "keyed array literal requires explicit placement")
 			}
 			values = append(values, c.exprAs(elt, u.Elem()))
+		}
+		if int64(len(e.Elts)) < u.Len() {
+			return ".[" + strings.Join(values, ", ") + "]"
 		}
 		return c.typename(u.Elem(), e) + ".[" + strings.Join(values, ", ") + "]"
 	case *types.Struct:
@@ -340,6 +343,12 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.cForeignCall(e); ok {
+		return text
+	}
+	if text, ok := c.cCallbackCall(e); ok {
+		return text
+	}
 	if helper, ok := c.simdCallHelper(e); ok {
 		return c.simdCall(e, helper)
 	}

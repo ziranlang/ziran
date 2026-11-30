@@ -279,12 +279,21 @@ func load(paths []string, profile build.Context) (*converter, error) {
 		if err != nil {
 			return nil, parseDiagnostic(err)
 		}
+		astFiles = append(astFiles, file)
+	}
+	if err := c.prepareCallbacks(astFiles); err != nil {
+		return nil, err
+	}
+	if err := c.prepareCForeigns(astFiles); err != nil {
+		return nil, err
+	}
+	for _, file := range astFiles {
 		for _, spec := range file.Imports {
-			if spec.Path.Value == `"C"` || spec.Path.Value == `"unsafe"` && sourceOf(file) == "" {
+			known := c.cCallbacks != nil && c.cCallbacks.files[file]
+			if spec.Path.Value == `"C"` || spec.Path.Value == `"unsafe"` && sourceOf(file) == "" && !known {
 				return nil, c.unsupported(spec, "cgo and unsafe imports require recoverable exporter ABI metadata")
 			}
 		}
-		astFiles = append(astFiles, file)
 	}
 	c.info = &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object), Selections: make(map[*ast.SelectorExpr]*types.Selection)}
 	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile)

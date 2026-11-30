@@ -268,6 +268,7 @@ struct KeptBlock {
 
 struct KeptTexts {
     uint8_t** texts;
+    uint64_t* hashes;
     size_t count;
     size_t slot_count;
     KeptBlock* blocks;

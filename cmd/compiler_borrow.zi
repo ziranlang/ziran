@@ -247,6 +247,17 @@ text_hash :: (text: *u8) -> u64 {
 }
 
 #scope_file
+text_is :: (value: *u8, literal: *u8) -> bool {
+    if value == null { return false }
+    i: usize = 0
+    while literal[i] != 0 {
+        if value[i] != literal[i] { return false }
+        i += 1
+    }
+    return value[i] == 0
+}
+
+#scope_file
 intern_bits :: (check: *BorrowCheck, words: *u64) -> *u64 {
     bytes := check.global_words * size_of(u64)
     hash: u64 = 1469598103934665603
@@ -400,8 +411,7 @@ append_place :: (check: *BorrowCheck, place: BorrowPlace, field: *u8, index: s32
     while table.slots[slot] != null {
         candidate := cast(*BorrowPath)table.slots[slot]
         if table.hashes[slot] == hash && candidate.parent == place.path && candidate.index == index &&
-           ((candidate.field == null && field == null) ||
-            (candidate.field != null && field != null && strcmp(candidate.field, field) == 0)) {
+           candidate.field == field {
             place.path = candidate
             return place
         }
@@ -442,7 +452,7 @@ paths_overlap :: (left: *BorrowPath, right: *BorrowPath) -> s32 {
     if !(paths_overlap((left).parent, (right).parent) != 0) {
         return 0
     }
-    return cast(s32)((((left).index != 0) || ((right).index != 0)) || (strcmp((left).field, (right).field) == 0))
+    return cast(s32)((((left).index != 0) || ((right).index != 0)) || ((left).field == (right).field))
 }
 
 #scope_file
@@ -495,7 +505,7 @@ same_path :: (left: *BorrowPath, right: *BorrowPath) -> s32 {
     if (((left == cast(*BorrowPath)((null))) || (right == cast(*BorrowPath)((null)))) || ((left).index != (right).index)) {
         return 0
     }
-    if (!((left).index != 0) && (strcmp((left).field, (right).field) != 0)) {
+    if (!((left).index != 0) && ((left).field != (right).field)) {
         return 0
     }
     return same_path((left).parent, (right).parent)
@@ -634,7 +644,7 @@ loan_static :: (fn: *IR.ZirFunction, index: s32) -> bool {
     expression := *fn.exprs[index]
     if expression.kind == .STRING || expression.kind == .INT || expression.kind == .FLOAT { return true }
     if expression.kind == .IDENT {
-        return IR.CText(expression.name) == "null" || IR.CText(expression.name) == "false" || IR.CText(expression.name) == "true"
+        return text_is(expression.name, CheckCString("null")) || text_is(expression.name, CheckCString("false")) || text_is(expression.name, CheckCString("true"))
     }
     if expression.kind != .COMPOUND && expression.kind != .FIELD_INIT { return false }
     if !loan_static(fn, expression.left) || !loan_static(fn, expression.right) || !loan_static(fn, expression.third) { return false }
@@ -837,7 +847,7 @@ loan_stable_parameter :: (fn: *IR.ZirFunction, name: *u8) -> bool {
     for index: cast(s32)0..fn.expr_count - 1 {
         expression := *fn.exprs[index]
         if expression.kind == .UNARY && expression.right >= 0 &&
-        (IR.CText(*expression.op[0]) == "*" || IR.CText(*expression.op[0]) == "&") {
+        (text_is(*expression.op[0], CheckCString("*")) || text_is(*expression.op[0], CheckCString("&"))) {
             operand := *fn.exprs[expression.right]
             if operand.kind == .IDENT && strcmp(operand.name, name) == 0 { return false }
         }
@@ -857,7 +867,7 @@ loan_global_place :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, s
         if owner.path != null && frame.function.fn.exprs[expression.left].type[0] == #char "*" { return .{} }
         return append_place(check, owner, expression.name, 0)
     }
-    if expression.kind == .UNARY && (IR.CText(*expression.op[0]) == "*" || IR.CText(*expression.op[0]) == "&") {
+    if expression.kind == .UNARY && (text_is(*expression.op[0], CheckCString("*")) || text_is(*expression.op[0], CheckCString("&"))) {
         return loan_global_place(check, frame, expression.right, statement)
     }
     if expression.kind == .IDENT {
@@ -982,7 +992,7 @@ loan_expression :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, sta
         no := loan_expression(check, frame, expression.third, statement, result)
         if yes.stopped { return yes }; if no.stopped { return no }
         result = loan_merge(yes, no)
-    } else if expression.kind == .BINARY && (IR.CText(*expression.op[0]) == "&&" || IR.CText(*expression.op[0]) == "||") {
+    } else if expression.kind == .BINARY && (text_is(*expression.op[0], CheckCString("&&")) || text_is(*expression.op[0], CheckCString("||"))) {
         right := loan_expression(check, frame, expression.right, statement, result)
         if right.stopped { return right }
         result = loan_merge(result, right)
@@ -1073,7 +1083,7 @@ loan_sequence :: (check: *BorrowCheck, frame: BorrowLoanFrame, begin: s32, end: 
                 // A write to a disjoint named field cannot reinstall this loan.
                 if destination.root == null || paths_overlap(destination.path, frame.path) != 0 {
                     result.clear = loan_clears_owner(check, frame, statement.lhs_root, at) &&
-                    IR.CText(*statement.assignment_op[0]) == "=" && loan_static(fn, statement.expr_root)
+                    text_is(*statement.assignment_op[0], CheckCString("=")) && loan_static(fn, statement.expr_root)
                 }
             }
             if (roots & 4) != 0 {
@@ -1297,17 +1307,141 @@ global_binding :: (check: *BorrowCheck, name: *u8) -> *BorrowBinding {
 
 #scope_file
 binding :: (check: *BorrowCheck, name: *u8) -> *BorrowBinding {
-    {
-        i: s32 = ((check).binding_count - 1)
-        while check_loop_215 := (i >= 0) {
-            if !(strcmp(cast(*u8)(*(((((check).bindings)[i]).name).items)), name) != 0) {
-                return cast(*BorrowBinding)(cast(usize)((check).bindings) + cast(usize)(i) * size_of(BorrowBinding))
-            }
-            S12Post0(*(i))
+    if (check).binding_slot_capacity != 0 {
+        hash: u64 = text_hash(name)
+        slot: usize = binding_slot_probe(check, name, hash)
+        entry: *BindingSlot = cast(*BindingSlot)(cast(usize)((check).binding_slots) + slot * size_of(BindingSlot))
+        if (entry).binding >= 0 {
+            return cast(*BorrowBinding)(cast(usize)((check).bindings) + cast(usize)((entry).binding) * size_of(BorrowBinding))
         }
     }
     return global_binding(check, name)
 }
+
+#scope_file
+binding_slot_probe :: (check: *BorrowCheck, name: *u8, hash: u64) -> usize {
+    mask: usize = (check).binding_slot_capacity - 1
+    slot: usize = cast(usize)(hash & cast(u64)mask)
+    matched: bool = false
+    while !matched {
+        entry: *BindingSlot = cast(*BindingSlot)(cast(usize)((check).binding_slots) + slot * size_of(BindingSlot))
+        if (entry).binding < 0 {
+            matched = true
+        } else {
+            hit: bool = (entry).hash == hash
+            if hit {
+                item: *BorrowBinding = cast(*BorrowBinding)(cast(usize)((check).bindings) + cast(usize)((entry).binding) * size_of(BorrowBinding))
+                hit = strcmp(cast(*u8)(*((item).name).items), name) == 0
+            }
+            if hit {
+                matched = true
+            } else {
+                slot = (slot + 1) & mask
+            }
+        }
+    }
+    return slot
+}
+
+#scope_file
+binding_slots_grow :: (check: *BorrowCheck) {
+    new_capacity: usize = (check).binding_slot_capacity * 2
+    if new_capacity == 0 { new_capacity = 64 }
+    slots: *BindingSlot = cast(*BindingSlot)(AllocateOrExit(new_capacity * size_of(BindingSlot)))
+    memset(cast(*void)slots, 255, new_capacity * size_of(BindingSlot))
+    old_slots: *BindingSlot = (check).binding_slots
+    (check).binding_slots = slots
+    (check).binding_slot_capacity = new_capacity
+    (check).binding_slot_used = 0
+    i: s32 = 0
+    while i < (check).binding_shadow_count {
+        item: *BorrowBinding = cast(*BorrowBinding)(cast(usize)((check).bindings) + cast(usize)i * size_of(BorrowBinding))
+        name: *u8 = cast(*u8)(*((item).name).items)
+        hash: u64 = text_hash(name)
+        slot: usize = binding_slot_probe(check, name, hash)
+        entry: *BindingSlot = cast(*BindingSlot)(cast(usize)((check).binding_slots) + slot * size_of(BindingSlot))
+        record: *BindingShadow = cast(*BindingShadow)(cast(usize)((check).binding_shadow) + cast(usize)i * size_of(BindingShadow))
+        if (entry).binding < 0 {
+            (record).prev = -1
+            (check).binding_slot_used += 1
+        } else {
+            (record).prev = (entry).binding
+        }
+        (record).slot = slot
+        (entry).hash = hash
+        (entry).binding = i
+        i += 1
+    }
+    CompilerFree(cast(*void)old_slots)
+}
+
+#scope_file
+binding_shadow_push :: (check: *BorrowCheck) -> *BindingShadow {
+    if (check).binding_shadow_count >= (check).binding_shadow_capacity {
+        new_capacity: s32 = (check).binding_shadow_capacity * 2
+        if new_capacity == 0 { new_capacity = 256 }
+        grown: *BindingShadow = cast(*BindingShadow)(AllocateOrExit(cast(usize)new_capacity * size_of(BindingShadow)))
+        if (check).binding_shadow_count > 0 {
+            memcpy(cast(*void)grown, cast(*void)(check).binding_shadow, cast(usize)(check).binding_shadow_count * size_of(BindingShadow))
+        }
+        CompilerFree(cast(*void)(check).binding_shadow)
+        (check).binding_shadow = grown
+        (check).binding_shadow_capacity = new_capacity
+    }
+    record: *BindingShadow = cast(*BindingShadow)(cast(usize)((check).binding_shadow) + cast(usize)(check).binding_shadow_count * size_of(BindingShadow))
+    (check).binding_shadow_count += 1
+    return record
+}
+
+#scope_file
+binding_index_push :: (check: *BorrowCheck, name: *u8, index: s32) {
+    if (check).binding_slot_capacity == 0 {
+        slots: *BindingSlot = cast(*BindingSlot)(AllocateOrExit(64 * size_of(BindingSlot)))
+        memset(cast(*void)slots, 255, 64 * size_of(BindingSlot))
+        (check).binding_slots = slots
+        (check).binding_slot_capacity = 64
+    }
+    hash: u64 = text_hash(name)
+    if cast(usize)((check).binding_slot_used + 1) * 2 > (check).binding_slot_capacity {
+        binding_slots_grow(check)
+    }
+    slot: usize = binding_slot_probe(check, name, hash)
+    entry: *BindingSlot = cast(*BindingSlot)(cast(usize)((check).binding_slots) + slot * size_of(BindingSlot))
+    record: *BindingShadow = binding_shadow_push(check)
+    (record).slot = slot
+    if (entry).binding < 0 {
+        (record).prev = -1
+        (check).binding_slot_used += 1
+    } else {
+        (record).prev = (entry).binding
+    }
+    (entry).hash = hash
+    (entry).binding = index
+}
+
+#scope_file
+binding_index_pop :: (check: *BorrowCheck) {
+    if (check).binding_slot_capacity == 0 { return }
+    if (check).binding_shadow_count <= 0 { return }
+    record: *BindingShadow = cast(*BindingShadow)(cast(usize)((check).binding_shadow) + cast(usize)((check).binding_shadow_count - 1) * size_of(BindingShadow))
+    entry: *BindingSlot = cast(*BindingSlot)(cast(usize)((check).binding_slots) + (record).slot * size_of(BindingSlot))
+    if (entry).binding == ((check).binding_count - 1) {
+        (entry).binding = (record).prev
+        if (record).prev < 0 {
+            (check).binding_slot_used -= 1
+        }
+    }
+    (check).binding_shadow_count -= 1
+}
+
+#scope_file
+binding_index_reset :: (check: *BorrowCheck) {
+    if (check).binding_slot_capacity == 0 { return }
+    memset(cast(*void)(check).binding_slots, 255, (check).binding_slot_capacity * size_of(BindingSlot))
+    (check).binding_slot_used = 0
+    (check).binding_shadow_count = 0
+}
+
 
 #scope_file
 BorrowTypeKind :: enum { SCOPED, VIEW, TEXT }
@@ -1554,7 +1688,7 @@ pointer_addresses :: (check: *BorrowCheck, index: s32) -> BorrowAddresses {
     if expression.kind == .CONDITIONAL {
         return merge_addresses(check, pointer_addresses(check, expression.right), pointer_addresses(check, expression.third))
     }
-    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "&" {
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("&")) {
         return storage_addresses(check, expression.right, 0)
     }
     if expression.kind != .IDENT { return .{opaque = true} }
@@ -1957,8 +2091,8 @@ reads_byte_argument :: (check: *BorrowCheck, call: *IR.ZirExpr, argument: s32) -
     if index < 0 || index >= parameters.count { return false }
     parameter := (cast(*State.ZirParameter)(*parameters.items.items[0]))[index]
     type := ifx parameter.value_type != null then parameter.value_type else parameter.type
-    return IR.CText(type) == "*u8" || IR.CText(type) == "*s8" ||
-    IR.CText(type) == "[]u8" || IR.CText(type) == "[]s8"
+    return text_is(type, CheckCString("*u8")) || text_is(type, CheckCString("*s8")) ||
+    text_is(type, CheckCString("[]u8")) || text_is(type, CheckCString("[]s8"))
 }
 
 #scope_file
@@ -2284,7 +2418,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
         return null
     }
     if (!(strcmp((expression).name, CheckCString("TextView")) != 0) || !(strcmp((expression).name, CheckCString("VecSlice")) != 0)) {
-        if IR.CText(expression.name) == "VecSlice" {
+        if text_is(expression.name, CheckCString("VecSlice")) {
             return tracked_addresses(check, expression.first_child, 1).places
         }
         if (((expression).first_child < 0) || ((((fn).exprs)[(expression).first_child]).next_sibling >= 0)) {
@@ -2322,7 +2456,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
                 if fn.exprs[argument].argument_index == returned.parameter {
                     if fn.exprs[argument].type[0] == #char "*" {
                         actual := fn.exprs[argument]
-                        if actual.kind == .UNARY && IR.CText(*actual.op[0]) == "&" {
+                        if actual.kind == .UNARY && text_is(*actual.op[0], CheckCString("&")) {
                             place = storage_place(check, actual.right, 1)
                         } else {
                             sources := text_view_backings(check, argument)
@@ -2529,14 +2663,14 @@ pointer_address_origin :: (check: *BorrowCheck, index: s32) -> Origin {
     if expression.kind == .INDEX || expression.kind == .MEMBER || expression.kind == .POINTER_MEMBER {
         base := check.current.fn.exprs[expression.left]
         if base.type[0] == #char "*" { return pointer_view_origin(check, expression.left) }
-        if expression.kind == .INDEX && (SliceElementType(base.type, null, 0) != 0 || IR.CText(base.type) == "string") {
+        if expression.kind == .INDEX && (SliceElementType(base.type, null, 0) != 0 || text_is(base.type, CheckCString("string"))) {
             origin := expression_origin(check, expression.left)
-            if IR.CText(base.type) == "string" { origin.readonly_bytes = 1 }
+            if text_is(base.type, CheckCString("string")) { origin.readonly_bytes = 1 }
             return origin
         }
         return pointer_address_origin(check, expression.left)
     }
-    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "*" {
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("*")) {
         return pointer_view_origin(check, expression.right)
     }
     return storage_origin(check, index)
@@ -2561,7 +2695,7 @@ pointer_view_origin :: (check: *BorrowCheck, index: s32) -> Origin {
     if expression.kind == .CONDITIONAL {
         return merge(check, pointer_view_origin(check, expression.right), pointer_view_origin(check, expression.third))
     }
-    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "&" {
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("&")) {
         return pointer_address_origin(check, expression.right)
     }
     if expression.kind == .CALL {
@@ -2587,7 +2721,7 @@ readonly_pointer_destination :: (check: *BorrowCheck, index: s32) -> bool {
         expression_origin(check, expression.left).readonly_bytes != 0 { return true }
         return readonly_pointer_destination(check, expression.left)
     }
-    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "*" {
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("*")) {
         return pointer_view_origin(check, expression.right).readonly_bytes != 0
     }
     if expression.kind == .MEMBER { return readonly_pointer_destination(check, expression.left) }
@@ -2832,12 +2966,12 @@ borrowed_capture_place :: (fn: *IR.ZirFunction, index: s32, depth: s32 = 0) -> b
     if index < 0 || depth > 64 || fn.capture_environment[0] == 0 { return false }
     expression := fn.exprs[index]
     if expression.kind == .UNARY && expression.right >= 0 &&
-    (IR.CText(*expression.op[0]) == "*" || IR.CText(*expression.op[0]) == "&") {
+    (text_is(*expression.op[0], CheckCString("*")) || text_is(*expression.op[0], CheckCString("&"))) {
         field := fn.exprs[expression.right]
-        if IR.CText(*expression.op[0]) == "*" &&
+        if text_is(*expression.op[0], CheckCString("*")) &&
         (field.kind == .MEMBER || field.kind == .POINTER_MEMBER) &&
         field.left >= 0 && fn.exprs[field.left].kind == .IDENT &&
-        IR.CText(fn.exprs[field.left].name) == "__tsx_environment" { return true }
+        text_is(fn.exprs[field.left].name, CheckCString("__tsx_environment")) { return true }
         return borrowed_capture_place(fn, expression.right, depth + 1)
     }
     if expression.kind == .MEMBER || expression.kind == .POINTER_MEMBER ||
@@ -2853,7 +2987,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         return
     }
     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((((check).current).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
-    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "&" && expression.right >= 0 {
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("&")) && expression.right >= 0 {
         cell := *check.current.fn.exprs[expression.right]
         if cell.kind == .IDENT && cell.type[0] == #char "*" {
             target := binding(check, cell.name)
@@ -2867,7 +3001,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
     if (((cast(s32)((expression).kind) == 5) && !(strcmp((expression).name, CheckCString("TextView")) != 0)) && ((expression_origin(check, (expression).first_child)).unknown != 0)) {
         reject(check, (expression).span, CheckCString("text view backing lifetime cannot be proved through an opaque pointer; copy bytes into owned storage first"))
     }
-    if expression.kind == .CALL && IR.CText(expression.name) == "VecSlice" && check.global_loans_ready {
+    if expression.kind == .CALL && text_is(expression.name, CheckCString("VecSlice")) && check.global_loans_ready {
         addresses := tracked_addresses(check, expression.first_child, 1)
         if addresses.global_dependency && (addresses.opaque || addresses.places == null) {
             reject(check, expression.span, CheckCString("Vec view backing lifetime cannot be proved through an opaque pointer"))
@@ -2876,7 +3010,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
     if (((cast(s32)((expression).kind) == 16) && (strcmp((((((check).current).fn).exprs)[(expression).left]).type, CheckCString("string")) != 0)) && ((expression_origin(check, index)).invalid != 0)) {
         reject(check, (expression).span, CheckCString("slice range requires live owned backing storage"))
     }
-    if expression.kind == .UNARY && IR.CText(*expression.op[0]) == "&" && expression.right >= 0 &&
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("&")) && expression.right >= 0 &&
     contains_scoped(check.current.module, check.current.fn.exprs[expression.right].type) {
         allowed := false
         fn := check.current.fn
@@ -2891,7 +3025,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         }
         if !allowed { reject(check, expression.span, CheckCString("cannot take the address of Scoped callable storage")) }
     }
-    if expression.kind == .MEMBER && IR.CText(expression.name) == "data" && expression.left >= 0 &&
+    if expression.kind == .MEMBER && text_is(expression.name, CheckCString("data")) && expression.left >= 0 &&
     contains_scoped(check.current.module, check.current.fn.exprs[expression.left].type) {
         reject(check, expression.span, CheckCString("cannot expose an address of Scoped callable storage"))
     }
@@ -2933,7 +3067,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
             child = (((((check).current).fn).exprs)[child]).next_sibling
         }
     }
-    if expression.kind == .CALL && IR.CText(expression.name) == "VecPush" && expression.first_child >= 0 &&
+    if expression.kind == .CALL && text_is(expression.name, CheckCString("VecPush")) && expression.first_child >= 0 &&
     contains_scoped(check.current.module, check.current.fn.exprs[expression.first_child].type) {
         reject(check, expression.span, CheckCString("Scoped callable cannot be retained in owned collection storage"))
     }
@@ -2957,6 +3091,7 @@ add_binding :: (check: *BorrowCheck, name: *u8, type: *u8, origin: Origin, local
     (item).captured = captured
     (item).global_index = (-1)
     (item).parameter = (-1)
+    binding_index_push(check, name, ((check).binding_count - 1))
     return item
 }
 
@@ -3150,6 +3285,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
     reference_fields := has_reference_owned_fields(check)
     (function).scanned_views = 0
     (check).binding_count = 0
+    binding_index_reset(check)
     (check).active_count = 0
     (check).depth = 1
     check.branch = 0
@@ -3223,6 +3359,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
             if (cast(s32)((statement).kind) == 2) {
                 release_active_text_borrows(check, (check).depth)
                 while check_loop_249 := (((check).binding_count != 0) && ((((check).bindings)[((check).binding_count - 1)]).depth == (check).depth)) {
+                    binding_index_pop(check)
                     S12Post0(*((check).binding_count))
                 }
                 S12Post0(*((check).depth))
@@ -3656,6 +3793,8 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
     intern_free(*check_storage_0.bits_table)
     intern_free(*check_storage_0.path_table)
     intern_free(*check_storage_0.source_table)
+    CompilerFree(cast(*void)(check_storage_0[0]).binding_slots)
+    CompilerFree(cast(*void)(check_storage_0[0]).binding_shadow)
     while check_loop_265 := ((check_storage_0[0]).global_bits != cast(*GlobalBits)((null))) {
         next: *GlobalBits = ((check_storage_0[0]).global_bits).next
         CompilerFree(cast(*void)((check_storage_0[0]).global_bits))

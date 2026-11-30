@@ -41,6 +41,14 @@ typedef struct PointerIndex PointerIndex;
 #define ZIRAN_TYPE_FORWARD_InternTable
 typedef struct InternTable InternTable;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_BindingSlot
+#define ZIRAN_TYPE_FORWARD_BindingSlot
+typedef struct BindingSlot BindingSlot;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_BindingShadow
+#define ZIRAN_TYPE_FORWARD_BindingShadow
+typedef struct BindingShadow BindingShadow;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_BorrowCheck
 #define ZIRAN_TYPE_FORWARD_BorrowCheck
 typedef struct BorrowCheck BorrowCheck;
@@ -317,6 +325,16 @@ struct InternTable {
     size_t count;
 };
 
+struct BindingSlot {
+    uint64_t hash;
+    int32_t binding;
+};
+
+struct BindingShadow {
+    size_t slot;
+    int32_t prev;
+};
+
 struct BorrowCheck {
     TextTypeAnswer* text_types;
     size_t text_type_capacity;
@@ -334,6 +352,12 @@ struct BorrowCheck {
     BorrowFunction* current;
     BorrowBinding* bindings;
     int32_t binding_count;
+    BindingSlot* binding_slots;
+    size_t binding_slot_capacity;
+    int32_t binding_slot_used;
+    BindingShadow* binding_shadow;
+    int32_t binding_shadow_capacity;
+    int32_t binding_shadow_count;
     BorrowBinding* globals;
     int32_t global_count;
     size_t global_words;

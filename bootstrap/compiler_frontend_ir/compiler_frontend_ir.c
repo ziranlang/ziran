@@ -413,7 +413,7 @@ static uint8_t symbol_lookup_lock = {0};
 static uint8_t record_fields_lock = {0};
 static uint8_t enum_values_lock = {0};
 static uint8_t same_file_scratch = {0};
-static String lookup_kind_names[3] = {{"type", sizeof("type") - 1}, {"procedure", sizeof("procedure") - 1}, {"constant", sizeof("constant") - 1}};
+static String lookup_kind_names[4] = {{"type", sizeof("type") - 1}, {"procedure", sizeof("procedure") - 1}, {"constant", sizeof("constant") - 1}, {"global", sizeof("global") - 1}};
 static String bit_builtins[5] = {{"", sizeof("") - 1}, {"zi_clz", sizeof("zi_clz") - 1}, {"zi_ctz", sizeof("zi_ctz") - 1}, {"zi_popcount", sizeof("zi_popcount") - 1}, {"zi_bswap", sizeof("zi_bswap") - 1}};
 static ZirType builtin_types[4] = {0};
 static uint8_t builtin_types_lock = {0};
@@ -2684,61 +2684,22 @@ compiler_frontend_ir_resolve_global_depth(ZirModule* module, uint8_t* name, uint
 int32_t
 ResolveGlobalAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirGlobal** global)
 {
-    SymbolVisits visits = {0};
-    SymbolVisit** value_0 = &(visits.head);
-    (*value_0) = (void *)0;
-    int32_t* value_1 = &(visits.used);
-    (*value_1) = 0;
-    ZirModule* value_2 = module;
-    uint8_t* value_3 = name;
-    uint8_t* value_4 = source_path;
-    ZirModule** value_5 = owner;
-    ZirGlobal** value_6 = global;
-    SymbolVisit** value_7 = &(visits.head);
-    int32_t value_8 = 0;
-    {
-        ZirModule* module = value_2;
-        uint8_t* name = value_3;
-        uint8_t* source_path = value_4;
-        ZirModule** owner = value_5;
-        ZirGlobal** global = value_6;
-        int32_t depth = 0;
-        SymbolVisit** visits = value_7;
-        int32_t created = 0;
-        SymbolVisit* visit = compiler_frontend_ir_symbol_visit(visits, module, name, source_path, depth, &(created));
-        if (created != 0) {
-            int32_t* value_10 = &(visit->status);
-            int32_t value_11 = compiler_frontend_ir_resolve_global_uncached(module, name, source_path, owner, global, depth, visits);
-            (*value_10) = value_11;
-            ZirModule** value_12 = &(visit->owner);
-            (*value_12) = owner[0];
-            void** value_13 = &(visit->symbol);
-            (*value_13) = (void*)(global[0]);
-        }
-        ZirModule* value_14 = visit->owner;
-        ZirModule* value_15 = (void *)0;
-        {
-            ZirModule** p = owner;
-            ZirModule* value = value_14;
-            ZirModule** value_17 = &(p[0]);
-            (*value_17) = value;
-            value_15 = value;
-        }
-        (void)value_15;
-        ZirGlobal* value_18 = (ZirGlobal*)(visit->symbol);
-        ZirGlobal* value_19 = (void *)0;
-        {
-            ZirGlobal** p = global;
-            ZirGlobal* value = value_18;
-            ZirGlobal** value_21 = &(p[0]);
-            (*value_21) = value;
-            value_19 = value;
-        }
-        (void)value_19;
-        value_8 = visit->status;
+    if (module->import_count == 0 && module->global_count <= 4) {
+        return compiler_frontend_ir_resolve_global_uncached(module, name, source_path, owner, global, 0, (void *)0);
     }
-    int32_t status = value_8;
-    compiler_frontend_ir_free_symbol_visits(&(visits));
+    int32_t status = 0;
+    ZirGlobal** value_0 = global;
+    void* value_1 = compiler_frontend_ir_lookup_symbol(module, name, source_path, 3, owner, &(status), (void *)0);
+    ZirGlobal* value_2 = (ZirGlobal*)(value_1);
+    ZirGlobal* value_3 = (void *)0;
+    {
+        ZirGlobal** p = value_0;
+        ZirGlobal* value = value_2;
+        ZirGlobal** value_5 = &(p[0]);
+        (*value_5) = value;
+        value_3 = value;
+    }
+    (void)value_3;
     return status;
 }
 
@@ -4482,12 +4443,76 @@ compiler_frontend_ir_fresh_symbol_lookup(SymbolLookups* lookups, ZirModule* modu
             void** value_6 = &(answer.symbol);
             (*value_6) = (void*)(function);
         } else {
-            ZirDefine* definition = (void *)0;
-            int32_t* value_7 = &(answer.status);
-            int32_t value_8 = compiler_frontend_ir_resolve_define_uncached(module, name, &(definition), &(answer.owner), &(answer.via));
-            (*value_7) = value_8;
-            void** value_9 = &(answer.symbol);
-            (*value_9) = (void*)(definition);
+            if ((uint32_t)(kind) == 2) {
+                ZirDefine* definition = (void *)0;
+                int32_t* value_7 = &(answer.status);
+                int32_t value_8 = compiler_frontend_ir_resolve_define_uncached(module, name, &(definition), &(answer.owner), &(answer.via));
+                (*value_7) = value_8;
+                void** value_9 = &(answer.symbol);
+                (*value_9) = (void*)(definition);
+            } else {
+                ZirModule* owner_module = (void *)0;
+                ZirGlobal* global = (void *)0;
+                SymbolVisits visits = {0};
+                SymbolVisit** value_10 = &(visits.head);
+                (*value_10) = (void *)0;
+                int32_t* value_11 = &(visits.used);
+                (*value_11) = 0;
+                int32_t* value_12 = &(answer.status);
+                ZirModule* value_13 = module;
+                uint8_t* value_14 = name;
+                ZirModule** value_15 = &(owner_module);
+                ZirGlobal** value_16 = &(global);
+                SymbolVisit** value_17 = &(visits.head);
+                int32_t value_18 = 0;
+                {
+                    ZirModule* module = value_13;
+                    uint8_t* name = value_14;
+                    uint8_t* source_path = path;
+                    ZirModule** owner = value_15;
+                    ZirGlobal** global = value_16;
+                    int32_t depth = 0;
+                    SymbolVisit** visits = value_17;
+                    int32_t created = 0;
+                    SymbolVisit* visit = compiler_frontend_ir_symbol_visit(visits, module, name, source_path, depth, &(created));
+                    if (created != 0) {
+                        int32_t* value_20 = &(visit->status);
+                        int32_t value_21 = compiler_frontend_ir_resolve_global_uncached(module, name, source_path, owner, global, depth, visits);
+                        (*value_20) = value_21;
+                        ZirModule** value_22 = &(visit->owner);
+                        (*value_22) = owner[0];
+                        void** value_23 = &(visit->symbol);
+                        (*value_23) = (void*)(global[0]);
+                    }
+                    ZirModule* value_24 = visit->owner;
+                    ZirModule* value_25 = (void *)0;
+                    {
+                        ZirModule** p = owner;
+                        ZirModule* value = value_24;
+                        ZirModule** value_27 = &(p[0]);
+                        (*value_27) = value;
+                        value_25 = value;
+                    }
+                    (void)value_25;
+                    ZirGlobal* value_28 = (ZirGlobal*)(visit->symbol);
+                    ZirGlobal* value_29 = (void *)0;
+                    {
+                        ZirGlobal** p = global;
+                        ZirGlobal* value = value_28;
+                        ZirGlobal** value_31 = &(p[0]);
+                        (*value_31) = value;
+                        value_29 = value;
+                    }
+                    (void)value_29;
+                    value_18 = visit->status;
+                }
+                (*value_12) = value_18;
+                compiler_frontend_ir_free_symbol_visits(&(visits));
+                ZirModule** value_32 = &(answer.owner);
+                (*value_32) = owner_module;
+                void** value_33 = &(answer.symbol);
+                (*value_33) = (void*)(global);
+            }
         }
     }
     return answer;
@@ -4625,181 +4650,114 @@ compiler_frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule*
                 uint8_t* value_31 = compiler_parse_types_ParserCString(StringLiteral("function_lookup_hit"));
                 value_30 = value_31;
             } else {
-                uint8_t* value_32 = compiler_parse_types_ParserCString(StringLiteral("define_lookup_hit"));
+                uint8_t* value_32 = (void *)0;
+                if ((uint32_t)(kind) == 2) {
+                    uint8_t* value_33 = compiler_parse_types_ParserCString(StringLiteral("define_lookup_hit"));
+                    value_32 = value_33;
+                } else {
+                    uint8_t* value_34 = compiler_parse_types_ParserCString(StringLiteral("global_lookup_hit"));
+                    value_32 = value_34;
+                }
                 value_30 = value_32;
             }
             value_28 = value_30;
         }
         zir_foreign_compiler_frontend_ir__ProfileCount(value_28);
         if (lookups->verify != 0) {
-            SymbolLookups* value_33 = lookups;
-            ZirModule* value_34 = module;
-            uint8_t* value_35 = name;
-            uint8_t* value_36 = path;
-            int32_t value_37 = kind;
-            SymbolLookup value_38 = {0};
-            {
-                SymbolLookups* lookups = value_33;
-                ZirModule* module = value_34;
-                uint8_t* name = value_35;
-                uint8_t* path = value_36;
-                int32_t kind = value_37;
-                SymbolLookup answer = {.module = module, .name = name, .path = path, .generation = lookups->generation, .kind = kind};
-                if ((uint32_t)(kind) == 0) {
-                    void** value_40 = &(answer.symbol);
-                    ZirType* value_41 = compiler_frontend_ir_find_type(module, name, &(answer.owner));
-                    (*value_40) = (void*)(value_41);
-                    int32_t* value_42 = &(answer.status);
-                    int32_t value_43 = 0;
-                    if (answer.symbol != ((void *)0)) {
-                        value_43 = 1;
-                    }
-                    (*value_42) = value_43;
-                } else {
-                    if ((uint32_t)(kind) == 1) {
-                        ZirFunction* function = (void *)0;
-                        int32_t* value_44 = &(answer.status);
-                        int32_t value_45 = compiler_frontend_ir_resolve_function_at(module, name, path, &(answer.owner), &(function));
-                        (*value_44) = value_45;
-                        void** value_46 = &(answer.symbol);
-                        (*value_46) = (void*)(function);
-                    } else {
-                        ZirDefine* definition = (void *)0;
-                        int32_t* value_47 = &(answer.status);
-                        int32_t value_48 = compiler_frontend_ir_resolve_define_uncached(module, name, &(definition), &(answer.owner), &(answer.via));
-                        (*value_47) = value_48;
-                        void** value_49 = &(answer.symbol);
-                        (*value_49) = (void*)(definition);
-                    }
-                }
-                value_38 = answer;
-            }
-            SymbolLookup fresh = value_38;
+            SymbolLookup fresh = compiler_frontend_ir_fresh_symbol_lookup(lookups, module, name, path, kind);
             if (fresh.symbol != lookup->symbol || fresh.owner != lookup->owner || fresh.status != lookup->status || fresh.via != lookup->via) {
-                ZirSourceSpan value_50 = module->span;
-                uint8_t* value_51 = compiler_parse_types_ParserCString(StringLiteral("compiler.internal"));
-                uint8_t* value_52 = compiler_parse_types_ParserCString(StringLiteral("kept %s lookup of %s in %s is stale"));
-                uint8_t* value_53 = compiler_parse_types_ParserCString((lookup_kind_names)[kind]);
-                zir_foreign_compiler_frontend_ir__Diagnostic(value_50, value_51, value_52, value_53, name, (uint8_t*)(&(module->name)));
+                ZirSourceSpan value_35 = module->span;
+                uint8_t* value_36 = compiler_parse_types_ParserCString(StringLiteral("compiler.internal"));
+                uint8_t* value_37 = compiler_parse_types_ParserCString(StringLiteral("kept %s lookup of %s in %s is stale"));
+                uint8_t* value_38 = compiler_parse_types_ParserCString((lookup_kind_names)[kind]);
+                zir_foreign_compiler_frontend_ir__Diagnostic(value_35, value_36, value_37, value_38, name, (uint8_t*)(&(module->name)));
                 zir_foreign_compiler_frontend_ir__abort();
             }
         }
     } else {
-        uint8_t* value_54 = (void *)0;
+        uint8_t* value_39 = (void *)0;
         if ((uint32_t)(kind) == 0) {
-            uint8_t* value_55 = compiler_parse_types_ParserCString(StringLiteral("type_lookup_miss"));
-            value_54 = value_55;
+            uint8_t* value_40 = compiler_parse_types_ParserCString(StringLiteral("type_lookup_miss"));
+            value_39 = value_40;
         } else {
-            uint8_t* value_56 = (void *)0;
+            uint8_t* value_41 = (void *)0;
             if ((uint32_t)(kind) == 1) {
-                uint8_t* value_57 = compiler_parse_types_ParserCString(StringLiteral("function_lookup_miss"));
-                value_56 = value_57;
+                uint8_t* value_42 = compiler_parse_types_ParserCString(StringLiteral("function_lookup_miss"));
+                value_41 = value_42;
             } else {
-                uint8_t* value_58 = compiler_parse_types_ParserCString(StringLiteral("define_lookup_miss"));
-                value_56 = value_58;
-            }
-            value_54 = value_56;
-        }
-        zir_foreign_compiler_frontend_ir__ProfileCount(value_54);
-        if (lookup->name == (uint8_t*)(((void *)0))) {
-            size_t* value_59 = &(lookups->count);
-            size_t value_60 = 0;
-            {
-                size_t* p = value_59;
-                size_t old = p[0];
-                size_t* value_62 = &(p[0]);
-                (*value_62) = p[0] + 1;
-                value_60 = old;
-            }
-            (void)value_60;
-        }
-        SymbolLookup* value_63 = lookup;
-        SymbolLookups* value_64 = lookups;
-        ZirModule* value_65 = module;
-        int32_t value_66 = kind;
-        SymbolLookup value_67 = {0};
-        {
-            SymbolLookups* lookups = value_64;
-            ZirModule* module = value_65;
-            uint8_t* name = kept_name;
-            uint8_t* path = kept_path;
-            int32_t kind = value_66;
-            SymbolLookup answer = {.module = module, .name = name, .path = path, .generation = lookups->generation, .kind = kind};
-            if ((uint32_t)(kind) == 0) {
-                void** value_69 = &(answer.symbol);
-                ZirType* value_70 = compiler_frontend_ir_find_type(module, name, &(answer.owner));
-                (*value_69) = (void*)(value_70);
-                int32_t* value_71 = &(answer.status);
-                int32_t value_72 = 0;
-                if (answer.symbol != ((void *)0)) {
-                    value_72 = 1;
-                }
-                (*value_71) = value_72;
-            } else {
-                if ((uint32_t)(kind) == 1) {
-                    ZirFunction* function = (void *)0;
-                    int32_t* value_73 = &(answer.status);
-                    int32_t value_74 = compiler_frontend_ir_resolve_function_at(module, name, path, &(answer.owner), &(function));
-                    (*value_73) = value_74;
-                    void** value_75 = &(answer.symbol);
-                    (*value_75) = (void*)(function);
+                uint8_t* value_43 = (void *)0;
+                if ((uint32_t)(kind) == 2) {
+                    uint8_t* value_44 = compiler_parse_types_ParserCString(StringLiteral("define_lookup_miss"));
+                    value_43 = value_44;
                 } else {
-                    ZirDefine* definition = (void *)0;
-                    int32_t* value_76 = &(answer.status);
-                    int32_t value_77 = compiler_frontend_ir_resolve_define_uncached(module, name, &(definition), &(answer.owner), &(answer.via));
-                    (*value_76) = value_77;
-                    void** value_78 = &(answer.symbol);
-                    (*value_78) = (void*)(definition);
+                    uint8_t* value_45 = compiler_parse_types_ParserCString(StringLiteral("global_lookup_miss"));
+                    value_43 = value_45;
                 }
+                value_41 = value_43;
             }
-            value_67 = answer;
+            value_39 = value_41;
         }
-        SymbolLookup value_79 = {0};
+        zir_foreign_compiler_frontend_ir__ProfileCount(value_39);
+        if (lookup->name == (uint8_t*)(((void *)0))) {
+            size_t* value_46 = &(lookups->count);
+            size_t value_47 = 0;
+            {
+                size_t* p = value_46;
+                size_t old = p[0];
+                size_t* value_49 = &(p[0]);
+                (*value_49) = p[0] + 1;
+                value_47 = old;
+            }
+            (void)value_47;
+        }
+        SymbolLookup* value_50 = lookup;
+        SymbolLookup value_51 = compiler_frontend_ir_fresh_symbol_lookup(lookups, module, kept_name, kept_path, kind);
+        SymbolLookup value_52 = {0};
         {
-            SymbolLookup* p = value_63;
-            SymbolLookup value = value_67;
-            SymbolLookup* value_81 = &(p[0]);
-            (*value_81) = value;
-            value_79 = value;
+            SymbolLookup* p = value_50;
+            SymbolLookup value = value_51;
+            SymbolLookup* value_54 = &(p[0]);
+            (*value_54) = value;
+            value_52 = value;
         }
-        (void)value_79;
+        (void)value_52;
     }
     void* symbol = lookup->symbol;
     if (owner != ((void *)0)) {
-        ZirModule* value_82 = lookup->owner;
-        ZirModule* value_83 = (void *)0;
+        ZirModule* value_55 = lookup->owner;
+        ZirModule* value_56 = (void *)0;
         {
             ZirModule** p = owner;
-            ZirModule* value = value_82;
-            ZirModule** value_85 = &(p[0]);
-            (*value_85) = value;
-            value_83 = value;
+            ZirModule* value = value_55;
+            ZirModule** value_58 = &(p[0]);
+            (*value_58) = value;
+            value_56 = value;
         }
-        (void)value_83;
+        (void)value_56;
     }
     if (status != ((void *)0)) {
-        int32_t value_86 = lookup->status;
-        int32_t value_87 = 0;
+        int32_t value_59 = lookup->status;
+        int32_t value_60 = 0;
         {
             int32_t* p = status;
-            int32_t value = value_86;
-            int32_t* value_89 = &(p[0]);
-            (*value_89) = value;
-            value_87 = value;
+            int32_t value = value_59;
+            int32_t* value_62 = &(p[0]);
+            (*value_62) = value;
+            value_60 = value;
         }
-        (void)value_87;
+        (void)value_60;
     }
     if (via != ((void *)0)) {
-        ZirImport* value_90 = lookup->via;
-        ZirImport* value_91 = (void *)0;
+        ZirImport* value_63 = lookup->via;
+        ZirImport* value_64 = (void *)0;
         {
             ZirImport** p = via;
-            ZirImport* value = value_90;
-            ZirImport** value_93 = &(p[0]);
-            (*value_93) = value;
-            value_91 = value;
+            ZirImport* value = value_63;
+            ZirImport** value_66 = &(p[0]);
+            (*value_66) = value;
+            value_64 = value;
         }
-        (void)value_91;
+        (void)value_64;
     }
     compiler_frontend_ir_CompilerAtomicFlagClear(&(symbol_lookup_lock));
     return symbol;
@@ -5148,9 +5106,6 @@ compiler_frontend_ir_realloc_array(void* pointer, int32_t* capacity, int32_t cou
     if (next == ((void *)0)) {
         return (void *)0;
     }
-    size_t start = (size_t)(old_capacity) * element_size;
-    size_t extra = (size_t)(((int32_t)((uint32_t)new_capacity - (uint32_t)old_capacity))) * element_size;
-    zir_foreign_compiler_frontend_ir__memset((void*)(&(next[start])), 0, extra);
     int32_t* value_2 = &(capacity[0]);
     (*value_2) = new_capacity;
     return (void*)(next);
@@ -5793,6 +5748,7 @@ ModuleAddGlobal(ZirModule* module, uint8_t* name, uint8_t* type, uint8_t* init, 
     if (module == (ZirModule*)(((void *)0))) {
         return;
     }
+    SymbolLookupsChanged();
     void* value_0 = compiler_frontend_ir_realloc_array((void*)(module->globals), &(module->global_cap), module->global_count, (size_t)(sizeof(ZirGlobal)));
     globals = (ZirGlobal*)(value_0);
     if (globals == (ZirGlobal*)(((void *)0))) {

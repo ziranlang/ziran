@@ -18,6 +18,10 @@ typedef struct FieldUses FieldUses;
 #define ZIRAN_TYPE_FORWARD_UnwrittenSlot
 typedef struct UnwrittenSlot UnwrittenSlot;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ReexportReach
+#define ZIRAN_TYPE_FORWARD_ReexportReach
+typedef struct ReexportReach ReexportReach;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_GlobalUses
 #define ZIRAN_TYPE_FORWARD_GlobalUses
 typedef struct GlobalUses GlobalUses;
@@ -87,6 +91,13 @@ struct UnwrittenSlot {
     bool boolean;
 };
 
+struct ReexportReach {
+    ZirModule* via;
+    ZirModule** modules;
+    size_t count;
+    struct ReexportReach* next;
+};
+
 struct GlobalUses {
     ZirProgram* program;
     uint8_t** keep;
@@ -96,6 +107,7 @@ struct GlobalUses {
     int32_t name_count;
     uint64_t read_generation;
     bool read_once;
+    ReexportReach* reexports;
 };
 
 struct MentionEntry {
@@ -542,9 +554,9 @@ bool compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* mod
 bool compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8_t* keep, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* name, bool scan_exprs);
 bool compiler_zx_link_UsesConstantName(ZirProgram* program, uint8_t** keep, GlobalUses* uses, ZirModule* module, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* name);
 bool compiler_zx_link_UsesImportedConstant(GlobalUses* uses, ZirModule* module, uint8_t* keep, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* dependency_defines, ZirModule* dependency);
-bool compiler_zx_link_ReexportsModule(ZirModule* via, ZirModule* target);
-bool compiler_zx_link_ReexportsKept(ZirProgram* program, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types);
-int32_t compiler_zx_link_MarkGlobalFunctions(ZirProgram* program, ZirModule* module, ZirGlobal* global, uint8_t** keep, int32_t* changed, ZirModule* imported, ZirFunction* wanted);
+bool compiler_zx_link_ReexportsModule(GlobalUses* uses, ZirModule* via, ZirModule* target);
+bool compiler_zx_link_ReexportsKept(GlobalUses* uses, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types);
+int32_t compiler_zx_link_MarkGlobalFunctions(ZirProgram* program, ZirModule* module, ZirGlobal* global, uint8_t** keep, int32_t* changed, ZirModule* imported, ZirFunction* wanted, GlobalUses* uses);
 bool compiler_zx_link_CallsInto(ZirModule* module, uint8_t* keep, ZirModule* target);
 bool compiler_zx_link_NamesGlobalOf(ZirModule* module, uint8_t* keep, ZirModule* target);
 bool compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* keep, uint8_t** keep_all, GlobalUses* uses, uint8_t** keep_types, uint8_t** keep_defines, ZirImport* imported);
@@ -696,7 +708,7 @@ static inline bool compiler_zx_link_UsesConstantName_ziran_inline(ZirProgram* pr
 #define compiler_zx_link_UsesConstantName(...) compiler_zx_link_UsesConstantName_ziran_inline(__VA_ARGS__)
 static inline bool compiler_zx_link_UsesImportedConstant_ziran_inline(GlobalUses* uses, ZirModule* module, uint8_t* keep, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* dependency_defines, ZirModule* dependency);
 #define compiler_zx_link_UsesImportedConstant(...) compiler_zx_link_UsesImportedConstant_ziran_inline(__VA_ARGS__)
-static inline bool compiler_zx_link_ReexportsKept_ziran_inline(ZirProgram* program, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types);
+static inline bool compiler_zx_link_ReexportsKept_ziran_inline(GlobalUses* uses, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types);
 #define compiler_zx_link_ReexportsKept(...) compiler_zx_link_ReexportsKept_ziran_inline(__VA_ARGS__)
 static inline bool compiler_zx_link_KeepsImport_ziran_inline(LinkState* state, ZirModule* module, int32_t m, ZirImport* imported);
 #define compiler_zx_link_KeepsImport(...) compiler_zx_link_KeepsImport_ziran_inline(__VA_ARGS__)
@@ -1555,13 +1567,14 @@ compiler_zx_link_UsesImportedConstant_ziran_inline(GlobalUses* uses, ZirModule* 
 }
 
 static inline bool
-compiler_zx_link_ReexportsKept_ziran_inline(ZirProgram* program, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types)
+compiler_zx_link_ReexportsKept_ziran_inline(GlobalUses* uses, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types)
 {
+    ZirProgram* program = uses->program;
     {
-        int32_t range_first_0 = 0;
-        int32_t range_last_0 = (int32_t)((uint32_t)(program->module_count) - 1u);
-        int32_t m = range_first_0;
-        if (m <= range_last_0) for (;;) {
+        int32_t range_first_1 = 0;
+        int32_t range_last_1 = (int32_t)((uint32_t)(program->module_count) - 1u);
+        int32_t m = range_first_1;
+        if (m <= range_last_1) for (;;) {
             ZirProgram* value_0 = program;
             ZirModule* value_1 = (void *)0;
             {
@@ -1572,11 +1585,11 @@ compiler_zx_link_ReexportsKept_ziran_inline(ZirProgram* program, ZirModule* via,
             ZirModule* candidate = value_1;
             bool value_3 = candidate == via;
             if (!value_3) {
-                bool value_4 = compiler_zx_link_ReexportsModule(via, candidate);
+                bool value_4 = compiler_zx_link_ReexportsModule(uses, via, candidate);
                 value_3 = !value_4;
             }
             if (value_3) {
-                if (m == range_last_0) {
+                if (m == range_last_1) {
                     break;
                 }
                 m = (int32_t)((uint32_t)m + 1u);
@@ -1586,7 +1599,7 @@ compiler_zx_link_ReexportsKept_ziran_inline(ZirProgram* program, ZirModule* via,
             if (value_5 || compiler_zx_link_AnySet(keep_types[m], candidate->type_count)) {
                 return true;
             }
-            if (m == range_last_0) {
+            if (m == range_last_1) {
                 break;
             }
             m = (int32_t)((uint32_t)m + 1u);

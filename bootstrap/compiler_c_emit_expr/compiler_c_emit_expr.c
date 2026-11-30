@@ -368,6 +368,7 @@ static void compiler_c_emit_expr_EmitTextView(Emitter* e, ZirExpr* expr, uint8_t
 static int32_t compiler_c_emit_expr_GoNegativeLiteralDigits(uint8_t* text, uint8_t** digits) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_expr_EmitCPointerCast(Emitter* e, uint8_t* type, uint8_t* operand_type, uint8_t* operand, uint8_t* out, size_t size) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* expected, uint8_t* out, size_t size, EmitExprBuffers* buffers) ZIRAN_MAYBE_UNUSED;
+static uint8_t expression_scratch = {0};
 
 static uint8_t*
 compiler_c_emit_expr_CStr(String s)
@@ -9591,8 +9592,8 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
 void
 zir_emit_emit_expr(Emitter* e, int32_t index, uint8_t* expected, uint8_t* out, size_t size)
 {
-    void* value_0 = zir_foreign_compiler_c_emit_expr__AllocateOrExit(sizeof(EmitExprBuffers));
+    void* value_0 = compiler_c_emit_ScratchTake(&(expression_scratch), sizeof(EmitExprBuffers));
     EmitExprBuffers* buffers = (EmitExprBuffers*)(value_0);
     compiler_c_emit_expr_EmitExprWithBuffers(e, index, expected, out, size, buffers);
-    zir_foreign_compiler_c_emit_expr__free((void*)(buffers));
+    compiler_c_emit_ScratchRelease(&(expression_scratch), (void*)(buffers));
 }

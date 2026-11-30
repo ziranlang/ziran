@@ -503,8 +503,8 @@ foreign_syntax_hint :: (line: *u8, column: *s32) -> *u8 {
 }
 
 #scope_export
-#program_export "private_parse_normalize_jai_source_line"
-normalize_jai_source_line :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, in_string: s32, uses_resizable_arrays: *s32) -> s32 {
+#program_export "private_parse_normalize_jai_source_line_with_buffers"
+normalize_jai_source_line_with_buffers :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, in_string: s32, uses_resizable_arrays: *s32, buffers: *NormalizeJaiSourceTokensBuffers) -> s32 {
     if !(in_string != 0) {
         column: s32
         hint := foreign_syntax_hint(line, *column)
@@ -540,10 +540,16 @@ normalize_jai_source_line :: (line: *u8, path: *u8, physical_path: *u8, line_no:
             }
         }
     }
-    buffers := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
-    defer ParserScratchRelease(*normalize_scratch, cast(*void)buffers)
     open: s32 = normalize_jai_source_tokens_with_buffers(line, path, physical_path, line_no, in_string, buffers, uses_resizable_arrays)
     return open
+}
+
+#scope_export
+#program_export "private_parse_normalize_jai_source_line"
+normalize_jai_source_line :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, in_string: s32, uses_resizable_arrays: *s32) -> s32 {
+    buffers := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
+    defer ParserScratchRelease(*normalize_scratch, cast(*void)buffers)
+    return normalize_jai_source_line_with_buffers(line, path, physical_path, line_no, in_string, uses_resizable_arrays, buffers)
 }
 
 #scope_export
@@ -606,6 +612,8 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
         return
     }
     in_string: s32 = 0
+    normalizer := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
+    defer ParserScratchRelease(*normalize_scratch, cast(*void)normalizer)
     {
         cursor: *u8 = source
         while loop_42 := ((cursor)[0] != 0) {
@@ -616,7 +624,7 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
             }
             memcpy(cast(*void)(cast(*u8)(*(((buffers).line).items))), cast(*void)(cursor), length)
             ((buffers).line).items[length] = cast(u8)(0)
-            in_string = normalize_jai_source_line(cast(*u8)(*(((buffers).line).items)), rel, path, ParserPost0(*(physical_line)), in_string, uses_resizable_arrays)
+            in_string = normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), rel, path, ParserPost0(*(physical_line)), in_string, uses_resizable_arrays, normalizer)
             length = strlen(cast(*u8)(*(((buffers).line).items)))
             if (((normalized_length + length) + cast(usize)(2)) >= cast(usize)size_of(ParserArray24576_u8)) {
                 return

@@ -81,6 +81,12 @@ typedef void (*ZirResolveTarget)(void*, uint8_t*, uint8_t*, size_t);
 typedef void (*DestroyFn)(void*);
 #endif
 #endif
+#ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
+#ifndef ZIRAN_CALLABLE_ScratchDestroy
+#define ZIRAN_CALLABLE_ScratchDestroy
+typedef void (*ScratchDestroy)(void*);
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_native_names.h"
 #include "compiler_scalar.h"
@@ -303,6 +309,8 @@ uint32_t GoNumberHelperMask(uint8_t* text);
 void EmitGoNumberHelpers(void* out, uint32_t needed);
 ZirType* zir_emit_owned_callable_record(ZirModule* module, uint8_t* type);
 int32_t zir_emit_emitter_type_contains_vec(ZirModule* module, uint8_t* type, int32_t depth);
+void* compiler_c_emit_ScratchTake(uint8_t* key, size_t size);
+void compiler_c_emit_ScratchRelease(uint8_t* key, void* memory);
 
 #ifdef __cplusplus
 }

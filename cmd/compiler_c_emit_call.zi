@@ -851,16 +851,25 @@ SlotWrapperName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, out:
 EmitSlotWrappers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
                      target: Native.ZirTarget, resolver: CEmit.ZirResolveTarget, context: *void) {
     if target != .ZIR_C || CanEmitBody(module, fn) == 0 { return }
-    parameters := cast(*u8)AllocateOrExit(cast(usize)(64 * IR.ZIR_TEXT_MAX))
-    call_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    res_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    defer { free(cast(*void)parameters); free(cast(*void)call_buf); free(cast(*void)res_buf) }
+    parameters: *u8 = null
+    call_buf: *u8 = null
+    res_buf: *u8 = null
+    defer {
+        CEmit.ScratchRelease(*slot_parameters_scratch, cast(*void)parameters)
+        CEmit.ScratchRelease(*slot_text_scratch, cast(*void)call_buf)
+        CEmit.ScratchRelease(*slot_text_scratch, cast(*void)res_buf)
+    }
     for index: cast(s32)0..fn.expr_count - 1 {
         value := *fn.exprs[index]
         if value.is_function_value == 0 { continue }
         slot_owner: *IR.ZirModule = null
         slot := CFindType(module, value.type, *slot_owner)
         if slot == null || slot.is_c_call != 0 { continue }
+        if parameters == null {
+            parameters = cast(*u8)CEmit.ScratchTake(*slot_parameters_scratch, cast(usize)(64 * IR.ZIR_TEXT_MAX))
+            call_buf = cast(*u8)CEmit.ScratchTake(*slot_text_scratch, IR.ZIR_TEXT_MAX)
+            res_buf = cast(*u8)CEmit.ScratchTake(*slot_text_scratch, IR.ZIR_TEXT_MAX)
+        }
         count := ifx skip_ws(*slot.body[0])[0] != 0 then split_top_level(*slot.body[0], parameters, 64, IR.ZIR_TEXT_MAX) else cast(s32)0
         wrapper: [IR.ZIR_NAME_MAX]u8
         resolved_result: [IR.ZIR_NAME_MAX]u8
@@ -1308,3 +1317,7 @@ EmitPrint :: (e: *Emitter, expr: *IR.ZirExpr) {
     }
     PrintRunFlush(e, run, first)
 }
+
+#scope_file
+slot_parameters_scratch: u8;
+slot_text_scratch: u8;

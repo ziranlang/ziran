@@ -43,6 +43,14 @@ COMPILER_NATIVE_IDENTITIES :: 9
 
 CompilerCurrentStorage :: (key: s32, size: usize, destroy: DestroyFn) -> *void #foreign compiler "CompilerCurrentStorage";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+ScratchDestroy :: #type (memory: *void) #c_call;
+CompilerContextScratch :: (key: *void, destroy: ScratchDestroy) -> *void #foreign compiler "CompilerContextScratch";
+CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
+CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
+CompilerMemoryRecovering :: () -> s32 #foreign compiler "CompilerMemoryRecovering";
+CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
+DestroyScratch :: (memory: *void) { CompilerFree(memory) }
+
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
 DiagnosticTarget :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8, fmt: *u8, args: ..any) #foreign compiler "DiagnosticTarget";
 CSpan :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
@@ -2508,4 +2516,23 @@ EmitterTypeContainsVec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 
         if EmitterTypeContainsVec(next_mod, *field.type[0], depth + 1) != 0 { return 1 }
     }
     return 0
+}
+
+#scope_export
+ScratchTake :: (key: *u8, size: usize) -> *void {
+    if CompilerMemoryRecovering() == 0 {
+        pool := CompilerContextScratch(cast(*void)key, DestroyScratch)
+        memory := CompilerScratchTake(pool)
+        if memory != null { return memory }
+    }
+    return AllocateOrExit(size)
+}
+
+ScratchRelease :: (key: *u8, memory: *void) {
+    if memory == null { return }
+    if CompilerMemoryRecovering() == 0 {
+        pool := CompilerContextScratch(cast(*void)key, DestroyScratch)
+        if CompilerScratchPut(pool, memory) != 0 { return }
+    }
+    CompilerFree(memory)
 }

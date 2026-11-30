@@ -283,6 +283,8 @@ static void compiler_c_emit_call_PrintRunValue(PrintRun* run, uint8_t* verb, uin
 static void compiler_c_emit_call_ZiranLiteralOf(uint8_t* bytes, size_t length, uint8_t* out, size_t size) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_call_PrintRunFlush(Emitter* e, PrintRun* run, int32_t format_expr) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_call_PostfixExpression(uint8_t* text) ZIRAN_MAYBE_UNUSED;
+static uint8_t slot_parameters_scratch = {0};
+static uint8_t slot_text_scratch = {0};
 
 static uint8_t*
 compiler_c_emit_call_CStr(String s)
@@ -2411,12 +2413,9 @@ EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target
     if (value_0 || zir_foreign_compiler_c_emit_call__CanEmitBody(module, fn) == 0) {
         return;
     }
-    void* value_1 = zir_foreign_compiler_c_emit_call__AllocateOrExit((size_t)(262144LL));
-    uint8_t* parameters = (uint8_t*)(value_1);
-    void* value_2 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096);
-    uint8_t* call_buf = (uint8_t*)(value_2);
-    void* value_3 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096);
-    uint8_t* res_buf = (uint8_t*)(value_3);
+    uint8_t* parameters = (void *)0;
+    uint8_t* call_buf = (void *)0;
+    uint8_t* res_buf = (void *)0;
     {
         int32_t range_first_6 = 0;
         int32_t range_last_6 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
@@ -2438,6 +2437,14 @@ EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target
                 }
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
+            }
+            if (parameters == ((void *)0)) {
+                void* value_1 = compiler_c_emit_ScratchTake(&(slot_parameters_scratch), (size_t)(262144LL));
+                parameters = (uint8_t*)(value_1);
+                void* value_2 = compiler_c_emit_ScratchTake(&(slot_text_scratch), 4096);
+                call_buf = (uint8_t*)(value_2);
+                void* value_3 = compiler_c_emit_ScratchTake(&(slot_text_scratch), 4096);
+                res_buf = (uint8_t*)(value_3);
             }
             uint8_t* value_4 = zir_foreign_compiler_c_emit_call__skip_ws(&(slot->body[0]));
             int32_t value_5 = 0;
@@ -2470,10 +2477,10 @@ EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target
             int32_t value_15 = compiler_c_emit_call_CheckFormat(zir_foreign_compiler_c_emit_call__snprintf(value_11, 4096, value_13, (uint8_t*)value->name), 4096);
             size_t length = (size_t)(value_15);
             {
-                int32_t range_first_23 = 0;
-                int32_t range_last_23 = (int32_t)((uint32_t)count - 1u);
-                int32_t argument = range_first_23;
-                if (argument <= range_last_23) for (;;) {
+                int32_t range_first_28 = 0;
+                int32_t range_last_28 = (int32_t)((uint32_t)count - 1u);
+                int32_t argument = range_first_28;
+                if (argument <= range_last_28) for (;;) {
                     size_t value_16 = (size_t)(argument) * 4096;
                     uint8_t* value_17 = (void *)0;
                     {
@@ -2546,7 +2553,7 @@ EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target
                     int32_t value_43 = zir_foreign_compiler_c_emit_call__snprintf(value_37, value_39, value_41, sep, argument);
                     int32_t value_44 = compiler_c_emit_call_CheckFormat(value_43, 4096 - length);
                     length = value_36 + (size_t)(value_44);
-                    if (argument == range_last_23) {
+                    if (argument == range_last_28) {
                         break;
                     }
                     argument = (int32_t)((uint32_t)argument + 1u);
@@ -2610,9 +2617,9 @@ EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target
         }
     }
     {
-        zir_foreign_compiler_c_emit_call__free((void*)(parameters));
-        zir_foreign_compiler_c_emit_call__free((void*)(call_buf));
-        zir_foreign_compiler_c_emit_call__free((void*)(res_buf));
+        compiler_c_emit_ScratchRelease(&(slot_parameters_scratch), (void*)(parameters));
+        compiler_c_emit_ScratchRelease(&(slot_text_scratch), (void*)(call_buf));
+        compiler_c_emit_ScratchRelease(&(slot_text_scratch), (void*)(res_buf));
     }
 }
 

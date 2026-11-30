@@ -199,8 +199,13 @@ new_global_bits :: (check: *BorrowCheck) -> *u64 {
 
 #scope_file
 intern_reserve :: (table: *InternTable) -> bool {
+    return intern_reserve_with_initial_capacity(table, 1024)
+}
+
+#scope_file
+intern_reserve_with_initial_capacity :: (table: *InternTable, initial: usize) -> bool {
     if (table.count + 1) * 2 <= table.capacity { return true }
-    capacity: usize = ifx table.capacity != 0 then table.capacity * 2 else 1024
+    capacity: usize = ifx table.capacity != 0 then table.capacity * 2 else initial
     slots := cast(**void)CompilerCalloc(capacity, size_of(*void))
     hashes := cast(*u64)CompilerCalloc(capacity, size_of(u64))
     if slots == null || hashes == null {
@@ -400,6 +405,7 @@ append_place :: (check: *BorrowCheck, place: BorrowPlace, field: *u8, index: s32
     if ((place).root == cast(*BorrowBinding)((null))) {
         return place
     }
+    if index != 0 { field = null }
     hash := pointer_hash(cast(*void)place.path, null) ^ (text_hash(field) * 31) ^ (cast(u64)(cast(u32)(index)) * 2654435761)
     table := *check.path_table
     if !intern_reserve(table) {
@@ -499,16 +505,7 @@ place_within :: (outer: BorrowPlace, inner: BorrowPlace) -> s32 {
 
 #scope_file
 same_path :: (left: *BorrowPath, right: *BorrowPath) -> s32 {
-    if (left == right) {
-        return 1
-    }
-    if (((left == cast(*BorrowPath)((null))) || (right == cast(*BorrowPath)((null)))) || ((left).index != (right).index)) {
-        return 0
-    }
-    if (!((left).index != 0) && ((left).field != (right).field)) {
-        return 0
-    }
-    return same_path((left).parent, (right).parent)
+    return cast(s32)(left == right)
 }
 
 #scope_file
@@ -1864,19 +1861,28 @@ record_mutation :: (check: *BorrowCheck, place: BorrowPlace, owned_transfer: s32
     }
     function: *BorrowFunction = (check).current
     root: *MutationRoot = (ifx ((function).mutation_root_capacity != cast(usize)(0)) then mutation_root(function, parameter, global) else null)
-    {
-        known: *BorrowMutation = (ifx (root != cast(*MutationRoot)((null))) then (root).items else null)
-        while check_loop_228 := (known != cast(*BorrowMutation)((null))) {
-            if (((known).path == cast(*BorrowPath)((null))) || (same_path((known).path, path) != 0)) {
-                if owned_transfer != 0 && known.owned_transfer == 0 {
-                    known.owned_transfer = 1
-                    check.changed = 1
-                    summary_changed(check)
-                }
-                return
-            }
-            known = (known).next_same_root
+    table := *function.mutation_table
+    if !intern_reserve_with_initial_capacity(table, 16) {
+        reject(check, function.fn.span, CheckCString("out of memory checking text mutation effects"))
+        return
+    }
+    hash := pointer_hash(cast(*void)path, null) ^ (((cast(u64)(cast(u32)global) << 32) | cast(u64)(cast(u32)parameter)) * 11400714819323198485)
+    hash = hash ^ (hash >> 29)
+    slot := cast(usize)(hash & cast(u64)(table.capacity - 1))
+    while table.slots[slot] != null {
+        candidate := cast(*BorrowMutation)table.slots[slot]
+        if table.hashes[slot] == hash && candidate.parameter == parameter && candidate.global == global && candidate.path == path { break }
+        slot = (slot + 1) & (table.capacity - 1)
+    }
+    known := cast(*BorrowMutation)table.slots[slot]
+    if root != null && root.items != null && root.items.path == null { known = root.items }
+    if known != null {
+        if owned_transfer != 0 && known.owned_transfer == 0 {
+            known.owned_transfer = 1
+            check.changed = 1
+            summary_changed(check)
         }
+        return
     }
     item: *BorrowMutation = null
     if ((root != cast(*MutationRoot)((null))) && ((root).items != cast(*BorrowMutation)((null)))) {
@@ -1897,6 +1903,9 @@ record_mutation :: (check: *BorrowCheck, place: BorrowPlace, owned_transfer: s32
     }
     (root).items = item
     (function).mutations = item
+    table.slots[slot] = cast(*void)item
+    table.hashes[slot] = hash
+    table.count += 1
     (check).changed = 1
     summary_changed(check)
 }
@@ -3783,6 +3792,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                 CompilerFree(cast(*void)returned)
             }
             CompilerFree(cast(*void)((((check_storage_0[0]).functions)[i]).mutation_roots))
+            intern_free(*check_storage_0.functions[i].mutation_table)
             CompilerFree(cast(*void)(((((check_storage_0[0]).functions)[i]).callees).items))
             CompilerFree(cast(*void)(((((check_storage_0[0]).functions)[i]).globals_read).items))
             S12Post2(*(i))

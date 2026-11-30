@@ -406,6 +406,7 @@ struct BorrowFunction {
     MutationRoot* mutation_roots;
     size_t mutation_root_capacity;
     size_t mutation_root_count;
+    InternTable mutation_table;
     uint64_t checked_at;
     IndexList callees;
     IndexList globals_read;

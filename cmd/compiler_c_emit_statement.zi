@@ -1445,14 +1445,14 @@ EmitStatusReturns :: (fn: *IR.ZirFunction) {
 #scope_file
 
 EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
-    val_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    lhs_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    res_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    old_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    plain_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
+    val_buf := cast(*u8)CEmit.ScratchTake(*sequence_text_scratch, IR.ZIR_TEXT_MAX)
+    lhs_buf := cast(*u8)CEmit.ScratchTake(*sequence_text_scratch, IR.ZIR_TEXT_MAX)
+    res_buf := cast(*u8)CEmit.ScratchTake(*sequence_text_scratch, IR.ZIR_TEXT_MAX)
+    old_buf := cast(*u8)CEmit.ScratchTake(*sequence_text_scratch, IR.ZIR_TEXT_MAX)
+    plain_buf := cast(*u8)CEmit.ScratchTake(*sequence_text_scratch, IR.ZIR_TEXT_MAX)
     defer {
-        free(cast(*void)val_buf); free(cast(*void)lhs_buf); free(cast(*void)res_buf)
-        free(cast(*void)old_buf); free(cast(*void)plain_buf)
+        CEmit.ScratchRelease(*sequence_text_scratch, cast(*void)val_buf); CEmit.ScratchRelease(*sequence_text_scratch, cast(*void)lhs_buf); CEmit.ScratchRelease(*sequence_text_scratch, cast(*void)res_buf)
+        CEmit.ScratchRelease(*sequence_text_scratch, cast(*void)old_buf); CEmit.ScratchRelease(*sequence_text_scratch, cast(*void)plain_buf)
     }
     saved := e.local_count
     e.depth += 1
@@ -1911,3 +1911,6 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
 #scope_file
 body_emitter_scratch: u8;
 body_parameters_scratch: u8;
+
+#scope_file
+sequence_text_scratch: u8;

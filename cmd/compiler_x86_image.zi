@@ -532,9 +532,14 @@ StaticsMeasure :: (program: MachineProgram, statics: []MachineX64HostImport) -> 
 
 // The position a relocation's field reaches, or false when the image has no
 // such target.
-RelocationTarget :: (program: MachineProgram, layout: MachineX64ImageLayout,
+RelocationTarget :: (program: MachineProgram, image: MachineX64Image, layout: MachineX64ImageLayout,
     relocation: MachineX64Relocation, target: *s64) -> bool {
     data := layout.data_layout
+    if relocation.kind == .FunctionAddress {
+        if relocation.symbol < 0 || relocation.symbol >= image.functions.count { return false }
+        <<target = Code(layout) + image.functions[relocation.symbol].begin
+        return true
+    }
     if relocation.kind == .GlobalAddress || relocation.kind == .ConstantAddress {
         readonly := relocation.kind == .ConstantAddress
         offset: s64 = 0
@@ -1024,11 +1029,12 @@ MachineX64ImageResolve :: (program: MachineProgram, image: MachineX64Image,
              kind == .RuntimeResize) && relocation.symbol != 0 ||
             kind == .TrapHandler && (!TrapOpcode(opcode) || relocation.addend != -4) ||
             (kind == .PlatformService || kind == .HostCapability) && opcode != .CallDirect ||
-            kind == .RuntimeResize && opcode != .Resize {
+            kind == .RuntimeResize && opcode != .Resize ||
+            kind == .FunctionAddress && opcode != .FunctionAddress {
             return Problem(.Relocation, relocation.instruction)
         }
         target: s64 = 0
-        if !RelocationTarget(program, layout, relocation, *target) {
+        if !RelocationTarget(program, image, layout, relocation, *target) {
             unsupported := kind == .PlatformService || kind == .HostCapability
             return Problem(ifx unsupported then MachineProblem.Unsupported else MachineProblem.Relocation,
                 relocation.instruction)
@@ -1104,7 +1110,7 @@ MachineX64ImageWrite :: (program: MachineProgram, image: MachineX64Image, layout
 
     for relocation: image.relocations {
         target: s64 = 0
-        if !RelocationTarget(program, layout, relocation, *target) ||
+        if !RelocationTarget(program, image, layout, relocation, *target) ||
             !PutRelative(output, code + relocation.offset, target, relocation.addend) { return false }
     }
     for symbol: cast(s64)0..program.globals.count - 1 {

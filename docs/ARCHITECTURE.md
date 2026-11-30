@@ -3,6 +3,10 @@
 Ziran owns the language, compiler, standard library and executable runtime.
 Applications own product code; Kryon owns UI widgets and rendering.
 
+The sections below describe the shipped compiler. Where the toolchain is
+headed, with whole TypeScript projects as the flagship milestone, is in
+[target architecture](#target-architecture-roadmap).
+
 ## Compiler pipeline
 
 Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through `zx2wasm`. C and Go export from ZIR through `zi2c` and `zi2go`.
@@ -80,3 +84,79 @@ The C exporter orders record definitions by their by-value dependencies,
 including fixed-array elements, while retaining the checked IR's type inventory.
 Fixed arrays of slices use native slice records as their element type in fields,
 local storage and globals.
+
+## Target architecture (roadmap)
+
+This section is the intended end state, not a description of shipped
+behavior. [Implementation status](IMPLEMENTATION_STATUS.md) and the sections
+above describe what works today; [open work](../plans/open-work.md) tracks the
+steps in between.
+
+Ziran source is the hub. Every syntax frontend produces ordinary Ziran
+source, every program passes the same parser, checker, borrow checker and
+diagnostics, and every backend consumes the one checked IR that results:
+
+```text
+TypeScript project ─ ts2zi ─┐
+Go package ───────── go2zi ─┤                      ┌─► .zx ─► native, Wasm
+C sources ────────── c2zi ──┼─► Ziran ─► checked ──┼─► zi2c ─► C
+Ziran source ───────────────┘   source     ZIR     ├─► zi2go ─► Go
+                                                   └─► zi2ts ─► TypeScript
+```
+
+No frontend approves a program on its own. A foreign checker resolves names
+and types in its own language; the Ziran front end then checks types,
+ownership, borrows and target support, and reports diagnostics at the
+authored source location.
+
+### Flagship milestone: TypeScript projects to `.zx`
+
+A complete TypeScript project, with its `tsconfig.json`, many modules and
+packages, becomes a first-class Ziran input. `ts2zi` uses tsgo, Microsoft's
+native Go port of the TypeScript compiler, to parse the project and resolve
+its types, then writes editable Ziran modules. The ordinary toolchain builds
+those modules into `.zx` bundles, native executables or Wasm, and the
+generated Ziran source stays beside the output for review, editing and
+diffing. The same project can therefore be developed with TypeScript editor
+tooling and shipped as checked native code. Detail:
+[native TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
+
+Like `go2zi`, `ts2zi` is a standalone tool, so Ziran's C bootstrap still
+builds without a Go or JavaScript toolchain. Over time it replaces the direct
+`.ts`/`.tsx` frontend that builds common IR today.
+
+### Converter pairs and the round-trip gate
+
+Converters come in pairs that close a loop through Ziran source: `zi2go` with
+`go2zi`, `zi2c` with `c2zi`, and `zi2ts` with `ts2zi`. A pair is accepted for a
+program only when all three assertions hold:
+
+1. **Semantic equivalence (pass 1).** Exporting Ziran to the other language
+   and converting it back yields IR with the same observable behavior as the
+   original IR.
+2. **Fixpoint (pass 2).** A second export and conversion reproduces the
+   first-pass source byte for byte and the first-pass IR one to one.
+3. **Determinism.** Repeated runs on the same inputs and toolchain produce
+   bit-identical IR, including after optimization.
+
+Programs that pass in both directions form the verified common subset. Within
+that subset a program can move between Go, C, TypeScript and Ziran without
+changing behavior: the guarantee is a complete swap within the verified
+common subset, not a translation of arbitrary Go, C or TypeScript. Anything
+outside the subset stops with a named diagnostic and publishes no output.
+
+### Status of each route
+
+| Route | Today | Target |
+| --- | --- | --- |
+| `zi2c`, `zi2go` | Shipped exporters from checked ZIR. | Unchanged. |
+| `go2zi` | Shipped for a [checked subset](IMPLEMENTATION_STATUS.md#go-source-conversion). | Round-trip gate with `zi2go`. |
+| `c2zi`, `c2go`, `go2c` | Shipped for a checked C subset. | Round-trip gate with `zi2c`. |
+| `.ts`, `.tsx` | Native subset, built directly into common IR. | Replaced by `ts2zi`. |
+| `ts2zi` | Not implemented. | Whole TypeScript projects to Ziran source. |
+| `zi2ts` | Not implemented. | TypeScript from checked ZIR. |
+
+Today's `c_roundtrip` and `go_roundtrip` checks run the original and converted
+programs on the same inputs and compare their output; `go_roundtrip` also
+compares formatted Go file hashes and repeated conversion stability. The
+target gate applies all three assertions at the IR level to every pair.

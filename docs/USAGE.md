@@ -30,6 +30,14 @@ ziran run
 Project manifests and locks select the toolchain and dependencies for all
 source languages. See [native TypeScript](NATIVE_TYPESCRIPT.md) for its subset.
 
+Can a whole TypeScript project be built into `.zx`? Not yet; that is the
+roadmap's flagship milestone. Today `.ts` and `.tsx` modules compile within
+the native subset above. The target is a tsgo-based `ts2zi` converter that
+turns a complete `tsconfig.json` project into checked Ziran source and then
+`.zx`, native or Wasm output. See the
+[TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects)
+and the [target architecture](ARCHITECTURE.md#target-architecture-roadmap).
+
 Native extensions that must share the current embedding runtime can explicitly
 use `ziran build --project --current-toolchain --target=c -o build/host src/host.zi`.
 The same option works with source `check`, `ir`, `api`, `bundle` and `run`, and

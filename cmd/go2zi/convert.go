@@ -68,6 +68,7 @@ type converter struct {
 	fields          map[*types.Var]string
 	folded          map[*ast.BasicLit]types.Object
 	helpers         map[types.Object]bool
+	negativeZeros   map[*ast.CallExpr]types.Object
 	mapOptions      map[types.Object]types.Type
 	results         map[types.Object]resultRecord
 	unions          map[types.Object]*unionRecord
@@ -447,6 +448,7 @@ func (c *converter) index(entryName string) error {
 			c.findFoldedConstants(f)
 		}
 	}
+	c.indexNegativeZeroConstants()
 	c.findEnumOperations()
 	c.recoverRecordNames()
 	c.indexUnions()

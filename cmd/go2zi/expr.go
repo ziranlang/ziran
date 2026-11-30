@@ -18,7 +18,7 @@ func (c *converter) expr(exp ast.Expr) string {
 	case *ast.ParenExpr:
 		if c.active.generated {
 			if negative, ok := e.X.(*ast.UnaryExpr); ok && negative.Op == token.SUB && c.info.Types[negative].Value != nil {
-				if _, basic := c.info.TypeOf(e).(*types.Basic); basic {
+				if basic, ok := c.info.TypeOf(e).(*types.Basic); ok && basic.Info()&types.IsUntyped == 0 {
 					return "cast(" + c.typename(c.info.TypeOf(e), e) + ")(" + c.expr(negative) + ")"
 				}
 			}
@@ -278,7 +278,7 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 			if _, keyed := elt.(*ast.KeyValueExpr); keyed {
 				return c.fail(elt, "keyed array literal requires explicit placement")
 			}
-			values = append(values, c.expr(elt))
+			values = append(values, c.exprAs(elt, u.Elem()))
 		}
 		return c.typename(u.Elem(), e) + ".[" + strings.Join(values, ", ") + "]"
 	case *types.Struct:
@@ -329,6 +329,14 @@ func (c *converter) args(values []ast.Expr) []string {
 		args[i] = c.expr(arg)
 	}
 	return args
+}
+
+func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
+	values := make([]string, len(args))
+	for i, arg := range args {
+		values[i] = c.exprAs(arg, expected)
+	}
+	return values
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
@@ -599,6 +607,9 @@ func (c *converter) foreignCall(e *ast.CallExpr, pkg, symbol string) string {
 }
 
 func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
+	if c.active.generated && (expected == types.Typ[types.Float32] || expected == types.Typ[types.Float64]) && c.negativeZeroCall(exp) != nil {
+		return c.negativeZeroReference(exp)
+	}
 	if call, ok := ast.Unparen(exp).(*ast.CallExpr); ok {
 		if text, ok := c.intrinsicCall(call); ok {
 			return text

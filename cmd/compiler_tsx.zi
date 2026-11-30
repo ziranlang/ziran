@@ -17,6 +17,7 @@ FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, output:
 ModuleAddGlobal :: (module: *IR.ZirModule, name: *u8, type: *u8, init: *u8, span: IR.ZirSourceSpan) #foreign compiler "ModuleAddGlobal";
 ModuleAddDefine :: (module: *IR.ZirModule, name: *u8, value: *u8, span: IR.ZirSourceSpan) -> *IR.ZirDefine #foreign compiler "ModuleAddDefine";
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
+FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign compiler "FunctionAddStmt";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
 
@@ -667,6 +668,15 @@ Prefix :: (p: *Parser) -> s32 {
             p.fn.exprs[result].name = Services.KeepName(type)
             p.fn.exprs[result].text = Services.Keep(Join(type, TextOf(p, result)))
         }
+    } else if text == "." && DotIdentAhead(p) {
+        Advance(p)
+        member := Identifier(p)
+        if p.failed { return -1 }
+        // `.Member` lowers like native Ziran: the checker resolves it against
+        // the expected enum type, so props can stay short and RN-shaped.
+        spelled := Join(".", member)
+        result = Node(p, .IDENT, spelled, span)
+        if result >= 0 { p.fn.exprs[result].name = Services.KeepName(spelled) }
     } else if p.token.kind == .Ident {
         Advance(p)
         if text == "undefined" || text == "null" { Fail(p, "use a checked native optional value"); return -1 }
@@ -955,7 +965,7 @@ JSXChildren :: (p: *Parser, component: string) -> s32 {
 // saved. The unselected child body cannot keep unchecked capture references.
 #scope_export
 #program_export "private_tsx_select_children"
-SelectChildren :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, callable: s32) -> s32 {
+SelectChildren :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, callable: s32, expected: *u8) -> s32 {
     if index < 0 || fn.exprs[index].kind != .JSX_CHILDREN { return 0 }
     original := fn.exprs[index]
     if callable == 0 {
@@ -968,6 +978,19 @@ SelectChildren :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, calla
                 target.expr_count = 0
             }
         }
+        if original.left >= 0 && ChildrenScalarSlot(module, expected) &&
+           fn.exprs[original.left].kind == .COMPOUND &&
+           fn.exprs[original.left].first_child >= 0 &&
+           fn.exprs[fn.exprs[original.left].first_child].next_sibling < 0 {
+            only := fn.exprs[original.left].first_child
+            selected := fn.exprs[fn.exprs[only].right]
+            selected.next_sibling = original.next_sibling
+            selected.argument_name = original.argument_name
+            selected.argument_index = original.argument_index
+            selected.span = original.span
+            fn.exprs[index] = selected
+            return 1
+        }
     }
     selected := fn.exprs[ifx callable != 0 then original.right else original.left]
     selected.next_sibling = original.next_sibling
@@ -976,6 +999,13 @@ SelectChildren :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, calla
     selected.span = original.span
     fn.exprs[index] = selected
     return 1
+}
+
+ChildrenScalarSlot :: (module: *IR.ZirModule, expected: *u8) -> bool {
+    if expected == null || expected[0] == 0 { return false }
+    if expected[0] == #char "[" { return false }
+    owner: *IR.ZirModule = null
+    return FindType(module, expected, *owner) == null
 }
 #scope_file
 
@@ -1056,6 +1086,10 @@ Declare :: (p: *Parser, name: string, type: string, expr: s32, span: IR.ZirSourc
     text := Join(name, ifx type.count == 0 then " := " else Join(": ", type, " = "), TextOf(p, expr))
     st := Statement(p, .DECL, text, span)
     if st != null { st.names = .{name = Services.KeepName(name)}; st.type = Services.KeepName(type); st.expr_root = expr }
+}
+DotIdentAhead :: (p: *Parser) -> bool {
+    next := Scan.NextCodeToken(p.source, p.token.end, p.token.after_line, p.token.after_column)
+    return next.kind == .Ident
 }
 ForOfAhead :: (p: *Parser) -> bool {
     if Token(p) != "const" && Token(p) != "let" { return false }
@@ -1428,8 +1462,10 @@ Interface :: (p: *Parser, public: bool) {
     fields := ""
     while !p.failed && Token(p) != "}" {
         field := Identifier(p)
+        optional := Take(p, "?")
         Expect(p, ":")
         type := TypeName(p)
+        if optional { type = Join(type, " #note \"optional\"") }
         fields = Join(fields, field, Join(": ", type, "\n"))
         if fields.count >= IR.ZIR_TEXT_MAX * 2 { Fail(p, "record declaration exceeds native IR limit"); return }
         unused Take(p, ";")

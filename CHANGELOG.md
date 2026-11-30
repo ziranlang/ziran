@@ -121,6 +121,10 @@
   Recover canonical TextView patterns for borrowed bytes and owned Text while
   retaining byte lengths, ownership and capture/evaluation order, including
   UTF-8 validation, binary decoding, path cleaning and owned formatting.
+  Preserve file-private procedures and globals through Go conversion, including
+  C internal linkage and header visibility. Copy authored Go array range operands
+  once, retain native array lengths/capacities and counted slice/string lengths,
+  and diagnose builtin printing's unsupported Go runtime formatting explicitly.
 
 - Export checked native object/function pointer conversions through typed,
   equal-width representation copies in C, preserving dynamic symbol loading

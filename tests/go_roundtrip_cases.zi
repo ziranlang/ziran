@@ -130,6 +130,98 @@ RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string
     RoundtripCaseForm(test, saved_root, saved[:], CheckConcat(name, "_saved"), package, entry, probe, host, success)
 }
 
+RoundtripPrivateScopes :: (test: *NativeTest) {
+    root := CheckPath(test.work, "visibility-source")
+    source := CheckPath(root, "visibility.zi")
+    unused NativeWrite(test, source, #string ZI
+#scope_file
+hidden: s32 = 1;
+Private :: (value: s32) -> s32 { return value + hidden }
+#scope_export
+visible: s32 = 40;
+Public :: () -> s32 { return Private(visible) + 1 }
+main :: () -> s32 { print("%\n", Public()); return 42 }
+ZI)
+    input := string.[source]
+    probe := "package parity\nimport \"testing\"\nfunc TestVisibility(t *testing.T) { if Visibility_Public()!=42 { t.Fatal(\"visibility result\") } }\n"
+    RoundtripCase(test, root, input[:], "private_scopes_library", "parity", "", probe)
+    if test.failed { return }
+    RoundtripCase(test, root, input[:], "private_scopes_entry", "main", "visibility:main")
+    if test.failed { return }
+    forms := string.["private_scopes_library", "private_scopes_library_saved", "private_scopes_entry", "private_scopes_entry_saved"]
+    for form: forms {
+        work := CheckPath(test.work, form)
+        recovered := CheckPath(work, "reconstructed")
+        output := CheckPath(work, "native-c")
+        zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+        args := string.[zi2c, "--no-main", "--root", recovered, "--module-path", CheckPath(test.repo, "std"), "-o", output, CheckPath(recovered, "visibility.zi")]
+        unused NativeRun(test, args[:])
+        if test.failed { return }
+        header := NativeRead(test, CheckPath(output, "visibility.h"))
+        implementation := NativeRead(test, CheckPath(output, "visibility.c"))
+        unused NativeAssert(test, !TextContains(header, "Private(") && !TextContains(header, " hidden;"), "private declarations escaped into the C header")
+        unused NativeAssert(test, TextContains(header, "Public(") && TextContains(header, " visible;"), "scope_file affected the next public declaration")
+        unused NativeAssert(test, TextContains(implementation, "static int32_t hidden"), "private global lost native internal linkage")
+        unused NativeAssert(test, TextContains(implementation, "static int32_t\nvisibility_Private("), "private procedure lost native internal linkage")
+        if test.failed { return }
+    }
+}
+
+RoundtripGoArrays :: (test: *NativeTest) {
+    names := string.["range_mutation", "range_alias", "range_call", "array_len", "array_cap", "array_len_call", "array_cap_call", "nil_array_len", "nil_array_cap", "slice_len", "string_len", "nil_slice_len"]
+    bodies := string.[
+        "func Result() int32 { values := [4]int32{11,7,6,18}; var result int32; for index,value := range values { if index==0 { values[1]=90 }; result+=value }; return result }",
+        "func Change(values *[4]int32) { (*values)[1]=90 }; func Result() int32 { values := [4]int32{11,7,6,18}; var result int32; for index,value := range values { if index==0 { Change(&values) }; result+=value }; return result }",
+        "var calls int32; func Values() [4]int32 { calls++; return [4]int32{10,7,6,18} }; func Result() int32 { var result int32; for _,value := range Values() { result+=value }; return result+calls }",
+        "func Sum(values [4]int32) int32 { var result int32; for index:=0; index<len(values); index++ { result+=values[index] }; return result }; func Result() int32 { return Sum([4]int32{11,7,6,18}) }",
+        "func Result() int32 { var values [4]int32; return int32(cap(values))+38 }",
+        "var calls int32; func Values() [4]int32 { calls++; return [4]int32{0,0,0,0} }; func Result() int32 { return int32(len(Values()))+calls+37 }",
+        "var calls int32; func Values() [4]int32 { calls++; return [4]int32{0,0,0,0} }; func Result() int32 { return int32(cap(Values()))+calls+37 }",
+        "func Result() int32 { var value *[4]int32; return int32(len(value))+38 }",
+        "func Result() int32 { var value *[4]int32; return int32(cap(value))+38 }",
+        "func Size(values []int32) int32 { return int32(len(values)) }; func Result() int32 { var values [4]int32; return Size(values[:])+38 }",
+        "func Size(value string) int32 { return int32(len(value)) }; func Result() int32 { return Size(\"é\\x00🙂\")+35 }",
+        "func Result() int32 { var values []int32; return int32(len(values))+42 }"
+    ]
+    probe := "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T) { if value:=Result(); value!=42 { t.Fatal(value) } }\n"
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    for name, index: names {
+        work := CheckPath(test.work, CheckConcat("go_first_", name))
+        original := CheckPath(work, "original/input.go")
+        original_probe := CheckPath(work, "original/probe_test.go")
+        unused NativeWrite(test, original, CheckConcat("package parity\n", bodies[index]))
+        unused NativeWrite(test, original_probe, probe)
+        go_test := string.["go", "test", original, original_probe]
+        unused NativeRun(test, go_test[:])
+        if test.failed { return }
+        recovered := CheckPath(work, "source")
+        convert := string.[tool, "-ziran", test.ziran, "-std", CheckPath(test.repo, "std"), "-o", recovered, original]
+        unused NativeRun(test, convert[:])
+        if test.failed { return }
+        source := CheckPath(recovered, "input.zi")
+        unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "native array/length recovery imported Go builtins")
+        inputs := string.[source]
+        RoundtripCase(test, recovered, inputs[:], CheckConcat("go_array_", name), "parity", "", probe)
+        if test.failed { return }
+        output := CheckPath(work, "native-c")
+        zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+        compile := string.[zi2c, "--exe", "--entry", "input:Result", "--root", recovered, "--module-path", CheckPath(test.repo, "std"), "-o", output, source]
+        unused NativeRun(test, compile[:])
+        command := string.[CheckPath(output, "input")]
+        unused NativeRun(test, command[:], "", 42)
+        if test.failed { return }
+    }
+    prints := string.["print(1, 2)", "println(1.25, 2)"]
+    for body, index: prints {
+        source := CheckPath(test.work, CheckConcat(CheckConcat("builtin-print-", CheckNumber(index)), ".go"))
+        output := CheckPath(test.work, CheckConcat("builtin-print-output-", CheckNumber(index)))
+        unused NativeWrite(test, source, CheckConcat("package parity\nfunc Result() { ", CheckConcat(body, " }\n")))
+        reject := string.[tool, "-diagnostics=json", "-o", output, source]
+        unused NativeReject(test, reject[:], "go2zi.builtin_print")
+        unused NativeAssert(test, !PathExists(output), "unsupported builtin printing published output")
+    }
+}
+
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "go-roundtrip-")
@@ -155,6 +247,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
         RoundtripCase(*test, root, input[:], name, package, entry, probe)
         if test.failed { return 1 }
     }
+    RoundtripPrivateScopes(*test)
+    if test.failed { return 1 }
+    RoundtripGoArrays(*test)
+    if test.failed { return 1 }
     spec := CheckPath(test.repo, "tests/spec")
     sqrt_sources := string.[CheckPath(spec, "std_math_sqrt.zi")]
     RoundtripCase(*test, spec, sqrt_sources[:], "generic_result_math_sqrt", "main", "std_math_sqrt:main")

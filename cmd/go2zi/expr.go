@@ -436,15 +436,20 @@ func (c *converter) castSource(call *ast.CallExpr) ast.Expr {
 
 func (c *converter) builtin(e *ast.CallExpr, name string) string {
 	switch name {
-	case "len":
-		typ := c.typename(c.info.TypeOf(e.Args[0]), e.Args[0])
-		return c.foreign("builtin", "len", nil, []string{typ}, "isize", "") + "(" + c.expr(e.Args[0]) + ")"
-	case "new", "make", "append", "cap", "copy", "delete", "clear", "panic":
+	case "len", "cap":
+		return c.collectionSize(e, name)
+	case "print", "println":
+		if c.err == nil {
+			c.err = located("go2zi.builtin_print", c.fset.Position(e.Pos()),
+				"Go builtin "+name+" requires Go runtime stderr formatting (including println spacing and runtime-specific float, pointer, and aggregate formats); no exact native Ziran lowering is available")
+		}
+		return ""
+	case "new", "make", "append", "copy", "delete", "clear", "panic":
 		start := 0
 		if name == "new" || name == "make" {
 			start = 1
 		}
-		if name == "cap" || name == "copy" {
+		if name == "copy" {
 			return c.fail(e, "%s requires a checked Go builtin binding that preserves native semantics", name)
 		}
 		if name == "append" && len(e.Args) != 2 {
@@ -485,6 +490,63 @@ func (c *converter) builtin(e *ast.CallExpr, name string) string {
 		return function + "(" + strings.Join(c.args(e.Args[start:]), ", ") + ")"
 	}
 	return c.fail(e, "Go builtin %s has no supported checked lowering", name)
+}
+
+func (c *converter) collectionSize(e *ast.CallExpr, name string) string {
+	if c.active.generated && name == "len" {
+		// Native Ziran counts export as int64(len(...)); call already recovers
+		// that complete pattern. A bare len here is an existing Go builtin
+		// foreign binding. Keep its type/profile and exact generated Go form.
+		parameter := c.typename(c.info.TypeOf(e.Args[0]), e.Args[0])
+		return c.foreign("builtin", "len", nil, []string{parameter}, "isize", "") + "(" + c.expr(e.Args[0]) + ")"
+	}
+	// go/types has already applied Go's non-evaluation rule for constant
+	// array lengths/capacities, including nil pointers to fixed arrays.
+	if value, ok := intValue(c, e); ok {
+		return "cast(isize)(" + strconv.FormatInt(value, 10) + ")"
+	}
+	operand := e.Args[0]
+	typ := c.info.TypeOf(operand)
+	if named, ok := types.Unalias(typ).(*types.Named); ok && named.Obj().Pkg() != nil && named.Obj().Pkg() != c.pkg && name == "len" {
+		// An imported Go type (for example net.IP) remains an opaque foreign
+		// type in Ziran, even when its Go underlying type is a slice. Retain
+		// that profile's existing typed builtin binding rather than inventing
+		// a native record field on the opaque value.
+		parameter := c.typename(typ, operand)
+		return c.foreign("builtin", "len", nil, []string{parameter}, "isize", "") + "(" + c.expr(operand) + ")"
+	}
+	underlying := typ.Underlying()
+	if pointer, ok := underlying.(*types.Pointer); ok {
+		underlying = pointer.Elem().Underlying()
+	}
+	if array, ok := underlying.(*types.Array); ok {
+		// A call or channel receive in an array operand prevents constant
+		// folding. Passing its value to this helper evaluates it exactly once,
+		// even though the answer itself is known from the type.
+		declaration := " :: (value: " + c.typename(typ, operand) + ") -> isize { unused value; return cast(isize)(" + strconv.FormatInt(array.Len(), 10) + "); }"
+		helper := ""
+		for _, previous := range c.active.externs {
+			if strings.HasSuffix(previous, declaration) {
+				helper = strings.TrimSuffix(previous, declaration)
+				break
+			}
+		}
+		if helper == "" {
+			helper = c.fresh("GoArraySize_")
+			c.active.externs = append(c.active.externs, helper+declaration)
+		}
+		return helper + "(" + c.expr(operand) + ")"
+	}
+	if name == "len" {
+		switch underlying.(type) {
+		case *types.Slice, *types.Basic:
+			return "cast(isize)((" + c.expr(operand) + ").count)"
+		case *types.Map:
+			c.active.stdlib["map_go"] = true
+			return "cast(isize)(MapCount(" + c.expr(operand) + "))"
+		}
+	}
+	return c.fail(e, "%s requires Go slice capacity or channel state that a native Ziran slice does not retain", name)
 }
 
 func (c *converter) foreign(pkg, symbol string, names, params []string, result, attrs string) string {

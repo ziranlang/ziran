@@ -711,7 +711,14 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			if c.skipped[decl] {
 				continue
 			}
+			private := c.filePrivateDeclaration(decl)
+			if private {
+				writeLine(&m.body, 0, "#scope_file")
+			}
 			c.declaration(decl, &m.body, 0)
+			if private {
+				writeLine(&m.body, 0, "#scope_export\n")
+			}
 			if c.err != nil {
 				return nil, result, c.err
 			}
@@ -785,6 +792,29 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 	}
 	slices.Sort(result.Sources)
 	return files, result, nil
+}
+
+// Visibility is a declaration property. Its exporter annotation belongs to
+// the adjacent declaration, rather than changing the rest of the Go file.
+func (c *converter) filePrivateDeclaration(decl ast.Decl) bool {
+	if !c.active.generated {
+		return false
+	}
+	var doc *ast.CommentGroup
+	switch d := decl.(type) {
+	case *ast.FuncDecl:
+		doc = d.Doc
+	case *ast.GenDecl:
+		doc = d.Doc
+	}
+	if doc != nil {
+		for _, comment := range doc.List {
+			if comment.Text == "// #scope_file" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // go/types can erase the alias written in a signature. Prefer the source type

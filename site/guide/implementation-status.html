@@ -40,6 +40,16 @@ fixtures, from both source and saved IR. It compares
 formatted Go file inventories and SHA-256 hashes, runs both Go exports with
 the same inputs or native tests, and checks conversion stability on a second
 cycle. See <a href="usage.html#convert-go-source-to-ziran">the converter guide</a>.</p>
+<p>Private procedure and global annotations retain <code>#scope_file</code> through source
+and saved-IR roundtrips, including C internal linkage and header visibility.
+Authored Go array ranges preserve their initial value snapshot when the body
+mutates the original array directly or through an alias. Native array
+<code>len</code>/<code>cap</code>, slice length and byte-string length avoid Go-only builtin imports;
+array operands preserve constant non-evaluation and once-only call evaluation.
+Go slice capacity and channel state still require a representable checked
+binding. Builtin <code>print</code>/<code>println</code> reject with <code>go2zi.builtin_print</code>: Go runtime
+stderr formatting, spacing and runtime-specific value formats do not yet have
+an exact native Ziran implementation.</p>
 <p>The covered subset includes the portable examples, selected native entry
 wrappers and named exports, native methods, multiple results and variadic
 native bindings, native nil versus empty slices, callback binding and retained

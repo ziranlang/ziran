@@ -882,7 +882,7 @@ $(addprefix install-,$(C_SOURCE_CONVERTERS)): install-%: %
 # (no engine defines), matching assembly-core.o's unprefixed entry points.
 ZI2ZX_C := $(BUILD_DIR)/zi2zx-c
 $(ZI2ZX_C)/.generated: cmd/zi2zx.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
-    cmd/compiler_zx_native_artifacts.zi cmd/package_artifact.zi cmd/package_common.zi \
+    cmd/compiler_zx_native_artifacts.zi cmd/package_artifact.zi cmd/package_common.zi std/compiler_build.zi \
     $(BUILD_DIR)/compiler-assembly/.generated $(GEN_ZI2C)
 	$(GEN_ZI2C) --entry zi2zx:main --root cmd --module-path std -o $(ZI2ZX_C) cmd/zi2zx.zi
 	touch $@

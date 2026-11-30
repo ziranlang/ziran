@@ -979,7 +979,7 @@ PkgUsage :: (command: string) -> string {
         return "usage: ziran ir [--project [--current-toolchain]] [--checks] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "build" {
-        return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--project [--current-toolchain]] [--root DIR] [--module-path DIR] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n"
+        return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--project [--current-toolchain]] [--root DIR] [--module-path DIR] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n       ziran build --script FILE.zi|FILE.zir [--backend engine|native]\n"
     }
     if command == "bundle" {
         return "usage: ziran bundle --entry module:function [--project [--current-toolchain]] [--zx-lock FILE] [--thorough|--quickest] [--root DIR] [--module-path DIR] [--bind CALLER:CAPABILITY=PROVIDER:FUNCTION] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n       ziran bundle --library NAME --export module:function [--project [--current-toolchain]] [--thorough|--quickest] [--require-module IFACE=NAME] [--import CALLER:FUNCTION=IFACE:EXPORT] [--root DIR] [--module-path DIR] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
@@ -1109,6 +1109,27 @@ Serve :: (launcher: string, arguments: []string) -> s32 {
 }
 
 #program_export
+PkgBuildProgram :: (launcher: string, arguments: []string) -> s32 {
+    backend := "engine"
+    if arguments.count == 3 && arguments[1] == "--backend" {
+        backend = arguments[2]
+    } else if arguments.count != 1 {
+        return PkgFail("usage: ziran build --script FILE.zi|FILE.zir [--backend engine|native]")
+    }
+    if !PkgEndsWith(arguments[0], ".zi") && !PkgEndsWith(arguments[0], ".zir") {
+        return PkgFail("expected a .zi or .zir build program")
+    }
+    script := PkgCanonical(arguments[0])
+    if script == "" { return PkgFail("cannot open build program") }
+    binary := PkgCanonical(launcher)
+    standard := PkgStdDirectory(binary)
+    if binary == "" || standard == "" { return PkgFail("cannot locate the active Ziran toolchain") }
+    compiler := PkgJoin(PkgLauncherDirectory(binary), "/zi2zx")
+    command := string.[compiler, "build-program", binary, backend, "--module-path", standard, script]
+    empty: [0]string
+    return PkgRun(command[:], "", empty[:], empty[:])
+}
+
 PackageMain :: (launcher: string, arguments: []string) -> s32 {
     // Source execution also supports #!/usr/bin/env ziran. Normalize before
     // parsing so every word after the filename belongs to the script.
@@ -1151,6 +1172,9 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
             PkgPrint(usage, false)
             return 0
         }
+    }
+    if command == "build" && arguments.count > 1 && arguments[1] == "--script" {
+        return PkgBuildProgram(launcher, arguments[2:])
     }
     if command == "bundle" || command == "run" {
         for at: 1..own_flags.count {

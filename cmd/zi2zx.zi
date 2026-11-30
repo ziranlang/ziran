@@ -15,6 +15,9 @@ Host :: #import "compiler_host_api"
 BundleMod :: #import "compiler_bundle"
 Check :: #import "compiler_check_types"
 NativeArtifacts :: #import "compiler_zx_native_artifacts"
+BuildScript :: #import "std/compiler_build"
+Package :: #import "package_common"
+#import "std/byte_text_linux"
 using Vectors :: #import "std/vec"
 
 libc :: #system_library "libc";
@@ -826,6 +829,83 @@ OpenSource :: (argc: s32, argv: **u8) -> *Host.Bundle {
     return bundle
 }
 
+CompilerBuildCall :: #type (context: *void, module: *u8, function: *u8,
+    values: *Host.HostValue, count: s32, result: *Host.HostValue) -> s32 #c_call;
+
+RunBuildCommand :: (launcher: *void, module: *u8, function: *u8, values: *Host.HostValue,
+                   count: s32, result: *Host.HostValue) -> s32 {
+    unused module
+    unused function
+    if count != 2 || values[0].kind != .Integer || values[1].kind != .Slice { return 0 }
+    command: string
+    chosen := cast(BuildScript.BuildCommand)values[0].integer
+    if chosen == .Check { command = "check" }
+    else if chosen == .SaveIR { command = "ir" }
+    else if chosen == .Build { command = "build" }
+    else if chosen == .Bundle { command = "bundle" }
+    else {
+        return 0
+    }
+    arguments: Vec(string)
+    defer VecFree(arguments)
+    if !VecPush(arguments, TextFromCString(cast(*u8)launcher)) || !VecPush(arguments, command) { return 0 }
+    index: usize = 0
+    while index < values[1].length {
+        argument := *values[1].elements[index]
+        if argument.kind != .String { return 0 }
+        text := TextFromBytes(BytesFromPointer(argument.data, cast(u64)argument.length))
+        for byte: text {
+            if byte == 0 {
+                Diagnostic(NoSpan(), CStr("build.argument"), CStr("compiler arguments cannot contain NUL bytes"))
+                return 0
+            }
+        }
+        if !VecPush(arguments, text) { return 0 }
+        index += 1
+    }
+    empty: [0]string
+    status := Package.PkgRun(VecSlice(arguments, 0, arguments.count), "", empty[:], empty[:])
+    result.kind = .Integer
+    result.integer = ifx status < 0 then 127 else cast(s64)status
+    return 1
+}
+
+RunBuildProgram :: (argc: s32, argv: **u8) -> s32 {
+    if argc < 3 || argv[0][0] != #char "/" {
+        Diagnostic(NoSpan(), CStr("build.arguments"), CStr("expected the absolute launcher path, backend and compiler inputs"))
+        return 2
+    }
+    backend: s32
+    if strcmp(argv[1], CStr("engine")) == 0 { backend = Host.POLICY_ENGINE }
+    else if strcmp(argv[1], CStr("native")) == 0 { backend = Host.POLICY_NATIVE }
+    else {
+        Diagnostic(NoSpan(), CStr("build.arguments"), CStr("build backend must be engine or native"))
+        return 2
+    }
+    bundle := OpenSource(argc - 2, *argv[2])
+    if bundle == null { return EnsureFailureReported(1, CStr("zi2zx build-program")) }
+    defer Host.BundleClose(bundle)
+    if strcmp(Host.BundleEntryReturnType(bundle), CStr("s32")) != 0 {
+        Diagnostic(NoSpan(), CStr("build.entry"), CStr("a build program's main must return s32"))
+        return 2
+    }
+    target: CompilerBuildCall = RunBuildCommand
+    binding := Host.HostBinding.{module = CStr("compiler_build"), function = CStr("Run"),
+        call = cast(*void)target, context = cast(*void)argv[0]}
+    options := Host.BundleInstanceOptions.{backend = backend}
+    instance := Host.BundleInstantiateWithOptions(bundle, *binding, 1, *options)
+    if instance == null { return EnsureFailureReported(1, CStr("zi2zx build-program")) }
+    defer Host.BundleInstanceClose(instance)
+    status: s64
+    present: s32
+    if Host.BundleInstanceRun(instance, *status, *present) == 0 { return EnsureFailureReported(1, CStr("zi2zx build-program")) }
+    if present == 0 || status < 0 || status > 255 {
+        Diagnostic(NoSpan(), CStr("build.status"), CStr("a build program must return a status from 0 to 255"))
+        return 2
+    }
+    return cast(s32)status
+}
+
 RunLimit :: (text: *u8, value: *s64) -> s32 {
     end: *u8 = null
     ClearError()
@@ -1075,6 +1155,9 @@ main :: (argc: s32, argv: **u8) -> s32 {
     SetFormatArguments(argc, argv)
     if argc > 1 && strcmp(argv[1], CStr("run")) == 0 {
         return RunCommand(argc - 2, cast(**u8)(cast(usize)argv + 2 * size_of(*u8)))
+    }
+    if argc > 1 && strcmp(argv[1], CStr("build-program")) == 0 {
+        return RunBuildProgram(argc - 2, *argv[2])
     }
     if argc <= 1 || strcmp(argv[1], CStr("bundle")) == 0 {
         Usage()

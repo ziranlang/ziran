@@ -1,0 +1,5 @@
+host_api :: #system_library "host_api";
+
+BuildCommand :: enum s32 { Check; SaveIR; Build; Bundle }
+
+Run :: (command: BuildCommand, arguments: []string) -> s32 #foreign host_api;

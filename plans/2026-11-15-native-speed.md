@@ -1202,8 +1202,8 @@ The candidate declaration change emits a fresh zero-operand `Allocate` at the
 declaration when an uninitialized local needs storage. Initialized declarations
 keep their value conversion and promotion, including aggregate snapshots. Each
 execution of a loop-local declaration still allocates and zeroes its storage.
-The candidate is saved in the shared API lane's `compiler_zir_lower.zi` change;
-its commit and bootstrap regeneration belong to that lane.
+The declaration change landed with the shared API lane's
+`compiler_zir_lower.zi` change in `9f876be5`, retained by `52aa4063`.
 
 A private `work/native-speed` build shows one `allocate` in KNucleotide's LIR,
 at `b14 i8`, with no whole-array load. Native ELF has one 128 KiB zero loop at
@@ -1261,8 +1261,8 @@ address-space allowance accounts for the pointer-width policy. Its 224 MiB
 pressure case, nested A-to-B-to-A calls, heap reuse and stale/derived pointer
 checks remain. The existing encoder byte checks also pass with their fixture
 explicitly selecting the executable layout, including natural record padding.
-The runtime and encoder changes are saved for the shared API lane's coherent
-commit and bootstrap regeneration. Physical-Alpha measurement remains open.
+The runtime and encoder changes landed in the shared API lane's `52aa4063`
+commit. Physical-Alpha measurement remains open.
 
 ## Foreign-thread callback contexts (2026-11-29)
 

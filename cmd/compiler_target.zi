@@ -459,6 +459,8 @@ TargetPreflightCode :: (problem: TargetPreflightProblem) -> string {
 // FileRenameHost, DirectoryMakeHost and DirectoryListHost reach the files.
 // Any other capability needs a registered host library.
 TargetBuiltinHost :: (module: string, name: string) -> TargetService {
+    if (module == "guest_process" || module == "std_guest_process") &&
+        (name == "ArgumentCountHost" || name == "ArgumentHost") { return .ProcessEntry }
     if module == "guest_clock" {
         if name == "MonotonicNanosecondsHost" || name == "WallMillisecondsHost" { return .Clock }
         return .Invalid

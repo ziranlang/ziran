@@ -283,6 +283,8 @@ struct NativeInstance {
     char *executable_path;
     ExecHosts *hosts;
     ZirNativeMapping arena;
+    void *jit_marker;
+    size_t jit_marker_size;
     unsigned char *data;
     size_t data_size;
     int64_t fuel_offset;
@@ -1659,18 +1661,6 @@ NativeBundleSlotClose(NativeBundleSlot *slot)
 
 /* ---- Profiler code maps -------------------------------------------------- */
 
-/* Loaded native code has no file a profiler can read, so it is published the
- * way a JIT publishes it: one JITDUMP file per instance holding a
- * JIT_CODE_LOAD record per program function, its address the function's
- * loaded start and its bytes the function's text. perf reads the file
- * (`perf record -k 1`, then `perf inject --jit --jitdir=DIR`) and attributes
- * samples to those names. A block or instruction level map is available from
- * `zx2native --emit map` for the same bundle.
- *
- * The file is named jit-<pid>-<sequence>.dump. Nothing is written unless
- * $ZIRAN_JIT_DUMP names an absolute directory, so ordinary runs touch no
- * filesystem. */
-
 #define NATIVE_JIT_MAGIC 0x4A695444u
 #define NATIVE_JIT_VERSION 1
 
@@ -1689,22 +1679,20 @@ typedef struct NativeJitCodeLoad {
     uint32_t id;
     uint32_t total_size;
     uint64_t timestamp;
-    uint32_t code_size;
-    uint32_t pad;
+    uint32_t pid;
+    uint32_t tid;
+    uint64_t vma;
     uint64_t code_address;
+    uint64_t code_size;
     uint64_t code_index;
-    /* The NUL-terminated, eight-byte-aligned name precedes the code bytes. */
 } NativeJitCodeLoad;
 
 static uint64_t
 native_jit_timestamp(void)
 {
     struct timespec now;
-#if defined(CLOCK_MONOTONIC)
-    if(clock_gettime(CLOCK_MONOTONIC, &now) == 0)
-        return (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
-#endif
-    return (uint64_t)time(NULL) * 1000000000ull;
+    if(clock_gettime(CLOCK_MONOTONIC, &now) != 0) return 0;
+    return (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
 }
 
 static uint32_t
@@ -1719,19 +1707,39 @@ native_jit_machine(void)
 #endif
 }
 
-/* Writes every record the instance's code map holds. A function with no
- * extent, or an empty one, is skipped; the file then attributes only the
- * code that exists. */
-static void
-native_jit_write(const NativeInstance *instance, int file, const char *path)
+static int
+native_jit_write_all(int file, const void *data, size_t size)
 {
-    /* The dump's header is written last, once the record sizes are known:
-     * write a blank header, the records, then the true header. */
+    const unsigned char *bytes = data;
+    while(size != 0) {
+        ssize_t written = write(file, bytes, size);
+        if(written < 0 && errno == EINTR) continue;
+        if(written <= 0) return 0;
+        bytes += written;
+        size -= (size_t)written;
+    }
+    return 1;
+}
+
+static uint64_t
+native_jit_index(void)
+{
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    static uint64_t next;
+    pthread_mutex_lock(&lock);
+    uint64_t index = ++next;
+    pthread_mutex_unlock(&lock);
+    return index;
+}
+
+static int
+native_jit_write(const NativeInstance *instance, int file)
+{
     NativeJitHeader header = {.magic = NATIVE_JIT_MAGIC, .version = NATIVE_JIT_VERSION,
-        .total_size = 0, .elf_machine = native_jit_machine(), .pad1 = 0,
+        .total_size = sizeof(NativeJitHeader), .elf_machine = native_jit_machine(), .pad1 = 0,
         .pid = (uint32_t)getpid(), .timestamp = native_jit_timestamp(), .flags = 0};
-    if(write(file, &header, sizeof(header)) != (ssize_t)sizeof(header)) { unlink(path); return; }
-    size_t written = sizeof(header);
+    if(header.timestamp == 0 || !native_jit_write_all(file, &header, sizeof(header))) return 0;
+    uint32_t tid = (uint32_t)syscall(SYS_gettid);
     MachineImage image = instance->code->image;
     MachineProgram program = instance->code->owner.machine.program;
     /* Each architecture's encoded image carries the function extents. */
@@ -1779,47 +1787,45 @@ native_jit_write(const NativeInstance *instance, int file, const char *path)
             name_length = (size_t)snprintf(fallback, sizeof(fallback), "function-%lld", (long long)id);
             name = fallback;
         }
-        NativeJitCodeLoad record = {.id = (uint32_t)id, .total_size = 0,
-            .timestamp = header.timestamp, .code_size = (uint32_t)(end - begin), .pad = 0,
-            .code_address = (uint64_t)(base + (uintptr_t)begin), .code_index = (uint64_t)id};
-        size_t name_field = (name_length + 1 + 7) / 8 * 8;
-        size_t record_size = sizeof(record) + name_field + record.code_size;
-        if(record_size > UINT32_MAX || written > UINT32_MAX - record_size) { ok = 0; break; }
+        NativeJitCodeLoad record = {.id = 0, .total_size = 0,
+            .timestamp = native_jit_timestamp(), .pid = header.pid, .tid = tid,
+            .vma = (uint64_t)(base + (uintptr_t)begin),
+            .code_address = (uint64_t)(base + (uintptr_t)begin), .code_size = (uint64_t)(end - begin),
+            .code_index = native_jit_index()};
+        size_t record_size = sizeof(record) + name_length + 1 + (size_t)record.code_size;
+        if(record.timestamp == 0 || record_size > UINT32_MAX) return 0;
         record.total_size = (uint32_t)record_size;
-        if(write(file, &record, sizeof(record)) != (ssize_t)sizeof(record)) { ok = 0; break; }
-        written += sizeof(record);
-        if(name_length > 0 &&
-           write(file, name, name_length) != (ssize_t)name_length) { ok = 0; break; }
-        written += name_length;
-        static const unsigned char padding[8];
-        size_t pad = name_field - name_length;
-        if(pad > 0 && write(file, padding, pad) != (ssize_t)pad) { ok = 0; break; }
-        if(write(file, (const void *)(base + (uintptr_t)begin), record.code_size) != (ssize_t)record.code_size) {
-            ok = 0;
-            break;
-        }
-        written += pad + record.code_size;
+        if(!native_jit_write_all(file, &record, sizeof(record)) ||
+           !native_jit_write_all(file, name, name_length) ||
+           !native_jit_write_all(file, "", 1) ||
+           !native_jit_write_all(file, (const void *)(base + (uintptr_t)begin), (size_t)record.code_size)) return 0;
     }
-    if(!ok) { unlink(path); return; }
-    header.total_size = (uint32_t)written;
-    if(lseek(file, 0, SEEK_SET) != 0 ||
-       write(file, &header, sizeof(header)) != (ssize_t)sizeof(header)) { unlink(path); return; }
+    return ok;
 }
 
-/* Publishes the instance's code map, as jit-<pid>-<sequence>.dump in
- * $ZIRAN_JIT_DUMP. A run without that variable writes nothing. */
 static void
-native_jit_publish(const NativeInstance *instance)
+native_jit_publish(NativeInstance *instance)
 {
     const char *directory = getenv("ZIRAN_JIT_DUMP");
     if(directory == NULL || directory[0] != '/') return;
-    static unsigned counter;
-    char path[4096];
-    int written = snprintf(path, sizeof(path), "%s/jit-%ld-%u.dump", directory, (long)getpid(), counter++);
-    if(written <= 0 || (size_t)written >= sizeof(path)) return;
-    int file = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-    if(file < 0) return;
-    native_jit_write(instance, file, path);
+    char folder[4096], path[4096];
+    int written = snprintf(folder, sizeof(folder), "%s/ziran-%ld-XXXXXX", directory, (long)getpid());
+    if(written <= 0 || (size_t)written >= sizeof(folder) || mkdtemp(folder) == NULL) return;
+    written = snprintf(path, sizeof(path), "%s/jit-%ld.dump", folder, (long)getpid());
+    if(written <= 0 || (size_t)written >= sizeof(path)) { rmdir(folder); return; }
+    int file = open(path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if(file < 0) { rmdir(folder); return; }
+    long page = sysconf(_SC_PAGESIZE);
+    int valid = page > 0 && native_jit_write(instance, file);
+    void *marker = MAP_FAILED;
+    if(valid) marker = mmap(NULL, (size_t)page, PROT_READ | PROT_EXEC, MAP_PRIVATE, file, 0);
+    if(marker != MAP_FAILED) {
+        instance->jit_marker = marker;
+        instance->jit_marker_size = (size_t)page;
+    } else {
+        unlink(path);
+        rmdir(folder);
+    }
     close(file);
 }
 
@@ -3987,6 +3993,7 @@ NativeInstanceClose(NativeInstance *instance)
     ZirNativeRelease(&instance->pointers);
     ZirNativeRelease(&instance->frames);
     ZirNativeRelease(&instance->arena);
+    if(instance->jit_marker != NULL) munmap(instance->jit_marker, instance->jit_marker_size);
     free(instance);
 }
 

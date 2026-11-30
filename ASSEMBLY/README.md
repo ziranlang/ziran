@@ -37,15 +37,16 @@ assembler, C compiler, or system linker to produce this executable.
   bindings, arithmetic, ordered/unordered comparisons and checked conversions.
 - Branches, lazy `&&`, `||` and `ifx`, while and counting loops, loop exits, and
   direct scalar calls including recursion. Portable calls support the checked
-  value shapes below. Machine-native calls support at most six general-register
-  arguments and one general-register result; float, vector, aggregate and
-  stack-passed call forms fail before encoding as named gaps.
+  value shapes below. Internal native x86-64 calls pass integer, pointer and
+  floating arguments in registers or on the stack. Aggregate arguments are
+  value copies on the stack; aggregate results use caller-owned memory.
+  Unsupported foreign ABI shapes remain named gaps.
 - Record and fixed-array construction, extraction, local field/index mutation,
   record-returning direct calls, nested value copies and simultaneous aggregate
   block transfers in lowered IR and the portable engine. Local fixed arrays
   accept dynamic integer indices with signedness-aware bounds checks. Assignment
   destinations and every nested index are evaluated once before the right side.
-  Machine-native aggregate call arguments and results remain explicit gaps.
+  Internal native x86-64 aggregate calls preserve the same value semantics.
 - Portable procedure values, arguments/results and indirect calls through local
   slots, record fields and fixed-array elements. Procedure slots are checked
   tokens with explicit signatures: null, invalid and wrong-signature targets
@@ -144,6 +145,9 @@ assembler, C compiler, or system linker to produce this executable.
   `_start`, Linux `write` syscall 1 through a partial-write/`EINTR` retry loop,
   and `exit_group` syscall 231. Standard output is buffered (line by line on a
   terminal) and flushed before other descriptors' writes, traps and exit. It has no libc, CRT, `PT_INTERP` or `PT_DYNAMIC`.
+  Linux ELF and Windows PE executables supply `std/guest_process` argument
+  counts and UTF-8 argument strings. Checked strings retain read-only process
+  lifetimes, including repeated reads and empty arguments.
   Literal formatting covers strings/text views by byte length, bools, every
   fixed signed/unsigned integer width, float32/float64 values and `%%`. Other
   platform services are named hard gaps.

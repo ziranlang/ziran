@@ -57,6 +57,7 @@ MachineX64DataLayout :: struct {
     arena: s64
     heap: s64
     console: s64
+    process: s64
     // The first imported host capability's 8-byte slot; the rest follow it.
     host_slots: s64
     // Bytes stored, and in memory with the zero fill.
@@ -72,6 +73,7 @@ MachineX64ImageNeeds :: struct {
     trap: bool
     stack: bool
     pointer: bool
+    process: bool
 }
 
 // Positions of an image's parts. MachineX64ImageMeasure fills the needs and
@@ -182,6 +184,7 @@ DataMeasure :: (program: MachineProgram, needs: MachineX64ImageNeeds, hosts: s64
     layout.globals_size = at
     layout.fuel = -1; layout.trap_status = -1; layout.stack_limit = -1; layout.pointer_header = -1
     layout.table = -1; layout.arena = -1; layout.heap = -1; layout.console = -1; layout.host_slots = -1
+    layout.process = -1
     // Stored bytes first: the fuel budget and the pointer runtime's header and
     // the globals' table entries; everything after is zero fill.
     if needs.fuel { layout.fuel = Align(at, 8); at = layout.fuel + 8 }
@@ -209,6 +212,7 @@ DataMeasure :: (program: MachineProgram, needs: MachineX64ImageNeeds, hosts: s64
     }
     if memory < at { memory = at }
     layout.size = at
+    if needs.process { layout.process = Align(memory, 8); memory = layout.process + 24 }
     if needs.trap { layout.trap_status = Align(memory, 4); memory = layout.trap_status + 4 }
     if needs.stack { layout.stack_limit = Align(memory, 8); memory = layout.stack_limit + 8 }
     if needs.runtime.resize { layout.heap = Align(memory, 16); memory = layout.heap + MachineX64RuntimeHeapBytes }
@@ -397,6 +401,11 @@ StartupSize :: (program: MachineProgram, layout: MachineX64ImageLayout) -> s64 {
     if Windows(layout) { size += 4 }
     if Windows(layout) && needs.float { size += 2 }
     if needs.stack { size += StackSetupSize }
+    if needs.process && !Windows(layout) {
+        writer := X86Writer.{limit = 2147483647}
+        Host.MachineX64ProcessStartup(*writer, 0)
+        size += writer.at
+    }
     if needs.runtime.buffered { size += 5 } else { size += ifx Windows(layout) then 14 else 7 }
     // int3 bytes up to a 32-byte boundary: the encoder aligns functions and
     // keeps branches inside 32-byte blocks relative to the code's start.
@@ -673,6 +682,12 @@ WriteStartup :: (program: MachineProgram, image: MachineX64Image, layout: Machin
         at += 4
         if needs.float { Put8(output, at, 0xdb); Put8(output, at + 1, 0xe3); at += 2 }
     }
+    if needs.process && !Windows(layout) {
+        writer := X86Writer.{output = output, at = at, limit = output.count}
+        Host.MachineX64ProcessStartup(*writer, layout.data + layout.data_layout.process)
+        if writer.failed { return false }
+        at = writer.at
+    }
     if needs.stack {
         Put8(output, at, 0x48); Put8(output, at + 1, 0x89); Put8(output, at + 2, 0xe0)
         Put8(output, at + 3, 0x48); Put8(output, at + 4, 0x2d)
@@ -792,6 +807,8 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
     statics_diagnostic := StaticsMeasure(program, layout.statics)
     if statics_diagnostic.problem != .None { return statics_diagnostic }
     layout.needs = ImageNeeds(program, image)
+    layout.needs.process = Host.MachineX64HostBuiltinProcess(program, layout.builtins)
+    if program.checks && Host.MachineX64HostBuiltinProcess(program, layout.builtins, true) { layout.needs.pointer = true }
     // A built-in service that reads grows its block through the runtime's
     // resize entry, which needs the heap; a growth the runtime refuses goes
     // to the service's own failure path, but a trapped one needs the stub.
@@ -858,7 +875,8 @@ MachineX64ImageText :: (program: MachineProgram, image: MachineX64Image,
     for index: cast(s64)0..layout.builtins.count - 1 {
         layout.builtins[index].veneer = end
         measure := X86Writer.{at = end, limit = 2147483647 - Page}
-        if !MachineX64HostVeneer(*measure, program, layout.builtins[index], 0, layout.routines.resize, layout.imports) {
+        if !Host.MachineX64HostProcessVeneer(*measure, program, layout.builtins[index], layout.routines.resize, layout.imports,
+            layout.data + layout.data_layout.process, layout.data + layout.data_layout.pointer_header) {
             return Problem(.Limit)
         }
         end = measure.at
@@ -1066,7 +1084,8 @@ MachineX64ImageWrite :: (program: MachineProgram, image: MachineX64Image, layout
     for index: cast(s64)0..layout.builtins.count - 1 {
         host := layout.builtins[index]
         writer := X86Writer.{output = output, at = host.veneer, limit = layout.text_end}
-        if !MachineX64HostVeneer(*writer, program, host, 0, layout.routines.resize, layout.imports) ||
+        if !Host.MachineX64HostProcessVeneer(*writer, program, host, layout.routines.resize, layout.imports,
+            layout.data + layout.data_layout.process, layout.data + layout.data_layout.pointer_header) ||
             index + 1 < layout.builtins.count && writer.at != layout.builtins[index + 1].veneer ||
             index + 1 == layout.builtins.count && writer.at != layout.builtins_end { return false }
     }

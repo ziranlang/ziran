@@ -50,6 +50,7 @@
             <button type="button" role="tab" id="tab-hello" aria-controls="example-hello" aria-selected="false" tabindex="-1">Hello, World!</button>
             <button type="button" role="tab" id="tab-score" aria-controls="example-score" aria-selected="false" tabindex="-1">Records</button>
             <button type="button" role="tab" id="tab-text" aria-controls="example-text" aria-selected="true">Text</button>
+            <button type="button" role="tab" id="tab-tsx" aria-controls="example-tsx" aria-selected="false" tabindex="-1">TypeScript</button>
           </div>
           <div class="example-panel" id="example-hello" role="tabpanel" aria-labelledby="tab-hello" tabindex="0" hidden>
             <div class="example-file">hello.zi <span>Start with three lines.</span></div>
@@ -85,12 +86,25 @@
 }</code></pre>
             <div class="code-output"><span class="output-label">Example output</span><code><span aria-hidden="true">› </span>1</code></div>
           </div>
+          <div class="example-panel" id="example-tsx" role="tabpanel" aria-labelledby="tab-tsx" tabindex="0" data-source-extension="tsx" hidden>
+            <div class="example-file">playground.tsx <span>Type-checked JSX</span></div>
+            <pre><code>interface Props { value: s32; }
+
+function Double(props: Props): s32 {
+    return props.value + props.value;
+}
+
+export function Answer(): s32 {
+    return &lt;Double value={s32(21)} /&gt;;
+}</code></pre>
+            <div class="code-output"><span class="output-label">Example output</span><code><span aria-hidden="true">› </span>42</code></div>
+          </div>
           <div class="playground-toolbar" hidden><div class="playground-buttons"><button class="playground-run" type="button">Run <span aria-hidden="true">↗</span></button><button class="playground-stop" type="button" hidden>Stop</button><button class="playground-reset" type="button">Reset</button></div><span class="playground-status" role="status">Edit the code, then Run.</span></div>
           <div class="code-foot"><span><span class="checked-dot" aria-hidden="true"></span>Runs in your browser · portable subset</span><a href="examples.html#text-demo" class="example-link">Source &amp; commands <span aria-hidden="true">↗</span></a></div>
         </div>
         <ol class="source-flow" aria-label="From source to output">
-          <li><span class="flow-symbol" aria-hidden="true">{ }</span><strong>Write</strong><span>.zi source</span></li>
-          <li><span class="flow-symbol" aria-hidden="true">✓</span><strong>Check</strong><span>One checker</span></li>
+          <li><span class="flow-symbol" aria-hidden="true">{ }</span><strong>Write</strong><span>.zi or .tsx source</span></li>
+          <li><span class="flow-symbol" aria-hidden="true">✓</span><strong>Check</strong><span>Types and ownership</span></li>
           <li><span class="flow-symbol" aria-hidden="true">↗</span><strong>Build</strong><span>Native or portable</span></li>
         </ol>
       </div>

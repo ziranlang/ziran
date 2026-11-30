@@ -17,6 +17,10 @@ int ProgramsLoadWithDefines(ProgramSet *set, const char *root,
                             int module_path_count,
                             const char *const *defines, int define_count,
                             const char *const *inputs, int input_count);
+int ProgramsLoadConverted(ProgramSet *set, const char *root,
+                          const char *const *module_paths, int module_path_count,
+                          const char *const *inputs, int input_count,
+                          const char *source_map);
 void ProgramsFree(ProgramSet *set);
 
 #endif

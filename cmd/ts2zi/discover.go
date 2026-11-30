@@ -20,7 +20,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
 )
 
 type discoveredImport struct {
@@ -28,11 +27,14 @@ type discoveredImport struct {
 	name   string
 }
 
+type nativeDiscoveryHost struct {
+	resolve func(key discoveredImport, root string) (string, error)
+	project func(root string, native []string, views []byte, output string) (string, error)
+}
+
 type nativeDiscovery struct {
-	ctx     context.Context
-	tool    string
+	host    nativeDiscoveryHost
 	root    string
-	native  nativeOptions
 	mu      sync.Mutex
 	targets map[discoveredImport]tspath.RootedFilePath
 }
@@ -65,21 +67,14 @@ func (discovery *nativeDiscovery) findTarget(key discoveredImport) (tspath.Roote
 	if target, found := discovery.targets[key]; found {
 		return target, nil
 	}
-	args := []string{"--resolve-ts-import", key.source.AsString(), key.name, discovery.root}
-	args = append(args, discovery.native.modulePaths...)
-	command := exec.CommandContext(discovery.ctx, discovery.tool, args...)
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
-	output, err := command.Output()
+	path, err := discovery.host.resolve(key, discovery.root)
 	if err != nil {
-		var status *exec.ExitError
-		if errors.As(err, &status) && status.ExitCode() == 3 {
-			discovery.targets[key] = ""
-			return "", nil
-		}
-		return "", frontendError{code: "ts2zi.native.resolve", message: fmt.Sprintf("%s importing %q: %v %s", key.source.AsString(), key.name, err, strings.TrimSpace(stderr.String()))}
+		return "", err
 	}
-	path := strings.TrimSuffix(string(output), "\n")
+	if path == "" {
+		discovery.targets[key] = ""
+		return "", nil
+	}
 	if !filepath.IsAbs(path) || strings.ContainsAny(path, "\r\n") {
 		return "", frontendError{code: "ts2zi.native.resolve", message: "expected a canonical source path for " + key.name}
 	}
@@ -96,20 +91,20 @@ func nativeSource(path string) bool {
 	return false
 }
 
-func discoverNativeAPI(ctx context.Context, tool, config, root string, sources []string, native nativeOptions, output string, modules map[string]string) (string, nativeImportTable, []string, error) {
-	fs := bundled.WrapFS(osvfs.FS())
+func discoverNativeAPI(ctx context.Context, baseFS vfs.FS, config, root string, sources []string, output string, modules map[string]string, host nativeDiscoveryHost) (string, nativeImportTable, []string, error) {
+	fs := bundled.WrapFS(baseFS)
 	parsed, err := projectConfig(fs, config, root, sources)
 	if err != nil {
 		return "", nil, nil, err
 	}
 	root = parsed.BaseDirectory().AsString()
-	discovery := &nativeDiscovery{ctx: ctx, tool: tool, root: root, native: native, targets: make(map[discoveredImport]tspath.RootedFilePath)}
+	discovery := &nativeDiscovery{host: host, root: root, targets: make(map[discoveredImport]tspath.RootedFilePath)}
 	for {
 		probe, err := discovery.probe(ctx, fs, parsed)
 		if err != nil {
 			return "", nil, nil, err
 		}
-		globals, imports, nativeRoots, err := discovery.project(ctx, output, modules)
+		globals, imports, nativeRoots, err := discovery.project(baseFS, output, modules)
 		if err != nil {
 			return "", nil, nil, err
 		}
@@ -156,7 +151,7 @@ func (discovery *nativeDiscovery) probe(ctx context.Context, fs vfs.FS, parsed *
 	return probe, nil
 }
 
-func (discovery *nativeDiscovery) project(ctx context.Context, output string, modules map[string]string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
+func (discovery *nativeDiscovery) project(fs vfs.FS, output string, modules map[string]string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
 	var native []string
 	for _, target := range discovery.targets {
 		if nativeSource(target.AsString()) {
@@ -184,19 +179,12 @@ func (discovery *nativeDiscovery) project(ctx context.Context, output string, mo
 	if err != nil {
 		return "", nil, nil, err
 	}
-	input := filepath.Join(output, "views.json")
-	if err := os.WriteFile(input, encoded, 0600); err != nil {
+	manifest, err := discovery.host.project(discovery.root, native, encoded, output)
+	if err != nil {
 		return "", nil, nil, err
 	}
-	projection := filepath.Join(output, "api")
-	args := discovery.native.arguments([]string{"--typescript", "--typescript-views", input, "--out", projection, "--root", discovery.root}, false)
-	command := exec.CommandContext(ctx, discovery.tool, append(args, native...)...)
-	result, err := command.CombinedOutput()
-	if err != nil {
-		return "", nil, nil, frontendError{code: "ts2zi.native.projection", message: strings.TrimSpace(string(result))}
-	}
 	clear(modules)
-	globals, imports, nativeRoots, err := readNativeAPI(filepath.Join(projection, "manifest.json"), modules)
+	globals, imports, nativeRoots, err := readNativeAPI(fs, manifest, modules)
 	if err != nil {
 		return "", nil, nil, err
 	}
@@ -226,4 +214,39 @@ func (discovery *nativeDiscovery) imports() nativeImportTable {
 		entries[key.name] = target
 	}
 	return imports
+}
+
+func cliNativeDiscovery(ctx context.Context, tool string, options nativeOptions) nativeDiscoveryHost {
+	return nativeDiscoveryHost{
+		resolve: func(key discoveredImport, root string) (string, error) {
+			args := []string{"--resolve-ts-import", key.source.AsString(), key.name, root}
+			args = append(args, options.modulePaths...)
+			command := exec.CommandContext(ctx, tool, args...)
+			var stderr bytes.Buffer
+			command.Stderr = &stderr
+			output, err := command.Output()
+			if err != nil {
+				var status *exec.ExitError
+				if errors.As(err, &status) && status.ExitCode() == 3 {
+					return "", nil
+				}
+				return "", frontendError{code: "ts2zi.native.resolve", message: fmt.Sprintf("%s importing %q: %v %s", key.source.AsString(), key.name, err, strings.TrimSpace(stderr.String()))}
+			}
+			return strings.TrimSuffix(string(output), "\n"), nil
+		},
+		project: func(root string, native []string, views []byte, output string) (string, error) {
+			input := filepath.Join(output, "views.json")
+			if err := os.WriteFile(input, views, 0600); err != nil {
+				return "", err
+			}
+			projection := filepath.Join(output, "api")
+			args := options.arguments([]string{"--typescript", "--typescript-views", input, "--out", projection, "--root", root}, false)
+			command := exec.CommandContext(ctx, tool, append(args, native...)...)
+			result, err := command.CombinedOutput()
+			if err != nil {
+				return "", frontendError{code: "ts2zi.native.projection", message: strings.TrimSpace(string(result))}
+			}
+			return filepath.Join(projection, "manifest.json"), nil
+		},
+	}
 }

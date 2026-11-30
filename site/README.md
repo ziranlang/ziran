@@ -45,9 +45,11 @@ It needs `python3-markdown`.
 
 ## Build and preview
 
-Activate Emscripten SDK 6.0.6, then run from the repository root:
+Activate Emscripten SDK 6.0.6 and Go 1.27. The publishing workflow uses Go
+1.27.4. Run these commands from the repository root.
 
 ```sh
+make all
 build/bin/ziran run --target=c scripts/build_playground.zi
 python3 -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
@@ -59,23 +61,34 @@ The runtime assets are generated and ignored by Git. The website workflow
 builds them before deploying, including when the compiler or standard library
 changes. Local build objects and the Emscripten cache live under `build/`.
 
-`tests/playground_runtime.cjs` checks execution and diagnostics against the
-built runtime. Run it with `node tests/playground_runtime.cjs`.
+The TypeScript example loads `ts2zi-wasm-exec.js` and streams the
+gzip-compressed `ts2zi.wasm.gz` when run.
+The pinned tsgo checker resolves authored TypeScript and JSX before the
+ordinary Ziran compiler verifies ownership and borrowing and runs the
+resulting program. Diagnostics use the authored TypeScript file, line, and column.
+`tests/playground_runtime.cjs` checks execution and authored diagnostics
+against the built runtime. Run it with `node tests/playground_runtime.cjs`.
 
-The same runtime exports `BuildBundle(root, search, inputs, entry_module,
-entry_function, bindings, output)` for editors that provide their own host. Search roots
-and input files are newline-separated filesystem paths; named roots use the
-normal `name=/directory` form. Bindings are newline-separated checked
-`caller:capability=provider:function` descriptors, as with `ziran bundle --bind`;
-an empty string supplies none. Public native TSX functions can provide a
-capability with the same signature. Clients write authored `.zi` or `.tsx`
-source into `FS`, then read the
-compiled `.zx` output. A failed compilation removes that output. This path
-uses the ordinary module loader, checker, linker, verifier, and bundle writer;
-it does not execute the program or install host capabilities.
+Editors that provide their own host can write authored `.zi`, `.ts`, and
+`.tsx` sources into `runtime.FS` and call the browser runtime.
+
+```js
+const status = await runtime.buildBundle(root, search, inputs, entryModule,
+  entryFunction, bindings, output, project);
+```
+
+Search roots and input files are newline-separated filesystem paths. Named
+roots use `name=/directory`. Bindings are newline-separated checked
+`caller:capability=provider:function` descriptors, as with `ziran bundle --bind`.
+An empty string supplies no bindings. `project` is the optional virtual path
+to `tsconfig.json`. Public native TSX functions can provide a capability with
+the same signature. Read the compiled `.zx` at `output` after status `0`.
+Failed compilation removes the output. Hosts that pass only Ziran source
+can also call the synchronous seven-string `BuildBundle` C entry point.
 
 `build/bin/ziran run --target=c scripts/build_playground.zi -- --output-dir DIR --embed-file local@/virtual`
 builds the runtime for another site with additional library sources.
+Use `--zi2c PATH` and `--build-dir DIR` for a separate compiler build directory.
 `node tests/web_bundle_runtime.cjs` checks this compiler API. Native browser
 hosts can keep a bundle instance across frames and bound each call with
 `BundleInstanceLimitSteps` (`LimitBundleSteps` in `std/bundle_host`). The generic

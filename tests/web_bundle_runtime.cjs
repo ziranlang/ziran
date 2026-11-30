@@ -3,7 +3,14 @@ const createPlayground = require(process.env.ZIRAN_PLAYGROUND_RUNTIME || '../sit
 
 async function main() {
   let diagnostics = [];
-  const runtime = await createPlayground({printErr: line => diagnostics.push(line)});
+  const assets = [];
+  const runtime = await createPlayground({
+    printErr: line => diagnostics.push(line),
+    locateFile(name, directory) {
+      assets.push(name);
+      return directory + name;
+    },
+  });
   runtime.FS.mkdir('/sources');
   runtime.FS.mkdir('/library');
   runtime.FS.writeFile('/library/math.zi', '#program_export\nDouble :: (value: s32) -> s32 { return value * 2; }');
@@ -24,27 +31,51 @@ async function main() {
   assert.notEqual(build('Other :: () -> s32 { return 1; }'), 0);
   assert.equal(build('Answer :: () -> s64 { return 9007199254740993; }'), 0, diagnostics.join('\n'));
   assert.equal(build('#import "std/text"\nAnswer :: () -> s32 { return cast(s32)StartsWithFoldASCII("自然", "自"); }'), 0, diagnostics.join('\n'));
+  assert.equal(await runtime.buildBundle('/sources', '/std\nexample=/library', '/sources/app.zi',
+    'app', 'Answer', '', '/result.zx'), 0, diagnostics.join('\n'));
+  assert.ok(!assets.some(name => name.startsWith('ts2zi')), 'Ziran-only builds leave the TypeScript assets unloaded');
   runtime.FS.writeFile('/sources/capability.zi', 'host :: #system_library "host_api";\nCompute :: (value: s32) -> s32 #foreign host;\n#program_export\nAnswer :: () -> s32 { return Compute(40); }\n');
   const provider = 'interface Props { value: s32; }\nfunction Echo(props: Props): s32 { return props.value; }\nexport function Compute(value: s32): s32 {\n return <Echo value={value + s32(2)}/>;\n}\n';
-  function bound(source) {
+  function bound(source, project) {
     diagnostics = [];
     runtime.FS.writeFile('/sources/provider.tsx', source);
-    return runtime.ccall('BuildBundle', 'number', Array(7).fill('string'),
-      ['/sources', '/std', '/sources/capability.zi\n/sources/provider.tsx', 'capability', 'Answer',
-       'capability:Compute=provider:Compute', '/result.zx']);
+    return runtime.buildBundle('/sources', '/std\nexample=/library', '/sources/capability.zi\n/sources/provider.tsx',
+      'capability', 'Answer', 'capability:Compute=provider:Compute', '/result.zx', project);
   }
-  assert.equal(bound(provider), 0, diagnostics.join('\n'));
+  assert.equal(await bound(provider), 0, diagnostics.join('\n'));
   const typed = runtime.FS.readFile('/result.zx');
   assert.ok(typed.length > 100);
-  assert.notEqual(bound('export function Compute(value: number): number { return value; }'), 0);
+  assert.notEqual(await bound('export function Compute(value: number): number { return value; }'), 0);
   assert.match(diagnostics.join('\n'), /signature mismatch/);
   assert.throws(() => runtime.FS.readFile('/result.zx'));
-  assert.notEqual(bound(provider.replace('value={value', 'misspelled={value')), 0);
+  assert.notEqual(await bound(provider.replace('value={value', 'misspelled={value')), 0);
   assert.match(diagnostics.join('\n'), /provider\.tsx:4:\d+/);
   assert.match(diagnostics.join('\n'), /misspelled/);
   assert.throws(() => runtime.FS.readFile('/result.zx'));
-  assert.equal(bound(provider), 0, diagnostics.join('\n'));
+  const borrowed = 'import { Text, TextCopy } from "std/vec";\n' +
+    'export function Leak(): string {\n  const owned: Text = TextCopy("temporary");\n  return TextView(owned);\n}\n' + provider;
+  assert.notEqual(await bound(borrowed), 0);
+  assert.match(diagnostics.join('\n'), /provider\.tsx:4:\d+:[^\n]*returned text view borrows local or temporary storage/);
+  assert.throws(() => runtime.FS.readFile('/result.zx'));
+  assert.equal(await bound(provider), 0, diagnostics.join('\n'));
   assert.deepEqual(runtime.FS.readFile('/result.zx'), typed);
+  assert.deepEqual(assets.filter(name => name.startsWith('ts2zi')), ['ts2zi-wasm-exec.js', 'ts2zi.wasm.gz']);
+  const imported = 'import { Double } from "example/math";\n' + provider.replace('value + s32(2)', 'Double(value)');
+  assert.equal(await bound(imported), 0, diagnostics.join('\n'));
+  assert.notDeepEqual(runtime.FS.readFile('/result.zx'), typed);
+  runtime.FS.writeFile('/sources/math.ts', 'export function Double(value: s32): s32 { return value * s32(2); }');
+  runtime.FS.writeFile('/sources/tsconfig.json', JSON.stringify({
+    compilerOptions: {
+      strict: true,
+      module: 'ESNext',
+      moduleResolution: 'Bundler',
+      jsx: 'preserve',
+      paths: {'@local/math': ['./math.ts']},
+    },
+    files: ['provider.tsx'],
+  }));
+  assert.equal(await bound(imported.replace('example/math', '@local/math'), '/sources/tsconfig.json'),
+    0, diagnostics.join('\n'));
   // Exercise the public seven-string ABI in real Wasm, beyond both old caps.
   const roots = Array.from({length: 273}, (_, i) => `/root${i}`);
   for (const [i, root] of roots.entries()) {

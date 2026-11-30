@@ -40,7 +40,9 @@
   if (exampleTabs) {
     var tabs = Array.from(exampleTabs.querySelectorAll('[role="tab"]'));
     var exampleLink = document.querySelector('.example-link');
-    var exampleAnchors = { 'example-hello': 'hello', 'example-score': 'score', 'example-text': 'text-demo' };
+    var sourceTag = document.querySelector('.hero-code .code-tag');
+    var exampleLinks = {'example-hello': 'examples.html#hello', 'example-score': 'examples.html#score',
+      'example-text': 'examples.html#text-demo', 'example-tsx': 'guide/native-typescript.html'};
     function selectExample(tab) {
       tabs.forEach(function (item) {
         var selected = item === tab;
@@ -48,7 +50,10 @@
         item.tabIndex = selected ? 0 : -1;
         document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
       });
-      if (exampleLink) exampleLink.href = 'examples.html#' + exampleAnchors[tab.getAttribute('aria-controls')];
+      var id = tab.getAttribute('aria-controls');
+      var panel = document.getElementById(id);
+      if (sourceTag) sourceTag.textContent = '.' + (panel.dataset.sourceExtension || 'zi');
+      if (exampleLink) exampleLink.href = exampleLinks[id];
       exampleTabs.dispatchEvent(new Event('examplechange'));
     }
     tabs.forEach(function (tab, index) {

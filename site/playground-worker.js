@@ -1,6 +1,7 @@
 /* Execute the actual compiler and VM away from the page's event loop. */
 self.onmessage = async function (event) {
   var source = event.data.source;
+  var extension = event.data.extension;
   var output = [];
   var diagnostics = [];
   var outputSize = 0;
@@ -11,6 +12,7 @@ self.onmessage = async function (event) {
   }
   try {
     if (typeof source !== 'string' || source.length > 65536) throw new Error('Keep the program under 64 KB.');
+    if (extension !== 'zi' && extension !== 'tsx') throw new Error('Choose a .zi or .tsx example.');
     self.postMessage({type: 'stage', stage: 'loading'});
     importScripts('assets/playground-runtime.js');
     var runtime = await createPlayground({
@@ -18,8 +20,8 @@ self.onmessage = async function (event) {
       print: function (line) { collect(output, line); },
       printErr: function (line) { collect(diagnostics, line); }
     });
-    runtime.FS.writeFile('/playground.zi', source);
-    var result = runtime.ccall('RunSource', 'number', [], []);
+    runtime.FS.writeFile('/playground.' + extension, source);
+    var result = extension === 'tsx' ? await runtime.runTypeScript() : runtime.ccall('RunSource', 'number', [], []);
     self.postMessage({type: 'result', ok: result === 0, output: output.join('\n'), diagnostics: diagnostics.join('\n')});
   } catch (error) {
     self.postMessage({type: 'result', ok: false, output: output.join('\n'), diagnostics: error.message || 'Unable to run this program.'});

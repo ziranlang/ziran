@@ -10,7 +10,7 @@
 :root[data-mini] .hero { display: block; min-height: 0; padding: 0; }
 :root[data-mini] .hero-code { width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; transform: none; box-shadow: none; }
 :root[data-mini] .hero-visual { min-width: 0; }
-:root[data-mini] .example-tabs { flex-wrap: wrap; }
+.example-tabs { flex-wrap: wrap; row-gap: 0; }
 :root[data-mini] .playground-toolbar { align-items: start; }
 :root[data-mini] .playground-status { width: 100%; }
 :root[data-mini] .code-foot { text-transform: none; letter-spacing: 0; }

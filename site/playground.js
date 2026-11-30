@@ -52,7 +52,7 @@
     }
   }
   function highlight(text, code) {
-    var expression = /\/\/[^\n]*|"(?:\\.|[^"\\])*"|#[A-Za-z_]\w*|\b(?:struct|enum|return|if|else|for|while|true|false|defer|cast)\b|\b(?:s8|s16|s32|s64|u8|u16|u32|u64|float32|float64|bool|string)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*(?=\s*(?:::|\())/g;
+    var expression = /\/\/[^\n]*|"(?:\\.|[^"\\])*"|#[A-Za-z_]\w*|\b(?:struct|enum|return|if|else|for|while|true|false|defer|cast|import|export|function|interface|const|let)\b|\b(?:s8|s16|s32|s64|u8|u16|u32|u64|float32|float64|bool|string|number|boolean)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*(?=\s*(?:::|\())/g;
     var fragment = document.createDocumentFragment();
     var last = 0;
     var match;
@@ -169,7 +169,7 @@
       status.textContent = 'Unable to run';
       setFlow(stage, true);
     };
-    currentWorker.postMessage({source: source});
+    currentWorker.postMessage({source: source, extension: panel.dataset.sourceExtension || 'zi'});
   }
   runButton.addEventListener('click', run);
   stopButton.addEventListener('click', function () {

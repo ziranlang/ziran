@@ -31,7 +31,15 @@ PlaygroundTool :: (argc: s32, argv: **u8) -> s32 {
     print("mock %\n", stage)
     if stage == "make" {
         value := EnvironmentText("ZIRAN_PLAYGROUND_MAKE_EXIT")
-        if value == "" { return 0 }; code, valid := TextInteger(value)
+        if value == "" {
+            setting := TextFromCString(argv[3])
+            if !TextHasPrefix(setting, "BUILD_DIR=") { return 3 }
+            build := setting[10:]
+            if !WriteEntireFile(CheckPath(build, "ts2zi.wasm.gz"), "wasm fixture") ||
+                !WriteEntireFile(CheckPath(build, "ts2zi-wasm-exec.js"), "runtime fixture") { return 3 }
+            return 0
+        }
+        code, valid := TextInteger(value)
         return ifx valid && code >= 0 && code <= 125 then cast(s32)code else 2
     }
     return 0
@@ -124,7 +132,7 @@ PlaygroundTests :: (test: *NativeTest, self: string) -> bool {
     find_make := string.["sh", "-c", "command -v make"]; make_result := NativeRun(test, find_make[:]); real_make := TextDetach(TextCopy(TextTrim(make_result.output)))
     if !NativeAssert(test, !test.failed && TextHasPrefix(real_make, "/"), "resolve real make before installing the fixture") { return false }
     emcc := CheckPath(test.work, "tools with spaces/emcc"); make := CheckPath(test.work, "bin/make")
-    tools := string.[make, emcc]; stages := string.["make", "emcc", "emcc"]
+    tools := string.[make, emcc]; stages := string.["make", "emcc", "emcc", "emcc"]
     for index: cast(s64)0..tools.count - 1 {
         parts := string.["#!/bin/sh\nexec ", CheckQuote(self), " --tool ", stages[index], " \"$@\"\n"]
         if !NativeWrite(test, tools[index], TextJoin(parts[:], "")) || !NativeAssert(test, SetPathMode(tools[index], 448), "make playground fixture executable") { return false }
@@ -133,39 +141,46 @@ PlaygroundTests :: (test: *NativeTest, self: string) -> bool {
     NativeSet(test, "PATH", CheckConcat(CheckPath(test.work, "bin"), CheckConcat(":", EnvironmentText("PATH"))))
     NativeSet(test, "XDG_CACHE_HOME", CheckPath(test.work, "cache")); NativeSet(test, "ZIRAN_PLAYGROUND_TEST_LOG", log)
     NativeSet(test, "EM_CACHE", cache); NativeSet(test, "EM_FROZEN_CACHE", "1")
-    script := CheckPath(test.repo, "scripts/build_playground.zi")
-    command := string.[test.ziran, "run", "--target=c", script, "--emcc", emcc, "--output-dir", assets, "--embed-file", "local file.zi@/file.zi", "--embed-file", "modules@/modules"]
+    script := CheckPath(test.repo, "scripts/build_playground.zi"); build := CheckPath(test.work, "playground64")
+    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+    command := string.[test.ziran, "run", "--target=c", script, "--zi2c", zi2c, "--emcc", emcc, "--output-dir", assets,
+        "--build-dir", build, "--embed-file", "local file.zi@/file.zi", "--embed-file", "modules@/modules"]
     result := NativeRun(test, command[:])
-    if !NativeAssert(test, !test.failed && result.output == "mock make\nmock emcc\nmock emcc\n", "playground orchestration changed tool order or output") { return false }
+    if !NativeAssert(test, !test.failed && result.output == "mock make\nmock emcc\nmock emcc\nmock emcc\n", "playground orchestration changed tool order or output") { return false }
+    if !NativeAssert(test, NativeRead(test, CheckPath(assets, "ts2zi.wasm.gz")) == "wasm fixture" &&
+        NativeRead(test, CheckPath(assets, "ts2zi-wasm-exec.js")) == "runtime fixture", "playground assets were not published") { return false }
     lines := TextLines(TextTrimEnd(NativeRead(test, log)))
-    if !NativeAssert(test, !test.failed && lines.count == 3, "playground did not build the engine, bridge and runtime") { return false }
+    if !NativeAssert(test, !test.failed && lines.count == 4, "playground did not build the engine, bridges and runtime") { return false }
     for index: cast(s64)0..lines.count - 1 {
         document: JsonDocument
         if !NativeAssert(test, JsonRead(*document, lines[index]) && CheckField(*document, document.root, "stage") == stages[index] && CheckField(*document, document.root, "cwd") == test.repo &&
             CheckField(*document, document.root, "cache") == cache && JsonKindOf(*document, JsonMember(*document, document.root, "frozen")) == .False &&
             JsonKindOf(*document, JsonMember(*document, document.root, "display")) == .False, "playground tool inherited frozen cache/display settings or lost cwd/cache") { return false }
         if index == 0 {
-            expected := string.["BUILD_DIR=build/playground64", CheckConcat("CC=", CheckConcat(CheckQuote(emcc), " -sMEMORY64=2")), CheckConcat("AR=", CheckQuote(CheckPath(test.work, "tools with spaces/emar"))),
-                "OBJCOPY=true", "CFLAGS=-O2", "FRAMEFLAGS=-Wframe-larger-than=16384", "build/playground64/libziran.a"]
+            expected := string.[CheckConcat("BUILD_DIR=", build), CheckConcat("CC=", CheckConcat(CheckQuote(emcc), " -sMEMORY64=2")), CheckConcat("AR=", CheckQuote(CheckPath(test.work, "tools with spaces/emar"))),
+                "OBJCOPY=true", "CFLAGS=-O2", "FRAMEFLAGS=-Wframe-larger-than=16384", CheckPath(build, "libziran.a"), CheckPath(build, "ts2zi.wasm.gz"), CheckPath(build, "ts2zi-wasm-exec.js")]
             if !PlaygroundArguments(test, *document, expected[:]) { return false }
-        } else if index == 1 {
+        } else if index < 3 {
+            module := ifx index == 1 then "browser-bundle/bundle" else "browser-bundle/typescript"
             expected := string.["-O2", "-std=c11", "-sMEMORY64=2", "-Iinclude", "-include", "ziran_host.h",
-                "-include", CheckPath(test.repo, "build/playground64/compiler-runtime/engine_names.h"),
-                "-c", CheckPath(test.repo, "build/playground64/browser-bundle/bundle.c"), "-o", CheckPath(test.repo, "build/playground64/browser-bundle/bundle.o")]
+                "-include", CheckPath(build, "compiler-runtime/engine_names.h"),
+                "-c", CheckPath(build, CheckConcat(module, ".c")), "-o", CheckPath(build, CheckConcat(module, ".o"))]
             if !PlaygroundArguments(test, *document, expected[:]) { return false }
         } else {
             expected := string.["--embed-file", "std@/std", "--embed-file", "local file.zi@/file.zi", "--embed-file", "modules@/modules", "-o", CheckPath(assets, "playground-runtime.js")]
             if !PlaygroundArguments(test, *document, expected[:], true) { return false }
             arguments := JsonMember(*document, document.root, "args"); memory := false; stack := false; bridge := false
-            lowering := false; runner := false
+            lowering := false; runner := false; typescript := false; javascript := false
             for at: cast(s32)0..JsonCount(*document, arguments) - 1 {
                 argument := JsonElement(*document, arguments, at); memory = memory || JsonIs(*document, argument, "-sMEMORY64=2"); stack = stack || JsonIs(*document, argument, "-sSTACK_SIZE=8388608")
-                bridge = bridge || JsonIs(*document, argument, CheckPath(test.repo, "build/playground64/browser-bundle/bundle.o"))
-                lowering = lowering || JsonIs(*document, argument, CheckPath(test.repo, "build/playground64/browser-bundle/compiler_zir_lower.c"))
-                runner = runner || JsonIs(*document, argument, CheckPath(test.repo, "build/playground64/browser-bundle/compiler_zx_run.c"))
+                bridge = bridge || JsonIs(*document, argument, CheckPath(build, "browser-bundle/bundle.o"))
+                lowering = lowering || JsonIs(*document, argument, CheckPath(build, "browser-bundle/compiler_zir_lower.c"))
+                runner = runner || JsonIs(*document, argument, CheckPath(build, "browser-bundle/compiler_zx_run.c"))
+                typescript = typescript || JsonIs(*document, argument, CheckPath(build, "browser-bundle/typescript.o"))
+                javascript = javascript || JsonIs(*document, argument, CheckPath(test.repo, "web/typescript.js"))
                 if !NativeAssert(test, !JsonIs(*document, argument, "web/bundle.c"), "playground linked the removed handwritten bundle bridge") { return false }
             }
-            if !NativeAssert(test, memory && stack && bridge && lowering && runner && IsFile(CheckPath(test.repo, "build/playground64/browser-bundle/bundle.c")), "playground linker lost memory64, stack size or current generated compiler sources") { return false }
+            if !NativeAssert(test, memory && stack && bridge && lowering && runner && typescript && javascript && IsFile(CheckPath(build, "browser-bundle/bundle.c")), "playground linker lost memory64, stack size or current generated compiler sources") { return false }
         }
     }
     compiler := CheckPath(test.work, "wasm-cc"); headers := CheckPath(test.work, "headers")
@@ -180,7 +195,8 @@ PlaygroundTests :: (test: *NativeTest, self: string) -> bool {
     }
     if !NativeAssert(test, !test.failed && private_name, "memory64 build omitted a private C name") || !NativeAssert(test, RemoveFile(log), "reset playground fixture log") { return false }
     NativeSet(test, "ZIRAN_PLAYGROUND_MAKE_EXIT", "17")
-    failed := string.[test.ziran, "run", "--target=c", script, "--emcc", emcc, "--output-dir", assets]; failure := NativeInvoke(test, failed[:])
+    failed := string.[test.ziran, "run", "--target=c", script, "--zi2c", zi2c, "--emcc", emcc, "--output-dir", assets, "--build-dir", build]
+    failure := NativeInvoke(test, failed[:])
     failure_rows := TextLines(TextTrimEnd(NativeRead(test, log)))
     return NativeAssert(test, !test.failed && failure.code == 1 && TextContains(failure.output, "failed:") && failure_rows.count == 1, "failed make did not stop before emcc with the documented failure")
 }

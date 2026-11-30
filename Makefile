@@ -288,8 +288,7 @@ CHECK_CORE_MODULES := check check_value check_statement check_expr check_text
 CHECK_PROGRAM_MODULES := check_function check_program check_link check_simd borrow
 CHECK_PORT_MODULES := check_types $(CHECK_CORE_MODULES) check_s12_types $(CHECK_PROGRAM_MODULES)
 S14_PARSE_MODULES := parse_declaration parse_eval parse_typed ir_cleanup
-BROWSER_TSX_DEFINE := $(if $(findstring emscripten,$(TARGET_MACHINE)),--define ZIRAN_BROWSER_TSX)
-PARSE_PORT_MODULES := modify parse_types parse_condition parse_discover $(if $(BROWSER_TSX_DEFINE),tsx) parse_source \
+PARSE_PORT_MODULES := modify parse_types parse_condition parse_discover parse_source \
     frontend_parse parse_s14_types $(S14_PARSE_MODULES)
 SUPPORT_PORT_MODULES := context document diagnostic files source_store overlay semantic sha256 profile
 PERSISTENCE_PORT_MODULES := zir_serial converted_sources load package_resolve zx_assets
@@ -861,6 +860,18 @@ $(BIN_DIR)/ts2zi: $(wildcard cmd/ts2zi/*.go) cmd/ts2zi/go.mod cmd/ts2zi/go.sum |
 	@command -v $(GO) >/dev/null || { echo 'ts2zi requires a local Go toolchain' >&2; exit 1; }
 	env GOTOOLCHAIN=local GO111MODULE=on CGO_ENABLED=0 $(GO) -C cmd/ts2zi build -p $(JOBS) -mod=readonly -trimpath -o $(abspath $@) .
 
+$(BUILD_DIR)/ts2zi.wasm: $(wildcard cmd/ts2zi/*.go) cmd/ts2zi/go.mod cmd/ts2zi/go.sum
+	@mkdir -p $(dir $@)
+	env GOTOOLCHAIN=local GO111MODULE=on CGO_ENABLED=0 GOOS=js GOARCH=wasm $(GO) -C cmd/ts2zi build -p $(JOBS) -mod=readonly -trimpath -ldflags='-s -w' -o $(abspath $@) .
+
+$(BUILD_DIR)/ts2zi.wasm.gz: $(BUILD_DIR)/ts2zi.wasm
+	gzip -n -9 -c $< > $@.tmp
+	mv $@.tmp $@
+
+$(BUILD_DIR)/ts2zi-wasm-exec.js: $(BUILD_DIR)/ts2zi.wasm
+	cp "$$(env GOTOOLCHAIN=local $(GO) env GOROOT)/lib/wasm/wasm_exec.js" $@
+
+
 .PHONY: go2zi install-go2zi
 go2zi: $(BIN_DIR)/go2zi
 
@@ -986,7 +997,6 @@ $(call compiler-port-object,$(1)): $(call compiler-port-ready,$(1)) $(2) $(BUILD
 ifneq ($$(BOOTSTRAP),1)
 $(call compiler-port-dir,$(1))/.generated: cmd/compiler_$(1).zi $(3) $$(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $$(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    $(if $(filter $(1),load parse_source check_expr check_value),$(BROWSER_TSX_DEFINE)) \
 	    -o $(call compiler-port-dir,$(1)) cmd/compiler_$(1).zi
 	touch $$@
 endif
@@ -1006,9 +1016,8 @@ PARSE_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,parse_types)
 $(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler_ir.zi))
 $(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,check_types) $(call compiler-port-ready,parse_s14_types),$(PARSE_PORT_IMPORTS) cmd/compiler_type.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_services.zi cmd/compiler_check_types.zi cmd/compiler_parse_s14_types.zi))
-$(eval $(call compiler-port-rules,tsx,$(IR_READY) $(SCANNER_READY) $(SERVICES_READY),cmd/compiler_ir.zi cmd/compiler_scan.zi cmd/compiler_services.zi std/vec.zi))
 $(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
-$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(if $(BROWSER_TSX_DEFINE),$(call compiler-port-ready,tsx)) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) $(if $(BROWSER_TSX_DEFINE),cmd/compiler_tsx.zi) cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
+$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,frontend_parse,$(PARSE_PORT_HEADERS) $(SOURCE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_scan.zi))
 S14_PARSE_IMPORTS := $(PARSE_PORT_IMPORTS) cmd/compiler_statement.zi cmd/compiler_declaration.zi \
     cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_modify.zi

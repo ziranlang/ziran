@@ -9,6 +9,8 @@ __pycache__/
 /.wrangler/
 /site/assets/playground-runtime.js
 /site/assets/playground-runtime.wasm
+/site/assets/ts2zi-wasm-exec.js
+/site/assets/ts2zi.wasm.gz
 .wrangler/
 # Editor settings local to one machine (the shared tasks.json stays tracked)
 /.vscode/settings.json

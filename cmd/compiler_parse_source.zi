@@ -1,9 +1,6 @@
 // Source and import parsing.
 using IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
-#if #defined(ZIRAN_BROWSER_TSX) {
-    TSX :: #import "compiler_tsx"
-}
 Modify :: #import "compiler_modify"
 Scan :: #import "compiler_scan"
 Source :: #import "compiler_source"
@@ -3116,20 +3113,6 @@ ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCom
     if source != null && DocumentRecord(path, source, strlen(source)) == null {
         die_at(Span(path, 0, 0), ParserCString("source document identity limit exceeded"))
         unreachable
-    }
-    #if #defined(ZIRAN_BROWSER_TSX) {
-        path_text := IR.CText(path)
-        if (path_text.count >= 4 && path_text[path_text.count - 4:] == ".tsx") ||
-           (path_text.count >= 3 && path_text[path_text.count - 3:] == ".ts") {
-            authored := ifx source != null then CompilerStrdup(source) else read_authored_source(path)
-            if authored == null { return null }
-            defer CompilerFree(cast(*void)authored)
-            program := TSX.Parse(path, root, authored)
-            if program != null && program.module_count > 0 {
-                program.modules[0].document = DocumentFind(path)
-            }
-            return program
-        }
     }
     lowered := ifx source != null then lower_jai_multiline_strings(source, path) else read_lowered_source(path)
     // Recovery blanks declarations in the text the spans refer to.

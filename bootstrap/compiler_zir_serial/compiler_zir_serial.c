@@ -31,6 +31,11 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 #include "vec.h"
 #include "vec.h"
 #ifdef __APPLE__
+void zir_foreign_compiler_zir_serial__CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count) __asm__("_CompilerEmitPhase");
+#else
+void zir_foreign_compiler_zir_serial__CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count) __asm__("CompilerEmitPhase");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_serial__TypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("_TypeNextField");
 #else
 int32_t zir_foreign_compiler_zir_serial__TypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("TypeNextField");
@@ -8322,6 +8327,7 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
 int32_t
 compiler_zir_serial_CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths)
 {
+    zir_foreign_compiler_zir_serial__CompilerEmitPhase((CompilerMessageKind)(2), 0, count);
     uint8_t* value_0 = (void *)0;
     if (count > 0 && programs != ((void *)0) && programs[0] != ((void *)0)) {
         value_0 = (uint8_t*)(programs[0])->context;
@@ -8332,6 +8338,7 @@ compiler_zir_serial_CheckCanonicalPrograms(ZirProgram** programs, int32_t count,
     uint8_t* previous = zir_foreign_compiler_zir_serial__CompilerContextSelect(value_0);
     int32_t result = compiler_zir_serial_CheckCanonicalPrograms_in_context(programs, count, input_paths);
     zir_foreign_compiler_zir_serial__CompilerContextSelect(previous);
+    zir_foreign_compiler_zir_serial__CompilerEmitPhase((CompilerMessageKind)(3), result, count);
     return result;
 }
 

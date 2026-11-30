@@ -55,6 +55,25 @@ ParserArray128_CompilerKeptText :: struct {
     items: [128]CompilerKeptText
 }
 
+CompilerMessageKind :: enum s32 { LoadStarted; LoadFinished; CheckStarted; CheckFinished; Diagnostic }
+
+CompilerMessage :: struct {
+    kind: CompilerMessageKind
+    status: s32
+    program_count: s32
+    span: IR.ZirSourceSpan
+    severity: *u8
+    code: *u8
+    text: *u8
+}
+
+CompilerMessageHandler :: #type (user: *void, message: *CompilerMessage) #c_call;
+
+CompilerMessageSink :: struct {
+    handler: CompilerMessageHandler
+    user: *void
+}
+
 CompilerThread :: struct {
     memory: *void
     active_memory: *void
@@ -64,6 +83,8 @@ CompilerThread :: struct {
     storage_hints: ParserArray12__void
     kept_identity: u64
     kept: ParserArray128_CompilerKeptText
+    message_sink: *CompilerMessageSink
+    message_active: bool
 }
 
 JsonBuffer :: struct {

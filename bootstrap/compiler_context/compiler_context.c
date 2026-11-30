@@ -56,6 +56,39 @@ static CompilerContext context_shared = {.storage = {0}, .lock = 0, .references 
 static uint64_t context_next_identity = 2ULL;
 static uint8_t context_identity_lock = {0};
 
+CompilerMessageSink*
+CompilerMessageSinkSelect(CompilerMessageSink* sink)
+{
+    CompilerThread* thread = zir_foreign_compiler_context__CompilerThreadStateAddress();
+    CompilerMessageSink* previous = thread->message_sink;
+    CompilerMessageSink** value_0 = &(thread->message_sink);
+    (*value_0) = sink;
+    return previous;
+}
+
+void
+CompilerEmitMessage(CompilerMessage* message)
+{
+    CompilerThread* thread = zir_foreign_compiler_context__CompilerThreadStateAddress();
+    CompilerMessageSink* sink = thread->message_sink;
+    if (sink == ((void *)0) || sink->handler == NULL || thread->message_active) {
+        return;
+    }
+    bool* value_0 = &(thread->message_active);
+    (*value_0) = true;
+    CompilerMessageHandler value_1 = sink->handler;
+    value_1(sink->user, message);
+    bool* value_2 = &(thread->message_active);
+    (*value_2) = false;
+}
+
+void
+CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count)
+{
+    CompilerMessage message = {.kind = kind, .status = status, .program_count = program_count};
+    CompilerEmitMessage(&(message));
+}
+
 CompilerContext*
 CompilerContextCurrent(void)
 {

@@ -30,6 +30,8 @@ static char message[1024];
 void *AllocateOrExit(size_t size) { void *p = malloc(size); assert(p); return p; }
 void CompilerFree(void *p) { free(p); }
 void FrontendCacheDiagnostic(void) {}
+struct CompilerMessage;
+void CompilerEmitMessage(struct CompilerMessage *message) { assert(message); }
 const char *SpanPath(ZirSourceSpan span) { (void)span; return "fixture.zi"; }
 int __android_log_print(int priority, const char *tag, const char *format, ...) {
     assert(!strcmp(tag, "Ziran"));

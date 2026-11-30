@@ -6,6 +6,11 @@
 #include "compiler_load.h"
 #undef ZIRAN_COMPILER_LOAD_H_PRIVATE
 #ifdef __APPLE__
+void zir_foreign_compiler_load__CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count) __asm__("_CompilerEmitPhase");
+#else
+void zir_foreign_compiler_load__CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count) __asm__("CompilerEmitPhase");
+#endif
+#ifdef __APPLE__
 void* zir_foreign_compiler_load__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
 #else
 void* zir_foreign_compiler_load__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
@@ -4349,6 +4354,7 @@ compiler_load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root,
 int32_t
 compiler_load_ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count)
 {
+    zir_foreign_compiler_load__CompilerEmitPhase((CompilerMessageKind)(0), 0, input_count);
     uint8_t* previous = zir_foreign_compiler_load__CompilerContextCurrent();
     uint8_t* value_0 = (void *)0;
     if (previous != ((void *)0)) {
@@ -4360,6 +4366,7 @@ compiler_load_ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** 
     uint8_t* owner = value_0;
     if (!(owner != ((void *)0))) {
         zir_foreign_compiler_load__DiagnosticOutOfMemory();
+        zir_foreign_compiler_load__CompilerEmitPhase((CompilerMessageKind)(1), 0, 0);
         return 0;
     }
     zir_foreign_compiler_load__CompilerContextSelect(owner);
@@ -4379,6 +4386,13 @@ compiler_load_ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** 
             zir_foreign_compiler_load__CompilerContextClose(owner);
         }
     }
+    int32_t value_5 = 0;
+    if (result != 0) {
+        value_5 = set->count;
+    } else {
+        value_5 = 0;
+    }
+    zir_foreign_compiler_load__CompilerEmitPhase((CompilerMessageKind)(1), result, value_5);
     return result;
 }
 

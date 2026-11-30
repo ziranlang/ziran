@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Compiler embedding: the Ziran guide, rendered from docs/COMPILER_API.md."><title>Compiler embedding · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/compiler-api"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Compiler embedding</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/COMPILER_API.md">docs/COMPILER_API.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><span>One section</span></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-messages">Compiler messages</a></aside><div class="article-body">
 <section class="prose"><p><code>parse_file</code>, <code>parse_file_with_imports_defined</code>, and <code>parse_source_text</code> return
 a program on success and <code>NULL</code> on a source-read or syntax error. Diagnostics
 use the existing text or JSON format. A bad source file does not exit the host
@@ -49,6 +49,20 @@ synchronized; scratch buffers have one borrower at a time.</p>
 <p><code>ZirFunction.checked</code> records semantic validity. Native symbol planning and
 body eligibility are separate operations. Native-only functions can be valid
 even when the portable verifier rejects them. The source/saved-IR checks and
-the portable verifier must still run before executable use.</p></section>
+the portable verifier must still run before executable use.</p>
+<h2 id="compiler-messages">Compiler messages</h2>
+<p>An embedding program can select a <code>CompilerMessageSink</code> on its thread with
+<code>CompilerMessageSinkSelect</code>. Supply a <code>CompilerMessageHandler</code> and a pointer to
+the caller's state. The compiler calls the handler synchronously. The message,
+its text and its source span are borrowed for that call. Restore the previous
+sink before its replacement leaves scope.
+Schedule additional compiler operations after the handler returns.</p>
+<p><code>ProgramsLoadWithDefines</code> emits <code>LoadStarted</code> with the input count, then
+<code>LoadFinished</code> with the number of loaded programs. <code>CheckCanonicalPrograms</code>
+emits <code>CheckStarted</code> and <code>CheckFinished</code> with the program count. A finished
+message has status <code>1</code> for success or <code>0</code> for failure. A <code>Diagnostic</code> carries
+severity, code, text and its source span. Diagnostics arrive in the order
+reported, including any diagnostic before a failed load or check finishes.
+Source and saved modules go through the same message loop.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

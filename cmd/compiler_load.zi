@@ -5,8 +5,11 @@ Packages :: #import "compiler_package_resolve"
 Check :: #import "compiler_check_types"
 Serial :: #import "compiler_zir_serial"
 
+Messages :: #import "compiler_context_types"
+
 #scope_file
 compiler :: #system_library "ziran";
+CompilerEmitPhase :: (kind: Messages.CompilerMessageKind, status: s32, program_count: s32) #foreign compiler "CompilerEmitPhase";
 libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
@@ -1806,10 +1809,12 @@ ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_pa
 
 #scope_export
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 {
+    CompilerEmitPhase(.LoadStarted, 0, input_count)
     previous: *u8 = CompilerContextCurrent()
     owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
     if !(owner != null) {
         DiagnosticOutOfMemory()
+        CompilerEmitPhase(.LoadFinished, 0, 0)
         return 0
     }
     CompilerContextSelect(owner)
@@ -1823,6 +1828,7 @@ ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, 
             CompilerContextClose(owner)
         }
     }
+    CompilerEmitPhase(.LoadFinished, result, ifx result != 0 then set.count else 0)
     return result
 }
 

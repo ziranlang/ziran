@@ -6,6 +6,11 @@
 #include "compiler_diagnostic.h"
 #undef ZIRAN_COMPILER_DIAGNOSTIC_H_PRIVATE
 #ifdef __APPLE__
+void zir_foreign_compiler_diagnostic__CompilerEmitMessage(CompilerMessage* message) __asm__("_CompilerEmitMessage");
+#else
+void zir_foreign_compiler_diagnostic__CompilerEmitMessage(CompilerMessage* message) __asm__("CompilerEmitMessage");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_diagnostic__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_diagnostic__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
@@ -538,13 +543,23 @@ void
 DiagnosticOutOfMemory(void)
 {
     zir_foreign_compiler_diagnostic__S15IntAdd((void*)(&(diagnostic_diagnostic_errors)), 1);
+    CompilerMessage value_0 = {0};
+    value_0.kind = (CompilerMessageKind)(4);
+    uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("error"));
+    value_0.severity = value_1;
+    uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("compiler.memory"));
+    value_0.code = value_2;
+    uint8_t* value_3 = compiler_parse_types_ParserCString(StringLiteral("out of memory"));
+    value_0.text = value_3;
+    CompilerMessage event = value_0;
+    zir_foreign_compiler_diagnostic__CompilerEmitMessage(&(event));
     if (DiagnosticJsonEnabled() != 0) {
-        String value_0 = StringLiteral("{\"schema_version\":2,\"severity\":\"error\",\"code\":\"compiler.memory\",\"message\":\"out of memory\",\"path\":\"\",\"line\":0,\"column\":0,\"end_line\":0,\"end_column\":0,\"semantic_id\":null,\"cause\":null,\"document\":null,\"related_graph\":{\"nodes\":[],\"edges\":[]},\"alternatives\":[],\"truncation\":{\"message\":false,\"metadata\":false}}\n");
-        uint8_t* value_1 = compiler_parse_types_ParserCString(value_0);
-        zir_foreign_compiler_diagnostic__fputs(value_1, zir_foreign_compiler_diagnostic__CompilerStandardError());
+        String value_4 = StringLiteral("{\"schema_version\":2,\"severity\":\"error\",\"code\":\"compiler.memory\",\"message\":\"out of memory\",\"path\":\"\",\"line\":0,\"column\":0,\"end_line\":0,\"end_column\":0,\"semantic_id\":null,\"cause\":null,\"document\":null,\"related_graph\":{\"nodes\":[],\"edges\":[]},\"alternatives\":[],\"truncation\":{\"message\":false,\"metadata\":false}}\n");
+        uint8_t* value_5 = compiler_parse_types_ParserCString(value_4);
+        zir_foreign_compiler_diagnostic__fputs(value_5, zir_foreign_compiler_diagnostic__CompilerStandardError());
     } else {
-        uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("ziran: out of memory\n"));
-        zir_foreign_compiler_diagnostic__fputs(value_2, zir_foreign_compiler_diagnostic__CompilerStandardError());
+        uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("ziran: out of memory\n"));
+        zir_foreign_compiler_diagnostic__fputs(value_6, zir_foreign_compiler_diagnostic__CompilerStandardError());
     }
 }
 
@@ -748,6 +763,8 @@ compiler_diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code,
     int32_t value_4 = warning;
     uint8_t* value_5 = zir_foreign_compiler_diagnostic__SpanPath(span);
     zir_foreign_compiler_diagnostic__S15PlatformDiagnosticLog(value_4, value_5, span.line, span.column, (uint8_t*)(&(buffers->message.items)), code);
+    CompilerMessage event = {.kind = (CompilerMessageKind)(4), .span = span, .severity = severity, .code = code, .text = &(buffers->message.items[0])};
+    zir_foreign_compiler_diagnostic__CompilerEmitMessage(&(event));
     while (true) {
         bool check_loop_22 = zir_foreign_compiler_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;
         if (!check_loop_22) {

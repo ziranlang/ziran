@@ -21,6 +21,31 @@ context_shared: CompilerContext = .{.{}, 0, (1), 1};
 context_next_identity: u64 = cast(u64)((2));
 
 #scope_export
+#program_export "CompilerMessageSinkSelect"
+CompilerMessageSinkSelect :: (sink: *CompilerMessageSink) -> *CompilerMessageSink {
+    thread := CompilerThreadStateAddress()
+    previous := thread.message_sink
+    thread.message_sink = sink
+    return previous
+}
+
+#program_export "CompilerEmitMessage"
+CompilerEmitMessage :: (message: *CompilerMessage) {
+    thread := CompilerThreadStateAddress()
+    sink := thread.message_sink
+    if sink == null || sink.handler == null || thread.message_active { return }
+    thread.message_active = true
+    sink.handler(sink.user, message)
+    thread.message_active = false
+}
+
+#program_export "CompilerEmitPhase"
+CompilerEmitPhase :: (kind: CompilerMessageKind, status: s32, program_count: s32) {
+    message: CompilerMessage = .{.kind = kind, .status = status, .program_count = program_count}
+    CompilerEmitMessage(*message)
+}
+
+#scope_export
 #program_export "CompilerContextCurrent"
 CompilerContextCurrent :: () -> *CompilerContext {
     return (CompilerThreadStateAddress()).context_local

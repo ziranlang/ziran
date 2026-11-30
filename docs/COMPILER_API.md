@@ -54,3 +54,20 @@ synchronized; scratch buffers have one borrower at a time.
 body eligibility are separate operations. Native-only functions can be valid
 even when the portable verifier rejects them. The source/saved-IR checks and
 the portable verifier must still run before executable use.
+
+## Compiler messages
+
+An embedding program can select a `CompilerMessageSink` on its thread with
+`CompilerMessageSinkSelect`. Supply a `CompilerMessageHandler` and a pointer to
+the caller's state. The compiler calls the handler synchronously. The message,
+its text and its source span are borrowed for that call. Restore the previous
+sink before its replacement leaves scope.
+Schedule additional compiler operations after the handler returns.
+
+`ProgramsLoadWithDefines` emits `LoadStarted` with the input count, then
+`LoadFinished` with the number of loaded programs. `CheckCanonicalPrograms`
+emits `CheckStarted` and `CheckFinished` with the program count. A finished
+message has status `1` for success or `0` for failure. A `Diagnostic` carries
+severity, code, text and its source span. Diagnostics arrive in the order
+reported, including any diagnostic before a failed load or check finishes.
+Source and saved modules go through the same message loop.

@@ -173,6 +173,7 @@ ParseBinary :: (p: *Parser, minimum: s32) -> s32 {
 ParsePostfix :: (p: *Parser, start: s64, initial: s32) -> s32 {
     result := initial
     while !p.failed {
+        postfix_at := p.token.begin
         if Take(p, "[") {
             low: s32 = -1
             if Token(p) != ":" { low = ParseBinary(p, 1) }
@@ -189,7 +190,8 @@ ParsePostfix :: (p: *Parser, start: s64, initial: s32) -> s32 {
         } else if Token(p) == "->" {
             JaiSyntax(p, "C-style pointer member access is not valid Jai syntax; use .field")
         } else if Take(p, ".") {
-            if Take(p, "*") { result = Node(p, IR.ZirExprKind.UNARY, start, "", "*", -1, result) }
+            if Token(p) == "{" { result = ParseInitializer(p, start, Trim(p.source[start:postfix_at]), "{", "}") }
+            else if Take(p, "*") { result = Node(p, IR.ZirExprKind.UNARY, start, "", "*", -1, result) }
             else {
                 if p.token.kind != Scan.TokenKind.Ident { p.failed = true }
                 name := Token(p)
@@ -581,7 +583,6 @@ ParsePrefix :: (p: *Parser) -> s32 {
         if kind == IR.ZirExprKind.IDENT && Token(p) == "." {
             following := Following(p, 1)
             if following == "{" {
-                if !IsRecord(p, original) { p.failed = true }
                 Advance(p)
                 result = ParseInitializer(p, start, original, "{", "}")
             } else if following == "[" && IsType(p, original) {

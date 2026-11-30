@@ -13,6 +13,9 @@ INSERT_APP :: #string ZI
 #import "std/format";
 #load "record_shadow.zi";
 using Vectors :: #import "std/vec";
+using Rows :: #import "soa";
+Generic :: #import "generic_provider";
+Records :: #import "generic_records";
 LEVEL :: 3;
 // A compile-time procedure writes Square and, at LEVEL 3 or more, Cube.
 BuildPowers :: (cube: bool) -> string {
@@ -130,6 +133,21 @@ OneLineInserted :: struct { #insert #run RecordFrom(Particle.{}); }
 #assert type_info(OneLineInserted).size == 8;
 #assert type_info(Inserted).field_count == 1;
 #assert type_info(Inserted).size == 4;
+CompileIdentity :: (value: $T) -> T { return Generic.Identity(value); }
+Local :: struct { answer: s32; }
+ColumnRow :: struct { number: s32; detail: Local; text: Text; items: Vec(s32); }
+COPY :: #run Generic.Identity(Local.{answer = 42});
+ZERO :: #run Generic.Zero(Local.{answer = 42});
+NAME :: #run Generic.Nested(Local.{});
+WIDTH :: #run Generic.Width(Local.{});
+BOX_COPY :: #run Generic.Identity(Records.Box(Local).{value = Local.{answer = 42}});
+BOX_FIELD :: #run Records.Unbox(Records.Box(Local).{value = Local.{answer = 42}});
+#assert BOX_COPY.value.answer == 42;
+#assert BOX_FIELD.answer == 42;
+#assert COPY.answer == 42;
+#assert ZERO.answer == 0;
+#assert NAME == "Local";
+#assert WIDTH == 4;
 main :: () -> s32 {
     if PrivateRecordValue() != 42 { return 1; }
     fixed: Fixed(s32, 2 + 2);
@@ -154,6 +172,24 @@ main :: () -> s32 {
     selected.value = 42;
     if selected.value != 42 { return 1; }
     if from_string.answer != 42 || typed.value != 7 { return 1; }
+    imported: SOA(Records.Row);
+    if !VecResize(imported.detail, 1) { return 1; }
+    if imported.detail[0].flag { return 1; }
+    columns: SOA(ColumnRow);
+    if !VecPush(columns.number, 20) || !VecPush(columns.detail, Local.{answer = 22}) ||
+        !VecPush(columns.text, TextCopy("owned")) { return 1; }
+    items: Vec(s32);
+    if !VecPush(items, 42) { return 1; }
+    if !VecPush(columns.items, items) { return 1; }
+    if columns.number[0] + columns.detail[0].answer != 42 || TextView(columns.text[0]) != "owned" ||
+        columns.items[0][0] != 42 { return 1; }
+    columns.items[0][0] = 40;
+    columns.detail[0].answer = 2;
+    if columns.items[0][0] + columns.detail[0].answer != 42 { return 1; }
+    if columns.number.count != 1 || columns.detail.count != 1 || columns.text.count != 1 || columns.items.count != 1 { return 1; }
+    VecClear(columns.text);
+    VecClear(columns.items);
+    if columns.text.count != 0 || columns.items.count != 0 { return 1; }
     values: Particles;
     values.position[0] = 40;
     values.speed[0] = 2;
@@ -177,15 +213,39 @@ main :: () -> s32 {
 }
 ZI
 
+GENERIC_PROVIDER :: #string ZI
+#scope_file
+Local :: struct { flag: bool; }
+#scope_export
+Identity :: (value: $T) -> T { return value; }
+Zero :: (value: $T) -> T { result: T; return result; }
+Info :: (value: $T) -> string { return type_info(T).name; }
+Nested :: (value: $T) -> string { return Info(value); }
+Width :: (value: $T) -> s64 { return cast(s64)size_of(T); }
+ZI
+
+GENERIC_RECORDS :: #string ZI
+Local :: struct { flag: bool; }
+Row :: struct { detail: Local; }
+Box :: struct($T: Type) { value: T; }
+Unbox :: (value: Box($T)) -> T { return value.value; }
+ZI
+
 NOTE_CONSUMER :: #string ZI
 Checked :: #import "insert_app";
+using Rows :: #import "soa";
 #assert type_info(Checked.Entry).fields[0].note == "generated \"field\"";
 #assert !type_info(Checked.Entry).fields[1].has_note;
 Local :: struct { answer: s32; }
+COPY :: #run Checked.CompileIdentity(Local.{answer = 42});
+#assert COPY.answer == 42;
 #assert type_info(Checked.Fixed(Local, 2)).size == 8;
 #assert type_info(Checked.Fixed(Local, 2)).fields[0].type == "[2]Local";
 #program_export
 Check :: () -> s32 {
+    columns: SOA(Local);
+    if !VecPush(columns.answer, 42) { return 1; }
+    if columns.answer[0] != 42 { return 1; }
     if Checked.ReflectName(Local.{}, 0) != "answer" { return 1; }
     selected: Checked.Selected(Checked.Mode.Second);
     selected.value = 42;
@@ -243,13 +303,17 @@ InsertTargets :: (test: *NativeTest, input: string, root: string, label: string,
 InsertReject :: (test: *NativeTest, root: string, name: string, source: string, diagnostic: string) -> bool {
     path := CheckPath(root, CheckConcat(name, ".zi"))
     if !NativeWrite(test, path, source) { return false }
-    command := string.[test.ziran, "check", "--root", root, path]
+    command := string.[test.ziran, "check", "--checks", "--root", root, path]
     return NativeReject(test, command[:], diagnostic)
 }
 
 InsertRejections :: (test: *NativeTest, root: string) -> bool {
     answer := "\n#program_export\nAnswer :: () -> s32 { return 0 }\n"
     cases := string.[
+        "generic_inconsistent", "Left :: struct { value: s32; }\nRight :: struct { value: bool; }\nPair :: (left: $T, right: T) -> T { return right; }\nVALUE :: #run Pair(Left.{}, Right.{});", "#run expression is not a constant",
+        "generic_modify", "Limited :: (value: $T) -> T #modify(type_info(T).kind == \"struct\") { return value; }\nVALUE :: #run Limited(cast(s32)1);", "#run expression is not a constant",
+        "soa_move", "using Rows :: #import \"soa\";\nRow :: struct { value: s32; }\nF :: () -> s64 { a: SOA(Row); b := a; return a.value.count; }", "used after moving",
+        "soa_borrow", "using Rows :: #import \"soa\";\nRow :: struct { value: s32; }\nF :: () -> s32 { a: SOA(Row); VecPush(a.value, 1); view := a.value[:]; VecPush(a.value, 2); return view[0]; }", "cannot mutate a Vec with a live borrowed view",
         "record_bool", "Fixed :: struct($N: bool) { value: s32; }\nmain :: () -> s32 { data: Fixed(1); return 0; }", "invalid compile-time record argument",
         "record_unused_type", "Unused :: struct($T: Type) { value: s32; }\nmain :: () -> s32 { data: Unused(42); return 0; }", "invalid record type argument",
         "record_value", "Fixed :: struct($N: u8) { value: s32; }\nmain :: () -> s32 { data: Fixed(300); return 0; }", "invalid compile-time record argument",
@@ -298,6 +362,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
     save := string.[test.ziran, "ir", "--root", root, "-o", saved_root, source]
     expected := "insert 36 27 42 3 10\ntype_info Entry 2 count s32 generated \"field\"\n"
     shadow := "#scope_file\nMode :: enum { First; Second; }\nShadowed :: struct($Mode: Mode) { value: s32; }\n#scope_export\nPrivateRecordValue :: () -> s32 { data: Shadowed(Mode.Second); data.value = 42; return data.value; }\n"
+    library := NativeRead(*test, CheckPath(test.repo, "std/soa.zi"))
+    if !NativeWrite(*test, CheckPath(root, "soa.zi"), library) ||
+        !NativeWrite(*test, CheckPath(root, "generic_provider.zi"), GENERIC_PROVIDER) ||
+        !NativeWrite(*test, CheckPath(root, "generic_records.zi"), GENERIC_RECORDS) { return 1 }
     if !NativeWrite(*test, CheckPath(root, "record_shadow.zi"), shadow) || !NativeWrite(*test, source, INSERT_APP) { return 1 }
     unused NativeRun(*test, save[:])
     if test.failed || !InsertTargets(*test, source, root, "source", expected) ||

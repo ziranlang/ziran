@@ -7919,61 +7919,72 @@ TypeInfoLiteral(ZirModule* module, uint8_t* type, uint8_t* property, uint8_t* ou
                     return cleanup_return_10;
                 }
                 if ((uint8_t)key.data[0] == 116) {
-                    ZirExprKind cleanup_return_11 = (ZirExprKind)(compiler_frontend_ir_type_info_text(compiler_ir_CText(&(field.type[0])), output, capacity));
+                    ZirModule* value_14 = (void *)0;
+                    if (owner != ((void *)0)) {
+                        value_14 = owner;
+                    } else {
+                        value_14 = module;
+                    }
+                    if (zir_foreign_compiler_frontend_ir__record_field_type_at_use(module, value_14, type, &(field.type[0]), (128) * (sizeof(uint8_t))) == 0) {
+                        ZirExprKind cleanup_return_11 = (ZirExprKind)((ZirExprKind)(0));
+                        zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
+                        return cleanup_return_11;
+                    }
+                    ZirExprKind cleanup_return_12 = (ZirExprKind)(compiler_frontend_ir_type_info_text(compiler_ir_CText(&(field.type[0])), output, capacity));
                     zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-                    return cleanup_return_11;
+                    return cleanup_return_12;
                 }
                 if ((uint8_t)key.data[0] == 115) {
                     String literal = compiler_ir_CText(&(field.note[0]));
                     if ((int64_t)(literal).length > 0LL && compiler_ir_CopyText(compiler_ir_CBuffer(output, capacity), literal)) {
-                        ZirExprKind cleanup_return_12 = (ZirExprKind)((ZirExprKind)(4));
+                        ZirExprKind cleanup_return_13 = (ZirExprKind)((ZirExprKind)(4));
                         zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-                        return cleanup_return_12;
+                        return cleanup_return_13;
                     }
-                    ZirExprKind cleanup_return_13 = (ZirExprKind)((ZirExprKind)(0));
+                    ZirExprKind cleanup_return_14 = (ZirExprKind)((ZirExprKind)(0));
                     zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-                    return cleanup_return_13;
+                    return cleanup_return_14;
                 }
                 if ((uint8_t)key.data[0] == 104) {
-                    String value_14 = StringView(NULL, 0);
+                    String value_15 = StringView(NULL, 0);
                     if ((field.note)[0] != 0) {
-                        value_14 = StringLiteral("true");
+                        value_15 = StringLiteral("true");
                     } else {
-                        value_14 = StringLiteral("false");
+                        value_15 = StringLiteral("false");
                     }
-                    String present = value_14;
+                    String present = value_15;
                     if (compiler_ir_CopyText(compiler_ir_CBuffer(output, capacity), present)) {
-                        ZirExprKind cleanup_return_14 = (ZirExprKind)((ZirExprKind)(1));
+                        ZirExprKind cleanup_return_15 = (ZirExprKind)((ZirExprKind)(1));
                         zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-                        return cleanup_return_14;
+                        return cleanup_return_15;
                     }
-                    ZirExprKind cleanup_return_15 = (ZirExprKind)((ZirExprKind)(0));
+                    ZirExprKind cleanup_return_16 = (ZirExprKind)((ZirExprKind)(0));
                     zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-                    return cleanup_return_15;
+                    return cleanup_return_16;
                 }
-                ZirExprKind cleanup_return_16 = (ZirExprKind)((ZirExprKind)(0));
+                ZirExprKind cleanup_return_17 = (ZirExprKind)((ZirExprKind)(0));
                 zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-                return cleanup_return_16;
+                return cleanup_return_17;
             }
             number = number + 1;
             status = TypeNextField(record, &(cursor), &(field));
         }
         if (status < 0 || !StringEqual(key, StringLiteral("count"))) {
-            ZirExprKind cleanup_return_17 = (ZirExprKind)((ZirExprKind)(0));
+            ZirExprKind cleanup_return_18 = (ZirExprKind)((ZirExprKind)(0));
             zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-            return cleanup_return_17;
+            return cleanup_return_18;
         }
     }
     int32_t written = zir_foreign_compiler_frontend_ir__snprintf(output, capacity, compiler_parse_types_ParserCString(StringLiteral("%zu")), number);
-    ZirExprKind value_15 = (ZirExprKind)(0);
+    ZirExprKind value_16 = (ZirExprKind)(0);
     if (written >= 0 && (size_t)(written) < capacity) {
-        value_15 = (ZirExprKind)(2);
+        value_16 = (ZirExprKind)(2);
     } else {
-        value_15 = (ZirExprKind)(0);
+        value_16 = (ZirExprKind)(0);
     }
-    ZirExprKind cleanup_return_18 = value_15;
+    ZirExprKind cleanup_return_19 = value_16;
     zir_foreign_compiler_frontend_ir__CompilerFree((void*)(temporary));
-    return cleanup_return_18;
+    return cleanup_return_19;
 }
 
 int32_t

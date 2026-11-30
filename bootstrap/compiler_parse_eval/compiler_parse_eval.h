@@ -29,7 +29,7 @@ int32_t private_parse_wrap_compile_integer(uint8_t* type, int64_t* value);
 int32_t compile_law_exact_double(CompileValue* value);
 uint8_t* compile_string_bytes(CompileValue* value, size_t* length);
 int32_t private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int32_t* equal);
-int32_t private_parse_compile_compound_value_in_state(EvaluationState* evaluation, ZirFunction* probe, ZirExpr* expression, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
+int32_t private_parse_compile_compound_value_in_state(EvaluationState* evaluation, ZirFunction* probe, ZirExpr* expression, ZirModule* module, ZirModule* type_module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_compile_compound_value(ZirFunction* probe, ZirExpr* expression, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_compile_compound_member_in_state(EvaluationState* evaluation, CompileValue* compound, uint8_t* member, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_compile_compound_member(CompileValue* compound, uint8_t* member, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);

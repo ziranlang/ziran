@@ -2734,6 +2734,13 @@ parse_file_constant :: (t: *u8, path: *u8, line_no: s32, module: *IR.ZirModule, 
                             folded = cast(s32)((evaluate_typed_expression(*((buffers).run_scope), *(visible_storage_38[0]), cast(*u8)(*(((buffers).expanded).items)), span, 1, *(fuel), *(typed_storage_39[0])) != 0) && (cast(u32)((typed_storage_39[0]).kind) != cast(u32)(0)))
                             if (folded != 0) {
                                 folded_value = KeepText(compile_literal(*(typed_storage_39[0])))
+                                for type_index: cast(s32)0..buffers.run_scope.type_count - 1 {
+                                    generated := *buffers.run_scope.types[type_index]
+                                    if generated.is_synthetic_application == 0 || FindType(module, *generated.name[0], null) != null { continue }
+                                    kept := ModuleAddType(module, *generated.name[0], generated.span)
+                                    if kept == null { die_at(span, ParserCString("out of memory retaining compile-time type")); unreachable }
+                                    kept[0] = generated[0]
+                                }
                             }
                             ParserPost0(*(attempt))
                         }

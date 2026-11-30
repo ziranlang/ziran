@@ -979,7 +979,8 @@ fill_late_type_instances :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> s
     return 0
 }
 
-#scope_file
+#scope_export
+#program_export "private_check_canonical_field"
 canonical_field :: (module: *IR.ZirModule, field: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 {
     if (strchr(field, 40) == cast(*u8)((null))) {
         return 1

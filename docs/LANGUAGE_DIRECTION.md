@@ -423,6 +423,11 @@ bodies, including after generic type specialization. Saved `.zir` retains
 unbound generic queries and folds them when specialized. The type itself need
 only be emitted if a runtime declaration also uses it.
 
+A `#run` call can evaluate a polymorphic procedure after inferring its type
+arguments. Bound types work in reflection, layouts, casts, compound literals,
+local declarations, and nested calls. Imported procedures retain their own
+lexical scope while concrete arguments retain their type identity.
+
 A polymorphic procedure can use `#modify (predicate)` between its result
 list and body. After binding the type parameters, the checker evaluates the
 predicate using the same bounded evaluator as other compile-time expressions.
@@ -492,8 +497,12 @@ expands the expression with its type and value arguments bound. Generated
 fields receive the same type, layout, ownership, and duplicate-name checks as
 written fields. Reflection on a bound type keeps the importing module's type
 identity; generator procedures and static fields keep their declaration scope.
-A compile-time
-procedure that builds this string can use ordinary range and collection
+The ordinary `std/soa` module uses this mechanism for `SOA(Row)`: each row
+field becomes an owned `Vec` column with the same name and element type.
+Columns support normal vector operations and indexed access, including owned
+field types. Their lengths are independent; synchronized row operations are
+pending procedure-body insertion support. A compile-time procedure that builds
+this string can use ordinary range and collection
 loops, including reverse iteration, `break`, and `continue`. A module's leading
 `#module_parameters(NAME := value)` declares constants that each
 `#import "module"(NAME = value)` binds; one program binds a module once.

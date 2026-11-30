@@ -258,7 +258,6 @@ static int32_t compiler_check_link_normalize_type_applications_with_buffers(ZirM
 static int32_t compiler_check_link_order_local_types_with_buffers(ZirModule* module, OrderLocalTypesBuffers* buffers) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_link_jai_parameter_types_with_buffers(ZirSourceSpan span, uint8_t* args, JaiParameterTypesBuffers* buffers) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_link_jai_parameter_types(ZirSourceSpan span, uint8_t* args) ZIRAN_MAYBE_UNUSED;
-static int32_t compiler_check_link_canonical_field(ZirModule* module, uint8_t* field, size_t capacity, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_link_substitute_field(uint8_t* field, size_t capacity, uint8_t* parameter, uint8_t* concrete) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_link_substitute_parameters(uint8_t** field, uint8_t* parameter, uint8_t* concrete) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_link_canonical_parameters(ZirModule* module, uint8_t** field, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
@@ -1846,8 +1845,8 @@ private_check_fill_late_type_instances(ZirModule* module, ZirSourceSpan span)
     return 0;
 }
 
-static int32_t
-compiler_check_link_canonical_field(ZirModule* module, uint8_t* field, size_t capacity, ZirSourceSpan span)
+int32_t
+private_check_canonical_field(ZirModule* module, uint8_t* field, size_t capacity, ZirSourceSpan span)
 {
     uint8_t* value_0 = zir_foreign_compiler_check_link__strchr(field, 40);
     if (value_0 == (uint8_t*)(((void *)0))) {
@@ -1911,7 +1910,7 @@ compiler_check_link_canonical_parameters(ZirModule* module, uint8_t** field, Zir
     void* value_0 = zir_foreign_compiler_check_link__AllocateOrExit((size_t)(4096LL));
     uint8_t* text = (uint8_t*)(value_0);
     zir_foreign_compiler_check_link__copy_text(text, (size_t)(4096LL), field[0]);
-    int32_t ok = compiler_check_link_canonical_field(module, text, (size_t)(4096LL), span);
+    int32_t ok = private_check_canonical_field(module, text, (size_t)(4096LL), span);
     compiler_check_s12_types_S12Set10(field, zir_foreign_compiler_check_link__KeepParameters(text));
     zir_foreign_compiler_check_link__CompilerFree((void*)(text));
     return ok;
@@ -2134,7 +2133,7 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
             bool value_37 = compiler_check_link_canonical_parameters(owner, (uint8_t**)((void*)(&(instance->args_text))), instance->span) != 0;
             bool value_38 = !value_37;
             if (!value_38) {
-                bool value_39 = compiler_check_link_canonical_field(owner, (uint8_t*)(&(instance->return_type)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), instance->span) != 0;
+                bool value_39 = private_check_canonical_field(owner, (uint8_t*)(&(instance->return_type)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), instance->span) != 0;
                 value_38 = !value_39;
             }
             if (value_38) {
@@ -2161,7 +2160,7 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
                     }
                     bool value_46 = value_44;
                     if (!value_46) {
-                        bool value_47 = compiler_check_link_canonical_field(owner, (uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (instance->stmts[s]).span) != 0;
+                        bool value_47 = private_check_canonical_field(owner, (uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (instance->stmts[s]).span) != 0;
                         value_46 = !value_47;
                     }
                     if (value_46) {
@@ -2220,7 +2219,7 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
                     }
                     bool value_63 = value_61;
                     if (!value_63) {
-                        bool value_64 = compiler_check_link_canonical_field(owner, (uint8_t*)(&((type_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), expression->span) != 0;
+                        bool value_64 = private_check_canonical_field(owner, (uint8_t*)(&((type_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), expression->span) != 0;
                         value_63 = !value_64;
                     }
                     if (value_63) {
@@ -2263,7 +2262,7 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
                             bool value_82 = (int32_t)(((ZirExprKind)(expression->kind))) != 5;
                             bool value_83 = value_82;
                             if (value_83) {
-                                bool value_84 = compiler_check_link_canonical_field(owner, (uint8_t*)(&((name_storage_3[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), expression->span) != 0;
+                                bool value_84 = private_check_canonical_field(owner, (uint8_t*)(&((name_storage_3[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), expression->span) != 0;
                                 value_83 = !value_84;
                             }
                             value_81 = value_83;

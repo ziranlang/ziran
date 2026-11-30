@@ -1,0 +1,17 @@
+using Vectors :: #import "vec"
+using Format :: #import "format"
+
+#scope_file
+ColumnFields :: (value: $T) -> string {
+    result: Vec(u8)
+    for field: 0..type_info(T).field_count - 1 {
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, ": Vec(")
+        Append(*result, type_info(T).fields[field].type)
+        Append(*result, ");\n")
+    }
+    return BuilderFinish(result)
+}
+
+#scope_export
+SOA :: struct($T: Type) { #insert #run ColumnFields(T.{}); }

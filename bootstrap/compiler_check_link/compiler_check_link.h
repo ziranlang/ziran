@@ -23,6 +23,7 @@ int32_t private_check_order_local_types(ZirModule* module);
 int32_t JaiTypeSpelling(ZirSourceSpan span, uint8_t* type);
 int32_t private_check_jai_module_types(ZirModule* module);
 int32_t private_check_fill_late_type_instances(ZirModule* module, ZirSourceSpan span);
+int32_t private_check_canonical_field(ZirModule* module, uint8_t* field, size_t capacity, ZirSourceSpan span);
 int32_t private_check_instantiate_specializations(Checker* checker);
 int32_t LinkImports(ZirProgram** programs, int32_t count);
 

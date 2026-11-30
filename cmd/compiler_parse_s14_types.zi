@@ -197,6 +197,10 @@ TypedBody :: struct {
     serials: *s32
     next_serial: s32
     outer: *TypedBody
+    generic: ModifyBinding
+    type_parameters: [16]ParserArray128_u8
+    type_arguments: [16]ParserArray128_u8
+    type_count: s32
 }
 
 TypedBodyConditionBuffers :: struct {

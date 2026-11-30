@@ -54,33 +54,120 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Metaprogramming, unblocked now that self-hosting is past S5:
-  the compiler message loop, build-as-a-Ziran-program,
-  `#bake_arguments` and SOA layout. Do these last.
+- Closure expressions in `.zi` source: owned and scoped closures with typed
+  parameters and a block, valid as locals, returns, arguments and record
+  fields, lowered by the normal frontend to the existing `OWNED_LAMBDA` and
+  `SCOPED_CLOSURE` nodes with their capture and borrow checks. `ts2zi` needs
+  this to emit editable source. Test: the TSX closure cases in
+  `tests/native_tsx_cases.zi` behave the same when written as `.zi`, on C,
+  Go, the engine, native and Wasm from source and saved IR.
+- Metaprogramming gaps: generated local procedure declarations inside a
+  procedure-body `#insert`, and compile-time evaluation of
+  `if value == { case ... }` branches. Test: `tests/insert_source_cases.zi`.
 
 ## TypeScript projects and converter pairs (roadmap)
 
 Target design: docs/ARCHITECTURE.md (Target architecture) and
-docs/NATIVE_TYPESCRIPT.md (Roadmap). Guarantee framing: a complete swap within
-the verified common subset, never "any Go, C or TypeScript".
+docs/NATIVE_TYPESCRIPT.md (Roadmap). Goal: complete Go and complete
+TypeScript, with tsgo converted to Ziran by `go2zi` so the TypeScript frontend
+runs natively.
 
-- `ts2zi` (flagship): a standalone tsgo-based converter, like `cmd/go2zi`,
-  that reads a whole `tsconfig.json` project and writes checked `.zi`
-  modules plus an inventory, with diagnostics at the authored `.ts`/`.tsx`
-  span; tsgo resolves types, the Ziran front end keeps the no-`any`/no-`null`,
-  ownership and borrow rules. Test: every `tests/native_tsx_cases.zi` program
-  converts, checks and bundles to `.zx` with the same output as today's
-  direct frontend; then retire `cmd/compiler_tsx.zi`.
-- `zi2ts`: a TypeScript exporter from checked ZIR, paired with `ts2zi`. Test:
-  every `examples/` program exports, passes tsgo's strict check and prints
-  the same output under Node as its native build.
-- Three-assertion round-trip gate for `zi2go`/`go2zi`, `zi2c`/`c2zi` and
-  `zi2ts`/`ts2zi`: (1) pass-1 semantic equivalence of the recovered IR,
-  (2) a pass-2 fixpoint reproducing the pass-1 source byte for byte and the
-  IR one to one, (3) bit-identical IR, including optimized IR, across repeated
-  runs. Extend `tests/go_roundtrip_cases.zi` and `tests/c_roundtrip_cases.zi`
-  to compare saved `.zir` output (today they compare behavior and, for Go,
-  file hashes); test with `make check CHECK_FILTER=roundtrip`.
+- **tsgo integration.** Pin microsoft/typescript-go at
+  `89d5d5b2849a0db0957065889ca58536fa6d2e4a`. Use a standalone bridge with
+  module path `github.com/microsoft/typescript-go/ziran-ts2zi` and an ordinary
+  versioned dependency on its parent module. Go's internal-import rule permits
+  that descendant path. Keep the fetched source and build under `work/ts2zi/`.
+  tsgo API mode offers a process protocol and a JavaScript client. Its
+  experimental protocol and exposed queries are useful for editor tooling. The
+  converter needs direct access to checker symbols, instantiated/contextual
+  types, resolved signatures and module identity at AST spans, so it will use
+  the pinned compiler packages. Keep project setup and AST/checker access
+  behind the bridge, with versioned, deterministic resolved facts and UTF-8
+  source ranges for lowering. The standalone optional build leaves the C
+  bootstrap independent of Go and Node. Convert the same pin and bridge
+  through go2zi once its Go package/runtime coverage is proven. The converted
+  checker uses go2zi's precise tracing GC within the converted Go heap.
+  Require equivalent resolution, diagnostics and generated artifacts from both
+  builds before shipping the native build with no Go dependency.
+- **TSX parity and cutover.** Load `tsconfig.json` and follow tsgo's module
+  graph. Reuse Ziran's native module resolver and checked TypeScript
+  declaration projection for Ziran package exports, aliases and cycles.
+  Resolve declaration interfaces before checking mixed-language bodies. Lower
+  the resolved AST to ordinary editable `.zi`, with a deterministic source map
+  for source spans, caller locations and diagnostics. Stage output and publish
+  the modules and inventory only after the ordinary Ziran checker and borrow
+  checker accept them. First match the positive and negative
+  `tests/native_tsx_cases.zi` fixtures, including current explicit native
+  contracts, distinct package type identities, native `.zx` execution and
+  authored spans. Then route `ziran` through the converter and remove
+  `cmd/compiler_tsx.zi`, checking the normal CLI, package, saved-IR and cache
+  paths.
+- **Typed native contracts.** Ship an importable `ziran:contracts` declaration
+  module. Unique-symbol brands and checked ambient descriptors carry type
+  arguments, literal operands and stable symbol identity. Law descriptors
+  express typed predicates over target procedures and lower to `#law` with
+  certificate obligations handled by the normal proof checker. `Owned<T>`,
+  `Scoped<T>` and native reference/view descriptors carry ownership and
+  lifetime intent. A check descriptor binds a typed predicate or checks-only
+  block to `#checks`. `Run<Expr>` and `TypeInfo<T>` bind typed compile-time
+  expressions to `#run` and `type_info`. A `Modify<T, Predicate>` descriptor
+  maps to the existing generic `#modify` predicate. `CCall<Signature>` and
+  `Foreign<Signature, Library, Symbol>` carry the checked callback ABI and
+  explicit external target. Resolve metadata by imported symbol, require typed
+  descriptors and statically evaluable operands, and emit named authored
+  diagnostics for forged, malformed, unsupported or target-incompatible
+  contracts. The common Ziran checker remains responsible for compile-time
+  execution, proofs, ABI, capabilities and borrow/ownership rules.
+- **Complete TypeScript semantics.** Keep full upstream TypeScript semantics
+  in ordinary TypeScript modules and explicit ownership and borrow checks at
+  typed native boundaries. Represent optional members and `T | null |
+  undefined` with distinct value/null/undefined tags, and preserve member
+  presence where JavaScript observes it. Lower `?.`, `??` and equality using
+  the corresponding branches. Represent `any` and `unknown` as tagged dynamic
+  values with checked access and the appropriate TS narrowing, including
+  `typeof`, `instanceof` and type predicates. Preserve JavaScript identity and
+  shared mutable captures in a managed heap for escaping objects and closures,
+  using the precise GC infrastructure from go2zi with explicit roots and
+  handle boundaries. Keep Ziran native references and scoped values subject to
+  normal lifetime checks on all paths into that heap. Use tsgo's conformance
+  suite, native TSX fixtures and full-stack examples to check diagnostics and
+  runtime behavior. Runtime code generation and other constructs with an
+  incompatible compiled meaning receive narrow named errors tied to the actual
+  operation, such as dynamic `eval` when arbitrary source execution is
+  required.
+- **zi2ts and pair completion.** Export executable TypeScript from checked
+  ZIR. Encode fixed-width integers, value records, reference/view behavior,
+  defer, and capabilities explicitly where JavaScript has different behavior.
+  Every `examples/` program must pass strict tsgo checking and match native
+  stdout and exit status under Node. Then enforce pass-1 semantic equivalence,
+  pass-2 source and IR fixpoint, and repeat-run deterministic checked and
+  optimized IR for the pair. Publish compiler and website status at the
+  coverage the gates verify.
+- `go2zi` for complete Go: convert general Go (interfaces and type switches,
+  generics, maps, closures and method values, `defer`/`panic`/`recover`,
+  goroutines, channels, `select` and `sync`, strings, runes and iterators)
+  and the Go standard library from source, with a small Ziran runtime in
+  place of Go's runtime, `unsafe` and assembly. Converted Go code uses a
+  precise tracing collector built from `go/types` pointer layouts; native
+  Ziran stays manual, and collection runs on allocation, not as a background
+  service. Corpus: tsgo pinned privately. Test: the retained `go_roundtrip`
+  parity stays green, and tsgo converts, checks and passes its own test suite
+  under Ziran.
+- `c2zi` corpus: 10 of the 31 c2go test programs import and pass the C, Go
+  and native routes; the engine route rejects libc imports by design. The
+  remaining 21 gaps are ranked in `work/c2zi/next-corpus/README.md`. Test:
+  `make check CHECK_FILTER=c_roundtrip`.
+- C converter fixpoint: `tests/roundtrip_ir.zi` holds the gate (second
+  conversion, checked IR and optimized LIR), and 27 of the 38 named
+  `c_roundtrip` fixtures still change on the second `c2zi` pass. Causes found
+  so far: procedures that
+  the first pass inlined are dropped as unreached; generated `c2zi_` names
+  (`c2zi_local_N`, `c2zi_it_index`) are escaped again; `zi2c`'s staged
+  pointer writes (`T* v = &(*p)`) are not folded back; cast and compound
+  assignment forms change between passes (`cast(s64)(cast(s32)(3))`, `+=`);
+  `multi_unit` stops at `c2zi.array.decay`. Test: add `fixpoint = true` to
+  the fixture in `tests/c_roundtrip_cases.zi`, then
+  `make check CHECK_FILTER=c_roundtrip`.
 
 ## Rejected research (do not adopt)
 

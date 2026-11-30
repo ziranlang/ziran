@@ -202,17 +202,20 @@ Not shipped. These are the roadmap targets described in
 [target architecture](ARCHITECTURE.md#target-architecture-roadmap); none of the
 commands below exist yet, and the tables above remain the current contract.
 
-- `ts2zi`: a tsgo-based converter that turns a complete TypeScript project
-  into checked Ziran source, built into `.zx`, native or Wasm output by the
-  ordinary toolchain. It is planned to replace the direct `.ts`/`.tsx`
-  frontend. See the [TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
+- `ts2zi`: a tsgo-based converter that turns a complete TypeScript project,
+  with full TypeScript semantics, into checked Ziran source, built into `.zx`,
+  native or Wasm output by the ordinary toolchain. It is planned to replace
+  the direct `.ts`/`.tsx` frontend. See the [TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
+- `go2zi` for complete Go, including the standard library converted from
+  source, so tsgo itself converts into Ziran. Code converted from Go keeps
+  Go's garbage-collected semantics through a precise tracing collector;
+  native Ziran keeps manual memory management.
 - `zi2ts`: a TypeScript exporter from checked ZIR, paired with `ts2zi`.
-- An IR-level round-trip gate for every converter pair (`zi2go`/`go2zi`,
-  `zi2c`/`c2zi`, `zi2ts`/`ts2zi`): pass-1 semantic equivalence, a pass-2
-  fixpoint reproducing the source and IR exactly, and bit-identical IR across
-  repeated runs. Today's `go_roundtrip` and `c_roundtrip` checks compare
-  program behavior, and for Go, file hashes and repeated conversion
-  stability.
+- The round-trip gate for every converter pair: pass-1 semantic
+  equivalence, a pass-2 fixpoint reproducing the source and IR exactly, and
+  bit-identical IR across repeated runs. It runs today in `go_roundtrip` for
+  every Go case and in `c_roundtrip` for the C fixtures marked `fixpoint`;
+  the remaining C fixtures and the `zi2ts`/`ts2zi` pair are planned.
 
 ## Language and library reference
 

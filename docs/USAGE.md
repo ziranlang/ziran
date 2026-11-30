@@ -32,9 +32,10 @@ source languages. See [native TypeScript](NATIVE_TYPESCRIPT.md) for its subset.
 
 Can a whole TypeScript project be built into `.zx`? Not yet; that is the
 roadmap's flagship milestone. Today `.ts` and `.tsx` modules compile within
-the native subset above. The target is a tsgo-based `ts2zi` converter that
-turns a complete `tsconfig.json` project into checked Ziran source and then
-`.zx`, native or Wasm output. See the
+the native subset above. The target is a `ts2zi` converter that uses tsgo to
+turn a complete `tsconfig.json` project, with full TypeScript semantics, into
+checked Ziran source and then `.zx`, native or Wasm output. A complete `go2zi`
+converts tsgo itself into Ziran so that frontend runs natively. See the
 [TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects)
 and the [target architecture](ARCHITECTURE.md#target-architecture-roadmap).
 

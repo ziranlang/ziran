@@ -24,7 +24,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version: '1.27.4'
+          cache-dependency-path: cmd/ts2zi/go.sum
       # tests/zstd_go_cases.zi builds against this module with GOPROXY=off,
       # and the module itself requires Go 1.25.
       - name: Fetch the Go Zstandard module for the offline Go checks
@@ -91,6 +92,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: cmd/ts2zi/go.sum
       - name: Build the toolchain
         run: make
       - name: Run file, formatter and package commands natively
@@ -109,7 +114,7 @@ jobs:
     name: sanitize
     runs-on: ubuntu-24.04
     # Runner speed varies; execute the whole lean suite under both sanitizers.
-    timeout-minutes: 50
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         # site_pages.sh marks std modules shipped in the latest v* tag.
@@ -117,7 +122,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version: '1.27.4'
+          cache-dependency-path: cmd/ts2zi/go.sum
       # tests/zstd_go_cases.zi builds against this module with GOPROXY=off,
       # and the module itself requires Go 1.25.
       - name: Fetch the Go Zstandard module for the offline Go checks
@@ -181,7 +187,8 @@ jobs:
           path: package
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version: '1.27.4'
+          cache-dependency-path: cmd/ts2zi/go.sum
       - name: Build the current toolchain
         run: make
       - name: Build the package's locked native library

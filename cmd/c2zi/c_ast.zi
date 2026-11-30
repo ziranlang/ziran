@@ -25,8 +25,8 @@ CTranslation :: struct {
     header_declarations: Vec(CHeaderDeclaration)
     signed_bits_helper: string
     float_to_int_helper: string
-    array_return_copy: s32
-    array_return_value: s32
+    array_return_parameter: s32
+    array_return_type: string
     declaration: s32
     depth: s32
     has_main: bool
@@ -42,6 +42,8 @@ CExternalBinding :: struct {
     signature: string
     qualified: string
     alias: string
+    array_result: string
+    array_parameters: Vec(string)
 }
 
 CSliceType :: struct {
@@ -266,14 +268,14 @@ CFunctionNode :: (c: *CTranslation, name: string) -> s32 {
 
 CExternalBindingIndex :: (c: *CTranslation, name: string, kind: string) -> s32 {
     for i: cast(s32)0..cast(s32)c.external_bindings.count - 1 {
-        binding := c.external_bindings[i]
+        binding := *c.external_bindings[i]
         if binding.symbol == name && binding.kind == kind && binding.module_name != c.module_name { return i }
     }
     return -1
 }
 
 CImportBinding :: (c: *CTranslation, index: s32) -> string {
-    binding := c.external_bindings[index]
+    binding := *c.external_bindings[index]
     for prior: c.imports {
         if c.external_bindings[prior].module_name == binding.module_name { return binding.qualified }
     }

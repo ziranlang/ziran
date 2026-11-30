@@ -92,22 +92,32 @@ CInferredSlice :: (c: *CTranslation, node: s32) -> string {
     return BuilderFinish(result)
 }
 
-CArrayParameterType :: (c: *CTranslation, node: s32, prefix: string = "array_input_") -> string {
-    if !c.generated || CNodeKind(c, node) != "ParmVarDecl" { return "" }
+CArrayParameterSpelling :: (c: *CTranslation, node: s32, prefix: string = "array_input_") -> Text {
+    if !c.generated || CNodeKind(c, node) != "ParmVarDecl" { return .{} }
     name := CField(c, node, "name")
-    if !TextHasPrefix(name, prefix) { return "" }
+    if !TextHasPrefix(name, prefix) { return .{} }
     range := CMember(c, node, "range")
     start := COffset(c, CMember(c, range, "begin"))
     name_at := COffset(c, CMember(c, node, "loc"))
     end := COffset(c, CMember(c, range, "end"))
     after := name_at + name.count
     if start < 0 || name_at <= start || end <= after || end >= c.source.count ||
-        c.source[after] != #char "[" || c.source[end] != #char "]" || c.source[name_at:after] != name { return "" }
+        c.source[after] != #char "[" || c.source[end] != #char "]" || c.source[name_at:after] != name { return .{} }
     spelling: Vec(u8)
     unused BuilderAppend(spelling, c.source[start:name_at])
     unused BuilderAppend(spelling, c.source[after:end + 1])
-    type_name := CType(c, TextView(spelling[:]))
+    return TextFromBuilder(spelling)
+}
+
+CArrayParameterType :: (c: *CTranslation, node: s32, prefix: string = "array_input_") -> string {
+    spelling: Text = CArrayParameterSpelling(c, node, prefix)
+    type_name := CType(c, TextView(spelling))
     return ifx TextHasPrefix(type_name, "[") then type_name else ""
+}
+
+CArrayResultSpelling :: (c: *CTranslation, parameter: s32) -> Text {
+    if CField(c, parameter, "name") != "array_result_0_0" { return .{} }
+    return CArrayParameterSpelling(c, parameter, "array_result_")
 }
 
 CFunctionResult :: (c: *CTranslation, node: s32) -> string {

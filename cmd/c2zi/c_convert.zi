@@ -51,7 +51,7 @@ CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
         if (function || variable) && COwnDeclaration(c, declaration) && storage != "static" {
             symbol := CField(c, declaration, "name")
             for index: 0..symbols.count - 1 {
-                prior := (<<symbols)[index]
+                prior := *(<<symbols)[index]
                 if prior.symbol == symbol {
                     code := ifx function && prior.kind == kind then "c2zi.link.duplicate-function" else "c2zi.link.duplicate-symbol"
                     CFail(c, declaration, code, symbol)
@@ -64,8 +64,21 @@ CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
             alias_name := BuilderFinish(alias)
             qualified: Vec(u8)
             BuilderPrint(*qualified, "%.%", alias_name, name)
+            array_parameters: Vec(string)
+            array_result := ""
+            if function && c.generated {
+                parameter := CChild(c, declaration)
+                array_result = TextDetach(CArrayResultSpelling(c, parameter))
+                while CNodeKind(c, parameter) == "ParmVarDecl" {
+                    if !VecPush(array_parameters, TextDetach(CArrayParameterSpelling(c, parameter))) {
+                        CFail(c, parameter, "c2zi.link.allocation", symbol)
+                        return
+                    }
+                    parameter = CNext(c, parameter)
+                }
+            }
             unused VecPush(<<symbols, .{symbol = symbol, kind = kind, module_name = c.module_name, signature = CTypeName(c, declaration),
-                qualified = BuilderFinish(qualified), alias = alias_name})
+                qualified = BuilderFinish(qualified), alias = alias_name, array_result = array_result, array_parameters = array_parameters})
         }
         declaration = CNext(c, declaration)
     }
@@ -216,7 +229,7 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
     main := original == "main"
     name := CGlobalName(c, original)
     result := CFunctionResult(c, node)
-    c.array_return_copy = -1
+    c.array_return_type = ""
     parameter := CChild(c, node)
     if c.generated && TextHasPrefix(CField(c, parameter, "name"), "array_result_") {
         type_name := CArrayParameterType(c, parameter, "array_result_")
@@ -224,16 +237,8 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
             CUnsupported(c, parameter, "c2zi.array.result-parameter")
             return
         }
-        copy := CChild(c, body)
-        while CNext(c, CNext(c, copy)) >= 0 { copy = CNext(c, copy) }
-        tail := CNext(c, copy)
-        value := CArrayReturnValue(c, copy, parameter, type_name)
-        if value < 0 || CNodeKind(c, tail) != "ReturnStmt" || CChild(c, tail) >= 0 {
-            CUnsupported(c, parameter, "c2zi.array.result-epilogue")
-            return
-        }
-        c.array_return_copy = copy
-        c.array_return_value = value
+        c.array_return_parameter = parameter
+        c.array_return_type = type_name
         result = type_name
         parameter = CNext(c, parameter)
     }

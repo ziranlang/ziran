@@ -201,7 +201,7 @@ CInputs :: (options: COptions, inputs: []string, files: *Vec(string)) -> s32 {
 CWriteUnit :: (options: COptions, stage: string, file: string, c: *CTranslation) -> s32 {
     output: Vec(u8)
     for index: c.imports {
-        symbol := c.external_bindings[index]
+        symbol := *c.external_bindings[index]
         BuilderPrint(*output, "% :: #import \"%\"\n", symbol.alias, symbol.module_name)
     }
     if output.count > 0 { unused VecPush(output, cast(u8)10) }

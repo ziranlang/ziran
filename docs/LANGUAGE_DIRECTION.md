@@ -157,6 +157,20 @@ for concrete argument types, including records from an importing module.
 Untyped numeric literals need a concrete context to infer `T`. Polymorphic
 procedures cannot be used as procedure values or exported with
 `#program_export`.
+File-scope declarations such as `Add40 :: #bake_arguments Add(left = 40);`
+bind named procedure parameters to compile-time values. Bindings may appear in
+any order; the resulting procedure keeps the remaining parameter names,
+defaults, result types, and `#must` requirement, with the visibility of its
+own declaration. Constants are checked against their declared parameter types,
+including integer range, and are evaluated while compiling. Runtime variables
+and effectful expressions cannot be bound.
+Baking supports imported procedures, further baking of a baked procedure,
+and polymorphic procedures. Typed bound values fix the corresponding type
+parameters; remaining type parameters are inferred from the unbound arguments.
+A fully bound polymorphic numeric argument needs a concrete type, such as
+`value = cast(s32)42`. A baked procedure with a concrete signature can be used
+as an ordinary procedure value. The checked IR stores ordinary procedures,
+so source and saved IR use the same specialization and execution rules.
 Calls accept Jai named arguments such as `Combine(second = 2, first = 1)`.
 Names bind to declared parameters, and argument expressions run in written
 order before the call. The checker rejects unknown, duplicate, and missing

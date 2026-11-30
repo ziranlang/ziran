@@ -2,17 +2,39 @@
 #ifndef ZIRAN_COMPILER_PARSE_SOURCE_H
 #define ZIRAN_COMPILER_PARSE_SOURCE_H
 
-#include <stdint.h>
+#include <stdbool.h>
+#include "zir_string_types.h"
 #ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ParseSourceTables
 #define ZIRAN_TYPE_FORWARD_ParseSourceTables
 typedef struct ParseSourceTables ParseSourceTables;
 #endif
 #endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_BakeText
+#define ZIRAN_TYPE_FORWARD_BakeText
+typedef struct BakeText BakeText;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_BakeParameter
+#define ZIRAN_TYPE_FORWARD_BakeParameter
+typedef struct BakeParameter BakeParameter;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_BakeGeneric
+#define ZIRAN_TYPE_FORWARD_BakeGeneric
+typedef struct BakeGeneric BakeGeneric;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_tsx.h"
 #include "compiler_modify.h"
+#include "compiler_scan.h"
+#include "compiler_source.h"
+#include "compiler_text.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,6 +62,35 @@ struct ParseSourceTables {
     ParserArray128_u8 program_export_symbol;
     ParserArray32_s32 foreign_library_file_private;
     ZirInserts inserts;
+};
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+
+struct BakeText {
+    uint8_t* data;
+    size_t used;
+    size_t capacity;
+};
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+
+struct BakeParameter {
+    String name;
+    String type;
+    String ziran_keyword_default_0;
+    uint8_t* value;
+    String value_type;
+    uint8_t* local;
+    int64_t integer;
+    bool is_integer;
+};
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+
+struct BakeGeneric {
+    String name;
+    String actual;
+    bool introduced;
 };
 #endif
 ZirProgram* parse_file_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context);

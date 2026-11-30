@@ -40,6 +40,27 @@ WithDefault :: (value: $T, extra: s32 = Offset()) -> T, s32 #modify (
 ) {
     return value, extra;
 }
+Record :: struct { value: s32; }
+Kind :: enum s32 { ONE :: 1; TWO :: 2; }
+Add40 :: #bake_arguments Add(left = 40);
+Add :: (left: s32, right: s32 = Offset()) -> s32 { return left + right; }
+Generic :: (left: $T, right: T) -> T #modify (type_info(T).size == 4) { return left + right; }
+BakePair :: (left: $A, right: $B) -> A, B { return left, right; }
+Read :: (value: $T, extra: s32) -> s32 { return value.value + extra; }
+EnumValue :: (kind: Kind, extra: s32) -> s32 { return cast(s32)kind + extra; }
+Unary :: #type (value: s32) -> s32;
+Invoke :: (callback: Unary, value: s32) -> s32 { return callback(value); }
+Increment :: (value: s32) -> s32 { return value + 2; }
+Pointer :: (value: *s32, extra: s32) -> s32 { if value == null { return extra; } return value[0] + extra; }
+Forty :: () -> s32 { return 40; }
+Stored: s32;
+Store :: (value: s32, extra: s32) { Stored = value + extra; }
+Box :: struct(T: Type) { value: T; }
+BoxValue :: (box: Box($T), extra: T) -> T { return box.value + extra; }
+Choose :: (left: $T, right: T) -> T { return right; }
+Using :: (using item: $T, extra: s32) -> s32 { return value + extra; }
+Must :: (value: s32, extra: s32) -> s32 #must { return value + extra; }
+Identity :: (value: $T) -> T { return value; }
 #scope_file
 Offset :: () -> s32 { return 2; }
 Small :: (size: s64) -> bool { return size == 4; }
@@ -96,6 +117,47 @@ main :: () {
     defaulted, extra := Library.WithDefault(value = item);
     if defaulted.value != 40 || extra != 2 { print("default result\n"); return; }
     print("%\n", defaulted.value + extra);
+}
+ZI
+
+BAKED_SOURCE :: #string ZI
+Library :: #import "lib";
+Add40 :: #bake_arguments Library.Add(left = 40);
+All :: #bake_arguments Add40(right = 2);
+Typed :: #bake_arguments Library.Generic(left = cast(s32)40);
+Untyped :: #bake_arguments Library.Generic(left = 40);
+Second :: #bake_arguments Library.Generic(right = 2);
+GenericAll :: #bake_arguments Library.Generic(right = 2, left = cast(s32)40);
+BakePair :: #bake_arguments Library.BakePair(left = cast(s32)40);
+Read :: #bake_arguments Library.Read(value = Library.Record.{value = 40});
+Enum :: #bake_arguments Library.EnumValue(kind = Library.Kind.TWO);
+Invoke :: #bake_arguments Library.Invoke(callback = Library.Increment);
+Pointer :: #bake_arguments Library.Pointer(value = null);
+Computed :: #bake_arguments Library.Add(left = Library.Forty());
+Store :: #bake_arguments Library.Store(value = 40);
+BoxValue :: #bake_arguments Library.BoxValue(box = Library.Box(s32).{value = 40});
+TypedSecond :: #bake_arguments Library.Generic(right = cast(s32)2);
+String :: #bake_arguments Library.Choose(right = "forty-two");
+StringAll :: #bake_arguments Library.Choose(left = "first", right = "last");
+Using :: #bake_arguments Library.Using(extra = 2);
+UsingAll :: #bake_arguments Library.Using(item = Library.Record.{value = 40});
+Byte :: #bake_arguments Library.Identity(value = cast(u8)255);
+Signed :: #bake_arguments Library.Identity(value = cast(s8)-128);
+Wide :: #bake_arguments Library.Identity(value = cast(u64)18446744073709551615);
+Unary :: #type (right: s32) -> s32;
+main :: () {
+    number: s32 = 2;
+    call: Unary = Add40;
+    if call(2) != 42 || Add40() != 42 || Library.Add40() != 42 || All() != 42 { print("ordinary calls\n"); return; }
+    if Typed(2) != 42 || Untyped(number) != 42 || Second(cast(s32)40) != 42 || GenericAll() != 42 { print("generic calls\n"); return; }
+    a, b := BakePair(number);
+    if a != 40 || b != 2 || Read(2) != 42 || Enum(40) != 42 { print("typed constants\n"); return; }
+    if TypedSecond(40) != 42 || String("first") != "forty-two" || StringAll() != "last" ||
+       Using(Library.Record.{value = 40}) != 42 || UsingAll(2) != 42 { print("inferred binding\n"); return; }
+    if Byte() != 255 || Signed() != -128 || Wide() != cast(u64)18446744073709551615 { print("integer boundaries\n"); return; }
+    Store(2);
+    if Library.Stored != 42 || Invoke(40) != 42 || Pointer(42) != 42 || Computed() != 42 || BoxValue(2) != 42 { print("other constants\n"); return; }
+    print("42\n");
 }
 ZI
 
@@ -186,19 +248,22 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeCleanup(*test)
     if !NativeWrite(*test, CheckPath(test.work, "lib.zi"), LIB_SOURCE) ||
         !NativeWrite(*test, CheckPath(test.work, "app.zi"), APP_SOURCE) ||
-        !NativeWrite(*test, CheckPath(test.work, "named.zi"), NAMED_SOURCE) { return 1 }
+        !NativeWrite(*test, CheckPath(test.work, "named.zi"), NAMED_SOURCE) ||
+        !NativeWrite(*test, CheckPath(test.work, "baked.zi"), BAKED_SOURCE) { return 1 }
     check := string.[test.ziran, "check", "--root", test.work, CheckPath(test.work, "app.zi")]
     unused NativeRun(*test, check[:])
     app_ir := CheckPath(test.work, "ir")
     named_ir := CheckPath(test.work, "named-ir")
+    baked_ir := CheckPath(test.work, "baked-ir")
     library_ir := CheckPath(test.work, "library-ir")
     if !SaveResults(*test, "app.zi", app_ir) || !SaveResults(*test, "named.zi", named_ir) ||
-        !SaveResults(*test, "lib.zi", library_ir) || !NativeWrite(*test, CheckPath(library_ir, "app.zi"), APP_SOURCE) ||
-        !NativeWrite(*test, CheckPath(library_ir, "named.zi"), NAMED_SOURCE) { return 1 }
-    fixtures := string.["app", "named"]
+        !SaveResults(*test, "baked.zi", baked_ir) || !SaveResults(*test, "lib.zi", library_ir) || !NativeWrite(*test, CheckPath(library_ir, "app.zi"), APP_SOURCE) ||
+        !NativeWrite(*test, CheckPath(library_ir, "named.zi"), NAMED_SOURCE) ||
+        !NativeWrite(*test, CheckPath(library_ir, "baked.zi"), BAKED_SOURCE) { return 1 }
+    fixtures := string.["app", "named", "baked"]
     for fixture: fixtures {
         source := RunResults(*test, fixture, "source", test.work, ".zi")
-        saved := RunResults(*test, fixture, "saved", ifx fixture == "app" then app_ir else named_ir, ".zir")
+        saved := RunResults(*test, fixture, "saved", ifx fixture == "app" then app_ir else ifx fixture == "named" then named_ir else baked_ir, ".zir")
         library := RunResults(*test, fixture, "library", library_ir, ".zi")
         if library == "" || !NativeAssert(*test, NativeSameFile(source, saved), "source and saved bundles differ") { return 1 }
     }
@@ -216,6 +281,30 @@ main :: (argc: s32, argv: **u8) -> s32 {
         path := CheckPath(test.work, negative_names[index])
         reject := string.[test.ziran, "check", "--root", test.work, path]
         if !NativeWrite(*test, path, negative_sources[index]) || !NativeReject(*test, reject[:], diagnostics[index]) { return 1 }
+    }
+    {
+    rejected := string.[
+        "F :: (a: s32, b: s32) -> s32 { return a + b; }\nB :: #bake_arguments F(c = 2);",
+        "F :: (a: s32) -> s32 { return a; }\nB :: #bake_arguments F(a = 1, a = 2);",
+        "F :: (a: s32) -> s32 { return a; }\nB :: #bake_arguments F(1);",
+        "F :: (a: s32) -> s32 { return a; }\nB :: #bake_arguments F();",
+        "F :: (a: s32) -> s32 { return a; }\nvalue: s32 = 42;\nB :: #bake_arguments F(a = value);",
+        "F :: (a: u8) -> u8 { return a; }\nB :: #bake_arguments F(a = 256);",
+        "F :: (a: s32) -> s32 { return a; }\nB :: #bake_arguments F(a = cast(s64)42);",
+        "F :: (a: $T) -> T { return a; }\nB :: #bake_arguments F(a = 42);",
+        "B :: #bake_arguments C(a = 1);\nC :: #bake_arguments B(a = 2);",
+        "Library :: #import \"lib\";\nB :: #bake_arguments Library.Generic(left = cast(s64)40);\nmain :: () { value: s64 = 2; unused B(value); }",
+        "Library :: #import \"lib\";\nB :: #bake_arguments Library.Must(value = 40);\nmain :: () { B(2); }"
+    ];
+    diagnostics := string.["unknown #bake_arguments parameter", "duplicate #bake_arguments parameter",
+        "binds arguments with name = constant", "requires at least one named constant argument",
+        "requires a pure compile-time constant", "does not fit", "type mismatch",
+        "needs a concrete type", "cyclic baked declaration", "#modify rejected the specialization", "#must return value is ignored"];
+    for index: 0..rejected.count - 1 {
+        path := CheckPath(test.work, CheckConcat("bake-negative-", CheckConcat(NativeSigned(index), ".zi")));
+        reject := string.[test.ziran, "check", "--root", test.work, path];
+        if !NativeWrite(*test, path, rejected[index]) || !NativeReject(*test, reject[:], diagnostics[index]) { return 1; }
+    }
     }
     forged := CheckPath(test.work, "forged")
     consumer := CheckPath(forged, "named.zi")

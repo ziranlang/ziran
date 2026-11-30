@@ -48,6 +48,7 @@ struct OwnedCallableBuffers {
 };
 #endif
 uint8_t* private_parse_foreign_syntax_hint(uint8_t* line, int32_t* column);
+int32_t private_parse_normalize_jai_source_line_with_buffers(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t in_string, int32_t* uses_resizable_arrays, NormalizeJaiSourceTokensBuffers* buffers);
 int32_t private_parse_normalize_jai_source_line(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t in_string, int32_t* uses_resizable_arrays);
 void private_parse_normalize_jai_source_tokens(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t* uses_resizable_arrays);
 uint8_t* private_parse_read_source_line(uint8_t* line, size_t size, uint8_t** source, uint8_t* path, int32_t line_no);

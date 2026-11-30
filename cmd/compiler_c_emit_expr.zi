@@ -2684,7 +2684,10 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
 
 #program_export "zir_emit_emit_expr"
 EmitExpr :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize) {
-    buffers := cast(*EmitExprBuffers)AllocateOrExit(size_of(EmitExprBuffers))
+    buffers := cast(*EmitExprBuffers)CEmit.ScratchTake(*expression_scratch, size_of(EmitExprBuffers))
     EmitExprWithBuffers(e, index, expected, out, size, buffers)
-    free(cast(*void)buffers)
+    CEmit.ScratchRelease(*expression_scratch, cast(*void)buffers)
 }
+
+#scope_file
+expression_scratch: u8;

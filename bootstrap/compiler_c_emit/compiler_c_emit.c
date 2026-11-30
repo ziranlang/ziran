@@ -165,6 +165,31 @@ void* zir_foreign_compiler_c_emit__AllocateOrExit(size_t size) __asm__("_Allocat
 void* zir_foreign_compiler_c_emit__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
 #endif
 #ifdef __APPLE__
+void* zir_foreign_compiler_c_emit__CompilerContextScratch(void* key, ScratchDestroy destroy) __asm__("_CompilerContextScratch");
+#else
+void* zir_foreign_compiler_c_emit__CompilerContextScratch(void* key, ScratchDestroy destroy) __asm__("CompilerContextScratch");
+#endif
+#ifdef __APPLE__
+void* zir_foreign_compiler_c_emit__CompilerScratchTake(void* pool) __asm__("_CompilerScratchTake");
+#else
+void* zir_foreign_compiler_c_emit__CompilerScratchTake(void* pool) __asm__("CompilerScratchTake");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit__CompilerScratchPut(void* pool, void* memory) __asm__("_CompilerScratchPut");
+#else
+int32_t zir_foreign_compiler_c_emit__CompilerScratchPut(void* pool, void* memory) __asm__("CompilerScratchPut");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit__CompilerMemoryRecovering(void) __asm__("_CompilerMemoryRecovering");
+#else
+int32_t zir_foreign_compiler_c_emit__CompilerMemoryRecovering(void) __asm__("CompilerMemoryRecovering");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_c_emit__CompilerFree(void* memory) __asm__("_CompilerFree");
+#else
+void zir_foreign_compiler_c_emit__CompilerFree(void* memory) __asm__("CompilerFree");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_c_emit__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_c_emit__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
@@ -280,6 +305,7 @@ void zir_foreign_compiler_c_emit__SimdUsesNote(void* uses, uint8_t* word, size_t
 void zir_foreign_compiler_c_emit__SimdUsesNote(void* uses, uint8_t* word, size_t length) __asm__("SimdUsesNote");
 #endif
 #include "ziran_compiler.h"
+static void compiler_c_emit_DestroyScratch(void* memory) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_c_emit_CStr(String s) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_c_emit_PtrAdd(uint8_t* p, size_t n) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_c_emit_PtrSub(uint8_t* p, size_t n) ZIRAN_MAYBE_UNUSED;
@@ -339,6 +365,12 @@ static void compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[10]) ZI
 static uint32_t compiler_c_emit_SimdIdentifier(uint8_t* start, size_t length) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_WordByte(uint8_t c) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd) ZIRAN_MAYBE_UNUSED;
+
+static void
+compiler_c_emit_DestroyScratch(void* memory)
+{
+    zir_foreign_compiler_c_emit__CompilerFree(memory);
+}
 
 static uint8_t*
 compiler_c_emit_CStr(String s)
@@ -6910,4 +6942,32 @@ zir_emit_emitter_type_contains_vec(ZirModule* module, uint8_t* type, int32_t dep
         }
     }
     return 0;
+}
+
+void*
+compiler_c_emit_ScratchTake(uint8_t* key, size_t size)
+{
+    if (zir_foreign_compiler_c_emit__CompilerMemoryRecovering() == 0) {
+        void* pool = zir_foreign_compiler_c_emit__CompilerContextScratch((void*)(key), compiler_c_emit_DestroyScratch);
+        void* memory = zir_foreign_compiler_c_emit__CompilerScratchTake(pool);
+        if (memory != ((void *)0)) {
+            return memory;
+        }
+    }
+    return zir_foreign_compiler_c_emit__AllocateOrExit(size);
+}
+
+void
+compiler_c_emit_ScratchRelease(uint8_t* key, void* memory)
+{
+    if (memory == ((void *)0)) {
+        return;
+    }
+    if (zir_foreign_compiler_c_emit__CompilerMemoryRecovering() == 0) {
+        void* pool = zir_foreign_compiler_c_emit__CompilerContextScratch((void*)(key), compiler_c_emit_DestroyScratch);
+        if (zir_foreign_compiler_c_emit__CompilerScratchPut(pool, memory) != 0) {
+            return;
+        }
+    }
+    zir_foreign_compiler_c_emit__CompilerFree(memory);
 }

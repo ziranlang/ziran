@@ -149,7 +149,7 @@ memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memc
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 net_block_braces :: (s: *u8) -> s32 #foreign compiler "private_parse_net_block_braces";
-normalize_jai_source_line :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, in_string: s32, uses_resizable_arrays: *s32) -> s32 #foreign compiler "private_parse_normalize_jai_source_line";
+normalize_jai_source_line_with_buffers :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, in_string: s32, uses_resizable_arrays: *s32, buffers: *NormalizeJaiSourceTokensBuffers) -> s32 #foreign compiler "private_parse_normalize_jai_source_line_with_buffers";
 normalize_jai_source_tokens :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, uses_resizable_arrays: *s32) #foreign compiler "private_parse_normalize_jai_source_tokens";
 normalize_record_separators :: (body: *u8, split_commas: s32) #foreign compiler "private_parse_normalize_record_separators";
 parse_block_call_header :: (text: *u8, callee: *u8, callee_size: usize, name: *u8, name_size: usize) -> s32 #foreign compiler "private_parse_parse_block_call_header";
@@ -371,6 +371,8 @@ ParseSourceTables :: struct {
 }
 
 parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
+    normalizer := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*source_normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
+    defer ParserScratchRelease(*source_normalize_scratch, cast(*void)normalizer)
     tables := cast(*ParseSourceTables)AllocateOrExit(size_of(ParseSourceTables))
     defer CompilerFree(cast(*void)tables)
     memset(cast(*void)tables, 0, size_of(ParseSourceTables))
@@ -583,7 +585,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             compile_condition_line: s32 = line_starts_compile_condition(cast(*u8)(*(((buffers).line).items)))
             active_source: s32 = cast(s32)((((tframe_count == 0) || ((((buffers).tframes).items[(tframe_count - 1)]).active != 0)) && ((type_frame_count == 0) || ((((buffers).type_frames).items[(type_frame_count - 1)]).active != 0))) && ((body_mcount == 0) || ((tables.body_mactive).items[(body_mcount - 1)] != 0)))
             if ((!(from_queue != 0) && (active_source != 0)) && !(compile_condition_line != 0)) {
-                normalize_jai_source_line(cast(*u8)(*(((buffers).line).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, in_string, *uses_resizable_arrays)
+                normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, in_string, *uses_resizable_arrays, normalizer)
             }
             snprintf(cast(*u8)(*(((buffers).raw).items)), cast(usize)size_of(ParserArray16384_u8), ParserCString("%s"), cast(*u8)(*(((buffers).line).items)))
             trimmed: *u8 = trim(cast(*u8)(*(((buffers).raw).items)))
@@ -3104,3 +3106,6 @@ ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCom
     if program != null { CompilerFree(cast(*void)lowered) }
     return program
 }
+
+#scope_file
+source_normalize_scratch: u8;

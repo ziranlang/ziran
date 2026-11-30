@@ -1855,9 +1855,12 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
              resolver: CEmit.ZirResolveTarget, context: *void,
              assembly: ZirAssemblyBlockEmitter, assembly_context: *void) -> s32 {
     if CanEmitBody(module, fn) == 0 { return 0 }
-    e := cast(*Emitter)AllocateOrExit(size_of(Emitter))
-    params := cast(*u8)AllocateOrExit(cast(usize)(64 * IR.ZIR_TEXT_MAX))
-    defer { free(cast(*void)e); free(cast(*void)params) }
+    e := cast(*Emitter)CEmit.ScratchTake(*body_emitter_scratch, size_of(Emitter))
+    params := cast(*u8)CEmit.ScratchTake(*body_parameters_scratch, cast(usize)(64 * IR.ZIR_TEXT_MAX))
+    defer {
+        CEmit.ScratchRelease(*body_emitter_scratch, cast(*void)e)
+        CEmit.ScratchRelease(*body_parameters_scratch, cast(*void)params)
+    }
     memset(cast(*void)e, 0, size_of(Emitter))
     e.out = out
     e.module = module
@@ -1904,3 +1907,7 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
     RangeFactsMod.RangeFactsFree(e.ranges)
     return 1
 }
+
+#scope_file
+body_emitter_scratch: u8;
+body_parameters_scratch: u8;

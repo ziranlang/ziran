@@ -211,6 +211,13 @@ MentionsIdentifier :: (text: *u8, name: *u8) -> bool {
 // functions, so each one is read once, the first time a question finds it
 // kept, instead of every retained expression being read again for every
 // global that is asked about.
+ReexportReach :: struct {
+    via: *IR.ZirModule
+    modules: **IR.ZirModule
+    count: usize
+    next: *ReexportReach
+}
+
 GlobalUses :: struct {
     program: *IR.ZirProgram
     keep: **u8
@@ -220,6 +227,7 @@ GlobalUses :: struct {
     name_count: s32
     read_generation: u64
     read_once: bool
+    reexports: *ReexportReach
 }
 
 CompareNames :: (left: *void, right: *void) -> s32 {
@@ -239,6 +247,12 @@ GlobalUsesFree :: (uses: *GlobalUses) {
     FreeFlagTable(uses.read, uses.program.module_count)
     FreeFlagTable(uses.used, uses.program.module_count)
     free(cast(*u8)uses.names)
+    while uses.reexports != null {
+        entry := uses.reexports
+        uses.reexports = entry.next
+        free(cast(*u8)entry.modules)
+        free(cast(*u8)entry)
+    }
 }
 
 GlobalUsesStart :: (uses: *GlobalUses, program: *IR.ZirProgram, keep: **u8) -> bool {
@@ -730,52 +744,61 @@ UsesImportedConstant :: (uses: *GlobalUses, module: *IR.ZirModule, keep: *u8, ke
 // True when VIA is TARGET or reaches it through `using` imports, the way a
 // public module entry re-exports the modules it names. Shared paths visit
 // each module once, including unsuccessful reachability queries.
-ReexportsModule :: (via: *IR.ZirModule, target: *IR.ZirModule) -> bool {
+ReexportsModule :: (uses: *GlobalUses, via: *IR.ZirModule, target: *IR.ZirModule) -> bool {
     if via == null { return false }
     if via == target { return true }
-    capacity: usize = 16
-    count: usize = 1
-    seen := cast(**IR.ZirModule)AllocateOrExit(capacity * size_of(*IR.ZirModule))
-    seen[0] = via
-    at: usize = 0
-    while at < count {
-        module := seen[at]
-        for i: 0..module.import_count - 1 {
-            imported := ImportAt(module, i)
-            next := imported.resolved_module
-            if imported.is_using == 0 || next == null { continue }
-            if next == target {
-                free(cast(*u8)seen)
-                return true
-            }
-            found: usize = 0
-            while found < count && seen[found] != next { found += 1 }
-            if found < count { continue }
-            if count == capacity {
-                grown := cast(**IR.ZirModule)realloc(cast(*u8)seen, capacity * 2 * size_of(*IR.ZirModule))
-                if grown == null {
-                    free(cast(*u8)seen)
-                    DiagnosticOutOfMemory()
-                    exit(1)
+    entry := uses.reexports
+    while entry != null && entry.via != via { entry = entry.next }
+    if entry == null {
+        capacity: usize = 16
+        count: usize = 1
+        seen := cast(**IR.ZirModule)AllocateOrExit(capacity * size_of(*IR.ZirModule))
+        seen[0] = via
+        at: usize = 0
+        while at < count {
+            module := seen[at]
+            for i: 0..module.import_count - 1 {
+                imported := ImportAt(module, i)
+                next := imported.resolved_module
+                if imported.is_using == 0 || next == null { continue }
+                found: usize = 0
+                while found < count && seen[found] != next { found += 1 }
+                if found < count { continue }
+                if count == capacity {
+                    grown := cast(**IR.ZirModule)realloc(cast(*u8)seen, capacity * 2 * size_of(*IR.ZirModule))
+                    if grown == null {
+                        free(cast(*u8)seen)
+                        DiagnosticOutOfMemory()
+                        exit(1)
+                    }
+                    seen = grown
+                    capacity = capacity * 2
                 }
-                seen = grown
-                capacity = capacity * 2
+                seen[count] = next
+                count += 1
             }
-            seen[count] = next
-            count += 1
+            at += 1
         }
-        at += 1
+        entry = cast(*ReexportReach)AllocateOrExit(size_of(ReexportReach))
+        entry.via = via
+        entry.modules = seen
+        entry.count = count
+        entry.next = uses.reexports
+        uses.reexports = entry
     }
-    free(cast(*u8)seen)
+    for i: cast(usize)0..entry.count - 1 {
+        if entry.modules[i] == target { return true }
+    }
     return false
 }
 
 // True when a module reached through VIA (itself or a re-export) keeps a
 // declaration, so an importer can still resolve it through VIA.
-ReexportsKept :: (program: *IR.ZirProgram, via: *IR.ZirModule, keep_all: **u8, keep_types: **u8) -> bool {
+ReexportsKept :: (uses: *GlobalUses, via: *IR.ZirModule, keep_all: **u8, keep_types: **u8) -> bool {
+    program := uses.program
     for m: 0..program.module_count - 1 {
         candidate := ModuleAt(program, m)
-        if candidate == via || !ReexportsModule(via, candidate) { continue }
+        if candidate == via || !ReexportsModule(uses, via, candidate) { continue }
         if AnySet(keep_all[m], candidate.function_count) || AnySet(keep_types[m], candidate.type_count) { return true }
     }
     return false
@@ -786,7 +809,7 @@ ReexportsKept :: (program: *IR.ZirProgram, via: *IR.ZirModule, keep_all: **u8, k
 // that import, or with WANTED tells whether WANTED is one of them. -1 when
 // memory runs out.
 MarkGlobalFunctions :: (program: *IR.ZirProgram, module: *IR.ZirModule, global: *IR.ZirGlobal, keep: **u8, changed: *s32,
-                        imported: *IR.ZirModule, wanted: *IR.ZirFunction) -> s32 {
+                        imported: *IR.ZirModule, wanted: *IR.ZirFunction, uses: *GlobalUses) -> s32 {
     if global.init == null || global.init[0] == 0 { return 0 }
     probe := cast(*IR.ZirFunction)calloc(1, size_of(IR.ZirFunction))
     if probe == null { return -1 }
@@ -800,7 +823,7 @@ MarkGlobalFunctions :: (program: *IR.ZirProgram, module: *IR.ZirModule, global: 
             if (expression.kind != .IDENT && expression.kind != .MEMBER) ||
                ResolveFunction(module, expression.text, *owner, *function) != 1 || owner == null || function == null { continue }
             if imported != null {
-                if ReexportsModule(imported, owner) { used = true }
+                if ReexportsModule(uses, imported, owner) { used = true }
                 continue
             }
             if wanted != null {
@@ -868,9 +891,9 @@ ImportIsUsed :: (program: *IR.ZirProgram, module: *IR.ZirModule, keep: *u8, keep
     nowhere: s32 = 0
     for g: 0..module.global_count - 1 {
         global := GlobalAt(module, g)
-        if GlobalIsUsed(uses, module, global) && MarkGlobalFunctions(program, module, global, no_keep, *nowhere, dependency, null) != 0 { return true }
+        if GlobalIsUsed(uses, module, global) && MarkGlobalFunctions(program, module, global, no_keep, *nowhere, dependency, null, uses) != 0 { return true }
     }
-    if ReexportsKept(program, dependency, keep_all, keep_types) { return true }
+    if ReexportsKept(uses, dependency, keep_all, keep_types) { return true }
     // A module kept only for a program export that a foreign call binds to
     // is still reached through this import when output is reloaded.
     r := ModuleIndex(program, dependency)
@@ -1100,7 +1123,7 @@ ReachModule :: (state: *LinkState, m: s32, changed: *s32) -> bool {
     }
     for g: 0..module.global_count - 1 {
         global := GlobalAt(module, g)
-        if GlobalIsUsed(uses, module, global) && MarkGlobalFunctions(program, module, global, keep, changed, null, null) < 0 { return false }
+        if GlobalIsUsed(uses, module, global) && MarkGlobalFunctions(program, module, global, keep, changed, null, null, uses) < 0 { return false }
     }
     if active {
         for f: 0..module.function_count - 1 {
@@ -1456,7 +1479,7 @@ KeepModuleClosure :: (state: *LinkState) {
                 // A plain import keeps a re-exporting module only while it
                 // still leads to something retained.
                 if d >= 0 && (imported.is_using != 0 || ((imported.kind == .OPEN || imported.kind == .MODULE) &&
-                    ReexportsKept(program, imported.resolved_module, state.keep, state.keep_types))) {
+                    ReexportsKept(*state.uses, imported.resolved_module, state.keep, state.keep_types))) {
                     Mark(*state.keep_modules[d], *changed)
                 }
             }
@@ -1506,16 +1529,21 @@ CopyKeptModule :: (state: *LinkState, m: s32, source: *IR.ZirModule, target: *IR
     // Keep module globals read or written by retained functions. Globals used
     // only by discarded functions must not add bundle state or unsupported
     // initializer requirements.
+    kept_globals: s32 = 0
+    for g: 0..source.global_count - 1 {
+        if GlobalIsUsed(*state.uses, source, GlobalAt(source, g)) { kept_globals += 1 }
+    }
+    if kept_globals > 0 {
+        target.globals = cast(*IR.ZirGlobal)malloc(cast(usize)kept_globals * size_of(IR.ZirGlobal))
+        if target.globals == null { return false }
+        target.global_cap = kept_globals
+    }
     for g: 0..source.global_count - 1 {
         global := GlobalAt(source, g)
         if !GlobalIsUsed(*state.uses, source, global) { continue }
-        next := cast(*IR.ZirGlobal)realloc(cast(*u8)target.globals, cast(usize)(target.global_count + 1) * size_of(IR.ZirGlobal))
-        if next == null { return false }
-        target.globals = next
         slot := GlobalAt(target, target.global_count)
         <<slot = <<global
         target.global_count += 1
-        target.global_cap = target.global_count
     }
     if kept_functions > 0 {
         target.functions = cast(*IR.ZirFunction)calloc(cast(usize)kept_functions, size_of(IR.ZirFunction))

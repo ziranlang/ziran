@@ -329,6 +329,8 @@ static int32_t compiler_c_emit_statement_EmitSwitch(Emitter* e, int32_t declarat
 static bool compiler_c_emit_statement_OwnedDestinationFrees(Emitter* e, int32_t index) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end) ZIRAN_MAYBE_UNUSED;
 static ZirFunction* status_returns = NULL;
+static uint8_t body_emitter_scratch = {0};
+static uint8_t body_parameters_scratch = {0};
 
 static uint8_t*
 compiler_c_emit_statement_CStr(String s)
@@ -5037,9 +5039,9 @@ EmitBody(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirRes
     if (zir_foreign_compiler_c_emit_statement__CanEmitBody(module, fn) == 0) {
         return 0;
     }
-    void* value_0 = zir_foreign_compiler_c_emit_statement__AllocateOrExit(sizeof(Emitter));
+    void* value_0 = compiler_c_emit_ScratchTake(&(body_emitter_scratch), sizeof(Emitter));
     Emitter* e = (Emitter*)(value_0);
-    void* value_1 = zir_foreign_compiler_c_emit_statement__AllocateOrExit((size_t)(262144LL));
+    void* value_1 = compiler_c_emit_ScratchTake(&(body_parameters_scratch), (size_t)(262144LL));
     uint8_t* params = (uint8_t*)(value_1);
     zir_foreign_compiler_c_emit_statement__memset((void*)(e), 0, sizeof(Emitter));
     void** value_2 = &(e->out);
@@ -5200,8 +5202,8 @@ EmitBody(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirRes
         zir_foreign_compiler_c_emit_statement__free((void*)(e->locals));
     }
     {
-        zir_foreign_compiler_c_emit_statement__free((void*)(e));
-        zir_foreign_compiler_c_emit_statement__free((void*)(params));
+        compiler_c_emit_ScratchRelease(&(body_emitter_scratch), (void*)(e));
+        compiler_c_emit_ScratchRelease(&(body_parameters_scratch), (void*)(params));
     }
     return cleanup_return_0;
 }

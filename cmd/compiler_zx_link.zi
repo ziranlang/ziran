@@ -804,7 +804,7 @@ ProgramUsesFunction :: (program: *IR.ZirProgram, function: *IR.ZirFunction) -> s
             if used { break }
             nowhere: s32 = 0
             no_keep: **u8 = null
-            used = MarkGlobalFunctions(program, module, GlobalAt(module, g), no_keep, *nowhere, null, function) != 0
+            used = MarkGlobalFunctions(program, module, GlobalAt(module, g), no_keep, *nowhere, null, function, null) != 0
         }
     }
     CompilerContextSelect(previous)

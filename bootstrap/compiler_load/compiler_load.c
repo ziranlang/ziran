@@ -459,6 +459,7 @@ static uint8_t* compiler_load_frontend_cache_sidecar(ZirProgram* program) ZIRAN_
 static int32_t compiler_load_cache_read_meta(CachePath* path, CacheMeta* meta, CacheHex* expected) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_load_frontend_cache_restore_module(ZirModule* module, uint8_t* source, uint8_t* root, uint8_t* text, CacheMeta* meta) ZIRAN_MAYBE_UNUSED;
 static ZirProgram* compiler_load_frontend_cache_load(CacheHex* key, uint8_t* source, uint8_t* root, uint8_t* text) ZIRAN_MAYBE_UNUSED;
+static bool compiler_load_literal_cleanup(ZirModule* module, ZirFunction* function) ZIRAN_MAYBE_UNUSED;
 static void compiler_load_frontend_cache_reset_parsed(ZirProgram* program, bool structured) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_load_cache_write_meta(CachePath* path, CacheHex* digest, uint8_t* body) ZIRAN_MAYBE_UNUSED;
 static void compiler_load_frontend_cache_discard(void) ZIRAN_MAYBE_UNUSED;
@@ -5747,6 +5748,38 @@ compiler_load_frontend_cache_load(CacheHex* key, uint8_t* source, uint8_t* root,
     return program;
 }
 
+static bool
+compiler_load_literal_cleanup(ZirModule* module, ZirFunction* function)
+{
+    String name = compiler_ir_CText(&(function->name[0]));
+    if ((int64_t)(name).length <= 5LL || !StringEqual(StringRangeAt(name, (int64_t)((int64_t)((uint64_t)((int64_t)(name).length) - UINT64_C(5))), (int64_t)name.length), StringLiteral("_drop"))) {
+        return false;
+    }
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t f = range_first_4;
+        if (f <= range_last_4) for (;;) {
+            ZirFunction* candidate = &(module->functions[f]);
+            bool value_0 = candidate->is_native_arrow == 1;
+            bool value_1 = value_0;
+            if (value_1) {
+                String value_2 = compiler_ir_CText(&(candidate->name[0]));
+                bool value_3 = StringEqual(value_2, StringRangeAt(name, (int64_t)0, (int64_t)((int64_t)((uint64_t)((int64_t)(name).length) - UINT64_C(5)))));
+                value_1 = value_3;
+            }
+            if (value_1) {
+                return true;
+            }
+            if (f == range_last_4) {
+                break;
+            }
+            f = (int32_t)((uint32_t)f + 1u);
+        }
+    }
+    return false;
+}
+
 static void
 compiler_load_frontend_cache_reset_parsed(ZirProgram* program, bool structured)
 {
@@ -5763,13 +5796,14 @@ compiler_load_frontend_cache_reset_parsed(ZirProgram* program, bool structured)
                 if (f <= range_last_2) for (;;) {
                     ZirFunction* function = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                     int32_t* value_0 = &(function->from_ir);
-                    int32_t value_1 = 0;
-                    if (structured) {
-                        value_1 = 1;
+                    bool value_1 = structured || compiler_load_literal_cleanup(module, function);
+                    int32_t value_2 = 0;
+                    if (value_1) {
+                        value_2 = 1;
                     } else {
-                        value_1 = 0;
+                        value_2 = 0;
                     }
-                    (*value_0) = value_1;
+                    (*value_0) = value_2;
                     if (f == range_last_2) {
                         break;
                     }
@@ -5783,8 +5817,8 @@ compiler_load_frontend_cache_reset_parsed(ZirProgram* program, bool structured)
                 if (l <= range_last_6) for (;;) {
                     ZirLaw* law = (ZirLaw*)(((size_t)(module->laws) + ((size_t)(l) * sizeof(ZirLaw))));
                     if (law->claim != ((void *)0)) {
-                        int32_t* value_2 = &(law->claim->from_ir);
-                        (*value_2) = 0;
+                        int32_t* value_3 = &(law->claim->from_ir);
+                        (*value_3) = 0;
                     }
                     if (l == range_last_6) {
                         break;
@@ -5798,8 +5832,8 @@ compiler_load_frontend_cache_reset_parsed(ZirProgram* program, bool structured)
                 int32_t p = range_first_12;
                 if (p <= range_last_12) for (;;) {
                     ZirProof* proof = (ZirProof*)(((size_t)(module->proofs) + ((size_t)(p) * sizeof(ZirProof))));
-                    int32_t* value_3 = &(proof->terms.from_ir);
-                    (*value_3) = 0;
+                    int32_t* value_4 = &(proof->terms.from_ir);
+                    (*value_4) = 0;
                     if (p == range_last_12) {
                         break;
                     }

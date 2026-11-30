@@ -2568,6 +2568,16 @@ frontend_cache_load :: (key: *CacheHex, source: *u8, root: *u8, text: *u8) -> *I
 }
 
 
+literal_cleanup :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
+    name := IR.CText(*function.name[0])
+    if name.count <= 5 || name[name.count - 5:] != "_drop" { return false }
+    for f: 0..module.function_count - 1 {
+        candidate := *module.functions[f]
+        if candidate.is_native_arrow == 1 && IR.CText(*candidate.name[0]) == name[:name.count - 5] { return true }
+    }
+    return false
+}
+
 // Ziran parses must rebuild their statement graphs during checking. Native
 // TypeScript parses already supply structured expressions; restoring a cache
 // must preserve that graph instead of reparsing diagnostic text as Ziran.
@@ -2577,7 +2587,7 @@ frontend_cache_reset_parsed :: (program: *IR.ZirProgram, structured: bool) {
         module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)(program).modules + cast(usize)(m) * size_of(IR.ZirModule))
         for f: 0..(module).function_count-1 {
             function: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)(module).functions + cast(usize)(f) * size_of(IR.ZirFunction))
-            (function).from_ir = ifx structured then 1 else 0
+            (function).from_ir = ifx structured || literal_cleanup(module, function) then 1 else 0
         }
         for l: 0..(module).law_count-1 {
             law: *IR.ZirLaw = cast(*IR.ZirLaw)(cast(usize)(module).laws + cast(usize)(l) * size_of(IR.ZirLaw))

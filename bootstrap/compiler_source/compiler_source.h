@@ -29,6 +29,14 @@ typedef struct ControlBlock ControlBlock;
 #define ZIRAN_TYPE_FORWARD_ProcedureHeader
 typedef struct ProcedureHeader ProcedureHeader;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ProcedureLiteral
+#define ZIRAN_TYPE_FORWARD_ProcedureLiteral
+typedef struct ProcedureLiteral ProcedureLiteral;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_BraceClose
+#define ZIRAN_TYPE_FORWARD_BraceClose
+typedef struct BraceClose BraceClose;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_MustUseModifier
 #define ZIRAN_TYPE_FORWARD_MustUseModifier
 typedef int32_t MustUseModifier;
@@ -102,6 +110,18 @@ struct ProcedureHeader {
     String result;
 };
 
+struct ProcedureLiteral {
+    int64_t begin;
+    int64_t open;
+    int64_t close;
+    int32_t depth;
+};
+
+struct BraceClose {
+    int64_t close;
+    int32_t depth;
+};
+
 enum {
     MustUseModifier_None = 0,
     MustUseModifier_Required = 1,
@@ -140,6 +160,8 @@ int32_t compiler_source_NetBlockBraces(String source);
 int64_t compiler_source_StatementSeparator(String source);
 ControlBlock compiler_source_SplitControlBlock(String source);
 int64_t compiler_source_ClosingParenthesis(String source);
+BraceClose compiler_source_CloseBraces(String source, int32_t depth);
+ProcedureLiteral compiler_source_FindProcedureLiteral(String source);
 ProcedureHeader compiler_source_ProcedureHeaderParts(String source);
 int64_t compiler_source_NormalizeTypeSpacing(String source, Slice output);
 int64_t compiler_source_CopyProcedureText(String source, Slice output, bool normalize_type);

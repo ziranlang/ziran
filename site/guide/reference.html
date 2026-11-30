@@ -113,9 +113,8 @@ storage without copying it. Native callers must supply a valid allocation
 covering that range. Portable pointer checks retain the allocation's actual
 extent, so an upper bound cannot enlarge it. Under <code>--checks</code>, known backing
 lifetimes flow through pointer aliases and returned views; a view of expired
-local storage is rejected, and a pointer obtained with <code>*text[index]</code>
-borrows read-only string bytes that cannot be mutated through an alias or a
-slice.</p>
+local storage is rejected, and a pointer from <code>*text[index]</code> borrows read-only
+string bytes that cannot be mutated through an alias or a slice.</p>
 <h2 id="3-control-flow-and-ranges">3. Control flow and ranges</h2>
 <pre><code class="language-zi">main :: () -&gt; s32 {
     x: s64 = 0
@@ -145,8 +144,7 @@ slice.</p>
 A range <code>0..n</code> includes <code>n</code>: loop over indexes with <code>for i: 0..values.count - 1</code>.</p>
 <h2 id="4-string-versus-text">4. string versus Text</h2>
 <p><code>string</code> is a borrowed view (pointer + <code>.count</code>). <code>Text</code> owns its bytes and is
-freed at scope exit. Use <code>string</code> for parameters; return <code>Text</code> when you build
-new text.</p>
+freed at scope exit. Use <code>string</code> for parameters; return <code>Text</code> for new text.</p>
 <pre><code class="language-zi">#import &quot;std/text_tools&quot;
 Shout :: (name: string) -&gt; Text {
     out: Vec(u8)
@@ -322,7 +320,9 @@ main :: () -&gt; s32 {
     return 0
 }
 </code></pre>
-<p>Procedure values cannot capture locals (no closures); pass state explicitly.</p>
+<p>A procedure literal <code>(x: s64) -&gt; s64 { return x + 1 }</code> is an expression. It may
+read enclosing locals when its target is <code>Owned(F)</code> (an immutable snapshot) or
+<code>Scoped(F)</code> (borrowed for the call) from <code>std/callable</code>; a <code>#type</code> has none.</p>
 <h2 id="10-formatting">10. Formatting</h2>
 <p><code>print(format, args...)</code> writes to standard output with no import.
 <code>BuilderPrint(*bytes, format, args...)</code> appends to a <code>Vec(u8)</code>. Each <code>%</code>
@@ -538,7 +538,7 @@ see <a href="native-typescript.html#roadmap-full-typescript-projects">native Typ
 </tr>
 <tr>
 <td>closures <code>x =&gt; x + 1</code></td>
-<td>named procedure plus explicit state</td>
+<td><code>(x: s64) -&gt; s64 { return x + 1 }</code>, capturing through <code>Owned(F)</code> or <code>Scoped(F)</code></td>
 </tr>
 <tr>
 <td><code>free(p)</code>, <code>delete</code>, <code>drop(v)</code></td>

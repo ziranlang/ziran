@@ -132,9 +132,8 @@ storage without copying it. Native callers must supply a valid allocation
 covering that range. Portable pointer checks retain the allocation's actual
 extent, so an upper bound cannot enlarge it. Under `--checks`, known backing
 lifetimes flow through pointer aliases and returned views; a view of expired
-local storage is rejected, and a pointer obtained with `*text[index]`
-borrows read-only string bytes that cannot be mutated through an alias or a
-slice.
+local storage is rejected, and a pointer from `*text[index]` borrows read-only
+string bytes that cannot be mutated through an alias or a slice.
 
 ## 3. Control flow and ranges
 
@@ -170,8 +169,7 @@ A range `0..n` includes `n`: loop over indexes with `for i: 0..values.count - 1`
 ## 4. string versus Text
 
 `string` is a borrowed view (pointer + `.count`). `Text` owns its bytes and is
-freed at scope exit. Use `string` for parameters; return `Text` when you build
-new text.
+freed at scope exit. Use `string` for parameters; return `Text` for new text.
 
 ```zi
 #import "std/text_tools"
@@ -374,7 +372,9 @@ main :: () -> s32 {
 }
 ```
 
-Procedure values cannot capture locals (no closures); pass state explicitly.
+A procedure literal `(x: s64) -> s64 { return x + 1 }` is an expression. It may
+read enclosing locals when its target is `Owned(F)` (an immutable snapshot) or
+`Scoped(F)` (borrowed for the call) from `std/callable`; a `#type` has none.
 
 ## 10. Formatting
 
@@ -525,7 +525,7 @@ see [native TypeScript](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
 | `try`/`catch`, `?`, `Result<T, E>`, `if err != nil` | `value, ok := F()`; `if !ok { ... }` |
 | `import x from "y"`, `use y::x`, `#include "y.h"` | `#import "y"` or `Y :: #import "y";` |
 | `T<U>`, `Vec<T>`, `func F[T any]` | `Vec(T)`, `F :: (x: $T) -> T` |
-| closures `x => x + 1` | named procedure plus explicit state |
+| closures `x => x + 1` | `(x: s64) -> s64 { return x + 1 }`, capturing through `Owned(F)` or `Scoped(F)` |
 | `free(p)`, `delete`, `drop(v)` | automatic at scope exit; `VecFree(v)` early |
 | `goto`, `do { } while` | `while`, `break`, labeled `continue name` |
 

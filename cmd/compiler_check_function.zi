@@ -41,6 +41,7 @@ compatible_checked :: (c: *State.Checker, to: *u8, from: *u8) -> s32 #foreign co
 compound_operator_assignment :: (c: *State.Checker, st: *IR.ZirStmt) -> s32 #foreign compiler "private_check_compound_operator_assignment";
 contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "private_check_contains_vec";
 contextual_slot :: (c: *State.Checker, index: s32, expected: *u8) #foreign compiler "private_check_contextual_slot";
+bind_literal_environment :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 #foreign compiler "private_check_bind_literal_environment";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 discarded_must_call :: (c: *State.Checker, index: s32) -> s32 #foreign compiler "private_check_discarded_must_call";
 error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_error";
@@ -361,6 +362,10 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
     }
     if !(((c).fn).from_ir != 0) {
         StructureFunction((c).fn, (c).module)
+        if bind_literal_environment(c.fn, c.module) == 0 {
+            error(c, fn.span, CheckCString("cannot bind procedure literal captures"), *fn.name[0])
+            return 0
+        }
     }
     if !(reserve_compound_constants((c).module, (c).fn) != 0) {
         error(c, (fn).span, CheckCString("too many aggregate constant expressions"), cast(*u8)(*((fn).name)))
@@ -574,6 +579,10 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                         return 0
                     }
                     StructureFunction(fn, (c).module)
+                    if bind_literal_environment(fn, c.module) == 0 {
+                        error(c, fn.span, CheckCString("cannot bind procedure literal captures"), *fn.name[0])
+                        return 0
+                    }
                     continue check_restart
                 }
                 (c).destination_was_moved = (-1)

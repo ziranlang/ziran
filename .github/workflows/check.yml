@@ -31,7 +31,7 @@ jobs:
         run: cd "$RUNNER_TEMP" && go mod download github.com/klauspost/compress@v1.20.3
       - name: Install ripgrep, MinGW, Wine, Vorbis, ARMv7 tools and the private display for the test scripts
         timeout-minutes: 5
-        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip desktop-file-utils libxml2-utils gcc-mingw-w64-x86-64 wine wine64 xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user clang-18 lld-18
+        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip desktop-file-utils libxml2-utils libfile-mimeinfo-perl gcc-mingw-w64-x86-64 wine wine64 xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user clang-18 lld-18
       # The emcc checks use the Emscripten the playground and the site use;
       # Ubuntu's emscripten package is 3.1.6, and its emcc is a symlink to a
       # wrapper that cannot run under its resolved name.
@@ -124,7 +124,7 @@ jobs:
         run: cd "$RUNNER_TEMP" && go mod download github.com/klauspost/compress@v1.20.3
       - name: Install ripgrep and Vorbis for the test scripts
         timeout-minutes: 5
-        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip desktop-file-utils libxml2-utils xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown
+        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip desktop-file-utils libxml2-utils libfile-mimeinfo-perl xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown
       # The emcc checks use the Emscripten the playground and the site use;
       # Ubuntu's emscripten package is 3.1.6, and its emcc is a symlink to a
       # wrapper that cannot run under its resolved name.

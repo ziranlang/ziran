@@ -65,8 +65,8 @@ line when the work lands. Keep detail in the referenced plan.
   timing of the elision is still unmeasured. Test with
   `tests/proven_pointer_cases.zi`, `tests/guarded_index_ranges.sh`,
   `tests/trust_boundary_cases.zi`.
-- Metaprogramming, unblocked now that self-hosting is past S5: `#modify`
-  notes, `type_info`, the compiler message loop, build-as-a-Ziran-program,
+- Metaprogramming, unblocked now that self-hosting is past S5: `#modify`,
+  the compiler message loop, build-as-a-Ziran-program,
   `#bake_arguments` and SOA layout. Do these last.
 
 ## Rejected research (do not adopt)
@@ -108,8 +108,3 @@ intra-command incremental elaboration, and remote artifact caches.
   model, Alpha GPU experiments, and learned compiler decisions
   (plans/2026-11-15-learning-compiler.md); measure each on Alpha through
   `bench/bench.zi`.
-
-## Proof and semantics
-
-- Defined allocation-failure behavior for owned operations (docs/OWNED_VALUES.md);
-  extend the owned-field tests.

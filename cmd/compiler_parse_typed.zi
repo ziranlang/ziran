@@ -681,6 +681,19 @@ evaluate_type_info :: (module: *IR.ZirModule, expr: *IR.ZirExpr, binding: *Modif
     return compile_value_literal(result)
 }
 
+compile_reference_name :: (probe: *IR.ZirFunction, index: s32, output: *CompileText) -> bool {
+    if index < 0 || index >= probe.expr_count { return false }
+    expression := *probe.exprs[index]
+    if expression.kind == .IDENT {
+        compile_text_put(output, expression.name)
+        return output.failed == 0
+    }
+    if expression.kind != .MEMBER || !compile_reference_name(probe, expression.left, output) { return false }
+    compile_text_put(output, ParserCString("."))
+    compile_text_put(output, expression.name)
+    return output.failed == 0
+}
+
 evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, probe: *IR.ZirFunction, index: s32, module: *IR.ZirModule, path: *u8, depth: s32, fuel: *s32, result: *CompileValue, buffers: *EvaluateTypedNodeBuffers) -> s32 {
     law_evaluation := ZirLawEvaluationAddress()
     if ((((index < 0) || (index >= (probe).expr_count)) || (depth > 64)) || (S14ParserPre7(fuel) < 0)) {
@@ -978,18 +991,16 @@ evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, prob
             return cast(s32)((S14Finite((result).real) != 0) && (compile_value_literal(result) != 0))
         }
         else if choice_77 == cast(IR.ZirExprKind)((8)) {
-            if (((expression).left >= 0) && (cast(s32)((((probe).exprs)[(expression).left]).kind) == cast(s32)(1))) {
-                if (!(strcmp((((probe).exprs)[(expression).left]).name, ParserCString("Compiler")) != 0) && (compile_compiler_value((expression).name, result) != 0)) {
-                    return 1
-                }
-                qualified_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                defer CompilerFree(cast(*void)qualified_storage_2)
-                memset(cast(*void)qualified_storage_2, 0, size_of(ParserArray128_u8))
-                if ((snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s.%s"), (((probe).exprs)[(expression).left]).name, (expression).name) < cast(s32)(cast(usize)size_of(ParserArray128_u8))) && (evaluate_imported_typed_define_in_state(evaluation, module, path, cast(*u8)(*((qualified_storage_2[0]).items)), (depth + 1), fuel, result) != 0)) {
-                    return 1
-                }
+            reference: CompileText
+            defer CompilerFree(cast(*void)reference.data)
+            if compile_reference_name(probe, expression.left, *reference) {
+                if strcmp(reference.data, ParserCString("Compiler")) == 0 && compile_compiler_value(expression.name, result) != 0 { return 1 }
+                reference_type := KeepText(reference.data)
+                compile_text_put(*reference, ParserCString("."))
+                compile_text_put(*reference, expression.name)
+                if reference.failed == 0 && evaluate_imported_typed_define_in_state(evaluation, module, path, reference.data, depth + 1, fuel, result) != 0 { return 1 }
                 enum_owner: *IR.ZirModule = null
-                enumeration: *IR.ZirType = FindType(module, (((probe).exprs)[(expression).left]).name, *enum_owner)
+                enumeration: *IR.ZirType = FindType(module, reference_type, *enum_owner)
                 member_value: s64
                 if (((enumeration != cast(*IR.ZirType)((null))) && ((enumeration).is_enum != 0)) && (EnumMemberValue(enumeration, (expression).name, *(member_value)) != 0)) {
                     (result).kind = 1

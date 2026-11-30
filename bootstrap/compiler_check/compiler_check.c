@@ -379,6 +379,7 @@ static void compiler_check_promote_using_member(Checker* c, int32_t index) ZIRAN
 static int32_t compiler_check_order_expression(ExprOrder* order, int32_t index, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static void compiler_check_LexerInit(ZirLexer* lexer, uint8_t* source, uint8_t* path) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_ParseExpr(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_check_scratch_parts(size_t count, size_t size) ZIRAN_MAYBE_UNUSED;
 static uint8_t ScratchKey_check_file_private_expression = {0};
 static uint8_t ScratchKey_LowerFileScopeUsing = {0};
 static uint8_t ScratchKey_layout_type = {0};
@@ -2604,7 +2605,7 @@ private_check_bind_call_arguments(Checker* c, ZirExpr* call, CheckArray4096_u8* 
     if (actual != expected) {
         int32_t complete = 0;
         if (c->inference_only != 0 && default_args != (uint8_t*)(((void *)0)) && default_args[0] != 0) {
-            void* value_28 = zir_foreign_compiler_check__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+            uint8_t* value_28 = compiler_check_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
             CheckArray4096_u8* defaults = (CheckArray4096_u8*)(value_28);
             if (defaults == (CheckArray4096_u8*)(((void *)0))) {
                 int32_t* value_29 = &(c->failed);
@@ -4647,4 +4648,21 @@ static int32_t
 compiler_check_ParseExpr(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span)
 {
     return zir_foreign_compiler_check__CompilerParseExpr(fn, (ZirModule*)(module), (void*)(text), span);
+}
+
+static uint8_t*
+compiler_check_scratch_parts(size_t count, size_t size)
+{
+    void* value_0 = zir_foreign_compiler_check__CompilerMalloc(count * size);
+    uint8_t* parts = (uint8_t*)(value_0);
+    if (parts == ((void *)0)) {
+        return (void *)0;
+    }
+    size_t i = 0;
+    while (i < count) {
+        uint8_t* value_1 = &(parts[(i * size)]);
+        (*value_1) = 0;
+        i = i + 1;
+    }
+    return parts;
 }

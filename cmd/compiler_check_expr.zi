@@ -307,8 +307,8 @@ bind_from_application :: (c: *Checker, declaration_owner: *IR.ZirModule, paramet
     }
     memcpy(cast(*void)(cast(*u8)(*((inner_storage_0[0]).items))), cast(*void)(cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8))), cast(usize)((((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1)))))
     (inner_storage_0[0]).items[((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1))] = cast(u8)(0)
-    names: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
-    types: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+    names: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(16), size_of(CheckArray4096_u8))
+    types: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(16), size_of(CheckArray4096_u8))
     if ((names != cast(*CheckArray4096_u8)((null))) && (types != cast(*CheckArray4096_u8)((null)))) {
         name_count: s32 = split_top_level(cast(*u8)(*((inner_storage_0[0]).items)), cast(*u8)(*(((names)[0]).items)), 16, cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
         type_count: s32 = split_top_level(cast(*u8)(*((instance).template_args)), cast(*u8)(*(((types)[0]).items)), 16, cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
@@ -420,8 +420,8 @@ overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types
     total: s32
     next: s32
     while goto_done := true {
-        parameters = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
-        defaults = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+        parameters = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+        defaults = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
         filled_storage_0[0] = .{}
         score = 0
         total = (-1)
@@ -507,8 +507,8 @@ append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias
     if !((FunctionDefaultArgs(fn))[0] != 0) {
         return
     }
-    parameters: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
-    defaults: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+    parameters: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+    defaults: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
     used_storage_0 := cast(*CheckArray64_u8)AllocateOrExit(size_of(CheckArray64_u8))
     defer CompilerFree(cast(*void)used_storage_0)
     memset(cast(*void)used_storage_0, 0, size_of(CheckArray64_u8))
@@ -3213,7 +3213,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     error(c, (e).span, CheckCString("cannot resolve polymorphic procedure"), (e).name)
                     break check_switch_243
                 }
-                parameters: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+                parameters: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
                 if (parameters == cast(*CheckArray4096_u8)((null))) {
                     (c).failed = 1
                     break check_switch_243
@@ -3428,7 +3428,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             }
             if slot != null { callee_owner = slot_owner }
             qualified_host: *IR.ZirImport = null
-            parts: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+            parts: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
             actual: s32 = 0
             expected: s32
             varargs: s32 = 0
@@ -3958,4 +3958,16 @@ LexerInit :: (lexer: *IR.ZirLexer, source: *u8, path: *u8) {
 #scope_file
 ParseExprNoDefaults :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan) -> s32 {
     return CompilerParseExprNoDefaults(fn, cast(*IR.ZirModule)(module), cast(*void)(text), span)
+}
+
+#scope_file
+scratch_parts :: (count: usize, size: usize) -> *u8 {
+    parts := cast(*u8)CompilerMalloc(count * size)
+    if parts == null { return null }
+    i: usize = 0
+    while i < count {
+        parts[i * size] = 0
+        i += 1
+    }
+    return parts
 }

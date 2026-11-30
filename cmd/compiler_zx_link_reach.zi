@@ -10,6 +10,22 @@ Mark :: (flag: *u8, changed: *s32) {
     }
 }
 
+kept_generation: u64;
+
+KeepFlag :: (flag: *u8) {
+    if flag[0] == 0 {
+        flag[0] = 1
+        kept_generation += 1
+    }
+}
+
+MarkKept :: (flag: *u8, changed: *s32) {
+    if flag[0] == 0 {
+        KeepFlag(flag)
+        <<changed = 1
+    }
+}
+
 // The index of MODULE in PROGRAM, or -1.
 ModuleIndex :: (program: *IR.ZirProgram, module: *IR.ZirModule) -> s32 {
     for m: 0..program.module_count - 1 {
@@ -29,7 +45,7 @@ KeepFunction :: (program: *IR.ZirProgram, owner: *IR.ZirModule, function: *IR.Zi
     if m < 0 { return false }
     for f: 0..owner.function_count - 1 {
         if function == FunctionAt(owner, f) {
-            Mark(*keep[m][f], changed)
+            MarkKept(*keep[m][f], changed)
             return true
         }
     }
@@ -48,7 +64,7 @@ KeepHostProvider :: (program: *IR.ZirProgram, imported: *IR.ZirImport, keep: **u
             implementation := FunctionAt(provider, f)
             if Same(*implementation.name[0], *imported.extern_symbol[0]) && IR.HostProviderVisible(implementation) {
                 found += 1
-                Mark(*keep[m][f], changed)
+                MarkKept(*keep[m][f], changed)
             }
         }
     }
@@ -202,6 +218,8 @@ GlobalUses :: struct {
     used: **u8
     names: **u8
     name_count: s32
+    read_generation: u64
+    read_once: bool
 }
 
 CompareNames :: (left: *void, right: *void) -> s32 {
@@ -297,6 +315,9 @@ ReadFunctionGlobals :: (uses: *GlobalUses, module: *IR.ZirModule, function: *IR.
 }
 
 GlobalUsesRead :: (uses: *GlobalUses) {
+    if uses.read_once && uses.read_generation == kept_generation { return }
+    uses.read_once = true
+    uses.read_generation = kept_generation
     program := uses.program
     for m: 0..program.module_count - 1 {
         module := ModuleAt(program, m)
@@ -628,12 +649,12 @@ LinkStart :: (state: *LinkState, entry_module: *u8, entry_function: *u8) -> bool
         Diagnostic(Span(CStr("<bundle>"), 1, 1), CStr("zx.entry"), CStr("bundle entry was not found: %s:%s"), entry_module, entry_function)
         return false
     }
-    state.keep[state.entry_module][state.entry_function] = 1
+    KeepFlag(*state.keep[state.entry_module][state.entry_function])
     for m: 0..program.module_count - 1 {
         module := ModuleAt(program, m)
         for f: 0..module.function_count - 1 {
             function := FunctionAt(module, f)
-            if function.retained_root != 0 || (state.native == 2 && GoExportRoot(module, function)) { state.keep[m][f] = 1 }
+            if function.retained_root != 0 || (state.native == 2 && GoExportRoot(module, function)) { KeepFlag(*state.keep[m][f]) }
         }
     }
     return true
@@ -744,7 +765,7 @@ FollowCall :: (state: *LinkState, module: *IR.ZirModule, expression: *IR.ZirExpr
             implementation := FunctionAt(provider, exported)
             provided := ifx implementation.export_symbol[0] != 0 then *implementation.export_symbol[0] else *implementation.name[0]
             if implementation.exported != 0 && implementation.is_extern == 0 && Same(provided, symbol) {
-                Mark(*keep[candidate][exported], changed)
+                MarkKept(*keep[candidate][exported], changed)
             }
         }
     }
@@ -772,7 +793,7 @@ ReachModule :: (state: *LinkState, m: s32, changed: *s32) -> bool {
     }
     if active {
         for f: 0..module.function_count - 1 {
-            if FunctionAt(module, f).is_global_initializer != 0 { Mark(*keep[m][f], changed) }
+            if FunctionAt(module, f).is_global_initializer != 0 { MarkKept(*keep[m][f], changed) }
         }
         for i: 0..module.import_count - 1 {
             dependency := ImportAt(module, i).resolved_module
@@ -909,7 +930,7 @@ KeepGoMethods :: (state: *LinkState) -> bool {
             record := FindType(module, receiver, null)
             for t: 0..module.type_count - 1 {
                 if record == TypeAt(module, t) && state.keep_types[m][t] != 0 {
-                    state.keep[m][f] = 1
+                    KeepFlag(*state.keep[m][f])
                     added = true
                 }
             }
@@ -1048,7 +1069,7 @@ KeepLawSubjects :: (state: *LinkState) {
             } else if Same(kind, CStr("effect")) || Same(kind, CStr("abi")) {
                 LawEffectName(law, *name[0])
                 for f: 0..module.function_count - 1 {
-                    if Same(*FunctionAt(module, f).name[0], *name[0]) { state.keep[m][f] = 1 }
+                    if Same(*FunctionAt(module, f).name[0], *name[0]) { KeepFlag(*state.keep[m][f]) }
                 }
             }
         }

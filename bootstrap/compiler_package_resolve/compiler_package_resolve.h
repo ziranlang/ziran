@@ -72,14 +72,22 @@ struct PackageRename {
 struct ZirPackageMap {
     PackageRoot* roots;
     int32_t root_count;
+    int32_t root_capacity;
     PackageModule* modules;
     int32_t module_count;
+    int32_t module_capacity;
     PackageDependency* dependencies;
     int32_t dependency_count;
+    int32_t dependency_capacity;
     PackageAmbiguous* ambiguous;
     int32_t ambiguous_count;
+    int32_t ambiguous_capacity;
     PackageRename* renames;
     int32_t rename_count;
+    int32_t rename_capacity;
+    int32_t* module_slots;
+    int32_t* dependency_slots;
+    size_t slot_count;
 };
 void PackageMapFree(ZirPackageMap* map);
 ZirPackageMap* compiler_package_resolve_PackageMapLoad(uint8_t* path);

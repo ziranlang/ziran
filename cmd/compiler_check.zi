@@ -1128,7 +1128,7 @@ bind_call_arguments :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u
     if (actual != expected) {
         complete: s32 = 0
         if ((((c).inference_only != 0) && (default_args != cast(*u8)((null)))) && ((default_args)[0] != 0)) {
-            defaults: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+            defaults: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
             if (defaults == cast(*CheckArray4096_u8)((null))) {
                 (c).failed = 1
                 return 0
@@ -2268,4 +2268,16 @@ LexerInit :: (lexer: *IR.ZirLexer, source: *u8, path: *u8) {
 #scope_file
 ParseExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan) -> s32 {
     return CompilerParseExpr(fn, cast(*IR.ZirModule)(module), cast(*void)(text), span)
+}
+
+#scope_file
+scratch_parts :: (count: usize, size: usize) -> *u8 {
+    parts := cast(*u8)CompilerMalloc(count * size)
+    if parts == null { return null }
+    i: usize = 0
+    while i < count {
+        parts[i * size] = 0
+        i += 1
+    }
+    return parts
 }

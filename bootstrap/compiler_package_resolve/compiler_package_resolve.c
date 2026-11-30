@@ -64,8 +64,13 @@ int32_t zir_foreign_compiler_package_resolve__snprintf(uint8_t* out, size_t capa
 #endif
 #include "ziran_compiler.h"
 static uint8_t* compiler_package_resolve_next_field(uint8_t** cursor) ZIRAN_MAYBE_UNUSED;
+static bool compiler_package_resolve_reserve_row(void** rows, int32_t count, int32_t* capacity, size_t size) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_package_resolve_copy_field(uint8_t** cursor) ZIRAN_MAYBE_UNUSED;
 static bool compiler_package_resolve_read_row(ZirPackageMap* map, uint8_t* line) ZIRAN_MAYBE_UNUSED;
+static uint64_t compiler_package_resolve_pair_hash(uint8_t* left, uint8_t* right) ZIRAN_MAYBE_UNUSED;
+static bool compiler_package_resolve_index_rows(ZirPackageMap* map) ZIRAN_MAYBE_UNUSED;
+static PackageModule* compiler_package_resolve_find_module(ZirPackageMap* map, uint8_t* id, uint8_t* name) ZIRAN_MAYBE_UNUSED;
+static PackageDependency* compiler_package_resolve_find_dependency(ZirPackageMap* map, uint8_t* owner, uint8_t* visible) ZIRAN_MAYBE_UNUSED;
 static bool compiler_package_resolve_copy_spelling(uint8_t* out, size_t size, uint8_t* value) ZIRAN_MAYBE_UNUSED;
 
 static uint8_t*
@@ -93,6 +98,30 @@ compiler_package_resolve_next_field(uint8_t** cursor)
     return start;
 }
 
+static bool
+compiler_package_resolve_reserve_row(void** rows, int32_t count, int32_t* capacity, size_t size)
+{
+    if (count < capacity[0]) {
+        return true;
+    }
+    int32_t value_0 = 0;
+    if (capacity[0] == 0) {
+        value_0 = 64;
+    } else {
+        value_0 = (int32_t)((uint32_t)(capacity[0]) * 2u);
+    }
+    int32_t grown = value_0;
+    void* memory = zir_foreign_compiler_package_resolve__CompilerRealloc(rows[0], (size_t)(grown) * size);
+    if (memory == ((void *)0)) {
+        return false;
+    }
+    void** value_1 = &(rows[0]);
+    (*value_1) = memory;
+    int32_t* value_2 = &(capacity[0]);
+    (*value_2) = grown;
+    return true;
+}
+
 static uint8_t*
 compiler_package_resolve_copy_field(uint8_t** cursor)
 {
@@ -116,148 +145,270 @@ compiler_package_resolve_read_row(ZirPackageMap* map, uint8_t* line)
         return false;
     }
     if (StringEqual(kind, StringLiteral("P"))) {
-        void* value_0 = zir_foreign_compiler_package_resolve__CompilerRealloc((void*)(map->roots), (size_t)(((int32_t)((uint32_t)(map->root_count) + 1u))) * sizeof(PackageRoot));
-        PackageRoot* rows = (PackageRoot*)(value_0);
-        if (rows == ((void *)0)) {
+        bool value_0 = compiler_package_resolve_reserve_row((void**)(&(map->roots)), map->root_count, &(map->root_capacity), sizeof(PackageRoot));
+        if (!value_0) {
             return false;
         }
-        PackageRoot** value_1 = &(map->roots);
-        (*value_1) = rows;
-        PackageRoot* row = &(rows[map->root_count]);
-        int32_t* value_2 = &(map->root_count);
-        (*value_2) = (int32_t)((uint32_t)((*value_2)) + 1u);
-        uint8_t** value_3 = &(row->id);
-        uint8_t* value_4 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_3) = value_4;
+        PackageRoot* row = &(map->roots[map->root_count]);
+        int32_t* value_1 = &(map->root_count);
+        (*value_1) = (int32_t)((uint32_t)((*value_1)) + 1u);
+        uint8_t** value_2 = &(row->id);
+        uint8_t* value_3 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_2) = value_3;
         uint8_t* directory = compiler_package_resolve_next_field(&(cursor));
-        uint8_t** value_5 = &(row->path);
-        (*value_5) = (void *)0;
+        uint8_t** value_4 = &(row->path);
+        (*value_4) = (void *)0;
         if (directory != ((void *)0)) {
-            uint8_t** value_6 = &(row->path);
-            uint8_t* value_7 = CanonicalPath(directory);
-            (*value_6) = value_7;
+            uint8_t** value_5 = &(row->path);
+            uint8_t* value_6 = CanonicalPath(directory);
+            (*value_5) = value_6;
             if (row->path == ((void *)0)) {
-                uint8_t** value_8 = &(row->path);
-                uint8_t* value_9 = zir_foreign_compiler_package_resolve__CompilerStrdup(directory);
-                (*value_8) = value_9;
+                uint8_t** value_7 = &(row->path);
+                uint8_t* value_8 = zir_foreign_compiler_package_resolve__CompilerStrdup(directory);
+                (*value_7) = value_8;
             }
         }
         return row->id != ((void *)0) && row->path != ((void *)0);
     }
     if (StringEqual(kind, StringLiteral("M"))) {
-        void* value_10 = zir_foreign_compiler_package_resolve__CompilerRealloc((void*)(map->modules), (size_t)(((int32_t)((uint32_t)(map->module_count) + 1u))) * sizeof(PackageModule));
-        PackageModule* rows = (PackageModule*)(value_10);
-        if (rows == ((void *)0)) {
+        bool value_9 = compiler_package_resolve_reserve_row((void**)(&(map->modules)), map->module_count, &(map->module_capacity), sizeof(PackageModule));
+        if (!value_9) {
             return false;
         }
-        PackageModule** value_11 = &(map->modules);
-        (*value_11) = rows;
-        PackageModule* row = &(rows[map->module_count]);
-        int32_t* value_12 = &(map->module_count);
-        (*value_12) = (int32_t)((uint32_t)((*value_12)) + 1u);
-        PackageModule* value_13 = &(row[0]);
-        (*value_13) = (PackageModule){0};
-        uint8_t** value_14 = &(row->id);
+        PackageModule* row = &(map->modules[map->module_count]);
+        int32_t* value_10 = &(map->module_count);
+        (*value_10) = (int32_t)((uint32_t)((*value_10)) + 1u);
+        PackageModule* value_11 = &(row[0]);
+        (*value_11) = (PackageModule){0};
+        uint8_t** value_12 = &(row->id);
+        uint8_t* value_13 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_12) = value_13;
+        uint8_t** value_14 = &(row->name);
         uint8_t* value_15 = compiler_package_resolve_copy_field(&(cursor));
         (*value_14) = value_15;
-        uint8_t** value_16 = &(row->name);
+        uint8_t** value_16 = &(row->path);
         uint8_t* value_17 = compiler_package_resolve_copy_field(&(cursor));
         (*value_16) = value_17;
-        uint8_t** value_18 = &(row->path);
-        uint8_t* value_19 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_18) = value_19;
         if (row->id == ((void *)0) || row->name == ((void *)0) || row->path == ((void *)0)) {
             return false;
         }
         int32_t length = 0;
         if (StringEqual(compiler_ir_CText(row->id), StringLiteral("root"))) {
-            uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_20, row->name);
+            uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_18, row->name);
         } else if (StringEqual(compiler_ir_CText(row->id), StringLiteral("std"))) {
-            uint8_t* value_21 = compiler_parse_types_ParserCString(StringLiteral("std_%s"));
-            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_21, row->name);
+            uint8_t* value_19 = compiler_parse_types_ParserCString(StringLiteral("std_%s"));
+            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_19, row->name);
         } else {
-            uint8_t* value_22 = compiler_parse_types_ParserCString(StringLiteral("%s__%s"));
-            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_22, row->id, row->name);
+            uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("%s__%s"));
+            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_20, row->id, row->name);
         }
         return length > 0 && length < 128;
     }
     if (StringEqual(kind, StringLiteral("D"))) {
-        void* value_23 = zir_foreign_compiler_package_resolve__CompilerRealloc((void*)(map->dependencies), (size_t)(((int32_t)((uint32_t)(map->dependency_count) + 1u))) * sizeof(PackageDependency));
-        PackageDependency* rows = (PackageDependency*)(value_23);
-        if (rows == ((void *)0)) {
+        bool value_21 = compiler_package_resolve_reserve_row((void**)(&(map->dependencies)), map->dependency_count, &(map->dependency_capacity), sizeof(PackageDependency));
+        if (!value_21) {
             return false;
         }
-        PackageDependency** value_24 = &(map->dependencies);
-        (*value_24) = rows;
-        PackageDependency* row = &(rows[map->dependency_count]);
-        int32_t* value_25 = &(map->dependency_count);
-        (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
-        PackageDependency* value_26 = &(row[0]);
-        (*value_26) = (PackageDependency){0};
-        uint8_t** value_27 = &(row->owner);
-        uint8_t* value_28 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_27) = value_28;
-        uint8_t** value_29 = &(row->visible);
-        uint8_t* value_30 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_29) = value_30;
-        uint8_t** value_31 = &(row->target);
-        uint8_t* value_32 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_31) = value_32;
-        uint8_t** value_33 = &(row->exported);
-        uint8_t* value_34 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_33) = value_34;
+        PackageDependency* row = &(map->dependencies[map->dependency_count]);
+        int32_t* value_22 = &(map->dependency_count);
+        (*value_22) = (int32_t)((uint32_t)((*value_22)) + 1u);
+        PackageDependency* value_23 = &(row[0]);
+        (*value_23) = (PackageDependency){0};
+        uint8_t** value_24 = &(row->owner);
+        uint8_t* value_25 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_24) = value_25;
+        uint8_t** value_26 = &(row->visible);
+        uint8_t* value_27 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_26) = value_27;
+        uint8_t** value_28 = &(row->target);
+        uint8_t* value_29 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_28) = value_29;
+        uint8_t** value_30 = &(row->exported);
+        uint8_t* value_31 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_30) = value_31;
         return row->owner != ((void *)0) && row->visible != ((void *)0) && row->target != ((void *)0) && row->exported != ((void *)0);
     }
     if (StringEqual(kind, StringLiteral("R"))) {
-        void* value_35 = zir_foreign_compiler_package_resolve__CompilerRealloc((void*)(map->renames), (size_t)(((int32_t)((uint32_t)(map->rename_count) + 1u))) * sizeof(PackageRename));
-        PackageRename* rows = (PackageRename*)(value_35);
-        if (rows == ((void *)0)) {
+        bool value_32 = compiler_package_resolve_reserve_row((void**)(&(map->renames)), map->rename_count, &(map->rename_capacity), sizeof(PackageRename));
+        if (!value_32) {
             return false;
         }
-        PackageRename** value_36 = &(map->renames);
-        (*value_36) = rows;
-        PackageRename* row = &(rows[map->rename_count]);
-        int32_t* value_37 = &(map->rename_count);
-        (*value_37) = (int32_t)((uint32_t)((*value_37)) + 1u);
-        PackageRename* value_38 = &(row[0]);
-        (*value_38) = (PackageRename){0};
-        uint8_t** value_39 = &(row->owner);
+        PackageRename* row = &(map->renames[map->rename_count]);
+        int32_t* value_33 = &(map->rename_count);
+        (*value_33) = (int32_t)((uint32_t)((*value_33)) + 1u);
+        PackageRename* value_34 = &(row[0]);
+        (*value_34) = (PackageRename){0};
+        uint8_t** value_35 = &(row->owner);
+        uint8_t* value_36 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_35) = value_36;
+        uint8_t** value_37 = &(row->original);
+        uint8_t* value_38 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_37) = value_38;
+        uint8_t** value_39 = &(row->target);
         uint8_t* value_40 = compiler_package_resolve_copy_field(&(cursor));
         (*value_39) = value_40;
-        uint8_t** value_41 = &(row->original);
-        uint8_t* value_42 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_41) = value_42;
-        uint8_t** value_43 = &(row->target);
-        uint8_t* value_44 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_43) = value_44;
         return row->owner != ((void *)0) && row->original != ((void *)0) && row->target != ((void *)0);
     }
     if (StringEqual(kind, StringLiteral("A"))) {
-        void* value_45 = zir_foreign_compiler_package_resolve__CompilerRealloc((void*)(map->ambiguous), (size_t)(((int32_t)((uint32_t)(map->ambiguous_count) + 1u))) * sizeof(PackageAmbiguous));
-        PackageAmbiguous* rows = (PackageAmbiguous*)(value_45);
-        if (rows == ((void *)0)) {
+        bool value_41 = compiler_package_resolve_reserve_row((void**)(&(map->ambiguous)), map->ambiguous_count, &(map->ambiguous_capacity), sizeof(PackageAmbiguous));
+        if (!value_41) {
             return false;
         }
-        PackageAmbiguous** value_46 = &(map->ambiguous);
-        (*value_46) = rows;
-        PackageAmbiguous* row = &(rows[map->ambiguous_count]);
-        int32_t* value_47 = &(map->ambiguous_count);
-        (*value_47) = (int32_t)((uint32_t)((*value_47)) + 1u);
-        PackageAmbiguous* value_48 = &(row[0]);
-        (*value_48) = (PackageAmbiguous){0};
-        uint8_t** value_49 = &(row->owner);
-        uint8_t* value_50 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_49) = value_50;
-        uint8_t** value_51 = &(row->visible);
-        uint8_t* value_52 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_51) = value_52;
-        uint8_t** value_53 = &(row->choices);
-        uint8_t* value_54 = compiler_package_resolve_copy_field(&(cursor));
-        (*value_53) = value_54;
+        PackageAmbiguous* row = &(map->ambiguous[map->ambiguous_count]);
+        int32_t* value_42 = &(map->ambiguous_count);
+        (*value_42) = (int32_t)((uint32_t)((*value_42)) + 1u);
+        PackageAmbiguous* value_43 = &(row[0]);
+        (*value_43) = (PackageAmbiguous){0};
+        uint8_t** value_44 = &(row->owner);
+        uint8_t* value_45 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_44) = value_45;
+        uint8_t** value_46 = &(row->visible);
+        uint8_t* value_47 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_46) = value_47;
+        uint8_t** value_48 = &(row->choices);
+        uint8_t* value_49 = compiler_package_resolve_copy_field(&(cursor));
+        (*value_48) = value_49;
         return row->owner != ((void *)0) && row->visible != ((void *)0) && row->choices != ((void *)0);
     }
     return false;
+}
+
+static uint64_t
+compiler_package_resolve_pair_hash(uint8_t* left, uint8_t* right)
+{
+    uint64_t hash = 1469598103934665603ULL;
+    size_t i = 0;
+    while (left[i] != 0) {
+        hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(left[i])) * UINT64_C(1099511628211));
+        i = i + 1;
+    }
+    hash = (uint64_t)(((uint64_t)hash ^ UINT64_C(9)) * UINT64_C(1099511628211));
+    i = 0;
+    while (right[i] != 0) {
+        hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(right[i])) * UINT64_C(1099511628211));
+        i = i + 1;
+    }
+    return (uint64_t)((uint64_t)hash ^ (uint64_t)((hash >> 29)));
+}
+
+static bool
+compiler_package_resolve_index_rows(ZirPackageMap* map)
+{
+    int32_t rows = (int32_t)((uint32_t)(map->module_count) + (uint32_t)(map->dependency_count));
+    size_t slots = 64;
+    while (slots < (size_t)(rows) * 2) {
+        slots = slots * 2;
+    }
+    int32_t** value_0 = &(map->module_slots);
+    void* value_1 = zir_foreign_compiler_package_resolve__CompilerCalloc(slots, sizeof(int32_t));
+    (*value_0) = (int32_t*)(value_1);
+    int32_t** value_2 = &(map->dependency_slots);
+    void* value_3 = zir_foreign_compiler_package_resolve__CompilerCalloc(slots, sizeof(int32_t));
+    (*value_2) = (int32_t*)(value_3);
+    if (map->module_slots == ((void *)0) || map->dependency_slots == ((void *)0)) {
+        return false;
+    }
+    size_t* value_4 = &(map->slot_count);
+    (*value_4) = slots;
+    size_t mask = slots - 1;
+    {
+        int32_t range_first_12 = 0;
+        int32_t range_last_12 = (int32_t)((uint32_t)(map->module_count) - 1u);
+        int32_t i = range_first_12;
+        if (i <= range_last_12) for (;;) {
+            PackageModule* row = &(map->modules[i]);
+            uint64_t value_5 = compiler_package_resolve_pair_hash(row->id, row->name);
+            size_t slot = (size_t)(((uint64_t)((uint64_t)value_5 & (uint64_t)(mask))));
+            bool duplicate = false;
+            while (map->module_slots[slot] != 0) {
+                PackageModule* other = &(map->modules[((int32_t)((uint32_t)(map->module_slots[slot]) - 1u))]);
+                bool value_6 = zir_foreign_compiler_package_resolve__strcmp(other->id, row->id) == 0;
+                if (value_6 && zir_foreign_compiler_package_resolve__strcmp(other->name, row->name) == 0) {
+                    duplicate = true;
+                    break;
+                }
+                slot = (slot + 1) & mask;
+            }
+            if (!duplicate) {
+                int32_t* value_7 = &(map->module_slots[slot]);
+                (*value_7) = (int32_t)((uint32_t)i + 1u);
+            }
+            if (i == range_last_12) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    {
+        int32_t range_first_28 = 0;
+        int32_t range_last_28 = (int32_t)((uint32_t)(map->dependency_count) - 1u);
+        int32_t i = range_first_28;
+        if (i <= range_last_28) for (;;) {
+            PackageDependency* row = &(map->dependencies[i]);
+            uint64_t value_8 = compiler_package_resolve_pair_hash(row->owner, row->visible);
+            size_t slot = (size_t)(((uint64_t)((uint64_t)value_8 & (uint64_t)(mask))));
+            bool duplicate = false;
+            while (map->dependency_slots[slot] != 0) {
+                PackageDependency* other = &(map->dependencies[((int32_t)((uint32_t)(map->dependency_slots[slot]) - 1u))]);
+                bool value_9 = zir_foreign_compiler_package_resolve__strcmp(other->owner, row->owner) == 0;
+                if (value_9 && zir_foreign_compiler_package_resolve__strcmp(other->visible, row->visible) == 0) {
+                    duplicate = true;
+                    break;
+                }
+                slot = (slot + 1) & mask;
+            }
+            if (!duplicate) {
+                int32_t* value_10 = &(map->dependency_slots[slot]);
+                (*value_10) = (int32_t)((uint32_t)i + 1u);
+            }
+            if (i == range_last_28) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    return true;
+}
+
+static PackageModule*
+compiler_package_resolve_find_module(ZirPackageMap* map, uint8_t* id, uint8_t* name)
+{
+    if (map->slot_count == 0) {
+        return (void *)0;
+    }
+    size_t mask = map->slot_count - 1;
+    uint64_t value_0 = compiler_package_resolve_pair_hash(id, name);
+    size_t slot = (size_t)(((uint64_t)((uint64_t)value_0 & (uint64_t)(mask))));
+    while (map->module_slots[slot] != 0) {
+        PackageModule* row = &(map->modules[((int32_t)((uint32_t)(map->module_slots[slot]) - 1u))]);
+        bool value_1 = zir_foreign_compiler_package_resolve__strcmp(row->id, id) == 0;
+        if (value_1 && zir_foreign_compiler_package_resolve__strcmp(row->name, name) == 0) {
+            return row;
+        }
+        slot = (slot + 1) & mask;
+    }
+    return (void *)0;
+}
+
+static PackageDependency*
+compiler_package_resolve_find_dependency(ZirPackageMap* map, uint8_t* owner, uint8_t* visible)
+{
+    if (map->slot_count == 0) {
+        return (void *)0;
+    }
+    size_t mask = map->slot_count - 1;
+    uint64_t value_0 = compiler_package_resolve_pair_hash(owner, visible);
+    size_t slot = (size_t)(((uint64_t)((uint64_t)value_0 & (uint64_t)(mask))));
+    while (map->dependency_slots[slot] != 0) {
+        PackageDependency* row = &(map->dependencies[((int32_t)((uint32_t)(map->dependency_slots[slot]) - 1u))]);
+        bool value_1 = zir_foreign_compiler_package_resolve__strcmp(row->owner, owner) == 0;
+        if (value_1 && zir_foreign_compiler_package_resolve__strcmp(row->visible, visible) == 0) {
+            return row;
+        }
+        slot = (slot + 1) & mask;
+    }
+    return (void *)0;
 }
 
 static bool
@@ -347,6 +498,8 @@ PackageMapFree(ZirPackageMap* map)
     zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->dependencies));
     zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->ambiguous));
     zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->renames));
+    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->module_slots));
+    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->dependency_slots));
     zir_foreign_compiler_package_resolve__CompilerFree((void*)(map));
 }
 
@@ -375,6 +528,9 @@ compiler_package_resolve_PackageMapLoad(uint8_t* path)
     }
     zir_foreign_compiler_package_resolve__CompilerFree((void*)(line));
     zir_foreign_compiler_package_resolve__CompilerFclose(file);
+    if (okay) {
+        okay = compiler_package_resolve_index_rows(map);
+    }
     if (okay) {
         return map;
     }
@@ -531,79 +687,39 @@ compiler_package_resolve_PackageResolve(ZirPackageMap* map, uint8_t* owner, uint
         local = true;
     }
     if (!local) {
-        {
-            int32_t range_first_9 = 0;
-            int32_t range_last_9 = (int32_t)((uint32_t)(map->module_count) - 1u);
-            int32_t i = range_first_9;
-            if (i <= range_last_9) for (;;) {
-                PackageModule* module = &(map->modules[i]);
-                bool value_1 = zir_foreign_compiler_package_resolve__strcmp(module->id, owner) == 0;
-                if (value_1 && zir_foreign_compiler_package_resolve__strcmp(module->name, visible) == 0) {
-                    local = true;
-                    break;
-                }
-                if (i == range_last_9) {
-                    break;
-                }
-                i = (int32_t)((uint32_t)i + 1u);
-            }
-        }
+        PackageModule* value_1 = compiler_package_resolve_find_module(map, owner, visible);
+        local = value_1 != ((void *)0);
     }
     if (!local) {
         target = (void *)0;
-        {
-            int32_t range_first_19 = 0;
-            int32_t range_last_19 = (int32_t)((uint32_t)(map->dependency_count) - 1u);
-            int32_t i = range_first_19;
-            if (i <= range_last_19) for (;;) {
-                PackageDependency* edge = &(map->dependencies[i]);
-                bool value_2 = zir_foreign_compiler_package_resolve__strcmp(edge->owner, owner) == 0;
-                if (value_2 && zir_foreign_compiler_package_resolve__strcmp(edge->visible, visible) == 0) {
-                    target = edge->target;
-                    name = edge->exported;
-                    break;
-                }
-                if (i == range_last_19) {
-                    break;
-                }
-                i = (int32_t)((uint32_t)i + 1u);
-            }
+        PackageDependency* edge = compiler_package_resolve_find_dependency(map, owner, visible);
+        if (edge != ((void *)0)) {
+            target = edge->target;
+            name = edge->exported;
         }
         if (target == ((void *)0)) {
-            uint8_t* value_3 = compiler_package_resolve_PackageAmbiguity(map, owner, visible);
-            bool value_4 = value_3 != ((void *)0);
-            bool value_5 = value_4;
-            if (!value_5) {
-                uint8_t* value_6 = zir_foreign_compiler_package_resolve__strchr(visible, 47);
-                value_5 = (value_6 != ((void *)0));
+            uint8_t* value_2 = compiler_package_resolve_PackageAmbiguity(map, owner, visible);
+            bool value_3 = value_2 != ((void *)0);
+            bool value_4 = value_3;
+            if (!value_4) {
+                uint8_t* value_5 = zir_foreign_compiler_package_resolve__strchr(visible, 47);
+                value_4 = (value_5 != ((void *)0));
             }
-            if (value_5) {
+            if (value_4) {
                 return 0;
             }
             target = compiler_parse_types_ParserCString(StringLiteral("std"));
         }
     }
-    {
-        int32_t range_first_34 = 0;
-        int32_t range_last_34 = (int32_t)((uint32_t)(map->module_count) - 1u);
-        int32_t i = range_first_34;
-        if (i <= range_last_34) for (;;) {
-            PackageModule* module = &(map->modules[i]);
-            bool value_7 = zir_foreign_compiler_package_resolve__strcmp(module->id, target) == 0;
-            if (value_7 && zir_foreign_compiler_package_resolve__strcmp(module->name, name) == 0) {
-                bool value_8 = compiler_package_resolve_copy_spelling(path, path_size, module->path);
-                bool value_9 = value_8 && compiler_package_resolve_copy_spelling(identity, identity_size, &(module->identity[0]));
-                int32_t value_10 = 0;
-                if (value_9) {
-                    value_10 = 1;
-                }
-                return value_10;
-            }
-            if (i == range_last_34) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
+    PackageModule* module = compiler_package_resolve_find_module(map, target, name);
+    if (module != ((void *)0)) {
+        bool value_6 = compiler_package_resolve_copy_spelling(path, path_size, module->path);
+        bool value_7 = value_6 && compiler_package_resolve_copy_spelling(identity, identity_size, &(module->identity[0]));
+        int32_t value_8 = 0;
+        if (value_7) {
+            value_8 = 1;
         }
+        return value_8;
     }
     return 0;
 }

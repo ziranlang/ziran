@@ -12,14 +12,22 @@ PackageRename :: struct { owner: *u8; original: *u8; target: *u8 }
 ZirPackageMap :: struct {
     roots: *PackageRoot
     root_count: s32
+    root_capacity: s32
     modules: *PackageModule
     module_count: s32
+    module_capacity: s32
     dependencies: *PackageDependency
     dependency_count: s32
+    dependency_capacity: s32
     ambiguous: *PackageAmbiguous
     ambiguous_count: s32
+    ambiguous_capacity: s32
     renames: *PackageRename
     rename_count: s32
+    rename_capacity: s32
+    module_slots: *s32
+    dependency_slots: *s32
+    slot_count: usize
 }
 
 #scope_file
@@ -53,6 +61,16 @@ next_field :: (cursor: **u8) -> *u8 {
     return start
 }
 
+reserve_row :: (rows: **void, count: s32, capacity: *s32, size: usize) -> bool {
+    if count < capacity[0] { return true }
+    grown: s32 = ifx capacity[0] == 0 then 64 else capacity[0] * 2
+    memory := CompilerRealloc(rows[0], cast(usize)grown * size)
+    if memory == null { return false }
+    rows[0] = memory
+    capacity[0] = grown
+    return true
+}
+
 copy_field :: (cursor: **u8) -> *u8 {
     value := next_field(cursor)
     return ifx value == null then null else CompilerStrdup(value)
@@ -63,10 +81,8 @@ read_row :: (map: *ZirPackageMap, line: *u8) -> bool {
     kind := IR.CText(next_field(*cursor))
     if cursor == null { return false }
     if kind == "P" {
-        rows := cast(*PackageRoot)CompilerRealloc(cast(*void)map.roots, cast(usize)(map.root_count + 1) * size_of(PackageRoot))
-        if rows == null { return false }
-        map.roots = rows
-        row := *rows[map.root_count]
+        if !reserve_row(cast(**void)*map.roots, map.root_count, *map.root_capacity, size_of(PackageRoot)) { return false }
+        row := *map.roots[map.root_count]
         map.root_count += 1
         row.id = copy_field(*cursor)
         directory := next_field(*cursor)
@@ -78,10 +94,8 @@ read_row :: (map: *ZirPackageMap, line: *u8) -> bool {
         return row.id != null && row.path != null
     }
     if kind == "M" {
-        rows := cast(*PackageModule)CompilerRealloc(cast(*void)map.modules, cast(usize)(map.module_count + 1) * size_of(PackageModule))
-        if rows == null { return false }
-        map.modules = rows
-        row := *rows[map.module_count]
+        if !reserve_row(cast(**void)*map.modules, map.module_count, *map.module_capacity, size_of(PackageModule)) { return false }
+        row := *map.modules[map.module_count]
         map.module_count += 1
         row[0] = .{}
         row.id = copy_field(*cursor)
@@ -99,10 +113,8 @@ read_row :: (map: *ZirPackageMap, line: *u8) -> bool {
         return length > 0 && length < IR.ZIR_NAME_MAX
     }
     if kind == "D" {
-        rows := cast(*PackageDependency)CompilerRealloc(cast(*void)map.dependencies, cast(usize)(map.dependency_count + 1) * size_of(PackageDependency))
-        if rows == null { return false }
-        map.dependencies = rows
-        row := *rows[map.dependency_count]
+        if !reserve_row(cast(**void)*map.dependencies, map.dependency_count, *map.dependency_capacity, size_of(PackageDependency)) { return false }
+        row := *map.dependencies[map.dependency_count]
         map.dependency_count += 1
         row[0] = .{}
         row.owner = copy_field(*cursor)
@@ -112,10 +124,8 @@ read_row :: (map: *ZirPackageMap, line: *u8) -> bool {
         return row.owner != null && row.visible != null && row.target != null && row.exported != null
     }
     if kind == "R" {
-        rows := cast(*PackageRename)CompilerRealloc(cast(*void)map.renames, cast(usize)(map.rename_count + 1) * size_of(PackageRename))
-        if rows == null { return false }
-        map.renames = rows
-        row := *rows[map.rename_count]
+        if !reserve_row(cast(**void)*map.renames, map.rename_count, *map.rename_capacity, size_of(PackageRename)) { return false }
+        row := *map.renames[map.rename_count]
         map.rename_count += 1
         row[0] = .{}
         row.owner = copy_field(*cursor)
@@ -124,10 +134,8 @@ read_row :: (map: *ZirPackageMap, line: *u8) -> bool {
         return row.owner != null && row.original != null && row.target != null
     }
     if kind == "A" {
-        rows := cast(*PackageAmbiguous)CompilerRealloc(cast(*void)map.ambiguous, cast(usize)(map.ambiguous_count + 1) * size_of(PackageAmbiguous))
-        if rows == null { return false }
-        map.ambiguous = rows
-        row := *rows[map.ambiguous_count]
+        if !reserve_row(cast(**void)*map.ambiguous, map.ambiguous_count, *map.ambiguous_capacity, size_of(PackageAmbiguous)) { return false }
+        row := *map.ambiguous[map.ambiguous_count]
         map.ambiguous_count += 1
         row[0] = .{}
         row.owner = copy_field(*cursor)
@@ -136,6 +144,80 @@ read_row :: (map: *ZirPackageMap, line: *u8) -> bool {
         return row.owner != null && row.visible != null && row.choices != null
     }
     return false
+}
+
+pair_hash :: (left: *u8, right: *u8) -> u64 {
+    hash: u64 = 1469598103934665603
+    i: usize = 0
+    while left[i] != 0 {
+        hash = (hash ^ cast(u64)left[i]) * 1099511628211
+        i += 1
+    }
+    hash = (hash ^ 9) * 1099511628211
+    i = 0
+    while right[i] != 0 {
+        hash = (hash ^ cast(u64)right[i]) * 1099511628211
+        i += 1
+    }
+    return hash ^ (hash >> 29)
+}
+
+index_rows :: (map: *ZirPackageMap) -> bool {
+    rows := map.module_count + map.dependency_count
+    slots: usize = 64
+    while slots < cast(usize)rows * 2 { slots *= 2 }
+    map.module_slots = cast(*s32)CompilerCalloc(slots, size_of(s32))
+    map.dependency_slots = cast(*s32)CompilerCalloc(slots, size_of(s32))
+    if map.module_slots == null || map.dependency_slots == null { return false }
+    map.slot_count = slots
+    mask := slots - 1
+    for i: 0..map.module_count - 1 {
+        row := *map.modules[i]
+        slot := cast(usize)(pair_hash(row.id, row.name) & cast(u64)mask)
+        duplicate := false
+        while map.module_slots[slot] != 0 {
+            other := *map.modules[map.module_slots[slot] - 1]
+            if strcmp(other.id, row.id) == 0 && strcmp(other.name, row.name) == 0 { duplicate = true; break }
+            slot = (slot + 1) & mask
+        }
+        if !duplicate { map.module_slots[slot] = i + 1 }
+    }
+    for i: 0..map.dependency_count - 1 {
+        row := *map.dependencies[i]
+        slot := cast(usize)(pair_hash(row.owner, row.visible) & cast(u64)mask)
+        duplicate := false
+        while map.dependency_slots[slot] != 0 {
+            other := *map.dependencies[map.dependency_slots[slot] - 1]
+            if strcmp(other.owner, row.owner) == 0 && strcmp(other.visible, row.visible) == 0 { duplicate = true; break }
+            slot = (slot + 1) & mask
+        }
+        if !duplicate { map.dependency_slots[slot] = i + 1 }
+    }
+    return true
+}
+
+find_module :: (map: *ZirPackageMap, id: *u8, name: *u8) -> *PackageModule {
+    if map.slot_count == 0 { return null }
+    mask := map.slot_count - 1
+    slot := cast(usize)(pair_hash(id, name) & cast(u64)mask)
+    while map.module_slots[slot] != 0 {
+        row := *map.modules[map.module_slots[slot] - 1]
+        if strcmp(row.id, id) == 0 && strcmp(row.name, name) == 0 { return row }
+        slot = (slot + 1) & mask
+    }
+    return null
+}
+
+find_dependency :: (map: *ZirPackageMap, owner: *u8, visible: *u8) -> *PackageDependency {
+    if map.slot_count == 0 { return null }
+    mask := map.slot_count - 1
+    slot := cast(usize)(pair_hash(owner, visible) & cast(u64)mask)
+    while map.dependency_slots[slot] != 0 {
+        row := *map.dependencies[map.dependency_slots[slot] - 1]
+        if strcmp(row.owner, owner) == 0 && strcmp(row.visible, visible) == 0 { return row }
+        slot = (slot + 1) & mask
+    }
+    return null
 }
 
 copy_spelling :: (out: *u8, size: usize, value: *u8) -> bool {
@@ -176,6 +258,8 @@ PackageMapFree :: (map: *ZirPackageMap) {
     CompilerFree(cast(*void)map.dependencies)
     CompilerFree(cast(*void)map.ambiguous)
     CompilerFree(cast(*void)map.renames)
+    CompilerFree(cast(*void)map.module_slots)
+    CompilerFree(cast(*void)map.dependency_slots)
     CompilerFree(cast(*void)map)
 }
 
@@ -196,6 +280,7 @@ PackageMapLoad :: (path: *u8) -> *ZirPackageMap {
     }
     CompilerFree(cast(*void)line)
     CompilerFclose(file)
+    if okay { okay = index_rows(map) }
     if okay { return map }
     Diagnostic(Store.Span(path, 1, 1), ParserCString("package.map"), ParserCString("invalid package map"))
     PackageMapFree(map)
@@ -265,32 +350,22 @@ PackageResolve :: (map: *ZirPackageMap, owner: *u8, visible: *u8, path: *u8, pat
         name = *visible[4]
         local = true
     }
-    if !local {
-        for i: 0..map.module_count - 1 {
-            module := *map.modules[i]
-            if strcmp(module.id, owner) == 0 && strcmp(module.name, visible) == 0 { local = true; break }
-        }
-    }
+    if !local { local = find_module(map, owner, visible) != null }
     if !local {
         target = null
-        for i: 0..map.dependency_count - 1 {
-            edge := *map.dependencies[i]
-            if strcmp(edge.owner, owner) == 0 && strcmp(edge.visible, visible) == 0 {
-                target = edge.target
-                name = edge.exported
-                break
-            }
+        edge := find_dependency(map, owner, visible)
+        if edge != null {
+            target = edge.target
+            name = edge.exported
         }
         if target == null {
             if PackageAmbiguity(map, owner, visible) != null || strchr(visible, #char "/") != null { return 0 }
             target = ParserCString("std")
         }
     }
-    for i: 0..map.module_count - 1 {
-        module := *map.modules[i]
-        if strcmp(module.id, target) == 0 && strcmp(module.name, name) == 0 {
-            return cast(s32)(copy_spelling(path, path_size, module.path) && copy_spelling(identity, identity_size, *module.identity[0]))
-        }
+    module := find_module(map, target, name)
+    if module != null {
+        return cast(s32)(copy_spelling(path, path_size, module.path) && copy_spelling(identity, identity_size, *module.identity[0]))
     }
     return 0
 }

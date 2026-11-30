@@ -37,6 +37,10 @@ typedef struct BorrowBinding BorrowBinding;
 #define ZIRAN_TYPE_FORWARD_PointerIndex
 typedef struct PointerIndex PointerIndex;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_InternTable
+#define ZIRAN_TYPE_FORWARD_InternTable
+typedef struct InternTable InternTable;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_BorrowCheck
 #define ZIRAN_TYPE_FORWARD_BorrowCheck
 typedef struct BorrowCheck BorrowCheck;
@@ -306,6 +310,13 @@ struct PointerIndex {
     size_t count;
 };
 
+struct InternTable {
+    void** slots;
+    uint64_t* hashes;
+    size_t capacity;
+    size_t count;
+};
+
 struct BorrowCheck {
     TextTypeAnswer* text_types;
     size_t text_type_capacity;
@@ -335,6 +346,11 @@ struct BorrowCheck {
     int32_t branch;
     BorrowPath* paths;
     BorrowSource* sources;
+    uint64_t** single_bits;
+    uint64_t* scratch_bits;
+    InternTable bits_table;
+    InternTable path_table;
+    InternTable source_table;
     int32_t depth;
     int32_t changed;
     int32_t failed;

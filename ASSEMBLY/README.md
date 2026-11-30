@@ -97,6 +97,8 @@ assembler, C compiler, or system linker to produce this executable.
   and variadic calls use the native C ABI, and normal termination flushes C
   stdio. Library declarations may name a target SONAME or absolute path;
   shorthand names resolve against the compiler process's loaded libraries.
+  This discovery requires a Linux host; `zx2native` on Darwin rejects C
+  imports with `assembly.gap.machine-c-library`.
   Under `--checks`, pointer arguments resolve live checked storage before the
   call. C code remains responsible for its own accesses. Callbacks, checked
   pointer results, checked pointer-bearing aggregates or pointees, checked

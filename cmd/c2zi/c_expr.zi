@@ -673,6 +673,7 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
 CCheckCallFormat :: (c: *CTranslation, node: s32) -> bool {
     name := CCallName(c, node)
     if CProgramDefinesFunction(c, name) { return true }
+    name = CForeignSymbol(c, CRef(c, CTransparent(c, CChild(c, node))))
     index: s32 = 0
     if name == "printf" { index = 1 }
     else if name == "sprintf" || name == "fprintf" { index = 2 }

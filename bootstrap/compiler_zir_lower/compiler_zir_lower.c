@@ -8163,6 +8163,9 @@ compiler_zir_lower_Compound(AssemblyProgram* program, AssemblyFunction* function
         int32_t* value_56 = &(function->literal_type);
         (*value_56) = outer_type;
         initialized = compiler_zir_lower_Convert(program, function, initialized, member_type, initializer->span);
+        if (initialized < 0 || program->failed != 0) {
+            return -1;
+        }
         void* value_57 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
         int32_t* operands = (int32_t*)(value_57);
         if (operands == ((void *)0)) {
@@ -32973,113 +32976,168 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         return value_113;
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11))) {
-        AssemblyProgram* value_116 = program;
-        AssemblyFunction* value_117 = function;
-        int32_t value_118 = expression->right;
-        int32_t value_119 = (int32_t)((uint32_t)depth + 1u);
-        int32_t value_120 = 0;
+        bool value_116 = function->initializes != 0;
+        bool value_117 = value_116;
+        if (value_117) {
+            String value_118 = compiler_ir_CText((uint8_t*)expression->type);
+            int64_t value_119 = (int64_t)(value_118).length;
+            value_117 = (value_119 == 0LL);
+        }
+        if (value_117) {
+            AssemblyProgram* value_120 = program;
+            AssemblyFunction* value_121 = function;
+            uint8_t* value_122 = (uint8_t*)expression->name;
+            ZirSourceSpan value_123 = expression->span;
+            int32_t value_124 = 0;
+            {
+                AssemblyProgram* program = value_120;
+                AssemblyFunction* function = value_121;
+                uint8_t* name = value_122;
+                ZirSourceSpan span = value_123;
+                value_124 = compiler_zir_lower_TypeIn(program, function->module, name, span, 0);
+            }
+            type = value_124;
+            if (program->failed != 0) {
+                return -1;
+            }
+            AssemblyProgram* value_126 = program;
+            LirType* value_127 = (void *)0;
+            {
+                AssemblyProgram* program = value_126;
+                int32_t identity = type;
+                value_127 = &(program->types.data[identity]);
+            }
+            LirTypeKind kind = (LirTypeKind)(value_127->kind);
+            if (kind == ((LirTypeKind)(3)) || kind == ((LirTypeKind)(2))) {
+                int64_t folded = 0LL;
+                if (zir_foreign_compiler_zir_lower__EvaluateCompileExpression(function->module, (uint8_t*)expression->text, expression->span, 0, &(folded)) == 0) {
+                    AssemblyProgram* value_129 = program;
+                    ZirSourceSpan value_130 = expression->span;
+                    String value_131 = StringLiteral("global initializer cast is not a compile-time integer");
+                    int32_t value_132 = 0;
+                    {
+                        AssemblyProgram* program = value_129;
+                        ZirSourceSpan span = value_130;
+                        String message = value_131;
+                        if (program->failed == 0) {
+                            compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
+                        }
+                        int32_t* value_134 = &(program->failed);
+                        (*value_134) = 1;
+                        value_132 = -1;
+                    }
+                    return value_132;
+                }
+                return compiler_zir_lower_Constant(program, function, type, (uint64_t)(folded), expression->span);
+            }
+        }
+        AssemblyProgram* value_135 = program;
+        AssemblyFunction* value_136 = function;
+        int32_t value_137 = expression->right;
+        int32_t value_138 = (int32_t)((uint32_t)depth + 1u);
+        int32_t value_139 = 0;
         {
-            AssemblyProgram* program = value_116;
-            AssemblyFunction* function = value_117;
-            int32_t root = value_118;
-            int32_t depth = value_119;
+            AssemblyProgram* program = value_135;
+            AssemblyFunction* function = value_136;
+            int32_t root = value_137;
+            int32_t depth = value_138;
             bool saved = function->checking;
             if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                bool* value_122 = &(function->checking);
-                (*value_122) = true;
+                bool* value_141 = &(function->checking);
+                (*value_141) = true;
             }
             int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-            bool* value_123 = &(function->checking);
-            (*value_123) = saved;
+            bool* value_142 = &(function->checking);
+            (*value_142) = saved;
             if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                value_120 = value;
-                goto value_121;
+                value_139 = value;
+                goto value_140;
             }
             compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-            value_120 = value;
-        value_121: ;
+            value_139 = value;
+        value_140: ;
         }
-        int32_t value = value_120;
-        bool value_124 = function->source != ((void *)0);
-        bool value_125 = value_124 && compiler_ir_CaptureEnvironmentBinding(function->source);
-        if (value_125 && root == (function->source->stmts[0]).expr_root) {
+        int32_t value = value_139;
+        bool value_143 = function->source != ((void *)0);
+        bool value_144 = value_143 && compiler_ir_CaptureEnvironmentBinding(function->source);
+        if (value_144 && root == (function->source->stmts[0]).expr_root) {
             return compiler_zir_lower_Emit(program, function, (LirOp)(24), type, &(value), 1, -1, expression->span);
         }
         return compiler_zir_lower_Convert(program, function, value, type, expression->span);
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7))) {
         if (StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&"))) {
-            AssemblyProgram* value_126 = program;
-            AssemblyFunction* value_127 = function;
-            int32_t value_128 = expression->right;
-            int32_t value_129 = (int32_t)((uint32_t)depth + 1u);
-            int32_t value_130 = 0;
+            AssemblyProgram* value_145 = program;
+            AssemblyFunction* value_146 = function;
+            int32_t value_147 = expression->right;
+            int32_t value_148 = (int32_t)((uint32_t)depth + 1u);
+            int32_t value_149 = 0;
             {
-                AssemblyProgram* program = value_126;
-                AssemblyFunction* function = value_127;
-                int32_t index = value_128;
-                int32_t depth = value_129;
+                AssemblyProgram* program = value_145;
+                AssemblyFunction* function = value_146;
+                int32_t index = value_147;
+                int32_t depth = value_148;
                 bool saved = function->checking;
                 if (index >= 0 && index < function->source->expr_count && (function->source->exprs[index]).checked != 0) {
-                    bool* value_132 = &(function->checking);
-                    (*value_132) = true;
+                    bool* value_151 = &(function->checking);
+                    (*value_151) = true;
                 }
                 int32_t result = compiler_zir_lower_AddressOf(program, function, index, depth);
-                bool* value_133 = &(function->checking);
-                (*value_133) = saved;
-                value_130 = result;
+                bool* value_152 = &(function->checking);
+                (*value_152) = saved;
+                value_149 = result;
             }
-            return value_130;
+            return value_149;
         }
-        bool value_134 = function->literal_at == (int32_t)((uint32_t)root + 1u);
-        bool value_135 = value_134;
-        if (value_135) {
-            bool value_136 = StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("-"));
-            bool value_137 = value_136 || StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("+"));
-            value_135 = value_137;
+        bool value_153 = function->literal_at == (int32_t)((uint32_t)root + 1u);
+        bool value_154 = value_153;
+        if (value_154) {
+            bool value_155 = StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("-"));
+            bool value_156 = value_155 || StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("+"));
+            value_154 = value_156;
         }
-        if (value_135) {
-            AssemblyProgram* value_138 = program;
-            LirType* value_139 = (void *)0;
+        if (value_154) {
+            AssemblyProgram* value_157 = program;
+            LirType* value_158 = (void *)0;
             {
-                AssemblyProgram* program = value_138;
+                AssemblyProgram* program = value_157;
                 int32_t identity = type;
-                value_139 = &(program->types.data[identity]);
+                value_158 = &(program->types.data[identity]);
             }
-            LirTypeKind own = (LirTypeKind)(value_139->kind);
+            LirTypeKind own = (LirTypeKind)(value_158->kind);
             if (own != ((LirTypeKind)(4)) && own != ((LirTypeKind)(3))) {
                 type = function->literal_type;
             }
-            int32_t* value_141 = &(function->literal_at);
-            (*value_141) = (int32_t)((uint32_t)(expression->right) + 1u);
+            int32_t* value_160 = &(function->literal_at);
+            (*value_160) = (int32_t)((uint32_t)(expression->right) + 1u);
         }
-        AssemblyProgram* value_142 = program;
-        AssemblyFunction* value_143 = function;
-        int32_t value_144 = expression->right;
-        int32_t value_145 = (int32_t)((uint32_t)depth + 1u);
-        int32_t value_146 = 0;
+        AssemblyProgram* value_161 = program;
+        AssemblyFunction* value_162 = function;
+        int32_t value_163 = expression->right;
+        int32_t value_164 = (int32_t)((uint32_t)depth + 1u);
+        int32_t value_165 = 0;
         {
-            AssemblyProgram* program = value_142;
-            AssemblyFunction* function = value_143;
-            int32_t root = value_144;
-            int32_t depth = value_145;
+            AssemblyProgram* program = value_161;
+            AssemblyFunction* function = value_162;
+            int32_t root = value_163;
+            int32_t depth = value_164;
             bool saved = function->checking;
             if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                bool* value_148 = &(function->checking);
-                (*value_148) = true;
+                bool* value_167 = &(function->checking);
+                (*value_167) = true;
             }
             int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-            bool* value_149 = &(function->checking);
-            (*value_149) = saved;
+            bool* value_168 = &(function->checking);
+            (*value_168) = saved;
             if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                value_146 = value;
-                goto value_147;
+                value_165 = value;
+                goto value_166;
             }
             compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-            value_146 = value;
-        value_147: ;
+            value_165 = value;
+        value_166: ;
         }
-        int32_t value = value_146;
+        int32_t value = value_165;
         if (program->failed != 0) {
             return -1;
         }
@@ -33091,16 +33149,16 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         }
         if (StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("!"))) {
             int32_t actual = function->values.data[value];
-            void* value_150 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
-            int32_t* operands = (int32_t*)(value_150);
+            void* value_169 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
+            int32_t* operands = (int32_t*)(value_169);
             if (operands == ((void *)0)) {
                 return -1;
             }
-            int32_t* value_151 = &(operands[0]);
-            (*value_151) = value;
-            int32_t* value_152 = &(operands[1]);
-            int32_t value_153 = compiler_zir_lower_Zero(program, function, actual, expression->span, (int32_t)((uint32_t)depth + 1u));
-            (*value_152) = value_153;
+            int32_t* value_170 = &(operands[0]);
+            (*value_170) = value;
+            int32_t* value_171 = &(operands[1]);
+            int32_t value_172 = compiler_zir_lower_Zero(program, function, actual, expression->span, (int32_t)((uint32_t)depth + 1u));
+            (*value_171) = value_172;
             return compiler_zir_lower_Emit(program, function, (LirOp)(17), 1, operands, 2, -1, expression->span);
         }
         LirOp op = (LirOp)((LirOp)(0));
@@ -33111,142 +33169,142 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
             op = (LirOp)(14);
         }
         if (op == ((LirOp)(0))) {
-            AssemblyProgram* value_154 = program;
-            ZirSourceSpan value_155 = expression->span;
-            String value_156 = StringLiteral("unsupported unary operation");
-            int32_t value_157 = 0;
+            AssemblyProgram* value_173 = program;
+            ZirSourceSpan value_174 = expression->span;
+            String value_175 = StringLiteral("unsupported unary operation");
+            int32_t value_176 = 0;
             {
-                AssemblyProgram* program = value_154;
-                ZirSourceSpan span = value_155;
-                String message = value_156;
+                AssemblyProgram* program = value_173;
+                ZirSourceSpan span = value_174;
+                String message = value_175;
                 if (program->failed == 0) {
                     compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                 }
-                int32_t* value_159 = &(program->failed);
-                (*value_159) = 1;
-                value_157 = -1;
+                int32_t* value_178 = &(program->failed);
+                (*value_178) = 1;
+                value_176 = -1;
             }
-            return value_157;
+            return value_176;
         }
         value = compiler_zir_lower_Convert(program, function, value, type, expression->span);
         return compiler_zir_lower_Emit(program, function, op, type, &(value), 1, -1, expression->span);
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14))) {
-        AssemblyProgram* value_160 = program;
-        AssemblyFunction* value_161 = function;
-        int32_t value_162 = expression->left;
-        int32_t value_163 = (int32_t)((uint32_t)depth + 1u);
-        int32_t value_164 = 0;
+        AssemblyProgram* value_179 = program;
+        AssemblyFunction* value_180 = function;
+        int32_t value_181 = expression->left;
+        int32_t value_182 = (int32_t)((uint32_t)depth + 1u);
+        int32_t value_183 = 0;
         {
-            AssemblyProgram* program = value_160;
-            AssemblyFunction* function = value_161;
-            int32_t root = value_162;
-            int32_t depth = value_163;
+            AssemblyProgram* program = value_179;
+            AssemblyFunction* function = value_180;
+            int32_t root = value_181;
+            int32_t depth = value_182;
             bool saved = function->checking;
             if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                bool* value_166 = &(function->checking);
-                (*value_166) = true;
+                bool* value_185 = &(function->checking);
+                (*value_185) = true;
             }
             int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-            bool* value_167 = &(function->checking);
-            (*value_167) = saved;
+            bool* value_186 = &(function->checking);
+            (*value_186) = saved;
             if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                value_164 = value;
-                goto value_165;
+                value_183 = value;
+                goto value_184;
             }
             compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-            value_164 = value;
-        value_165: ;
+            value_183 = value;
+        value_184: ;
         }
-        int32_t condition = value_164;
+        int32_t condition = value_183;
         return compiler_zir_lower_Select(program, function, expression, condition, expression->right, expression->third, 0, (int32_t)((uint32_t)depth + 1u));
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(6))) {
         if (expression->left >= 0 && expression->left < function->source->expr_count) {
             ZirExpr* left_source = &(function->source->exprs[expression->left]);
-            bool value_168 = ((ZirExprKind)(left_source->kind)) == ((ZirExprKind)(1));
-            bool value_169 = value_168 && StringEqual(compiler_ir_CText((uint8_t*)left_source->name), StringLiteral("null"));
-            bool value_170 = value_169;
-            bool value_171 = value_170 && StringEqual(compiler_ir_CText((uint8_t*)left_source->type), StringLiteral("null"));
-            bool value_172 = value_171;
-            bool value_173 = value_172;
-            if (value_173) {
-                bool value_174 = StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("=="));
-                bool value_175 = value_174 || StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("!="));
-                value_173 = value_175;
+            bool value_187 = ((ZirExprKind)(left_source->kind)) == ((ZirExprKind)(1));
+            bool value_188 = value_187 && StringEqual(compiler_ir_CText((uint8_t*)left_source->name), StringLiteral("null"));
+            bool value_189 = value_188;
+            bool value_190 = value_189 && StringEqual(compiler_ir_CText((uint8_t*)left_source->type), StringLiteral("null"));
+            bool value_191 = value_190;
+            bool value_192 = value_191;
+            if (value_192) {
+                bool value_193 = StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("=="));
+                bool value_194 = value_193 || StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("!="));
+                value_192 = value_194;
             }
-            if (value_173) {
-                AssemblyProgram* value_176 = program;
-                AssemblyFunction* value_177 = function;
-                int32_t value_178 = expression->right;
-                int32_t value_179 = (int32_t)((uint32_t)depth + 1u);
-                int32_t value_180 = 0;
+            if (value_192) {
+                AssemblyProgram* value_195 = program;
+                AssemblyFunction* value_196 = function;
+                int32_t value_197 = expression->right;
+                int32_t value_198 = (int32_t)((uint32_t)depth + 1u);
+                int32_t value_199 = 0;
                 {
-                    AssemblyProgram* program = value_176;
-                    AssemblyFunction* function = value_177;
-                    int32_t root = value_178;
-                    int32_t depth = value_179;
+                    AssemblyProgram* program = value_195;
+                    AssemblyFunction* function = value_196;
+                    int32_t root = value_197;
+                    int32_t depth = value_198;
                     bool saved = function->checking;
                     if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                        bool* value_182 = &(function->checking);
-                        (*value_182) = true;
+                        bool* value_201 = &(function->checking);
+                        (*value_201) = true;
                     }
                     int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-                    bool* value_183 = &(function->checking);
-                    (*value_183) = saved;
+                    bool* value_202 = &(function->checking);
+                    (*value_202) = saved;
                     if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                        value_180 = value;
-                        goto value_181;
+                        value_199 = value;
+                        goto value_200;
                     }
                     compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-                    value_180 = value;
-                value_181: ;
+                    value_199 = value;
+                value_200: ;
                 }
-                int32_t other = value_180;
+                int32_t other = value_199;
                 if (program->failed != 0) {
                     return -1;
                 }
                 int32_t other_type = function->values.data[other];
-                AssemblyProgram* value_184 = program;
-                LirType* value_185 = (void *)0;
+                AssemblyProgram* value_203 = program;
+                LirType* value_204 = (void *)0;
                 {
-                    AssemblyProgram* program = value_184;
+                    AssemblyProgram* program = value_203;
                     int32_t identity = other_type;
-                    value_185 = &(program->types.data[identity]);
+                    value_204 = &(program->types.data[identity]);
                 }
-                LirTypeKind kind = (LirTypeKind)(value_185->kind);
+                LirTypeKind kind = (LirTypeKind)(value_204->kind);
                 if (kind != ((LirTypeKind)(5)) && kind != ((LirTypeKind)(9))) {
-                    AssemblyProgram* value_187 = program;
-                    ZirSourceSpan value_188 = left_source->span;
-                    String value_189 = StringLiteral("null requires a pointer or procedure type");
-                    int32_t value_190 = 0;
+                    AssemblyProgram* value_206 = program;
+                    ZirSourceSpan value_207 = left_source->span;
+                    String value_208 = StringLiteral("null requires a pointer or procedure type");
+                    int32_t value_209 = 0;
                     {
-                        AssemblyProgram* program = value_187;
-                        ZirSourceSpan span = value_188;
-                        String message = value_189;
+                        AssemblyProgram* program = value_206;
+                        ZirSourceSpan span = value_207;
+                        String message = value_208;
                         if (program->failed == 0) {
                             compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                         }
-                        int32_t* value_192 = &(program->failed);
-                        (*value_192) = 1;
-                        value_190 = -1;
+                        int32_t* value_211 = &(program->failed);
+                        (*value_211) = 1;
+                        value_209 = -1;
                     }
-                    return value_190;
+                    return value_209;
                 }
-                void* value_193 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
-                int32_t* compared = (int32_t*)(value_193);
+                void* value_212 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
+                int32_t* compared = (int32_t*)(value_212);
                 if (compared == ((void *)0)) {
                     return -1;
                 }
-                int32_t* value_194 = &(compared[0]);
-                (*value_194) = other;
-                int32_t* value_195 = &(compared[1]);
-                int32_t value_196 = compiler_zir_lower_Emit(program, function, (LirOp)(2), other_type, (void *)0, 0, -1, left_source->span);
-                (*value_195) = value_196;
-                AssemblyProgram* value_197 = program;
-                AssemblyFunction* value_198 = function;
-                LirOp value_199 = (LirOp)(compiler_zir_lower_Binary(&(expression->op[0])));
-                return compiler_zir_lower_Emit(value_197, value_198, value_199, 1, compared, 2, -1, expression->span);
+                int32_t* value_213 = &(compared[0]);
+                (*value_213) = other;
+                int32_t* value_214 = &(compared[1]);
+                int32_t value_215 = compiler_zir_lower_Emit(program, function, (LirOp)(2), other_type, (void *)0, 0, -1, left_source->span);
+                (*value_214) = value_215;
+                AssemblyProgram* value_216 = program;
+                AssemblyFunction* value_217 = function;
+                LirOp value_218 = (LirOp)(compiler_zir_lower_Binary(&(expression->op[0])));
+                return compiler_zir_lower_Emit(value_216, value_217, value_218, 1, compared, 2, -1, expression->span);
             }
         }
         if (StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("||"))) {
@@ -33261,43 +33319,43 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
                 return folded;
             }
         }
-        void* value_200 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
-        int32_t* operands = (int32_t*)(value_200);
+        void* value_219 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
+        int32_t* operands = (int32_t*)(value_219);
         if (operands == ((void *)0)) {
             return -1;
         }
-        int32_t* value_201 = &(operands[0]);
-        AssemblyProgram* value_202 = program;
-        AssemblyFunction* value_203 = function;
-        int32_t value_204 = expression->left;
-        int32_t value_205 = (int32_t)((uint32_t)depth + 1u);
-        int32_t value_206 = 0;
+        int32_t* value_220 = &(operands[0]);
+        AssemblyProgram* value_221 = program;
+        AssemblyFunction* value_222 = function;
+        int32_t value_223 = expression->left;
+        int32_t value_224 = (int32_t)((uint32_t)depth + 1u);
+        int32_t value_225 = 0;
         {
-            AssemblyProgram* program = value_202;
-            AssemblyFunction* function = value_203;
-            int32_t root = value_204;
-            int32_t depth = value_205;
+            AssemblyProgram* program = value_221;
+            AssemblyFunction* function = value_222;
+            int32_t root = value_223;
+            int32_t depth = value_224;
             bool saved = function->checking;
             if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                bool* value_208 = &(function->checking);
-                (*value_208) = true;
+                bool* value_227 = &(function->checking);
+                (*value_227) = true;
             }
             int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-            bool* value_209 = &(function->checking);
-            (*value_209) = saved;
+            bool* value_228 = &(function->checking);
+            (*value_228) = saved;
             if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                value_206 = value;
-                goto value_207;
+                value_225 = value;
+                goto value_226;
             }
             compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-            value_206 = value;
-        value_207: ;
+            value_225 = value;
+        value_226: ;
         }
-        (*value_201) = value_206;
-        int32_t* value_210 = &(operands[1]);
-        (*value_210) = -1;
-        bool value_211 = StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&&"));
-        if (value_211 || StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("||"))) {
+        (*value_220) = value_225;
+        int32_t* value_229 = &(operands[1]);
+        (*value_229) = -1;
+        bool value_230 = StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("&&"));
+        if (value_230 || StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("||"))) {
             int32_t branch = 2;
             if (StringEqual(compiler_ir_CText(&(expression->op[0])), StringLiteral("||"))) {
                 branch = 1;
@@ -33307,405 +33365,405 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         bool right_null = false;
         if (expression->right >= 0 && expression->right < function->source->expr_count) {
             ZirExpr* right_source = &(function->source->exprs[expression->right]);
-            bool value_212 = ((ZirExprKind)(right_source->kind)) == ((ZirExprKind)(1));
-            bool value_213 = value_212 && StringEqual(compiler_ir_CText((uint8_t*)right_source->name), StringLiteral("null"));
-            bool value_214 = value_213;
-            right_null = value_214 && StringEqual(compiler_ir_CText((uint8_t*)right_source->type), StringLiteral("null"));
+            bool value_231 = ((ZirExprKind)(right_source->kind)) == ((ZirExprKind)(1));
+            bool value_232 = value_231 && StringEqual(compiler_ir_CText((uint8_t*)right_source->name), StringLiteral("null"));
+            bool value_233 = value_232;
+            right_null = value_233 && StringEqual(compiler_ir_CText((uint8_t*)right_source->type), StringLiteral("null"));
             if (right_null == true && operands[0] >= 0) {
                 int32_t other = function->values.data[operands[0]];
-                AssemblyProgram* value_215 = program;
-                LirType* value_216 = (void *)0;
+                AssemblyProgram* value_234 = program;
+                LirType* value_235 = (void *)0;
                 {
-                    AssemblyProgram* program = value_215;
+                    AssemblyProgram* program = value_234;
                     int32_t identity = other;
-                    value_216 = &(program->types.data[identity]);
+                    value_235 = &(program->types.data[identity]);
                 }
-                LirTypeKind kind = (LirTypeKind)(value_216->kind);
+                LirTypeKind kind = (LirTypeKind)(value_235->kind);
                 if (kind != ((LirTypeKind)(5)) && kind != ((LirTypeKind)(9))) {
-                    AssemblyProgram* value_218 = program;
-                    ZirSourceSpan value_219 = right_source->span;
-                    String value_220 = StringLiteral("null requires a pointer or procedure type");
-                    int32_t value_221 = 0;
+                    AssemblyProgram* value_237 = program;
+                    ZirSourceSpan value_238 = right_source->span;
+                    String value_239 = StringLiteral("null requires a pointer or procedure type");
+                    int32_t value_240 = 0;
                     {
-                        AssemblyProgram* program = value_218;
-                        ZirSourceSpan span = value_219;
-                        String message = value_220;
+                        AssemblyProgram* program = value_237;
+                        ZirSourceSpan span = value_238;
+                        String message = value_239;
                         if (program->failed == 0) {
                             compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                         }
-                        int32_t* value_223 = &(program->failed);
-                        (*value_223) = 1;
-                        value_221 = -1;
+                        int32_t* value_242 = &(program->failed);
+                        (*value_242) = 1;
+                        value_240 = -1;
                     }
-                    return value_221;
+                    return value_240;
                 }
-                int32_t* value_224 = &(operands[1]);
-                int32_t value_225 = compiler_zir_lower_Emit(program, function, (LirOp)(2), other, (void *)0, 0, -1, right_source->span);
-                (*value_224) = value_225;
+                int32_t* value_243 = &(operands[1]);
+                int32_t value_244 = compiler_zir_lower_Emit(program, function, (LirOp)(2), other, (void *)0, 0, -1, right_source->span);
+                (*value_243) = value_244;
             }
         }
         if (right_null == false) {
-            int32_t* value_226 = &(operands[1]);
-            AssemblyProgram* value_227 = program;
-            AssemblyFunction* value_228 = function;
-            int32_t value_229 = expression->right;
-            int32_t value_230 = (int32_t)((uint32_t)depth + 1u);
-            int32_t value_231 = 0;
+            int32_t* value_245 = &(operands[1]);
+            AssemblyProgram* value_246 = program;
+            AssemblyFunction* value_247 = function;
+            int32_t value_248 = expression->right;
+            int32_t value_249 = (int32_t)((uint32_t)depth + 1u);
+            int32_t value_250 = 0;
             {
-                AssemblyProgram* program = value_227;
-                AssemblyFunction* function = value_228;
-                int32_t root = value_229;
-                int32_t depth = value_230;
+                AssemblyProgram* program = value_246;
+                AssemblyFunction* function = value_247;
+                int32_t root = value_248;
+                int32_t depth = value_249;
                 bool saved = function->checking;
                 if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                    bool* value_233 = &(function->checking);
-                    (*value_233) = true;
+                    bool* value_252 = &(function->checking);
+                    (*value_252) = true;
                 }
                 int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-                bool* value_234 = &(function->checking);
-                (*value_234) = saved;
+                bool* value_253 = &(function->checking);
+                (*value_253) = saved;
                 if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                    value_231 = value;
-                    goto value_232;
+                    value_250 = value;
+                    goto value_251;
                 }
                 compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-                value_231 = value;
-            value_232: ;
+                value_250 = value;
+            value_251: ;
             }
-            (*value_226) = value_231;
+            (*value_245) = value_250;
         }
         if (program->failed != 0) {
             return -1;
         }
         LirOp op = (LirOp)(compiler_zir_lower_Binary(&(expression->op[0])));
         if (op == ((LirOp)(0))) {
-            AssemblyProgram* value_235 = program;
-            ZirSourceSpan value_236 = expression->span;
-            String value_237 = StringLiteral("unsupported binary operation");
-            int32_t value_238 = 0;
+            AssemblyProgram* value_254 = program;
+            ZirSourceSpan value_255 = expression->span;
+            String value_256 = StringLiteral("unsupported binary operation");
+            int32_t value_257 = 0;
             {
-                AssemblyProgram* program = value_235;
-                ZirSourceSpan span = value_236;
-                String message = value_237;
+                AssemblyProgram* program = value_254;
+                ZirSourceSpan span = value_255;
+                String message = value_256;
                 if (program->failed == 0) {
                     compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                 }
-                int32_t* value_240 = &(program->failed);
-                (*value_240) = 1;
-                value_238 = -1;
+                int32_t* value_259 = &(program->failed);
+                (*value_259) = 1;
+                value_257 = -1;
             }
-            return value_238;
+            return value_257;
         }
         int32_t left_type = function->values.data[operands[0]];
         int32_t right_type = function->values.data[operands[1]];
         if (left_type == program->string_type && right_type == program->string_type && (op == ((LirOp)(17)) || op == ((LirOp)(18)))) {
-            void* value_241 = compiler_zir_lower_Allocate(program, 4, sizeof(int32_t));
-            int32_t* compared = (int32_t*)(value_241);
+            void* value_260 = compiler_zir_lower_Allocate(program, 4, sizeof(int32_t));
+            int32_t* compared = (int32_t*)(value_260);
             if (compared == ((void *)0)) {
                 return -1;
             }
-            int32_t* value_242 = &(compared[0]);
-            AssemblyProgram* value_243 = program;
-            AssemblyFunction* value_244 = function;
-            LirOp value_245 = (LirOp)((LirOp)(26));
-            AssemblyProgram* value_246 = program;
-            int32_t value_247 = 0;
+            int32_t* value_261 = &(compared[0]);
+            AssemblyProgram* value_262 = program;
+            AssemblyFunction* value_263 = function;
+            LirOp value_264 = (LirOp)((LirOp)(26));
+            AssemblyProgram* value_265 = program;
+            int32_t value_266 = 0;
             {
-                AssemblyProgram* program = value_246;
+                AssemblyProgram* program = value_265;
                 int32_t identity = left_type;
                 int32_t member = 0;
-                AssemblyProgram* value_249 = program;
-                int32_t value_250 = identity;
-                LirType* value_251 = (void *)0;
+                AssemblyProgram* value_268 = program;
+                int32_t value_269 = identity;
+                LirType* value_270 = (void *)0;
                 {
-                    AssemblyProgram* program = value_249;
-                    int32_t identity = value_250;
-                    value_251 = &(program->types.data[identity]);
+                    AssemblyProgram* program = value_268;
+                    int32_t identity = value_269;
+                    value_270 = &(program->types.data[identity]);
                 }
-                LirType* ty = value_251;
-                bool value_253 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
-                if (value_253) {
-                    int64_t value_254 = (int64_t)(member);
-                    int64_t value_255 = (int64_t)(ty->fields).length;
-                    value_253 = (value_254 < value_255);
+                LirType* ty = value_270;
+                bool value_272 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
+                if (value_272) {
+                    int64_t value_273 = (int64_t)(member);
+                    int64_t value_274 = (int64_t)(ty->fields).length;
+                    value_272 = (value_273 < value_274);
                 }
-                if (value_253) {
-                    value_247 = ((int32_t *)(ty->fields).data)[member];
-                    goto value_248;
+                if (value_272) {
+                    value_266 = ((int32_t *)(ty->fields).data)[member];
+                    goto value_267;
                 }
-                bool value_256 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
-                if (value_256) {
-                    int64_t value_257 = (int64_t)(member);
-                    int64_t value_258 = ty->count;
-                    value_256 = (value_257 < value_258);
+                bool value_275 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
+                if (value_275) {
+                    int64_t value_276 = (int64_t)(member);
+                    int64_t value_277 = ty->count;
+                    value_275 = (value_276 < value_277);
                 }
-                if (value_256) {
-                    value_247 = ty->element;
-                    goto value_248;
+                if (value_275) {
+                    value_266 = ty->element;
+                    goto value_267;
                 }
-                value_247 = -1;
-            value_248: ;
+                value_266 = -1;
+            value_267: ;
             }
-            int32_t* value_259 = &(operands[0]);
-            ZirSourceSpan value_260 = expression->span;
-            int32_t value_261 = 0;
+            int32_t* value_278 = &(operands[0]);
+            ZirSourceSpan value_279 = expression->span;
+            int32_t value_280 = 0;
             {
-                AssemblyProgram* program = value_243;
-                AssemblyFunction* function = value_244;
-                LirOp op = (LirOp)(value_245);
-                int32_t type = value_247;
-                int32_t* operands = value_259;
+                AssemblyProgram* program = value_262;
+                AssemblyFunction* function = value_263;
+                LirOp op = (LirOp)(value_264);
+                int32_t type = value_266;
+                int32_t* operands = value_278;
                 int32_t count = 1;
                 uint64_t index = 0ULL;
-                ZirSourceSpan span = value_260;
+                ZirSourceSpan span = value_279;
                 int32_t result = compiler_zir_lower_Emit(program, function, op, type, operands, count, -1, span);
                 if (program->failed == 0 && function->current >= 0) {
-                    AssemblyFunction* value_263 = function;
-                    int32_t value_264 = function->current;
-                    AssemblyBlock* value_265 = (void *)0;
+                    AssemblyFunction* value_282 = function;
+                    int32_t value_283 = function->current;
+                    AssemblyBlock* value_284 = (void *)0;
                     {
-                        AssemblyFunction* function = value_263;
-                        int32_t index = value_264;
-                        value_265 = &(function->blocks.data[index]);
+                        AssemblyFunction* function = value_282;
+                        int32_t index = value_283;
+                        value_284 = &(function->blocks.data[index]);
                     }
-                    AssemblyBlock* block = value_265;
+                    AssemblyBlock* block = value_284;
                     LirInstruction* instructions = block->instructions.data;
-                    uint64_t* value_267 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
-                    (*value_267) = index;
+                    uint64_t* value_286 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
+                    (*value_286) = index;
                 }
-                value_261 = result;
+                value_280 = result;
             }
-            (*value_242) = value_261;
-            int32_t* value_268 = &(compared[1]);
-            AssemblyProgram* value_269 = program;
-            AssemblyFunction* value_270 = function;
-            LirOp value_271 = (LirOp)((LirOp)(26));
-            AssemblyProgram* value_272 = program;
-            int32_t value_273 = 0;
+            (*value_261) = value_280;
+            int32_t* value_287 = &(compared[1]);
+            AssemblyProgram* value_288 = program;
+            AssemblyFunction* value_289 = function;
+            LirOp value_290 = (LirOp)((LirOp)(26));
+            AssemblyProgram* value_291 = program;
+            int32_t value_292 = 0;
             {
-                AssemblyProgram* program = value_272;
+                AssemblyProgram* program = value_291;
                 int32_t identity = left_type;
                 int32_t member = 1;
-                AssemblyProgram* value_275 = program;
-                int32_t value_276 = identity;
-                LirType* value_277 = (void *)0;
+                AssemblyProgram* value_294 = program;
+                int32_t value_295 = identity;
+                LirType* value_296 = (void *)0;
                 {
-                    AssemblyProgram* program = value_275;
-                    int32_t identity = value_276;
-                    value_277 = &(program->types.data[identity]);
+                    AssemblyProgram* program = value_294;
+                    int32_t identity = value_295;
+                    value_296 = &(program->types.data[identity]);
                 }
-                LirType* ty = value_277;
-                bool value_279 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
-                if (value_279) {
-                    int64_t value_280 = (int64_t)(member);
-                    int64_t value_281 = (int64_t)(ty->fields).length;
-                    value_279 = (value_280 < value_281);
+                LirType* ty = value_296;
+                bool value_298 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
+                if (value_298) {
+                    int64_t value_299 = (int64_t)(member);
+                    int64_t value_300 = (int64_t)(ty->fields).length;
+                    value_298 = (value_299 < value_300);
                 }
-                if (value_279) {
-                    value_273 = ((int32_t *)(ty->fields).data)[member];
-                    goto value_274;
+                if (value_298) {
+                    value_292 = ((int32_t *)(ty->fields).data)[member];
+                    goto value_293;
                 }
-                bool value_282 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
-                if (value_282) {
-                    int64_t value_283 = (int64_t)(member);
-                    int64_t value_284 = ty->count;
-                    value_282 = (value_283 < value_284);
+                bool value_301 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
+                if (value_301) {
+                    int64_t value_302 = (int64_t)(member);
+                    int64_t value_303 = ty->count;
+                    value_301 = (value_302 < value_303);
                 }
-                if (value_282) {
-                    value_273 = ty->element;
-                    goto value_274;
+                if (value_301) {
+                    value_292 = ty->element;
+                    goto value_293;
                 }
-                value_273 = -1;
-            value_274: ;
+                value_292 = -1;
+            value_293: ;
             }
-            int32_t* value_285 = &(operands[0]);
-            ZirSourceSpan value_286 = expression->span;
-            int32_t value_287 = 0;
+            int32_t* value_304 = &(operands[0]);
+            ZirSourceSpan value_305 = expression->span;
+            int32_t value_306 = 0;
             {
-                AssemblyProgram* program = value_269;
-                AssemblyFunction* function = value_270;
-                LirOp op = (LirOp)(value_271);
-                int32_t type = value_273;
-                int32_t* operands = value_285;
+                AssemblyProgram* program = value_288;
+                AssemblyFunction* function = value_289;
+                LirOp op = (LirOp)(value_290);
+                int32_t type = value_292;
+                int32_t* operands = value_304;
                 int32_t count = 1;
                 uint64_t index = 1ULL;
-                ZirSourceSpan span = value_286;
+                ZirSourceSpan span = value_305;
                 int32_t result = compiler_zir_lower_Emit(program, function, op, type, operands, count, -1, span);
                 if (program->failed == 0 && function->current >= 0) {
-                    AssemblyFunction* value_289 = function;
-                    int32_t value_290 = function->current;
-                    AssemblyBlock* value_291 = (void *)0;
+                    AssemblyFunction* value_308 = function;
+                    int32_t value_309 = function->current;
+                    AssemblyBlock* value_310 = (void *)0;
                     {
-                        AssemblyFunction* function = value_289;
-                        int32_t index = value_290;
-                        value_291 = &(function->blocks.data[index]);
+                        AssemblyFunction* function = value_308;
+                        int32_t index = value_309;
+                        value_310 = &(function->blocks.data[index]);
                     }
-                    AssemblyBlock* block = value_291;
+                    AssemblyBlock* block = value_310;
                     LirInstruction* instructions = block->instructions.data;
-                    uint64_t* value_293 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
-                    (*value_293) = index;
+                    uint64_t* value_312 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
+                    (*value_312) = index;
                 }
-                value_287 = result;
+                value_306 = result;
             }
-            (*value_268) = value_287;
-            int32_t* value_294 = &(compared[2]);
-            AssemblyProgram* value_295 = program;
-            AssemblyFunction* value_296 = function;
-            LirOp value_297 = (LirOp)((LirOp)(26));
-            AssemblyProgram* value_298 = program;
-            int32_t value_299 = 0;
+            (*value_287) = value_306;
+            int32_t* value_313 = &(compared[2]);
+            AssemblyProgram* value_314 = program;
+            AssemblyFunction* value_315 = function;
+            LirOp value_316 = (LirOp)((LirOp)(26));
+            AssemblyProgram* value_317 = program;
+            int32_t value_318 = 0;
             {
-                AssemblyProgram* program = value_298;
+                AssemblyProgram* program = value_317;
                 int32_t identity = right_type;
                 int32_t member = 0;
-                AssemblyProgram* value_301 = program;
-                int32_t value_302 = identity;
-                LirType* value_303 = (void *)0;
+                AssemblyProgram* value_320 = program;
+                int32_t value_321 = identity;
+                LirType* value_322 = (void *)0;
                 {
-                    AssemblyProgram* program = value_301;
-                    int32_t identity = value_302;
-                    value_303 = &(program->types.data[identity]);
+                    AssemblyProgram* program = value_320;
+                    int32_t identity = value_321;
+                    value_322 = &(program->types.data[identity]);
                 }
-                LirType* ty = value_303;
-                bool value_305 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
-                if (value_305) {
-                    int64_t value_306 = (int64_t)(member);
-                    int64_t value_307 = (int64_t)(ty->fields).length;
-                    value_305 = (value_306 < value_307);
+                LirType* ty = value_322;
+                bool value_324 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
+                if (value_324) {
+                    int64_t value_325 = (int64_t)(member);
+                    int64_t value_326 = (int64_t)(ty->fields).length;
+                    value_324 = (value_325 < value_326);
                 }
-                if (value_305) {
-                    value_299 = ((int32_t *)(ty->fields).data)[member];
-                    goto value_300;
+                if (value_324) {
+                    value_318 = ((int32_t *)(ty->fields).data)[member];
+                    goto value_319;
                 }
-                bool value_308 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
-                if (value_308) {
-                    int64_t value_309 = (int64_t)(member);
-                    int64_t value_310 = ty->count;
-                    value_308 = (value_309 < value_310);
+                bool value_327 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
+                if (value_327) {
+                    int64_t value_328 = (int64_t)(member);
+                    int64_t value_329 = ty->count;
+                    value_327 = (value_328 < value_329);
                 }
-                if (value_308) {
-                    value_299 = ty->element;
-                    goto value_300;
+                if (value_327) {
+                    value_318 = ty->element;
+                    goto value_319;
                 }
-                value_299 = -1;
-            value_300: ;
+                value_318 = -1;
+            value_319: ;
             }
-            int32_t* value_311 = &(operands[1]);
-            ZirSourceSpan value_312 = expression->span;
-            int32_t value_313 = 0;
+            int32_t* value_330 = &(operands[1]);
+            ZirSourceSpan value_331 = expression->span;
+            int32_t value_332 = 0;
             {
-                AssemblyProgram* program = value_295;
-                AssemblyFunction* function = value_296;
-                LirOp op = (LirOp)(value_297);
-                int32_t type = value_299;
-                int32_t* operands = value_311;
+                AssemblyProgram* program = value_314;
+                AssemblyFunction* function = value_315;
+                LirOp op = (LirOp)(value_316);
+                int32_t type = value_318;
+                int32_t* operands = value_330;
                 int32_t count = 1;
                 uint64_t index = 0ULL;
-                ZirSourceSpan span = value_312;
+                ZirSourceSpan span = value_331;
                 int32_t result = compiler_zir_lower_Emit(program, function, op, type, operands, count, -1, span);
                 if (program->failed == 0 && function->current >= 0) {
-                    AssemblyFunction* value_315 = function;
-                    int32_t value_316 = function->current;
-                    AssemblyBlock* value_317 = (void *)0;
+                    AssemblyFunction* value_334 = function;
+                    int32_t value_335 = function->current;
+                    AssemblyBlock* value_336 = (void *)0;
                     {
-                        AssemblyFunction* function = value_315;
-                        int32_t index = value_316;
-                        value_317 = &(function->blocks.data[index]);
+                        AssemblyFunction* function = value_334;
+                        int32_t index = value_335;
+                        value_336 = &(function->blocks.data[index]);
                     }
-                    AssemblyBlock* block = value_317;
+                    AssemblyBlock* block = value_336;
                     LirInstruction* instructions = block->instructions.data;
-                    uint64_t* value_319 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
-                    (*value_319) = index;
+                    uint64_t* value_338 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
+                    (*value_338) = index;
                 }
-                value_313 = result;
+                value_332 = result;
             }
-            (*value_294) = value_313;
-            int32_t* value_320 = &(compared[3]);
-            AssemblyProgram* value_321 = program;
-            AssemblyFunction* value_322 = function;
-            LirOp value_323 = (LirOp)((LirOp)(26));
-            AssemblyProgram* value_324 = program;
-            int32_t value_325 = 0;
+            (*value_313) = value_332;
+            int32_t* value_339 = &(compared[3]);
+            AssemblyProgram* value_340 = program;
+            AssemblyFunction* value_341 = function;
+            LirOp value_342 = (LirOp)((LirOp)(26));
+            AssemblyProgram* value_343 = program;
+            int32_t value_344 = 0;
             {
-                AssemblyProgram* program = value_324;
+                AssemblyProgram* program = value_343;
                 int32_t identity = right_type;
                 int32_t member = 1;
-                AssemblyProgram* value_327 = program;
-                int32_t value_328 = identity;
-                LirType* value_329 = (void *)0;
+                AssemblyProgram* value_346 = program;
+                int32_t value_347 = identity;
+                LirType* value_348 = (void *)0;
                 {
-                    AssemblyProgram* program = value_327;
-                    int32_t identity = value_328;
-                    value_329 = &(program->types.data[identity]);
+                    AssemblyProgram* program = value_346;
+                    int32_t identity = value_347;
+                    value_348 = &(program->types.data[identity]);
                 }
-                LirType* ty = value_329;
-                bool value_331 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
-                if (value_331) {
-                    int64_t value_332 = (int64_t)(member);
-                    int64_t value_333 = (int64_t)(ty->fields).length;
-                    value_331 = (value_332 < value_333);
+                LirType* ty = value_348;
+                bool value_350 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(7)) && member >= 0;
+                if (value_350) {
+                    int64_t value_351 = (int64_t)(member);
+                    int64_t value_352 = (int64_t)(ty->fields).length;
+                    value_350 = (value_351 < value_352);
                 }
-                if (value_331) {
-                    value_325 = ((int32_t *)(ty->fields).data)[member];
-                    goto value_326;
+                if (value_350) {
+                    value_344 = ((int32_t *)(ty->fields).data)[member];
+                    goto value_345;
                 }
-                bool value_334 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
-                if (value_334) {
-                    int64_t value_335 = (int64_t)(member);
-                    int64_t value_336 = ty->count;
-                    value_334 = (value_335 < value_336);
+                bool value_353 = ((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6)) && member >= 0;
+                if (value_353) {
+                    int64_t value_354 = (int64_t)(member);
+                    int64_t value_355 = ty->count;
+                    value_353 = (value_354 < value_355);
                 }
-                if (value_334) {
-                    value_325 = ty->element;
-                    goto value_326;
+                if (value_353) {
+                    value_344 = ty->element;
+                    goto value_345;
                 }
-                value_325 = -1;
-            value_326: ;
+                value_344 = -1;
+            value_345: ;
             }
-            int32_t* value_337 = &(operands[1]);
-            ZirSourceSpan value_338 = expression->span;
-            int32_t value_339 = 0;
+            int32_t* value_356 = &(operands[1]);
+            ZirSourceSpan value_357 = expression->span;
+            int32_t value_358 = 0;
             {
-                AssemblyProgram* program = value_321;
-                AssemblyFunction* function = value_322;
-                LirOp op = (LirOp)(value_323);
-                int32_t type = value_325;
-                int32_t* operands = value_337;
+                AssemblyProgram* program = value_340;
+                AssemblyFunction* function = value_341;
+                LirOp op = (LirOp)(value_342);
+                int32_t type = value_344;
+                int32_t* operands = value_356;
                 int32_t count = 1;
                 uint64_t index = 1ULL;
-                ZirSourceSpan span = value_338;
+                ZirSourceSpan span = value_357;
                 int32_t result = compiler_zir_lower_Emit(program, function, op, type, operands, count, -1, span);
                 if (program->failed == 0 && function->current >= 0) {
-                    AssemblyFunction* value_341 = function;
-                    int32_t value_342 = function->current;
-                    AssemblyBlock* value_343 = (void *)0;
+                    AssemblyFunction* value_360 = function;
+                    int32_t value_361 = function->current;
+                    AssemblyBlock* value_362 = (void *)0;
                     {
-                        AssemblyFunction* function = value_341;
-                        int32_t index = value_342;
-                        value_343 = &(function->blocks.data[index]);
+                        AssemblyFunction* function = value_360;
+                        int32_t index = value_361;
+                        value_362 = &(function->blocks.data[index]);
                     }
-                    AssemblyBlock* block = value_343;
+                    AssemblyBlock* block = value_362;
                     LirInstruction* instructions = block->instructions.data;
-                    uint64_t* value_345 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
-                    (*value_345) = index;
+                    uint64_t* value_364 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
+                    (*value_364) = index;
                 }
-                value_339 = result;
+                value_358 = result;
             }
-            (*value_320) = value_339;
+            (*value_339) = value_358;
             int32_t equal = compiler_zir_lower_Emit(program, function, (LirOp)(35), 1, compared, 4, -1, expression->span);
             if (op == ((LirOp)(17))) {
                 return equal;
             }
-            void* value_346 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
-            int32_t* inverted = (int32_t*)(value_346);
+            void* value_365 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
+            int32_t* inverted = (int32_t*)(value_365);
             if (inverted == ((void *)0)) {
                 return -1;
             }
-            int32_t* value_347 = &(inverted[0]);
-            (*value_347) = equal;
-            int32_t* value_348 = &(inverted[1]);
-            int32_t value_349 = compiler_zir_lower_Constant(program, function, 1, 0ULL, expression->span);
-            (*value_348) = value_349;
+            int32_t* value_366 = &(inverted[0]);
+            (*value_366) = equal;
+            int32_t* value_367 = &(inverted[1]);
+            int32_t value_368 = compiler_zir_lower_Constant(program, function, 1, 0ULL, expression->span);
+            (*value_367) = value_368;
             return compiler_zir_lower_Emit(program, function, (LirOp)(17), 1, inverted, 2, -1, expression->span);
         }
         bool compare = op >= ((LirOp)(17)) && op <= ((LirOp)(22));
@@ -33714,22 +33772,22 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
             common = left_type;
         }
         if (compare == true && left_type != right_type) {
-            AssemblyProgram* value_350 = program;
-            LirType* value_351 = (void *)0;
+            AssemblyProgram* value_369 = program;
+            LirType* value_370 = (void *)0;
             {
-                AssemblyProgram* program = value_350;
+                AssemblyProgram* program = value_369;
                 int32_t identity = left_type;
-                value_351 = &(program->types.data[identity]);
+                value_370 = &(program->types.data[identity]);
             }
-            LirType* left = value_351;
-            AssemblyProgram* value_353 = program;
-            LirType* value_354 = (void *)0;
+            LirType* left = value_370;
+            AssemblyProgram* value_372 = program;
+            LirType* value_373 = (void *)0;
             {
-                AssemblyProgram* program = value_353;
+                AssemblyProgram* program = value_372;
                 int32_t identity = right_type;
-                value_354 = &(program->types.data[identity]);
+                value_373 = &(program->types.data[identity]);
             }
-            LirType* right = value_354;
+            LirType* right = value_373;
             if (((LirTypeKind)(left->kind)) == ((LirTypeKind)(4)) || ((LirTypeKind)(right->kind)) == ((LirTypeKind)(4))) {
                 bool left_untyped = StringEqual(compiler_ir_CText((uint8_t*)(function->source->exprs[expression->left]).type), StringLiteral("real"));
                 bool right_untyped = StringEqual(compiler_ir_CText((uint8_t*)(function->source->exprs[expression->right]).type), StringLiteral("real"));
@@ -33750,13 +33808,13 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
                 common = right_type;
             }
         }
-        int32_t* value_356 = &(operands[0]);
-        int32_t value_357 = compiler_zir_lower_Convert(program, function, operands[0], common, expression->span);
-        (*value_356) = value_357;
+        int32_t* value_375 = &(operands[0]);
+        int32_t value_376 = compiler_zir_lower_Convert(program, function, operands[0], common, expression->span);
+        (*value_375) = value_376;
         if (op != ((LirOp)(15)) && op != ((LirOp)(16))) {
-            int32_t* value_358 = &(operands[1]);
-            int32_t value_359 = compiler_zir_lower_Convert(program, function, operands[1], common, expression->span);
-            (*value_358) = value_359;
+            int32_t* value_377 = &(operands[1]);
+            int32_t value_378 = compiler_zir_lower_Convert(program, function, operands[1], common, expression->span);
+            (*value_377) = value_378;
         }
         int32_t result_type = type;
         if (compare == true) {
@@ -33766,14 +33824,14 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5))) {
         bool indirect = false;
-        bool value_360 = ((uint8_t*)expression->slot_type) != ((void *)0);
-        bool value_361 = value_360;
-        if (value_361) {
-            String value_362 = compiler_ir_CText((uint8_t*)expression->slot_type);
-            int64_t value_363 = (int64_t)(value_362).length;
-            value_361 = (value_363 > 0LL);
+        bool value_379 = ((uint8_t*)expression->slot_type) != ((void *)0);
+        bool value_380 = value_379;
+        if (value_380) {
+            String value_381 = compiler_ir_CText((uint8_t*)expression->slot_type);
+            int64_t value_382 = (int64_t)(value_381).length;
+            value_380 = (value_382 > 0LL);
         }
-        if (value_361) {
+        if (value_380) {
             indirect = true;
         }
         String spelled = compiler_ir_CText((uint8_t*)expression->name);
@@ -33783,23 +33841,23 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         if (indirect == false && StringEqual(spelled, StringLiteral("TextView"))) {
             return compiler_zir_lower_AsTextView(program, function, expression, type, (int32_t)((uint32_t)depth + 1u));
         }
-        bool value_364 = indirect == false;
-        if (value_364) {
-            bool value_365 = StringEqual(spelled, StringLiteral("VecPush")) || StringEqual(spelled, StringLiteral("VecClear"));
-            value_364 = (value_365 || StringEqual(spelled, StringLiteral("VecFree")));
+        bool value_383 = indirect == false;
+        if (value_383) {
+            bool value_384 = StringEqual(spelled, StringLiteral("VecPush")) || StringEqual(spelled, StringLiteral("VecClear"));
+            value_383 = (value_384 || StringEqual(spelled, StringLiteral("VecFree")));
         }
-        if (value_364) {
+        if (value_383) {
             return compiler_zir_lower_VectorCall(program, function, expression, (int32_t)((uint32_t)depth + 1u));
         }
         if (indirect == false && StringEqual(spelled, StringLiteral("VecSlice"))) {
             return compiler_zir_lower_VectorSlice(program, function, expression, (int32_t)((uint32_t)depth + 1u));
         }
-        bool value_366 = indirect == false;
-        if (value_366) {
-            bool value_367 = StringEqual(spelled, StringLiteral("VecReserve")) || StringEqual(spelled, StringLiteral("VecResize"));
-            value_366 = (value_367 || StringEqual(spelled, StringLiteral("VecResizeBounded")));
+        bool value_385 = indirect == false;
+        if (value_385) {
+            bool value_386 = StringEqual(spelled, StringLiteral("VecReserve")) || StringEqual(spelled, StringLiteral("VecResize"));
+            value_385 = (value_386 || StringEqual(spelled, StringLiteral("VecResizeBounded")));
         }
-        if (value_366) {
+        if (value_385) {
             bool bounded = true;
             if (StringEqual(spelled, StringLiteral("VecReserve"))) {
                 bounded = false;
@@ -33809,15 +33867,15 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         if (indirect == false && StringEqual(spelled, StringLiteral("VecSwap"))) {
             return compiler_zir_lower_VectorSwap(program, function, expression);
         }
-        bool value_368 = indirect == false && (int64_t)(spelled).length > 8LL;
-        bool value_369 = value_368;
-        if (value_369) {
-            void* value_370 = (void*)(((uint8_t*)expression->name));
-            uint8_t* value_371 = compiler_services_Keep(StringLiteral("zi_simd_"));
-            bool value_372 = zir_foreign_compiler_zir_lower__memcmp(value_370, (void*)(value_371), 8) == 0;
-            value_369 = value_372;
+        bool value_387 = indirect == false && (int64_t)(spelled).length > 8LL;
+        bool value_388 = value_387;
+        if (value_388) {
+            void* value_389 = (void*)(((uint8_t*)expression->name));
+            uint8_t* value_390 = compiler_services_Keep(StringLiteral("zi_simd_"));
+            bool value_391 = zir_foreign_compiler_zir_lower__memcmp(value_389, (void*)(value_390), 8) == 0;
+            value_388 = value_391;
         }
-        if (value_369) {
+        if (value_388) {
             return compiler_zir_lower_Simd(program, function, expression, type, (int32_t)((uint32_t)depth + 1u));
         }
         if (indirect == false && StringEqual(spelled, StringLiteral("VecClone"))) {
@@ -33843,33 +33901,33 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         int32_t result = 0;
         if (indirect == true) {
             if (expression->left >= 0) {
-                AssemblyProgram* value_373 = program;
-                AssemblyFunction* value_374 = function;
-                int32_t value_375 = expression->left;
-                int32_t value_376 = (int32_t)((uint32_t)depth + 1u);
-                int32_t value_377 = 0;
+                AssemblyProgram* value_392 = program;
+                AssemblyFunction* value_393 = function;
+                int32_t value_394 = expression->left;
+                int32_t value_395 = (int32_t)((uint32_t)depth + 1u);
+                int32_t value_396 = 0;
                 {
-                    AssemblyProgram* program = value_373;
-                    AssemblyFunction* function = value_374;
-                    int32_t root = value_375;
-                    int32_t depth = value_376;
+                    AssemblyProgram* program = value_392;
+                    AssemblyFunction* function = value_393;
+                    int32_t root = value_394;
+                    int32_t depth = value_395;
                     bool saved = function->checking;
                     if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                        bool* value_379 = &(function->checking);
-                        (*value_379) = true;
+                        bool* value_398 = &(function->checking);
+                        (*value_398) = true;
                     }
                     int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-                    bool* value_380 = &(function->checking);
-                    (*value_380) = saved;
+                    bool* value_399 = &(function->checking);
+                    (*value_399) = saved;
                     if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                        value_377 = value;
-                        goto value_378;
+                        value_396 = value;
+                        goto value_397;
                     }
                     compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-                    value_377 = value;
-                value_378: ;
+                    value_396 = value;
+                value_397: ;
                 }
-                receiver = value_377;
+                receiver = value_396;
             } else {
                 receiver = compiler_zir_lower_NamedValue(program, function, (uint8_t*)expression->name, expression->span);
             }
@@ -33878,222 +33936,222 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
             }
             owned_identity = function->values.data[receiver];
             ZirType* callable = zir_foreign_compiler_zir_lower__CFindType(function->module, (uint8_t*)expression->slot_type, (void *)0);
-            bool value_381 = compiler_zir_lower_OwnedCallable(program, owned_identity);
-            if (value_381 || (callable != ((void *)0) && callable->is_scoped_callable != 0)) {
+            bool value_400 = compiler_zir_lower_OwnedCallable(program, owned_identity);
+            if (value_400 || (callable != ((void *)0) && callable->is_scoped_callable != 0)) {
                 owned_receiver = receiver;
-                AssemblyProgram* value_382 = program;
-                LirType* value_383 = (void *)0;
+                AssemblyProgram* value_401 = program;
+                LirType* value_402 = (void *)0;
                 {
-                    AssemblyProgram* program = value_382;
+                    AssemblyProgram* program = value_401;
                     int32_t identity = owned_identity;
-                    value_383 = &(program->types.data[identity]);
+                    value_402 = &(program->types.data[identity]);
                 }
-                LirType* record = value_383;
+                LirType* record = value_402;
                 int32_t state_type = ((int32_t *)(record->fields).data)[0];
                 int32_t invoke_type = ((int32_t *)(record->fields).data)[1];
-                AssemblyProgram* value_385 = program;
-                AssemblyFunction* value_386 = function;
-                LirOp value_387 = (LirOp)((LirOp)(26));
-                int32_t* value_388 = &(receiver);
-                ZirSourceSpan value_389 = expression->span;
-                int32_t value_390 = 0;
+                AssemblyProgram* value_404 = program;
+                AssemblyFunction* value_405 = function;
+                LirOp value_406 = (LirOp)((LirOp)(26));
+                int32_t* value_407 = &(receiver);
+                ZirSourceSpan value_408 = expression->span;
+                int32_t value_409 = 0;
                 {
-                    AssemblyProgram* program = value_385;
-                    AssemblyFunction* function = value_386;
-                    LirOp op = (LirOp)(value_387);
+                    AssemblyProgram* program = value_404;
+                    AssemblyFunction* function = value_405;
+                    LirOp op = (LirOp)(value_406);
                     int32_t type = state_type;
-                    int32_t* operands = value_388;
+                    int32_t* operands = value_407;
                     int32_t count = 1;
                     uint64_t index = 0ULL;
-                    ZirSourceSpan span = value_389;
+                    ZirSourceSpan span = value_408;
                     int32_t result = compiler_zir_lower_Emit(program, function, op, type, operands, count, -1, span);
                     if (program->failed == 0 && function->current >= 0) {
-                        AssemblyFunction* value_392 = function;
-                        int32_t value_393 = function->current;
-                        AssemblyBlock* value_394 = (void *)0;
+                        AssemblyFunction* value_411 = function;
+                        int32_t value_412 = function->current;
+                        AssemblyBlock* value_413 = (void *)0;
                         {
-                            AssemblyFunction* function = value_392;
-                            int32_t index = value_393;
-                            value_394 = &(function->blocks.data[index]);
+                            AssemblyFunction* function = value_411;
+                            int32_t index = value_412;
+                            value_413 = &(function->blocks.data[index]);
                         }
-                        AssemblyBlock* block = value_394;
+                        AssemblyBlock* block = value_413;
                         LirInstruction* instructions = block->instructions.data;
-                        uint64_t* value_396 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
-                        (*value_396) = index;
+                        uint64_t* value_415 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
+                        (*value_415) = index;
                     }
-                    value_390 = result;
+                    value_409 = result;
                 }
-                state = value_390;
-                AssemblyProgram* value_397 = program;
-                AssemblyFunction* value_398 = function;
-                LirOp value_399 = (LirOp)((LirOp)(26));
-                int32_t* value_400 = &(receiver);
-                ZirSourceSpan value_401 = expression->span;
-                int32_t value_402 = 0;
+                state = value_409;
+                AssemblyProgram* value_416 = program;
+                AssemblyFunction* value_417 = function;
+                LirOp value_418 = (LirOp)((LirOp)(26));
+                int32_t* value_419 = &(receiver);
+                ZirSourceSpan value_420 = expression->span;
+                int32_t value_421 = 0;
                 {
-                    AssemblyProgram* program = value_397;
-                    AssemblyFunction* function = value_398;
-                    LirOp op = (LirOp)(value_399);
+                    AssemblyProgram* program = value_416;
+                    AssemblyFunction* function = value_417;
+                    LirOp op = (LirOp)(value_418);
                     int32_t type = invoke_type;
-                    int32_t* operands = value_400;
+                    int32_t* operands = value_419;
                     int32_t count = 1;
                     uint64_t index = 1ULL;
-                    ZirSourceSpan span = value_401;
+                    ZirSourceSpan span = value_420;
                     int32_t result = compiler_zir_lower_Emit(program, function, op, type, operands, count, -1, span);
                     if (program->failed == 0 && function->current >= 0) {
-                        AssemblyFunction* value_404 = function;
-                        int32_t value_405 = function->current;
-                        AssemblyBlock* value_406 = (void *)0;
+                        AssemblyFunction* value_423 = function;
+                        int32_t value_424 = function->current;
+                        AssemblyBlock* value_425 = (void *)0;
                         {
-                            AssemblyFunction* function = value_404;
-                            int32_t index = value_405;
-                            value_406 = &(function->blocks.data[index]);
+                            AssemblyFunction* function = value_423;
+                            int32_t index = value_424;
+                            value_425 = &(function->blocks.data[index]);
                         }
-                        AssemblyBlock* block = value_406;
+                        AssemblyBlock* block = value_425;
                         LirInstruction* instructions = block->instructions.data;
-                        uint64_t* value_408 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
-                        (*value_408) = index;
+                        uint64_t* value_427 = &((instructions[((int32_t)((uint32_t)(block->instructions.count) - 1u))]).immediate);
+                        (*value_427) = index;
                     }
-                    value_402 = result;
+                    value_421 = result;
                 }
-                receiver = value_402;
+                receiver = value_421;
                 compiler_zir_lower_RequirePointer(program, function, state, expression->span);
                 compiler_zir_lower_RequirePointer(program, function, receiver, expression->span);
                 hidden = 1;
             }
-            AssemblyProgram* value_409 = program;
-            int32_t value_410 = function->values.data[receiver];
-            LirType* value_411 = (void *)0;
+            AssemblyProgram* value_428 = program;
+            int32_t value_429 = function->values.data[receiver];
+            LirType* value_430 = (void *)0;
             {
-                AssemblyProgram* program = value_409;
-                int32_t identity = value_410;
-                value_411 = &(program->types.data[identity]);
+                AssemblyProgram* program = value_428;
+                int32_t identity = value_429;
+                value_430 = &(program->types.data[identity]);
             }
-            LirType* signature = value_411;
+            LirType* signature = value_430;
             if (((LirTypeKind)(signature->kind)) != ((LirTypeKind)(9))) {
-                AssemblyProgram* value_413 = program;
-                ZirSourceSpan value_414 = expression->span;
-                String value_415 = StringLiteral("indirect call requires a portable procedure value");
-                int32_t value_416 = 0;
+                AssemblyProgram* value_432 = program;
+                ZirSourceSpan value_433 = expression->span;
+                String value_434 = StringLiteral("indirect call requires a portable procedure value");
+                int32_t value_435 = 0;
                 {
-                    AssemblyProgram* program = value_413;
-                    ZirSourceSpan span = value_414;
-                    String message = value_415;
+                    AssemblyProgram* program = value_432;
+                    ZirSourceSpan span = value_433;
+                    String message = value_434;
                     if (program->failed == 0) {
                         compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                     }
-                    int32_t* value_418 = &(program->failed);
-                    (*value_418) = 1;
-                    value_416 = -1;
+                    int32_t* value_437 = &(program->failed);
+                    (*value_437) = 1;
+                    value_435 = -1;
                 }
-                return value_416;
+                return value_435;
             }
             parameters = signature->parameters;
             result = signature->result;
         } else {
             ZirModule* owner = (void *)0;
             ZirFunction* callee = (void *)0;
-            ZirModule* value_419 = function->module;
-            uint8_t* value_420 = (uint8_t*)expression->name;
-            if (zir_foreign_compiler_zir_lower__ResolveFunctionAt(value_419, value_420, compiler_services_SpanPath(expression->span), &(owner), &(callee)) == 1) {
+            ZirModule* value_438 = function->module;
+            uint8_t* value_439 = (uint8_t*)expression->name;
+            if (zir_foreign_compiler_zir_lower__ResolveFunctionAt(value_438, value_439, compiler_services_SpanPath(expression->span), &(owner), &(callee)) == 1) {
                 symbol = compiler_zir_lower_Function(program, owner, callee);
             } else if (StringEqual(spelled, StringLiteral("zi_sqrt"))) {
-                AssemblyProgram* value_421 = program;
-                AssemblyFunction* value_422 = function;
-                int32_t value_423 = expression->first_child;
-                int32_t value_424 = (int32_t)((uint32_t)depth + 1u);
-                int32_t value_425 = 0;
+                AssemblyProgram* value_440 = program;
+                AssemblyFunction* value_441 = function;
+                int32_t value_442 = expression->first_child;
+                int32_t value_443 = (int32_t)((uint32_t)depth + 1u);
+                int32_t value_444 = 0;
                 {
-                    AssemblyProgram* program = value_421;
-                    AssemblyFunction* function = value_422;
-                    int32_t root = value_423;
-                    int32_t depth = value_424;
+                    AssemblyProgram* program = value_440;
+                    AssemblyFunction* function = value_441;
+                    int32_t root = value_442;
+                    int32_t depth = value_443;
                     bool saved = function->checking;
                     if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                        bool* value_427 = &(function->checking);
-                        (*value_427) = true;
+                        bool* value_446 = &(function->checking);
+                        (*value_446) = true;
                     }
                     int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-                    bool* value_428 = &(function->checking);
-                    (*value_428) = saved;
+                    bool* value_447 = &(function->checking);
+                    (*value_447) = saved;
                     if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                        value_425 = value;
-                        goto value_426;
+                        value_444 = value;
+                        goto value_445;
                     }
                     compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-                    value_425 = value;
-                value_426: ;
+                    value_444 = value;
+                value_445: ;
                 }
-                int32_t value = value_425;
+                int32_t value = value_444;
                 if (program->failed != 0) {
                     return -1;
                 }
                 int32_t operands[1] = {value};
                 return compiler_zir_lower_Emit(program, function, (LirOp)(46), type, operands, 1, -1, expression->span);
             } else if (zir_foreign_compiler_zir_lower__BitBuiltin((uint8_t*)expression->name) != 0) {
-                AssemblyProgram* value_429 = program;
-                AssemblyFunction* value_430 = function;
-                ZirExpr* value_431 = expression;
-                int32_t value_432 = type;
-                int32_t value_433 = zir_foreign_compiler_zir_lower__BitBuiltin((uint8_t*)expression->name);
-                return compiler_zir_lower_Bit(value_429, value_430, value_431, value_432, value_433, (int32_t)((uint32_t)depth + 1u));
+                AssemblyProgram* value_448 = program;
+                AssemblyFunction* value_449 = function;
+                ZirExpr* value_450 = expression;
+                int32_t value_451 = type;
+                int32_t value_452 = zir_foreign_compiler_zir_lower__BitBuiltin((uint8_t*)expression->name);
+                return compiler_zir_lower_Bit(value_448, value_449, value_450, value_451, value_452, (int32_t)((uint32_t)depth + 1u));
             } else if (StringEqual(spelled, StringLiteral("zi_new"))) {
-                AssemblyProgram* value_434 = program;
-                AssemblyFunction* value_435 = function;
-                ZirExpr* value_436 = expression;
-                int32_t value_437 = type;
-                int32_t value_438 = 0;
+                AssemblyProgram* value_453 = program;
+                AssemblyFunction* value_454 = function;
+                ZirExpr* value_455 = expression;
+                int32_t value_456 = type;
+                int32_t value_457 = 0;
                 {
-                    AssemblyProgram* program = value_434;
-                    AssemblyFunction* function = value_435;
-                    ZirExpr* expression = value_436;
-                    int32_t type = value_437;
+                    AssemblyProgram* program = value_453;
+                    AssemblyFunction* function = value_454;
+                    ZirExpr* expression = value_455;
+                    int32_t type = value_456;
                     ZirSourceSpan span = expression->span;
-                    AssemblyProgram* value_440 = program;
-                    LirType* value_441 = (void *)0;
+                    AssemblyProgram* value_459 = program;
+                    LirType* value_460 = (void *)0;
                     {
-                        AssemblyProgram* program = value_440;
+                        AssemblyProgram* program = value_459;
                         int32_t identity = type;
-                        value_441 = &(program->types.data[identity]);
+                        value_460 = &(program->types.data[identity]);
                     }
-                    if (((LirTypeKind)(value_441->kind)) != ((LirTypeKind)(5))) {
-                        AssemblyProgram* value_443 = program;
-                        ZirSourceSpan value_444 = span;
-                        String value_445 = StringLiteral("New requires a pointer result");
-                        int32_t value_446 = 0;
+                    if (((LirTypeKind)(value_460->kind)) != ((LirTypeKind)(5))) {
+                        AssemblyProgram* value_462 = program;
+                        ZirSourceSpan value_463 = span;
+                        String value_464 = StringLiteral("New requires a pointer result");
+                        int32_t value_465 = 0;
                         {
-                            AssemblyProgram* program = value_443;
-                            ZirSourceSpan span = value_444;
-                            String message = value_445;
+                            AssemblyProgram* program = value_462;
+                            ZirSourceSpan span = value_463;
+                            String message = value_464;
                             if (program->failed == 0) {
                                 compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                             }
-                            int32_t* value_448 = &(program->failed);
-                            (*value_448) = 1;
-                            value_446 = -1;
+                            int32_t* value_467 = &(program->failed);
+                            (*value_467) = 1;
+                            value_465 = -1;
                         }
-                        value_438 = value_446;
-                        goto value_439;
+                        value_457 = value_465;
+                        goto value_458;
                     }
-                    void* value_449 = compiler_zir_lower_Allocate(program, 3, sizeof(int32_t));
-                    int32_t* operands = (int32_t*)(value_449);
+                    void* value_468 = compiler_zir_lower_Allocate(program, 3, sizeof(int32_t));
+                    int32_t* operands = (int32_t*)(value_468);
                     if (operands == ((void *)0)) {
-                        value_438 = -1;
-                        goto value_439;
+                        value_457 = -1;
+                        goto value_458;
                     }
-                    int32_t* value_450 = &(operands[0]);
-                    int32_t value_451 = compiler_zir_lower_Emit(program, function, (LirOp)(2), type, (void *)0, 0, -1, span);
-                    (*value_450) = value_451;
-                    int32_t* value_452 = &(operands[1]);
-                    int32_t value_453 = compiler_zir_lower_Constant(program, function, 8, 0ULL, span);
-                    (*value_452) = value_453;
-                    int32_t* value_454 = &(operands[2]);
-                    int32_t value_455 = compiler_zir_lower_Constant(program, function, 8, 1ULL, span);
-                    (*value_454) = value_455;
-                    value_438 = compiler_zir_lower_Emit(program, function, (LirOp)(45), type, operands, 3, -1, span);
-                value_439: ;
+                    int32_t* value_469 = &(operands[0]);
+                    int32_t value_470 = compiler_zir_lower_Emit(program, function, (LirOp)(2), type, (void *)0, 0, -1, span);
+                    (*value_469) = value_470;
+                    int32_t* value_471 = &(operands[1]);
+                    int32_t value_472 = compiler_zir_lower_Constant(program, function, 8, 0ULL, span);
+                    (*value_471) = value_472;
+                    int32_t* value_473 = &(operands[2]);
+                    int32_t value_474 = compiler_zir_lower_Constant(program, function, 8, 1ULL, span);
+                    (*value_473) = value_474;
+                    value_457 = compiler_zir_lower_Emit(program, function, (LirOp)(45), type, operands, 3, -1, span);
+                value_458: ;
                 }
-                return value_438;
+                return value_457;
             } else if (StringEqual(spelled, StringLiteral("zi_free"))) {
                 return compiler_zir_lower_FreePointer(program, function, expression, (int32_t)((uint32_t)depth + 1u));
             } else {
@@ -34106,22 +34164,22 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
                 compiler_zir_lower_ForeignCall(program, (uint8_t*)expression->name);
             }
             if (symbol < 0) {
-                AssemblyProgram* value_456 = program;
-                ZirSourceSpan value_457 = expression->span;
-                String value_458 = StringLiteral("call is not a direct concrete Ziran procedure");
-                int32_t value_459 = 0;
+                AssemblyProgram* value_475 = program;
+                ZirSourceSpan value_476 = expression->span;
+                String value_477 = StringLiteral("call is not a direct concrete Ziran procedure");
+                int32_t value_478 = 0;
                 {
-                    AssemblyProgram* program = value_456;
-                    ZirSourceSpan span = value_457;
-                    String message = value_458;
+                    AssemblyProgram* program = value_475;
+                    ZirSourceSpan span = value_476;
+                    String message = value_477;
                     if (program->failed == 0) {
                         compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                     }
-                    int32_t* value_461 = &(program->failed);
-                    (*value_461) = 1;
-                    value_459 = -1;
+                    int32_t* value_480 = &(program->failed);
+                    (*value_480) = 1;
+                    value_478 = -1;
                 }
-                return value_459;
+                return value_478;
             }
             AssemblyFunction** targets = (AssemblyFunction**)(program->functions.data);
             AssemblyFunction* target = targets[symbol];
@@ -34137,87 +34195,87 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
             int32_t supplied = 0;
             int32_t child = expression->first_child;
             while (child >= 0) {
-                bool value_462 = child >= function->source->expr_count;
-                bool value_463 = value_462;
-                if (!value_463) {
-                    AssemblyProgram* value_464 = program;
-                    ZirSourceSpan value_465 = expression->span;
-                    int32_t value_466 = 0;
+                bool value_481 = child >= function->source->expr_count;
+                bool value_482 = value_481;
+                if (!value_482) {
+                    AssemblyProgram* value_483 = program;
+                    ZirSourceSpan value_484 = expression->span;
+                    int32_t value_485 = 0;
                     {
-                        AssemblyProgram* program = value_464;
-                        ZirSourceSpan span = value_465;
+                        AssemblyProgram* program = value_483;
+                        ZirSourceSpan span = value_484;
                         if (program->failed != 0) {
-                            value_466 = 0;
-                            goto value_467;
+                            value_485 = 0;
+                            goto value_486;
                         }
-                        int64_t value_468 = program->work;
-                        if (value_468 > 0LL) {
-                            int64_t* value_469 = &(program->work);
-                            (*value_469) = (int64_t)((uint64_t)((*value_469)) - UINT64_C(1));
-                            value_466 = 1;
-                            goto value_467;
+                        int64_t value_487 = program->work;
+                        if (value_487 > 0LL) {
+                            int64_t* value_488 = &(program->work);
+                            (*value_488) = (int64_t)((uint64_t)((*value_488)) - UINT64_C(1));
+                            value_485 = 1;
+                            goto value_486;
                         }
-                        AssemblyProgram* value_470 = program;
-                        ZirSourceSpan value_471 = span;
-                        String value_472 = StringLiteral("lowering work budget exhausted");
-                        int32_t value_473 = 0;
+                        AssemblyProgram* value_489 = program;
+                        ZirSourceSpan value_490 = span;
+                        String value_491 = StringLiteral("lowering work budget exhausted");
+                        int32_t value_492 = 0;
                         {
-                            AssemblyProgram* program = value_470;
-                            ZirSourceSpan span = value_471;
-                            String message = value_472;
+                            AssemblyProgram* program = value_489;
+                            ZirSourceSpan span = value_490;
+                            String message = value_491;
                             if (program->failed == 0) {
                                 compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                             }
-                            int32_t* value_475 = &(program->failed);
-                            (*value_475) = 1;
-                            value_473 = -1;
+                            int32_t* value_494 = &(program->failed);
+                            (*value_494) = 1;
+                            value_492 = -1;
                         }
-                        (void)value_473;
-                        value_466 = 0;
-                    value_467: ;
+                        (void)value_492;
+                        value_485 = 0;
+                    value_486: ;
                     }
-                    value_463 = (value_466 == 0);
+                    value_482 = (value_485 == 0);
                 }
-                if (value_463) {
+                if (value_482) {
                     return -1;
                 }
                 supplied = (int32_t)((uint32_t)supplied + 1u);
                 child = (function->source->exprs[child]).next_sibling;
             }
             if (supplied < count) {
-                AssemblyProgram* value_476 = program;
-                ZirSourceSpan value_477 = expression->span;
-                String value_478 = StringLiteral("native variadic call lacks required arguments");
-                int32_t value_479 = 0;
+                AssemblyProgram* value_495 = program;
+                ZirSourceSpan value_496 = expression->span;
+                String value_497 = StringLiteral("native variadic call lacks required arguments");
+                int32_t value_498 = 0;
                 {
-                    AssemblyProgram* program = value_476;
-                    ZirSourceSpan span = value_477;
-                    String message = value_478;
+                    AssemblyProgram* program = value_495;
+                    ZirSourceSpan span = value_496;
+                    String message = value_497;
                     if (program->failed == 0) {
                         compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                     }
-                    int32_t* value_481 = &(program->failed);
-                    (*value_481) = 1;
-                    value_479 = -1;
+                    int32_t* value_500 = &(program->failed);
+                    (*value_500) = 1;
+                    value_498 = -1;
                 }
-                return value_479;
+                return value_498;
             }
             count = supplied;
         }
-        int64_t value_482 = 0;
+        int64_t value_501 = 0;
         if (indirect == true) {
-            value_482 = 1LL;
+            value_501 = 1LL;
         } else {
-            value_482 = 0LL;
+            value_501 = 0LL;
         }
-        void* value_483 = compiler_zir_lower_Allocate(program, (size_t)(((int32_t)((uint32_t)count + (uint32_t)(value_482)))), sizeof(int32_t));
-        int32_t* arguments = (int32_t*)(value_483);
+        void* value_502 = compiler_zir_lower_Allocate(program, (size_t)(((int32_t)((uint32_t)count + (uint32_t)(value_501)))), sizeof(int32_t));
+        int32_t* arguments = (int32_t*)(value_502);
         if ((count > 0 || indirect == true) && arguments == ((void *)0)) {
             return -1;
         }
         if (indirect == true) {
-            int32_t* value_484 = &(arguments[0]);
-            (*value_484) = receiver;
+            int32_t* value_503 = &(arguments[0]);
+            (*value_503) = receiver;
         }
         int32_t* values = arguments;
         if (indirect == true) {
@@ -34225,59 +34283,59 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         }
         int32_t index = 0;
         while (index < count) {
-            int32_t* value_485 = &(values[index]);
-            (*value_485) = -1;
+            int32_t* value_504 = &(values[index]);
+            (*value_504) = -1;
             index = (int32_t)((uint32_t)index + 1u);
         }
         if (hidden == 1) {
-            int32_t* value_486 = &(values[0]);
-            (*value_486) = state;
+            int32_t* value_505 = &(values[0]);
+            (*value_505) = state;
         }
         int32_t ordinal = 0;
         int32_t child = expression->first_child;
         while (child >= 0) {
-            bool value_487 = child >= function->source->expr_count;
-            bool value_488 = value_487;
-            if (!value_488) {
-                AssemblyProgram* value_489 = program;
-                ZirSourceSpan value_490 = expression->span;
-                int32_t value_491 = 0;
+            bool value_506 = child >= function->source->expr_count;
+            bool value_507 = value_506;
+            if (!value_507) {
+                AssemblyProgram* value_508 = program;
+                ZirSourceSpan value_509 = expression->span;
+                int32_t value_510 = 0;
                 {
-                    AssemblyProgram* program = value_489;
-                    ZirSourceSpan span = value_490;
+                    AssemblyProgram* program = value_508;
+                    ZirSourceSpan span = value_509;
                     if (program->failed != 0) {
-                        value_491 = 0;
-                        goto value_492;
+                        value_510 = 0;
+                        goto value_511;
                     }
-                    int64_t value_493 = program->work;
-                    if (value_493 > 0LL) {
-                        int64_t* value_494 = &(program->work);
-                        (*value_494) = (int64_t)((uint64_t)((*value_494)) - UINT64_C(1));
-                        value_491 = 1;
-                        goto value_492;
+                    int64_t value_512 = program->work;
+                    if (value_512 > 0LL) {
+                        int64_t* value_513 = &(program->work);
+                        (*value_513) = (int64_t)((uint64_t)((*value_513)) - UINT64_C(1));
+                        value_510 = 1;
+                        goto value_511;
                     }
-                    AssemblyProgram* value_495 = program;
-                    ZirSourceSpan value_496 = span;
-                    String value_497 = StringLiteral("lowering work budget exhausted");
-                    int32_t value_498 = 0;
+                    AssemblyProgram* value_514 = program;
+                    ZirSourceSpan value_515 = span;
+                    String value_516 = StringLiteral("lowering work budget exhausted");
+                    int32_t value_517 = 0;
                     {
-                        AssemblyProgram* program = value_495;
-                        ZirSourceSpan span = value_496;
-                        String message = value_497;
+                        AssemblyProgram* program = value_514;
+                        ZirSourceSpan span = value_515;
+                        String message = value_516;
                         if (program->failed == 0) {
                             compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                         }
-                        int32_t* value_500 = &(program->failed);
-                        (*value_500) = 1;
-                        value_498 = -1;
+                        int32_t* value_519 = &(program->failed);
+                        (*value_519) = 1;
+                        value_517 = -1;
                     }
-                    (void)value_498;
-                    value_491 = 0;
-                value_492: ;
+                    (void)value_517;
+                    value_510 = 0;
+                value_511: ;
                 }
-                value_488 = (value_491 == 0);
+                value_507 = (value_510 == 0);
             }
-            if (value_488) {
+            if (value_507) {
                 return -1;
             }
             ZirExpr* argument = &(function->source->exprs[child]);
@@ -34287,169 +34345,169 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
             }
             position = (int32_t)((uint32_t)position + (uint32_t)hidden);
             if (position < 0 || position >= count || values[position] >= 0) {
-                AssemblyProgram* value_501 = program;
-                ZirSourceSpan value_502 = argument->span;
-                String value_503 = StringLiteral("invalid checked call argument mapping");
-                int32_t value_504 = 0;
+                AssemblyProgram* value_520 = program;
+                ZirSourceSpan value_521 = argument->span;
+                String value_522 = StringLiteral("invalid checked call argument mapping");
+                int32_t value_523 = 0;
                 {
-                    AssemblyProgram* program = value_501;
-                    ZirSourceSpan span = value_502;
-                    String message = value_503;
+                    AssemblyProgram* program = value_520;
+                    ZirSourceSpan span = value_521;
+                    String message = value_522;
                     if (program->failed == 0) {
                         compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                     }
-                    int32_t* value_506 = &(program->failed);
-                    (*value_506) = 1;
-                    value_504 = -1;
+                    int32_t* value_525 = &(program->failed);
+                    (*value_525) = 1;
+                    value_523 = -1;
                 }
-                return value_504;
+                return value_523;
             }
             int32_t wanted = 0;
             int32_t value = 0;
             if ((int64_t)(position) < (int64_t)(parameters).length) {
                 wanted = ((int32_t *)(parameters).data)[position];
-                AssemblyProgram* value_507 = program;
-                AssemblyFunction* value_508 = function;
-                int32_t value_509 = wanted;
-                int32_t value_510 = (int32_t)((uint32_t)depth + 1u);
-                int32_t value_511 = 0;
+                AssemblyProgram* value_526 = program;
+                AssemblyFunction* value_527 = function;
+                int32_t value_528 = wanted;
+                int32_t value_529 = (int32_t)((uint32_t)depth + 1u);
+                int32_t value_530 = 0;
                 {
-                    AssemblyProgram* program = value_507;
-                    AssemblyFunction* function = value_508;
+                    AssemblyProgram* program = value_526;
+                    AssemblyFunction* function = value_527;
                     int32_t root = child;
-                    int32_t wanted = value_509;
-                    int32_t depth = value_510;
+                    int32_t wanted = value_528;
+                    int32_t depth = value_529;
                     if (program->failed == 0 && root >= 0 && root < function->source->expr_count && wanted > 0) {
                         ZirExpr* expression = &(function->source->exprs[root]);
-                        AssemblyProgram* value_513 = program;
-                        LirType* value_514 = (void *)0;
+                        AssemblyProgram* value_532 = program;
+                        LirType* value_533 = (void *)0;
                         {
-                            AssemblyProgram* program = value_513;
+                            AssemblyProgram* program = value_532;
                             int32_t identity = wanted;
-                            value_514 = &(program->types.data[identity]);
+                            value_533 = &(program->types.data[identity]);
                         }
-                        LirTypeKind kind = (LirTypeKind)(value_514->kind);
-                        bool value_516 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && expression->is_global_value == 0;
-                        bool value_517 = value_516 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("null"));
-                        bool value_518 = value_517;
-                        bool value_519 = value_518 && StringEqual(compiler_ir_CText((uint8_t*)expression->type), StringLiteral("null"));
-                        if (value_519 && (kind == ((LirTypeKind)(5)) || kind == ((LirTypeKind)(9)))) {
-                            value_511 = compiler_zir_lower_Emit(program, function, (LirOp)(2), wanted, (void *)0, 0, -1, expression->span);
-                            goto value_512;
+                        LirTypeKind kind = (LirTypeKind)(value_533->kind);
+                        bool value_535 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && expression->is_global_value == 0;
+                        bool value_536 = value_535 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("null"));
+                        bool value_537 = value_536;
+                        bool value_538 = value_537 && StringEqual(compiler_ir_CText((uint8_t*)expression->type), StringLiteral("null"));
+                        if (value_538 && (kind == ((LirTypeKind)(5)) || kind == ((LirTypeKind)(9)))) {
+                            value_530 = compiler_zir_lower_Emit(program, function, (LirOp)(2), wanted, (void *)0, 0, -1, expression->span);
+                            goto value_531;
                         }
                     }
-                    AssemblyProgram* value_520 = program;
-                    AssemblyFunction* value_521 = function;
-                    int32_t value_522 = root;
-                    int32_t value_523 = depth;
-                    int32_t value_524 = 0;
+                    AssemblyProgram* value_539 = program;
+                    AssemblyFunction* value_540 = function;
+                    int32_t value_541 = root;
+                    int32_t value_542 = depth;
+                    int32_t value_543 = 0;
                     {
-                        AssemblyProgram* program = value_520;
-                        AssemblyFunction* function = value_521;
-                        int32_t root = value_522;
-                        int32_t depth = value_523;
+                        AssemblyProgram* program = value_539;
+                        AssemblyFunction* function = value_540;
+                        int32_t root = value_541;
+                        int32_t depth = value_542;
                         bool saved = function->checking;
                         if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                            bool* value_526 = &(function->checking);
-                            (*value_526) = true;
+                            bool* value_545 = &(function->checking);
+                            (*value_545) = true;
                         }
                         int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-                        bool* value_527 = &(function->checking);
-                        (*value_527) = saved;
+                        bool* value_546 = &(function->checking);
+                        (*value_546) = saved;
                         if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                            value_524 = value;
-                            goto value_525;
+                            value_543 = value;
+                            goto value_544;
                         }
                         compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-                        value_524 = value;
-                    value_525: ;
+                        value_543 = value;
+                    value_544: ;
                     }
-                    value_511 = value_524;
-                value_512: ;
+                    value_530 = value_543;
+                value_531: ;
                 }
-                value = value_511;
+                value = value_530;
             } else {
-                AssemblyProgram* value_528 = program;
-                AssemblyFunction* value_529 = function;
-                int32_t value_530 = (int32_t)((uint32_t)depth + 1u);
-                int32_t value_531 = 0;
+                AssemblyProgram* value_547 = program;
+                AssemblyFunction* value_548 = function;
+                int32_t value_549 = (int32_t)((uint32_t)depth + 1u);
+                int32_t value_550 = 0;
                 {
-                    AssemblyProgram* program = value_528;
-                    AssemblyFunction* function = value_529;
+                    AssemblyProgram* program = value_547;
+                    AssemblyFunction* function = value_548;
                     int32_t root = child;
-                    int32_t depth = value_530;
+                    int32_t depth = value_549;
                     bool saved = function->checking;
                     if (root >= 0 && root < function->source->expr_count && (function->source->exprs[root]).checked != 0) {
-                        bool* value_533 = &(function->checking);
-                        (*value_533) = true;
+                        bool* value_552 = &(function->checking);
+                        (*value_552) = true;
                     }
                     int32_t value = compiler_zir_lower_ExpressionValue(program, function, root, depth);
-                    bool* value_534 = &(function->checking);
-                    (*value_534) = saved;
+                    bool* value_553 = &(function->checking);
+                    (*value_553) = saved;
                     if (program->failed != 0 || value < 0 || root < 0 || root >= function->source->expr_count || (function->source->exprs[root]).is_move == 0) {
-                        value_531 = value;
-                        goto value_532;
+                        value_550 = value;
+                        goto value_551;
                     }
                     compiler_zir_lower_MoveOut(program, function, root, function->values.data[value], value, (function->source->exprs[root]).span);
-                    value_531 = value;
-                value_532: ;
+                    value_550 = value;
+                value_551: ;
                 }
-                value = value_531;
+                value = value_550;
                 if (program->failed != 0) {
                     return -1;
                 }
                 wanted = function->values.data[value];
-                AssemblyProgram* value_535 = program;
-                LirType* value_536 = (void *)0;
+                AssemblyProgram* value_554 = program;
+                LirType* value_555 = (void *)0;
                 {
-                    AssemblyProgram* program = value_535;
+                    AssemblyProgram* program = value_554;
                     int32_t identity = wanted;
-                    value_536 = &(program->types.data[identity]);
+                    value_555 = &(program->types.data[identity]);
                 }
-                LirType* actual = value_536;
+                LirType* actual = value_555;
                 if (((LirTypeKind)(actual->kind)) == ((LirTypeKind)(4)) && actual->bits == 32) {
-                    AssemblyProgram* value_538 = program;
-                    AssemblyFunction* value_539 = function;
-                    uint8_t* value_540 = compiler_services_Keep(StringLiteral("float64"));
-                    ZirSourceSpan value_541 = argument->span;
-                    int32_t value_542 = 0;
+                    AssemblyProgram* value_557 = program;
+                    AssemblyFunction* value_558 = function;
+                    uint8_t* value_559 = compiler_services_Keep(StringLiteral("float64"));
+                    ZirSourceSpan value_560 = argument->span;
+                    int32_t value_561 = 0;
                     {
-                        AssemblyProgram* program = value_538;
-                        AssemblyFunction* function = value_539;
-                        uint8_t* name = value_540;
-                        ZirSourceSpan span = value_541;
-                        value_542 = compiler_zir_lower_TypeIn(program, function->module, name, span, 0);
+                        AssemblyProgram* program = value_557;
+                        AssemblyFunction* function = value_558;
+                        uint8_t* name = value_559;
+                        ZirSourceSpan span = value_560;
+                        value_561 = compiler_zir_lower_TypeIn(program, function->module, name, span, 0);
                     }
-                    wanted = value_542;
+                    wanted = value_561;
                 } else if (((LirTypeKind)(actual->kind)) == ((LirTypeKind)(2)) || (((LirTypeKind)(actual->kind)) == ((LirTypeKind)(3)) && actual->bits < 32)) {
                     wanted = 6;
                 }
             }
-            int32_t* value_544 = &(values[position]);
-            int32_t value_545 = compiler_zir_lower_Convert(program, function, value, wanted, argument->span);
-            (*value_544) = value_545;
+            int32_t* value_563 = &(values[position]);
+            int32_t value_564 = compiler_zir_lower_Convert(program, function, value, wanted, argument->span);
+            (*value_563) = value_564;
             ordinal = (int32_t)((uint32_t)ordinal + 1u);
             child = argument->next_sibling;
         }
         index = 0;
         while (index < count) {
             if (values[index] < 0) {
-                AssemblyProgram* value_546 = program;
-                ZirSourceSpan value_547 = expression->span;
-                String value_548 = StringLiteral("call arguments are not fully lowered");
-                int32_t value_549 = 0;
+                AssemblyProgram* value_565 = program;
+                ZirSourceSpan value_566 = expression->span;
+                String value_567 = StringLiteral("call arguments are not fully lowered");
+                int32_t value_568 = 0;
                 {
-                    AssemblyProgram* program = value_546;
-                    ZirSourceSpan span = value_547;
-                    String message = value_548;
+                    AssemblyProgram* program = value_565;
+                    ZirSourceSpan span = value_566;
+                    String message = value_567;
                     if (program->failed == 0) {
                         compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
                     }
-                    int32_t* value_551 = &(program->failed);
-                    (*value_551) = 1;
-                    value_549 = -1;
+                    int32_t* value_570 = &(program->failed);
+                    (*value_570) = 1;
+                    value_568 = -1;
                 }
-                return value_549;
+                return value_568;
             }
             index = (int32_t)((uint32_t)index + 1u);
         }
@@ -34471,38 +34529,38 @@ compiler_zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* f
         if (host == true) {
             op = (LirOp)(38);
         }
-        int64_t value_552 = 0;
+        int64_t value_571 = 0;
         if (indirect == true) {
-            value_552 = 1LL;
+            value_571 = 1LL;
         } else {
-            value_552 = 0LL;
+            value_571 = 0LL;
         }
-        int32_t answer = compiler_zir_lower_Emit(program, function, op, result, arguments, (int32_t)((uint32_t)count + (uint32_t)(value_552)), symbol, expression->span);
+        int32_t answer = compiler_zir_lower_Emit(program, function, op, result, arguments, (int32_t)((uint32_t)count + (uint32_t)(value_571)), symbol, expression->span);
         if (owned_receiver >= 0 && expression->left >= 0) {
             ZirExpr base = function->source->exprs[expression->left];
-            bool value_553 = ((ZirExprKind)(base.kind)) == ((ZirExprKind)(5)) || ((ZirExprKind)(base.kind)) == ((ZirExprKind)(18));
-            if (value_553 || ((ZirExprKind)(base.kind)) == ((ZirExprKind)(14))) {
+            bool value_572 = ((ZirExprKind)(base.kind)) == ((ZirExprKind)(5)) || ((ZirExprKind)(base.kind)) == ((ZirExprKind)(18));
+            if (value_572 || ((ZirExprKind)(base.kind)) == ((ZirExprKind)(14))) {
                 compiler_zir_lower_DropValue(program, function, owned_receiver, owned_identity, expression->span, 0);
             }
         }
         return answer;
     }
-    AssemblyProgram* value_554 = program;
-    ZirSourceSpan value_555 = expression->span;
-    String value_556 = StringLiteral("expression is outside the initial direct scalar backend");
-    int32_t value_557 = 0;
+    AssemblyProgram* value_573 = program;
+    ZirSourceSpan value_574 = expression->span;
+    String value_575 = StringLiteral("expression is outside the initial direct scalar backend");
+    int32_t value_576 = 0;
     {
-        AssemblyProgram* program = value_554;
-        ZirSourceSpan span = value_555;
-        String message = value_556;
+        AssemblyProgram* program = value_573;
+        ZirSourceSpan span = value_574;
+        String message = value_575;
         if (program->failed == 0) {
             compiler_zir_lower_SayTarget(span, StringLiteral("assembly.lower"), message);
         }
-        int32_t* value_559 = &(program->failed);
-        (*value_559) = 1;
-        value_557 = -1;
+        int32_t* value_578 = &(program->failed);
+        (*value_578) = 1;
+        value_576 = -1;
     }
-    return value_557;
+    return value_576;
 }
 
 static int32_t

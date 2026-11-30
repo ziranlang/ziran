@@ -284,6 +284,7 @@ struct ZirGoExtern {
     uint8_t c_declaration[256];
     uint8_t c_header[1024];
     uint8_t c_symbol[256];
+    uint8_t c_library[1024];
     uint8_t provider_go[512];
 };
 #endif

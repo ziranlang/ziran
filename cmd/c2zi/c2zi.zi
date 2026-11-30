@@ -132,6 +132,24 @@ CProfile :: (options: COptions, c: *CTranslation) -> bool {
     return true
 }
 
+CNormalizeAstPaths :: (options: COptions, tree: *Json.JsonDocument) -> s32 {
+    count := tree.nodes.count
+    for node: 0..count - 1 {
+        if Json.JsonKindOf(tree, cast(s32)node) != .Object { continue }
+        member := Json.JsonMember(tree, cast(s32)node, "file")
+        if Json.JsonKindOf(tree, member) != .String { continue }
+        file := CJsonString(tree, member)
+        if file == "" || (file[0] == #char "<" && file[file.count - 1] == #char ">") { continue }
+        canonical: Text = ResolvePath(file)
+        if canonical.bytes.count == 0 { return CError(options, "c2zi.frontend.location-path", file) }
+        value := Json.JsonNewStringCopy(tree, TextView(canonical))
+        if value < 0 || !Json.JsonSet(tree, cast(s32)node, "file", value) {
+            return CError(options, "c2zi.frontend.output", "cannot normalize checked C source locations")
+        }
+    }
+    return 0
+}
+
 CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 {
     ast: Text = JoinPath(stage, "ast.json")
     errors: Text = JoinPath(stage, "clang.err")
@@ -160,6 +178,8 @@ CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 
     text, ok := ReadEntireFile(ast_path)
     if !ok { return CError(options, "c2zi.frontend.output", "cannot read checked C syntax tree") }
     if !Json.JsonRead(tree, text) { return CError(options, "c2zi.frontend.output", tree.error) }
+    normalized := CNormalizeAstPaths(options, tree)
+    if normalized != 0 { return normalized }
     if !NativeFile.RemoveFile(ast_path) || !NativeFile.RemoveFile(error_path) { return CError(options, "c2zi.output", "cannot remove intermediate frontend files") }
     return 0
 }

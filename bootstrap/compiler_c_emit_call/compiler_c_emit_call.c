@@ -98,6 +98,11 @@ void* zir_foreign_compiler_c_emit_call__AllocateOrExit(size_t size) __asm__("_Al
 void* zir_foreign_compiler_c_emit_call__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit_call__CWidth(uint8_t* type) __asm__("_zir_emit_width");
+#else
+int32_t zir_foreign_compiler_c_emit_call__CWidth(uint8_t* type) __asm__("zir_emit_width");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_c_emit_call__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_c_emit_call__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
@@ -171,6 +176,11 @@ int32_t zir_foreign_compiler_c_emit_call__DecodeStringLiteral(uint8_t* source, u
 int32_t zir_foreign_compiler_c_emit_call__CompilerParseExprTyped(ZirFunction* fn, ZirModule* module, void* text, ZirSourceSpan span, void* expected) __asm__("_CompilerParseExprTyped");
 #else
 int32_t zir_foreign_compiler_c_emit_call__CompilerParseExprTyped(ZirFunction* fn, ZirModule* module, void* text, ZirSourceSpan span, void* expected) __asm__("CompilerParseExprTyped");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit_call__EvaluateCompileLiteral(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, uint8_t** literal, ZirModule** type_owner) __asm__("_EvaluateCompileLiteral");
+#else
+int32_t zir_foreign_compiler_c_emit_call__EvaluateCompileLiteral(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, uint8_t** literal, ZirModule** type_owner) __asm__("EvaluateCompileLiteral");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_c_emit_call__BoundStringConstant(ZirModule* module, uint8_t* name, int32_t depth, uint8_t** literal) __asm__("_private_check_bound_string_constant");
@@ -1011,15 +1021,24 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
     }
     void* value_138 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096 * 2);
     uint8_t* scalar_buf = (uint8_t*)(value_138);
-    if (ScalarLiteral(type, (uint8_t*)expr->text, (ZirTarget)(emit->target), emit->span, scalar_buf, 4096 * 2) == 0) {
-        bool value_139 = emit->scalar == NULL;
-        bool value_140 = value_139;
-        if (!value_140) {
-            ZirGlobalScalarRewrite value_141 = emit->scalar;
-            bool value_142 = value_141(emit->module, (uint8_t*)expr->text, scalar_buf, 4096 * 2, emit->context) == 0;
-            value_140 = value_142;
+    uint8_t* value = (uint8_t*)expr->text;
+    bool value_139 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
+    if (value_139 && zir_foreign_compiler_c_emit_call__CWidth(zir_foreign_compiler_c_emit_call__CCanonical(type)) != 0) {
+        uint8_t* literal = (void *)0;
+        bool value_140 = zir_foreign_compiler_c_emit_call__EvaluateCompileLiteral(emit->module, value, emit->span, 0, &(literal), (void *)0) != 0;
+        if (value_140 && literal != ((void *)0)) {
+            value = literal;
         }
-        if (value_140) {
+    }
+    if (ScalarLiteral(type, value, (ZirTarget)(emit->target), emit->span, scalar_buf, 4096 * 2) == 0) {
+        bool value_141 = emit->scalar == NULL;
+        bool value_142 = value_141;
+        if (!value_142) {
+            ZirGlobalScalarRewrite value_143 = emit->scalar;
+            bool value_144 = value_143(emit->module, value, scalar_buf, 4096 * 2, emit->context) == 0;
+            value_142 = value_144;
+        }
+        if (value_142) {
             bool cleanup_return_3 = false;
             {
                 zir_foreign_compiler_c_emit_call__free((void*)(scalar_buf));

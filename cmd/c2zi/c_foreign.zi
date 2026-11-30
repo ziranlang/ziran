@@ -54,8 +54,26 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     return "", ""
 }
 
+CForeignSymbol :: (c: *CTranslation, procedure: s32) -> string {
+    symbol := CField(c, procedure, "mangledName")
+    if symbol != "" { return symbol }
+    id := CField(c, procedure, "id")
+    if id != "" {
+        declaration := CChild(c, c.tree.root)
+        while declaration >= 0 {
+            if CNodeKind(c, declaration) == "FunctionDecl" && CField(c, declaration, "id") == id {
+                symbol = CField(c, declaration, "mangledName")
+                if symbol != "" { return symbol }
+                break
+            }
+            declaration = CNext(c, declaration)
+        }
+    }
+    return ""
+}
+
 CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
-    name := CField(c, procedure, "name")
+    name := CForeignSymbol(c, procedure)
     library, expected := CForeignSpec(c, name)
     if library == "" { return "" }
     if c.unsigned_char { expected = TextDetach(TextReplace(expected, "*s8", "*u8")) }

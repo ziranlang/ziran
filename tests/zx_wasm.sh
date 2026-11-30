@@ -95,6 +95,50 @@ test "$result" = "$expected" || {
 build_wasm "$work/zx_wasm_optimized.wasm" --opt --root "$repo/tests/spec" --entry "$entry" "$source"
 test "$(run_engine scalar "$work/zx_wasm_optimized.wasm" 10000000)" = "$expected"
 
+cat >"$work/partial_record.zi" <<'ZI'
+Image :: struct { label: string; first: u8; key: u64; marked: bool; preview: string; width: s32 }
+Props :: struct { key: u64; enabled: bool; image: Image; count: s32; last: u64 }
+
+Make :: (index: s32) -> Props {
+    if index < 0 { return Make(index + 1) }
+    item := Props.{key = cast(u64)index, enabled = true}
+    item.image = Image.{label = "Lumi"}
+    if index == 1 {
+        item.image.preview = "set"
+        item.image.width = 1920
+        item.last = 345678
+    }
+    return item
+}
+
+FillFrame :: (seed: s64) -> u64 {
+    if seed < 0 { return FillFrame(seed + 1) }
+    values: [32]u64
+    for index: 0..31 { values[index] = 0x4141414141414141 + cast(u64)(seed + index) }
+    return values[seed & 31]
+}
+
+main :: () -> s32 {
+    for index: 1..3 {
+        if FillFrame(index) == 0 { return 1 }
+        item := Make(cast(s32)index)
+        if item.image.label != "Lumi" { return 2 }
+        if index == 1 {
+            if item.image.preview != "set" || item.image.width != 1920 || item.last != 345678 { return 3 }
+        } else if item.image.preview.count != 0 || item.image.width != 0 || item.last != 0 {
+            return 4
+        }
+    }
+    return 0
+}
+ZI
+build_wasm "$work/partial_record.wasm" --root "$work" --entry partial_record:main "$work/partial_record.zi"
+partial_result=$(run_engine scalar "$work/partial_record.wasm" 10000000)
+test "$partial_result" = 0 || {
+    echo "zx-wasm-test: partial record result $partial_result != 0"
+    exit 1
+}
+
 # Builtin output preserves percent escapes, NUL bytes and void procedure calls.
 cat >"$work/print.zi" <<'ZI'
 Touch :: () {}

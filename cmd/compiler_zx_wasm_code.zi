@@ -417,7 +417,12 @@ LowerAggregate :: (fn: *Fn, instruction: *LirInstruction) {
     zeros: s64 = 0
     for index: 0..instruction.operands.count - 1 {
         operand := instruction.operands[index]
-        size := TypeSize(fn.lower, ValueType(fn, operand))
+        member_type := ifx lir.kind == .Array then lir.element else lir.fields[index]
+        size := TypeSize(fn.lower, member_type)
+        if lir.kind == .Record {
+            align := LIR.LirTypeAlignCached(<<fn.lower.program, member_type, fn.lower.sizes[:], fn.lower.aligns[:], 0)
+            at += (align - at % align) % align
+        }
         omitted := skips >= 0 && fn.omitted_bits[skips + index]
         if !omitted && ValueValid(fn, operand) && fn.zero.count > 0 && fn.zero[operand] {
             at += size

@@ -22,6 +22,9 @@ build/bin/ziran build examples/hello.zi
 The same `check`, `ir`, `build` and `run` workflow handles `.zi`, `.ts` and
 `.tsx` sources together; `ziran ir --project -o build/ir` saves their common
 checked IR. See the [native TypeScript subset](docs/NATIVE_TYPESCRIPT.md).
+Building whole TypeScript projects into `.zx` and generated Ziran source
+through a tsgo-based `ts2zi` is the roadmap's flagship milestone, not a
+shipped feature; see the [target architecture](docs/ARCHITECTURE.md#target-architecture-roadmap).
 
 ```zi
 main :: () { print("Hello, World!\n") }
@@ -55,8 +58,8 @@ checks; `#checks` keeps bounds checks in selected source regions. See
 | [docs/USAGE.md](docs/USAGE.md) | The compiler and standard library guide |
 | [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | Supported targets and limits |
 | [docs/PACKAGES.md](docs/PACKAGES.md) | Packages, projects, and lock files |
-| [docs/NATIVE_TYPESCRIPT.md](docs/NATIVE_TYPESCRIPT.md) | Native `.ts` / `.tsx` syntax, imports and current limits |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The compiler pipeline |
+| [docs/NATIVE_TYPESCRIPT.md](docs/NATIVE_TYPESCRIPT.md) | Native `.ts` / `.tsx` syntax, imports, current limits and the full-project roadmap |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The compiler pipeline and the target architecture (roadmap) |
 | [docs/LANGUAGE_DIRECTION.md](docs/LANGUAGE_DIRECTION.md) | Language syntax and directives |
 | [docs/OWNED_VALUES.md](docs/OWNED_VALUES.md) | Owned values and recoverable failures |
 | [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) | Diagnostic codes and JSON output |

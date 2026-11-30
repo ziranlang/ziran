@@ -420,6 +420,10 @@ revisions of one package and both are linked; in generated C they must not
 both define one <code>#program_export</code> name, so make such pins agree. Plain <code>ziran run file.zi</code>
 uses the portable engine, which has no <code>std/*_linux</code> modules: use
 <code>--target=c</code> for programs that touch files, input or processes.</p>
+<p>The same commands accept <code>.ts</code> and <code>.tsx</code> modules within a native subset (no
+<code>any</code>, <code>null</code> or classes). Building a whole TypeScript project into <code>.zx</code> and
+generated Ziran source through a tsgo-based <code>ts2zi</code> is roadmap, not shipped:
+see <a href="native-typescript.html#roadmap-full-typescript-projects">native TypeScript</a>.</p>
 <h2 id="14-you-would-guess-x-ziran-is-y">14. You would guess X; Ziran is Y</h2>
 <div class="table-scroll"><table>
 <thead>

@@ -58,6 +58,30 @@ line when the work lands. Keep detail in the referenced plan.
   the compiler message loop, build-as-a-Ziran-program,
   `#bake_arguments` and SOA layout. Do these last.
 
+## TypeScript projects and converter pairs (roadmap)
+
+Target design: docs/ARCHITECTURE.md (Target architecture) and
+docs/NATIVE_TYPESCRIPT.md (Roadmap). Guarantee framing: a complete swap within
+the verified common subset, never "any Go, C or TypeScript".
+
+- `ts2zi` (flagship): a standalone tsgo-based converter, like `cmd/go2zi`,
+  that reads a whole `tsconfig.json` project and writes checked `.zi`
+  modules plus an inventory, with diagnostics at the authored `.ts`/`.tsx`
+  span; tsgo resolves types, the Ziran front end keeps the no-`any`/no-`null`,
+  ownership and borrow rules. Test: every `tests/native_tsx_cases.zi` program
+  converts, checks and bundles to `.zx` with the same output as today's
+  direct frontend; then retire `cmd/compiler_tsx.zi`.
+- `zi2ts`: a TypeScript exporter from checked ZIR, paired with `ts2zi`. Test:
+  every `examples/` program exports, passes tsgo's strict check and prints
+  the same output under Node as its native build.
+- Three-assertion round-trip gate for `zi2go`/`go2zi`, `zi2c`/`c2zi` and
+  `zi2ts`/`ts2zi`: (1) pass-1 semantic equivalence of the recovered IR,
+  (2) a pass-2 fixpoint reproducing the pass-1 source byte for byte and the
+  IR one to one, (3) bit-identical IR, including optimized IR, across repeated
+  runs. Extend `tests/go_roundtrip_cases.zi` and `tests/c_roundtrip_cases.zi`
+  to compare saved `.zir` output (today they compare behavior and, for Go,
+  file hashes); test with `make check CHECK_FILTER=roundtrip`.
+
 ## Rejected research (do not adopt)
 
 From the Lean 4 study (2026-11-18), measured-only rule: runtime reference

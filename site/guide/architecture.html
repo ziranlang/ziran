@@ -3,9 +3,12 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Ziran architecture: the Ziran guide, rendered from docs/ARCHITECTURE.md."><title>Ziran architecture · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/architecture"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Ziran architecture</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-pipeline">Compiler pipeline</a><a href="#safety-and-capabilities">Safety and capabilities</a><a href="#shared-checked-representation">Shared checked representation</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-pipeline">Compiler pipeline</a><a href="#safety-and-capabilities">Safety and capabilities</a><a href="#shared-checked-representation">Shared checked representation</a><a href="#target-architecture-roadmap">Target architecture (roadmap)</a></aside><div class="article-body">
 <section class="prose"><p>Ziran owns the language, compiler, standard library and executable runtime.
 Applications own product code; Kryon owns UI widgets and rendering.</p>
+<p>The sections below describe the shipped compiler. Where the toolchain is
+headed, with whole TypeScript projects as the flagship milestone, is in
+<a href="#target-architecture-roadmap">target architecture</a>.</p>
 <h2 id="compiler-pipeline">Compiler pipeline</h2>
 <p>Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through <code>zx2wasm</code>. C and Go export from ZIR through <code>zi2c</code> and <code>zi2go</code>.</p>
 <p>The frontend checks imports, types, expressions, laws and ownership rules before
@@ -68,6 +71,101 @@ reassigned pointers, closure writes, escaped pointer identities and fields.</p>
 <p>The C exporter orders record definitions by their by-value dependencies,
 including fixed-array elements, while retaining the checked IR's type inventory.
 Fixed arrays of slices use native slice records as their element type in fields,
-local storage and globals.</p></section>
+local storage and globals.</p>
+<h2 id="target-architecture-roadmap">Target architecture (roadmap)</h2>
+<p>This section is the intended end state, not a description of shipped
+behavior. <a href="implementation-status.html">Implementation status</a> and the sections
+above describe what works today; <a href="https://github.com/ziranlang/ziran/blob/master/plans/open-work.md">open work</a> tracks the
+steps in between.</p>
+<p>Ziran source is the hub. Every syntax frontend produces ordinary Ziran
+source, every program passes the same parser, checker, borrow checker and
+diagnostics, and every backend consumes the one checked IR that results:</p>
+<pre><code class="language-text">TypeScript project ─ ts2zi ─┐
+Go package ───────── go2zi ─┤                      ┌─► .zx ─► native, Wasm
+C sources ────────── c2zi ──┼─► Ziran ─► checked ──┼─► zi2c ─► C
+Ziran source ───────────────┘   source     ZIR     ├─► zi2go ─► Go
+                                                   └─► zi2ts ─► TypeScript
+</code></pre>
+<p>No frontend approves a program on its own. A foreign checker resolves names
+and types in its own language; the Ziran front end then checks types,
+ownership, borrows and target support, and reports diagnostics at the
+authored source location.</p>
+<h3 id="flagship-milestone-typescript-projects-to-zx">Flagship milestone: TypeScript projects to <code>.zx</code></h3>
+<p>A complete TypeScript project, with its <code>tsconfig.json</code>, many modules and
+packages, becomes a first-class Ziran input. <code>ts2zi</code> uses tsgo, Microsoft's
+native Go port of the TypeScript compiler, to parse the project and resolve
+its types, then writes editable Ziran modules. The ordinary toolchain builds
+those modules into <code>.zx</code> bundles, native executables or Wasm, and the
+generated Ziran source stays beside the output for review, editing and
+diffing. The same project can therefore be developed with TypeScript editor
+tooling and shipped as checked native code. Detail:
+<a href="native-typescript.html#roadmap-full-typescript-projects">native TypeScript roadmap</a>.</p>
+<p>Like <code>go2zi</code>, <code>ts2zi</code> is a standalone tool, so Ziran's C bootstrap still
+builds without a Go or JavaScript toolchain. Over time it replaces the direct
+<code>.ts</code>/<code>.tsx</code> frontend that builds common IR today.</p>
+<h3 id="converter-pairs-and-the-round-trip-gate">Converter pairs and the round-trip gate</h3>
+<p>Converters come in pairs that close a loop through Ziran source: <code>zi2go</code> with
+<code>go2zi</code>, <code>zi2c</code> with <code>c2zi</code>, and <code>zi2ts</code> with <code>ts2zi</code>. A pair is accepted for a
+program only when all three assertions hold:</p>
+<ol>
+<li><strong>Semantic equivalence (pass 1).</strong> Exporting Ziran to the other language
+   and converting it back yields IR with the same observable behavior as the
+   original IR.</li>
+<li><strong>Fixpoint (pass 2).</strong> A second export and conversion reproduces the
+   first-pass source byte for byte and the first-pass IR one to one.</li>
+<li><strong>Determinism.</strong> Repeated runs on the same inputs and toolchain produce
+   bit-identical IR, including after optimization.</li>
+</ol>
+<p>Programs that pass in both directions form the verified common subset. Within
+that subset a program can move between Go, C, TypeScript and Ziran without
+changing behavior: the guarantee is a complete swap within the verified
+common subset, not a translation of arbitrary Go, C or TypeScript. Anything
+outside the subset stops with a named diagnostic and publishes no output.</p>
+<h3 id="status-of-each-route">Status of each route</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Today</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zi2c</code>, <code>zi2go</code></td>
+<td>Shipped exporters from checked ZIR.</td>
+<td>Unchanged.</td>
+</tr>
+<tr>
+<td><code>go2zi</code></td>
+<td>Shipped for a <a href="implementation-status.html#go-source-conversion">checked subset</a>.</td>
+<td>Round-trip gate with <code>zi2go</code>.</td>
+</tr>
+<tr>
+<td><code>c2zi</code>, <code>c2go</code>, <code>go2c</code></td>
+<td>Shipped for a checked C subset.</td>
+<td>Round-trip gate with <code>zi2c</code>.</td>
+</tr>
+<tr>
+<td><code>.ts</code>, <code>.tsx</code></td>
+<td>Native subset, built directly into common IR.</td>
+<td>Replaced by <code>ts2zi</code>.</td>
+</tr>
+<tr>
+<td><code>ts2zi</code></td>
+<td>Not implemented.</td>
+<td>Whole TypeScript projects to Ziran source.</td>
+</tr>
+<tr>
+<td><code>zi2ts</code></td>
+<td>Not implemented.</td>
+<td>TypeScript from checked ZIR.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Today's <code>c_roundtrip</code> and <code>go_roundtrip</code> checks run the original and converted
+programs on the same inputs and compare their output; <code>go_roundtrip</code> also
+compares formatted Go file hashes and repeated conversion stability. The
+target gate applies all three assertions at the IR level to every pair.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

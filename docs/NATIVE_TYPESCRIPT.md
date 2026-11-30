@@ -11,6 +11,11 @@ The Kryon migration is still in progress. Owned and scoped capturing callables
 use the common checked IR. The complete component authoring contract, keyed
 mounting integration and UI package migration remain open work.
 
+Everything up to the roadmap section describes the frontend that ships today.
+The target is whole TypeScript projects compiled to `.zx` and generated Ziran
+source through a tsgo-based `ts2zi`; see
+[roadmap: full TypeScript projects](#roadmap-full-typescript-projects).
+
 ## Commands and imports
 
 Use the ordinary commands, for example:
@@ -285,3 +290,52 @@ Diagnostics retain the authored `.ts` or `.tsx` source span. Frontend caches
 preserve the structured expression graph and rerun common checking, including
 when an imported Ziran declaration changes. Generated declarations and target
 code belong under the normal build output.
+
+## Roadmap: full TypeScript projects
+
+This section is the target state, not shipped behavior. No `ts2zi` or `zi2ts`
+command exists yet; the sections above describe what works today.
+
+The goal is that a complete TypeScript project, with its `tsconfig.json`,
+many modules and packages, is a first-class Ziran input. You keep writing
+TypeScript with ordinary TypeScript editor tooling, and the toolchain gives
+you checked `.zx` bundles, native executables or Wasm, plus the Ziran source
+it generated along the way:
+
+```text
+tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran check ─► .zx, native, Wasm
+```
+
+- **tsgo frontend.** `ts2zi` uses tsgo, Microsoft's native Go port of the
+  TypeScript compiler, to parse the project, follow its module graph and
+  resolve every type. It is a standalone tool, like `go2zi`, so the compiler's
+  C bootstrap needs no Go or JavaScript toolchain.
+- **Ziran source as output.** `ts2zi` writes editable `.zi` modules and an
+  inventory of the source files, entry and package names, and publishes them
+  only after `ziran check` accepts them. The generated source is ordinary
+  Ziran that can be read, diffed, edited and built on its own.
+- **One front end.** The generated modules go through the ordinary parser,
+  checker, borrow checker and diagnostics; no TypeScript-specific checking
+  path remains. Diagnostics point at the authored `.ts` or `.tsx` file, line
+  and column.
+- **tsgo resolves types; it does not approve programs.** A program that tsgo
+  accepts can still be rejected. `any`, `unknown`, `null` and `undefined`
+  stay rejected, `number` stays binary64, and ownership, borrow and lifetime
+  rules come from the Ziran front end, exactly as for the current frontend.
+- **Wider language coverage.** The converter maps the TypeScript that typed
+  programs use (modules, interfaces, classes, generics, discriminated unions
+  and closures) onto Ziran records, enums, generic procedures and
+  `Owned`/`Scoped` callables. Constructs with no checked native meaning,
+  such as dynamic property access, prototype changes, `eval` or JavaScript-only
+  npm packages, stop with a named diagnostic and publish no output.
+- **Round trips with `zi2ts`.** A `zi2ts` exporter writes TypeScript from
+  checked ZIR. `ts2zi` and `zi2ts` together must pass the same three-assertion
+  round-trip gate as the Go and C converters: pass-1 semantic equivalence at
+  the IR level, a pass-2 fixpoint that reproduces the source and IR exactly,
+  and bit-identical IR across repeated runs. See
+  [converter pairs](ARCHITECTURE.md#converter-pairs-and-the-round-trip-gate).
+
+When `ts2zi` reaches the coverage of the current frontend, it replaces the
+direct `.ts`/`.tsx` path that builds common IR today. The current commands,
+types and rules above stay the reference until then. Open steps are listed in
+[open work](../plans/open-work.md).

@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Native TypeScript and TSX: the Ziran guide, rendered from docs/NATIVE_TYPESCRIPT.md."><title>Native TypeScript and TSX · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/native-typescript"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Native TypeScript and TSX</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/NATIVE_TYPESCRIPT.md">docs/NATIVE_TYPESCRIPT.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#commands-and-imports">Commands and imports</a><a href="#types-and-values">Types and values</a><a href="#functions-statements-and-jsx">Functions, statements and JSX</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#commands-and-imports">Commands and imports</a><a href="#types-and-values">Types and values</a><a href="#functions-statements-and-jsx">Functions, statements and JSX</a><a href="#roadmap-full-typescript-projects">Roadmap: full TypeScript projects</a></aside><div class="article-body">
 <section class="prose"><p><code>.ts</code> and <code>.tsx</code> are source frontends of the Ziran toolchain. They construct
 structured expressions and declarations in the common IR. The common checker,
 borrow checker, saved <code>.zir</code> format and C, Go, portable ZX, native ZX and Wasm
@@ -13,6 +13,10 @@ command has been removed.</p>
 <p>The Kryon migration is still in progress. Owned and scoped capturing callables
 use the common checked IR. The complete component authoring contract, keyed
 mounting integration and UI package migration remain open work.</p>
+<p>Everything up to the roadmap section describes the frontend that ships today.
+The target is whole TypeScript projects compiled to <code>.zx</code> and generated Ziran
+source through a tsgo-based <code>ts2zi</code>; see
+<a href="#roadmap-full-typescript-projects">roadmap: full TypeScript projects</a>.</p>
 <h2 id="commands-and-imports">Commands and imports</h2>
 <p>Use the ordinary commands, for example:</p>
 <pre><code class="language-sh">ziran check --root src src/main.tsx
@@ -252,6 +256,50 @@ lifecycle behavior.</p>
 <p>Diagnostics retain the authored <code>.ts</code> or <code>.tsx</code> source span. Frontend caches
 preserve the structured expression graph and rerun common checking, including
 when an imported Ziran declaration changes. Generated declarations and target
-code belong under the normal build output.</p></section>
+code belong under the normal build output.</p>
+<h2 id="roadmap-full-typescript-projects">Roadmap: full TypeScript projects</h2>
+<p>This section is the target state, not shipped behavior. No <code>ts2zi</code> or <code>zi2ts</code>
+command exists yet; the sections above describe what works today.</p>
+<p>The goal is that a complete TypeScript project, with its <code>tsconfig.json</code>,
+many modules and packages, is a first-class Ziran input. You keep writing
+TypeScript with ordinary TypeScript editor tooling, and the toolchain gives
+you checked <code>.zx</code> bundles, native executables or Wasm, plus the Ziran source
+it generated along the way:</p>
+<pre><code class="language-text">tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran check ─► .zx, native, Wasm
+</code></pre>
+<ul>
+<li><strong>tsgo frontend.</strong> <code>ts2zi</code> uses tsgo, Microsoft's native Go port of the
+  TypeScript compiler, to parse the project, follow its module graph and
+  resolve every type. It is a standalone tool, like <code>go2zi</code>, so the compiler's
+  C bootstrap needs no Go or JavaScript toolchain.</li>
+<li><strong>Ziran source as output.</strong> <code>ts2zi</code> writes editable <code>.zi</code> modules and an
+  inventory of the source files, entry and package names, and publishes them
+  only after <code>ziran check</code> accepts them. The generated source is ordinary
+  Ziran that can be read, diffed, edited and built on its own.</li>
+<li><strong>One front end.</strong> The generated modules go through the ordinary parser,
+  checker, borrow checker and diagnostics; no TypeScript-specific checking
+  path remains. Diagnostics point at the authored <code>.ts</code> or <code>.tsx</code> file, line
+  and column.</li>
+<li><strong>tsgo resolves types; it does not approve programs.</strong> A program that tsgo
+  accepts can still be rejected. <code>any</code>, <code>unknown</code>, <code>null</code> and <code>undefined</code>
+  stay rejected, <code>number</code> stays binary64, and ownership, borrow and lifetime
+  rules come from the Ziran front end, exactly as for the current frontend.</li>
+<li><strong>Wider language coverage.</strong> The converter maps the TypeScript that typed
+  programs use (modules, interfaces, classes, generics, discriminated unions
+  and closures) onto Ziran records, enums, generic procedures and
+  <code>Owned</code>/<code>Scoped</code> callables. Constructs with no checked native meaning,
+  such as dynamic property access, prototype changes, <code>eval</code> or JavaScript-only
+  npm packages, stop with a named diagnostic and publish no output.</li>
+<li><strong>Round trips with <code>zi2ts</code>.</strong> A <code>zi2ts</code> exporter writes TypeScript from
+  checked ZIR. <code>ts2zi</code> and <code>zi2ts</code> together must pass the same three-assertion
+  round-trip gate as the Go and C converters: pass-1 semantic equivalence at
+  the IR level, a pass-2 fixpoint that reproduces the source and IR exactly,
+  and bit-identical IR across repeated runs. See
+  <a href="architecture.html#converter-pairs-and-the-round-trip-gate">converter pairs</a>.</li>
+</ul>
+<p>When <code>ts2zi</code> reaches the coverage of the current frontend, it replaces the
+direct <code>.ts</code>/<code>.tsx</code> path that builds common IR today. The current commands,
+types and rules above stay the reference until then. Open steps are listed in
+<a href="https://github.com/ziranlang/ziran/blob/master/plans/open-work.md">open work</a>.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

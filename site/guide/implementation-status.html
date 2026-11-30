@@ -3,8 +3,8 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Implementation status: the Ziran guide, rendered from docs/IMPLEMENTATION_STATUS.md."><title>Implementation status · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/implementation-status"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Implementation status</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/IMPLEMENTATION_STATUS.md">docs/IMPLEMENTATION_STATUS.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compilation-and-execution">Compilation and execution</a><a href="#go-source-conversion">Go source conversion</a><a href="#language-and-library-reference">Language and library reference</a><a href="#runtime-safety">Runtime safety</a><a href="#learning">Learning</a></aside><div class="article-body">
-<section class="prose"><p>This reference covers Ziran 0.6.0 and Unreleased work on master. Query the
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compilation-and-execution">Compilation and execution</a><a href="#source-languages">Source languages</a><a href="#go-source-conversion">Go source conversion</a><a href="#planned-target-state">Planned target state</a><a href="#language-and-library-reference">Language and library reference</a><a href="#runtime-safety">Runtime safety</a><a href="#learning">Learning</a></aside><div class="article-body">
+<section class="prose"><p>This reference covers Ziran 0.9.0 and Unreleased work on master. Query the
 installed tool with <code>ziran version</code>, <code>ziran features --json</code> and
 <code>ziran capabilities --json</code> for its exact contracts and target limits.</p>
 <h2 id="compilation-and-execution">Compilation and execution</h2>
@@ -33,6 +33,20 @@ loading selects by usable CPU features. AOT uses the target's baseline ISA and
 also supports Windows x86-64 PE. The engine and Wasm use portable bodies and
 reject target-only programs before initialization.
 See <a href="zx.html">ZX</a>, <a href="zir.html">ZIR</a> and <a href="architecture.html">architecture</a>.</p>
+<h2 id="source-languages">Source languages</h2>
+<ul>
+<li><code>.zi</code> Ziran source is the complete language.</li>
+<li><code>.ts</code> and <code>.tsx</code> modules compile through a direct frontend into the common
+  checked IR, within the <a href="native-typescript.html">native TypeScript subset</a>.
+  Projects can mix them with <code>.zi</code> modules. <code>tsconfig.json</code> projects, classes,
+  unions, async functions and JavaScript packages are not supported, and no
+  Ziran source is generated from them.</li>
+<li><code>go2zi</code> converts a supported Go package into checked Ziran source; see
+  <a href="#go-source-conversion">Go source conversion</a>.</li>
+<li><code>c2zi</code> converts a checked C subset into Ziran source with Clang 18 or newer;
+  <code>c2go</code> and <code>go2c</code> chain it with the exporters. See
+  <a href="usage.html#convert-c-source-and-translate-between-c-and-go">C conversion</a>.</li>
+</ul>
 <h2 id="go-source-conversion">Go source conversion</h2>
 <p><code>go2zi</code> converts a supported Go package into checked Ziran source. The retained
 <code>go_roundtrip</code> check covers every current <code>examples/</code> source and selected Go
@@ -173,6 +187,23 @@ have lost the C borrow intent. Reconstructing the native assembly or cgo
 callback profiles requires original checked ABI metadata and preservation of
 cgo pointer checks. For the recognized entry and import adapters, <code>zi2go</code>
 regenerates the files it owns from the reconstructed modules.</p>
+<h2 id="planned-target-state">Planned target state</h2>
+<p>Not shipped. These are the roadmap targets described in
+<a href="architecture.html#target-architecture-roadmap">target architecture</a>; none of the
+commands below exist yet, and the tables above remain the current contract.</p>
+<ul>
+<li><code>ts2zi</code>: a tsgo-based converter that turns a complete TypeScript project
+  into checked Ziran source, built into <code>.zx</code>, native or Wasm output by the
+  ordinary toolchain. It is planned to replace the direct <code>.ts</code>/<code>.tsx</code>
+  frontend. See the <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>.</li>
+<li><code>zi2ts</code>: a TypeScript exporter from checked ZIR, paired with <code>ts2zi</code>.</li>
+<li>An IR-level round-trip gate for every converter pair (<code>zi2go</code>/<code>go2zi</code>,
+  <code>zi2c</code>/<code>c2zi</code>, <code>zi2ts</code>/<code>ts2zi</code>): pass-1 semantic equivalence, a pass-2
+  fixpoint reproducing the source and IR exactly, and bit-identical IR across
+  repeated runs. Today's <code>go_roundtrip</code> and <code>c_roundtrip</code> checks compare
+  program behavior, and for Go, file hashes and repeated conversion
+  stability.</li>
+</ul>
 <h2 id="language-and-library-reference">Language and library reference</h2>
 <p>The checker supports procedures, records, enums, generic specialization,
 imports, fixed arrays, slices, vectors, compile-time execution, laws and

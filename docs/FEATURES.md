@@ -40,3 +40,8 @@ selection and explicit target-only procedures. Supported native template
 forms and target limits are listed under `native.assembly` in the registry.
 The registry is intentionally incremental and does not claim complete
 feature coverage; the language reference is docs/LANGUAGE_DIRECTION.md.
+
+The registry lists only shipped, tested contracts. Roadmap work such as the
+tsgo-based `ts2zi` converter, the `zi2ts` exporter and the IR-level round-trip
+gate gets registry entries only when it ships; until then it is described as
+[planned target state](IMPLEMENTATION_STATUS.md#planned-target-state).

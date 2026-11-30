@@ -1,6 +1,6 @@
 # Implementation status
 
-This reference covers Ziran 0.6.0 and Unreleased work on master. Query the
+This reference covers Ziran 0.9.0 and Unreleased work on master. Query the
 installed tool with `ziran version`, `ziran features --json` and
 `ziran capabilities --json` for its exact contracts and target limits.
 
@@ -34,6 +34,20 @@ loading selects by usable CPU features. AOT uses the target's baseline ISA and
 also supports Windows x86-64 PE. The engine and Wasm use portable bodies and
 reject target-only programs before initialization.
 See [ZX](ZX.md), [ZIR](ZIR.md) and [architecture](ARCHITECTURE.md).
+
+## Source languages
+
+- `.zi` Ziran source is the complete language.
+- `.ts` and `.tsx` modules compile through a direct frontend into the common
+  checked IR, within the [native TypeScript subset](NATIVE_TYPESCRIPT.md).
+  Projects can mix them with `.zi` modules. `tsconfig.json` projects, classes,
+  unions, async functions and JavaScript packages are not supported, and no
+  Ziran source is generated from them.
+- `go2zi` converts a supported Go package into checked Ziran source; see
+  [Go source conversion](#go-source-conversion).
+- `c2zi` converts a checked C subset into Ziran source with Clang 18 or newer;
+  `c2go` and `go2c` chain it with the exporters. See
+  [C conversion](USAGE.md#convert-c-source-and-translate-between-c-and-go).
 
 ## Go source conversion
 
@@ -181,6 +195,24 @@ have lost the C borrow intent. Reconstructing the native assembly or cgo
 callback profiles requires original checked ABI metadata and preservation of
 cgo pointer checks. For the recognized entry and import adapters, `zi2go`
 regenerates the files it owns from the reconstructed modules.
+
+## Planned target state
+
+Not shipped. These are the roadmap targets described in
+[target architecture](ARCHITECTURE.md#target-architecture-roadmap); none of the
+commands below exist yet, and the tables above remain the current contract.
+
+- `ts2zi`: a tsgo-based converter that turns a complete TypeScript project
+  into checked Ziran source, built into `.zx`, native or Wasm output by the
+  ordinary toolchain. It is planned to replace the direct `.ts`/`.tsx`
+  frontend. See the [TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
+- `zi2ts`: a TypeScript exporter from checked ZIR, paired with `ts2zi`.
+- An IR-level round-trip gate for every converter pair (`zi2go`/`go2zi`,
+  `zi2c`/`c2zi`, `zi2ts`/`ts2zi`): pass-1 semantic equivalence, a pass-2
+  fixpoint reproducing the source and IR exactly, and bit-identical IR across
+  repeated runs. Today's `go_roundtrip` and `c_roundtrip` checks compare
+  program behavior, and for Go, file hashes and repeated conversion
+  stability.
 
 ## Language and library reference
 

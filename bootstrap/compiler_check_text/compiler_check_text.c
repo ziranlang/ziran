@@ -298,6 +298,7 @@ static int32_t compiler_check_text_holds_reads_slot(ZirModule* module, uint8_t* 
 static int32_t compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_module, ZirModule* types, ZirFunction* probe, int32_t index, uint8_t* type, ZirGlobal* global, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_check_text_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_text_ParseExprTyped(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span, uint8_t* expected_type) ZIRAN_MAYBE_UNUSED;
+static uint8_t ScratchKey_kept_slot = {0};
 
 static int32_t
 compiler_check_text_parents_build(ZirFunction* fn, Parents* parents)
@@ -4882,14 +4883,14 @@ compiler_check_text_check_reads_slots(TextScope* scope, ZirModule* module, ZirFu
                 ZirType* slot = value_0;
                 ZirModule* owner = (void *)0;
                 ZirFunction* callee = (void *)0;
-                void* value_2 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray4096_u8));
+                void* value_2 = compiler_check_types_CheckScratchTake(&(ScratchKey_kept_slot), sizeof(CheckArray4096_u8));
                 CheckArray4096_u8* kept_storage_0 = (CheckArray4096_u8*)(value_2);
                 bool value_3 = slot == (ZirType*)(((void *)0));
                 bool value_4 = value_3 || zir_foreign_compiler_check_text__ResolveFunction(module, (uint8_t*)e->name, &(owner), &(callee)) != 1;
                 bool value_5 = value_4 || callee == (ZirFunction*)(((void *)0)) || owner == (ZirModule*)(((void *)0));
                 if (value_5 || compiler_check_text_reads_only(scope, owner, callee, (uint8_t*)(&((kept_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8)))) != 0) {
                     compiler_check_types_CheckPost0(&(x));
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(kept_storage_0));
+                    compiler_check_types_CheckScratchRelease(&(ScratchKey_kept_slot), (void*)(kept_storage_0));
                     goto zir_loop_continue_1;
                 }
                 ZirSourceSpan value_6 = e->span;
@@ -4898,7 +4899,7 @@ compiler_check_text_check_reads_slots(TextScope* scope, ZirModule* module, ZirFu
                 zir_foreign_compiler_check_text__Diagnostic(value_6, value_7, value_8, (uint8_t*)e->name, (uint8_t*)(&((kept_storage_0[0]).items)), (uint8_t*)(&(slot->name)));
                 ok = 0;
                 compiler_check_types_CheckPost0(&(x));
-                zir_foreign_compiler_check_text__CompilerFree((void*)(kept_storage_0));
+                compiler_check_types_CheckScratchRelease(&(ScratchKey_kept_slot), (void*)(kept_storage_0));
             }
             zir_loop_continue_1: ;
         }
@@ -4988,7 +4989,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
     if (slot != (ZirType*)(((void *)0))) {
         ZirModule* owner = (void *)0;
         ZirFunction* callee = (void *)0;
-        void* value_1 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray4096_u8));
+        void* value_1 = compiler_check_types_CheckScratchTake(&(ScratchKey_kept_slot), sizeof(CheckArray4096_u8));
         CheckArray4096_u8* kept_storage_1 = (CheckArray4096_u8*)(value_1);
         uint8_t* value_2 = (void *)0;
         if (((uint8_t*)e->text) != ((void *)0) && e->text[0] != 0) {
@@ -5003,7 +5004,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
         bool value_6 = value_5 || callee == (ZirFunction*)(((void *)0)) || owner == (ZirModule*)(((void *)0));
         if (value_6 || compiler_check_text_reads_only(scope, owner, callee, (uint8_t*)(&((kept_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8)))) != 0) {
             int32_t cleanup_return_1 = 1;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(kept_storage_1));
+            compiler_check_types_CheckScratchRelease(&(ScratchKey_kept_slot), (void*)(kept_storage_1));
             zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
             return cleanup_return_1;
         }
@@ -5012,7 +5013,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
         uint8_t* value_9 = compiler_check_types_CheckCString(StringLiteral("%s keeps its parameter %s, but %s is #reads"));
         zir_foreign_compiler_check_text__Diagnostic(value_7, value_8, value_9, name, (uint8_t*)(&((kept_storage_1[0]).items)), (uint8_t*)(&(slot->name)));
         int32_t cleanup_return_2 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(kept_storage_1));
+        compiler_check_types_CheckScratchRelease(&(ScratchKey_kept_slot), (void*)(kept_storage_1));
         zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
         return cleanup_return_2;
     }

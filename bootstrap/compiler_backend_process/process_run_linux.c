@@ -338,13 +338,13 @@ process_run_linux_Child(ProcessOptions options, Prepared* prepared, int32_t stat
         int64_t value_2 = prepared->input;
         uint8_t* value_3 = (void *)0;
         {
-            Prepared* prepared = value_1;
-            int64_t offset = value_2;
-            value_3 = &(ZIRAN_VEC_INDEX((prepared->bytes).data, (prepared->bytes).count, offset));
+            Prepared* value_5 = value_1;
+            int64_t value_6 = value_2;
+            value_3 = &(ZIRAN_VEC_INDEX((value_5->bytes).data, (value_5->bytes).count, value_6));
         }
         int32_t fd = zir_foreign_process_run_linux__OpenRaw(value_3, 0, 0LL);
-        bool value_5 = fd < 0;
-        if (value_5 || zir_foreign_process_run_linux__DupRaw(fd, 0) < 0) {
+        bool value_7 = fd < 0;
+        if (value_7 || zir_foreign_process_run_linux__DupRaw(fd, 0) < 0) {
             failed = true;
         }
         if (fd > 0) {
@@ -356,30 +356,30 @@ process_run_linux_Child(ProcessOptions options, Prepared* prepared, int32_t stat
             failed = true;
         }
     } else {
-        bool value_6 = !failed;
-        if (value_6) {
-            int64_t value_7 = prepared->output;
-            value_6 = (value_7 >= 0LL);
+        bool value_8 = !failed;
+        if (value_8) {
+            int64_t value_9 = prepared->output;
+            value_8 = (value_9 >= 0LL);
         }
-        if (value_6) {
-            int32_t value_8 = 0;
+        if (value_8) {
+            int32_t value_10 = 0;
             if (options.append_output) {
-                value_8 = 1089;
+                value_10 = 1089;
             } else {
-                value_8 = 577;
+                value_10 = 577;
             }
-            int32_t flags = value_8;
-            Prepared* value_9 = prepared;
-            int64_t value_10 = prepared->output;
-            uint8_t* value_11 = (void *)0;
+            int32_t flags = value_10;
+            Prepared* value_11 = prepared;
+            int64_t value_12 = prepared->output;
+            uint8_t* value_13 = (void *)0;
             {
-                Prepared* prepared = value_9;
-                int64_t offset = value_10;
-                value_11 = &(ZIRAN_VEC_INDEX((prepared->bytes).data, (prepared->bytes).count, offset));
+                Prepared* value_15 = value_11;
+                int64_t value_16 = value_12;
+                value_13 = &(ZIRAN_VEC_INDEX((value_15->bytes).data, (value_15->bytes).count, value_16));
             }
-            int32_t fd = zir_foreign_process_run_linux__OpenRaw(value_11, (int32_t)((uint32_t)flags | 524288u), 420LL);
-            bool value_13 = fd < 0;
-            if (value_13 || zir_foreign_process_run_linux__DupRaw(fd, 1) < 0) {
+            int32_t fd = zir_foreign_process_run_linux__OpenRaw(value_13, (int32_t)((uint32_t)flags | 524288u), 420LL);
+            bool value_17 = fd < 0;
+            if (value_17 || zir_foreign_process_run_linux__DupRaw(fd, 1) < 0) {
                 failed = true;
             }
         }
@@ -389,80 +389,80 @@ process_run_linux_Child(ProcessOptions options, Prepared* prepared, int32_t stat
             failed = true;
         }
     } else {
-        bool value_14 = !failed;
-        if (value_14) {
-            int64_t value_15 = prepared->error;
-            value_14 = (value_15 >= 0LL);
+        bool value_18 = !failed;
+        if (value_18) {
+            int64_t value_19 = prepared->error;
+            value_18 = (value_19 >= 0LL);
         }
-        if (value_14) {
-            Prepared* value_16 = prepared;
-            int64_t value_17 = prepared->error;
-            uint8_t* value_18 = (void *)0;
+        if (value_18) {
+            Prepared* value_20 = prepared;
+            int64_t value_21 = prepared->error;
+            uint8_t* value_22 = (void *)0;
             {
-                Prepared* prepared = value_16;
-                int64_t offset = value_17;
-                value_18 = &(ZIRAN_VEC_INDEX((prepared->bytes).data, (prepared->bytes).count, offset));
+                Prepared* value_24 = value_20;
+                int64_t value_25 = value_21;
+                value_22 = &(ZIRAN_VEC_INDEX((value_24->bytes).data, (value_24->bytes).count, value_25));
             }
-            int32_t fd = zir_foreign_process_run_linux__OpenRaw(value_18, 524865, 420LL);
-            bool value_20 = fd < 0;
-            if (value_20 || zir_foreign_process_run_linux__DupRaw(fd, 2) < 0) {
+            int32_t fd = zir_foreign_process_run_linux__OpenRaw(value_22, 524865, 420LL);
+            bool value_26 = fd < 0;
+            if (value_26 || zir_foreign_process_run_linux__DupRaw(fd, 2) < 0) {
                 failed = true;
             }
         }
     }
-    bool value_21 = !failed;
-    if (value_21) {
-        int64_t value_22 = prepared->directory;
-        value_21 = (value_22 >= 0LL);
+    bool value_27 = !failed;
+    if (value_27) {
+        int64_t value_28 = prepared->directory;
+        value_27 = (value_28 >= 0LL);
     }
-    bool value_23 = value_21;
-    bool value_24 = value_23;
-    if (value_24) {
-        Prepared* value_25 = prepared;
-        int64_t value_26 = prepared->directory;
-        uint8_t* value_27 = (void *)0;
+    bool value_29 = value_27;
+    bool value_30 = value_29;
+    if (value_30) {
+        Prepared* value_31 = prepared;
+        int64_t value_32 = prepared->directory;
+        uint8_t* value_33 = (void *)0;
         {
-            Prepared* prepared = value_25;
-            int64_t offset = value_26;
-            value_27 = &(ZIRAN_VEC_INDEX((prepared->bytes).data, (prepared->bytes).count, offset));
+            Prepared* value_35 = value_31;
+            int64_t value_36 = value_32;
+            value_33 = &(ZIRAN_VEC_INDEX((value_35->bytes).data, (value_35->bytes).count, value_36));
         }
-        bool value_29 = zir_foreign_process_run_linux__ChangeDirectoryRaw(value_27) != 0;
-        value_24 = value_29;
+        bool value_37 = zir_foreign_process_run_linux__ChangeDirectoryRaw(value_33) != 0;
+        value_30 = value_37;
     }
-    if (value_24) {
+    if (value_30) {
         failed = true;
     }
     int64_t index = 0LL;
     while (true) {
-        bool value_30 = !failed;
-        if (value_30) {
-            int64_t value_31 = prepared->names.count;
-            value_30 = (index < value_31);
+        bool value_38 = !failed;
+        if (value_38) {
+            int64_t value_39 = prepared->names.count;
+            value_38 = (index < value_39);
         }
-        if (!value_30) { break; }
-        Prepared* value_32 = prepared;
-        int64_t value_33 = (prepared->names).data[index];
-        uint8_t* value_34 = (void *)0;
+        if (!value_38) { break; }
+        Prepared* value_40 = prepared;
+        int64_t value_41 = (prepared->names).data[index];
+        uint8_t* value_42 = (void *)0;
         {
-            Prepared* prepared = value_32;
-            int64_t offset = value_33;
-            value_34 = &(ZIRAN_VEC_INDEX((prepared->bytes).data, (prepared->bytes).count, offset));
+            Prepared* value_44 = value_40;
+            int64_t value_45 = value_41;
+            value_42 = &(ZIRAN_VEC_INDEX((value_44->bytes).data, (value_44->bytes).count, value_45));
         }
-        uint8_t* name = value_34;
-        int64_t value_36 = (prepared->values).data[index];
-        if (value_36 < 0LL) {
+        uint8_t* name = value_42;
+        int64_t value_46 = (prepared->values).data[index];
+        if (value_46 < 0LL) {
             zir_foreign_process_run_linux__UnsetEnvironmentRaw(name);
         } else {
-            uint8_t* value_37 = name;
-            Prepared* value_38 = prepared;
-            int64_t value_39 = (prepared->values).data[index];
-            uint8_t* value_40 = (void *)0;
+            uint8_t* value_47 = name;
+            Prepared* value_48 = prepared;
+            int64_t value_49 = (prepared->values).data[index];
+            uint8_t* value_50 = (void *)0;
             {
-                Prepared* prepared = value_38;
-                int64_t offset = value_39;
-                value_40 = &(ZIRAN_VEC_INDEX((prepared->bytes).data, (prepared->bytes).count, offset));
+                Prepared* value_52 = value_48;
+                int64_t value_53 = value_49;
+                value_50 = &(ZIRAN_VEC_INDEX((value_52->bytes).data, (value_52->bytes).count, value_53));
             }
-            if (zir_foreign_process_run_linux__SetEnvironmentRaw(value_37, value_40, 1) != 0) {
+            if (zir_foreign_process_run_linux__SetEnvironmentRaw(value_47, value_50, 1) != 0) {
                 failed = true;
             }
         }
@@ -471,8 +471,8 @@ process_run_linux_Child(ProcessOptions options, Prepared* prepared, int32_t stat
     if (!failed) {
         zir_foreign_process_run_linux__ExecRaw(((prepared->arguments).data[0]).value, &(ZIRAN_VEC_INDEX((prepared->arguments).data, (prepared->arguments).count, 0)));
     }
-    int32_t* value_42 = zir_foreign_process_run_linux__ErrnoRaw();
-    int32_t error = *(value_42);
+    int32_t* value_54 = zir_foreign_process_run_linux__ErrnoRaw();
+    int32_t error = *(value_54);
     zir_foreign_process_run_linux__WriteRaw(status, (uint8_t*)(&(error)), 4);
     zir_foreign_process_run_linux__ExitRaw(127);
 }
@@ -729,27 +729,27 @@ process_run_linux_PollProcess(ProcessRun* run)
         ProcessRun* value_0 = run;
         int32_t value_1 = status;
         {
-            ProcessRun* run = value_0;
-            int32_t status = value_1;
-            bool* value_3 = &(run->finished);
-            (*value_3) = true;
-            if (((int32_t)((uint32_t)status & 127u)) != 0) {
-                int32_t* value_4 = &(run->code);
-                (*value_4) = (int32_t)(128u + ((uint32_t)status & 127u));
+            ProcessRun* value_3 = value_0;
+            int32_t value_4 = value_1;
+            bool* value_5 = &(value_3->finished);
+            (*value_5) = true;
+            if (((int32_t)((uint32_t)value_4 & 127u)) != 0) {
+                int32_t* value_6 = &(value_3->code);
+                (*value_6) = (int32_t)(128u + ((uint32_t)value_4 & 127u));
             } else {
-                int32_t* value_5 = &(run->code);
-                (*value_5) = (int32_t)((uint32_t)((ZiShrS32(status, (uint64_t)(8), 32))) & 255u);
+                int32_t* value_7 = &(value_3->code);
+                (*value_7) = (int32_t)((uint32_t)((ZiShrS32(value_4, (uint64_t)(8), 32))) & 255u);
             }
         }
     }
-    bool value_6 = done < 0;
-    if (value_6) {
-        int32_t* value_7 = zir_foreign_process_run_linux__ErrnoRaw();
-        value_6 = (*(value_7) != 4);
+    bool value_8 = done < 0;
+    if (value_8) {
+        int32_t* value_9 = zir_foreign_process_run_linux__ErrnoRaw();
+        value_8 = (*(value_9) != 4);
     }
-    if (value_6) {
-        bool* value_8 = &(run->finished);
-        (*value_8) = true;
+    if (value_8) {
+        bool* value_10 = &(run->finished);
+        (*value_10) = true;
     }
     return run->finished;
 }
@@ -767,28 +767,28 @@ process_run_linux_WaitProcess(ProcessRun* run)
             ProcessRun* value_0 = run;
             int32_t value_1 = status;
             {
-                ProcessRun* run = value_0;
-                int32_t status = value_1;
-                bool* value_3 = &(run->finished);
-                (*value_3) = true;
-                if (((int32_t)((uint32_t)status & 127u)) != 0) {
-                    int32_t* value_4 = &(run->code);
-                    (*value_4) = (int32_t)(128u + ((uint32_t)status & 127u));
+                ProcessRun* value_3 = value_0;
+                int32_t value_4 = value_1;
+                bool* value_5 = &(value_3->finished);
+                (*value_5) = true;
+                if (((int32_t)((uint32_t)value_4 & 127u)) != 0) {
+                    int32_t* value_6 = &(value_3->code);
+                    (*value_6) = (int32_t)(128u + ((uint32_t)value_4 & 127u));
                 } else {
-                    int32_t* value_5 = &(run->code);
-                    (*value_5) = (int32_t)((uint32_t)((ZiShrS32(status, (uint64_t)(8), 32))) & 255u);
+                    int32_t* value_7 = &(value_3->code);
+                    (*value_7) = (int32_t)((uint32_t)((ZiShrS32(value_4, (uint64_t)(8), 32))) & 255u);
                 }
             }
             return true;
         }
-        bool value_6 = done < 0;
-        if (value_6) {
-            int32_t* value_7 = zir_foreign_process_run_linux__ErrnoRaw();
-            value_6 = (*(value_7) != 4);
+        bool value_8 = done < 0;
+        if (value_8) {
+            int32_t* value_9 = zir_foreign_process_run_linux__ErrnoRaw();
+            value_8 = (*(value_9) != 4);
         }
-        if (value_6) {
-            bool* value_8 = &(run->finished);
-            (*value_8) = true;
+        if (value_8) {
+            bool* value_10 = &(run->finished);
+            (*value_10) = true;
             return false;
         }
     }

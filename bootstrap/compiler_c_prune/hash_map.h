@@ -121,11 +121,11 @@ hash_map_HashKey__overload_3_ziran_inline(int64_t key)
     uint64_t value_0 = (uint64_t)(key);
     uint64_t value_1 = 0;
     {
-        uint64_t key = value_0;
-        uint64_t x = key;
-        x = (uint64_t)(((uint64_t)x ^ (uint64_t)((x >> 30))) * UINT64_C(13787848793156543929));
-        x = (uint64_t)(((uint64_t)x ^ (uint64_t)((x >> 27))) * UINT64_C(10723151780598845931));
-        value_1 = (uint64_t)((uint64_t)x ^ (uint64_t)((x >> 31)));
+        uint64_t value_3 = value_0;
+        uint64_t value_4 = value_3;
+        value_4 = (uint64_t)(((uint64_t)value_4 ^ (uint64_t)((value_4 >> 30))) * UINT64_C(13787848793156543929));
+        value_4 = (uint64_t)(((uint64_t)value_4 ^ (uint64_t)((value_4 >> 27))) * UINT64_C(10723151780598845931));
+        value_1 = (uint64_t)((uint64_t)value_4 ^ (uint64_t)((value_4 >> 31)));
     }
     return value_1;
 }
@@ -136,11 +136,11 @@ hash_map_HashKey__overload_4_ziran_inline(uint32_t key)
     uint64_t value_0 = (uint64_t)(key);
     uint64_t value_1 = 0;
     {
-        uint64_t key = value_0;
-        uint64_t x = key;
-        x = (uint64_t)(((uint64_t)x ^ (uint64_t)((x >> 30))) * UINT64_C(13787848793156543929));
-        x = (uint64_t)(((uint64_t)x ^ (uint64_t)((x >> 27))) * UINT64_C(10723151780598845931));
-        value_1 = (uint64_t)((uint64_t)x ^ (uint64_t)((x >> 31)));
+        uint64_t value_3 = value_0;
+        uint64_t value_4 = value_3;
+        value_4 = (uint64_t)(((uint64_t)value_4 ^ (uint64_t)((value_4 >> 30))) * UINT64_C(13787848793156543929));
+        value_4 = (uint64_t)(((uint64_t)value_4 ^ (uint64_t)((value_4 >> 27))) * UINT64_C(10723151780598845931));
+        value_1 = (uint64_t)((uint64_t)value_4 ^ (uint64_t)((value_4 >> 31)));
     }
     return value_1;
 }
@@ -165,41 +165,41 @@ hash_map_hash_map_HashMapSet_for_string_s64_ziran_inline(__type_7a2629767503dccc
     if (value_0 > value_1) {
         __type_7a2629767503dccc* value_2 = map;
         {
-            __type_7a2629767503dccc* map = value_2;
-            int64_t capacity = (int64_t)((uint64_t)(map->states.count) * UINT64_C(2));
-            if (capacity < 8LL) {
-                capacity = 8LL;
+            __type_7a2629767503dccc* value_4 = value_2;
+            int64_t value_5 = (int64_t)((uint64_t)(value_4->states.count) * UINT64_C(2));
+            if (value_5 < 8LL) {
+                value_5 = 8LL;
             }
-            hash_map_hash_map_HashMapRehash_for_string_s64(map, capacity);
+            hash_map_hash_map_HashMapRehash_for_string_s64(value_4, value_5);
         }
     } else {
-        int64_t value_4 = map->removed;
-        int64_t value_5 = map->count;
-        bool value_6 = value_4 > value_5;
-        if (value_6) {
-            int64_t value_7 = (int64_t)((uint64_t)(map->removed) * UINT64_C(2));
-            int64_t value_8 = map->states.count;
-            value_6 = (value_7 >= value_8);
+        int64_t value_6 = map->removed;
+        int64_t value_7 = map->count;
+        bool value_8 = value_6 > value_7;
+        if (value_8) {
+            int64_t value_9 = (int64_t)((uint64_t)(map->removed) * UINT64_C(2));
+            int64_t value_10 = map->states.count;
+            value_8 = (value_9 >= value_10);
         }
-        if (value_6) {
+        if (value_8) {
             hash_map_hash_map_HashMapRehash_for_string_s64(map, map->states.count);
         }
     }
     int64_t mask = (int64_t)((uint64_t)(map->states.count) - UINT64_C(1));
-    uint64_t value_9 = (uint64_t)((uint64_t)(hash_map_HashKey__overload_1(key)) & (uint64_t)(mask));
-    int64_t slot = (int64_t)(value_9);
+    uint64_t value_11 = (uint64_t)((uint64_t)(hash_map_HashKey__overload_1(key)) & (uint64_t)(mask));
+    int64_t slot = (int64_t)(value_11);
     int64_t free_slot = -1LL;
     int64_t probes = 0LL;
     while (true) {
-        bool value_10 = (map->states).data[slot] != 0;
-        if (value_10) {
-            int64_t value_11 = map->states.count;
-            value_10 = (probes < value_11);
+        bool value_12 = (map->states).data[slot] != 0;
+        if (value_12) {
+            int64_t value_13 = map->states.count;
+            value_12 = (probes < value_13);
         }
-        if (!value_10) { break; }
+        if (!value_12) { break; }
         if ((map->states).data[slot] == 1 && StringEqual((map->keys).data[slot], key)) {
-            int64_t* value_12 = &(ZIRAN_VEC_INDEX((map->values).data, (map->values).count, slot));
-            (*value_12) = value;
+            int64_t* value_14 = &(ZIRAN_VEC_INDEX((map->values).data, (map->values).count, slot));
+            (*value_14) = value;
             return;
         }
         if ((map->states).data[slot] == 2 && free_slot < 0LL) {
@@ -210,17 +210,17 @@ hash_map_hash_map_HashMapSet_for_string_s64_ziran_inline(__type_7a2629767503dccc
     }
     if (free_slot >= 0LL) {
         slot = free_slot;
-        int64_t* value_13 = &(map->removed);
-        (*value_13) = (int64_t)((uint64_t)((*value_13)) - UINT64_C(1));
+        int64_t* value_15 = &(map->removed);
+        (*value_15) = (int64_t)((uint64_t)((*value_15)) - UINT64_C(1));
     }
-    String* value_14 = &(ZIRAN_VEC_INDEX((map->keys).data, (map->keys).count, slot));
-    (*value_14) = key;
-    int64_t* value_15 = &(ZIRAN_VEC_INDEX((map->values).data, (map->values).count, slot));
-    (*value_15) = value;
-    uint8_t* value_16 = &(ZIRAN_VEC_INDEX((map->states).data, (map->states).count, slot));
-    (*value_16) = 1;
-    int64_t* value_17 = &(map->count);
-    (*value_17) = (int64_t)((uint64_t)((*value_17)) + UINT64_C(1));
+    String* value_16 = &(ZIRAN_VEC_INDEX((map->keys).data, (map->keys).count, slot));
+    (*value_16) = key;
+    int64_t* value_17 = &(ZIRAN_VEC_INDEX((map->values).data, (map->values).count, slot));
+    (*value_17) = value;
+    uint8_t* value_18 = &(ZIRAN_VEC_INDEX((map->states).data, (map->states).count, slot));
+    (*value_18) = 1;
+    int64_t* value_19 = &(map->count);
+    (*value_19) = (int64_t)((uint64_t)((*value_19)) + UINT64_C(1));
 }
 
 static inline int64_t

@@ -63,14 +63,14 @@ compiler_c_range_InRangeHere(RangeFacts* facts, ZirFunction* fn, ZirModule* modu
     ZirModule* value_1 = module;
     RangeFacts* value_2 = (void *)0;
     {
-        RangeFacts* f = facts;
-        ZirFunction* fn = value_0;
-        ZirModule* module = value_1;
-        if (f != ((void *)0) && f->fn == fn) {
-            ZirModule** value_4 = &(f->module);
-            (*value_4) = module;
+        RangeFacts* value_4 = facts;
+        ZirFunction* value_5 = value_0;
+        ZirModule* value_6 = value_1;
+        if (value_4 != ((void *)0) && value_4->fn == value_5) {
+            ZirModule** value_7 = &(value_4->module);
+            (*value_7) = value_6;
         }
-        value_2 = f;
+        value_2 = value_4;
     }
     RangeFacts* f = value_2;
     Range range = {0};
@@ -78,15 +78,15 @@ compiler_c_range_InRangeHere(RangeFacts* facts, ZirFunction* fn, ZirModule* modu
     if (f == ((void *)0) || f->fn != fn || count <= 0LL) {
         return false;
     }
-    int32_t* value_5 = &(f->budget);
-    (*value_5) = 4096;
-    bool value_6 = compiler_c_range_values_ExprRange(f, index, 0, &(range));
-    if (value_6 && range.low >= 0LL && range.high < count) {
+    int32_t* value_8 = &(f->budget);
+    (*value_8) = 4096;
+    bool value_9 = compiler_c_range_values_ExprRange(f, index, 0, &(range));
+    if (value_9 && range.low >= 0LL && range.high < count) {
         return true;
     }
     compiler_c_range_poly_PolyConstant(&(limit), count, count);
-    int32_t* value_7 = &(f->budget);
-    (*value_7) = 16384;
+    int32_t* value_10 = &(f->budget);
+    (*value_10) = 16384;
     return compiler_c_range_poly_PolyIndexBelow(f, index, &(limit));
 }
 
@@ -219,14 +219,14 @@ compiler_c_range_RunBelowHere(RangeFacts* facts, ZirFunction* fn, ZirModule* mod
     ZirModule* value_1 = module;
     RangeFacts* value_2 = (void *)0;
     {
-        RangeFacts* f = facts;
-        ZirFunction* fn = value_0;
-        ZirModule* module = value_1;
-        if (f != ((void *)0) && f->fn == fn) {
-            ZirModule** value_4 = &(f->module);
-            (*value_4) = module;
+        RangeFacts* value_4 = facts;
+        ZirFunction* value_5 = value_0;
+        ZirModule* value_6 = value_1;
+        if (value_4 != ((void *)0) && value_4->fn == value_5) {
+            ZirModule** value_7 = &(value_4->module);
+            (*value_7) = value_6;
         }
-        value_2 = f;
+        value_2 = value_4;
     }
     RangeFacts* f = value_2;
     Poly limit = {0};
@@ -236,24 +236,24 @@ compiler_c_range_RunBelowHere(RangeFacts* facts, ZirFunction* fn, ZirModule* mod
     if (run == 1LL && compiler_c_range_CounterBelowCount(f, fn, index, base)) {
         return true;
     }
-    int32_t value_5 = 0;
+    int32_t value_8 = 0;
     if (((ZirExprKind)((f->fn->exprs[base]).kind)) == ((ZirExprKind)(1))) {
-        value_5 = f->binding_of[base];
+        value_8 = f->binding_of[base];
     } else {
-        value_5 = -1;
+        value_8 = -1;
     }
-    int32_t view = value_5;
-    bool value_6 = compiler_c_range_values_Invariant(f, view);
-    if (!value_6) {
+    int32_t view = value_8;
+    bool value_9 = compiler_c_range_values_Invariant(f, view);
+    if (!value_9) {
         return false;
     }
     compiler_c_range_poly_PolyAtom(&(limit), (int32_t)((uint32_t)(f->bindings) + (uint32_t)view));
-    int64_t* value_7 = &(limit.k.low);
-    (*value_7) = (int64_t)(UINT64_C(1) - (uint64_t)run);
-    int64_t* value_8 = &(limit.k.high);
-    (*value_8) = (int64_t)(UINT64_C(1) - (uint64_t)run);
-    int32_t* value_9 = &(f->budget);
-    (*value_9) = 16384;
+    int64_t* value_10 = &(limit.k.low);
+    (*value_10) = (int64_t)(UINT64_C(1) - (uint64_t)run);
+    int64_t* value_11 = &(limit.k.high);
+    (*value_11) = (int64_t)(UINT64_C(1) - (uint64_t)run);
+    int32_t* value_12 = &(f->budget);
+    (*value_12) = 16384;
     return compiler_c_range_poly_PolyIndexBelow(f, index, &(limit));
 }
 
@@ -304,13 +304,13 @@ compiler_c_range_IndexInRange(RangeFacts* f, ZirFunction* fn, ZirModule* module,
     ZirFunction* value_1 = fn;
     bool value_2 = false;
     {
-        ZirModule* module = value_0;
-        ZirFunction* fn = value_1;
-        int32_t expr = index;
-        value_2 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+        ZirModule* value_4 = value_0;
+        ZirFunction* value_5 = value_1;
+        int32_t value_6 = index;
+        value_2 = (value_4 != ((void *)0) && value_4->checks != 0) || (value_6 >= 0 && value_6 < value_5->expr_count && (value_5->exprs[value_6]).checked != 0);
     }
-    bool value_4 = !value_2 || compiler_c_range_InRangeHere(f, fn, module, index, count);
-    return value_4 || compiler_c_range_CallersProve(f, fn, module, c_target, 0, index, -1, count);
+    bool value_7 = !value_2 || compiler_c_range_InRangeHere(f, fn, module, index, count);
+    return value_7 || compiler_c_range_CallersProve(f, fn, module, c_target, 0, index, -1, count);
 }
 
 bool
@@ -320,13 +320,13 @@ compiler_c_range_IndexBelowCount(RangeFacts* f, ZirFunction* fn, ZirModule* modu
     ZirFunction* value_1 = fn;
     bool value_2 = false;
     {
-        ZirModule* module = value_0;
-        ZirFunction* fn = value_1;
-        int32_t expr = index;
-        value_2 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+        ZirModule* value_4 = value_0;
+        ZirFunction* value_5 = value_1;
+        int32_t value_6 = index;
+        value_2 = (value_4 != ((void *)0) && value_4->checks != 0) || (value_6 >= 0 && value_6 < value_5->expr_count && (value_5->exprs[value_6]).checked != 0);
     }
-    bool value_4 = !value_2 || compiler_c_range_RunBelowHere(f, fn, module, index, 1LL, base);
-    return value_4 || compiler_c_range_CallersProve(f, fn, module, c_target, 1, index, base, 1LL);
+    bool value_7 = !value_2 || compiler_c_range_RunBelowHere(f, fn, module, index, 1LL, base);
+    return value_7 || compiler_c_range_CallersProve(f, fn, module, c_target, 1, index, base, 1LL);
 }
 
 bool
@@ -336,13 +336,13 @@ compiler_c_range_RunBelowCount(RangeFacts* f, ZirFunction* fn, ZirModule* module
     ZirFunction* value_1 = fn;
     bool value_2 = false;
     {
-        ZirModule* module = value_0;
-        ZirFunction* fn = value_1;
-        int32_t expr = index;
-        value_2 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+        ZirModule* value_4 = value_0;
+        ZirFunction* value_5 = value_1;
+        int32_t value_6 = index;
+        value_2 = (value_4 != ((void *)0) && value_4->checks != 0) || (value_6 >= 0 && value_6 < value_5->expr_count && (value_5->exprs[value_6]).checked != 0);
     }
-    bool value_4 = !value_2 || compiler_c_range_RunBelowHere(f, fn, module, index, run, base);
-    return value_4 || compiler_c_range_CallersProve(f, fn, module, c_target, 2, index, base, run);
+    bool value_7 = !value_2 || compiler_c_range_RunBelowHere(f, fn, module, index, run, base);
+    return value_7 || compiler_c_range_CallersProve(f, fn, module, c_target, 2, index, base, run);
 }
 
 bool
@@ -352,28 +352,28 @@ compiler_c_range_SliceRangeInRange(RangeFacts* facts, ZirFunction* fn, ZirModule
     ZirModule* value_1 = module;
     RangeFacts* value_2 = (void *)0;
     {
-        RangeFacts* f = facts;
-        ZirFunction* fn = value_0;
-        ZirModule* module = value_1;
-        if (f != ((void *)0) && f->fn == fn) {
-            ZirModule** value_4 = &(f->module);
-            (*value_4) = module;
+        RangeFacts* value_4 = facts;
+        ZirFunction* value_5 = value_0;
+        ZirModule* value_6 = value_1;
+        if (value_4 != ((void *)0) && value_4->fn == value_5) {
+            ZirModule** value_7 = &(value_4->module);
+            (*value_7) = value_6;
         }
-        value_2 = f;
+        value_2 = value_4;
     }
     RangeFacts* f = value_2;
     Range endpoint = {0};
     int64_t run = 0;
-    ZirModule* value_5 = module;
-    ZirFunction* value_6 = fn;
-    bool value_7 = false;
+    ZirModule* value_8 = module;
+    ZirFunction* value_9 = fn;
+    bool value_10 = false;
     {
-        ZirModule* module = value_5;
-        ZirFunction* fn = value_6;
-        int32_t expr = index;
-        value_7 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+        ZirModule* value_12 = value_8;
+        ZirFunction* value_13 = value_9;
+        int32_t value_14 = index;
+        value_10 = (value_12 != ((void *)0) && value_12->checks != 0) || (value_14 >= 0 && value_14 < value_13->expr_count && (value_13->exprs[value_14]).checked != 0);
     }
-    if (!value_7) {
+    if (!value_10) {
         return true;
     }
     if (f == ((void *)0) || f->fn != fn || !c_target || index < 0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ((ZirExprKind)(16))) {
@@ -384,177 +384,167 @@ compiler_c_range_SliceRangeInRange(RangeFacts* facts, ZirFunction* fn, ZirModule
         return true;
     }
     if (expr->third < 0 || expr->right < 0) {
-        int32_t value_9 = 0;
+        int32_t value_15 = 0;
         if (expr->third < 0) {
-            value_9 = expr->right;
+            value_15 = expr->right;
         } else {
-            value_9 = expr->third;
+            value_15 = expr->third;
         }
-        int32_t bound = value_9;
+        int32_t bound = value_15;
         if (capacity >= 0) {
-            RangeFacts* value_10 = f;
-            ZirFunction* value_11 = fn;
-            ZirModule* value_12 = module;
-            bool value_13 = c_target;
-            int64_t value_14 = (int64_t)((uint64_t)(capacity) + UINT64_C(1));
-            bool value_15 = false;
+            RangeFacts* value_16 = f;
+            ZirFunction* value_17 = fn;
+            ZirModule* value_18 = module;
+            bool value_19 = c_target;
+            int64_t value_20 = (int64_t)((uint64_t)(capacity) + UINT64_C(1));
+            bool value_21 = false;
             {
-                RangeFacts* f = value_10;
-                ZirFunction* fn = value_11;
-                ZirModule* module = value_12;
-                bool c_target = value_13;
-                int32_t index = bound;
-                int64_t count = value_14;
-                ZirModule* value_17 = module;
-                ZirFunction* value_18 = fn;
-                bool value_19 = false;
+                RangeFacts* value_23 = value_16;
+                ZirFunction* value_24 = value_17;
+                ZirModule* value_25 = value_18;
+                bool value_26 = value_19;
+                int32_t value_27 = bound;
+                int64_t value_28 = value_20;
+                bool value_29 = false;
                 {
-                    ZirModule* module = value_17;
-                    ZirFunction* fn = value_18;
-                    int32_t expr = index;
-                    value_19 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+                    ZirModule* value_31 = value_25;
+                    ZirFunction* value_32 = value_24;
+                    int32_t value_33 = value_27;
+                    value_29 = (value_31 != ((void *)0) && value_31->checks != 0) || (value_33 >= 0 && value_33 < value_32->expr_count && (value_32->exprs[value_33]).checked != 0);
                 }
-                bool value_21 = !value_19 || compiler_c_range_InRangeHere(f, fn, module, index, count);
-                value_15 = value_21 || compiler_c_range_CallersProve(f, fn, module, c_target, 0, index, -1, count);
+                bool value_34 = !value_29 || compiler_c_range_InRangeHere(value_23, value_24, value_25, value_27, value_28);
+                value_21 = value_34 || compiler_c_range_CallersProve(value_23, value_24, value_25, value_26, 0, value_27, -1, value_28);
             }
-            return value_15;
+            return value_21;
         }
-        RangeFacts* value_22 = f;
-        ZirFunction* value_23 = fn;
-        ZirModule* value_24 = module;
-        bool value_25 = c_target;
-        int32_t value_26 = expr->left;
-        bool value_27 = false;
+        RangeFacts* value_35 = f;
+        ZirFunction* value_36 = fn;
+        ZirModule* value_37 = module;
+        bool value_38 = c_target;
+        int32_t value_39 = expr->left;
+        bool value_40 = false;
         {
-            RangeFacts* f = value_22;
-            ZirFunction* fn = value_23;
-            ZirModule* module = value_24;
-            bool c_target = value_25;
-            int32_t index = bound;
-            int32_t base = value_26;
-            ZirModule* value_29 = module;
-            ZirFunction* value_30 = fn;
-            bool value_31 = false;
+            RangeFacts* value_42 = value_35;
+            ZirFunction* value_43 = value_36;
+            ZirModule* value_44 = value_37;
+            bool value_45 = value_38;
+            int32_t value_46 = bound;
+            int32_t value_47 = value_39;
+            bool value_48 = false;
             {
-                ZirModule* module = value_29;
-                ZirFunction* fn = value_30;
-                int32_t expr = index;
-                value_31 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+                ZirModule* value_50 = value_44;
+                ZirFunction* value_51 = value_43;
+                int32_t value_52 = value_46;
+                value_48 = (value_50 != ((void *)0) && value_50->checks != 0) || (value_52 >= 0 && value_52 < value_51->expr_count && (value_51->exprs[value_52]).checked != 0);
             }
-            bool value_33 = !value_31 || compiler_c_range_RunBelowHere(f, fn, module, index, 1LL, base);
-            value_27 = value_33 || compiler_c_range_CallersProve(f, fn, module, c_target, 1, index, base, 1LL);
+            bool value_53 = !value_48 || compiler_c_range_RunBelowHere(value_42, value_43, value_44, value_46, 1LL, value_47);
+            value_40 = value_53 || compiler_c_range_CallersProve(value_42, value_43, value_44, value_45, 1, value_46, value_47, 1LL);
         }
-        return value_27;
+        return value_40;
     }
-    bool value_34 = compiler_c_range_PlusRun(f, expr->third, expr->right, &(run));
-    bool value_35 = !value_34;
-    if (!value_35) {
-        bool value_36 = compiler_c_range_facts_TypeRange((uint8_t*)(fn->exprs[expr->third]).type, &(endpoint));
-        value_35 = !value_36;
+    bool value_54 = compiler_c_range_PlusRun(f, expr->third, expr->right, &(run));
+    bool value_55 = !value_54;
+    if (!value_55) {
+        bool value_56 = compiler_c_range_facts_TypeRange((uint8_t*)(fn->exprs[expr->third]).type, &(endpoint));
+        value_55 = !value_56;
     }
-    if (value_35 || run > endpoint.high) {
+    if (value_55 || run > endpoint.high) {
         return false;
     }
     if (capacity >= 0) {
-        int64_t value_37 = 0;
+        int64_t value_57 = 0;
         if ((int64_t)(capacity) < endpoint.high) {
-            value_37 = (int64_t)(capacity);
+            value_57 = (int64_t)(capacity);
         } else {
-            value_37 = endpoint.high;
+            value_57 = endpoint.high;
         }
-        int64_t limit = value_37;
-        bool value_38 = run <= limit;
-        bool value_39 = value_38;
-        if (value_39) {
-            RangeFacts* value_40 = f;
-            ZirFunction* value_41 = fn;
-            ZirModule* value_42 = module;
-            bool value_43 = c_target;
-            int32_t value_44 = expr->right;
-            int64_t value_45 = (int64_t)(((uint64_t)limit - (uint64_t)run) + UINT64_C(1));
-            bool value_46 = false;
+        int64_t limit = value_57;
+        bool value_58 = run <= limit;
+        bool value_59 = value_58;
+        if (value_59) {
+            RangeFacts* value_60 = f;
+            ZirFunction* value_61 = fn;
+            ZirModule* value_62 = module;
+            bool value_63 = c_target;
+            int32_t value_64 = expr->right;
+            int64_t value_65 = (int64_t)(((uint64_t)limit - (uint64_t)run) + UINT64_C(1));
+            bool value_66 = false;
             {
-                RangeFacts* f = value_40;
-                ZirFunction* fn = value_41;
-                ZirModule* module = value_42;
-                bool c_target = value_43;
-                int32_t index = value_44;
-                int64_t count = value_45;
-                ZirModule* value_48 = module;
-                ZirFunction* value_49 = fn;
-                bool value_50 = false;
+                RangeFacts* value_68 = value_60;
+                ZirFunction* value_69 = value_61;
+                ZirModule* value_70 = value_62;
+                bool value_71 = value_63;
+                int32_t value_72 = value_64;
+                int64_t value_73 = value_65;
+                bool value_74 = false;
                 {
-                    ZirModule* module = value_48;
-                    ZirFunction* fn = value_49;
-                    int32_t expr = index;
-                    value_50 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+                    ZirModule* value_76 = value_70;
+                    ZirFunction* value_77 = value_69;
+                    int32_t value_78 = value_72;
+                    value_74 = (value_76 != ((void *)0) && value_76->checks != 0) || (value_78 >= 0 && value_78 < value_77->expr_count && (value_77->exprs[value_78]).checked != 0);
                 }
-                bool value_52 = !value_50 || compiler_c_range_InRangeHere(f, fn, module, index, count);
-                value_46 = value_52 || compiler_c_range_CallersProve(f, fn, module, c_target, 0, index, -1, count);
+                bool value_79 = !value_74 || compiler_c_range_InRangeHere(value_68, value_69, value_70, value_72, value_73);
+                value_66 = value_79 || compiler_c_range_CallersProve(value_68, value_69, value_70, value_71, 0, value_72, -1, value_73);
             }
-            value_39 = value_46;
+            value_59 = value_66;
         }
-        return value_39;
+        return value_59;
     }
-    RangeFacts* value_53 = f;
-    ZirFunction* value_54 = fn;
-    ZirModule* value_55 = module;
-    bool value_56 = c_target;
-    int32_t value_57 = expr->right;
-    int64_t value_58 = run;
-    int32_t value_59 = expr->left;
-    bool value_60 = false;
+    RangeFacts* value_80 = f;
+    ZirFunction* value_81 = fn;
+    ZirModule* value_82 = module;
+    bool value_83 = c_target;
+    int32_t value_84 = expr->right;
+    int64_t value_85 = run;
+    int32_t value_86 = expr->left;
+    bool value_87 = false;
     {
-        RangeFacts* f = value_53;
-        ZirFunction* fn = value_54;
-        ZirModule* module = value_55;
-        bool c_target = value_56;
-        int32_t index = value_57;
-        int64_t run = value_58;
-        int32_t base = value_59;
-        ZirModule* value_62 = module;
-        ZirFunction* value_63 = fn;
-        bool value_64 = false;
+        RangeFacts* value_89 = value_80;
+        ZirFunction* value_90 = value_81;
+        ZirModule* value_91 = value_82;
+        bool value_92 = value_83;
+        int32_t value_93 = value_84;
+        int64_t value_94 = value_85;
+        int32_t value_95 = value_86;
+        bool value_96 = false;
         {
-            ZirModule* module = value_62;
-            ZirFunction* fn = value_63;
-            int32_t expr = index;
-            value_64 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+            ZirModule* value_98 = value_91;
+            ZirFunction* value_99 = value_90;
+            int32_t value_100 = value_93;
+            value_96 = (value_98 != ((void *)0) && value_98->checks != 0) || (value_100 >= 0 && value_100 < value_99->expr_count && (value_99->exprs[value_100]).checked != 0);
         }
-        bool value_66 = !value_64 || compiler_c_range_RunBelowHere(f, fn, module, index, run, base);
-        value_60 = value_66 || compiler_c_range_CallersProve(f, fn, module, c_target, 2, index, base, run);
+        bool value_101 = !value_96 || compiler_c_range_RunBelowHere(value_89, value_90, value_91, value_93, value_94, value_95);
+        value_87 = value_101 || compiler_c_range_CallersProve(value_89, value_90, value_91, value_92, 2, value_93, value_95, value_94);
     }
-    bool value_67 = value_60;
-    if (value_67) {
-        RangeFacts* value_68 = f;
-        ZirFunction* value_69 = fn;
-        ZirModule* value_70 = module;
-        bool value_71 = c_target;
-        int32_t value_72 = expr->right;
-        int64_t value_73 = (int64_t)(((uint64_t)(endpoint.high) - (uint64_t)run) + UINT64_C(1));
-        bool value_74 = false;
+    bool value_102 = value_87;
+    if (value_102) {
+        RangeFacts* value_103 = f;
+        ZirFunction* value_104 = fn;
+        ZirModule* value_105 = module;
+        bool value_106 = c_target;
+        int32_t value_107 = expr->right;
+        int64_t value_108 = (int64_t)(((uint64_t)(endpoint.high) - (uint64_t)run) + UINT64_C(1));
+        bool value_109 = false;
         {
-            RangeFacts* f = value_68;
-            ZirFunction* fn = value_69;
-            ZirModule* module = value_70;
-            bool c_target = value_71;
-            int32_t index = value_72;
-            int64_t count = value_73;
-            ZirModule* value_76 = module;
-            ZirFunction* value_77 = fn;
-            bool value_78 = false;
+            RangeFacts* value_111 = value_103;
+            ZirFunction* value_112 = value_104;
+            ZirModule* value_113 = value_105;
+            bool value_114 = value_106;
+            int32_t value_115 = value_107;
+            int64_t value_116 = value_108;
+            bool value_117 = false;
             {
-                ZirModule* module = value_76;
-                ZirFunction* fn = value_77;
-                int32_t expr = index;
-                value_78 = (module != ((void *)0) && module->checks != 0) || (expr >= 0 && expr < fn->expr_count && (fn->exprs[expr]).checked != 0);
+                ZirModule* value_119 = value_113;
+                ZirFunction* value_120 = value_112;
+                int32_t value_121 = value_115;
+                value_117 = (value_119 != ((void *)0) && value_119->checks != 0) || (value_121 >= 0 && value_121 < value_120->expr_count && (value_120->exprs[value_121]).checked != 0);
             }
-            bool value_80 = !value_78 || compiler_c_range_InRangeHere(f, fn, module, index, count);
-            value_74 = value_80 || compiler_c_range_CallersProve(f, fn, module, c_target, 0, index, -1, count);
+            bool value_122 = !value_117 || compiler_c_range_InRangeHere(value_111, value_112, value_113, value_115, value_116);
+            value_109 = value_122 || compiler_c_range_CallersProve(value_111, value_112, value_113, value_114, 0, value_115, -1, value_116);
         }
-        value_67 = value_74;
+        value_102 = value_109;
     }
-    return value_67;
+    return value_102;
 }
 
 bool
@@ -564,16 +554,16 @@ compiler_c_range_InitializedBeforeRead(RangeFacts* facts, ZirFunction* fn, ZirMo
     ZirModule* value_1 = module;
     RangeFacts* value_2 = (void *)0;
     {
-        RangeFacts* f = facts;
-        ZirFunction* fn = value_0;
-        ZirModule* module = value_1;
-        if (f != ((void *)0) && f->fn == fn) {
-            ZirModule** value_4 = &(f->module);
-            (*value_4) = module;
+        RangeFacts* value_4 = facts;
+        ZirFunction* value_5 = value_0;
+        ZirModule* value_6 = value_1;
+        if (value_4 != ((void *)0) && value_4->fn == value_5) {
+            ZirModule** value_7 = &(value_4->module);
+            (*value_7) = value_6;
         }
-        value_2 = f;
+        value_2 = value_4;
     }
     RangeFacts* f = value_2;
-    bool value_5 = f != ((void *)0) && f->fn == fn;
-    return value_5 && compiler_c_range_fill_WrittenBeforeRead(f, module, declaration);
+    bool value_8 = f != ((void *)0) && f->fn == fn;
+    return value_8 && compiler_c_range_fill_WrittenBeforeRead(f, module, declaration);
 }

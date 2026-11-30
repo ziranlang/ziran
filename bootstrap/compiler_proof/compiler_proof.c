@@ -198,18 +198,18 @@ compiler_proof_ParseSignature(String source, Signature* out)
     (*value_0) = (Signature){0};
     String value_1 = StringView(NULL, 0);
     {
-        String text = source;
-        SourceRange range = compiler_text_TrimRange(text);
-        value_1 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+        String value_3 = source;
+        SourceRange value_4 = compiler_text_TrimRange(value_3);
+        value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
     }
-    int64_t value_3 = (int64_t)(value_1).length;
-    int64_t value_4 = 0;
-    if (value_3 == 0LL) {
-        value_4 = -1LL;
+    int64_t value_5 = (int64_t)(value_1).length;
+    int64_t value_6 = 0;
+    if (value_5 == 0LL) {
+        value_6 = -1LL;
     } else {
-        value_4 = 0LL;
+        value_6 = 0LL;
     }
-    int64_t at = value_4;
+    int64_t at = value_6;
     while (at >= 0LL) {
         SourcePart part = compiler_text_NextSourcePart(source, at);
         String text = StringRangeAt(source, (int64_t)part.begin, (int64_t)part.end);
@@ -217,37 +217,37 @@ compiler_proof_ParseSignature(String source, Signature* out)
         if (out->count == 16 || colon == (int64_t)(text).length) {
             return false;
         }
-        String value_5 = StringRangeAt(text, (int64_t)0LL, (int64_t)colon);
-        String value_6 = StringView(NULL, 0);
+        String value_7 = StringRangeAt(text, (int64_t)0LL, (int64_t)colon);
+        String value_8 = StringView(NULL, 0);
         {
-            String text = value_5;
-            SourceRange range = compiler_text_TrimRange(text);
-            value_6 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+            String value_10 = value_7;
+            SourceRange value_11 = compiler_text_TrimRange(value_10);
+            value_8 = StringRangeAt(value_10, (int64_t)value_11.begin, (int64_t)value_11.end);
         }
-        String name = value_6;
-        String value_8 = StringRangeAt(text, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)(int64_t)(text).length);
-        String value_9 = StringView(NULL, 0);
+        String name = value_8;
+        String value_12 = StringRangeAt(text, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)(int64_t)(text).length);
+        String value_13 = StringView(NULL, 0);
         {
-            String text = value_8;
-            SourceRange range = compiler_text_TrimRange(text);
-            value_9 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+            String value_15 = value_12;
+            SourceRange value_16 = compiler_text_TrimRange(value_15);
+            value_13 = StringRangeAt(value_15, (int64_t)value_16.begin, (int64_t)value_16.end);
         }
-        String type = value_9;
-        bool value_11 = compiler_source_IdentifierText(name, false);
-        bool value_12 = !value_11 || (int64_t)(name).length >= 128LL || (int64_t)(type).length == 0LL || (int64_t)(type).length >= 128LL;
-        bool value_13 = value_12;
-        if (!value_13) {
-            int64_t value_14 = compiler_proof_Index(type, 61);
-            int64_t value_15 = (int64_t)(type).length;
-            value_13 = (value_14 < value_15);
+        String type = value_13;
+        bool value_17 = compiler_source_IdentifierText(name, false);
+        bool value_18 = !value_17 || (int64_t)(name).length >= 128LL || (int64_t)(type).length == 0LL || (int64_t)(type).length >= 128LL;
+        bool value_19 = value_18;
+        if (!value_19) {
+            int64_t value_20 = compiler_proof_Index(type, 61);
+            int64_t value_21 = (int64_t)(type).length;
+            value_19 = (value_20 < value_21);
         }
-        bool value_16 = value_13;
-        if (!value_16) {
-            int64_t value_17 = compiler_proof_Index(type, 36);
-            int64_t value_18 = (int64_t)(type).length;
-            value_16 = (value_17 < value_18);
+        bool value_22 = value_19;
+        if (!value_22) {
+            int64_t value_23 = compiler_proof_Index(type, 36);
+            int64_t value_24 = (int64_t)(type).length;
+            value_22 = (value_23 < value_24);
         }
-        if (value_16) {
+        if (value_22) {
             return false;
         }
         {
@@ -264,12 +264,12 @@ compiler_proof_ParseSignature(String source, Signature* out)
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
-        String* value_19 = &(out->names[out->count]);
-        (*value_19) = name;
-        String* value_20 = &(out->types[out->count]);
-        (*value_20) = type;
-        int32_t* value_21 = &(out->count);
-        (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
+        String* value_25 = &(out->names[out->count]);
+        (*value_25) = name;
+        String* value_26 = &(out->types[out->count]);
+        (*value_26) = type;
+        int32_t* value_27 = &(out->count);
+        (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
         at = part.next;
     }
     return true;
@@ -345,122 +345,122 @@ compiler_proof_ScalarType(Context* c, ZirModule* m, String name)
         String value_5 = scalar;
         String value_6 = StringView(NULL, 0);
         {
-            uint32_t width = bits;
-            bool ziran_keyword_unsigned_0 = false;
-            if (width == 8) {
-                String value_8 = StringView(NULL, 0);
-                if (ziran_keyword_unsigned_0) {
-                    value_8 = StringLiteral("u8");
-                } else {
-                    value_8 = StringLiteral("s8");
-                }
-                value_6 = value_8;
-                goto value_7;
-            }
-            if (width == 16) {
-                String value_9 = StringView(NULL, 0);
-                if (ziran_keyword_unsigned_0) {
-                    value_9 = StringLiteral("u16");
-                } else {
-                    value_9 = StringLiteral("s16");
-                }
-                value_6 = value_9;
-                goto value_7;
-            }
-            if (width == 32) {
+            uint32_t value_8 = bits;
+            bool value_9 = false;
+            if (value_8 == 8) {
                 String value_10 = StringView(NULL, 0);
-                if (ziran_keyword_unsigned_0) {
-                    value_10 = StringLiteral("u32");
+                if (value_9) {
+                    value_10 = StringLiteral("u8");
                 } else {
-                    value_10 = StringLiteral("s32");
+                    value_10 = StringLiteral("s8");
                 }
                 value_6 = value_10;
                 goto value_7;
             }
-            String value_11 = StringView(NULL, 0);
-            if (ziran_keyword_unsigned_0) {
-                value_11 = StringLiteral("u64");
-            } else {
-                value_11 = StringLiteral("s64");
+            if (value_8 == 16) {
+                String value_11 = StringView(NULL, 0);
+                if (value_9) {
+                    value_11 = StringLiteral("u16");
+                } else {
+                    value_11 = StringLiteral("s16");
+                }
+                value_6 = value_11;
+                goto value_7;
             }
-            value_6 = value_11;
+            if (value_8 == 32) {
+                String value_12 = StringView(NULL, 0);
+                if (value_9) {
+                    value_12 = StringLiteral("u32");
+                } else {
+                    value_12 = StringLiteral("s32");
+                }
+                value_6 = value_12;
+                goto value_7;
+            }
+            String value_13 = StringView(NULL, 0);
+            if (value_9) {
+                value_13 = StringLiteral("u64");
+            } else {
+                value_13 = StringLiteral("s64");
+            }
+            value_6 = value_13;
         value_7: ;
         }
-        bool value_12 = StringEqual(value_5, value_6);
-        bool value_13 = value_12;
-        if (!value_13) {
-            String value_14 = scalar;
-            String value_15 = StringView(NULL, 0);
+        bool value_14 = StringEqual(value_5, value_6);
+        bool value_15 = value_14;
+        if (!value_15) {
+            String value_16 = scalar;
+            String value_17 = StringView(NULL, 0);
             {
-                uint32_t width = bits;
-                bool ziran_keyword_unsigned_0 = true;
-                if (width == 8) {
-                    String value_17 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_17 = StringLiteral("u8");
+                uint32_t value_19 = bits;
+                bool value_20 = true;
+                if (value_19 == 8) {
+                    String value_21 = StringView(NULL, 0);
+                    if (value_20) {
+                        value_21 = StringLiteral("u8");
                     } else {
-                        value_17 = StringLiteral("s8");
+                        value_21 = StringLiteral("s8");
                     }
-                    value_15 = value_17;
-                    goto value_16;
+                    value_17 = value_21;
+                    goto value_18;
                 }
-                if (width == 16) {
-                    String value_18 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_18 = StringLiteral("u16");
+                if (value_19 == 16) {
+                    String value_22 = StringView(NULL, 0);
+                    if (value_20) {
+                        value_22 = StringLiteral("u16");
                     } else {
-                        value_18 = StringLiteral("s16");
+                        value_22 = StringLiteral("s16");
                     }
-                    value_15 = value_18;
-                    goto value_16;
+                    value_17 = value_22;
+                    goto value_18;
                 }
-                if (width == 32) {
-                    String value_19 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_19 = StringLiteral("u32");
+                if (value_19 == 32) {
+                    String value_23 = StringView(NULL, 0);
+                    if (value_20) {
+                        value_23 = StringLiteral("u32");
                     } else {
-                        value_19 = StringLiteral("s32");
+                        value_23 = StringLiteral("s32");
                     }
-                    value_15 = value_19;
-                    goto value_16;
+                    value_17 = value_23;
+                    goto value_18;
                 }
-                String value_20 = StringView(NULL, 0);
-                if (ziran_keyword_unsigned_0) {
-                    value_20 = StringLiteral("u64");
+                String value_24 = StringView(NULL, 0);
+                if (value_20) {
+                    value_24 = StringLiteral("u64");
                 } else {
-                    value_20 = StringLiteral("s64");
+                    value_24 = StringLiteral("s64");
                 }
-                value_15 = value_20;
-            value_16: ;
+                value_17 = value_24;
+            value_18: ;
             }
-            value_13 = (StringEqual(value_14, value_15));
+            value_15 = (StringEqual(value_16, value_17));
         }
-        if (value_13) {
+        if (value_15) {
             width = bits;
         }
     }
     if (width == 0) {
-        Context* value_21 = c;
-        String value_22 = StringLiteral("proofs require booleans, fixed-width integers, or enums");
-        int32_t value_23 = 0;
+        Context* value_25 = c;
+        String value_26 = StringLiteral("proofs require booleans, fixed-width integers, or enums");
+        int32_t value_27 = 0;
         {
-            Context* c = value_21;
-            String reason = value_22;
-            bool* value_25 = &(c->unsupported);
-            (*value_25) = true;
-            String* value_26 = &(c->reason);
-            (*value_26) = reason;
-            value_23 = -1;
+            Context* value_29 = value_25;
+            String value_30 = value_26;
+            bool* value_31 = &(value_29->unsupported);
+            (*value_31) = true;
+            String* value_32 = &(value_29->reason);
+            (*value_32) = value_30;
+            value_27 = -1;
         }
-        return value_23;
+        return value_27;
     }
-    uint64_t value_27 = 0;
+    uint64_t value_33 = 0;
     if (ziran_keyword_enum_0) {
-        value_27 = (uint64_t)(type);
+        value_33 = (uint64_t)(type);
     } else {
-        value_27 = 0ULL;
+        value_33 = 0ULL;
     }
-    uint64_t identity = value_27;
+    uint64_t identity = value_33;
     return compiler_proof_kernel_TypeAdd(&(c->kernel), (ProofType){.width = width, .is_unsigned = (uint8_t)scalar.data[0] == 117, .identity = identity});
 }
 
@@ -478,18 +478,18 @@ compiler_proof_SameType(Context* c, int32_t a, int32_t b)
         Context* value_1 = c;
         int32_t value_2 = 0;
         {
-            Context* c = value_1;
-            int32_t term = a;
-            value_2 = (c->kernel.terms[term]).type;
+            Context* value_4 = value_1;
+            int32_t value_5 = a;
+            value_2 = (value_4->kernel.terms[value_5]).type;
         }
-        Context* value_4 = c;
-        int32_t value_5 = 0;
+        Context* value_6 = c;
+        int32_t value_7 = 0;
         {
-            Context* c = value_4;
-            int32_t term = b;
-            value_5 = (c->kernel.terms[term]).type;
+            Context* value_9 = value_6;
+            int32_t value_10 = b;
+            value_7 = (value_9->kernel.terms[value_10]).type;
         }
-        value_0 = (value_2 == value_5);
+        value_0 = (value_2 == value_7);
     }
     return value_0;
 }
@@ -551,42 +551,42 @@ compiler_proof_CallName(ZirFunction* fn, ZirExpr* call, Slice out)
     int32_t value_1 = call->left;
     bool value_2 = false;
     {
-        ZirFunction* fn = value_0;
-        int32_t at = value_1;
-        value_2 = at >= 0 && at < fn->expr_count;
+        ZirFunction* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = value_5 >= 0 && value_5 < value_4->expr_count;
     }
     if (!value_2) {
         return false;
     }
     ZirExpr* member = &(fn->exprs[call->left]);
-    bool value_4 = ((ZirExprKind)(member->kind)) != ((ZirExprKind)(8));
-    bool value_5 = value_4;
-    if (!value_5) {
-        ZirFunction* value_6 = fn;
-        int32_t value_7 = member->left;
-        bool value_8 = false;
+    bool value_6 = ((ZirExprKind)(member->kind)) != ((ZirExprKind)(8));
+    bool value_7 = value_6;
+    if (!value_7) {
+        ZirFunction* value_8 = fn;
+        int32_t value_9 = member->left;
+        bool value_10 = false;
         {
-            ZirFunction* fn = value_6;
-            int32_t at = value_7;
-            value_8 = at >= 0 && at < fn->expr_count;
+            ZirFunction* value_12 = value_8;
+            int32_t value_13 = value_9;
+            value_10 = value_13 >= 0 && value_13 < value_12->expr_count;
         }
-        value_5 = !value_8;
+        value_7 = !value_10;
     }
-    if (value_5 || ((ZirExprKind)((fn->exprs[member->left]).kind)) != ((ZirExprKind)(1))) {
+    if (value_7 || ((ZirExprKind)((fn->exprs[member->left]).kind)) != ((ZirExprKind)(1))) {
         return false;
     }
     String alias = compiler_ir_CText((uint8_t*)(fn->exprs[member->left]).name);
     String field = compiler_ir_CText((uint8_t*)member->name);
-    int64_t value_10 = (int64_t)(((uint64_t)((int64_t)(alias).length) + (uint64_t)((int64_t)(field).length)) + UINT64_C(1));
-    if (value_10 >= (int64_t)(out).length) {
+    int64_t value_14 = (int64_t)(((uint64_t)((int64_t)(alias).length) + (uint64_t)((int64_t)(field).length)) + UINT64_C(1));
+    if (value_14 >= (int64_t)(out).length) {
         return false;
     }
     compiler_ir_CopyText(out, alias);
-    uint8_t* value_11 = &(((uint8_t *)(out).data)[(int64_t)(alias).length]);
-    (*value_11) = 46;
-    Slice value_12 = out;
-    Slice value_13 = SliceRangeAt(value_12, (int64_t)((int64_t)((uint64_t)((int64_t)(alias).length) + UINT64_C(1))), (int64_t)(int64_t)(out).length, sizeof(uint8_t));
-    return compiler_ir_CopyText(value_13, field);
+    uint8_t* value_15 = &(((uint8_t *)(out).data)[(int64_t)(alias).length]);
+    (*value_15) = 46;
+    Slice value_16 = out;
+    Slice value_17 = SliceRangeAt(value_16, (int64_t)((int64_t)((uint64_t)((int64_t)(alias).length) + UINT64_C(1))), (int64_t)(int64_t)(out).length, sizeof(uint8_t));
+    return compiler_ir_CopyText(value_17, field);
 }
 
 static int32_t
@@ -625,45 +625,45 @@ compiler_proof_FunctionValue(Context* c, ZirModule* m, ZirFunction* fn, Slice ar
     int32_t value_1 = depth;
     bool value_2 = false;
     {
-        Context* c = value_0;
-        int32_t depth = value_1;
-        if (depth <= 64) {
-            int32_t* value_4 = &(c->kernel.budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (c->kernel.budget >= 0) {
-                value_2 = !c->kernel.exhausted;
+        Context* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 <= 64) {
+            int32_t* value_6 = &(value_4->kernel.budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_4->kernel.budget >= 0) {
+                value_2 = !value_4->kernel.exhausted;
                 goto value_3;
             }
         }
-        bool* value_5 = &(c->kernel.exhausted);
-        (*value_5) = true;
+        bool* value_7 = &(value_4->kernel.exhausted);
+        (*value_7) = true;
         value_2 = false;
     value_3: ;
     }
     if (!value_2) {
         return -1;
     }
-    bool value_6 = fn->checked == 0 || fn->is_extern != 0 || fn->uses_host != 0;
-    bool value_7 = value_6;
-    if (!value_7) {
-        Slice value_8 = {fn->effect_class, 12};
-        bool value_9 = !StringEqual(compiler_proof_Name(value_8), StringLiteral("pure"));
-        value_7 = value_9;
+    bool value_8 = fn->checked == 0 || fn->is_extern != 0 || fn->uses_host != 0;
+    bool value_9 = value_8;
+    if (!value_9) {
+        Slice value_10 = {fn->effect_class, 12};
+        bool value_11 = !StringEqual(compiler_proof_Name(value_10), StringLiteral("pure"));
+        value_9 = value_11;
     }
-    if (value_7) {
-        Context* value_10 = c;
-        String value_11 = StringLiteral("proofs cannot unfold foreign, observing, or mutating procedures");
-        int32_t value_12 = 0;
+    if (value_9) {
+        Context* value_12 = c;
+        String value_13 = StringLiteral("proofs cannot unfold foreign, observing, or mutating procedures");
+        int32_t value_14 = 0;
         {
-            Context* c = value_10;
-            String reason = value_11;
-            bool* value_14 = &(c->unsupported);
-            (*value_14) = true;
-            String* value_15 = &(c->reason);
-            (*value_15) = reason;
-            value_12 = -1;
+            Context* value_16 = value_12;
+            String value_17 = value_13;
+            bool* value_18 = &(value_16->unsupported);
+            (*value_18) = true;
+            String* value_19 = &(value_16->reason);
+            (*value_19) = value_17;
+            value_14 = -1;
         }
-        return value_12;
+        return value_14;
     }
     {
         int32_t range_first_6 = 0;
@@ -671,19 +671,19 @@ compiler_proof_FunctionValue(Context* c, ZirModule* m, ZirFunction* fn, Slice ar
         int32_t i = range_first_6;
         if (i <= range_last_6) for (;;) {
             if ((c->active)[i] == fn) {
-                Context* value_16 = c;
-                String value_17 = StringLiteral("recursive procedures are outside the scalar proof fragment");
-                int32_t value_18 = 0;
+                Context* value_20 = c;
+                String value_21 = StringLiteral("recursive procedures are outside the scalar proof fragment");
+                int32_t value_22 = 0;
                 {
-                    Context* c = value_16;
-                    String reason = value_17;
-                    bool* value_20 = &(c->unsupported);
-                    (*value_20) = true;
-                    String* value_21 = &(c->reason);
-                    (*value_21) = reason;
-                    value_18 = -1;
+                    Context* value_24 = value_20;
+                    String value_25 = value_21;
+                    bool* value_26 = &(value_24->unsupported);
+                    (*value_26) = true;
+                    String* value_27 = &(value_24->reason);
+                    (*value_27) = value_25;
+                    value_22 = -1;
                 }
-                return value_18;
+                return value_22;
             }
             if (i == range_last_6) {
                 break;
@@ -692,32 +692,32 @@ compiler_proof_FunctionValue(Context* c, ZirModule* m, ZirFunction* fn, Slice ar
         }
     }
     if (c->active_count == 64) {
-        bool* value_22 = &(c->kernel.exhausted);
-        (*value_22) = true;
+        bool* value_28 = &(c->kernel.exhausted);
+        (*value_28) = true;
         return -1;
     }
     Signature p = {0};
-    ZirFunction* value_23 = fn;
-    String value_24 = StringView(NULL, 0);
+    ZirFunction* value_29 = fn;
+    String value_30 = StringView(NULL, 0);
     {
-        ZirFunction* fn = value_23;
-        value_24 = compiler_ir_CText((uint8_t*)fn->args_text);
+        ZirFunction* value_32 = value_29;
+        value_30 = compiler_ir_CText((uint8_t*)value_32->args_text);
     }
-    bool value_26 = compiler_proof_ParseSignature(value_24, &(p));
-    if (!value_26 || (int64_t)(args).length != (int64_t)(p.count)) {
-        Context* value_27 = c;
-        String value_28 = StringLiteral("proof calls require explicit scalar parameters");
-        int32_t value_29 = 0;
+    bool value_33 = compiler_proof_ParseSignature(value_30, &(p));
+    if (!value_33 || (int64_t)(args).length != (int64_t)(p.count)) {
+        Context* value_34 = c;
+        String value_35 = StringLiteral("proof calls require explicit scalar parameters");
+        int32_t value_36 = 0;
         {
-            Context* c = value_27;
-            String reason = value_28;
-            bool* value_31 = &(c->unsupported);
-            (*value_31) = true;
-            String* value_32 = &(c->reason);
-            (*value_32) = reason;
-            value_29 = -1;
+            Context* value_38 = value_34;
+            String value_39 = value_35;
+            bool* value_40 = &(value_38->unsupported);
+            (*value_40) = true;
+            String* value_41 = &(value_38->reason);
+            (*value_41) = value_39;
+            value_36 = -1;
         }
-        return value_29;
+        return value_36;
     }
     Environment env = {0};
     bool ok = true;
@@ -726,92 +726,92 @@ compiler_proof_FunctionValue(Context* c, ZirModule* m, ZirFunction* fn, Slice ar
         int32_t range_last_21 = (int32_t)((uint32_t)(p.count) - 1u);
         int32_t i = range_first_21;
         if (i <= range_last_21) for (;;) {
-            int32_t value_33 = 0;
+            int32_t value_42 = 0;
             if (ok) {
-                int32_t value_34 = compiler_proof_ScalarType(c, m, (p.types)[i]);
-                value_33 = value_34;
+                int32_t value_43 = compiler_proof_ScalarType(c, m, (p.types)[i]);
+                value_42 = value_43;
             } else {
-                value_33 = -1;
+                value_42 = -1;
             }
-            int32_t type = value_33;
-            bool value_35 = ok && ((int32_t *)(args).data)[i] >= 0 && type >= 0;
-            bool value_36 = value_35;
-            if (value_36) {
-                Context* value_37 = c;
-                int32_t value_38 = ((int32_t *)(args).data)[i];
-                int32_t value_39 = 0;
+            int32_t type = value_42;
+            bool value_44 = ok && ((int32_t *)(args).data)[i] >= 0 && type >= 0;
+            bool value_45 = value_44;
+            if (value_45) {
+                Context* value_46 = c;
+                int32_t value_47 = ((int32_t *)(args).data)[i];
+                int32_t value_48 = 0;
                 {
-                    Context* c = value_37;
-                    int32_t term = value_38;
-                    value_39 = (c->kernel.terms[term]).type;
+                    Context* value_50 = value_46;
+                    int32_t value_51 = value_47;
+                    value_48 = (value_50->kernel.terms[value_51]).type;
                 }
-                value_36 = (value_39 == type);
+                value_45 = (value_48 == type);
             }
-            bool value_41 = value_36;
-            bool value_42 = value_41;
-            if (value_42) {
-                Context* value_43 = c;
-                Environment* value_44 = &(env);
-                String value_45 = (p.names)[i];
-                int32_t value_46 = ((int32_t *)(args).data)[i];
-                bool value_47 = false;
+            bool value_52 = value_45;
+            bool value_53 = value_52;
+            if (value_53) {
+                Context* value_54 = c;
+                Environment* value_55 = &(env);
+                String value_56 = (p.names)[i];
+                int32_t value_57 = ((int32_t *)(args).data)[i];
+                bool value_58 = false;
                 {
-                    Context* c = value_43;
-                    Environment* e = value_44;
-                    String name = value_45;
-                    int32_t value = value_46;
-                    if (value < 0) {
-                        value_47 = false;
-                        goto value_48;
+                    Context* value_60 = value_54;
+                    Environment* value_61 = value_55;
+                    String value_62 = value_56;
+                    int32_t value_63 = value_57;
+                    if (value_63 < 0) {
+                        value_58 = false;
+                        goto value_59;
                     }
-                    if (e->count == 64) {
-                        bool* value_49 = &(c->kernel.exhausted);
-                        (*value_49) = true;
-                        value_47 = false;
-                        goto value_48;
+                    if (value_61->count == 64) {
+                        bool* value_64 = &(value_60->kernel.exhausted);
+                        (*value_64) = true;
+                        value_58 = false;
+                        goto value_59;
                     }
-                    Binding* value_50 = &(e->bindings[e->count]);
-                    (*value_50) = (Binding){.name = name, .value = value};
-                    int32_t* value_51 = &(e->count);
-                    (*value_51) = (int32_t)((uint32_t)((*value_51)) + 1u);
-                    value_47 = true;
-                value_48: ;
+                    Binding* value_65 = &(value_61->bindings[value_61->count]);
+                    (*value_65) = (Binding){.name = value_62, .value = value_63};
+                    int32_t* value_66 = &(value_61->count);
+                    (*value_66) = (int32_t)((uint32_t)((*value_66)) + 1u);
+                    value_58 = true;
+                value_59: ;
                 }
-                value_42 = value_47;
+                value_53 = value_58;
             }
-            ok = value_42;
+            ok = value_53;
             if (i == range_last_21) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    Context* value_52 = c;
-    ZirModule* value_53 = m;
-    Slice value_54 = {fn->return_type, 128};
-    int32_t type = compiler_proof_ScalarType(value_52, value_53, compiler_proof_Name(value_54));
+    Context* value_67 = c;
+    ZirModule* value_68 = m;
+    Slice value_69 = {fn->return_type, 128};
+    int32_t type = compiler_proof_ScalarType(value_67, value_68, compiler_proof_Name(value_69));
     if (!ok || type < 0) {
-        Context* value_55 = c;
-        String value_56 = StringLiteral("procedure arguments do not match their declared scalar types");
-        int32_t value_57 = 0;
+        Context* value_70 = c;
+        String value_71 = StringLiteral("procedure arguments do not match their declared scalar types");
+        int32_t value_72 = 0;
         {
-            Context* c = value_55;
-            String reason = value_56;
-            bool* value_59 = &(c->unsupported);
-            (*value_59) = true;
-            String* value_60 = &(c->reason);
-            (*value_60) = reason;
-            value_57 = -1;
+            Context* value_74 = value_70;
+            String value_75 = value_71;
+            bool* value_76 = &(value_74->unsupported);
+            (*value_76) = true;
+            String* value_77 = &(value_74->reason);
+            (*value_77) = value_75;
+            value_72 = -1;
         }
-        return value_57;
+        return value_72;
     }
-    ZirFunction** value_61 = &(c->active[c->active_count]);
-    (*value_61) = fn;
-    int32_t* value_62 = &(c->active_count);
-    (*value_62) = (int32_t)((uint32_t)((*value_62)) + 1u);
+    ZirFunction** value_78 = &(c->active[c->active_count]);
+    (*value_78) = fn;
+    int32_t* value_79 = &(c->active_count);
+    (*value_79) = (int32_t)((uint32_t)((*value_79)) + 1u);
     int32_t result = compiler_proof_Sequence(c, m, fn, &(env), 0, fn->stmt_count, (void *)0, type, (int32_t)((uint32_t)depth + 1u));
-    int32_t* value_63 = &(c->active_count);
-    (*value_63) = (int32_t)((uint32_t)((*value_63)) - 1u);
+    int32_t* value_80 = &(c->active_count);
+    (*value_80) = (int32_t)((uint32_t)((*value_80)) - 1u);
     return result;
 }
 
@@ -824,75 +824,75 @@ compiler_proof_Tag(Context* c, ZirFunction* fn, int32_t index, int32_t result)
     Context* value_0 = c;
     int32_t value_1 = 0;
     {
-        Context* c = value_0;
-        int32_t term = result;
-        value_1 = (c->kernel.terms[term]).type;
+        Context* value_3 = value_0;
+        int32_t value_4 = result;
+        value_1 = (value_3->kernel.terms[value_4]).type;
     }
     ProofType type = (c->kernel.types)[value_1];
     String name = StringLiteral("bool");
     if (type.identity != 0ULL) {
-        Slice value_3 = {((ZirType*)(type.identity))->name, 128};
-        name = compiler_proof_Name(value_3);
+        Slice value_5 = {((ZirType*)(type.identity))->name, 128};
+        name = compiler_proof_Name(value_5);
     } else {
-        Context* value_4 = c;
-        int32_t value_5 = 0;
+        Context* value_6 = c;
+        int32_t value_7 = 0;
         {
-            Context* c = value_4;
-            int32_t term = result;
-            value_5 = (c->kernel.terms[term]).type;
+            Context* value_9 = value_6;
+            int32_t value_10 = result;
+            value_7 = (value_9->kernel.terms[value_10]).type;
         }
-        if (value_5 != 0) {
-            uint32_t value_7 = type.width;
-            bool value_8 = type.is_unsigned;
-            String value_9 = StringView(NULL, 0);
+        if (value_7 != 0) {
+            uint32_t value_11 = type.width;
+            bool value_12 = type.is_unsigned;
+            String value_13 = StringView(NULL, 0);
             {
-                uint32_t width = value_7;
-                bool ziran_keyword_unsigned_0 = value_8;
-                if (width == 8) {
-                    String value_11 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_11 = StringLiteral("u8");
+                uint32_t value_15 = value_11;
+                bool value_16 = value_12;
+                if (value_15 == 8) {
+                    String value_17 = StringView(NULL, 0);
+                    if (value_16) {
+                        value_17 = StringLiteral("u8");
                     } else {
-                        value_11 = StringLiteral("s8");
+                        value_17 = StringLiteral("s8");
                     }
-                    value_9 = value_11;
-                    goto value_10;
+                    value_13 = value_17;
+                    goto value_14;
                 }
-                if (width == 16) {
-                    String value_12 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_12 = StringLiteral("u16");
+                if (value_15 == 16) {
+                    String value_18 = StringView(NULL, 0);
+                    if (value_16) {
+                        value_18 = StringLiteral("u16");
                     } else {
-                        value_12 = StringLiteral("s16");
+                        value_18 = StringLiteral("s16");
                     }
-                    value_9 = value_12;
-                    goto value_10;
+                    value_13 = value_18;
+                    goto value_14;
                 }
-                if (width == 32) {
-                    String value_13 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_13 = StringLiteral("u32");
+                if (value_15 == 32) {
+                    String value_19 = StringView(NULL, 0);
+                    if (value_16) {
+                        value_19 = StringLiteral("u32");
                     } else {
-                        value_13 = StringLiteral("s32");
+                        value_19 = StringLiteral("s32");
                     }
-                    value_9 = value_13;
-                    goto value_10;
+                    value_13 = value_19;
+                    goto value_14;
                 }
-                String value_14 = StringView(NULL, 0);
-                if (ziran_keyword_unsigned_0) {
-                    value_14 = StringLiteral("u64");
+                String value_20 = StringView(NULL, 0);
+                if (value_16) {
+                    value_20 = StringLiteral("u64");
                 } else {
-                    value_14 = StringLiteral("s64");
+                    value_20 = StringLiteral("s64");
                 }
-                value_9 = value_14;
-            value_10: ;
+                value_13 = value_20;
+            value_14: ;
             }
-            name = value_9;
+            name = value_13;
         }
     }
-    const char ** value_15 = &((fn->exprs[index]).type);
-    uint8_t* value_16 = compiler_services_KeepName(name);
-    (*value_15) = (const char *)(value_16);
+    const char ** value_21 = &((fn->exprs[index]).type);
+    uint8_t* value_22 = compiler_services_KeepName(name);
+    (*value_21) = (const char *)(value_22);
     return result;
 }
 
@@ -903,103 +903,103 @@ compiler_proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t ind
     int32_t value_1 = depth;
     bool value_2 = false;
     {
-        Context* c = value_0;
-        int32_t depth = value_1;
-        if (depth <= 64) {
-            int32_t* value_4 = &(c->kernel.budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (c->kernel.budget >= 0) {
-                value_2 = !c->kernel.exhausted;
+        Context* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 <= 64) {
+            int32_t* value_6 = &(value_4->kernel.budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_4->kernel.budget >= 0) {
+                value_2 = !value_4->kernel.exhausted;
                 goto value_3;
             }
         }
-        bool* value_5 = &(c->kernel.exhausted);
-        (*value_5) = true;
+        bool* value_7 = &(value_4->kernel.exhausted);
+        (*value_7) = true;
         value_2 = false;
     value_3: ;
     }
-    bool value_6 = !value_2;
-    if (!value_6) {
-        ZirFunction* value_7 = fn;
-        bool value_8 = false;
+    bool value_8 = !value_2;
+    if (!value_8) {
+        ZirFunction* value_9 = fn;
+        bool value_10 = false;
         {
-            ZirFunction* fn = value_7;
-            int32_t at = index;
-            value_8 = at >= 0 && at < fn->expr_count;
+            ZirFunction* value_12 = value_9;
+            int32_t value_13 = index;
+            value_10 = value_13 >= 0 && value_13 < value_12->expr_count;
         }
-        value_6 = !value_8;
+        value_8 = !value_10;
     }
-    if (value_6) {
+    if (value_8) {
         return -1;
     }
     ZirExpr* e = &(fn->exprs[index]);
-    Slice value_10 = {e->op, 8};
-    String op = compiler_proof_Name(value_10);
+    Slice value_14 = {e->op, 8};
+    String op = compiler_proof_Name(value_14);
     int32_t result = -1;
     if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(2))) {
         LiteralBits literal = compiler_text_IntegerLiteral(compiler_ir_CText((uint8_t*)e->text));
         if (!literal.valid) {
-            Context* value_11 = c;
-            String value_12 = StringLiteral("invalid integer literal in proof");
-            int32_t value_13 = 0;
+            Context* value_15 = c;
+            String value_16 = StringLiteral("invalid integer literal in proof");
+            int32_t value_17 = 0;
             {
-                Context* c = value_11;
-                String reason = value_12;
-                bool* value_15 = &(c->unsupported);
-                (*value_15) = true;
-                String* value_16 = &(c->reason);
-                (*value_16) = reason;
-                value_13 = -1;
+                Context* value_19 = value_15;
+                String value_20 = value_16;
+                bool* value_21 = &(value_19->unsupported);
+                (*value_21) = true;
+                String* value_22 = &(value_19->reason);
+                (*value_22) = value_20;
+                value_17 = -1;
             }
-            return value_13;
+            return value_17;
         }
-        int32_t value_17 = 0;
+        int32_t value_23 = 0;
         if (expected > 0) {
-            value_17 = expected;
+            value_23 = expected;
         } else {
-            String value_18 = StringView(NULL, 0);
+            String value_24 = StringView(NULL, 0);
             if (literal.value > 9223372036854775807ULL) {
-                value_18 = StringLiteral("u64");
+                value_24 = StringLiteral("u64");
             } else {
-                value_18 = StringLiteral("s64");
+                value_24 = StringLiteral("s64");
             }
-            int32_t value_19 = compiler_proof_ScalarType(c, m, value_18);
-            value_17 = value_19;
+            int32_t value_25 = compiler_proof_ScalarType(c, m, value_24);
+            value_23 = value_25;
         }
-        int32_t type = value_17;
+        int32_t type = value_23;
         if (type < 0) {
             return -1;
         }
-        Context* value_20 = c;
-        int32_t value_21 = type;
-        uint64_t value_22 = literal.value;
-        int32_t value_23 = 0;
+        Context* value_26 = c;
+        int32_t value_27 = type;
+        uint64_t value_28 = literal.value;
+        int32_t value_29 = 0;
         {
-            Context* c = value_20;
-            int32_t type = value_21;
-            uint64_t value = value_22;
-            value_23 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(0), type, -1, -1, -1, value);
+            Context* value_31 = value_26;
+            int32_t value_32 = value_27;
+            uint64_t value_33 = value_28;
+            value_29 = compiler_proof_kernel_Node(&(value_31->kernel), (ProofOp)(0), value_32, -1, -1, -1, value_33);
         }
-        result = value_23;
+        result = value_29;
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(1))) {
         String name = compiler_ir_CText((uint8_t*)e->name);
         int32_t at = compiler_proof_Find(env, name);
         if (at >= 0) {
             result = (env->bindings[at]).value;
         } else if (StringEqual(name, StringLiteral("true")) || StringEqual(name, StringLiteral("false"))) {
-            Context* value_25 = c;
-            uint64_t value_26 = 0;
+            Context* value_34 = c;
+            uint64_t value_35 = 0;
             if (StringEqual(name, StringLiteral("true"))) {
-                value_26 = 1;
+                value_35 = 1;
             }
-            int32_t value_27 = 0;
+            int32_t value_36 = 0;
             {
-                Context* c = value_25;
-                int32_t type = 0;
-                uint64_t value = value_26;
-                value_27 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(0), type, -1, -1, -1, value);
+                Context* value_38 = value_34;
+                int32_t value_39 = 0;
+                uint64_t value_40 = value_35;
+                value_36 = compiler_proof_kernel_Node(&(value_38->kernel), (ProofOp)(0), value_39, -1, -1, -1, value_40);
             }
-            result = value_27;
+            result = value_36;
         } else {
             ZirDefine* define = (void *)0;
             {
@@ -1007,9 +1007,9 @@ compiler_proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t ind
                 int32_t range_last_28 = (int32_t)((uint32_t)(m->define_count) - 1u);
                 int32_t i = range_first_28;
                 if (i <= range_last_28) for (;;) {
-                    Slice value_29 = {(m->defines[i]).name, 128};
-                    String value_30 = compiler_proof_Name(value_29);
-                    if (StringEqual(value_30, name)) {
+                    Slice value_41 = {(m->defines[i]).name, 128};
+                    String value_42 = compiler_proof_Name(value_41);
+                    if (StringEqual(value_42, name)) {
                         define = &(m->defines[i]);
                     }
                     if (i == range_last_28) {
@@ -1019,88 +1019,88 @@ compiler_proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t ind
                 }
             }
             if (define == ((void *)0)) {
-                Context* value_31 = c;
-                String value_32 = StringLiteral("proof expressions cannot read runtime globals or unresolved names");
-                int32_t value_33 = 0;
+                Context* value_43 = c;
+                String value_44 = StringLiteral("proof expressions cannot read runtime globals or unresolved names");
+                int32_t value_45 = 0;
                 {
-                    Context* c = value_31;
-                    String reason = value_32;
-                    bool* value_35 = &(c->unsupported);
-                    (*value_35) = true;
-                    String* value_36 = &(c->reason);
-                    (*value_36) = reason;
-                    value_33 = -1;
+                    Context* value_47 = value_43;
+                    String value_48 = value_44;
+                    bool* value_49 = &(value_47->unsupported);
+                    (*value_49) = true;
+                    String* value_50 = &(value_47->reason);
+                    (*value_50) = value_48;
+                    value_45 = -1;
                 }
-                return value_33;
+                return value_45;
             }
             ZirFunction probe = {0};
             Environment empty = {0};
-            Context* value_37 = c;
-            ZirModule* value_38 = m;
-            int32_t value_39 = zir_foreign_compiler_proof__ParseExpr(&(probe), m, (void*)(((uint8_t*)define->value)), define->span);
-            result = compiler_proof_Expression(value_37, value_38, &(probe), value_39, &(empty), expected, (int32_t)((uint32_t)depth + 1u));
+            Context* value_51 = c;
+            ZirModule* value_52 = m;
+            int32_t value_53 = zir_foreign_compiler_proof__ParseExpr(&(probe), m, (void*)(((uint8_t*)define->value)), define->span);
+            result = compiler_proof_Expression(value_51, value_52, &(probe), value_53, &(empty), expected, (int32_t)((uint32_t)depth + 1u));
             zir_foreign_compiler_proof__free((uint8_t*)(probe.exprs));
         }
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(8))) {
-        ZirFunction* value_40 = fn;
-        int32_t value_41 = e->left;
-        bool value_42 = false;
+        ZirFunction* value_54 = fn;
+        int32_t value_55 = e->left;
+        bool value_56 = false;
         {
-            ZirFunction* fn = value_40;
-            int32_t at = value_41;
-            value_42 = at >= 0 && at < fn->expr_count;
+            ZirFunction* value_58 = value_54;
+            int32_t value_59 = value_55;
+            value_56 = value_59 >= 0 && value_59 < value_58->expr_count;
         }
-        if (!value_42 || ((ZirExprKind)((fn->exprs[e->left]).kind)) != ((ZirExprKind)(1))) {
-            Context* value_44 = c;
-            String value_45 = StringLiteral("record and pointer members are outside scalar proofs");
-            int32_t value_46 = 0;
+        if (!value_56 || ((ZirExprKind)((fn->exprs[e->left]).kind)) != ((ZirExprKind)(1))) {
+            Context* value_60 = c;
+            String value_61 = StringLiteral("record and pointer members are outside scalar proofs");
+            int32_t value_62 = 0;
             {
-                Context* c = value_44;
-                String reason = value_45;
-                bool* value_48 = &(c->unsupported);
-                (*value_48) = true;
-                String* value_49 = &(c->reason);
-                (*value_49) = reason;
-                value_46 = -1;
+                Context* value_64 = value_60;
+                String value_65 = value_61;
+                bool* value_66 = &(value_64->unsupported);
+                (*value_66) = true;
+                String* value_67 = &(value_64->reason);
+                (*value_67) = value_65;
+                value_62 = -1;
             }
-            return value_46;
+            return value_62;
         }
         uint8_t* alias = (uint8_t*)(fn->exprs[e->left]).name;
         ZirType* t = zir_foreign_compiler_proof__FindType(m, alias, (void *)0);
         int64_t value = 0;
-        bool value_50 = t == ((void *)0) || t->is_enum == 0;
-        if (value_50 || zir_foreign_compiler_proof__EnumMemberValue(t, (uint8_t*)e->name, &(value)) == 0) {
-            Context* value_51 = c;
-            String value_52 = StringLiteral("unresolved enum member in proof");
-            int32_t value_53 = 0;
+        bool value_68 = t == ((void *)0) || t->is_enum == 0;
+        if (value_68 || zir_foreign_compiler_proof__EnumMemberValue(t, (uint8_t*)e->name, &(value)) == 0) {
+            Context* value_69 = c;
+            String value_70 = StringLiteral("unresolved enum member in proof");
+            int32_t value_71 = 0;
             {
-                Context* c = value_51;
-                String reason = value_52;
-                bool* value_55 = &(c->unsupported);
-                (*value_55) = true;
-                String* value_56 = &(c->reason);
-                (*value_56) = reason;
-                value_53 = -1;
+                Context* value_73 = value_69;
+                String value_74 = value_70;
+                bool* value_75 = &(value_73->unsupported);
+                (*value_75) = true;
+                String* value_76 = &(value_73->reason);
+                (*value_76) = value_74;
+                value_71 = -1;
             }
-            return value_53;
+            return value_71;
         }
-        Context* value_57 = c;
-        Context* value_58 = c;
-        ZirModule* value_59 = m;
-        int32_t value_60 = compiler_proof_ScalarType(value_58, value_59, compiler_ir_CText(alias));
-        uint64_t value_61 = (uint64_t)(value);
-        int32_t value_62 = 0;
+        Context* value_77 = c;
+        Context* value_78 = c;
+        ZirModule* value_79 = m;
+        int32_t value_80 = compiler_proof_ScalarType(value_78, value_79, compiler_ir_CText(alias));
+        uint64_t value_81 = (uint64_t)(value);
+        int32_t value_82 = 0;
         {
-            Context* c = value_57;
-            int32_t type = value_60;
-            uint64_t value = value_61;
-            value_62 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(0), type, -1, -1, -1, value);
+            Context* value_84 = value_77;
+            int32_t value_85 = value_80;
+            uint64_t value_86 = value_81;
+            value_82 = compiler_proof_kernel_Node(&(value_84->kernel), (ProofOp)(0), value_85, -1, -1, -1, value_86);
         }
-        result = value_62;
+        result = value_82;
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(11))) {
-        Context* value_64 = c;
-        ZirModule* value_65 = m;
-        int32_t type = compiler_proof_ScalarType(value_64, value_65, compiler_ir_CText((uint8_t*)e->name));
+        Context* value_87 = c;
+        ZirModule* value_88 = m;
+        int32_t type = compiler_proof_ScalarType(value_87, value_88, compiler_ir_CText((uint8_t*)e->name));
         int32_t operand = compiler_proof_Expression(c, m, fn, e->right, env, -1, (int32_t)((uint32_t)depth + 1u));
         if (type < 0 || operand < 0) {
             return -1;
@@ -1115,141 +1115,141 @@ compiler_proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t ind
             if (t.type != 0 && !from.is_unsigned && ((uint64_t)((uint64_t)bits & (uint64_t)sign)) != 0ULL) {
                 bits = (uint64_t)((uint64_t)bits | (uint64_t)(((uint64_t)~((uint64_t)sign | ((uint64_t)sign - UINT64_C(1))))));
             }
-            Context* value_66 = c;
-            int32_t value_67 = type;
-            uint64_t value_68 = 0;
+            Context* value_89 = c;
+            int32_t value_90 = type;
+            uint64_t value_91 = 0;
             if (type != 0) {
-                value_68 = bits;
+                value_91 = bits;
             } else {
-                uint64_t value_69 = 0;
+                uint64_t value_92 = 0;
                 if (bits != 0ULL) {
-                    value_69 = 1;
+                    value_92 = 1;
                 }
-                value_68 = value_69;
+                value_91 = value_92;
             }
-            int32_t value_70 = 0;
+            int32_t value_93 = 0;
             {
-                Context* c = value_66;
-                int32_t type = value_67;
-                uint64_t value = value_68;
-                value_70 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(0), type, -1, -1, -1, value);
+                Context* value_95 = value_89;
+                int32_t value_96 = value_90;
+                uint64_t value_97 = value_91;
+                value_93 = compiler_proof_kernel_Node(&(value_95->kernel), (ProofOp)(0), value_96, -1, -1, -1, value_97);
             }
-            result = value_70;
+            result = value_93;
         } else {
-            Context* value_72 = c;
-            String value_73 = StringLiteral("symbolic conversions between scalar types need a separate proof rule");
-            int32_t value_74 = 0;
+            Context* value_98 = c;
+            String value_99 = StringLiteral("symbolic conversions between scalar types need a separate proof rule");
+            int32_t value_100 = 0;
             {
-                Context* c = value_72;
-                String reason = value_73;
-                bool* value_76 = &(c->unsupported);
-                (*value_76) = true;
-                String* value_77 = &(c->reason);
-                (*value_77) = reason;
-                value_74 = -1;
+                Context* value_102 = value_98;
+                String value_103 = value_99;
+                bool* value_104 = &(value_102->unsupported);
+                (*value_104) = true;
+                String* value_105 = &(value_102->reason);
+                (*value_105) = value_103;
+                value_100 = -1;
             }
-            return value_74;
+            return value_100;
         }
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(7))) {
         String declared = compiler_ir_CText((uint8_t*)e->type);
-        int32_t value_78 = 0;
+        int32_t value_106 = 0;
         if ((int64_t)(declared).length > 0LL && fn->checked != 0) {
-            int32_t value_79 = compiler_proof_ScalarType(c, m, declared);
-            value_78 = value_79;
+            int32_t value_107 = compiler_proof_ScalarType(c, m, declared);
+            value_106 = value_107;
         } else {
-            value_78 = expected;
+            value_106 = expected;
         }
-        int32_t type = value_78;
-        int32_t value_80 = 0;
+        int32_t type = value_106;
+        int32_t value_108 = 0;
         if (StringEqual(op, StringLiteral("!"))) {
-            value_80 = 0;
+            value_108 = 0;
         } else {
-            value_80 = type;
+            value_108 = type;
         }
-        int32_t operand = compiler_proof_Expression(c, m, fn, e->right, env, value_80, (int32_t)((uint32_t)depth + 1u));
+        int32_t operand = compiler_proof_Expression(c, m, fn, e->right, env, value_108, (int32_t)((uint32_t)depth + 1u));
         if (operand < 0) {
             return -1;
         }
-        Context* value_81 = c;
-        int32_t value_82 = 0;
+        Context* value_109 = c;
+        int32_t value_110 = 0;
         {
-            Context* c = value_81;
-            int32_t term = operand;
-            value_82 = (c->kernel.terms[term]).type;
+            Context* value_112 = value_109;
+            int32_t value_113 = operand;
+            value_110 = (value_112->kernel.terms[value_113]).type;
         }
-        type = value_82;
-        bool value_84 = type != 0;
-        if (value_84) {
-            uint64_t value_85 = (c->kernel.types[type]).identity;
-            value_84 = (value_85 != 0ULL);
+        type = value_110;
+        bool value_114 = type != 0;
+        if (value_114) {
+            uint64_t value_115 = (c->kernel.types[type]).identity;
+            value_114 = (value_115 != 0ULL);
         }
-        if (value_84) {
-            Context* value_86 = c;
-            String value_87 = StringLiteral("enum proofs currently support equality only");
-            int32_t value_88 = 0;
+        if (value_114) {
+            Context* value_116 = c;
+            String value_117 = StringLiteral("enum proofs currently support equality only");
+            int32_t value_118 = 0;
             {
-                Context* c = value_86;
-                String reason = value_87;
-                bool* value_90 = &(c->unsupported);
-                (*value_90) = true;
-                String* value_91 = &(c->reason);
-                (*value_91) = reason;
-                value_88 = -1;
+                Context* value_120 = value_116;
+                String value_121 = value_117;
+                bool* value_122 = &(value_120->unsupported);
+                (*value_122) = true;
+                String* value_123 = &(value_120->reason);
+                (*value_123) = value_121;
+                value_118 = -1;
             }
-            return value_88;
+            return value_118;
         }
         if (StringEqual(op, StringLiteral("+")) && type != 0) {
             result = operand;
         } else if (StringEqual(op, StringLiteral("!")) && type == 0) {
-            Context* value_92 = c;
-            ProofOp value_93 = (ProofOp)((ProofOp)(10));
-            int32_t value_94 = 0;
+            Context* value_124 = c;
+            ProofOp value_125 = (ProofOp)((ProofOp)(10));
+            int32_t value_126 = 0;
             {
-                Context* c = value_92;
-                ProofOp op = (ProofOp)(value_93);
-                int32_t type = 0;
-                int32_t a = operand;
-                int32_t b = -1;
-                value_94 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
+                Context* value_128 = value_124;
+                ProofOp value_129 = (ProofOp)(value_125);
+                int32_t value_130 = 0;
+                int32_t value_131 = operand;
+                int32_t value_132 = -1;
+                value_126 = compiler_proof_kernel_Node(&(value_128->kernel), value_129, value_130, value_131, value_132, -1, 0ULL);
             }
-            result = value_94;
+            result = value_126;
         } else if (StringEqual(op, StringLiteral("-")) && type != 0) {
-            Context* value_96 = c;
-            ProofOp value_97 = (ProofOp)((ProofOp)(3));
-            int32_t value_98 = type;
-            Context* value_99 = c;
-            int32_t value_100 = type;
-            int32_t value_101 = 0;
+            Context* value_133 = c;
+            ProofOp value_134 = (ProofOp)((ProofOp)(3));
+            int32_t value_135 = type;
+            Context* value_136 = c;
+            int32_t value_137 = type;
+            int32_t value_138 = 0;
             {
-                Context* c = value_99;
-                int32_t type = value_100;
-                uint64_t value = 0ULL;
-                value_101 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(0), type, -1, -1, -1, value);
+                Context* value_140 = value_136;
+                int32_t value_141 = value_137;
+                uint64_t value_142 = 0ULL;
+                value_138 = compiler_proof_kernel_Node(&(value_140->kernel), (ProofOp)(0), value_141, -1, -1, -1, value_142);
             }
-            int32_t value_103 = 0;
+            int32_t value_143 = 0;
             {
-                Context* c = value_96;
-                ProofOp op = (ProofOp)(value_97);
-                int32_t type = value_98;
-                int32_t a = value_101;
-                int32_t b = operand;
-                value_103 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
+                Context* value_145 = value_133;
+                ProofOp value_146 = (ProofOp)(value_134);
+                int32_t value_147 = value_135;
+                int32_t value_148 = value_138;
+                int32_t value_149 = operand;
+                value_143 = compiler_proof_kernel_Node(&(value_145->kernel), value_146, value_147, value_148, value_149, -1, 0ULL);
             }
-            result = value_103;
+            result = value_143;
         } else {
-            Context* value_105 = c;
-            String value_106 = StringLiteral("unsupported unary operation in scalar proof");
-            int32_t value_107 = 0;
+            Context* value_150 = c;
+            String value_151 = StringLiteral("unsupported unary operation in scalar proof");
+            int32_t value_152 = 0;
             {
-                Context* c = value_105;
-                String reason = value_106;
-                bool* value_109 = &(c->unsupported);
-                (*value_109) = true;
-                String* value_110 = &(c->reason);
-                (*value_110) = reason;
-                value_107 = -1;
+                Context* value_154 = value_150;
+                String value_155 = value_151;
+                bool* value_156 = &(value_154->unsupported);
+                (*value_156) = true;
+                String* value_157 = &(value_154->reason);
+                (*value_157) = value_155;
+                value_152 = -1;
             }
-            return value_107;
+            return value_152;
         }
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(6))) {
         result = compiler_proof_Binary(c, m, fn, e, env, expected, depth);
@@ -1259,204 +1259,200 @@ compiler_proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t ind
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(14))) {
         int32_t cond = compiler_proof_Expression(c, m, fn, e->left, env, 0, (int32_t)((uint32_t)depth + 1u));
         int32_t a = compiler_proof_Expression(c, m, fn, e->right, env, expected, (int32_t)((uint32_t)depth + 1u));
-        int32_t value_111 = 0;
+        int32_t value_158 = 0;
         if (a >= 0) {
-            Context* value_112 = c;
-            ZirModule* value_113 = m;
-            ZirFunction* value_114 = fn;
-            int32_t value_115 = e->third;
-            Environment* value_116 = env;
-            Context* value_117 = c;
-            int32_t value_118 = 0;
+            Context* value_159 = c;
+            ZirModule* value_160 = m;
+            ZirFunction* value_161 = fn;
+            int32_t value_162 = e->third;
+            Environment* value_163 = env;
+            Context* value_164 = c;
+            int32_t value_165 = 0;
             {
-                Context* c = value_117;
-                int32_t term = a;
-                value_118 = (c->kernel.terms[term]).type;
+                Context* value_167 = value_164;
+                int32_t value_168 = a;
+                value_165 = (value_167->kernel.terms[value_168]).type;
             }
-            int32_t value_120 = compiler_proof_Expression(value_112, value_113, value_114, value_115, value_116, value_118, (int32_t)((uint32_t)depth + 1u));
-            value_111 = value_120;
+            int32_t value_169 = compiler_proof_Expression(value_159, value_160, value_161, value_162, value_163, value_165, (int32_t)((uint32_t)depth + 1u));
+            value_158 = value_169;
         } else {
-            value_111 = -1;
+            value_158 = -1;
         }
-        int32_t b = value_111;
-        bool value_121 = cond < 0 || a < 0 || b < 0;
-        bool value_122 = value_121;
-        if (!value_122) {
-            Context* value_123 = c;
-            int32_t value_124 = 0;
+        int32_t b = value_158;
+        bool value_170 = cond < 0 || a < 0 || b < 0;
+        bool value_171 = value_170;
+        if (!value_171) {
+            Context* value_172 = c;
+            int32_t value_173 = 0;
             {
-                Context* c = value_123;
-                int32_t term = cond;
-                value_124 = (c->kernel.terms[term]).type;
+                Context* value_175 = value_172;
+                int32_t value_176 = cond;
+                value_173 = (value_175->kernel.terms[value_176]).type;
             }
-            value_122 = (value_124 != 0);
+            value_171 = (value_173 != 0);
         }
-        bool value_126 = value_122;
-        bool value_127 = value_126;
-        if (!value_127) {
-            Context* value_128 = c;
-            int32_t value_129 = a;
-            int32_t value_130 = b;
-            bool value_131 = false;
+        bool value_177 = value_171;
+        bool value_178 = value_177;
+        if (!value_178) {
+            Context* value_179 = c;
+            int32_t value_180 = a;
+            int32_t value_181 = b;
+            bool value_182 = false;
             {
-                Context* c = value_128;
-                int32_t a = value_129;
-                int32_t b = value_130;
-                bool value_133 = a >= 0 && b >= 0;
-                if (value_133) {
-                    Context* value_134 = c;
-                    int32_t value_135 = 0;
+                Context* value_184 = value_179;
+                int32_t value_185 = value_180;
+                int32_t value_186 = value_181;
+                bool value_187 = value_185 >= 0 && value_186 >= 0;
+                if (value_187) {
+                    int32_t value_188 = 0;
                     {
-                        Context* c = value_134;
-                        int32_t term = a;
-                        value_135 = (c->kernel.terms[term]).type;
+                        Context* value_190 = value_184;
+                        int32_t value_191 = value_185;
+                        value_188 = (value_190->kernel.terms[value_191]).type;
                     }
-                    Context* value_137 = c;
-                    int32_t value_138 = 0;
+                    int32_t value_192 = 0;
                     {
-                        Context* c = value_137;
-                        int32_t term = b;
-                        value_138 = (c->kernel.terms[term]).type;
+                        Context* value_194 = value_184;
+                        int32_t value_195 = value_186;
+                        value_192 = (value_194->kernel.terms[value_195]).type;
                     }
-                    value_133 = (value_135 == value_138);
+                    value_187 = (value_188 == value_192);
                 }
-                value_131 = value_133;
+                value_182 = value_187;
             }
-            value_127 = !value_131;
+            value_178 = !value_182;
         }
-        if (value_127) {
-            Context* value_140 = c;
-            String value_141 = StringLiteral("ill-typed conditional in proof");
-            int32_t value_142 = 0;
+        if (value_178) {
+            Context* value_196 = c;
+            String value_197 = StringLiteral("ill-typed conditional in proof");
+            int32_t value_198 = 0;
             {
-                Context* c = value_140;
-                String reason = value_141;
-                bool* value_144 = &(c->unsupported);
-                (*value_144) = true;
-                String* value_145 = &(c->reason);
-                (*value_145) = reason;
-                value_142 = -1;
+                Context* value_200 = value_196;
+                String value_201 = value_197;
+                bool* value_202 = &(value_200->unsupported);
+                (*value_202) = true;
+                String* value_203 = &(value_200->reason);
+                (*value_203) = value_201;
+                value_198 = -1;
             }
-            return value_142;
+            return value_198;
         }
-        Context* value_146 = c;
-        int32_t value_147 = 0;
+        Context* value_204 = c;
+        int32_t value_205 = 0;
         {
-            Context* c = value_146;
-            int32_t term = a;
-            value_147 = (c->kernel.terms[term]).type;
+            Context* value_207 = value_204;
+            int32_t value_208 = a;
+            value_205 = (value_207->kernel.terms[value_208]).type;
         }
-        result = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(11), value_147, cond, a, b, 0ULL);
+        result = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(11), value_205, cond, a, b, 0ULL);
     } else if (((ZirExprKind)(e->kind)) == ((ZirExprKind)(5))) {
         result = compiler_proof_Call(c, m, fn, e, env, depth);
         if (result < 0) {
             return -1;
         }
     } else {
-        Context* value_149 = c;
-        String value_150 = StringLiteral("expression is outside the pure scalar proof fragment");
-        int32_t value_151 = 0;
+        Context* value_209 = c;
+        String value_210 = StringLiteral("expression is outside the pure scalar proof fragment");
+        int32_t value_211 = 0;
         {
-            Context* c = value_149;
-            String reason = value_150;
-            bool* value_153 = &(c->unsupported);
-            (*value_153) = true;
-            String* value_154 = &(c->reason);
-            (*value_154) = reason;
-            value_151 = -1;
+            Context* value_213 = value_209;
+            String value_214 = value_210;
+            bool* value_215 = &(value_213->unsupported);
+            (*value_215) = true;
+            String* value_216 = &(value_213->reason);
+            (*value_216) = value_214;
+            value_211 = -1;
         }
-        return value_151;
+        return value_211;
     }
-    Context* value_155 = c;
-    ZirFunction* value_156 = fn;
-    int32_t value_157 = index;
-    int32_t value_158 = result;
-    int32_t value_159 = 0;
+    Context* value_217 = c;
+    ZirFunction* value_218 = fn;
+    int32_t value_219 = index;
+    int32_t value_220 = result;
+    int32_t value_221 = 0;
     {
-        Context* c = value_155;
-        ZirFunction* fn = value_156;
-        int32_t index = value_157;
-        int32_t result = value_158;
-        if (result < 0 || fn->checked != 0) {
-            value_159 = result;
-            goto value_160;
+        Context* value_223 = value_217;
+        ZirFunction* value_224 = value_218;
+        int32_t value_225 = value_219;
+        int32_t value_226 = value_220;
+        if (value_226 < 0 || value_224->checked != 0) {
+            value_221 = value_226;
+            goto value_222;
         }
-        Context* value_161 = c;
-        int32_t value_162 = 0;
+        int32_t value_227 = 0;
         {
-            Context* c = value_161;
-            int32_t term = result;
-            value_162 = (c->kernel.terms[term]).type;
+            Context* value_229 = value_223;
+            int32_t value_230 = value_226;
+            value_227 = (value_229->kernel.terms[value_230]).type;
         }
-        ProofType type = (c->kernel.types)[value_162];
-        String name = StringLiteral("bool");
-        if (type.identity != 0ULL) {
-            Slice value_164 = {((ZirType*)(type.identity))->name, 128};
-            name = compiler_proof_Name(value_164);
+        ProofType value_231 = (value_223->kernel.types)[value_227];
+        String value_232 = StringLiteral("bool");
+        if (value_231.identity != 0ULL) {
+            Slice value_233 = {((ZirType*)(value_231.identity))->name, 128};
+            value_232 = compiler_proof_Name(value_233);
         } else {
-            Context* value_165 = c;
-            int32_t value_166 = 0;
+            int32_t value_234 = 0;
             {
-                Context* c = value_165;
-                int32_t term = result;
-                value_166 = (c->kernel.terms[term]).type;
+                Context* value_236 = value_223;
+                int32_t value_237 = value_226;
+                value_234 = (value_236->kernel.terms[value_237]).type;
             }
-            if (value_166 != 0) {
-                uint32_t value_168 = type.width;
-                bool value_169 = type.is_unsigned;
-                String value_170 = StringView(NULL, 0);
+            if (value_234 != 0) {
+                uint32_t value_238 = value_231.width;
+                bool value_239 = value_231.is_unsigned;
+                String value_240 = StringView(NULL, 0);
                 {
-                    uint32_t width = value_168;
-                    bool ziran_keyword_unsigned_0 = value_169;
-                    if (width == 8) {
-                        String value_172 = StringView(NULL, 0);
-                        if (ziran_keyword_unsigned_0) {
-                            value_172 = StringLiteral("u8");
+                    uint32_t value_242 = value_238;
+                    bool value_243 = value_239;
+                    if (value_242 == 8) {
+                        String value_244 = StringView(NULL, 0);
+                        if (value_243) {
+                            value_244 = StringLiteral("u8");
                         } else {
-                            value_172 = StringLiteral("s8");
+                            value_244 = StringLiteral("s8");
                         }
-                        value_170 = value_172;
-                        goto value_171;
+                        value_240 = value_244;
+                        goto value_241;
                     }
-                    if (width == 16) {
-                        String value_173 = StringView(NULL, 0);
-                        if (ziran_keyword_unsigned_0) {
-                            value_173 = StringLiteral("u16");
+                    if (value_242 == 16) {
+                        String value_245 = StringView(NULL, 0);
+                        if (value_243) {
+                            value_245 = StringLiteral("u16");
                         } else {
-                            value_173 = StringLiteral("s16");
+                            value_245 = StringLiteral("s16");
                         }
-                        value_170 = value_173;
-                        goto value_171;
+                        value_240 = value_245;
+                        goto value_241;
                     }
-                    if (width == 32) {
-                        String value_174 = StringView(NULL, 0);
-                        if (ziran_keyword_unsigned_0) {
-                            value_174 = StringLiteral("u32");
+                    if (value_242 == 32) {
+                        String value_246 = StringView(NULL, 0);
+                        if (value_243) {
+                            value_246 = StringLiteral("u32");
                         } else {
-                            value_174 = StringLiteral("s32");
+                            value_246 = StringLiteral("s32");
                         }
-                        value_170 = value_174;
-                        goto value_171;
+                        value_240 = value_246;
+                        goto value_241;
                     }
-                    String value_175 = StringView(NULL, 0);
-                    if (ziran_keyword_unsigned_0) {
-                        value_175 = StringLiteral("u64");
+                    String value_247 = StringView(NULL, 0);
+                    if (value_243) {
+                        value_247 = StringLiteral("u64");
                     } else {
-                        value_175 = StringLiteral("s64");
+                        value_247 = StringLiteral("s64");
                     }
-                    value_170 = value_175;
-                value_171: ;
+                    value_240 = value_247;
+                value_241: ;
                 }
-                name = value_170;
+                value_232 = value_240;
             }
         }
-        const char ** value_176 = &((fn->exprs[index]).type);
-        uint8_t* value_177 = compiler_services_KeepName(name);
-        (*value_176) = (const char *)(value_177);
-        value_159 = result;
-    value_160: ;
+        const char ** value_248 = &((value_224->exprs[value_225]).type);
+        uint8_t* value_249 = compiler_services_KeepName(value_232);
+        (*value_248) = (const char *)(value_249);
+        value_221 = value_226;
+    value_222: ;
     }
-    return value_159;
+    return value_221;
 }
 
 static int32_t
@@ -1466,44 +1462,44 @@ compiler_proof_Binary(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Env
     int32_t value_1 = e->left;
     bool value_2 = false;
     {
-        ZirFunction* fn = value_0;
-        int32_t at = value_1;
-        value_2 = at >= 0 && at < fn->expr_count;
+        ZirFunction* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = value_5 >= 0 && value_5 < value_4->expr_count;
     }
-    bool value_4 = !value_2;
-    if (!value_4) {
-        ZirFunction* value_5 = fn;
-        int32_t value_6 = e->right;
-        bool value_7 = false;
+    bool value_6 = !value_2;
+    if (!value_6) {
+        ZirFunction* value_7 = fn;
+        int32_t value_8 = e->right;
+        bool value_9 = false;
         {
-            ZirFunction* fn = value_5;
-            int32_t at = value_6;
-            value_7 = at >= 0 && at < fn->expr_count;
+            ZirFunction* value_11 = value_7;
+            int32_t value_12 = value_8;
+            value_9 = value_12 >= 0 && value_12 < value_11->expr_count;
         }
-        value_4 = !value_7;
+        value_6 = !value_9;
     }
-    if (value_4) {
-        Context* value_9 = c;
-        String value_10 = StringLiteral("malformed proof expression graph");
-        int32_t value_11 = 0;
+    if (value_6) {
+        Context* value_13 = c;
+        String value_14 = StringLiteral("malformed proof expression graph");
+        int32_t value_15 = 0;
         {
-            Context* c = value_9;
-            String reason = value_10;
-            bool* value_13 = &(c->unsupported);
-            (*value_13) = true;
-            String* value_14 = &(c->reason);
-            (*value_14) = reason;
-            value_11 = -1;
+            Context* value_17 = value_13;
+            String value_18 = value_14;
+            bool* value_19 = &(value_17->unsupported);
+            (*value_19) = true;
+            String* value_20 = &(value_17->reason);
+            (*value_20) = value_18;
+            value_15 = -1;
         }
-        return value_11;
+        return value_15;
     }
-    int32_t value_15 = 0;
+    int32_t value_21 = 0;
     if (expected > 0) {
-        value_15 = expected;
+        value_21 = expected;
     } else {
-        value_15 = -1;
+        value_21 = -1;
     }
-    int32_t numeric = value_15;
+    int32_t numeric = value_21;
     String declared = compiler_ir_CText((uint8_t*)e->type);
     if (fn->checked != 0 && (int64_t)(declared).length > 0LL && !StringEqual(declared, StringLiteral("bool"))) {
         numeric = compiler_proof_ScalarType(c, m, declared);
@@ -1515,94 +1511,92 @@ compiler_proof_Binary(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Env
     if (reverse) {
         b = compiler_proof_Expression(c, m, fn, e->right, env, numeric, (int32_t)((uint32_t)depth + 1u));
         if (b >= 0) {
-            Context* value_16 = c;
-            ZirModule* value_17 = m;
-            ZirFunction* value_18 = fn;
-            int32_t value_19 = e->left;
-            Environment* value_20 = env;
-            Context* value_21 = c;
-            int32_t value_22 = 0;
+            Context* value_22 = c;
+            ZirModule* value_23 = m;
+            ZirFunction* value_24 = fn;
+            int32_t value_25 = e->left;
+            Environment* value_26 = env;
+            Context* value_27 = c;
+            int32_t value_28 = 0;
             {
-                Context* c = value_21;
-                int32_t term = b;
-                value_22 = (c->kernel.terms[term]).type;
+                Context* value_30 = value_27;
+                int32_t value_31 = b;
+                value_28 = (value_30->kernel.terms[value_31]).type;
             }
-            a = compiler_proof_Expression(value_16, value_17, value_18, value_19, value_20, value_22, (int32_t)((uint32_t)depth + 1u));
+            a = compiler_proof_Expression(value_22, value_23, value_24, value_25, value_26, value_28, (int32_t)((uint32_t)depth + 1u));
         }
     } else {
         a = compiler_proof_Expression(c, m, fn, e->left, env, numeric, (int32_t)((uint32_t)depth + 1u));
         if (a >= 0) {
-            Context* value_24 = c;
-            ZirModule* value_25 = m;
-            ZirFunction* value_26 = fn;
-            int32_t value_27 = e->right;
-            Environment* value_28 = env;
-            Context* value_29 = c;
-            int32_t value_30 = 0;
+            Context* value_32 = c;
+            ZirModule* value_33 = m;
+            ZirFunction* value_34 = fn;
+            int32_t value_35 = e->right;
+            Environment* value_36 = env;
+            Context* value_37 = c;
+            int32_t value_38 = 0;
             {
-                Context* c = value_29;
-                int32_t term = a;
-                value_30 = (c->kernel.terms[term]).type;
+                Context* value_40 = value_37;
+                int32_t value_41 = a;
+                value_38 = (value_40->kernel.terms[value_41]).type;
             }
-            b = compiler_proof_Expression(value_24, value_25, value_26, value_27, value_28, value_30, (int32_t)((uint32_t)depth + 1u));
+            b = compiler_proof_Expression(value_32, value_33, value_34, value_35, value_36, value_38, (int32_t)((uint32_t)depth + 1u));
         }
     }
     if (a < 0 || b < 0) {
         return -1;
     }
-    Context* value_32 = c;
-    int32_t value_33 = a;
-    int32_t value_34 = b;
-    bool value_35 = false;
+    Context* value_42 = c;
+    int32_t value_43 = a;
+    int32_t value_44 = b;
+    bool value_45 = false;
     {
-        Context* c = value_32;
-        int32_t a = value_33;
-        int32_t b = value_34;
-        bool value_37 = a >= 0 && b >= 0;
-        if (value_37) {
-            Context* value_38 = c;
-            int32_t value_39 = 0;
+        Context* value_47 = value_42;
+        int32_t value_48 = value_43;
+        int32_t value_49 = value_44;
+        bool value_50 = value_48 >= 0 && value_49 >= 0;
+        if (value_50) {
+            int32_t value_51 = 0;
             {
-                Context* c = value_38;
-                int32_t term = a;
-                value_39 = (c->kernel.terms[term]).type;
+                Context* value_53 = value_47;
+                int32_t value_54 = value_48;
+                value_51 = (value_53->kernel.terms[value_54]).type;
             }
-            Context* value_41 = c;
-            int32_t value_42 = 0;
+            int32_t value_55 = 0;
             {
-                Context* c = value_41;
-                int32_t term = b;
-                value_42 = (c->kernel.terms[term]).type;
+                Context* value_57 = value_47;
+                int32_t value_58 = value_49;
+                value_55 = (value_57->kernel.terms[value_58]).type;
             }
-            value_37 = (value_39 == value_42);
+            value_50 = (value_51 == value_55);
         }
-        value_35 = value_37;
+        value_45 = value_50;
     }
-    if (!value_35) {
-        Context* value_44 = c;
-        String value_45 = StringLiteral("scalar proof operands require identical types");
-        int32_t value_46 = 0;
+    if (!value_45) {
+        Context* value_59 = c;
+        String value_60 = StringLiteral("scalar proof operands require identical types");
+        int32_t value_61 = 0;
         {
-            Context* c = value_44;
-            String reason = value_45;
-            bool* value_48 = &(c->unsupported);
-            (*value_48) = true;
-            String* value_49 = &(c->reason);
-            (*value_49) = reason;
-            value_46 = -1;
+            Context* value_63 = value_59;
+            String value_64 = value_60;
+            bool* value_65 = &(value_63->unsupported);
+            (*value_65) = true;
+            String* value_66 = &(value_63->reason);
+            (*value_66) = value_64;
+            value_61 = -1;
         }
-        return value_46;
+        return value_61;
     }
-    Context* value_50 = c;
-    int32_t value_51 = 0;
+    Context* value_67 = c;
+    int32_t value_68 = 0;
     {
-        Context* c = value_50;
-        int32_t term = a;
-        value_51 = (c->kernel.terms[term]).type;
+        Context* value_70 = value_67;
+        int32_t value_71 = a;
+        value_68 = (value_70->kernel.terms[value_71]).type;
     }
-    int32_t type = value_51;
-    Slice value_53 = {e->op, 8};
-    String op = compiler_proof_Name(value_53);
+    int32_t type = value_68;
+    Slice value_72 = {e->op, 8};
+    String op = compiler_proof_Name(value_72);
     ProofOp kind = (ProofOp)((ProofOp)(0));
     if (type != 0) {
         if (StringEqual(op, StringLiteral("+"))) {
@@ -1625,39 +1619,39 @@ compiler_proof_Binary(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Env
         kind = (ProofOp)(5);
     }
     if (kind == ((ProofOp)(0))) {
-        Context* value_54 = c;
-        String value_55 = StringLiteral("unsupported binary operation in scalar proof");
-        int32_t value_56 = 0;
+        Context* value_73 = c;
+        String value_74 = StringLiteral("unsupported binary operation in scalar proof");
+        int32_t value_75 = 0;
         {
-            Context* c = value_54;
-            String reason = value_55;
-            bool* value_58 = &(c->unsupported);
-            (*value_58) = true;
-            String* value_59 = &(c->reason);
-            (*value_59) = reason;
-            value_56 = -1;
+            Context* value_77 = value_73;
+            String value_78 = value_74;
+            bool* value_79 = &(value_77->unsupported);
+            (*value_79) = true;
+            String* value_80 = &(value_77->reason);
+            (*value_80) = value_78;
+            value_75 = -1;
         }
-        return value_56;
+        return value_75;
     }
-    bool value_60 = type != 0;
-    if (value_60) {
-        uint64_t value_61 = (c->kernel.types[type]).identity;
-        value_60 = (value_61 != 0ULL);
+    bool value_81 = type != 0;
+    if (value_81) {
+        uint64_t value_82 = (c->kernel.types[type]).identity;
+        value_81 = (value_82 != 0ULL);
     }
-    if (value_60 && kind != ((ProofOp)(5))) {
-        Context* value_62 = c;
-        String value_63 = StringLiteral("enum proofs currently support equality only");
-        int32_t value_64 = 0;
+    if (value_81 && kind != ((ProofOp)(5))) {
+        Context* value_83 = c;
+        String value_84 = StringLiteral("enum proofs currently support equality only");
+        int32_t value_85 = 0;
         {
-            Context* c = value_62;
-            String reason = value_63;
-            bool* value_66 = &(c->unsupported);
-            (*value_66) = true;
-            String* value_67 = &(c->reason);
-            (*value_67) = reason;
-            value_64 = -1;
+            Context* value_87 = value_83;
+            String value_88 = value_84;
+            bool* value_89 = &(value_87->unsupported);
+            (*value_89) = true;
+            String* value_90 = &(value_87->reason);
+            (*value_90) = value_88;
+            value_85 = -1;
         }
-        return value_64;
+        return value_85;
     }
     if (StringEqual(op, StringLiteral(">")) || StringEqual(op, StringLiteral(">="))) {
         int32_t swap = a;
@@ -1665,43 +1659,43 @@ compiler_proof_Binary(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Env
         b = swap;
     }
     bool ring = kind == ((ProofOp)(2)) || kind == ((ProofOp)(3)) || kind == ((ProofOp)(4));
-    Context* value_68 = c;
-    int32_t value_69 = 0;
+    Context* value_91 = c;
+    int32_t value_92 = 0;
     if (ring) {
-        value_69 = type;
+        value_92 = type;
     } else {
-        value_69 = 0;
+        value_92 = 0;
     }
-    int32_t value_70 = a;
-    int32_t value_71 = b;
-    int32_t value_72 = 0;
+    int32_t value_93 = a;
+    int32_t value_94 = b;
+    int32_t value_95 = 0;
     {
-        Context* c = value_68;
-        ProofOp op = (ProofOp)(kind);
-        int32_t type = value_69;
-        int32_t a = value_70;
-        int32_t b = value_71;
-        value_72 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
+        Context* value_97 = value_91;
+        ProofOp value_98 = (ProofOp)(kind);
+        int32_t value_99 = value_92;
+        int32_t value_100 = value_93;
+        int32_t value_101 = value_94;
+        value_95 = compiler_proof_kernel_Node(&(value_97->kernel), value_98, value_99, value_100, value_101, -1, 0ULL);
     }
-    int32_t result = value_72;
-    int32_t value_74 = 0;
+    int32_t result = value_95;
+    int32_t value_102 = 0;
     if (StringEqual(op, StringLiteral("!="))) {
-        Context* value_75 = c;
-        ProofOp value_76 = (ProofOp)((ProofOp)(10));
-        int32_t value_77 = 0;
+        Context* value_103 = c;
+        ProofOp value_104 = (ProofOp)((ProofOp)(10));
+        int32_t value_105 = 0;
         {
-            Context* c = value_75;
-            ProofOp op = (ProofOp)(value_76);
-            int32_t type = 0;
-            int32_t a = result;
-            int32_t b = -1;
-            value_77 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
+            Context* value_107 = value_103;
+            ProofOp value_108 = (ProofOp)(value_104);
+            int32_t value_109 = 0;
+            int32_t value_110 = result;
+            int32_t value_111 = -1;
+            value_105 = compiler_proof_kernel_Node(&(value_107->kernel), value_108, value_109, value_110, value_111, -1, 0ULL);
         }
-        value_74 = value_77;
+        value_102 = value_105;
     } else {
-        value_74 = result;
+        value_102 = result;
     }
-    return value_74;
+    return value_102;
 }
 
 static int32_t
@@ -1723,12 +1717,12 @@ compiler_proof_Call(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Envir
         String value_6 = StringLiteral("unresolved or indirect procedure in proof");
         int32_t value_7 = 0;
         {
-            Context* c = value_5;
-            String reason = value_6;
-            bool* value_9 = &(c->unsupported);
-            (*value_9) = true;
-            String* value_10 = &(c->reason);
-            (*value_10) = reason;
+            Context* value_9 = value_5;
+            String value_10 = value_6;
+            bool* value_11 = &(value_9->unsupported);
+            (*value_11) = true;
+            String* value_12 = &(value_9->reason);
+            (*value_12) = value_10;
             value_7 = -1;
         }
         return value_7;
@@ -1749,127 +1743,127 @@ compiler_proof_Call(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Envir
         }
     }
     if (!allowed) {
-        Context* value_11 = c;
-        String value_12 = StringLiteral("procedure calls need an unfold step");
-        int32_t value_13 = 0;
+        Context* value_13 = c;
+        String value_14 = StringLiteral("procedure calls need an unfold step");
+        int32_t value_15 = 0;
         {
-            Context* c = value_11;
-            String reason = value_12;
-            bool* value_15 = &(c->unsupported);
-            (*value_15) = true;
-            String* value_16 = &(c->reason);
-            (*value_16) = reason;
-            value_13 = -1;
+            Context* value_17 = value_13;
+            String value_18 = value_14;
+            bool* value_19 = &(value_17->unsupported);
+            (*value_19) = true;
+            String* value_20 = &(value_17->reason);
+            (*value_20) = value_18;
+            value_15 = -1;
         }
-        return value_13;
+        return value_15;
     }
     Signature p = {0};
-    String value_17 = StringView(NULL, 0);
+    String value_21 = StringView(NULL, 0);
     {
-        ZirFunction* fn = callee;
-        value_17 = compiler_ir_CText((uint8_t*)fn->args_text);
+        ZirFunction* value_23 = callee;
+        value_21 = compiler_ir_CText((uint8_t*)value_23->args_text);
     }
-    bool value_19 = compiler_proof_ParseSignature(value_17, &(p));
-    if (!value_19) {
-        Context* value_20 = c;
-        String value_21 = StringLiteral("unsupported procedure signature in proof");
-        int32_t value_22 = 0;
+    bool value_24 = compiler_proof_ParseSignature(value_21, &(p));
+    if (!value_24) {
+        Context* value_25 = c;
+        String value_26 = StringLiteral("unsupported procedure signature in proof");
+        int32_t value_27 = 0;
         {
-            Context* c = value_20;
-            String reason = value_21;
-            bool* value_24 = &(c->unsupported);
-            (*value_24) = true;
-            String* value_25 = &(c->reason);
-            (*value_25) = reason;
-            value_22 = -1;
+            Context* value_29 = value_25;
+            String value_30 = value_26;
+            bool* value_31 = &(value_29->unsupported);
+            (*value_31) = true;
+            String* value_32 = &(value_29->reason);
+            (*value_32) = value_30;
+            value_27 = -1;
         }
-        return value_22;
+        return value_27;
     }
     int32_t args[16] = {0};
     int32_t count = 0;
     uint32_t used = 0;
     int32_t at = e->first_child;
     while (at >= 0) {
-        Context* value_26 = c;
-        int32_t value_27 = depth;
-        bool value_28 = false;
+        Context* value_33 = c;
+        int32_t value_34 = depth;
+        bool value_35 = false;
         {
-            Context* c = value_26;
-            int32_t depth = value_27;
-            if (depth <= 64) {
-                int32_t* value_30 = &(c->kernel.budget);
-                (*value_30) = (int32_t)((uint32_t)((*value_30)) - 1u);
-                if (c->kernel.budget >= 0) {
-                    value_28 = !c->kernel.exhausted;
-                    goto value_29;
+            Context* value_37 = value_33;
+            int32_t value_38 = value_34;
+            if (value_38 <= 64) {
+                int32_t* value_39 = &(value_37->kernel.budget);
+                (*value_39) = (int32_t)((uint32_t)((*value_39)) - 1u);
+                if (value_37->kernel.budget >= 0) {
+                    value_35 = !value_37->kernel.exhausted;
+                    goto value_36;
                 }
             }
-            bool* value_31 = &(c->kernel.exhausted);
-            (*value_31) = true;
-            value_28 = false;
-        value_29: ;
+            bool* value_40 = &(value_37->kernel.exhausted);
+            (*value_40) = true;
+            value_35 = false;
+        value_36: ;
         }
-        if (!value_28 || at >= fn->expr_count || count == 16) {
-            Context* value_32 = c;
-            String value_33 = StringLiteral("malformed proof call arguments");
-            int32_t value_34 = 0;
+        if (!value_35 || at >= fn->expr_count || count == 16) {
+            Context* value_41 = c;
+            String value_42 = StringLiteral("malformed proof call arguments");
+            int32_t value_43 = 0;
             {
-                Context* c = value_32;
-                String reason = value_33;
-                bool* value_36 = &(c->unsupported);
-                (*value_36) = true;
-                String* value_37 = &(c->reason);
-                (*value_37) = reason;
-                value_34 = -1;
+                Context* value_45 = value_41;
+                String value_46 = value_42;
+                bool* value_47 = &(value_45->unsupported);
+                (*value_47) = true;
+                String* value_48 = &(value_45->reason);
+                (*value_48) = value_46;
+                value_43 = -1;
             }
-            return value_34;
+            return value_43;
         }
         ZirExpr* argument = &(fn->exprs[at]);
-        int32_t value_38 = 0;
+        int32_t value_49 = 0;
         if (fn->checked != 0) {
-            value_38 = argument->argument_index;
+            value_49 = argument->argument_index;
         } else {
-            value_38 = count;
+            value_49 = count;
         }
-        int32_t position = value_38;
-        bool value_39 = position < 0 || position >= p.count || ((uint32_t)((uint32_t)used & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(position)), 32))))) != 0;
-        bool value_40 = value_39;
-        bool value_41 = value_40;
-        if (!value_41) {
-            bool value_42 = fn->checked == 0;
-            bool value_43 = value_42;
-            if (value_43) {
-                String value_44 = compiler_ir_CText((uint8_t*)argument->argument_name);
-                int64_t value_45 = (int64_t)(value_44).length;
-                value_43 = (value_45 > 0LL);
+        int32_t position = value_49;
+        bool value_50 = position < 0 || position >= p.count || ((uint32_t)((uint32_t)used & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(position)), 32))))) != 0;
+        bool value_51 = value_50;
+        bool value_52 = value_51;
+        if (!value_52) {
+            bool value_53 = fn->checked == 0;
+            bool value_54 = value_53;
+            if (value_54) {
+                String value_55 = compiler_ir_CText((uint8_t*)argument->argument_name);
+                int64_t value_56 = (int64_t)(value_55).length;
+                value_54 = (value_56 > 0LL);
             }
-            value_41 = value_43;
+            value_52 = value_54;
         }
-        if (value_41) {
-            Context* value_46 = c;
-            String value_47 = StringLiteral("proof expressions use positional arguments");
-            int32_t value_48 = 0;
+        if (value_52) {
+            Context* value_57 = c;
+            String value_58 = StringLiteral("proof expressions use positional arguments");
+            int32_t value_59 = 0;
             {
-                Context* c = value_46;
-                String reason = value_47;
-                bool* value_50 = &(c->unsupported);
-                (*value_50) = true;
-                String* value_51 = &(c->reason);
-                (*value_51) = reason;
-                value_48 = -1;
+                Context* value_61 = value_57;
+                String value_62 = value_58;
+                bool* value_63 = &(value_61->unsupported);
+                (*value_63) = true;
+                String* value_64 = &(value_61->reason);
+                (*value_64) = value_62;
+                value_59 = -1;
             }
-            return value_48;
+            return value_59;
         }
         used = (uint32_t)((uint32_t)used | (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(position)), 32))));
-        int32_t* value_52 = &(args[position]);
-        Context* value_53 = c;
-        ZirModule* value_54 = m;
-        ZirFunction* value_55 = fn;
-        int32_t value_56 = at;
-        Environment* value_57 = env;
-        int32_t value_58 = compiler_proof_ScalarType(c, owner, (p.types)[position]);
-        int32_t value_59 = compiler_proof_Expression(value_53, value_54, value_55, value_56, value_57, value_58, (int32_t)((uint32_t)depth + 1u));
-        (*value_52) = value_59;
+        int32_t* value_65 = &(args[position]);
+        Context* value_66 = c;
+        ZirModule* value_67 = m;
+        ZirFunction* value_68 = fn;
+        int32_t value_69 = at;
+        Environment* value_70 = env;
+        int32_t value_71 = compiler_proof_ScalarType(c, owner, (p.types)[position]);
+        int32_t value_72 = compiler_proof_Expression(value_66, value_67, value_68, value_69, value_70, value_71, (int32_t)((uint32_t)depth + 1u));
+        (*value_65) = value_72;
         if ((args)[position] < 0) {
             return -1;
         }
@@ -1877,22 +1871,22 @@ compiler_proof_Call(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Envir
         at = argument->next_sibling;
     }
     if (count != p.count) {
-        Context* value_60 = c;
-        String value_61 = StringLiteral("proof calls require all procedure arguments");
-        int32_t value_62 = 0;
+        Context* value_73 = c;
+        String value_74 = StringLiteral("proof calls require all procedure arguments");
+        int32_t value_75 = 0;
         {
-            Context* c = value_60;
-            String reason = value_61;
-            bool* value_64 = &(c->unsupported);
-            (*value_64) = true;
-            String* value_65 = &(c->reason);
-            (*value_65) = reason;
-            value_62 = -1;
+            Context* value_77 = value_73;
+            String value_78 = value_74;
+            bool* value_79 = &(value_77->unsupported);
+            (*value_79) = true;
+            String* value_80 = &(value_77->reason);
+            (*value_80) = value_78;
+            value_75 = -1;
         }
-        return value_62;
+        return value_75;
     }
-    Slice value_66 = {args, 16};
-    return compiler_proof_FunctionValue(c, owner, callee, SliceRangeAt(value_66, (int64_t)0LL, (int64_t)count, sizeof(int32_t)), (int32_t)((uint32_t)depth + 1u));
+    Slice value_81 = {args, 16};
+    return compiler_proof_FunctionValue(c, owner, callee, SliceRangeAt(value_81, (int64_t)0LL, (int64_t)count, sizeof(int32_t)), (int32_t)((uint32_t)depth + 1u));
 }
 
 static int32_t
@@ -1902,18 +1896,18 @@ compiler_proof_Arms(Context* c, ZirModule* m, ZirFunction* fn, Environment* env,
     int32_t value_1 = depth;
     bool value_2 = false;
     {
-        Context* c = value_0;
-        int32_t depth = value_1;
-        if (depth <= 64) {
-            int32_t* value_4 = &(c->kernel.budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (c->kernel.budget >= 0) {
-                value_2 = !c->kernel.exhausted;
+        Context* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 <= 64) {
+            int32_t* value_6 = &(value_4->kernel.budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_4->kernel.budget >= 0) {
+                value_2 = !value_4->kernel.exhausted;
                 goto value_3;
             }
         }
-        bool* value_5 = &(c->kernel.exhausted);
-        (*value_5) = true;
+        bool* value_7 = &(value_4->kernel.exhausted);
+        (*value_7) = true;
         value_2 = false;
     value_3: ;
     }
@@ -1925,19 +1919,19 @@ compiler_proof_Arms(Context* c, ZirModule* m, ZirFunction* fn, Environment* env,
     }
     int32_t close = compiler_proof_BlockClose(fn, at, after);
     if (close < 0) {
-        Context* value_6 = c;
-        String value_7 = StringLiteral("malformed conditional body in proof");
-        int32_t value_8 = 0;
+        Context* value_8 = c;
+        String value_9 = StringLiteral("malformed conditional body in proof");
+        int32_t value_10 = 0;
         {
-            Context* c = value_6;
-            String reason = value_7;
-            bool* value_10 = &(c->unsupported);
-            (*value_10) = true;
-            String* value_11 = &(c->reason);
-            (*value_11) = reason;
-            value_8 = -1;
+            Context* value_12 = value_8;
+            String value_13 = value_9;
+            bool* value_14 = &(value_12->unsupported);
+            (*value_14) = true;
+            String* value_15 = &(value_12->reason);
+            (*value_15) = value_13;
+            value_10 = -1;
         }
-        return value_8;
+        return value_10;
     }
     Environment yes = *(env);
     int32_t a = compiler_proof_Sequence(c, m, fn, &(yes), (int32_t)((uint32_t)at + 1u), close, rest, result, (int32_t)((uint32_t)depth + 1u));
@@ -1948,68 +1942,66 @@ compiler_proof_Arms(Context* c, ZirModule* m, ZirFunction* fn, Environment* env,
         return a;
     }
     int32_t cond = compiler_proof_Expression(c, m, fn, (fn->stmts[at]).expr_root, env, 0, (int32_t)((uint32_t)depth + 1u));
-    bool value_12 = cond < 0;
-    bool value_13 = value_12;
-    if (!value_13) {
-        Context* value_14 = c;
-        int32_t value_15 = 0;
-        {
-            Context* c = value_14;
-            int32_t term = cond;
-            value_15 = (c->kernel.terms[term]).type;
-        }
-        value_13 = (value_15 != 0);
-    }
-    if (value_13) {
-        Context* value_17 = c;
-        String value_18 = StringLiteral("proof branch condition must be boolean");
+    bool value_16 = cond < 0;
+    bool value_17 = value_16;
+    if (!value_17) {
+        Context* value_18 = c;
         int32_t value_19 = 0;
         {
-            Context* c = value_17;
-            String reason = value_18;
-            bool* value_21 = &(c->unsupported);
-            (*value_21) = true;
-            String* value_22 = &(c->reason);
-            (*value_22) = reason;
-            value_19 = -1;
+            Context* value_21 = value_18;
+            int32_t value_22 = cond;
+            value_19 = (value_21->kernel.terms[value_22]).type;
         }
-        return value_19;
+        value_17 = (value_19 != 0);
+    }
+    if (value_17) {
+        Context* value_23 = c;
+        String value_24 = StringLiteral("proof branch condition must be boolean");
+        int32_t value_25 = 0;
+        {
+            Context* value_27 = value_23;
+            String value_28 = value_24;
+            bool* value_29 = &(value_27->unsupported);
+            (*value_29) = true;
+            String* value_30 = &(value_27->reason);
+            (*value_30) = value_28;
+            value_25 = -1;
+        }
+        return value_25;
     }
     int32_t b = compiler_proof_Arms(c, m, fn, env, (int32_t)((uint32_t)close + 1u), after, rest, result, (int32_t)((uint32_t)depth + 1u));
-    bool value_23 = b < 0;
-    bool value_24 = value_23;
-    if (!value_24) {
-        Context* value_25 = c;
-        int32_t value_26 = a;
-        int32_t value_27 = b;
-        bool value_28 = false;
+    bool value_31 = b < 0;
+    bool value_32 = value_31;
+    if (!value_32) {
+        Context* value_33 = c;
+        int32_t value_34 = a;
+        int32_t value_35 = b;
+        bool value_36 = false;
         {
-            Context* c = value_25;
-            int32_t a = value_26;
-            int32_t b = value_27;
-            bool value_30 = a >= 0 && b >= 0;
-            if (value_30) {
-                Context* value_31 = c;
-                int32_t value_32 = 0;
+            Context* value_38 = value_33;
+            int32_t value_39 = value_34;
+            int32_t value_40 = value_35;
+            bool value_41 = value_39 >= 0 && value_40 >= 0;
+            if (value_41) {
+                int32_t value_42 = 0;
                 {
-                    Context* c = value_31;
-                    int32_t term = a;
-                    value_32 = (c->kernel.terms[term]).type;
+                    Context* value_44 = value_38;
+                    int32_t value_45 = value_39;
+                    value_42 = (value_44->kernel.terms[value_45]).type;
                 }
-                Context* value_34 = c;
-                int32_t value_35 = 0;
+                int32_t value_46 = 0;
                 {
-                    Context* c = value_34;
-                    int32_t term = b;
-                    value_35 = (c->kernel.terms[term]).type;
+                    Context* value_48 = value_38;
+                    int32_t value_49 = value_40;
+                    value_46 = (value_48->kernel.terms[value_49]).type;
                 }
-                value_30 = (value_32 == value_35);
+                value_41 = (value_42 == value_46);
             }
-            value_28 = value_30;
+            value_36 = value_41;
         }
-        value_24 = !value_28;
+        value_32 = !value_36;
     }
-    if (value_24) {
+    if (value_32) {
         return -1;
     }
     return compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(11), result, cond, a, b, 0ULL);
@@ -2022,18 +2014,18 @@ compiler_proof_Sequence(Context* c, ZirModule* m, ZirFunction* fn, Environment* 
     int32_t value_1 = depth;
     bool value_2 = false;
     {
-        Context* c = value_0;
-        int32_t depth = value_1;
-        if (depth <= 64) {
-            int32_t* value_4 = &(c->kernel.budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (c->kernel.budget >= 0) {
-                value_2 = !c->kernel.exhausted;
+        Context* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 <= 64) {
+            int32_t* value_6 = &(value_4->kernel.budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_4->kernel.budget >= 0) {
+                value_2 = !value_4->kernel.exhausted;
                 goto value_3;
             }
         }
-        bool* value_5 = &(c->kernel.exhausted);
-        (*value_5) = true;
+        bool* value_7 = &(value_4->kernel.exhausted);
+        (*value_7) = true;
         value_2 = false;
     value_3: ;
     }
@@ -2045,283 +2037,283 @@ compiler_proof_Sequence(Context* c, ZirModule* m, ZirFunction* fn, Environment* 
         int32_t range_last_3 = (int32_t)((uint32_t)stop - 1u);
         int32_t i = range_first_3;
         if (i <= range_last_3) for (;;) {
-            Context* value_6 = c;
-            int32_t value_7 = depth;
-            bool value_8 = false;
+            Context* value_8 = c;
+            int32_t value_9 = depth;
+            bool value_10 = false;
             {
-                Context* c = value_6;
-                int32_t depth = value_7;
-                if (depth <= 64) {
-                    int32_t* value_10 = &(c->kernel.budget);
-                    (*value_10) = (int32_t)((uint32_t)((*value_10)) - 1u);
-                    if (c->kernel.budget >= 0) {
-                        value_8 = !c->kernel.exhausted;
-                        goto value_9;
+                Context* value_12 = value_8;
+                int32_t value_13 = value_9;
+                if (value_13 <= 64) {
+                    int32_t* value_14 = &(value_12->kernel.budget);
+                    (*value_14) = (int32_t)((uint32_t)((*value_14)) - 1u);
+                    if (value_12->kernel.budget >= 0) {
+                        value_10 = !value_12->kernel.exhausted;
+                        goto value_11;
                     }
                 }
-                bool* value_11 = &(c->kernel.exhausted);
-                (*value_11) = true;
-                value_8 = false;
-            value_9: ;
+                bool* value_15 = &(value_12->kernel.exhausted);
+                (*value_15) = true;
+                value_10 = false;
+            value_11: ;
             }
-            if (!value_8) {
+            if (!value_10) {
                 return -1;
             }
             ZirStmt* s = &(fn->stmts[i]);
             if (((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(10))) {
                 int32_t value = compiler_proof_Expression(c, m, fn, s->expr_root, env, result, (int32_t)((uint32_t)depth + 1u));
-                bool value_12 = value >= 0;
-                bool value_13 = value_12;
-                if (value_13) {
-                    Context* value_14 = c;
-                    int32_t value_15 = 0;
+                bool value_16 = value >= 0;
+                bool value_17 = value_16;
+                if (value_17) {
+                    Context* value_18 = c;
+                    int32_t value_19 = 0;
                     {
-                        Context* c = value_14;
-                        int32_t term = value;
-                        value_15 = (c->kernel.terms[term]).type;
+                        Context* value_21 = value_18;
+                        int32_t value_22 = value;
+                        value_19 = (value_21->kernel.terms[value_22]).type;
                     }
-                    value_13 = (value_15 == result);
+                    value_17 = (value_19 == result);
                 }
-                if (value_13) {
+                if (value_17) {
                     return value;
                 }
-                Context* value_17 = c;
-                String value_18 = StringLiteral("proof return type differs from its declared type");
-                int32_t value_19 = 0;
-                {
-                    Context* c = value_17;
-                    String reason = value_18;
-                    bool* value_21 = &(c->unsupported);
-                    (*value_21) = true;
-                    String* value_22 = &(c->reason);
-                    (*value_22) = reason;
-                    value_19 = -1;
-                }
-                return value_19;
-            } else if (((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(3))) {
                 Context* value_23 = c;
-                ZirModule* value_24 = m;
-                int32_t type = compiler_proof_ScalarType(value_23, value_24, compiler_ir_CText((uint8_t*)s->type));
+                String value_24 = StringLiteral("proof return type differs from its declared type");
                 int32_t value_25 = 0;
+                {
+                    Context* value_27 = value_23;
+                    String value_28 = value_24;
+                    bool* value_29 = &(value_27->unsupported);
+                    (*value_29) = true;
+                    String* value_30 = &(value_27->reason);
+                    (*value_30) = value_28;
+                    value_25 = -1;
+                }
+                return value_25;
+            } else if (((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(3))) {
+                Context* value_31 = c;
+                ZirModule* value_32 = m;
+                int32_t type = compiler_proof_ScalarType(value_31, value_32, compiler_ir_CText((uint8_t*)s->type));
+                int32_t value_33 = 0;
                 if (s->expr_root >= 0) {
-                    int32_t value_26 = compiler_proof_Expression(c, m, fn, s->expr_root, env, type, (int32_t)((uint32_t)depth + 1u));
-                    value_25 = value_26;
+                    int32_t value_34 = compiler_proof_Expression(c, m, fn, s->expr_root, env, type, (int32_t)((uint32_t)depth + 1u));
+                    value_33 = value_34;
                 } else {
-                    Context* value_27 = c;
-                    int32_t value_28 = type;
-                    int32_t value_29 = 0;
+                    Context* value_35 = c;
+                    int32_t value_36 = type;
+                    int32_t value_37 = 0;
                     {
-                        Context* c = value_27;
-                        int32_t type = value_28;
-                        uint64_t value = 0ULL;
-                        value_29 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(0), type, -1, -1, -1, value);
+                        Context* value_39 = value_35;
+                        int32_t value_40 = value_36;
+                        uint64_t value_41 = 0ULL;
+                        value_37 = compiler_proof_kernel_Node(&(value_39->kernel), (ProofOp)(0), value_40, -1, -1, -1, value_41);
                     }
-                    value_25 = value_29;
+                    value_33 = value_37;
                 }
-                int32_t value = value_25;
-                bool value_31 = type < 0 || value < 0;
-                bool value_32 = value_31;
-                if (!value_32) {
-                    Context* value_33 = c;
-                    int32_t value_34 = 0;
+                int32_t value = value_33;
+                bool value_42 = type < 0 || value < 0;
+                bool value_43 = value_42;
+                if (!value_43) {
+                    Context* value_44 = c;
+                    int32_t value_45 = 0;
                     {
-                        Context* c = value_33;
-                        int32_t term = value;
-                        value_34 = (c->kernel.terms[term]).type;
+                        Context* value_47 = value_44;
+                        int32_t value_48 = value;
+                        value_45 = (value_47->kernel.terms[value_48]).type;
                     }
-                    value_32 = (value_34 != type);
+                    value_43 = (value_45 != type);
                 }
-                bool value_36 = value_32;
-                bool value_37 = value_36;
-                if (!value_37) {
-                    Context* value_38 = c;
-                    Environment* value_39 = env;
-                    String value_40 = compiler_ir_CText((uint8_t*)s->names.name);
-                    int32_t value_41 = value;
-                    bool value_42 = false;
+                bool value_49 = value_43;
+                bool value_50 = value_49;
+                if (!value_50) {
+                    Context* value_51 = c;
+                    Environment* value_52 = env;
+                    String value_53 = compiler_ir_CText((uint8_t*)s->names.name);
+                    int32_t value_54 = value;
+                    bool value_55 = false;
                     {
-                        Context* c = value_38;
-                        Environment* e = value_39;
-                        String name = value_40;
-                        int32_t value = value_41;
-                        if (value < 0) {
-                            value_42 = false;
-                            goto value_43;
+                        Context* value_57 = value_51;
+                        Environment* value_58 = value_52;
+                        String value_59 = value_53;
+                        int32_t value_60 = value_54;
+                        if (value_60 < 0) {
+                            value_55 = false;
+                            goto value_56;
                         }
-                        if (e->count == 64) {
-                            bool* value_44 = &(c->kernel.exhausted);
-                            (*value_44) = true;
-                            value_42 = false;
-                            goto value_43;
+                        if (value_58->count == 64) {
+                            bool* value_61 = &(value_57->kernel.exhausted);
+                            (*value_61) = true;
+                            value_55 = false;
+                            goto value_56;
                         }
-                        Binding* value_45 = &(e->bindings[e->count]);
-                        (*value_45) = (Binding){.name = name, .value = value};
-                        int32_t* value_46 = &(e->count);
-                        (*value_46) = (int32_t)((uint32_t)((*value_46)) + 1u);
-                        value_42 = true;
-                    value_43: ;
+                        Binding* value_62 = &(value_58->bindings[value_58->count]);
+                        (*value_62) = (Binding){.name = value_59, .value = value_60};
+                        int32_t* value_63 = &(value_58->count);
+                        (*value_63) = (int32_t)((uint32_t)((*value_63)) + 1u);
+                        value_55 = true;
+                    value_56: ;
                     }
-                    value_37 = !value_42;
+                    value_50 = !value_55;
                 }
-                if (value_37) {
+                if (value_50) {
                     return -1;
                 }
             } else if (((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(4))) {
-                ZirFunction* value_47 = fn;
-                int32_t value_48 = s->lhs_root;
-                bool value_49 = false;
+                ZirFunction* value_64 = fn;
+                int32_t value_65 = s->lhs_root;
+                bool value_66 = false;
                 {
-                    ZirFunction* fn = value_47;
-                    int32_t at = value_48;
-                    value_49 = at >= 0 && at < fn->expr_count;
+                    ZirFunction* value_68 = value_64;
+                    int32_t value_69 = value_65;
+                    value_66 = value_69 >= 0 && value_69 < value_68->expr_count;
                 }
-                if (!value_49 || ((ZirExprKind)((fn->exprs[s->lhs_root]).kind)) != ((ZirExprKind)(1))) {
-                    Context* value_51 = c;
-                    String value_52 = StringLiteral("proof procedures can assign only scalar locals");
-                    int32_t value_53 = 0;
+                if (!value_66 || ((ZirExprKind)((fn->exprs[s->lhs_root]).kind)) != ((ZirExprKind)(1))) {
+                    Context* value_70 = c;
+                    String value_71 = StringLiteral("proof procedures can assign only scalar locals");
+                    int32_t value_72 = 0;
                     {
-                        Context* c = value_51;
-                        String reason = value_52;
-                        bool* value_55 = &(c->unsupported);
-                        (*value_55) = true;
-                        String* value_56 = &(c->reason);
-                        (*value_56) = reason;
-                        value_53 = -1;
+                        Context* value_74 = value_70;
+                        String value_75 = value_71;
+                        bool* value_76 = &(value_74->unsupported);
+                        (*value_76) = true;
+                        String* value_77 = &(value_74->reason);
+                        (*value_77) = value_75;
+                        value_72 = -1;
                     }
-                    return value_53;
+                    return value_72;
                 }
-                Environment* value_57 = env;
-                int32_t local = compiler_proof_Find(value_57, compiler_ir_CText((uint8_t*)(fn->exprs[s->lhs_root]).name));
+                Environment* value_78 = env;
+                int32_t local = compiler_proof_Find(value_78, compiler_ir_CText((uint8_t*)(fn->exprs[s->lhs_root]).name));
                 if (local < 0) {
-                    Context* value_58 = c;
-                    String value_59 = StringLiteral("proof procedure writes outside its local scope");
-                    int32_t value_60 = 0;
-                    {
-                        Context* c = value_58;
-                        String reason = value_59;
-                        bool* value_62 = &(c->unsupported);
-                        (*value_62) = true;
-                        String* value_63 = &(c->reason);
-                        (*value_63) = reason;
-                        value_60 = -1;
-                    }
-                    return value_60;
-                }
-                int32_t old = (env->bindings[local]).value;
-                Context* value_64 = c;
-                int32_t value_65 = 0;
-                {
-                    Context* c = value_64;
-                    int32_t term = old;
-                    value_65 = (c->kernel.terms[term]).type;
-                }
-                int32_t type = value_65;
-                int32_t value = compiler_proof_Expression(c, m, fn, s->expr_root, env, type, (int32_t)((uint32_t)depth + 1u));
-                bool value_67 = value < 0;
-                bool value_68 = value_67;
-                if (!value_68) {
-                    Context* value_69 = c;
-                    int32_t value_70 = 0;
-                    {
-                        Context* c = value_69;
-                        int32_t term = value;
-                        value_70 = (c->kernel.terms[term]).type;
-                    }
-                    value_68 = (value_70 != type);
-                }
-                if (value_68) {
-                    return -1;
-                }
-                Slice value_72 = {s->assignment_op, 4};
-                String assignment = compiler_proof_Name(value_72);
-                if (StringEqual(assignment, StringLiteral("+="))) {
-                    Context* value_73 = c;
-                    ProofOp value_74 = (ProofOp)((ProofOp)(2));
-                    int32_t value_75 = type;
-                    int32_t value_76 = 0;
-                    {
-                        Context* c = value_73;
-                        ProofOp op = (ProofOp)(value_74);
-                        int32_t type = value_75;
-                        int32_t a = old;
-                        int32_t b = value;
-                        value_76 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
-                    }
-                    value = value_76;
-                } else if (StringEqual(assignment, StringLiteral("-="))) {
-                    Context* value_78 = c;
-                    ProofOp value_79 = (ProofOp)((ProofOp)(3));
-                    int32_t value_80 = type;
+                    Context* value_79 = c;
+                    String value_80 = StringLiteral("proof procedure writes outside its local scope");
                     int32_t value_81 = 0;
                     {
-                        Context* c = value_78;
-                        ProofOp op = (ProofOp)(value_79);
-                        int32_t type = value_80;
-                        int32_t a = old;
-                        int32_t b = value;
-                        value_81 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
+                        Context* value_83 = value_79;
+                        String value_84 = value_80;
+                        bool* value_85 = &(value_83->unsupported);
+                        (*value_85) = true;
+                        String* value_86 = &(value_83->reason);
+                        (*value_86) = value_84;
+                        value_81 = -1;
                     }
-                    value = value_81;
-                } else if (StringEqual(assignment, StringLiteral("*="))) {
-                    Context* value_83 = c;
-                    ProofOp value_84 = (ProofOp)((ProofOp)(4));
-                    int32_t value_85 = type;
-                    int32_t value_86 = 0;
-                    {
-                        Context* c = value_83;
-                        ProofOp op = (ProofOp)(value_84);
-                        int32_t type = value_85;
-                        int32_t a = old;
-                        int32_t b = value;
-                        value_86 = compiler_proof_kernel_Node(&(c->kernel), op, type, a, b, -1, 0ULL);
-                    }
-                    value = value_86;
-                } else if ((int64_t)(assignment).length > 0LL && !StringEqual(assignment, StringLiteral("="))) {
-                    Context* value_88 = c;
-                    String value_89 = StringLiteral("unsupported scalar assignment in proof");
-                    int32_t value_90 = 0;
-                    {
-                        Context* c = value_88;
-                        String reason = value_89;
-                        bool* value_92 = &(c->unsupported);
-                        (*value_92) = true;
-                        String* value_93 = &(c->reason);
-                        (*value_93) = reason;
-                        value_90 = -1;
-                    }
-                    return value_90;
+                    return value_81;
                 }
-                int32_t* value_94 = &((env->bindings[local]).value);
-                (*value_94) = value;
+                int32_t old = (env->bindings[local]).value;
+                Context* value_87 = c;
+                int32_t value_88 = 0;
+                {
+                    Context* value_90 = value_87;
+                    int32_t value_91 = old;
+                    value_88 = (value_90->kernel.terms[value_91]).type;
+                }
+                int32_t type = value_88;
+                int32_t value = compiler_proof_Expression(c, m, fn, s->expr_root, env, type, (int32_t)((uint32_t)depth + 1u));
+                bool value_92 = value < 0;
+                bool value_93 = value_92;
+                if (!value_93) {
+                    Context* value_94 = c;
+                    int32_t value_95 = 0;
+                    {
+                        Context* value_97 = value_94;
+                        int32_t value_98 = value;
+                        value_95 = (value_97->kernel.terms[value_98]).type;
+                    }
+                    value_93 = (value_95 != type);
+                }
+                if (value_93) {
+                    return -1;
+                }
+                Slice value_99 = {s->assignment_op, 4};
+                String assignment = compiler_proof_Name(value_99);
+                if (StringEqual(assignment, StringLiteral("+="))) {
+                    Context* value_100 = c;
+                    ProofOp value_101 = (ProofOp)((ProofOp)(2));
+                    int32_t value_102 = type;
+                    int32_t value_103 = 0;
+                    {
+                        Context* value_105 = value_100;
+                        ProofOp value_106 = (ProofOp)(value_101);
+                        int32_t value_107 = value_102;
+                        int32_t value_108 = old;
+                        int32_t value_109 = value;
+                        value_103 = compiler_proof_kernel_Node(&(value_105->kernel), value_106, value_107, value_108, value_109, -1, 0ULL);
+                    }
+                    value = value_103;
+                } else if (StringEqual(assignment, StringLiteral("-="))) {
+                    Context* value_110 = c;
+                    ProofOp value_111 = (ProofOp)((ProofOp)(3));
+                    int32_t value_112 = type;
+                    int32_t value_113 = 0;
+                    {
+                        Context* value_115 = value_110;
+                        ProofOp value_116 = (ProofOp)(value_111);
+                        int32_t value_117 = value_112;
+                        int32_t value_118 = old;
+                        int32_t value_119 = value;
+                        value_113 = compiler_proof_kernel_Node(&(value_115->kernel), value_116, value_117, value_118, value_119, -1, 0ULL);
+                    }
+                    value = value_113;
+                } else if (StringEqual(assignment, StringLiteral("*="))) {
+                    Context* value_120 = c;
+                    ProofOp value_121 = (ProofOp)((ProofOp)(4));
+                    int32_t value_122 = type;
+                    int32_t value_123 = 0;
+                    {
+                        Context* value_125 = value_120;
+                        ProofOp value_126 = (ProofOp)(value_121);
+                        int32_t value_127 = value_122;
+                        int32_t value_128 = old;
+                        int32_t value_129 = value;
+                        value_123 = compiler_proof_kernel_Node(&(value_125->kernel), value_126, value_127, value_128, value_129, -1, 0ULL);
+                    }
+                    value = value_123;
+                } else if ((int64_t)(assignment).length > 0LL && !StringEqual(assignment, StringLiteral("="))) {
+                    Context* value_130 = c;
+                    String value_131 = StringLiteral("unsupported scalar assignment in proof");
+                    int32_t value_132 = 0;
+                    {
+                        Context* value_134 = value_130;
+                        String value_135 = value_131;
+                        bool* value_136 = &(value_134->unsupported);
+                        (*value_136) = true;
+                        String* value_137 = &(value_134->reason);
+                        (*value_137) = value_135;
+                        value_132 = -1;
+                    }
+                    return value_132;
+                }
+                int32_t* value_138 = &((env->bindings[local]).value);
+                (*value_138) = value;
             } else if (((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(6)) || ((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(1))) {
                 int32_t after = i;
                 while (true) {
-                    bool value_95 = after == i;
-                    if (!value_95) {
-                        bool value_96 = ((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(6)) && after < stop && ((ZirStmtKind)((fn->stmts[after]).kind)) == ((ZirStmtKind)(6));
-                        value_95 = (value_96 && (fn->stmts[after]).is_else != 0);
+                    bool value_139 = after == i;
+                    if (!value_139) {
+                        bool value_140 = ((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(6)) && after < stop && ((ZirStmtKind)((fn->stmts[after]).kind)) == ((ZirStmtKind)(6));
+                        value_139 = (value_140 && (fn->stmts[after]).is_else != 0);
                     }
-                    if (!value_95) { break; }
+                    if (!value_139) { break; }
                     int32_t close = compiler_proof_BlockClose(fn, after, stop);
                     if (close < 0) {
-                        Context* value_97 = c;
-                        String value_98 = StringView(NULL, 0);
+                        Context* value_141 = c;
+                        String value_142 = StringView(NULL, 0);
                         if (((ZirStmtKind)(s->kind)) == ((ZirStmtKind)(6))) {
-                            value_98 = StringLiteral("malformed branch in proof procedure");
+                            value_142 = StringLiteral("malformed branch in proof procedure");
                         } else {
-                            value_98 = StringLiteral("malformed scope in proof procedure");
+                            value_142 = StringLiteral("malformed scope in proof procedure");
                         }
-                        int32_t value_99 = 0;
+                        int32_t value_143 = 0;
                         {
-                            Context* c = value_97;
-                            String reason = value_98;
-                            bool* value_101 = &(c->unsupported);
-                            (*value_101) = true;
-                            String* value_102 = &(c->reason);
-                            (*value_102) = reason;
-                            value_99 = -1;
+                            Context* value_145 = value_141;
+                            String value_146 = value_142;
+                            bool* value_147 = &(value_145->unsupported);
+                            (*value_147) = true;
+                            String* value_148 = &(value_145->reason);
+                            (*value_148) = value_146;
+                            value_143 = -1;
                         }
-                        return value_99;
+                        return value_143;
                     }
                     after = (int32_t)((uint32_t)close + 1u);
                 }
@@ -2335,19 +2327,19 @@ compiler_proof_Sequence(Context* c, ZirModule* m, ZirFunction* fn, Environment* 
                     return -1;
                 }
             } else if (((ZirStmtKind)(s->kind)) != ((ZirStmtKind)(14))) {
-                Context* value_103 = c;
-                String value_104 = StringLiteral("loops, pointers, and effects are outside scalar proofs");
-                int32_t value_105 = 0;
+                Context* value_149 = c;
+                String value_150 = StringLiteral("loops, pointers, and effects are outside scalar proofs");
+                int32_t value_151 = 0;
                 {
-                    Context* c = value_103;
-                    String reason = value_104;
-                    bool* value_107 = &(c->unsupported);
-                    (*value_107) = true;
-                    String* value_108 = &(c->reason);
-                    (*value_108) = reason;
-                    value_105 = -1;
+                    Context* value_153 = value_149;
+                    String value_154 = value_150;
+                    bool* value_155 = &(value_153->unsupported);
+                    (*value_155) = true;
+                    String* value_156 = &(value_153->reason);
+                    (*value_156) = value_154;
+                    value_151 = -1;
                 }
-                return value_105;
+                return value_151;
             }
             if (i == range_last_3) {
                 break;
@@ -2356,22 +2348,22 @@ compiler_proof_Sequence(Context* c, ZirModule* m, ZirFunction* fn, Environment* 
         }
     }
     if (next == ((void *)0)) {
-        Context* value_109 = c;
-        String value_110 = StringLiteral("proof procedures must return on every branch");
-        int32_t value_111 = 0;
+        Context* value_157 = c;
+        String value_158 = StringLiteral("proof procedures must return on every branch");
+        int32_t value_159 = 0;
         {
-            Context* c = value_109;
-            String reason = value_110;
-            bool* value_113 = &(c->unsupported);
-            (*value_113) = true;
-            String* value_114 = &(c->reason);
-            (*value_114) = reason;
-            value_111 = -1;
+            Context* value_161 = value_157;
+            String value_162 = value_158;
+            bool* value_163 = &(value_161->unsupported);
+            (*value_163) = true;
+            String* value_164 = &(value_161->reason);
+            (*value_164) = value_162;
+            value_159 = -1;
         }
-        return value_111;
+        return value_159;
     }
-    int32_t* value_115 = &(env->count);
-    (*value_115) = next->scope;
+    int32_t* value_165 = &(env->count);
+    (*value_165) = next->scope;
     return compiler_proof_Sequence(c, m, fn, env, next->start, next->stop, next->next, result, (int32_t)((uint32_t)depth + 1u));
 }
 
@@ -2464,9 +2456,9 @@ compiler_proof_GraphVisit(ZirFunction* fn, int32_t at, Slice seen, int32_t depth
     int32_t value_1 = at;
     bool value_2 = false;
     {
-        ZirFunction* fn = value_0;
-        int32_t at = value_1;
-        value_2 = at >= 0 && at < fn->expr_count;
+        ZirFunction* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = value_5 >= 0 && value_5 < value_4->expr_count;
     }
     if (!value_2 || depth > 64 || ((uint8_t *)(seen).data)[at] == 1) {
         return false;
@@ -2474,35 +2466,35 @@ compiler_proof_GraphVisit(ZirFunction* fn, int32_t at, Slice seen, int32_t depth
     if (((uint8_t *)(seen).data)[at] == 2) {
         return true;
     }
-    uint8_t* value_4 = &(((uint8_t *)(seen).data)[at]);
-    (*value_4) = 1;
+    uint8_t* value_6 = &(((uint8_t *)(seen).data)[at]);
+    (*value_6) = 1;
     ZirExpr* e = &(fn->exprs[at]);
-    bool value_5 = compiler_proof_GraphVisit(fn, e->left, seen, (int32_t)((uint32_t)depth + 1u));
-    bool value_6 = !value_5;
-    if (!value_6) {
-        bool value_7 = compiler_proof_GraphVisit(fn, e->right, seen, (int32_t)((uint32_t)depth + 1u));
-        value_6 = !value_7;
-    }
-    bool value_8 = value_6;
+    bool value_7 = compiler_proof_GraphVisit(fn, e->left, seen, (int32_t)((uint32_t)depth + 1u));
+    bool value_8 = !value_7;
     if (!value_8) {
-        bool value_9 = compiler_proof_GraphVisit(fn, e->third, seen, (int32_t)((uint32_t)depth + 1u));
+        bool value_9 = compiler_proof_GraphVisit(fn, e->right, seen, (int32_t)((uint32_t)depth + 1u));
         value_8 = !value_9;
     }
     bool value_10 = value_8;
     if (!value_10) {
-        bool value_11 = compiler_proof_GraphVisit(fn, e->first_child, seen, (int32_t)((uint32_t)depth + 1u));
+        bool value_11 = compiler_proof_GraphVisit(fn, e->third, seen, (int32_t)((uint32_t)depth + 1u));
         value_10 = !value_11;
     }
     bool value_12 = value_10;
     if (!value_12) {
-        bool value_13 = compiler_proof_GraphVisit(fn, e->next_sibling, seen, (int32_t)((uint32_t)depth + 1u));
+        bool value_13 = compiler_proof_GraphVisit(fn, e->first_child, seen, (int32_t)((uint32_t)depth + 1u));
         value_12 = !value_13;
     }
-    if (value_12) {
+    bool value_14 = value_12;
+    if (!value_14) {
+        bool value_15 = compiler_proof_GraphVisit(fn, e->next_sibling, seen, (int32_t)((uint32_t)depth + 1u));
+        value_14 = !value_15;
+    }
+    if (value_14) {
         return false;
     }
-    uint8_t* value_14 = &(((uint8_t *)(seen).data)[at]);
-    (*value_14) = 2;
+    uint8_t* value_16 = &(((uint8_t *)(seen).data)[at]);
+    (*value_16) = 2;
     return true;
 }
 
@@ -2592,31 +2584,31 @@ compiler_proof_ParseSteps(ZirProof* p, ZirModule* m)
         String value_2 = StringRangeAt(source, (int64_t)at, (int64_t)end);
         String value_3 = StringView(NULL, 0);
         {
-            String text = value_2;
-            SourceRange range = compiler_text_TrimRange(text);
-            value_3 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+            String value_5 = value_2;
+            SourceRange value_6 = compiler_text_TrimRange(value_5);
+            value_3 = StringRangeAt(value_5, (int64_t)value_6.begin, (int64_t)value_6.end);
         }
         String text = value_3;
         int64_t length = 0LL;
         while (true) {
-            bool value_5 = length < (int64_t)(text).length && ((uint8_t)((uint32_t)((uint8_t)text.data[length]) | 32u)) >= 97;
-            if (!(value_5 && ((uint8_t)((uint32_t)((uint8_t)text.data[length]) | 32u)) <= 122)) { break; }
+            bool value_7 = length < (int64_t)(text).length && ((uint8_t)((uint32_t)((uint8_t)text.data[length]) | 32u)) >= 97;
+            if (!(value_7 && ((uint8_t)((uint32_t)((uint8_t)text.data[length]) | 32u)) <= 122)) { break; }
             length = (int64_t)((uint64_t)length + UINT64_C(1));
         }
         String word = StringRangeAt(text, (int64_t)0LL, (int64_t)length);
-        String value_6 = text;
-        int64_t value_7 = compiler_text_SkipSpace(text, length, false);
-        String operand = StringRangeAt(value_6, (int64_t)value_7, (int64_t)(int64_t)(text).length);
+        String value_8 = text;
+        int64_t value_9 = compiler_text_SkipSpace(text, length, false);
+        String operand = StringRangeAt(value_8, (int64_t)value_9, (int64_t)(int64_t)(text).length);
         ZirProofStep step = {0};
-        int32_t* value_8 = &(step.term_root);
-        (*value_8) = -1;
-        ZirSourceSpan* value_9 = &(step.span);
-        (*value_9) = p->span;
+        int32_t* value_10 = &(step.term_root);
+        (*value_10) = -1;
+        ZirSourceSpan* value_11 = &(step.span);
+        (*value_11) = p->span;
         String words[7] = {StringLiteral("unfold"), StringLiteral("cases"), StringLiteral("rewrite"), StringLiteral("use"), StringLiteral("refl"), StringLiteral("ring"), StringLiteral("order")};
         for (int64_t i = 0LL; i <= 6LL; i++) {
             if (StringEqual((words)[i], word)) {
-                ZirProofStepKind* value_10 = &(step.kind);
-                (*value_10) = (ZirProofStepKind)((int32_t)(((int64_t)((uint64_t)i + UINT64_C(1)))));
+                ZirProofStepKind* value_12 = &(step.kind);
+                (*value_12) = (ZirProofStepKind)((int32_t)(((int64_t)((uint64_t)i + UINT64_C(1)))));
             }
         }
         if ((int32_t)(((ZirProofStepKind)(step.kind))) == 0) {
@@ -2625,40 +2617,40 @@ compiler_proof_ParseSteps(ZirProof* p, ZirModule* m)
         closed = ((ZirProofStepKind)(step.kind)) >= ((ZirProofStepKind)(4));
         if (((ZirProofStepKind)(step.kind)) == ((ZirProofStepKind)(3)) || ((ZirProofStepKind)(step.kind)) == ((ZirProofStepKind)(4))) {
             Long spelled = compiler_proof_CLong(operand);
-            int32_t* value_11 = &(step.term_root);
-            int32_t value_12 = zir_foreign_compiler_proof__ParseExpr(&(p->terms), m, (void*)(&(spelled.bytes[0])), step.span);
-            (*value_11) = value_12;
-            bool value_13 = step.term_root < 0 || ((ZirExprKind)((p->terms.exprs[step.term_root]).kind)) != ((ZirExprKind)(5));
-            bool value_14 = value_13;
-            bool value_15 = value_14;
-            if (!value_15) {
-                Slice value_16 = {step.target, 128};
-                bool value_17 = compiler_proof_CallName(&(p->terms), &(p->terms.exprs[step.term_root]), value_16);
-                value_15 = !value_17;
+            int32_t* value_13 = &(step.term_root);
+            int32_t value_14 = zir_foreign_compiler_proof__ParseExpr(&(p->terms), m, (void*)(&(spelled.bytes[0])), step.span);
+            (*value_13) = value_14;
+            bool value_15 = step.term_root < 0 || ((ZirExprKind)((p->terms.exprs[step.term_root]).kind)) != ((ZirExprKind)(5));
+            bool value_16 = value_15;
+            bool value_17 = value_16;
+            if (!value_17) {
+                Slice value_18 = {step.target, 128};
+                bool value_19 = compiler_proof_CallName(&(p->terms), &(p->terms.exprs[step.term_root]), value_18);
+                value_17 = !value_19;
             }
-            if (value_15) {
+            if (value_17) {
                 return false;
             }
         } else if (((ZirProofStepKind)(step.kind)) == ((ZirProofStepKind)(1))) {
-            Slice value_18 = {step.target, 128};
-            bool value_19 = compiler_ir_CopyText(value_18, operand);
-            if (!value_19) {
+            Slice value_20 = {step.target, 128};
+            bool value_21 = compiler_ir_CopyText(value_20, operand);
+            if (!value_21) {
                 return false;
             }
         } else if ((int64_t)(operand).length > 0LL) {
             return false;
         }
-        uint8_t* value_20 = zir_foreign_compiler_proof__realloc((uint8_t*)(p->steps), (size_t)(((int32_t)((uint32_t)(p->step_count) + 1u))) * sizeof(ZirProofStep));
-        ZirProofStep* steps = (ZirProofStep*)(value_20);
+        uint8_t* value_22 = zir_foreign_compiler_proof__realloc((uint8_t*)(p->steps), (size_t)(((int32_t)((uint32_t)(p->step_count) + 1u))) * sizeof(ZirProofStep));
+        ZirProofStep* steps = (ZirProofStep*)(value_22);
         if (steps == ((void *)0)) {
             return false;
         }
-        ZirProofStep** value_21 = &(p->steps);
-        (*value_21) = steps;
-        ZirProofStep* value_22 = &(p->steps[p->step_count]);
-        (*value_22) = step;
-        int32_t* value_23 = &(p->step_count);
-        (*value_23) = (int32_t)((uint32_t)((*value_23)) + 1u);
+        ZirProofStep** value_23 = &(p->steps);
+        (*value_23) = steps;
+        ZirProofStep* value_24 = &(p->steps[p->step_count]);
+        (*value_24) = step;
+        int32_t* value_25 = &(p->step_count);
+        (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
         at = compiler_text_SkipSpace(source, (int64_t)((uint64_t)end + UINT64_C(1)), false);
     }
     return true;
@@ -2690,103 +2682,103 @@ compiler_proof_PrepareClaim(ZirModule* module, ZirLaw* law)
         String value_8 = StringLiteral("");
         bool value_9 = false;
         {
-            ZirSourceSpan span = value_4;
-            String code = value_5;
-            String message = value_6;
-            String name = value_7;
-            String tail = value_8;
-            compiler_services_Diagnose__overload_2(span, code, message, name, tail);
+            ZirSourceSpan value_11 = value_4;
+            String value_12 = value_5;
+            String value_13 = value_6;
+            String value_14 = value_7;
+            String value_15 = value_8;
+            compiler_services_Diagnose__overload_2(value_11, value_12, value_13, value_14, value_15);
             value_9 = false;
         }
         return value_9;
     }
-    String value_11 = StringRangeAt(payload, (int64_t)0LL, (int64_t)arrow);
-    String value_12 = StringView(NULL, 0);
+    String value_16 = StringRangeAt(payload, (int64_t)0LL, (int64_t)arrow);
+    String value_17 = StringView(NULL, 0);
     {
-        String text = value_11;
-        SourceRange range = compiler_text_TrimRange(text);
-        value_12 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+        String value_19 = value_16;
+        SourceRange value_20 = compiler_text_TrimRange(value_19);
+        value_17 = StringRangeAt(value_19, (int64_t)value_20.begin, (int64_t)value_20.end);
     }
-    String args = value_12;
+    String args = value_17;
     Signature bindings = {0};
     bool ok = compiler_proof_ParseSignature(args, &(bindings));
     if (law->claim == ((void *)0) && ok) {
-        ZirFunction** value_14 = &(law->claim);
-        uint8_t* value_15 = zir_foreign_compiler_proof__calloc(1, sizeof(ZirFunction));
-        (*value_14) = (ZirFunction*)(value_15);
+        ZirFunction** value_21 = &(law->claim);
+        uint8_t* value_22 = zir_foreign_compiler_proof__calloc(1, sizeof(ZirFunction));
+        (*value_21) = (ZirFunction*)(value_22);
         if (law->claim == ((void *)0)) {
             return false;
         }
-        const char ** value_16 = &(law->claim->args_text);
-        uint8_t* value_17 = compiler_services_KeepParameters(args);
-        (*value_16) = (const char *)(value_17);
-        Slice value_18 = {law->claim->return_type, 128};
-        compiler_ir_CopyText(value_18, StringLiteral("bool"));
-        ZirSourceSpan* value_19 = &(law->claim->span);
-        (*value_19) = law->span;
+        const char ** value_23 = &(law->claim->args_text);
+        uint8_t* value_24 = compiler_services_KeepParameters(args);
+        (*value_23) = (const char *)(value_24);
+        Slice value_25 = {law->claim->return_type, 128};
+        compiler_ir_CopyText(value_25, StringLiteral("bool"));
+        ZirSourceSpan* value_26 = &(law->claim->span);
+        (*value_26) = law->span;
         Long text = compiler_proof_CLong(proposition);
         int32_t root = zir_foreign_compiler_proof__ParseExpr(law->claim, module, (void*)(&(text.bytes[0])), law->span);
         ZirStmt* s = zir_foreign_compiler_proof__FunctionAddStmt(law->claim, (ZirStmtKind)(10), &(text.bytes[0]), law->span);
         if (s != ((void *)0)) {
-            int32_t* value_20 = &(s->expr_root);
-            (*value_20) = root;
+            int32_t* value_27 = &(s->expr_root);
+            (*value_27) = root;
         }
         ok = root >= 0 && s != ((void *)0);
     }
     ZirFunction* claim = law->claim;
-    bool value_21 = !ok || claim == ((void *)0);
-    bool value_22 = value_21;
-    if (!value_22) {
-        String value_23 = StringView(NULL, 0);
+    bool value_28 = !ok || claim == ((void *)0);
+    bool value_29 = value_28;
+    if (!value_29) {
+        String value_30 = StringView(NULL, 0);
         {
-            ZirFunction* fn = claim;
-            value_23 = compiler_ir_CText((uint8_t*)fn->args_text);
+            ZirFunction* value_32 = claim;
+            value_30 = compiler_ir_CText((uint8_t*)value_32->args_text);
         }
-        value_22 = (!StringEqual(value_23, args));
+        value_29 = (!StringEqual(value_30, args));
     }
-    bool value_25 = value_22;
-    bool value_26 = value_25;
-    if (!value_26) {
-        Slice value_27 = {claim->return_type, 128};
-        bool value_28 = !StringEqual(compiler_proof_Name(value_27), StringLiteral("bool"));
-        value_26 = value_28;
+    bool value_33 = value_29;
+    bool value_34 = value_33;
+    if (!value_34) {
+        Slice value_35 = {claim->return_type, 128};
+        bool value_36 = !StringEqual(compiler_proof_Name(value_35), StringLiteral("bool"));
+        value_34 = value_36;
     }
-    bool value_29 = value_26 || claim->stmt_count != 1 || ((ZirStmtKind)((claim->stmts[0]).kind)) != ((ZirStmtKind)(10));
-    bool value_30 = value_29;
-    bool value_31 = value_30;
-    if (!value_31) {
-        int32_t value_32 = (claim->stmts[0]).expr_root;
-        bool value_33 = false;
+    bool value_37 = value_34 || claim->stmt_count != 1 || ((ZirStmtKind)((claim->stmts[0]).kind)) != ((ZirStmtKind)(10));
+    bool value_38 = value_37;
+    bool value_39 = value_38;
+    if (!value_39) {
+        int32_t value_40 = (claim->stmts[0]).expr_root;
+        bool value_41 = false;
         {
-            ZirFunction* fn = claim;
-            int32_t at = value_32;
-            value_33 = at >= 0 && at < fn->expr_count;
+            ZirFunction* value_43 = claim;
+            int32_t value_44 = value_40;
+            value_41 = value_44 >= 0 && value_44 < value_43->expr_count;
         }
-        value_31 = !value_33;
+        value_39 = !value_41;
     }
-    bool value_35 = value_31;
-    bool value_36 = value_35;
-    if (!value_36) {
-        bool value_37 = compiler_proof_GraphValid(claim);
-        value_36 = !value_37;
+    bool value_45 = value_39;
+    bool value_46 = value_45;
+    if (!value_46) {
+        bool value_47 = compiler_proof_GraphValid(claim);
+        value_46 = !value_47;
     }
-    if (value_36) {
-        ZirSourceSpan value_38 = law->span;
-        String value_39 = StringLiteral("proof.claim");
-        String value_40 = StringLiteral("malformed theorem proposition");
-        String value_41 = StringLiteral("");
-        String value_42 = StringLiteral("");
-        bool value_43 = false;
+    if (value_46) {
+        ZirSourceSpan value_48 = law->span;
+        String value_49 = StringLiteral("proof.claim");
+        String value_50 = StringLiteral("malformed theorem proposition");
+        String value_51 = StringLiteral("");
+        String value_52 = StringLiteral("");
+        bool value_53 = false;
         {
-            ZirSourceSpan span = value_38;
-            String code = value_39;
-            String message = value_40;
-            String name = value_41;
-            String tail = value_42;
-            compiler_services_Diagnose__overload_2(span, code, message, name, tail);
-            value_43 = false;
+            ZirSourceSpan value_55 = value_48;
+            String value_56 = value_49;
+            String value_57 = value_50;
+            String value_58 = value_51;
+            String value_59 = value_52;
+            compiler_services_Diagnose__overload_2(value_55, value_56, value_57, value_58, value_59);
+            value_53 = false;
         }
-        return value_43;
+        return value_53;
     }
     return true;
 }
@@ -2814,66 +2806,66 @@ compiler_proof_PrepareProof(ZirModule* module, ZirProof* proof)
         String value_11 = StringLiteral(" must name one visible, unproved theorem");
         bool value_12 = false;
         {
-            ZirSourceSpan span = value_6;
-            String code = value_7;
-            String message = value_8;
-            String name = value_10;
-            String tail = value_11;
-            compiler_services_Diagnose__overload_2(span, code, message, name, tail);
+            ZirSourceSpan value_14 = value_6;
+            String value_15 = value_7;
+            String value_16 = value_8;
+            String value_17 = value_10;
+            String value_18 = value_11;
+            compiler_services_Diagnose__overload_2(value_14, value_15, value_16, value_17, value_18);
             value_12 = false;
         }
         return value_12;
     }
-    const struct ZirModule ** value_14 = &(proof->owner);
-    (*value_14) = (const struct ZirModule *)(module);
-    bool value_15 = proof->step_count == 0;
-    bool value_16 = value_15;
-    if (value_16) {
-        bool value_17 = compiler_proof_ParseSteps(proof, owner);
-        value_16 = !value_17;
+    const struct ZirModule ** value_19 = &(proof->owner);
+    (*value_19) = (const struct ZirModule *)(module);
+    bool value_20 = proof->step_count == 0;
+    bool value_21 = value_20;
+    if (value_21) {
+        bool value_22 = compiler_proof_ParseSteps(proof, owner);
+        value_21 = !value_22;
     }
-    if (value_16) {
-        ZirSourceSpan value_18 = proof->span;
-        String value_19 = StringLiteral("proof.syntax");
-        String value_20 = StringLiteral("invalid proof steps for ");
-        Slice value_21 = {proof->name, 128};
-        String value_22 = compiler_proof_Name(value_21);
-        String value_23 = StringLiteral("");
-        bool value_24 = false;
+    if (value_21) {
+        ZirSourceSpan value_23 = proof->span;
+        String value_24 = StringLiteral("proof.syntax");
+        String value_25 = StringLiteral("invalid proof steps for ");
+        Slice value_26 = {proof->name, 128};
+        String value_27 = compiler_proof_Name(value_26);
+        String value_28 = StringLiteral("");
+        bool value_29 = false;
         {
-            ZirSourceSpan span = value_18;
-            String code = value_19;
-            String message = value_20;
-            String name = value_22;
-            String tail = value_23;
-            compiler_services_Diagnose__overload_2(span, code, message, name, tail);
-            value_24 = false;
+            ZirSourceSpan value_31 = value_23;
+            String value_32 = value_24;
+            String value_33 = value_25;
+            String value_34 = value_27;
+            String value_35 = value_28;
+            compiler_services_Diagnose__overload_2(value_31, value_32, value_33, value_34, value_35);
+            value_29 = false;
         }
-        return value_24;
+        return value_29;
     }
-    bool value_26 = proof->step_count > 4096 || proof->terms.stmt_count != 0;
-    bool value_27 = value_26;
-    if (!value_27) {
-        bool value_28 = compiler_proof_GraphValid(&(proof->terms));
-        value_27 = !value_28;
+    bool value_36 = proof->step_count > 4096 || proof->terms.stmt_count != 0;
+    bool value_37 = value_36;
+    if (!value_37) {
+        bool value_38 = compiler_proof_GraphValid(&(proof->terms));
+        value_37 = !value_38;
     }
-    if (value_27) {
-        ZirSourceSpan value_29 = proof->span;
-        String value_30 = StringLiteral("proof.graph");
-        String value_31 = StringLiteral("invalid proof expression graph");
-        String value_32 = StringLiteral("");
-        String value_33 = StringLiteral("");
-        bool value_34 = false;
+    if (value_37) {
+        ZirSourceSpan value_39 = proof->span;
+        String value_40 = StringLiteral("proof.graph");
+        String value_41 = StringLiteral("invalid proof expression graph");
+        String value_42 = StringLiteral("");
+        String value_43 = StringLiteral("");
+        bool value_44 = false;
         {
-            ZirSourceSpan span = value_29;
-            String code = value_30;
-            String message = value_31;
-            String name = value_32;
-            String tail = value_33;
-            compiler_services_Diagnose__overload_2(span, code, message, name, tail);
-            value_34 = false;
+            ZirSourceSpan value_46 = value_39;
+            String value_47 = value_40;
+            String value_48 = value_41;
+            String value_49 = value_42;
+            String value_50 = value_43;
+            compiler_services_Diagnose__overload_2(value_46, value_47, value_48, value_49, value_50);
+            value_44 = false;
         }
-        return value_34;
+        return value_44;
     }
     {
         int32_t range_first_12 = 0;
@@ -2883,40 +2875,40 @@ compiler_proof_PrepareProof(ZirModule* module, ZirProof* proof)
             ZirProofStep* step = &(proof->steps[s]);
             bool valid = ((ZirProofStepKind)(step->kind)) >= ((ZirProofStepKind)(1)) && ((ZirProofStepKind)(step->kind)) <= ((ZirProofStepKind)(7));
             if (((ZirProofStepKind)(step->kind)) == ((ZirProofStepKind)(3)) || ((ZirProofStepKind)(step->kind)) == ((ZirProofStepKind)(4))) {
-                bool value_36 = valid;
-                bool value_37 = value_36;
-                if (value_37) {
-                    ZirFunction* value_38 = &(proof->terms);
-                    int32_t value_39 = step->term_root;
-                    bool value_40 = false;
+                bool value_51 = valid;
+                bool value_52 = value_51;
+                if (value_52) {
+                    ZirFunction* value_53 = &(proof->terms);
+                    int32_t value_54 = step->term_root;
+                    bool value_55 = false;
                     {
-                        ZirFunction* fn = value_38;
-                        int32_t at = value_39;
-                        value_40 = at >= 0 && at < fn->expr_count;
+                        ZirFunction* value_57 = value_53;
+                        int32_t value_58 = value_54;
+                        value_55 = value_58 >= 0 && value_58 < value_57->expr_count;
                     }
-                    value_37 = value_40;
+                    value_52 = value_55;
                 }
-                valid = value_37;
+                valid = value_52;
             } else {
                 valid = valid && step->term_root == -1 && (((ZirProofStepKind)(step->kind)) == ((ZirProofStepKind)(1)) || (step->target)[0] == 0);
             }
             if (!valid) {
-                ZirSourceSpan value_42 = proof->span;
-                String value_43 = StringLiteral("proof.graph");
-                String value_44 = StringLiteral("invalid proof step");
-                String value_45 = StringLiteral("");
-                String value_46 = StringLiteral("");
-                bool value_47 = false;
+                ZirSourceSpan value_59 = proof->span;
+                String value_60 = StringLiteral("proof.graph");
+                String value_61 = StringLiteral("invalid proof step");
+                String value_62 = StringLiteral("");
+                String value_63 = StringLiteral("");
+                bool value_64 = false;
                 {
-                    ZirSourceSpan span = value_42;
-                    String code = value_43;
-                    String message = value_44;
-                    String name = value_45;
-                    String tail = value_46;
-                    compiler_services_Diagnose__overload_2(span, code, message, name, tail);
-                    value_47 = false;
+                    ZirSourceSpan value_66 = value_59;
+                    String value_67 = value_60;
+                    String value_68 = value_61;
+                    String value_69 = value_62;
+                    String value_70 = value_63;
+                    compiler_services_Diagnose__overload_2(value_66, value_67, value_68, value_69, value_70);
+                    value_64 = false;
                 }
-                return value_47;
+                return value_64;
             }
             if (s == range_last_12) {
                 break;
@@ -2924,8 +2916,8 @@ compiler_proof_PrepareProof(ZirModule* module, ZirProof* proof)
             s = (int32_t)((uint32_t)s + 1u);
         }
     }
-    const ZirProof ** value_49 = &(law->proof);
-    (*value_49) = (const ZirProof *)(proof);
+    const ZirProof ** value_71 = &(law->proof);
+    (*value_71) = (const ZirProof *)(proof);
     return true;
 }
 
@@ -2951,12 +2943,12 @@ compiler_proof_Application(Context* c, ZirModule* m, ZirProof* proof, ZirProofSt
         String value_6 = StringLiteral("proof step names no visible theorem");
         int32_t value_7 = 0;
         {
-            Context* c = value_5;
-            String reason = value_6;
-            bool* value_9 = &(c->unsupported);
-            (*value_9) = true;
-            String* value_10 = &(c->reason);
-            (*value_10) = reason;
+            Context* value_9 = value_5;
+            String value_10 = value_6;
+            bool* value_11 = &(value_9->unsupported);
+            (*value_11) = true;
+            String* value_12 = &(value_9->reason);
+            (*value_12) = value_10;
             value_7 = -1;
         }
         return value_7;
@@ -2964,84 +2956,84 @@ compiler_proof_Application(Context* c, ZirModule* m, ZirProof* proof, ZirProofSt
     ZirFunction* terms = &(proof->terms);
     Spelled name = {0};
     Signature p = {0};
-    int32_t value_11 = step->term_root;
-    bool value_12 = false;
+    int32_t value_13 = step->term_root;
+    bool value_14 = false;
     {
-        ZirFunction* fn = terms;
-        int32_t at = value_11;
-        value_12 = at >= 0 && at < fn->expr_count;
+        ZirFunction* value_16 = terms;
+        int32_t value_17 = value_13;
+        value_14 = value_17 >= 0 && value_17 < value_16->expr_count;
     }
-    bool value_14 = !value_12 || ((ZirExprKind)((terms->exprs[step->term_root]).kind)) != ((ZirExprKind)(5));
-    bool value_15 = value_14;
-    if (!value_15) {
-        Slice value_16 = {name.bytes, 128};
-        bool value_17 = compiler_proof_CallName(terms, &(terms->exprs[step->term_root]), value_16);
-        value_15 = !value_17;
-    }
-    bool value_18 = value_15;
+    bool value_18 = !value_14 || ((ZirExprKind)((terms->exprs[step->term_root]).kind)) != ((ZirExprKind)(5));
     bool value_19 = value_18;
     if (!value_19) {
         Slice value_20 = {name.bytes, 128};
-        String value_21 = compiler_proof_Name(value_20);
-        value_19 = (!StringEqual(value_21, target));
+        bool value_21 = compiler_proof_CallName(terms, &(terms->exprs[step->term_root]), value_20);
+        value_19 = !value_21;
     }
     bool value_22 = value_19;
     bool value_23 = value_22;
     if (!value_23) {
-        ZirFunction* value_24 = law->claim;
-        String value_25 = StringView(NULL, 0);
-        {
-            ZirFunction* fn = value_24;
-            value_25 = compiler_ir_CText((uint8_t*)fn->args_text);
-        }
-        bool value_27 = compiler_proof_ParseSignature(value_25, &(p));
-        value_23 = !value_27;
+        Slice value_24 = {name.bytes, 128};
+        String value_25 = compiler_proof_Name(value_24);
+        value_23 = (!StringEqual(value_25, target));
     }
-    if (value_23) {
+    bool value_26 = value_23;
+    bool value_27 = value_26;
+    if (!value_27) {
+        ZirFunction* value_28 = law->claim;
+        String value_29 = StringView(NULL, 0);
+        {
+            ZirFunction* value_31 = value_28;
+            value_29 = compiler_ir_CText((uint8_t*)value_31->args_text);
+        }
+        bool value_32 = compiler_proof_ParseSignature(value_29, &(p));
+        value_27 = !value_32;
+    }
+    if (value_27) {
         return -1;
     }
     int32_t args[16] = {0};
     int32_t count = 0;
     int32_t at = (terms->exprs[step->term_root]).first_child;
     while (at >= 0) {
-        Context* value_28 = c;
-        int32_t value_29 = depth;
-        bool value_30 = false;
+        Context* value_33 = c;
+        int32_t value_34 = depth;
+        bool value_35 = false;
         {
-            Context* c = value_28;
-            int32_t depth = value_29;
-            if (depth <= 64) {
-                int32_t* value_32 = &(c->kernel.budget);
-                (*value_32) = (int32_t)((uint32_t)((*value_32)) - 1u);
-                if (c->kernel.budget >= 0) {
-                    value_30 = !c->kernel.exhausted;
-                    goto value_31;
+            Context* value_37 = value_33;
+            int32_t value_38 = value_34;
+            if (value_38 <= 64) {
+                int32_t* value_39 = &(value_37->kernel.budget);
+                (*value_39) = (int32_t)((uint32_t)((*value_39)) - 1u);
+                if (value_37->kernel.budget >= 0) {
+                    value_35 = !value_37->kernel.exhausted;
+                    goto value_36;
                 }
             }
-            bool* value_33 = &(c->kernel.exhausted);
-            (*value_33) = true;
-            value_30 = false;
-        value_31: ;
+            bool* value_40 = &(value_37->kernel.exhausted);
+            (*value_40) = true;
+            value_35 = false;
+        value_36: ;
         }
-        bool value_34 = !value_30 || at >= terms->expr_count || count >= p.count;
-        bool value_35 = value_34;
-        if (!value_35) {
-            String value_36 = compiler_ir_CText((uint8_t*)(terms->exprs[at]).argument_name);
-            int64_t value_37 = (int64_t)(value_36).length;
-            value_35 = (value_37 > 0LL);
+        bool value_41 = !value_35 || at >= terms->expr_count || count >= p.count;
+        bool value_42 = value_41;
+        if (!value_42) {
+            String value_43 = compiler_ir_CText((uint8_t*)(terms->exprs[at]).argument_name);
+            int64_t value_44 = (int64_t)(value_43).length;
+            value_42 = (value_44 > 0LL);
         }
-        if (value_35) {
+        if (value_42) {
             return -1;
         }
-        int32_t* value_38 = &(args[count]);
-        Context* value_39 = c;
-        ZirModule* value_40 = m;
-        ZirFunction* value_41 = terms;
-        int32_t value_42 = at;
-        Environment* value_43 = env;
-        int32_t value_44 = compiler_proof_ScalarType(c, owner, (p.types)[count]);
-        int32_t value_45 = compiler_proof_Expression(value_39, value_40, value_41, value_42, value_43, value_44, (int32_t)((uint32_t)depth + 1u));
-        (*value_38) = value_45;
+        int32_t* value_45 = &(args[count]);
+        Context* value_46 = c;
+        ZirModule* value_47 = m;
+        ZirFunction* value_48 = terms;
+        int32_t value_49 = at;
+        Environment* value_50 = env;
+        int32_t value_51 = compiler_proof_ScalarType(c, owner, (p.types)[count]);
+        int32_t value_52 = compiler_proof_Expression(value_46, value_47, value_48, value_49, value_50, value_51, (int32_t)((uint32_t)depth + 1u));
+        (*value_45) = value_52;
         if ((args)[count] < 0) {
             return -1;
         }
@@ -3051,24 +3043,24 @@ compiler_proof_Application(Context* c, ZirModule* m, ZirProof* proof, ZirProofSt
     if (count != p.count) {
         return -1;
     }
-    ProofFact value_46[128] = {0};
-    memmove(value_46, c->kernel.facts, sizeof(value_46));
+    ProofFact value_53[128] = {0};
+    memmove(value_53, c->kernel.facts, sizeof(value_53));
     ProofFact facts[128] = {0};
-    memmove(facts, value_46, sizeof(facts));
+    memmove(facts, value_53, sizeof(facts));
     int32_t fact_count = c->kernel.fact_count;
     Unfolds unfold = c->unfold;
-    int32_t* value_47 = &(c->kernel.fact_count);
-    (*value_47) = 0;
-    Slice value_48 = {args, 16};
-    int32_t proved = compiler_proof_Theorem(c, owner, law, SliceRangeAt(value_48, (int64_t)0LL, (int64_t)count, sizeof(int32_t)), (int32_t)((uint32_t)depth + 1u));
-    ProofFact (*value_49)[128] = &(c->kernel.facts);
-    ProofFact value_50[128] = {0};
-    memmove(value_50, facts, sizeof(value_50));
-    memmove((*value_49), value_50, sizeof((*value_49)));
-    int32_t* value_51 = &(c->kernel.fact_count);
-    (*value_51) = fact_count;
-    Unfolds* value_52 = &(c->unfold);
-    (*value_52) = unfold;
+    int32_t* value_54 = &(c->kernel.fact_count);
+    (*value_54) = 0;
+    Slice value_55 = {args, 16};
+    int32_t proved = compiler_proof_Theorem(c, owner, law, SliceRangeAt(value_55, (int64_t)0LL, (int64_t)count, sizeof(int32_t)), (int32_t)((uint32_t)depth + 1u));
+    ProofFact (*value_56)[128] = &(c->kernel.facts);
+    ProofFact value_57[128] = {0};
+    memmove(value_57, facts, sizeof(value_57));
+    memmove((*value_56), value_57, sizeof((*value_56)));
+    int32_t* value_58 = &(c->kernel.fact_count);
+    (*value_58) = fact_count;
+    Unfolds* value_59 = &(c->unfold);
+    (*value_59) = unfold;
     return proved;
 }
 
@@ -3079,18 +3071,18 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
     int32_t value_1 = depth;
     bool value_2 = false;
     {
-        Context* c = value_0;
-        int32_t depth = value_1;
-        if (depth <= 64) {
-            int32_t* value_4 = &(c->kernel.budget);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) - 1u);
-            if (c->kernel.budget >= 0) {
-                value_2 = !c->kernel.exhausted;
+        Context* value_4 = value_0;
+        int32_t value_5 = value_1;
+        if (value_5 <= 64) {
+            int32_t* value_6 = &(value_4->kernel.budget);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) - 1u);
+            if (value_4->kernel.budget >= 0) {
+                value_2 = !value_4->kernel.exhausted;
                 goto value_3;
             }
         }
-        bool* value_5 = &(c->kernel.exhausted);
-        (*value_5) = true;
+        bool* value_7 = &(value_4->kernel.exhausted);
+        (*value_7) = true;
         value_2 = false;
     value_3: ;
     }
@@ -3103,21 +3095,21 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
         int32_t i = range_first_3;
         if (i <= range_last_3) for (;;) {
             if ((c->laws)[i] == law) {
-                bool* value_6 = &(c->invalid);
-                (*value_6) = true;
-                Context* value_7 = c;
-                String value_8 = StringLiteral("circular theorem dependency");
-                int32_t value_9 = 0;
+                bool* value_8 = &(c->invalid);
+                (*value_8) = true;
+                Context* value_9 = c;
+                String value_10 = StringLiteral("circular theorem dependency");
+                int32_t value_11 = 0;
                 {
-                    Context* c = value_7;
-                    String reason = value_8;
-                    bool* value_11 = &(c->unsupported);
-                    (*value_11) = true;
-                    String* value_12 = &(c->reason);
-                    (*value_12) = reason;
-                    value_9 = -1;
+                    Context* value_13 = value_9;
+                    String value_14 = value_10;
+                    bool* value_15 = &(value_13->unsupported);
+                    (*value_15) = true;
+                    String* value_16 = &(value_13->reason);
+                    (*value_16) = value_14;
+                    value_11 = -1;
                 }
-                return value_9;
+                return value_11;
             }
             if (i == range_last_3) {
                 break;
@@ -3126,107 +3118,107 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
         }
     }
     if (c->law_count == 64) {
-        bool* value_13 = &(c->kernel.exhausted);
-        (*value_13) = true;
+        bool* value_17 = &(c->kernel.exhausted);
+        (*value_17) = true;
         return -1;
     }
     ZirProof* proof = (ZirProof*)law->proof;
     if (proof == ((void *)0) || proof->step_count == 0) {
-        Context* value_14 = c;
-        String value_15 = StringLiteral("theorem has no complete proof certificate");
-        int32_t value_16 = 0;
+        Context* value_18 = c;
+        String value_19 = StringLiteral("theorem has no complete proof certificate");
+        int32_t value_20 = 0;
         {
-            Context* c = value_14;
-            String reason = value_15;
-            bool* value_18 = &(c->unsupported);
-            (*value_18) = true;
-            String* value_19 = &(c->reason);
-            (*value_19) = reason;
-            value_16 = -1;
+            Context* value_22 = value_18;
+            String value_23 = value_19;
+            bool* value_24 = &(value_22->unsupported);
+            (*value_24) = true;
+            String* value_25 = &(value_22->reason);
+            (*value_25) = value_23;
+            value_20 = -1;
         }
-        return value_16;
+        return value_20;
     }
-    ZirLaw** value_20 = &(c->laws[c->law_count]);
-    (*value_20) = law;
-    int32_t* value_21 = &(c->law_count);
-    (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
+    ZirLaw** value_26 = &(c->laws[c->law_count]);
+    (*value_26) = law;
+    int32_t* value_27 = &(c->law_count);
+    (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
     Signature params = {0};
     Environment env = {0};
     int32_t goal = -1;
     int32_t original = -1;
-    ZirFunction* value_22 = law->claim;
-    String value_23 = StringView(NULL, 0);
+    ZirFunction* value_28 = law->claim;
+    String value_29 = StringView(NULL, 0);
     {
-        ZirFunction* fn = value_22;
-        value_23 = compiler_ir_CText((uint8_t*)fn->args_text);
+        ZirFunction* value_31 = value_28;
+        value_29 = compiler_ir_CText((uint8_t*)value_31->args_text);
     }
-    bool value_25 = compiler_proof_ParseSignature(value_23, &(params));
-    bool ok = value_25 && (int64_t)(args).length == (int64_t)(params.count);
+    bool value_32 = compiler_proof_ParseSignature(value_29, &(params));
+    bool ok = value_32 && (int64_t)(args).length == (int64_t)(params.count);
     bool cases = false;
     bool closed = false;
-    int32_t* value_26 = &(c->unfold.count);
-    (*value_26) = 0;
-    bool* value_27 = &(c->unfold.all);
-    (*value_27) = false;
+    int32_t* value_33 = &(c->unfold.count);
+    (*value_33) = 0;
+    bool* value_34 = &(c->unfold.all);
+    (*value_34) = false;
     {
         int32_t range_first_28 = 0;
         int32_t range_last_28 = (int32_t)((uint32_t)(params.count) - 1u);
         int32_t i = range_first_28;
         if (i <= range_last_28) for (;;) {
-            int32_t value_28 = 0;
+            int32_t value_35 = 0;
             if (ok) {
-                int32_t value_29 = compiler_proof_ScalarType(c, m, (params.types)[i]);
-                value_28 = value_29;
+                int32_t value_36 = compiler_proof_ScalarType(c, m, (params.types)[i]);
+                value_35 = value_36;
             } else {
-                value_28 = -1;
+                value_35 = -1;
             }
-            int32_t type = value_28;
-            bool value_30 = ok && ((int32_t *)(args).data)[i] >= 0 && type >= 0;
-            bool value_31 = value_30;
-            if (value_31) {
-                Context* value_32 = c;
-                int32_t value_33 = ((int32_t *)(args).data)[i];
-                int32_t value_34 = 0;
+            int32_t type = value_35;
+            bool value_37 = ok && ((int32_t *)(args).data)[i] >= 0 && type >= 0;
+            bool value_38 = value_37;
+            if (value_38) {
+                Context* value_39 = c;
+                int32_t value_40 = ((int32_t *)(args).data)[i];
+                int32_t value_41 = 0;
                 {
-                    Context* c = value_32;
-                    int32_t term = value_33;
-                    value_34 = (c->kernel.terms[term]).type;
+                    Context* value_43 = value_39;
+                    int32_t value_44 = value_40;
+                    value_41 = (value_43->kernel.terms[value_44]).type;
                 }
-                value_31 = (value_34 == type);
+                value_38 = (value_41 == type);
             }
-            bool value_36 = value_31;
-            bool value_37 = value_36;
-            if (value_37) {
-                Context* value_38 = c;
-                Environment* value_39 = &(env);
-                String value_40 = (params.names)[i];
-                int32_t value_41 = ((int32_t *)(args).data)[i];
-                bool value_42 = false;
+            bool value_45 = value_38;
+            bool value_46 = value_45;
+            if (value_46) {
+                Context* value_47 = c;
+                Environment* value_48 = &(env);
+                String value_49 = (params.names)[i];
+                int32_t value_50 = ((int32_t *)(args).data)[i];
+                bool value_51 = false;
                 {
-                    Context* c = value_38;
-                    Environment* e = value_39;
-                    String name = value_40;
-                    int32_t value = value_41;
-                    if (value < 0) {
-                        value_42 = false;
-                        goto value_43;
+                    Context* value_53 = value_47;
+                    Environment* value_54 = value_48;
+                    String value_55 = value_49;
+                    int32_t value_56 = value_50;
+                    if (value_56 < 0) {
+                        value_51 = false;
+                        goto value_52;
                     }
-                    if (e->count == 64) {
-                        bool* value_44 = &(c->kernel.exhausted);
-                        (*value_44) = true;
-                        value_42 = false;
-                        goto value_43;
+                    if (value_54->count == 64) {
+                        bool* value_57 = &(value_53->kernel.exhausted);
+                        (*value_57) = true;
+                        value_51 = false;
+                        goto value_52;
                     }
-                    Binding* value_45 = &(e->bindings[e->count]);
-                    (*value_45) = (Binding){.name = name, .value = value};
-                    int32_t* value_46 = &(e->count);
-                    (*value_46) = (int32_t)((uint32_t)((*value_46)) + 1u);
-                    value_42 = true;
-                value_43: ;
+                    Binding* value_58 = &(value_54->bindings[value_54->count]);
+                    (*value_58) = (Binding){.name = value_55, .value = value_56};
+                    int32_t* value_59 = &(value_54->count);
+                    (*value_59) = (int32_t)((uint32_t)((*value_59)) + 1u);
+                    value_51 = true;
+                value_52: ;
                 }
-                value_37 = value_42;
+                value_46 = value_51;
             }
-            ok = value_37;
+            ok = value_46;
             if (i == range_last_28) {
                 break;
             }
@@ -3249,8 +3241,8 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
                     break;
                 }
                 if ((step->target)[0] == 0) {
-                    bool* value_47 = &(c->unfold.all);
-                    (*value_47) = true;
+                    bool* value_60 = &(c->unfold.all);
+                    (*value_60) = true;
                     if (i == range_last_32) {
                         break;
                     }
@@ -3267,10 +3259,10 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
                     ok = false;
                     break;
                 }
-                ZirFunction** value_48 = &(c->unfold.functions[c->unfold.count]);
-                (*value_48) = fn;
-                int32_t* value_49 = &(c->unfold.count);
-                (*value_49) = (int32_t)((uint32_t)((*value_49)) + 1u);
+                ZirFunction** value_61 = &(c->unfold.functions[c->unfold.count]);
+                (*value_61) = fn;
+                int32_t* value_62 = &(c->unfold.count);
+                (*value_62) = (int32_t)((uint32_t)((*value_62)) + 1u);
                 if (i == range_last_32) {
                     break;
                 }
@@ -3280,19 +3272,19 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
             if (goal < 0) {
                 goal = compiler_proof_Expression(c, m, law->claim, (law->claim->stmts[0]).expr_root, &(env), 0, (int32_t)((uint32_t)depth + 1u));
                 original = goal;
-                bool value_50 = goal < 0;
-                bool value_51 = value_50;
-                if (!value_51) {
-                    Context* value_52 = c;
-                    int32_t value_53 = 0;
+                bool value_63 = goal < 0;
+                bool value_64 = value_63;
+                if (!value_64) {
+                    Context* value_65 = c;
+                    int32_t value_66 = 0;
                     {
-                        Context* c = value_52;
-                        int32_t term = goal;
-                        value_53 = (c->kernel.terms[term]).type;
+                        Context* value_68 = value_65;
+                        int32_t value_69 = goal;
+                        value_66 = (value_68->kernel.terms[value_69]).type;
                     }
-                    value_51 = (value_53 != 0);
+                    value_64 = (value_66 != 0);
                 }
-                if (value_51) {
+                if (value_64) {
                     ok = false;
                     break;
                 }
@@ -3326,30 +3318,30 @@ compiler_proof_Theorem(Context* c, ZirModule* m, ZirLaw* law, Slice args, int32_
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    int32_t* value_55 = &(c->law_count);
-    (*value_55) = (int32_t)((uint32_t)((*value_55)) - 1u);
+    int32_t* value_70 = &(c->law_count);
+    (*value_70) = (int32_t)((uint32_t)((*value_70)) - 1u);
     if (!closed && !c->unsupported && !c->kernel.exhausted) {
-        Context* value_56 = c;
-        String value_57 = StringLiteral("proof certificate has no closing step");
-        int32_t value_58 = 0;
+        Context* value_71 = c;
+        String value_72 = StringLiteral("proof certificate has no closing step");
+        int32_t value_73 = 0;
         {
-            Context* c = value_56;
-            String reason = value_57;
-            bool* value_60 = &(c->unsupported);
-            (*value_60) = true;
-            String* value_61 = &(c->reason);
-            (*value_61) = reason;
-            value_58 = -1;
+            Context* value_75 = value_71;
+            String value_76 = value_72;
+            bool* value_77 = &(value_75->unsupported);
+            (*value_77) = true;
+            String* value_78 = &(value_75->reason);
+            (*value_78) = value_76;
+            value_73 = -1;
         }
-        (void)value_58;
+        (void)value_73;
     }
-    int32_t value_62 = 0;
+    int32_t value_79 = 0;
     if (ok && closed && !c->unsupported && !c->kernel.exhausted) {
-        value_62 = original;
+        value_79 = original;
     } else {
-        value_62 = -1;
+        value_79 = -1;
     }
-    return value_62;
+    return value_79;
 }
 
 ZirLaw*
@@ -3412,28 +3404,28 @@ ParseProofDeclaration(ZirModule* m, uint8_t* source, ZirSourceSpan span)
     String value_13 = StringRangeAt(body, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)(int64_t)(body).length);
     String value_14 = StringView(NULL, 0);
     {
-        String text = value_13;
-        SourceRange range = compiler_text_TrimRange(text);
-        value_14 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+        String value_16 = value_13;
+        SourceRange value_17 = compiler_text_TrimRange(value_16);
+        value_14 = StringRangeAt(value_16, (int64_t)value_17.begin, (int64_t)value_17.end);
     }
     String tail = value_14;
-    bool value_16 = at == start || (int64_t)((uint64_t)at - (uint64_t)start) >= 128LL || open == (int64_t)(body).length;
-    bool value_17 = value_16 || (uint8_t)body.data[open] != 123 || close == open || ((int64_t)(tail).length > 0LL && !StringEqual(tail, StringLiteral(";")));
-    if (value_17 || (int64_t)(((uint64_t)close - (uint64_t)open) - UINT64_C(1)) >= 4096LL) {
-        int32_t value_18 = 0;
+    bool value_18 = at == start || (int64_t)((uint64_t)at - (uint64_t)start) >= 128LL || open == (int64_t)(body).length;
+    bool value_19 = value_18 || (uint8_t)body.data[open] != 123 || close == open || ((int64_t)(tail).length > 0LL && !StringEqual(tail, StringLiteral(";")));
+    if (value_19 || (int64_t)(((uint64_t)close - (uint64_t)open) - UINT64_C(1)) >= 4096LL) {
+        int32_t value_20 = 0;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_18;
+        return value_20;
     }
     Long steps = compiler_proof_CLong(StringRangeAt(body, (int64_t)((int64_t)((uint64_t)open + UINT64_C(1))), (int64_t)close));
-    int32_t value_19 = zir_foreign_compiler_proof__ModuleAddProof(m, &(name.bytes[0]), &(steps.bytes[0]), span);
+    int32_t value_21 = zir_foreign_compiler_proof__ModuleAddProof(m, &(name.bytes[0]), &(steps.bytes[0]), span);
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_19;
+    return value_21;
 }
 
 int32_t
@@ -3477,12 +3469,12 @@ PrepareLawProofs(ZirProgram** programs, int32_t count)
                                     String value_7 = StringLiteral("");
                                     bool value_8 = false;
                                     {
-                                        ZirSourceSpan span = value_3;
-                                        String code = value_4;
-                                        String message = value_5;
-                                        String name = value_6;
-                                        String tail = value_7;
-                                        compiler_services_Diagnose__overload_2(span, code, message, name, tail);
+                                        ZirSourceSpan value_10 = value_3;
+                                        String value_11 = value_4;
+                                        String value_12 = value_5;
+                                        String value_13 = value_6;
+                                        String value_14 = value_7;
+                                        compiler_services_Diagnose__overload_2(value_10, value_11, value_12, value_13, value_14);
                                         value_8 = false;
                                     }
                                     (void)value_8;
@@ -3499,13 +3491,13 @@ PrepareLawProofs(ZirProgram** programs, int32_t count)
                             int32_t range_last_20 = (int32_t)((uint32_t)(module->proof_count) - 1u);
                             int32_t n = range_first_20;
                             if (n <= range_last_20) for (;;) {
-                                bool value_10 = pass == 1LL;
-                                bool value_11 = value_10;
-                                if (value_11) {
-                                    bool value_12 = compiler_proof_PrepareProof(module, &(module->proofs[n]));
-                                    value_11 = !value_12;
+                                bool value_15 = pass == 1LL;
+                                bool value_16 = value_15;
+                                if (value_16) {
+                                    bool value_17 = compiler_proof_PrepareProof(module, &(module->proofs[n]));
+                                    value_16 = !value_17;
                                 }
-                                if (value_11) {
+                                if (value_16) {
                                     return 0;
                                 }
                                 if (n == range_last_20) {
@@ -3551,8 +3543,8 @@ EvaluateTheorem(ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size)
     ZirFunction* value_1 = law->claim;
     String value_2 = StringView(NULL, 0);
     {
-        ZirFunction* fn = value_1;
-        value_2 = compiler_ir_CText((uint8_t*)fn->args_text);
+        ZirFunction* value_4 = value_1;
+        value_2 = compiler_ir_CText((uint8_t*)value_4->args_text);
     }
     bool ok = compiler_proof_ParseSignature(value_2, &(p));
     {
@@ -3560,16 +3552,16 @@ EvaluateTheorem(ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size)
         int32_t range_last_14 = (int32_t)((uint32_t)(p.count) - 1u);
         int32_t i = range_first_14;
         if (i <= range_last_14) for (;;) {
-            int32_t* value_4 = &(args[i]);
-            int32_t value_5 = 0;
+            int32_t* value_5 = &(args[i]);
+            int32_t value_6 = 0;
             if (ok) {
-                int32_t value_6 = compiler_proof_ScalarType(c, module, (p.types)[i]);
-                int32_t value_7 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(1), value_6, -1, -1, -1, (uint64_t)(i));
-                value_5 = value_7;
+                int32_t value_7 = compiler_proof_ScalarType(c, module, (p.types)[i]);
+                int32_t value_8 = compiler_proof_kernel_Node(&(c->kernel), (ProofOp)(1), value_7, -1, -1, -1, (uint64_t)(i));
+                value_6 = value_8;
             } else {
-                value_5 = -1;
+                value_6 = -1;
             }
-            (*value_4) = value_5;
+            (*value_5) = value_6;
             ok = (args)[i] >= 0;
             if (i == range_last_14) {
                 break;
@@ -3579,20 +3571,20 @@ EvaluateTheorem(ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size)
     }
     int32_t status = 3;
     String reason = StringLiteral("invalid proof: a step did not establish its goal");
-    bool value_8 = ok;
-    bool value_9 = value_8;
-    if (value_9) {
-        Slice value_10 = {args, 16};
-        bool value_11 = compiler_proof_Theorem(c, module, law, SliceRangeAt(value_10, (int64_t)0LL, (int64_t)p.count, sizeof(int32_t)), 0) >= 0;
-        value_9 = value_11;
+    bool value_9 = ok;
+    bool value_10 = value_9;
+    if (value_10) {
+        Slice value_11 = {args, 16};
+        bool value_12 = compiler_proof_Theorem(c, module, law, SliceRangeAt(value_11, (int64_t)0LL, (int64_t)p.count, sizeof(int32_t)), 0) >= 0;
+        value_10 = value_12;
     }
-    if (value_9) {
+    if (value_10) {
         status = 0;
         reason = StringLiteral("kernel checked proof over the full typed domain");
     } else if (c->invalid) {
         compiler_ir_CopyText(out, StringLiteral("invalid proof: "));
-        Slice value_12 = out;
-        out = SliceRangeAt(value_12, (int64_t)15LL, (int64_t)(int64_t)(out).length, sizeof(uint8_t));
+        Slice value_13 = out;
+        out = SliceRangeAt(value_13, (int64_t)15LL, (int64_t)(int64_t)(out).length, sizeof(uint8_t));
         reason = c->reason;
     } else if (c->kernel.exhausted) {
         status = 2;

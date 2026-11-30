@@ -81,113 +81,113 @@ narrow_NarrowGeneric(VectorType t, VectorType r)
     VectorType value_1 = r;
     int64_t value_2 = 0;
     {
-        VectorType r = value_1;
-        int32_t value_4 = 0;
-        if (r.is_signed) {
-            value_4 = 1;
+        VectorType value_4 = value_1;
+        int32_t value_5 = 0;
+        if (value_4.is_signed) {
+            value_5 = 1;
         } else {
-            value_4 = 0;
+            value_5 = 0;
         }
-        value_2 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - (uint32_t)value_4)))), 64))) - UINT64_C(1));
+        value_2 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_4.bits) - (uint32_t)value_5)))), 64))) - UINT64_C(1));
     }
-    String value_5 = model_Decimal(value_2);
-    String value_6 = model_Render(StringLiteral("@0 x_ = a, y_ = b, hi_ = (@0){0} + (@1)@2LL;"), t.c, t.scalar, value_5, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_7 = false;
-    if ((value_6).length == 0) {
-        value_7 = true;
+    String value_6 = model_Decimal(value_2);
+    String value_7 = model_Render(StringLiteral("@0 x_ = a, y_ = b, hi_ = (@0){0} + (@1)@2LL;"), t.c, t.scalar, value_6, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_8 = false;
+    if ((value_7).length == 0) {
+        value_8 = true;
     } else {
-        void *value_8 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_6).length, sizeof(*(output).data));
-        if (value_8 != NULL) {
-            (output).data = (uint8_t *)value_8;
-            memcpy((output).data + (output).count, (value_6).data, (size_t)(value_6).length);
-            (output).count += (int64_t)(value_6).length;
-            value_7 = true;
+        void *value_9 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_7).length, sizeof(*(output).data));
+        if (value_9 != NULL) {
+            (output).data = (uint8_t *)value_9;
+            memcpy((output).data + (output).count, (value_7).data, (size_t)(value_7).length);
+            (output).count += (int64_t)(value_7).length;
+            value_8 = true;
         }
     }
-    (void)value_7;
+    (void)value_8;
     if (t.is_signed) {
-        VectorType value_9 = r;
-        int64_t value_10 = 0;
+        VectorType value_10 = r;
+        int64_t value_11 = 0;
         {
-            VectorType r = value_9;
-            int64_t value_12 = 0;
-            if (r.is_signed) {
-                int64_t value_13 = (int64_t)(UINT64_C(0) - (uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - 1u)))), 64))));
-                value_12 = value_13;
+            VectorType value_13 = value_10;
+            int64_t value_14 = 0;
+            if (value_13.is_signed) {
+                int64_t value_15 = (int64_t)(UINT64_C(0) - (uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_13.bits) - 1u)))), 64))));
+                value_14 = value_15;
             } else {
-                value_12 = 0LL;
+                value_14 = 0LL;
             }
-            value_10 = value_12;
+            value_11 = value_14;
         }
-        String value_14 = model_Decimal(value_10);
-        String value_15 = model_Render(StringLiteral("\n    @0 lo_ = (@0){0} + (@1)(@2LL);"), t.c, t.scalar, value_14, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        bool value_16 = false;
-        if ((value_15).length == 0) {
-            value_16 = true;
+        String value_16 = model_Decimal(value_11);
+        String value_17 = model_Render(StringLiteral("\n    @0 lo_ = (@0){0} + (@1)(@2LL);"), t.c, t.scalar, value_16, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        bool value_18 = false;
+        if ((value_17).length == 0) {
+            value_18 = true;
         } else {
-            void *value_17 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_15).length, sizeof(*(output).data));
-            if (value_17 != NULL) {
-                (output).data = (uint8_t *)value_17;
-                memcpy((output).data + (output).count, (value_15).data, (size_t)(value_15).length);
-                (output).count += (int64_t)(value_15).length;
-                value_16 = true;
+            void *value_19 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_17).length, sizeof(*(output).data));
+            if (value_19 != NULL) {
+                (output).data = (uint8_t *)value_19;
+                memcpy((output).data + (output).count, (value_17).data, (size_t)(value_17).length);
+                (output).count += (int64_t)(value_17).length;
+                value_18 = true;
             }
         }
-        (void)value_16;
+        (void)value_18;
     }
     String variables[2] = {StringLiteral("x_"), StringLiteral("y_")};
     for (int64_t it_index = 0LL; it_index < 2; it_index++) {
         String variable = (variables)[it_index];
-        VectorType value_18 = model_Unsigned(t);
-        String value_19 = value_18.c;
-        String value_20 = model_Render(StringLiteral("(@0)(@1 > hi_)"), value_19, variable, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        String value_21 = operations_SelectBits(t, value_20, StringLiteral("hi_"), variable);
-        String value_22 = model_Render(StringLiteral("\n    @0 = @1;"), variable, value_21, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        bool value_23 = false;
-        if ((value_22).length == 0) {
-            value_23 = true;
+        VectorType value_20 = model_Unsigned(t);
+        String value_21 = value_20.c;
+        String value_22 = model_Render(StringLiteral("(@0)(@1 > hi_)"), value_21, variable, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        String value_23 = operations_SelectBits(t, value_22, StringLiteral("hi_"), variable);
+        String value_24 = model_Render(StringLiteral("\n    @0 = @1;"), variable, value_23, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        bool value_25 = false;
+        if ((value_24).length == 0) {
+            value_25 = true;
         } else {
-            void *value_24 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_22).length, sizeof(*(output).data));
-            if (value_24 != NULL) {
-                (output).data = (uint8_t *)value_24;
-                memcpy((output).data + (output).count, (value_22).data, (size_t)(value_22).length);
-                (output).count += (int64_t)(value_22).length;
-                value_23 = true;
+            void *value_26 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_24).length, sizeof(*(output).data));
+            if (value_26 != NULL) {
+                (output).data = (uint8_t *)value_26;
+                memcpy((output).data + (output).count, (value_24).data, (size_t)(value_24).length);
+                (output).count += (int64_t)(value_24).length;
+                value_25 = true;
             }
         }
-        (void)value_23;
+        (void)value_25;
         if (t.is_signed) {
-            VectorType value_25 = model_Unsigned(t);
-            String value_26 = value_25.c;
-            String value_27 = model_Render(StringLiteral("(@0)(@1 < lo_)"), value_26, variable, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            String value_28 = operations_SelectBits(t, value_27, StringLiteral("lo_"), variable);
-            String value_29 = model_Render(StringLiteral("\n    @0 = @1;"), variable, value_28, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            bool value_30 = false;
-            if ((value_29).length == 0) {
-                value_30 = true;
+            VectorType value_27 = model_Unsigned(t);
+            String value_28 = value_27.c;
+            String value_29 = model_Render(StringLiteral("(@0)(@1 < lo_)"), value_28, variable, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            String value_30 = operations_SelectBits(t, value_29, StringLiteral("lo_"), variable);
+            String value_31 = model_Render(StringLiteral("\n    @0 = @1;"), variable, value_30, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            bool value_32 = false;
+            if ((value_31).length == 0) {
+                value_32 = true;
             } else {
-                void *value_31 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_29).length, sizeof(*(output).data));
-                if (value_31 != NULL) {
-                    (output).data = (uint8_t *)value_31;
-                    memcpy((output).data + (output).count, (value_29).data, (size_t)(value_29).length);
-                    (output).count += (int64_t)(value_29).length;
-                    value_30 = true;
+                void *value_33 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_31).length, sizeof(*(output).data));
+                if (value_33 != NULL) {
+                    (output).data = (uint8_t *)value_33;
+                    memcpy((output).data + (output).count, (value_31).data, (size_t)(value_31).length);
+                    (output).count += (int64_t)(value_31).length;
+                    value_32 = true;
                 }
             }
-            (void)value_30;
+            (void)value_32;
         }
     }
     __type_131eebaaeb761e42 indices = {0};
-    __type_131eebaaeb761e42* value_32 = &indices;
+    __type_131eebaaeb761e42* value_34 = &indices;
     {
         int64_t range_first_13 = 0LL;
-        int64_t value_33 = 0;
+        int64_t value_35 = 0;
         if (t.wide) {
-            value_33 = 1LL;
+            value_35 = 1LL;
         } else {
-            value_33 = 0LL;
+            value_35 = 0LL;
         }
-        int64_t range_last_13 = value_33;
+        int64_t range_last_13 = value_35;
         int64_t block = range_first_13;
         if (block <= range_last_13) for (;;) {
             for (int64_t input = 0LL; input <= 1LL; input++) {
@@ -197,35 +197,35 @@ narrow_NarrowGeneric(VectorType t, VectorType r)
                     int32_t i = range_first_15;
                     if (i <= range_last_15) for (;;) {
                         if (indices.count > 0LL) {
-                            bool value_34 = false;
+                            bool value_36 = false;
                             if ((StringLiteral(", ")).length == 0) {
-                                value_34 = true;
+                                value_36 = true;
                             } else {
-                                void *value_35 = ZirVecReserve((void *)(indices).data, &(indices).capacity, (indices).count, (int64_t)(StringLiteral(", ")).length, sizeof(*(indices).data));
-                                if (value_35 != NULL) {
-                                    (indices).data = (uint8_t *)value_35;
+                                void *value_37 = ZirVecReserve((void *)(indices).data, &(indices).capacity, (indices).count, (int64_t)(StringLiteral(", ")).length, sizeof(*(indices).data));
+                                if (value_37 != NULL) {
+                                    (indices).data = (uint8_t *)value_37;
                                     memcpy((indices).data + (indices).count, (StringLiteral(", ")).data, (size_t)(StringLiteral(", ")).length);
                                     (indices).count += (int64_t)(StringLiteral(", ")).length;
-                                    value_34 = true;
+                                    value_36 = true;
                                 }
                             }
-                            (void)value_34;
+                            (void)value_36;
                         }
-                        int32_t value_36 = model_Block(t);
-                        String value_37 = model_Decimal((int64_t)((uint64_t)(((uint64_t)input * (uint64_t)(t.lanes)) + ((uint64_t)block * (uint64_t)(value_36))) + (uint64_t)(i)));
-                        bool value_38 = false;
-                        if ((value_37).length == 0) {
-                            value_38 = true;
+                        int32_t value_38 = model_Block(t);
+                        String value_39 = model_Decimal((int64_t)((uint64_t)(((uint64_t)input * (uint64_t)(t.lanes)) + ((uint64_t)block * (uint64_t)(value_38))) + (uint64_t)(i)));
+                        bool value_40 = false;
+                        if ((value_39).length == 0) {
+                            value_40 = true;
                         } else {
-                            void *value_39 = ZirVecReserve((void *)(indices).data, &(indices).capacity, (indices).count, (int64_t)(value_37).length, sizeof(*(indices).data));
-                            if (value_39 != NULL) {
-                                (indices).data = (uint8_t *)value_39;
-                                memcpy((indices).data + (indices).count, (value_37).data, (size_t)(value_37).length);
-                                (indices).count += (int64_t)(value_37).length;
-                                value_38 = true;
+                            void *value_41 = ZirVecReserve((void *)(indices).data, &(indices).capacity, (indices).count, (int64_t)(value_39).length, sizeof(*(indices).data));
+                            if (value_41 != NULL) {
+                                (indices).data = (uint8_t *)value_41;
+                                memcpy((indices).data + (indices).count, (value_39).data, (size_t)(value_39).length);
+                                (indices).count += (int64_t)(value_39).length;
+                                value_40 = true;
                             }
                         }
-                        (void)value_38;
+                        (void)value_40;
                         if (i == range_last_15) {
                             break;
                         }
@@ -239,47 +239,47 @@ narrow_NarrowGeneric(VectorType t, VectorType r)
             block = (int64_t)((uint64_t)block + UINT64_C(1));
         }
     }
-    __type_131eebaaeb761e42 value_40 = indices;
+    __type_131eebaaeb761e42 value_42 = indices;
     indices.data = NULL;
     indices.capacity = 0;
     indices.count = 0;
-    Text text_scope_1 = vec_TextFromBuilder(value_40);
-    String value_41 = StringLiteral("\n    return (@0)__builtin_convertvector((zi_w_@1)__builtin_shufflevector(x_, y_, @2), @3);");
-    String value_42 = StringView((text_scope_1.bytes).count > 0 ? (const char *)(text_scope_1.bytes).data : "", (size_t)(text_scope_1.bytes).count);
-    VectorType value_43 = model_Unsigned(r);
-    String value_44 = value_43.c;
-    String value_45 = model_Render(value_41, r.c, t.name, value_42, value_44, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_46 = false;
-    if ((value_45).length == 0) {
-        value_46 = true;
+    Text text_scope_1 = vec_TextFromBuilder(value_42);
+    String value_43 = StringLiteral("\n    return (@0)__builtin_convertvector((zi_w_@1)__builtin_shufflevector(x_, y_, @2), @3);");
+    String value_44 = StringView((text_scope_1.bytes).count > 0 ? (const char *)(text_scope_1.bytes).data : "", (size_t)(text_scope_1.bytes).count);
+    VectorType value_45 = model_Unsigned(r);
+    String value_46 = value_45.c;
+    String value_47 = model_Render(value_43, r.c, t.name, value_44, value_46, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_48 = false;
+    if ((value_47).length == 0) {
+        value_48 = true;
     } else {
-        void *value_47 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_45).length, sizeof(*(output).data));
-        if (value_47 != NULL) {
-            (output).data = (uint8_t *)value_47;
-            memcpy((output).data + (output).count, (value_45).data, (size_t)(value_45).length);
-            (output).count += (int64_t)(value_45).length;
-            value_46 = true;
+        void *value_49 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_47).length, sizeof(*(output).data));
+        if (value_49 != NULL) {
+            (output).data = (uint8_t *)value_49;
+            memcpy((output).data + (output).count, (value_47).data, (size_t)(value_47).length);
+            (output).count += (int64_t)(value_47).length;
+            value_48 = true;
         }
     }
-    (void)value_46;
-    __type_131eebaaeb761e42 value_48 = output;
+    (void)value_48;
+    __type_131eebaaeb761e42 value_50 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    String value_49 = vec_TextDetach(vec_TextFromBuilder(value_48));
+    String value_51 = vec_TextDetach(vec_TextFromBuilder(value_50));
     free((text_scope_1).bytes.data);
     (text_scope_1).bytes.data = NULL;
     (text_scope_1).bytes.capacity = 0;
     (text_scope_1).bytes.count = 0;
-    free((*value_32).data);
-    (*value_32).data = NULL;
-    (*value_32).capacity = 0;
-    (*value_32).count = 0;
+    free((*value_34).data);
+    (*value_34).data = NULL;
+    (*value_34).capacity = 0;
+    (*value_34).count = 0;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_49;
+    return value_51;
 }
 
 String
@@ -328,100 +328,100 @@ narrow_NarrowScalar(VectorType t, VectorType r)
     VectorType value_4 = r;
     int64_t value_5 = 0;
     {
-        VectorType r = value_4;
-        int32_t value_7 = 0;
-        if (r.is_signed) {
-            value_7 = 1;
+        VectorType value_7 = value_4;
+        int32_t value_8 = 0;
+        if (value_7.is_signed) {
+            value_8 = 1;
         } else {
-            value_7 = 0;
+            value_8 = 0;
         }
-        value_5 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - (uint32_t)value_7)))), 64))) - UINT64_C(1));
+        value_5 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_7.bits) - (uint32_t)value_8)))), 64))) - UINT64_C(1));
     }
     String high = narrow_NarrowLiteral(t, value_5);
-    VectorType value_8 = r;
-    int64_t value_9 = 0;
+    VectorType value_9 = r;
+    int64_t value_10 = 0;
     {
-        VectorType r = value_8;
-        int64_t value_11 = 0;
-        if (r.is_signed) {
-            int64_t value_12 = (int64_t)(UINT64_C(0) - (uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - 1u)))), 64))));
-            value_11 = value_12;
+        VectorType value_12 = value_9;
+        int64_t value_13 = 0;
+        if (value_12.is_signed) {
+            int64_t value_14 = (int64_t)(UINT64_C(0) - (uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_12.bits) - 1u)))), 64))));
+            value_13 = value_14;
         } else {
-            value_11 = 0LL;
+            value_13 = 0LL;
         }
-        value_9 = value_11;
+        value_10 = value_13;
     }
-    String low = narrow_NarrowLiteral(t, value_9);
+    String low = narrow_NarrowLiteral(t, value_10);
     {
         int32_t range_first_4 = 0;
         int32_t range_last_4 = (int32_t)((uint32_t)(r.lanes) - 1u);
         int32_t j = range_first_4;
         if (j <= range_last_4) for (;;) {
             int32_t k = ZiRemS32(j, model_Block(r));
-            bool value_13 = k < model_Block(t);
-            String value_14 = StringView(NULL, 0);
-            if (value_13) {
-                value_14 = StringLiteral("a");
+            bool value_15 = k < model_Block(t);
+            String value_16 = StringView(NULL, 0);
+            if (value_15) {
+                value_16 = StringLiteral("a");
             } else {
-                value_14 = StringLiteral("b");
+                value_16 = StringLiteral("b");
             }
-            String value_15 = value_14;
-            int32_t value_16 = ZiDivS32(j, model_Block(r), INT32_MIN);
-            int32_t value_17 = (int32_t)((uint32_t)value_16 * (uint32_t)(model_Block(t)));
-            String value = scalar_Lane(value_15, (int32_t)((uint32_t)value_17 + (uint32_t)((ZiRemS32(k, model_Block(t))))));
-            String value_18 = StringView(NULL, 0);
+            String value_17 = value_16;
+            int32_t value_18 = ZiDivS32(j, model_Block(r), INT32_MIN);
+            int32_t value_19 = (int32_t)((uint32_t)value_18 * (uint32_t)(model_Block(t)));
+            String value = scalar_Lane(value_17, (int32_t)((uint32_t)value_19 + (uint32_t)((ZiRemS32(k, model_Block(t))))));
+            String value_20 = StringView(NULL, 0);
             if (t.is_signed) {
-                String value_19 = model_Render(StringLiteral("(@0)(@1 > @2 \? @2 : @1 < @3 \? @3 : @1)"), r.scalar, value, high, low, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                value_18 = value_19;
+                String value_21 = model_Render(StringLiteral("(@0)(@1 > @2 \? @2 : @1 < @3 \? @3 : @1)"), r.scalar, value, high, low, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                value_20 = value_21;
             } else {
-                String value_20 = model_Render(StringLiteral("(@0)(@1 > @2 \? @2 : @1)"), r.scalar, value, high, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                value_18 = value_20;
+                String value_22 = model_Render(StringLiteral("(@0)(@1 > @2 \? @2 : @1)"), r.scalar, value, high, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                value_20 = value_22;
             }
-            String expression = value_18;
-            String value_21 = model_Decimal((int64_t)(j));
-            String value_22 = model_Render(StringLiteral("\n    ZI_AT(r_, @0) = @1;"), value_21, expression, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            bool value_23 = false;
-            if ((value_22).length == 0) {
-                value_23 = true;
+            String expression = value_20;
+            String value_23 = model_Decimal((int64_t)(j));
+            String value_24 = model_Render(StringLiteral("\n    ZI_AT(r_, @0) = @1;"), value_23, expression, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            bool value_25 = false;
+            if ((value_24).length == 0) {
+                value_25 = true;
             } else {
-                void *value_24 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_22).length, sizeof(*(output).data));
-                if (value_24 != NULL) {
-                    (output).data = (uint8_t *)value_24;
-                    memcpy((output).data + (output).count, (value_22).data, (size_t)(value_22).length);
-                    (output).count += (int64_t)(value_22).length;
-                    value_23 = true;
+                void *value_26 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_24).length, sizeof(*(output).data));
+                if (value_26 != NULL) {
+                    (output).data = (uint8_t *)value_26;
+                    memcpy((output).data + (output).count, (value_24).data, (size_t)(value_24).length);
+                    (output).count += (int64_t)(value_24).length;
+                    value_25 = true;
                 }
             }
-            (void)value_23;
+            (void)value_25;
             if (j == range_last_4) {
                 break;
             }
             j = (int32_t)((uint32_t)j + 1u);
         }
     }
-    bool value_25 = false;
+    bool value_27 = false;
     if ((StringLiteral("\n    return r_;")).length == 0) {
-        value_25 = true;
+        value_27 = true;
     } else {
-        void *value_26 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringLiteral("\n    return r_;")).length, sizeof(*(output).data));
-        if (value_26 != NULL) {
-            (output).data = (uint8_t *)value_26;
+        void *value_28 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringLiteral("\n    return r_;")).length, sizeof(*(output).data));
+        if (value_28 != NULL) {
+            (output).data = (uint8_t *)value_28;
             memcpy((output).data + (output).count, (StringLiteral("\n    return r_;")).data, (size_t)(StringLiteral("\n    return r_;")).length);
             (output).count += (int64_t)(StringLiteral("\n    return r_;")).length;
-            value_25 = true;
+            value_27 = true;
         }
     }
-    (void)value_25;
-    __type_131eebaaeb761e42 value_27 = output;
+    (void)value_27;
+    __type_131eebaaeb761e42 value_29 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    String value_28 = vec_TextDetach(vec_TextFromBuilder(value_27));
+    String value_30 = vec_TextDetach(vec_TextFromBuilder(value_29));
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_28;
+    return value_30;
 }
 
 __type_e265f79c93ee1c4a
@@ -432,156 +432,156 @@ narrow_NarrowSpecials(VectorType t, VectorType r)
     VectorType value_1 = r;
     int64_t value_2 = 0;
     {
-        VectorType r = value_1;
-        int32_t value_4 = 0;
-        if (r.is_signed) {
-            value_4 = 1;
+        VectorType value_4 = value_1;
+        int32_t value_5 = 0;
+        if (value_4.is_signed) {
+            value_5 = 1;
         } else {
-            value_4 = 0;
+            value_5 = 0;
         }
-        value_2 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(r.bits) - (uint32_t)value_4)))), 64))) - UINT64_C(1));
+        value_2 = (int64_t)((uint64_t)(((int64_t)ZiShl64(1LL, (uint64_t)((int64_t)(((int32_t)((uint32_t)(value_4.bits) - (uint32_t)value_5)))), 64))) - UINT64_C(1));
     }
     String high = model_Decimal(value_2);
     if (t.bits == 16 || t.bits == 32) {
-        String value_5 = StringView(NULL, 0);
-        if (t.wide) {
-            value_5 = StringLiteral("_mm256_");
-        } else {
-            value_5 = StringLiteral("_mm_");
-        }
-        String prefix = value_5;
         String value_6 = StringView(NULL, 0);
         if (t.wide) {
-            value_6 = StringLiteral("__m256i");
+            value_6 = StringLiteral("_mm256_");
         } else {
-            value_6 = StringLiteral("__m128i");
+            value_6 = StringLiteral("_mm_");
         }
-        String ziran_keyword_register_0 = value_6;
+        String prefix = value_6;
         String value_7 = StringView(NULL, 0);
-        if (r.is_signed) {
-            value_7 = StringLiteral("s");
+        if (t.wide) {
+            value_7 = StringLiteral("__m256i");
         } else {
-            value_7 = StringLiteral("us");
+            value_7 = StringLiteral("__m128i");
         }
-        String value_8 = value_7;
-        String value_9 = model_Decimal((int64_t)(t.bits));
-        String name = model_Render(StringLiteral("@0pack@1_epi@2"), prefix, value_8, value_9, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        if (t.is_signed) {
-            String value_10 = StringView(NULL, 0);
-            if (t.wide) {
-                value_10 = StringLiteral("ZI_X86 && ZI_TIER >= 4");
-            } else {
-                String value_11 = StringView(NULL, 0);
-                if (t.bits == 32 && !r.is_signed) {
-                    value_11 = StringLiteral("ZI_X86 && ZI_TIER >= 3");
-                } else {
-                    value_11 = StringLiteral("ZI_X86");
-                }
-                value_10 = value_11;
-            }
-            String value_12 = value_10;
-            String value_13 = model_Render(StringLiteral("return (@0)@1((@2)a, (@2)b);"), r.c, name, ziran_keyword_register_0, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            arithmetic_AddBranch(&(output), value_12, value_13);
+        String ziran_keyword_register_0 = value_7;
+        String value_8 = StringView(NULL, 0);
+        if (r.is_signed) {
+            value_8 = StringLiteral("s");
         } else {
-            String value_14 = StringView(NULL, 0);
+            value_8 = StringLiteral("us");
+        }
+        String value_9 = value_8;
+        String value_10 = model_Decimal((int64_t)(t.bits));
+        String name = model_Render(StringLiteral("@0pack@1_epi@2"), prefix, value_9, value_10, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        if (t.is_signed) {
+            String value_11 = StringView(NULL, 0);
             if (t.wide) {
-                value_14 = StringLiteral("ZI_X86 && ZI_TIER >= 4");
+                value_11 = StringLiteral("ZI_X86 && ZI_TIER >= 4");
             } else {
-                value_14 = StringLiteral("ZI_X86 && ZI_TIER >= 3");
+                String value_12 = StringView(NULL, 0);
+                if (t.bits == 32 && !r.is_signed) {
+                    value_12 = StringLiteral("ZI_X86 && ZI_TIER >= 3");
+                } else {
+                    value_12 = StringLiteral("ZI_X86");
+                }
+                value_11 = value_12;
             }
-            String value_15 = value_14;
-            String value_16 = StringLiteral("@0 m_ = @1set1_epi@2(@3);\n    return (@4)@5(@1min_epu@2((@0)a, m_), @1min_epu@2((@0)b, m_));");
-            String value_17 = model_Decimal((int64_t)(t.bits));
-            arithmetic_AddBranch(&(output), value_15, model_Render(value_16, ziran_keyword_register_0, prefix, value_17, high, r.c, name, StringLiteral(""), StringLiteral("")));
+            String value_13 = value_11;
+            String value_14 = model_Render(StringLiteral("return (@0)@1((@2)a, (@2)b);"), r.c, name, ziran_keyword_register_0, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            arithmetic_AddBranch(&(output), value_13, value_14);
+        } else {
+            String value_15 = StringView(NULL, 0);
+            if (t.wide) {
+                value_15 = StringLiteral("ZI_X86 && ZI_TIER >= 4");
+            } else {
+                value_15 = StringLiteral("ZI_X86 && ZI_TIER >= 3");
+            }
+            String value_16 = value_15;
+            String value_17 = StringLiteral("@0 m_ = @1set1_epi@2(@3);\n    return (@4)@5(@1min_epu@2((@0)a, m_), @1min_epu@2((@0)b, m_));");
+            String value_18 = model_Decimal((int64_t)(t.bits));
+            arithmetic_AddBranch(&(output), value_16, model_Render(value_17, ziran_keyword_register_0, prefix, value_18, high, r.c, name, StringLiteral(""), StringLiteral("")));
         }
         if (!t.wide && t.bits == 16 && !t.is_signed) {
-            String value_18 = StringLiteral("__m128i m_ = _mm_set1_epi16(@0), x_ = (__m128i)a, y_ = (__m128i)b;\n    return (@1)@2(_mm_sub_epi16(x_, _mm_subs_epu16(x_, m_)), _mm_sub_epi16(y_, _mm_subs_epu16(y_, m_)));");
-            String value_19 = model_Render(value_18, high, r.c, name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            arithmetic_AddBranch(&(output), StringLiteral("ZI_X86"), value_19);
+            String value_19 = StringLiteral("__m128i m_ = _mm_set1_epi16(@0), x_ = (__m128i)a, y_ = (__m128i)b;\n    return (@1)@2(_mm_sub_epi16(x_, _mm_subs_epu16(x_, m_)), _mm_sub_epi16(y_, _mm_subs_epu16(y_, m_)));");
+            String value_20 = model_Render(value_19, high, r.c, name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            arithmetic_AddBranch(&(output), StringLiteral("ZI_X86"), value_20);
         }
         if (!t.wide && t.bits == 32 && !(t.is_signed && r.is_signed)) {
-            String value_20 = StringView(NULL, 0);
+            String value_21 = StringView(NULL, 0);
             if (t.is_signed) {
-                value_20 = StringLiteral("_mm_andnot_si128(_mm_srai_epi32(@0, 31), @0)");
+                value_21 = StringLiteral("_mm_andnot_si128(_mm_srai_epi32(@0, 31), @0)");
             } else {
-                String value_21 = StringLiteral("_mm_and_si128(_mm_or_si128(@0, _mm_srai_epi32(@0, 31)), _mm_set1_epi32(0x7fffffff))");
-                value_20 = value_21;
+                String value_22 = StringLiteral("_mm_and_si128(_mm_or_si128(@0, _mm_srai_epi32(@0, 31)), _mm_set1_epi32(0x7fffffff))");
+                value_21 = value_22;
             }
-            String fix = value_20;
+            String fix = value_21;
             String x = model_Render(fix, StringLiteral("x_"), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             String y = model_Render(fix, StringLiteral("y_"), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             if (r.is_signed) {
-                String value_22 = StringLiteral("__m128i x_ = (__m128i)a, y_ = (__m128i)b;\n    return (@0)_mm_packs_epi32(@1, @2);");
-                String value_23 = model_Render(value_22, r.c, x, y, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                arithmetic_AddBranch(&(output), StringLiteral("ZI_X86"), value_23);
+                String value_23 = StringLiteral("__m128i x_ = (__m128i)a, y_ = (__m128i)b;\n    return (@0)_mm_packs_epi32(@1, @2);");
+                String value_24 = model_Render(value_23, r.c, x, y, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                arithmetic_AddBranch(&(output), StringLiteral("ZI_X86"), value_24);
             } else {
-                String value_24 = StringLiteral("__m128i x_ = (__m128i)a, y_ = (__m128i)b, o_ = _mm_set1_epi32(32768);\n    __m128i p_ = _mm_packs_epi32(_mm_sub_epi32(@0, o_), _mm_sub_epi32(@1, o_));\n    return (@2)_mm_xor_si128(p_, _mm_set1_epi16((short)0x8000));");
-                String value_25 = model_Render(value_24, x, y, r.c, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                arithmetic_AddBranch(&(output), StringLiteral("ZI_X86"), value_25);
+                String value_25 = StringLiteral("__m128i x_ = (__m128i)a, y_ = (__m128i)b, o_ = _mm_set1_epi32(32768);\n    __m128i p_ = _mm_packs_epi32(_mm_sub_epi32(@0, o_), _mm_sub_epi32(@1, o_));\n    return (@2)_mm_xor_si128(p_, _mm_set1_epi16((short)0x8000));");
+                String value_26 = model_Render(value_25, x, y, r.c, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                arithmetic_AddBranch(&(output), StringLiteral("ZI_X86"), value_26);
             }
         }
     }
     if (!t.wide) {
         if (t.is_signed) {
-            String value_26 = model_NeonSuffix(r);
-            String value_27 = StringView(NULL, 0);
+            String value_27 = model_NeonSuffix(r);
+            String value_28 = StringView(NULL, 0);
             if (r.is_signed) {
-                value_27 = StringLiteral("vqmovn");
+                value_28 = StringLiteral("vqmovn");
             } else {
-                value_27 = StringLiteral("vqmovun");
+                value_28 = StringLiteral("vqmovun");
             }
-            String value_28 = value_27;
-            String value_29 = model_NeonSuffix(t);
-            String value_30 = model_NeonType(t);
-            String value_31 = model_Render(StringLiteral("return (@0)vcombine_@1(@2_@3((@4)a), @2_@3((@4)b));"), r.c, value_26, value_28, value_29, value_30, StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            arithmetic_AddBranch(&(output), StringLiteral("ZI_NEON"), value_31);
+            String value_29 = value_28;
+            String value_30 = model_NeonSuffix(t);
+            String value_31 = model_NeonType(t);
+            String value_32 = model_Render(StringLiteral("return (@0)vcombine_@1(@2_@3((@4)a), @2_@3((@4)b));"), r.c, value_27, value_29, value_30, value_31, StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            arithmetic_AddBranch(&(output), StringLiteral("ZI_NEON"), value_32);
         } else {
-            String value_32 = model_Decimal((int64_t)(r.bits));
-            String ru = model_Render(StringLiteral("u@0"), value_32, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            String value_33 = model_NeonSuffix(t);
-            String value_34 = model_NeonType(t);
-            String body = model_Render(StringLiteral("vcombine_@0(vqmovn_@1((@2)a), vqmovn_@1((@2)b))"), ru, value_33, value_34, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            String value_33 = model_Decimal((int64_t)(r.bits));
+            String ru = model_Render(StringLiteral("u@0"), value_33, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            String value_34 = model_NeonSuffix(t);
+            String value_35 = model_NeonType(t);
+            String body = model_Render(StringLiteral("vcombine_@0(vqmovn_@1((@2)a), vqmovn_@1((@2)b))"), ru, value_34, value_35, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             if (r.is_signed) {
                 body = model_Render(StringLiteral("vminq_@0(@1, vdupq_n_@0(@2))"), ru, body, high, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             }
-            String value_35 = model_Render(StringLiteral("return (@0)@1;"), r.c, body, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            arithmetic_AddBranch(&(output), StringLiteral("ZI_NEON"), value_35);
+            String value_36 = model_Render(StringLiteral("return (@0)@1;"), r.c, body, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            arithmetic_AddBranch(&(output), StringLiteral("ZI_NEON"), value_36);
         }
         if (t.bits < 64) {
-            String value_36 = StringView(NULL, 0);
+            String value_37 = StringView(NULL, 0);
             if (r.is_signed) {
-                value_36 = StringLiteral("i");
+                value_37 = StringLiteral("i");
             } else {
-                value_36 = StringLiteral("u");
+                value_37 = StringLiteral("u");
             }
-            String value_37 = value_36;
-            String value_38 = model_Decimal((int64_t)(r.bits));
-            String value_39 = model_Decimal((int64_t)(r.lanes));
-            String value_40 = model_Decimal((int64_t)(t.bits));
-            String value_41 = model_Decimal((int64_t)(t.lanes));
-            String name = model_Render(StringLiteral("wasm_@0@1x@2_narrow_i@3x@4"), value_37, value_38, value_39, value_40, value_41, StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            String value_38 = value_37;
+            String value_39 = model_Decimal((int64_t)(r.bits));
+            String value_40 = model_Decimal((int64_t)(r.lanes));
+            String value_41 = model_Decimal((int64_t)(t.bits));
+            String value_42 = model_Decimal((int64_t)(t.lanes));
+            String name = model_Render(StringLiteral("wasm_@0@1x@2_narrow_i@3x@4"), value_38, value_39, value_40, value_41, value_42, StringLiteral(""), StringLiteral(""), StringLiteral(""));
             if (t.is_signed) {
-                String value_42 = model_Render(StringLiteral("return (@0)@1((v128_t)a, (v128_t)b);"), r.c, name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                arithmetic_AddBranch(&(output), StringLiteral("ZI_WASM"), value_42);
+                String value_43 = model_Render(StringLiteral("return (@0)@1((v128_t)a, (v128_t)b);"), r.c, name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                arithmetic_AddBranch(&(output), StringLiteral("ZI_WASM"), value_43);
             } else {
-                String value_43 = StringLiteral("v128_t m_ = wasm_i@0x@1_splat(@2);\n    return (@3)@4(wasm_@5_min((v128_t)a, m_), wasm_@5_min((v128_t)b, m_));");
-                String value_44 = model_Decimal((int64_t)(t.bits));
-                String value_45 = model_Decimal((int64_t)(t.lanes));
-                String value_46 = model_WasmSuffix(t, false);
-                arithmetic_AddBranch(&(output), StringLiteral("ZI_WASM"), model_Render(value_43, value_44, value_45, high, r.c, name, value_46, StringLiteral(""), StringLiteral("")));
+                String value_44 = StringLiteral("v128_t m_ = wasm_i@0x@1_splat(@2);\n    return (@3)@4(wasm_@5_min((v128_t)a, m_), wasm_@5_min((v128_t)b, m_));");
+                String value_45 = model_Decimal((int64_t)(t.bits));
+                String value_46 = model_Decimal((int64_t)(t.lanes));
+                String value_47 = model_WasmSuffix(t, false);
+                arithmetic_AddBranch(&(output), StringLiteral("ZI_WASM"), model_Render(value_44, value_45, value_46, high, r.c, name, value_47, StringLiteral(""), StringLiteral("")));
             }
         }
     }
-    __type_e265f79c93ee1c4a value_47 = output;
+    __type_e265f79c93ee1c4a value_48 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    __type_e265f79c93ee1c4a value_48 = value_47;
+    __type_e265f79c93ee1c4a value_49 = value_48;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_48;
+    return value_49;
 }
 
 Helper

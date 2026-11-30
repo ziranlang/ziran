@@ -671,8 +671,8 @@ compiler_inline_asm_RegisterNumber_ziran_inline(uint8_t* text, size_t length)
             uint8_t value_0 = text[i];
             bool value_1 = false;
             {
-                uint8_t c = value_0;
-                value_1 = c >= 48 && c <= 57;
+                uint8_t value_3 = value_0;
+                value_1 = value_3 >= 48 && value_3 <= 57;
             }
             if (!value_1) {
                 return -1;
@@ -703,14 +703,14 @@ compiler_inline_asm_RegisterSlots_ziran_inline(int32_t architecture, uint8_t* na
             uint8_t value_1 = name[i];
             uint8_t value_2 = 0;
             {
-                uint8_t c = value_1;
-                uint8_t value_4 = 0;
-                if (c >= 65 && c <= 90) {
-                    value_4 = (uint8_t)((uint32_t)c + 32u);
+                uint8_t value_4 = value_1;
+                uint8_t value_5 = 0;
+                if (value_4 >= 65 && value_4 <= 90) {
+                    value_5 = (uint8_t)((uint32_t)value_4 + 32u);
                 } else {
-                    value_4 = c;
+                    value_5 = value_4;
                 }
-                value_2 = value_4;
+                value_2 = value_5;
             }
             (*value_0) = value_2;
             if (i == range_last_4) {
@@ -719,15 +719,15 @@ compiler_inline_asm_RegisterSlots_ziran_inline(int32_t architecture, uint8_t* na
             i = i + 1;
         }
     }
-    uint8_t* value_5 = &(text[length]);
-    (*value_5) = 0;
-    int32_t value_6 = architecture;
-    bool value_7 = false;
+    uint8_t* value_6 = &(text[length]);
+    (*value_6) = 0;
+    int32_t value_7 = architecture;
+    bool value_8 = false;
     {
-        int32_t architecture = value_6;
-        value_7 = architecture == 0 || architecture == 1;
+        int32_t value_10 = value_7;
+        value_8 = value_10 == 0 || value_10 == 1;
     }
-    if (value_7) {
+    if (value_8) {
         return compiler_inline_asm_X86RegisterSlots(&(text[0]), length, slots);
     }
     if (architecture == 2) {
@@ -745,8 +745,8 @@ compiler_inline_asm_RegisterReserved_ziran_inline(int32_t architecture, int32_t 
     int32_t value_0 = architecture;
     bool value_1 = false;
     {
-        int32_t architecture = value_0;
-        value_1 = architecture == 0 || architecture == 1;
+        int32_t value_3 = value_0;
+        value_1 = value_3 == 0 || value_3 == 1;
     }
     if (value_1) {
         return slot == 6 || slot == 7;
@@ -807,8 +807,8 @@ compiler_inline_asm_AssemblyTier_ziran_inline(Assembly* assembly)
     int32_t value_0 = assembly->architecture;
     bool value_1 = false;
     {
-        int32_t architecture = value_0;
-        value_1 = architecture == 0 || architecture == 1;
+        int32_t value_3 = value_0;
+        value_1 = value_3 == 0 || value_3 == 1;
     }
     if (!value_1) {
         return 0;
@@ -818,22 +818,21 @@ compiler_inline_asm_AssemblyTier_ziran_inline(Assembly* assembly)
         int32_t range_last_4 = 20;
         int32_t i = range_first_4;
         if (i <= range_last_4) for (;;) {
-            Assembly* value_3 = assembly;
-            bool value_4 = false;
+            Assembly* value_4 = assembly;
+            bool value_5 = false;
             {
-                Assembly* assembly = value_3;
-                int32_t feature = i;
-                uint64_t value_6 = assembly->features;
-                int32_t value_7 = feature;
-                uint64_t value_8 = 0;
+                Assembly* value_7 = value_4;
+                int32_t value_8 = i;
+                uint64_t value_9 = value_7->features;
+                uint64_t value_10 = 0;
                 {
-                    int32_t feature = value_7;
-                    value_8 = ZiShl64(1ULL, (uint64_t)((uint64_t)(feature)), 64);
+                    int32_t value_12 = value_8;
+                    value_10 = ZiShl64(1ULL, (uint64_t)((uint64_t)(value_12)), 64);
                 }
-                uint64_t value_10 = (uint64_t)((uint64_t)value_6 & (uint64_t)value_8);
-                value_4 = value_10 != 0ULL;
+                uint64_t value_13 = (uint64_t)((uint64_t)value_9 & (uint64_t)value_10);
+                value_5 = value_13 != 0ULL;
             }
-            if (value_4 && (feature_tiers)[i] > tier) {
+            if (value_5 && (feature_tiers)[i] > tier) {
                 tier = (feature_tiers)[i];
             }
             if (i == range_last_4) {
@@ -902,20 +901,20 @@ compiler_inline_asm_IsAlnum_ziran_inline(uint8_t c)
     uint8_t value_0 = c;
     bool value_1 = false;
     {
-        uint8_t c = value_0;
-        value_1 = (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+        uint8_t value_3 = value_0;
+        value_1 = (value_3 >= 97 && value_3 <= 122) || (value_3 >= 65 && value_3 <= 90);
     }
-    bool value_3 = value_1;
-    if (!value_3) {
-        uint8_t value_4 = c;
-        bool value_5 = false;
+    bool value_4 = value_1;
+    if (!value_4) {
+        uint8_t value_5 = c;
+        bool value_6 = false;
         {
-            uint8_t c = value_4;
-            value_5 = c >= 48 && c <= 57;
+            uint8_t value_8 = value_5;
+            value_6 = value_8 >= 48 && value_8 <= 57;
         }
-        value_3 = value_5;
+        value_4 = value_6;
     }
-    return value_3;
+    return value_4;
 }
 
 static inline bool
@@ -977,55 +976,55 @@ compiler_inline_asm_FeatureOption_ziran_inline(int32_t architecture, int32_t fea
         int32_t value_0 = feature;
         uint8_t* value_1 = (void *)0;
         {
-            int32_t feature = value_0;
-            if (feature == 12 || feature == 15) {
-                String value_3 = StringLiteral("+aes");
-                uint8_t* value_4 = (void *)0;
+            int32_t value_3 = value_0;
+            if (value_3 == 12 || value_3 == 15) {
+                String value_4 = StringLiteral("+aes");
+                uint8_t* value_5 = (void *)0;
                 {
-                    String s = value_3;
-                    value_4 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
+                    String value_7 = value_4;
+                    value_5 = ((compiler_inline_asm_StaticText*)(&(value_7)))->data;
                 }
-                value_1 = value_4;
+                value_1 = value_5;
                 goto value_2;
             }
-            if (feature == 14) {
-                String value_6 = StringLiteral("+crc");
-                uint8_t* value_7 = (void *)0;
+            if (value_3 == 14) {
+                String value_8 = StringLiteral("+crc");
+                uint8_t* value_9 = (void *)0;
                 {
-                    String s = value_6;
-                    value_7 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
+                    String value_11 = value_8;
+                    value_9 = ((compiler_inline_asm_StaticText*)(&(value_11)))->data;
                 }
-                value_1 = value_7;
+                value_1 = value_9;
                 goto value_2;
             }
-            if (feature == 16) {
-                String value_9 = StringLiteral("+sha2");
-                uint8_t* value_10 = (void *)0;
-                {
-                    String s = value_9;
-                    value_10 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
-                }
-                value_1 = value_10;
-                goto value_2;
-            }
-            if (feature == 17) {
-                String value_12 = StringLiteral("+lse");
+            if (value_3 == 16) {
+                String value_12 = StringLiteral("+sha2");
                 uint8_t* value_13 = (void *)0;
                 {
-                    String s = value_12;
-                    value_13 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
+                    String value_15 = value_12;
+                    value_13 = ((compiler_inline_asm_StaticText*)(&(value_15)))->data;
                 }
                 value_1 = value_13;
                 goto value_2;
             }
-            if (feature == 18) {
-                String value_15 = StringLiteral("+simd");
-                uint8_t* value_16 = (void *)0;
+            if (value_3 == 17) {
+                String value_16 = StringLiteral("+lse");
+                uint8_t* value_17 = (void *)0;
                 {
-                    String s = value_15;
-                    value_16 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
+                    String value_19 = value_16;
+                    value_17 = ((compiler_inline_asm_StaticText*)(&(value_19)))->data;
                 }
-                value_1 = value_16;
+                value_1 = value_17;
+                goto value_2;
+            }
+            if (value_3 == 18) {
+                String value_20 = StringLiteral("+simd");
+                uint8_t* value_21 = (void *)0;
+                {
+                    String value_23 = value_20;
+                    value_21 = ((compiler_inline_asm_StaticText*)(&(value_23)))->data;
+                }
+                value_1 = value_21;
                 goto value_2;
             }
             value_1 = (void *)0;
@@ -1034,46 +1033,46 @@ compiler_inline_asm_FeatureOption_ziran_inline(int32_t architecture, int32_t fea
         return value_1;
     }
     if (architecture == 3) {
-        int32_t value_18 = feature;
-        uint8_t* value_19 = (void *)0;
+        int32_t value_24 = feature;
+        uint8_t* value_25 = (void *)0;
         {
-            int32_t feature = value_18;
-            uint8_t* value_21 = (void *)0;
-            if (feature == 19) {
-                String value_22 = StringLiteral("neon");
-                uint8_t* value_23 = (void *)0;
-                {
-                    String s = value_22;
-                    value_23 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
-                }
-                value_21 = value_23;
-            } else {
-                value_21 = (void *)0;
-            }
-            value_19 = value_21;
-        }
-        return value_19;
-    }
-    if (architecture == 4) {
-        int32_t value_25 = feature;
-        uint8_t* value_26 = (void *)0;
-        {
-            int32_t feature = value_25;
+            int32_t value_27 = value_24;
             uint8_t* value_28 = (void *)0;
-            if (feature == 20) {
-                String value_29 = StringLiteral("simd128");
+            if (value_27 == 19) {
+                String value_29 = StringLiteral("neon");
                 uint8_t* value_30 = (void *)0;
                 {
-                    String s = value_29;
-                    value_30 = ((compiler_inline_asm_StaticText*)(&(s)))->data;
+                    String value_32 = value_29;
+                    value_30 = ((compiler_inline_asm_StaticText*)(&(value_32)))->data;
                 }
                 value_28 = value_30;
             } else {
                 value_28 = (void *)0;
             }
-            value_26 = value_28;
+            value_25 = value_28;
         }
-        return value_26;
+        return value_25;
+    }
+    if (architecture == 4) {
+        int32_t value_33 = feature;
+        uint8_t* value_34 = (void *)0;
+        {
+            int32_t value_36 = value_33;
+            uint8_t* value_37 = (void *)0;
+            if (value_36 == 20) {
+                String value_38 = StringLiteral("simd128");
+                uint8_t* value_39 = (void *)0;
+                {
+                    String value_41 = value_38;
+                    value_39 = ((compiler_inline_asm_StaticText*)(&(value_41)))->data;
+                }
+                value_37 = value_39;
+            } else {
+                value_37 = (void *)0;
+            }
+            value_34 = value_37;
+        }
+        return value_34;
     }
     return (void *)0;
 }
@@ -1091,11 +1090,11 @@ compiler_inline_asm_HasFeature_ziran_inline(Assembly* assembly, int32_t feature)
     int32_t value_1 = feature;
     uint64_t value_2 = 0;
     {
-        int32_t feature = value_1;
-        value_2 = ZiShl64(1ULL, (uint64_t)((uint64_t)(feature)), 64);
+        int32_t value_4 = value_1;
+        value_2 = ZiShl64(1ULL, (uint64_t)((uint64_t)(value_4)), 64);
     }
-    uint64_t value_4 = (uint64_t)((uint64_t)value_0 & (uint64_t)value_2);
-    return value_4 != 0ULL;
+    uint64_t value_5 = (uint64_t)((uint64_t)value_0 & (uint64_t)value_2);
+    return value_5 != 0ULL;
 }
 
 static inline bool

@@ -218,121 +218,122 @@ plan_SplitCondition(String op, VectorType t, String generic, String portable)
             Branch branch = ((Branch *)(loop_view_8).data)[loop_index_8];
             int64_t it_index = loop_index_8;
             bool present = false;
-            for (int64_t it_index = 0LL; it_index < conditions.count; it_index++) {
-                String condition = (conditions).data[it_index];
+            for (int64_t value_3 = 0LL; value_3 < conditions.count; value_3++) {
+                String condition = (conditions).data[value_3];
                 if (StringEqual(condition, branch.condition)) {
                     present = true;
                 }
             }
             if (!present) {
-                String value_3 = branch.condition;
-                bool value_4 = false;
-                void *value_5 = ZirVecGrow((void *)(conditions).data, &(conditions).capacity, (conditions).count, sizeof(*(conditions).data));
-                if (value_5 != NULL) {
-                    (conditions).data = value_5;
-                    (conditions).data[(conditions).count++] = value_3;
-                    value_4 = true;
+                String value_4 = branch.condition;
+                bool value_5 = false;
+                void *value_6 = ZirVecGrow((void *)(conditions).data, &(conditions).capacity, (conditions).count, sizeof(*(conditions).data));
+                if (value_6 != NULL) {
+                    (conditions).data = value_6;
+                    (conditions).data[(conditions).count++] = value_4;
+                    value_5 = true;
                 }
-                (void)value_4;
+                (void)value_5;
             }
             loop_cursor_8 = (int64_t)((uint64_t)loop_cursor_8 + UINT64_C(1));
         }
     }
-    Slice value_6 = {(conditions).data, (conditions).count};
-    sort_SortText(SliceRangeAt(value_6, 0LL, conditions.count, sizeof(*(conditions).data)));
+    Slice value_7 = {(conditions).data, (conditions).count};
+    sort_SortText(SliceRangeAt(value_7, 0LL, conditions.count, sizeof(*(conditions).data)));
     __type_131eebaaeb761e42 result = {0};
-    __type_131eebaaeb761e42* value_7 = &result;
-    bool value_8 = StringEqual(op, StringLiteral("eq")) || StringEqual(op, StringLiteral("lt")) || StringEqual(op, StringLiteral("gt"));
-    String value_9 = StringView(NULL, 0);
-    if (value_8 || StringEqual(op, StringLiteral("shr_round"))) {
-        String value_10 = model_Render(StringLiteral("@0 && !defined(__clang__)"), StringLiteral("ZI_VEC && ZI_X86 && ZI_TIER < 4"), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        value_9 = value_10;
+    __type_131eebaaeb761e42* value_8 = &result;
+    bool value_9 = StringEqual(op, StringLiteral("eq")) || StringEqual(op, StringLiteral("lt")) || StringEqual(op, StringLiteral("gt"));
+    String value_10 = StringView(NULL, 0);
+    if (value_9 || StringEqual(op, StringLiteral("shr_round"))) {
+        String value_11 = model_Render(StringLiteral("@0 && !defined(__clang__)"), StringLiteral("ZI_VEC && ZI_X86 && ZI_TIER < 4"), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        value_10 = value_11;
     } else {
-        value_9 = StringLiteral("ZI_VEC && ZI_X86 && ZI_TIER < 4");
+        value_10 = StringLiteral("ZI_VEC && ZI_X86 && ZI_TIER < 4");
     }
-    String value_11 = model_Render(StringLiteral("ZI_VEC && ((@0)"), value_9, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-    bool value_12 = false;
-    if ((value_11).length == 0) {
-        value_12 = true;
+    String value_12 = model_Render(StringLiteral("ZI_VEC && ((@0)"), value_10, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+    bool value_13 = false;
+    if ((value_12).length == 0) {
+        value_13 = true;
     } else {
-        void *value_13 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(value_11).length, sizeof(*(result).data));
-        if (value_13 != NULL) {
-            (result).data = (uint8_t *)value_13;
-            memcpy((result).data + (result).count, (value_11).data, (size_t)(value_11).length);
-            (result).count += (int64_t)(value_11).length;
-            value_12 = true;
+        void *value_14 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(value_12).length, sizeof(*(result).data));
+        if (value_14 != NULL) {
+            (result).data = (uint8_t *)value_14;
+            memcpy((result).data + (result).count, (value_12).data, (size_t)(value_12).length);
+            (result).count += (int64_t)(value_12).length;
+            value_13 = true;
         }
     }
-    (void)value_12;
+    (void)value_13;
     for (int64_t it_index = 0LL; it_index < conditions.count; it_index++) {
         String condition = (conditions).data[it_index];
-        String value_14 = model_Render(StringLiteral(" || (@0)"), condition, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-        bool value_15 = false;
-        if ((value_14).length == 0) {
-            value_15 = true;
+        String value_15 = model_Render(StringLiteral(" || (@0)"), condition, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+        bool value_16 = false;
+        if ((value_15).length == 0) {
+            value_16 = true;
         } else {
-            void *value_16 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(value_14).length, sizeof(*(result).data));
-            if (value_16 != NULL) {
-                (result).data = (uint8_t *)value_16;
-                memcpy((result).data + (result).count, (value_14).data, (size_t)(value_14).length);
-                (result).count += (int64_t)(value_14).length;
-                value_15 = true;
+            void *value_17 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(value_15).length, sizeof(*(result).data));
+            if (value_17 != NULL) {
+                (result).data = (uint8_t *)value_17;
+                memcpy((result).data + (result).count, (value_15).data, (size_t)(value_15).length);
+                (result).count += (int64_t)(value_15).length;
+                value_16 = true;
             }
         }
-        (void)value_15;
+        (void)value_16;
     }
-    String value_17 = op;
-    VectorType value_18 = t;
-    bool value_19 = false;
+    String value_18 = op;
+    VectorType value_19 = t;
+    bool value_20 = false;
     {
-        String op = value_17;
-        VectorType t = value_18;
-        bool value_21 = t.is_float;
-        if (value_21) {
-            bool value_22 = StringEqual(op, StringLiteral("add")) || StringEqual(op, StringLiteral("sub")) || StringEqual(op, StringLiteral("mul"));
-            bool value_23 = value_22 || StringEqual(op, StringLiteral("div")) || StringEqual(op, StringLiteral("min")) || StringEqual(op, StringLiteral("max"));
-            bool value_24 = value_23 || StringEqual(op, StringLiteral("eq")) || StringEqual(op, StringLiteral("lt")) || StringEqual(op, StringLiteral("gt"));
-            value_21 = value_24;
+        String value_22 = value_18;
+        VectorType value_23 = value_19;
+        bool value_24 = value_23.is_float;
+        if (value_24) {
+            bool value_25 = StringEqual(value_22, StringLiteral("add")) || StringEqual(value_22, StringLiteral("sub")) || StringEqual(value_22, StringLiteral("mul"));
+            bool value_26 = value_25 || StringEqual(value_22, StringLiteral("div")) || StringEqual(value_22, StringLiteral("min"));
+            bool value_27 = value_26 || StringEqual(value_22, StringLiteral("max")) || StringEqual(value_22, StringLiteral("eq"));
+            bool value_28 = value_27 || StringEqual(value_22, StringLiteral("lt")) || StringEqual(value_22, StringLiteral("gt"));
+            value_24 = value_28;
         }
-        value_19 = value_21;
+        value_20 = value_24;
     }
-    if (value_19) {
-        bool value_25 = false;
+    if (value_20) {
+        bool value_29 = false;
         if ((StringLiteral(" || (ZI_NEON && !ZI_A64)")).length == 0) {
-            value_25 = true;
+            value_29 = true;
         } else {
-            void *value_26 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(StringLiteral(" || (ZI_NEON && !ZI_A64)")).length, sizeof(*(result).data));
-            if (value_26 != NULL) {
-                (result).data = (uint8_t *)value_26;
+            void *value_30 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(StringLiteral(" || (ZI_NEON && !ZI_A64)")).length, sizeof(*(result).data));
+            if (value_30 != NULL) {
+                (result).data = (uint8_t *)value_30;
                 memcpy((result).data + (result).count, (StringLiteral(" || (ZI_NEON && !ZI_A64)")).data, (size_t)(StringLiteral(" || (ZI_NEON && !ZI_A64)")).length);
                 (result).count += (int64_t)(StringLiteral(" || (ZI_NEON && !ZI_A64)")).length;
-                value_25 = true;
+                value_29 = true;
             }
         }
-        (void)value_25;
+        (void)value_29;
     }
-    bool value_27 = false;
+    bool value_31 = false;
     if ((StringLiteral(")")).length == 0) {
-        value_27 = true;
+        value_31 = true;
     } else {
-        void *value_28 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(StringLiteral(")")).length, sizeof(*(result).data));
-        if (value_28 != NULL) {
-            (result).data = (uint8_t *)value_28;
+        void *value_32 = ZirVecReserve((void *)(result).data, &(result).capacity, (result).count, (int64_t)(StringLiteral(")")).length, sizeof(*(result).data));
+        if (value_32 != NULL) {
+            (result).data = (uint8_t *)value_32;
             memcpy((result).data + (result).count, (StringLiteral(")")).data, (size_t)(StringLiteral(")")).length);
             (result).count += (int64_t)(StringLiteral(")")).length;
-            value_27 = true;
+            value_31 = true;
         }
     }
-    (void)value_27;
-    __type_131eebaaeb761e42 value_29 = result;
+    (void)value_31;
+    __type_131eebaaeb761e42 value_33 = result;
     result.data = NULL;
     result.capacity = 0;
     result.count = 0;
-    String value_30 = vec_TextDetach(vec_TextFromBuilder(value_29));
-    free((*value_7).data);
-    (*value_7).data = NULL;
-    (*value_7).capacity = 0;
-    (*value_7).count = 0;
+    String value_34 = vec_TextDetach(vec_TextFromBuilder(value_33));
+    free((*value_8).data);
+    (*value_8).data = NULL;
+    (*value_8).capacity = 0;
+    (*value_8).count = 0;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
@@ -341,7 +342,7 @@ plan_SplitCondition(String op, VectorType t, String generic, String portable)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_30;
+    return value_34;
 }
 
 Helper
@@ -397,16 +398,17 @@ plan_Build(String op, VectorType t)
         VectorType value_19 = t;
         bool value_20 = false;
         {
-            String op = value_18;
-            VectorType t = value_19;
-            bool value_22 = t.is_float;
-            if (value_22) {
-                bool value_23 = StringEqual(op, StringLiteral("add")) || StringEqual(op, StringLiteral("sub")) || StringEqual(op, StringLiteral("mul"));
-                bool value_24 = value_23 || StringEqual(op, StringLiteral("div")) || StringEqual(op, StringLiteral("min")) || StringEqual(op, StringLiteral("max"));
-                bool value_25 = value_24 || StringEqual(op, StringLiteral("eq")) || StringEqual(op, StringLiteral("lt")) || StringEqual(op, StringLiteral("gt"));
-                value_22 = value_25;
+            String value_22 = value_18;
+            VectorType value_23 = value_19;
+            bool value_24 = value_23.is_float;
+            if (value_24) {
+                bool value_25 = StringEqual(value_22, StringLiteral("add")) || StringEqual(value_22, StringLiteral("sub")) || StringEqual(value_22, StringLiteral("mul"));
+                bool value_26 = value_25 || StringEqual(value_22, StringLiteral("div")) || StringEqual(value_22, StringLiteral("min"));
+                bool value_27 = value_26 || StringEqual(value_22, StringLiteral("max")) || StringEqual(value_22, StringLiteral("eq"));
+                bool value_28 = value_27 || StringEqual(value_22, StringLiteral("lt")) || StringEqual(value_22, StringLiteral("gt"));
+                value_24 = value_28;
             }
-            value_20 = value_22;
+            value_20 = value_24;
         }
         if (value_20) {
             arithmetic_AddBranch(&(helper.branches), StringLiteral("ZI_NEON && !ZI_A64"), plan_ReferenceBody(op, t));
@@ -415,28 +417,28 @@ plan_Build(String op, VectorType t)
     if (!StringEqual(generic, StringLiteral(""))) {
         arithmetic_AddBranch(&(helper.branches), StringLiteral("ZI_VEC"), generic);
     }
-    String value_26 = StringView(NULL, 0);
+    String value_29 = StringView(NULL, 0);
     if (StringEqual(op, StringLiteral("combine"))) {
-        value_26 = generic;
+        value_29 = generic;
     } else {
-        String value_27 = scalar_ScalarBody(op, t, operations_ResultType(op, t));
-        value_26 = value_27;
+        String value_30 = scalar_ScalarBody(op, t, operations_ResultType(op, t));
+        value_29 = value_30;
     }
-    String scalar = value_26;
+    String scalar = value_29;
     if (StringEqual(scalar, StringLiteral(""))) {
         scalar = portable;
     } else if (StringEqual(generic, StringLiteral("")) && !StringEqual(portable, StringLiteral(""))) {
         arithmetic_AddBranch(&(helper.branches), StringLiteral("ZI_VEC"), portable);
     }
     arithmetic_AddBranch(&(helper.branches), StringLiteral(""), scalar);
-    Helper value_28 = helper;
+    Helper value_31 = helper;
     (helper).parameters.data = NULL;
     (helper).parameters.capacity = 0;
     (helper).parameters.count = 0;
     (helper).branches.data = NULL;
     (helper).branches.capacity = 0;
     (helper).branches.count = 0;
-    Helper value_29 = value_28;
+    Helper value_32 = value_31;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
@@ -449,5 +451,5 @@ plan_Build(String op, VectorType t)
     (helper).branches.data = NULL;
     (helper).branches.capacity = 0;
     (helper).branches.count = 0;
-    return value_29;
+    return value_32;
 }

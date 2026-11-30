@@ -248,80 +248,80 @@ compiler_law_EvaluateEffect(ZirModule* module, ZirLaw* law, uint8_t* detail, siz
     String value_1 = compiler_ir_BufferText(value_0);
     String value_2 = StringView(NULL, 0);
     {
-        String text = value_1;
-        SourceRange range = compiler_text_TrimRange(text);
-        value_2 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+        String value_4 = value_1;
+        SourceRange value_5 = compiler_text_TrimRange(value_4);
+        value_2 = StringRangeAt(value_4, (int64_t)value_5.begin, (int64_t)value_5.end);
     }
     String payload = value_2;
     int64_t comparison = compiler_law_Find(payload, StringLiteral("=="));
     if (comparison >= 0LL) {
-        String value_4 = StringRangeAt(payload, (int64_t)0LL, (int64_t)comparison);
-        String value_5 = StringView(NULL, 0);
+        String value_6 = StringRangeAt(payload, (int64_t)0LL, (int64_t)comparison);
+        String value_7 = StringView(NULL, 0);
         {
-            String text = value_4;
-            SourceRange range = compiler_text_TrimRange(text);
-            value_5 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+            String value_9 = value_6;
+            SourceRange value_10 = compiler_text_TrimRange(value_9);
+            value_7 = StringRangeAt(value_9, (int64_t)value_10.begin, (int64_t)value_10.end);
         }
-        String name_text = value_5;
+        String name_text = value_7;
         Spelled name = {0};
-        Slice value_7 = {name.bytes, 128};
-        compiler_ir_CopyText(value_7, name_text);
+        Slice value_11 = {name.bytes, 128};
+        compiler_ir_CopyText(value_11, name_text);
         uint8_t expected_bytes[16] = {0};
-        Slice value_8 = {expected_bytes, 16};
-        Slice value_9 = value_8;
-        String value_10 = StringRangeAt(payload, (int64_t)((int64_t)((uint64_t)comparison + UINT64_C(2))), (int64_t)(int64_t)(payload).length);
-        String value_11 = StringView(NULL, 0);
+        Slice value_12 = {expected_bytes, 16};
+        Slice value_13 = value_12;
+        String value_14 = StringRangeAt(payload, (int64_t)((int64_t)((uint64_t)comparison + UINT64_C(2))), (int64_t)(int64_t)(payload).length);
+        String value_15 = StringView(NULL, 0);
         {
-            String text = value_10;
-            SourceRange range = compiler_text_TrimRange(text);
-            value_11 = StringRangeAt(text, (int64_t)range.begin, (int64_t)range.end);
+            String value_17 = value_14;
+            SourceRange value_18 = compiler_text_TrimRange(value_17);
+            value_15 = StringRangeAt(value_17, (int64_t)value_18.begin, (int64_t)value_18.end);
         }
-        compiler_ir_CopyText(value_9, value_11);
-        Slice value_13 = {expected_bytes, 16};
-        String expected = compiler_ir_BufferText(value_13);
-        Slice value_14 = {name.bytes, 128};
-        String spelled_name = compiler_ir_BufferText(value_14);
-        int32_t value_15 = 0;
+        compiler_ir_CopyText(value_13, value_15);
+        Slice value_19 = {expected_bytes, 16};
+        String expected = compiler_ir_BufferText(value_19);
+        Slice value_20 = {name.bytes, 128};
+        String spelled_name = compiler_ir_BufferText(value_20);
+        int32_t value_21 = 0;
         {
-            String name = expected;
-            if (StringEqual(name, StringLiteral("external"))) {
-                value_15 = 3;
-                goto value_16;
+            String value_23 = expected;
+            if (StringEqual(value_23, StringLiteral("external"))) {
+                value_21 = 3;
+                goto value_22;
             }
-            if (StringEqual(name, StringLiteral("mutating"))) {
-                value_15 = 2;
-                goto value_16;
+            if (StringEqual(value_23, StringLiteral("mutating"))) {
+                value_21 = 2;
+                goto value_22;
             }
-            if (StringEqual(name, StringLiteral("observing"))) {
-                value_15 = 1;
-                goto value_16;
+            if (StringEqual(value_23, StringLiteral("observing"))) {
+                value_21 = 1;
+                goto value_22;
             }
-            value_15 = 0;
-        value_16: ;
+            value_21 = 0;
+        value_22: ;
         }
-        if (value_15 > 3 || (int64_t)(expected).length == 0LL || (int64_t)(name_text).length == 0LL) {
+        if (value_21 > 3 || (int64_t)(expected).length == 0LL || (int64_t)(name_text).length == 0LL) {
             compiler_law_Say(detail, size, StringLiteral("expected class pure, observing, mutating, or external"), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             return 1;
         }
         ZirModule* owner = (void *)0;
         ZirFunction* fn = (void *)0;
-        bool value_17 = compiler_services_ResolveFunction(module, &(name.bytes[0]), (void *)0, &(owner), &(fn)) <= 0;
-        if (value_17 || fn == ((void *)0)) {
+        bool value_24 = compiler_services_ResolveFunction(module, &(name.bytes[0]), (void *)0, &(owner), &(fn)) <= 0;
+        if (value_24 || fn == ((void *)0)) {
             if (compiler_law_ImportedCallee(module, spelled_name)) {
                 compiler_law_Say(detail, size, spelled_name, StringLiteral(" is foreign; class is external"), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                int32_t value_18 = 0;
+                int32_t value_25 = 0;
                 if (StringEqual(expected, StringLiteral("external"))) {
-                    value_18 = 0;
+                    value_25 = 0;
                 } else {
-                    value_18 = 1;
+                    value_25 = 1;
                 }
-                return value_18;
+                return value_25;
             }
             compiler_law_Say(detail, size, StringLiteral("no visible procedure named "), spelled_name, StringLiteral(""), StringLiteral(""), StringLiteral(""));
             return 1;
         }
-        Slice value_19 = {fn->effect_class, 12};
-        String actual = compiler_ir_BufferText(value_19);
+        Slice value_26 = {fn->effect_class, 12};
+        String actual = compiler_ir_BufferText(value_26);
         if (StringEqual(actual, expected)) {
             compiler_law_Say(detail, size, spelled_name, StringLiteral(" is "), expected, StringLiteral(""), StringLiteral(""));
             return 0;
@@ -329,12 +329,12 @@ compiler_law_EvaluateEffect(ZirModule* module, ZirLaw* law, uint8_t* detail, siz
         compiler_law_Say(detail, size, spelled_name, StringLiteral(" is "), actual, StringLiteral(", not "), expected);
         return 1;
     }
-    Slice value_20 = {law->payload, 4096};
-    String original = compiler_ir_BufferText(value_20);
+    Slice value_27 = {law->payload, 4096};
+    String original = compiler_ir_BufferText(value_27);
     ZirModule* owner = (void *)0;
     ZirFunction* fn = (void *)0;
-    bool value_21 = compiler_services_ResolveFunction(module, &(law->payload[0]), (void *)0, &(owner), &(fn)) <= 0;
-    if (value_21 || fn == ((void *)0)) {
+    bool value_28 = compiler_services_ResolveFunction(module, &(law->payload[0]), (void *)0, &(owner), &(fn)) <= 0;
+    if (value_28 || fn == ((void *)0)) {
         if (compiler_law_ImportedCallee(module, original)) {
             compiler_law_Say(detail, size, original, StringLiteral(" is foreign; its effects are not visible"), StringLiteral(""), StringLiteral(""), StringLiteral(""));
             return 2;
@@ -389,16 +389,16 @@ compiler_law_SweepEffects(ZirProgram* program)
                     String value_1 = compiler_ir_BufferText(value_0);
                     int32_t value_2 = 0;
                     {
-                        String name = value_1;
-                        if (StringEqual(name, StringLiteral("external"))) {
+                        String value_4 = value_1;
+                        if (StringEqual(value_4, StringLiteral("external"))) {
                             value_2 = 3;
                             goto value_3;
                         }
-                        if (StringEqual(name, StringLiteral("mutating"))) {
+                        if (StringEqual(value_4, StringLiteral("mutating"))) {
                             value_2 = 2;
                             goto value_3;
                         }
-                        if (StringEqual(name, StringLiteral("observing"))) {
+                        if (StringEqual(value_4, StringLiteral("observing"))) {
                             value_2 = 1;
                             goto value_3;
                         }
@@ -416,19 +416,19 @@ compiler_law_SweepEffects(ZirProgram* program)
                         int32_t s = range_first_10;
                         if (s <= range_last_10) for (;;) {
                             ZirStmt statement = fn->stmts[s];
-                            bool value_4 = ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(4)) && statement.lhs_root >= 0;
-                            bool value_5 = value_4;
-                            if (value_5) {
-                                ZirExpr* value_6 = &(fn->exprs[statement.lhs_root]);
-                                bool value_7 = false;
+                            bool value_5 = ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(4)) && statement.lhs_root >= 0;
+                            bool value_6 = value_5;
+                            if (value_6) {
+                                ZirExpr* value_7 = &(fn->exprs[statement.lhs_root]);
+                                bool value_8 = false;
                                 {
-                                    ZirExpr* expression = value_6;
-                                    value_7 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && expression->is_global_value != 0;
+                                    ZirExpr* value_10 = value_7;
+                                    value_8 = ((ZirExprKind)(value_10->kind)) == ((ZirExprKind)(1)) && value_10->is_global_value != 0;
                                 }
-                                bool value_9 = value_7 || compiler_law_WritesThroughPointer(fn, statement.lhs_root);
-                                value_5 = value_9;
+                                bool value_11 = value_8 || compiler_law_WritesThroughPointer(fn, statement.lhs_root);
+                                value_6 = value_11;
                             }
-                            if (value_5) {
+                            if (value_6) {
                                 if (rank < 2) {
                                     rank = 2;
                                 }
@@ -445,24 +445,24 @@ compiler_law_SweepEffects(ZirProgram* program)
                         int32_t e = range_first_18;
                         if (e <= range_last_18) for (;;) {
                             ZirExpr expression = fn->exprs[e];
-                            ZirExpr* value_10 = &(expression);
-                            bool value_11 = false;
+                            ZirExpr* value_12 = &(expression);
+                            bool value_13 = false;
                             {
-                                ZirExpr* expression = value_10;
-                                value_11 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && expression->is_global_value != 0;
+                                ZirExpr* value_15 = value_12;
+                                value_13 = ((ZirExprKind)(value_15->kind)) == ((ZirExprKind)(1)) && value_15->is_global_value != 0;
                             }
-                            if (value_11) {
+                            if (value_13) {
                                 reads_global = true;
                             }
                             String name = compiler_ir_CText((uint8_t*)expression.name);
-                            bool value_13 = ((ZirExprKind)(expression.kind)) != ((ZirExprKind)(5)) || (int64_t)(name).length == 0LL;
-                            bool value_14 = value_13;
-                            if (!value_14) {
-                                String value_15 = compiler_ir_CText((uint8_t*)expression.slot_type);
-                                int64_t value_16 = (int64_t)(value_15).length;
-                                value_14 = (value_16 != 0LL);
+                            bool value_16 = ((ZirExprKind)(expression.kind)) != ((ZirExprKind)(5)) || (int64_t)(name).length == 0LL;
+                            bool value_17 = value_16;
+                            if (!value_17) {
+                                String value_18 = compiler_ir_CText((uint8_t*)expression.slot_type);
+                                int64_t value_19 = (int64_t)(value_18).length;
+                                value_17 = (value_19 != 0LL);
                             }
-                            if (value_14) {
+                            if (value_17) {
                                 if (e == range_last_18) {
                                     break;
                                 }
@@ -470,47 +470,47 @@ compiler_law_SweepEffects(ZirProgram* program)
                                 continue;
                             }
                             if (compiler_services_MapPrimitiveName((uint8_t*)expression.name) != 0) {
-                                bool value_17 = StringEqual(name, StringLiteral("MapSet")) || StringEqual(name, StringLiteral("MapInit")) || StringEqual(name, StringLiteral("MapDelete"));
-                                int32_t value_18 = 0;
-                                if (value_17 || StringEqual(name, StringLiteral("MapClear"))) {
-                                    value_18 = 2;
+                                bool value_20 = StringEqual(name, StringLiteral("MapSet")) || StringEqual(name, StringLiteral("MapInit")) || StringEqual(name, StringLiteral("MapDelete"));
+                                int32_t value_21 = 0;
+                                if (value_20 || StringEqual(name, StringLiteral("MapClear"))) {
+                                    value_21 = 2;
                                 } else {
-                                    value_18 = 1;
+                                    value_21 = 1;
                                 }
-                                int32_t map_rank = value_18;
+                                int32_t map_rank = value_21;
                                 if (rank < map_rank) {
                                     rank = map_rank;
                                 }
                             } else {
-                                bool value_19 = compiler_law_ImportedCallee(module, name);
-                                if (value_19 || StringEqual(name, StringLiteral("print"))) {
+                                bool value_22 = compiler_law_ImportedCallee(module, name);
+                                if (value_22 || StringEqual(name, StringLiteral("print"))) {
                                     rank = 3;
                                 } else {
                                     ZirModule* owner = (void *)0;
                                     ZirFunction* callee = (void *)0;
-                                    bool value_20 = compiler_services_ResolveFunction(module, (uint8_t*)expression.name, (void *)0, &(owner), &(callee)) == 1;
-                                    if (value_20 && callee != ((void *)0)) {
-                                        Slice value_21 = {callee->effect_class, 12};
-                                        String value_22 = compiler_ir_BufferText(value_21);
-                                        int32_t value_23 = 0;
+                                    bool value_23 = compiler_services_ResolveFunction(module, (uint8_t*)expression.name, (void *)0, &(owner), &(callee)) == 1;
+                                    if (value_23 && callee != ((void *)0)) {
+                                        Slice value_24 = {callee->effect_class, 12};
+                                        String value_25 = compiler_ir_BufferText(value_24);
+                                        int32_t value_26 = 0;
                                         {
-                                            String name = value_22;
-                                            if (StringEqual(name, StringLiteral("external"))) {
-                                                value_23 = 3;
-                                                goto value_24;
+                                            String value_28 = value_25;
+                                            if (StringEqual(value_28, StringLiteral("external"))) {
+                                                value_26 = 3;
+                                                goto value_27;
                                             }
-                                            if (StringEqual(name, StringLiteral("mutating"))) {
-                                                value_23 = 2;
-                                                goto value_24;
+                                            if (StringEqual(value_28, StringLiteral("mutating"))) {
+                                                value_26 = 2;
+                                                goto value_27;
                                             }
-                                            if (StringEqual(name, StringLiteral("observing"))) {
-                                                value_23 = 1;
-                                                goto value_24;
+                                            if (StringEqual(value_28, StringLiteral("observing"))) {
+                                                value_26 = 1;
+                                                goto value_27;
                                             }
-                                            value_23 = 0;
-                                        value_24: ;
+                                            value_26 = 0;
+                                        value_27: ;
                                         }
-                                        int32_t callee_rank = value_23;
+                                        int32_t callee_rank = value_26;
                                         if (callee_rank == 3) {
                                             rank = 3;
                                         } else if (callee_rank == 2 && rank < 2) {
@@ -530,31 +530,31 @@ compiler_law_SweepEffects(ZirProgram* program)
                     if (rank == 0 && reads_global) {
                         rank = 1;
                     }
-                    int32_t value_25 = rank;
-                    String value_26 = StringView(NULL, 0);
+                    int32_t value_29 = rank;
+                    String value_30 = StringView(NULL, 0);
                     {
-                        int32_t rank = value_25;
-                        if (rank == 3) {
-                            value_26 = StringLiteral("external");
-                            goto value_27;
+                        int32_t value_32 = value_29;
+                        if (value_32 == 3) {
+                            value_30 = StringLiteral("external");
+                            goto value_31;
                         }
-                        if (rank == 2) {
-                            value_26 = StringLiteral("mutating");
-                            goto value_27;
+                        if (value_32 == 2) {
+                            value_30 = StringLiteral("mutating");
+                            goto value_31;
                         }
-                        if (rank == 1) {
-                            value_26 = StringLiteral("observing");
-                            goto value_27;
+                        if (value_32 == 1) {
+                            value_30 = StringLiteral("observing");
+                            goto value_31;
                         }
-                        value_26 = StringLiteral("pure");
-                    value_27: ;
+                        value_30 = StringLiteral("pure");
+                    value_31: ;
                     }
-                    String ranked = value_26;
-                    Slice value_28 = {fn->effect_class, 12};
-                    String value_29 = compiler_ir_BufferText(value_28);
-                    if (!StringEqual(value_29, ranked)) {
-                        Slice value_30 = {fn->effect_class, 12};
-                        compiler_ir_CopyText(value_30, ranked);
+                    String ranked = value_30;
+                    Slice value_33 = {fn->effect_class, 12};
+                    String value_34 = compiler_ir_BufferText(value_33);
+                    if (!StringEqual(value_34, ranked)) {
+                        Slice value_35 = {fn->effect_class, 12};
+                        compiler_ir_CopyText(value_35, ranked);
                         changed = true;
                     }
                     if (f == range_last_3) {
@@ -579,16 +579,16 @@ effect_rank(uint8_t* name)
     String value_0 = compiler_ir_CText(name);
     int32_t value_1 = 0;
     {
-        String name = value_0;
-        if (StringEqual(name, StringLiteral("external"))) {
+        String value_3 = value_0;
+        if (StringEqual(value_3, StringLiteral("external"))) {
             value_1 = 3;
             goto value_2;
         }
-        if (StringEqual(name, StringLiteral("mutating"))) {
+        if (StringEqual(value_3, StringLiteral("mutating"))) {
             value_1 = 2;
             goto value_2;
         }
-        if (StringEqual(name, StringLiteral("observing"))) {
+        if (StringEqual(value_3, StringLiteral("observing"))) {
             value_1 = 1;
             goto value_2;
         }

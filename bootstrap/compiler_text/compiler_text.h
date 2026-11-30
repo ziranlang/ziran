@@ -118,8 +118,8 @@ compiler_text_SkipSpace_ziran_inline(String source, int64_t at, bool inline_only
             uint8_t value_0 = byte;
             bool value_1 = false;
             {
-                uint8_t byte = value_0;
-                value_1 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_3 = value_0;
+                value_1 = value_3 == 32 || (value_3 >= 9 && value_3 <= 13);
             }
             if (!value_1) {
                 break;
@@ -140,8 +140,8 @@ compiler_text_BlockHeaderEnd_ziran_inline(String source)
             uint8_t value_1 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
             bool value_2 = false;
             {
-                uint8_t byte = value_1;
-                value_2 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_4 = value_1;
+                value_2 = value_4 == 32 || (value_4 >= 9 && value_4 <= 13);
             }
             value_0 = value_2;
         }
@@ -152,17 +152,17 @@ compiler_text_BlockHeaderEnd_ziran_inline(String source)
         end = (int64_t)((uint64_t)end - UINT64_C(1));
     }
     while (true) {
-        bool value_4 = end > 0LL;
-        if (value_4) {
-            uint8_t value_5 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
-            bool value_6 = false;
+        bool value_5 = end > 0LL;
+        if (value_5) {
+            uint8_t value_6 = (uint8_t)source.data[((int64_t)((uint64_t)end - UINT64_C(1)))];
+            bool value_7 = false;
             {
-                uint8_t byte = value_5;
-                value_6 = byte == 32 || (byte >= 9 && byte <= 13);
+                uint8_t value_9 = value_6;
+                value_7 = value_9 == 32 || (value_9 >= 9 && value_9 <= 13);
             }
-            value_4 = value_6;
+            value_5 = value_7;
         }
-        if (!value_4) { break; }
+        if (!value_5) { break; }
         end = (int64_t)((uint64_t)end - UINT64_C(1));
     }
     return end;

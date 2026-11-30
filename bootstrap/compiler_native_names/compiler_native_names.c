@@ -125,21 +125,21 @@ TargetTypeZiran(void* type, ZirTarget target)
         }
         void* value_2 = (void *)0;
         {
-            String text = value_1;
-            uint8_t* value_4 = compiler_services_Keep(text);
-            value_2 = (void*)(value_4);
+            String value_4 = value_1;
+            uint8_t* value_5 = compiler_services_Keep(value_4);
+            value_2 = (void*)(value_5);
         }
         return value_2;
     }
     uint8_t* scalar = zir_foreign_compiler_native_names__CScalarType((uint8_t*)(type));
-    bool value_5 = scalar != ((void *)0);
-    bool value_6 = value_5;
-    if (value_6) {
-        String value_7 = compiler_ir_CText(scalar);
-        int64_t value_8 = (int64_t)(value_7).length;
-        value_6 = (value_8 > 0LL);
+    bool value_6 = scalar != ((void *)0);
+    bool value_7 = value_6;
+    if (value_7) {
+        String value_8 = compiler_ir_CText(scalar);
+        int64_t value_9 = (int64_t)(value_8).length;
+        value_7 = (value_9 > 0LL);
     }
-    if (value_6) {
+    if (value_7) {
         text = compiler_ir_CText(scalar);
     }
     if (StringEqual(text, StringLiteral("integer"))) {
@@ -148,37 +148,37 @@ TargetTypeZiran(void* type, ZirTarget target)
         text = StringLiteral("float64");
     }
     if (target == ZirTarget_ZIR_C && zir_foreign_compiler_native_names__CSliceElementType((uint8_t*)(type), (void *)0, 0) != 0) {
-        String value_9 = StringLiteral("Slice");
-        void* value_10 = (void *)0;
+        String value_10 = StringLiteral("Slice");
+        void* value_11 = (void *)0;
         {
-            String text = value_9;
-            uint8_t* value_12 = compiler_services_Keep(text);
-            value_10 = (void*)(value_12);
+            String value_13 = value_10;
+            uint8_t* value_14 = compiler_services_Keep(value_13);
+            value_11 = (void*)(value_14);
         }
-        return value_10;
+        return value_11;
     }
     for (int64_t index = 0LL; index <= 15LL; index++) {
         if (!StringEqual(text, (ScalarNames[index]).source)) {
             continue;
         }
         if (target == ZirTarget_ZIR_GO) {
-            String value_13 = (ScalarNames[index]).go;
-            void* value_14 = (void *)0;
+            String value_15 = (ScalarNames[index]).go;
+            void* value_16 = (void *)0;
             {
-                String text = value_13;
-                uint8_t* value_16 = compiler_services_Keep(text);
-                value_14 = (void*)(value_16);
+                String value_18 = value_15;
+                uint8_t* value_19 = compiler_services_Keep(value_18);
+                value_16 = (void*)(value_19);
             }
-            return value_14;
+            return value_16;
         }
-        String value_17 = (ScalarNames[index]).c;
-        void* value_18 = (void *)0;
+        String value_20 = (ScalarNames[index]).c;
+        void* value_21 = (void *)0;
         {
-            String text = value_17;
-            uint8_t* value_20 = compiler_services_Keep(text);
-            value_18 = (void*)(value_20);
+            String value_23 = value_20;
+            uint8_t* value_24 = compiler_services_Keep(value_23);
+            value_21 = (void*)(value_24);
         }
-        return value_18;
+        return value_21;
     }
     return (void *)0;
 }
@@ -241,31 +241,31 @@ PrepareNativeNames(ZirProgram** programs, int32_t count)
                                 String value_7 = StringLiteral("zir_file_type_");
                                 bool value_8 = false;
                                 {
-                                    String text = value_6;
-                                    String prefix = value_7;
-                                    value_8 = (int64_t)(text).length >= (int64_t)(prefix).length && StringEqual(StringRangeAt(text, (int64_t)0LL, (int64_t)(int64_t)(prefix).length), prefix);
+                                    String value_10 = value_6;
+                                    String value_11 = value_7;
+                                    value_8 = (int64_t)(value_10).length >= (int64_t)(value_11).length && StringEqual(StringRangeAt(value_10, (int64_t)0LL, (int64_t)(int64_t)(value_11).length), value_11);
                                 }
                                 value_4 = value_8;
                             }
-                            int32_t value_10 = 0;
+                            int32_t value_12 = 0;
                             if (value_4) {
-                                value_10 = 1;
+                                value_12 = 1;
                             }
-                            (*value_2) = value_10;
-                            bool value_11 = type->is_record_template != 0;
-                            bool value_12 = value_11;
-                            if (!value_12) {
-                                bool value_13 = type->is_extern != 0;
-                                bool value_14 = value_13;
-                                if (value_14) {
-                                    Slice value_15 = {type->foreign_target, 1024};
-                                    String value_16 = compiler_ir_BufferText(value_15);
-                                    int64_t value_17 = (int64_t)(value_16).length;
-                                    value_14 = (value_17 == 0LL);
+                            (*value_2) = value_12;
+                            bool value_13 = type->is_record_template != 0;
+                            bool value_14 = value_13;
+                            if (!value_14) {
+                                bool value_15 = type->is_extern != 0;
+                                bool value_16 = value_15;
+                                if (value_16) {
+                                    Slice value_17 = {type->foreign_target, 1024};
+                                    String value_18 = compiler_ir_BufferText(value_17);
+                                    int64_t value_19 = (int64_t)(value_18).length;
+                                    value_16 = (value_19 == 0LL);
                                 }
-                                value_12 = value_14;
+                                value_14 = value_16;
                             }
-                            if (value_12) {
+                            if (value_14) {
                                 if (t == range_last_11) {
                                     break;
                                 }
@@ -274,17 +274,17 @@ PrepareNativeNames(ZirProgram** programs, int32_t count)
                             }
                             uint8_t mapped[256] = {0};
                             zir_foreign_compiler_native_names__TargetBindingName((void *)0, ZirTarget_ZIR_GO, &(type->name[0]), &(mapped[0]), (size_t)(256));
-                            bool value_18 = zir_foreign_compiler_native_names__CNativeHeaderKeyword(&(type->name[0])) != 0;
-                            bool value_19 = value_18;
-                            if (!value_19) {
-                                String value_20 = compiler_ir_CText(&(mapped[0]));
-                                Slice value_21 = {type->name, 128};
-                                bool value_22 = !StringEqual(value_20, compiler_ir_BufferText(value_21));
-                                value_19 = value_22;
+                            bool value_20 = zir_foreign_compiler_native_names__CNativeHeaderKeyword(&(type->name[0])) != 0;
+                            bool value_21 = value_20;
+                            if (!value_21) {
+                                String value_22 = compiler_ir_CText(&(mapped[0]));
+                                Slice value_23 = {type->name, 128};
+                                bool value_24 = !StringEqual(value_22, compiler_ir_BufferText(value_23));
+                                value_21 = value_24;
                             }
-                            if (value_19) {
-                                int32_t* value_23 = &(type->native_name_mangled);
-                                (*value_23) = 1;
+                            if (value_21) {
+                                int32_t* value_25 = &(type->native_name_mangled);
+                                (*value_25) = 1;
                             }
                             if (t == range_last_11) {
                                 break;
@@ -326,20 +326,20 @@ PrepareNativeNames(ZirProgram** programs, int32_t count)
                         int32_t t = range_first_33;
                         if (t <= range_last_33) for (;;) {
                             ZirType* type = &(module->types[t]);
-                            bool value_24 = type->is_record_template != 0;
-                            bool value_25 = value_24;
-                            if (!value_25) {
-                                bool value_26 = type->is_extern != 0;
-                                bool value_27 = value_26;
-                                if (value_27) {
-                                    Slice value_28 = {type->foreign_target, 1024};
-                                    String value_29 = compiler_ir_BufferText(value_28);
-                                    int64_t value_30 = (int64_t)(value_29).length;
-                                    value_27 = (value_30 == 0LL);
+                            bool value_26 = type->is_record_template != 0;
+                            bool value_27 = value_26;
+                            if (!value_27) {
+                                bool value_28 = type->is_extern != 0;
+                                bool value_29 = value_28;
+                                if (value_29) {
+                                    Slice value_30 = {type->foreign_target, 1024};
+                                    String value_31 = compiler_ir_BufferText(value_30);
+                                    int64_t value_32 = (int64_t)(value_31).length;
+                                    value_29 = (value_32 == 0LL);
                                 }
-                                value_25 = value_27;
+                                value_27 = value_29;
                             }
-                            if (value_25) {
+                            if (value_27) {
                                 if (t == range_last_33) {
                                     break;
                                 }
@@ -351,55 +351,55 @@ PrepareNativeNames(ZirProgram** programs, int32_t count)
                                 int32_t range_last_38 = (int32_t)((uint32_t)count - 1u);
                                 int32_t q = range_first_38;
                                 if (q <= range_last_38) for (;;) {
-                                    int32_t value_31 = 0;
+                                    int32_t value_33 = 0;
                                     if (q == p) {
-                                        value_31 = m;
+                                        value_33 = m;
                                     } else {
-                                        value_31 = 0;
+                                        value_33 = 0;
                                     }
-                                    int32_t first = value_31;
+                                    int32_t first = value_33;
                                     {
                                         int32_t range_first_40 = first;
                                         int32_t range_last_40 = (int32_t)((uint32_t)((programs[q])->module_count) - 1u);
                                         int32_t n = range_first_40;
                                         if (n <= range_last_40) for (;;) {
                                             ZirModule* other_module = &(((programs[q])->modules)[n]);
-                                            int32_t value_32 = 0;
+                                            int32_t value_34 = 0;
                                             if (q == p && n == m) {
-                                                value_32 = (int32_t)((uint32_t)t + 1u);
+                                                value_34 = (int32_t)((uint32_t)t + 1u);
                                             } else {
-                                                value_32 = 0;
+                                                value_34 = 0;
                                             }
-                                            int32_t first_type = value_32;
+                                            int32_t first_type = value_34;
                                             {
                                                 int32_t range_first_43 = first_type;
                                                 int32_t range_last_43 = (int32_t)((uint32_t)(other_module->type_count) - 1u);
                                                 int32_t u = range_first_43;
                                                 if (u <= range_last_43) for (;;) {
                                                     ZirType* other = &(other_module->types[u]);
-                                                    bool value_33 = other->is_record_template != 0;
-                                                    bool value_34 = value_33;
-                                                    if (!value_34) {
-                                                        bool value_35 = other->is_extern != 0;
-                                                        bool value_36 = value_35;
-                                                        if (value_36) {
-                                                            Slice value_37 = {other->foreign_target, 1024};
-                                                            String value_38 = compiler_ir_BufferText(value_37);
-                                                            int64_t value_39 = (int64_t)(value_38).length;
-                                                            value_36 = (value_39 == 0LL);
+                                                    bool value_35 = other->is_record_template != 0;
+                                                    bool value_36 = value_35;
+                                                    if (!value_36) {
+                                                        bool value_37 = other->is_extern != 0;
+                                                        bool value_38 = value_37;
+                                                        if (value_38) {
+                                                            Slice value_39 = {other->foreign_target, 1024};
+                                                            String value_40 = compiler_ir_BufferText(value_39);
+                                                            int64_t value_41 = (int64_t)(value_40).length;
+                                                            value_38 = (value_41 == 0LL);
                                                         }
-                                                        value_34 = value_36;
+                                                        value_36 = value_38;
                                                     }
-                                                    bool value_40 = value_34;
-                                                    bool value_41 = value_40;
-                                                    if (!value_41) {
-                                                        Slice value_42 = {type->name, 128};
-                                                        String value_43 = compiler_ir_BufferText(value_42);
-                                                        Slice value_44 = {other->name, 128};
-                                                        bool value_45 = !StringEqual(value_43, compiler_ir_BufferText(value_44));
-                                                        value_41 = value_45;
+                                                    bool value_42 = value_36;
+                                                    bool value_43 = value_42;
+                                                    if (!value_43) {
+                                                        Slice value_44 = {type->name, 128};
+                                                        String value_45 = compiler_ir_BufferText(value_44);
+                                                        Slice value_46 = {other->name, 128};
+                                                        bool value_47 = !StringEqual(value_45, compiler_ir_BufferText(value_46));
+                                                        value_43 = value_47;
                                                     }
-                                                    if (value_41) {
+                                                    if (value_43) {
                                                         if (u == range_last_43) {
                                                             break;
                                                         }
@@ -408,18 +408,18 @@ PrepareNativeNames(ZirProgram** programs, int32_t count)
                                                     }
                                                     ZirModule* source_owner = &(program->modules[m]);
                                                     ZirModule* other_owner = &(((programs[q])->modules)[n]);
-                                                    bool value_46 = compiler_native_names_CSameTypeApplication(source_owner, &(module->types[t]), other_owner, &(other_module->types[u])) != 0;
-                                                    if (value_46 || compiler_native_names_CSameMapType(source_owner, &(module->types[t]), other_owner, &(other_module->types[u])) != 0) {
+                                                    bool value_48 = compiler_native_names_CSameTypeApplication(source_owner, &(module->types[t]), other_owner, &(other_module->types[u])) != 0;
+                                                    if (value_48 || compiler_native_names_CSameMapType(source_owner, &(module->types[t]), other_owner, &(other_module->types[u])) != 0) {
                                                         if (u == range_last_43) {
                                                             break;
                                                         }
                                                         u = (int32_t)((uint32_t)u + 1u);
                                                         continue;
                                                     }
-                                                    int32_t* value_47 = &(type->native_name_mangled);
-                                                    (*value_47) = 1;
-                                                    int32_t* value_48 = &(other->native_name_mangled);
-                                                    (*value_48) = 1;
+                                                    int32_t* value_49 = &(type->native_name_mangled);
+                                                    (*value_49) = 1;
+                                                    int32_t* value_50 = &(other->native_name_mangled);
+                                                    (*value_50) = 1;
                                                     if (u == range_last_43) {
                                                         break;
                                                     }

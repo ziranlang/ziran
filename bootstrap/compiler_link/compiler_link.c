@@ -434,12 +434,12 @@ compiler_link_ResolveImports(ZirProgram** programs, int32_t count)
                                                 String value_16 = compiler_ir_BufferText(value_15);
                                                 String value_17 = StringView(NULL, 0);
                                                 {
-                                                    String path = value_16;
-                                                    if ((int64_t)(path).length > 3LL && StringEqual(StringRangeAt(path, (int64_t)((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(3))), (int64_t)path.length), StringLiteral(".zi"))) {
-                                                        value_17 = StringRangeAt(path, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(3))));
+                                                    String value_19 = value_16;
+                                                    if ((int64_t)(value_19).length > 3LL && StringEqual(StringRangeAt(value_19, (int64_t)((int64_t)((uint64_t)((int64_t)(value_19).length) - UINT64_C(3))), (int64_t)value_19.length), StringLiteral(".zi"))) {
+                                                        value_17 = StringRangeAt(value_19, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_19).length) - UINT64_C(3))));
                                                         goto value_18;
                                                     }
-                                                    value_17 = path;
+                                                    value_17 = value_19;
                                                 value_18: ;
                                                 }
                                                 if (StringEqual(value_14, value_17)) {
@@ -462,14 +462,14 @@ compiler_link_ResolveImports(ZirProgram** programs, int32_t count)
                             if (name_match == ((void *)0) && ambiguous_stem) {
                                 return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("ambiguous Ziran import: "), target, StringLiteral(""));
                             }
-                            const struct ZirModule ** value_19 = &(import->resolved_module);
-                            ZirModule* value_20 = (void *)0;
+                            const struct ZirModule ** value_20 = &(import->resolved_module);
+                            ZirModule* value_21 = (void *)0;
                             if (name_match != ((void *)0)) {
-                                value_20 = name_match;
+                                value_21 = name_match;
                             } else {
-                                value_20 = stem_match;
+                                value_21 = stem_match;
                             }
-                            (*value_19) = (const struct ZirModule *)(value_20);
+                            (*value_20) = (const struct ZirModule *)(value_21);
                             if (((ZirModule*)import->resolved_module) == ((void *)0)) {
                                 return compiler_link_Fail(import->span, StringLiteral("check.import"), StringLiteral("unresolved Jai module: "), target, StringLiteral(""));
                             }
@@ -634,28 +634,28 @@ compiler_link_Named(ZirModule* module, Kind kind, String name)
         Kind value_1 = (Kind)(kind);
         int32_t value_2 = 0;
         {
-            ZirModule* module = value_0;
-            Kind kind = (Kind)(value_1);
-            if (kind == Kind_Function) {
-                value_2 = module->function_count;
+            ZirModule* value_4 = value_0;
+            Kind value_5 = (Kind)(value_1);
+            if (value_5 == Kind_Function) {
+                value_2 = value_4->function_count;
                 goto value_3;
             }
-            if (kind == Kind_Constant) {
-                value_2 = module->define_count;
+            if (value_5 == Kind_Constant) {
+                value_2 = value_4->define_count;
                 goto value_3;
             }
-            if (kind == Kind_Global) {
-                value_2 = module->global_count;
+            if (value_5 == Kind_Global) {
+                value_2 = value_4->global_count;
                 goto value_3;
             }
-            value_2 = module->type_count;
+            value_2 = value_4->type_count;
         value_3: ;
         }
         int32_t range_last_0 = (int32_t)((uint32_t)value_2 - 1u);
         int32_t i = range_first_0;
         if (i <= range_last_0) for (;;) {
-            Entry value_4 = compiler_link_Declared(module, kind, i);
-            if (StringEqual(value_4.name, name)) {
+            Entry value_6 = compiler_link_Declared(module, kind, i);
+            if (StringEqual(value_6.name, name)) {
                 return true;
             }
             if (i == range_last_0) {
@@ -712,21 +712,21 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
     Kind value_2 = (Kind)(kind);
     int32_t value_3 = 0;
     {
-        ZirModule* module = value_1;
-        Kind kind = (Kind)(value_2);
-        if (kind == Kind_Function) {
-            value_3 = module->function_count;
+        ZirModule* value_5 = value_1;
+        Kind value_6 = (Kind)(value_2);
+        if (value_6 == Kind_Function) {
+            value_3 = value_5->function_count;
             goto value_4;
         }
-        if (kind == Kind_Constant) {
-            value_3 = module->define_count;
+        if (value_6 == Kind_Constant) {
+            value_3 = value_5->define_count;
             goto value_4;
         }
-        if (kind == Kind_Global) {
-            value_3 = module->global_count;
+        if (value_6 == Kind_Global) {
+            value_3 = value_5->global_count;
             goto value_4;
         }
-        value_3 = module->type_count;
+        value_3 = value_5->type_count;
     value_4: ;
     }
     int32_t count = value_3;
@@ -743,13 +743,13 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
                 d = (int32_t)((uint32_t)d + 1u);
                 continue;
             }
-            ZirSourceSpan value_5 = declaration.span;
-            String value_6 = StringView(NULL, 0);
+            ZirSourceSpan value_7 = declaration.span;
+            String value_8 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_5;
-                value_6 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_10 = value_7;
+                value_8 = compiler_ir_CText(compiler_services_SpanPath(value_10));
             }
-            String path = value_6;
+            String path = value_8;
             bool collision = false;
             {
                 int32_t range_first_9 = 0;
@@ -764,38 +764,38 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
                         other = (int32_t)((uint32_t)other + 1u);
                         continue;
                     }
-                    ZirSourceSpan value_8 = candidate.span;
-                    String value_9 = StringView(NULL, 0);
+                    ZirSourceSpan value_11 = candidate.span;
+                    String value_12 = StringView(NULL, 0);
                     {
-                        ZirSourceSpan span = value_8;
-                        value_9 = compiler_ir_CText(compiler_services_SpanPath(span));
+                        ZirSourceSpan value_14 = value_11;
+                        value_12 = compiler_ir_CText(compiler_services_SpanPath(value_14));
                     }
-                    if (StringEqual(value_9, path)) {
-                        Kind value_11 = (Kind)(kind);
-                        String value_12 = StringView(NULL, 0);
+                    if (StringEqual(value_12, path)) {
+                        Kind value_15 = (Kind)(kind);
+                        String value_16 = StringView(NULL, 0);
                         {
-                            Kind kind = (Kind)(value_11);
-                            if (kind == Kind_Function) {
-                                value_12 = StringLiteral("duplicate procedure in one file: ");
-                                goto value_13;
+                            Kind value_18 = (Kind)(value_15);
+                            if (value_18 == Kind_Function) {
+                                value_16 = StringLiteral("duplicate procedure in one file: ");
+                                goto value_17;
                             }
-                            if (kind == Kind_Constant) {
-                                value_12 = StringLiteral("duplicate constant in one file: ");
-                                goto value_13;
+                            if (value_18 == Kind_Constant) {
+                                value_16 = StringLiteral("duplicate constant in one file: ");
+                                goto value_17;
                             }
-                            if (kind == Kind_Global) {
-                                value_12 = StringLiteral("duplicate global in one file: ");
-                                goto value_13;
+                            if (value_18 == Kind_Global) {
+                                value_16 = StringLiteral("duplicate global in one file: ");
+                                goto value_17;
                             }
-                            value_12 = StringLiteral("duplicate type in one file: ");
-                        value_13: ;
+                            value_16 = StringLiteral("duplicate type in one file: ");
+                        value_17: ;
                         }
-                        bool value_14 = compiler_link_Fail(declaration.span, StringLiteral("check.file_scope"), value_12, declaration.name, StringLiteral(""));
+                        bool value_19 = compiler_link_Fail(declaration.span, StringLiteral("check.file_scope"), value_16, declaration.name, StringLiteral(""));
                         free((*value_0).data);
                         (*value_0).data = NULL;
                         (*value_0).capacity = 0;
                         (*value_0).count = 0;
-                        return value_14;
+                        return value_19;
                     }
                     collision = true;
                     if (other == range_last_9) {
@@ -812,58 +812,58 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
                 continue;
             }
             if (declaration.exported) {
-                bool value_15 = compiler_link_Fail(declaration.span, StringLiteral("check.file_scope"), StringLiteral("colliding #program_export procedure: "), declaration.name, StringLiteral(""));
+                bool value_20 = compiler_link_Fail(declaration.span, StringLiteral("check.file_scope"), StringLiteral("colliding #program_export procedure: "), declaration.name, StringLiteral(""));
                 free((*value_0).data);
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_15;
+                return value_20;
             }
             Rename rename = {0};
-            int32_t* value_16 = &(rename.index);
-            (*value_16) = d;
+            int32_t* value_21 = &(rename.index);
+            (*value_21) = d;
             int32_t serial = d;
             while (true) {
-                Slice value_17 = {(renames).data, (renames).count};
-                Slice value_18 = {rename.internal, 32};
-                Slice value_19 = value_18;
-                Kind value_20 = (Kind)(kind);
-                String value_21 = StringView(NULL, 0);
+                Slice value_22 = {(renames).data, (renames).count};
+                Slice value_23 = {rename.internal, 32};
+                Slice value_24 = value_23;
+                Kind value_25 = (Kind)(kind);
+                String value_26 = StringView(NULL, 0);
                 {
-                    Kind kind = (Kind)(value_20);
-                    if (kind == Kind_Function) {
-                        value_21 = StringLiteral("zir_file_function_");
-                        goto value_22;
+                    Kind value_28 = (Kind)(value_25);
+                    if (value_28 == Kind_Function) {
+                        value_26 = StringLiteral("zir_file_function_");
+                        goto value_27;
                     }
-                    if (kind == Kind_Constant) {
-                        value_21 = StringLiteral("zir_file_constant_");
-                        goto value_22;
+                    if (value_28 == Kind_Constant) {
+                        value_26 = StringLiteral("zir_file_constant_");
+                        goto value_27;
                     }
-                    if (kind == Kind_Global) {
-                        value_21 = StringLiteral("zir_file_global_");
-                        goto value_22;
+                    if (value_28 == Kind_Global) {
+                        value_26 = StringLiteral("zir_file_global_");
+                        goto value_27;
                     }
-                    value_21 = StringLiteral("zir_file_type_");
-                value_22: ;
+                    value_26 = StringLiteral("zir_file_type_");
+                value_27: ;
                 }
-                if (!compiler_link_Taken(module, SliceRangeAt(value_17, 0LL, renames.count, sizeof(*(renames).data)), compiler_link_Numbered(value_19, value_21, serial))) { break; }
+                if (!compiler_link_Taken(module, SliceRangeAt(value_22, 0LL, renames.count, sizeof(*(renames).data)), compiler_link_Numbered(value_24, value_26, serial))) { break; }
                 serial = (int32_t)((uint32_t)serial + 1u);
             }
-            Rename value_23 = rename;
-            bool value_24 = false;
-            void *value_25 = ZirVecGrow((void *)(renames).data, &(renames).capacity, (renames).count, sizeof(*(renames).data));
-            if (value_25 != NULL) {
-                (renames).data = value_25;
-                (renames).data[(renames).count++] = value_23;
-                value_24 = true;
+            Rename value_29 = rename;
+            bool value_30 = false;
+            void *value_31 = ZirVecGrow((void *)(renames).data, &(renames).capacity, (renames).count, sizeof(*(renames).data));
+            if (value_31 != NULL) {
+                (renames).data = value_31;
+                (renames).data[(renames).count++] = value_29;
+                value_30 = true;
             }
-            if (!value_24) {
-                bool value_26 = compiler_link_Fail(declaration.span, StringLiteral("check.file_scope"), StringLiteral("cannot allocate file-private names"), StringLiteral(""), StringLiteral(""));
+            if (!value_30) {
+                bool value_32 = compiler_link_Fail(declaration.span, StringLiteral("check.file_scope"), StringLiteral("cannot allocate file-private names"), StringLiteral(""), StringLiteral(""));
                 free((*value_0).data);
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_26;
+                return value_32;
             }
             if (d == range_last_2) {
                 break;
@@ -872,63 +872,63 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
         }
     }
     if (renames.count == 0LL) {
-        bool value_27 = true;
+        bool value_33 = true;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_27;
+        return value_33;
     }
     if (kind == Kind_Function) {
-        Slice value_28 = {(renames).data, (renames).count};
-        compiler_link_RenameCalls(module, SliceRangeAt(value_28, 0LL, renames.count, sizeof(*(renames).data)));
+        Slice value_34 = {(renames).data, (renames).count};
+        compiler_link_RenameCalls(module, SliceRangeAt(value_34, 0LL, renames.count, sizeof(*(renames).data)));
     } else {
         for (int64_t it_index = 0LL; it_index < renames.count; it_index++) {
             Rename rename = (renames).data[it_index];
             Entry declaration = compiler_link_Declared(module, kind, rename.index);
             bool template = kind == Kind_Type && (module->types[rename.index]).is_record_template != 0;
-            ZirSourceSpan value_29 = declaration.span;
-            String value_30 = StringView(NULL, 0);
+            ZirSourceSpan value_35 = declaration.span;
+            String value_36 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_29;
-                value_30 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_38 = value_35;
+                value_36 = compiler_ir_CText(compiler_services_SpanPath(value_38));
             }
-            Slice value_32 = {rename.internal, 32};
-            bool value_33 = compiler_link_RewriteReferences(module, kind, value_30, declaration.name, compiler_ir_BufferText(value_32), template);
-            if (!value_33) {
-                bool value_34 = false;
+            Slice value_39 = {rename.internal, 32};
+            bool value_40 = compiler_link_RewriteReferences(module, kind, value_36, declaration.name, compiler_ir_BufferText(value_39), template);
+            if (!value_40) {
+                bool value_41 = false;
                 free((*value_0).data);
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_34;
+                return value_41;
             }
         }
     }
     for (int64_t it_index = 0LL; it_index < renames.count; it_index++) {
         Rename rename = (renames).data[it_index];
-        ZirModule* value_35 = module;
-        Kind value_36 = (Kind)(kind);
-        int32_t value_37 = rename.index;
-        Slice value_38 = {rename.internal, 32};
-        String value_39 = compiler_ir_BufferText(value_38);
+        ZirModule* value_42 = module;
+        Kind value_43 = (Kind)(kind);
+        int32_t value_44 = rename.index;
+        Slice value_45 = {rename.internal, 32};
+        String value_46 = compiler_ir_BufferText(value_45);
         {
-            ZirModule* module = value_35;
-            Kind kind = (Kind)(value_36);
-            int32_t index = value_37;
-            String name = value_39;
-            if (kind == Kind_Function) {
-                Slice value_41 = {(module->functions[index]).name, 128};
-                compiler_ir_CopyText(value_41, name);
-            } else if (kind == Kind_Constant) {
-                Slice value_42 = {(module->defines[index]).name, 128};
-                compiler_ir_CopyText(value_42, name);
-            } else if (kind == Kind_Global) {
-                Slice value_43 = {(module->globals[index]).name, 128};
-                compiler_ir_CopyText(value_43, name);
+            ZirModule* value_48 = value_42;
+            Kind value_49 = (Kind)(value_43);
+            int32_t value_50 = value_44;
+            String value_51 = value_46;
+            if (value_49 == Kind_Function) {
+                Slice value_52 = {(value_48->functions[value_50]).name, 128};
+                compiler_ir_CopyText(value_52, value_51);
+            } else if (value_49 == Kind_Constant) {
+                Slice value_53 = {(value_48->defines[value_50]).name, 128};
+                compiler_ir_CopyText(value_53, value_51);
+            } else if (value_49 == Kind_Global) {
+                Slice value_54 = {(value_48->globals[value_50]).name, 128};
+                compiler_ir_CopyText(value_54, value_51);
             } else {
-                Slice value_44 = {(module->types[index]).name, 128};
-                compiler_ir_CopyText(value_44, name);
+                Slice value_55 = {(value_48->types[value_50]).name, 128};
+                compiler_ir_CopyText(value_55, value_51);
             }
         }
     }
@@ -938,8 +938,8 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
             int32_t range_last_54 = (int32_t)((uint32_t)(module->function_count) - 1u);
             int32_t f = range_first_54;
             if (f <= range_last_54) for (;;) {
-                int32_t* value_45 = &((module->functions[f]).from_ir);
-                (*value_45) = 1;
+                int32_t* value_56 = &((module->functions[f]).from_ir);
+                (*value_56) = 1;
                 if (f == range_last_54) {
                     break;
                 }
@@ -948,12 +948,12 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
         }
     }
     compiler_services_LookupsChanged();
-    bool value_46 = true;
+    bool value_57 = true;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_46;
+    return value_57;
 }
 
 static void
@@ -1041,8 +1041,8 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
             ZirSourceSpan value_0 = global->span;
             String value_1 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_0;
-                value_1 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_3 = value_0;
+                value_1 = compiler_ir_CText(compiler_services_SpanPath(value_3));
             }
             if (!StringEqual(value_1, path)) {
                 if (g == range_last_1) {
@@ -1051,15 +1051,15 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
                 g = (int32_t)((uint32_t)g + 1u);
                 continue;
             }
-            ZirSourceSpan* value_3 = &(edit.span);
-            (*value_3) = global->span;
+            ZirSourceSpan* value_4 = &(edit.span);
+            (*value_4) = global->span;
             if (kind != Kind_Global) {
-                Slice value_4 = {global->type, 4096};
-                compiler_link_RewriteBuffer(&(edit), value_4);
+                Slice value_5 = {global->type, 4096};
+                compiler_link_RewriteBuffer(&(edit), value_5);
             }
-            const char ** value_5 = &(global->init);
-            uint8_t* value_6 = compiler_link_RewriteKept(&(edit), (uint8_t*)global->init, Kept_Plain);
-            (*value_5) = (const char *)(value_6);
+            const char ** value_6 = &(global->init);
+            uint8_t* value_7 = compiler_link_RewriteKept(&(edit), (uint8_t*)global->init, Kept_Plain);
+            (*value_6) = (const char *)(value_7);
             if (g == range_last_1) {
                 break;
             }
@@ -1073,13 +1073,13 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
             int32_t f = range_first_13;
             if (f <= range_last_13) for (;;) {
                 ZirFunction* caller = &(module->functions[f]);
-                ZirSourceSpan value_7 = caller->span;
-                String value_8 = StringView(NULL, 0);
+                ZirSourceSpan value_8 = caller->span;
+                String value_9 = StringView(NULL, 0);
                 {
-                    ZirSourceSpan span = value_7;
-                    value_8 = compiler_ir_CText(compiler_services_SpanPath(span));
+                    ZirSourceSpan value_11 = value_8;
+                    value_9 = compiler_ir_CText(compiler_services_SpanPath(value_11));
                 }
-                if (!StringEqual(value_8, path)) {
+                if (!StringEqual(value_9, path)) {
                     if (f == range_last_13) {
                         break;
                     }
@@ -1092,16 +1092,16 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
                     int32_t x = range_first_18;
                     if (x <= range_last_18) for (;;) {
                         ZirExpr* expression = &(caller->exprs[x]);
-                        bool value_10 = expression->is_global_value != 0;
-                        bool value_11 = value_10;
-                        if (value_11) {
-                            String value_12 = compiler_ir_CText((uint8_t*)expression->name);
-                            value_11 = (StringEqual(value_12, original));
+                        bool value_12 = expression->is_global_value != 0;
+                        bool value_13 = value_12;
+                        if (value_13) {
+                            String value_14 = compiler_ir_CText((uint8_t*)expression->name);
+                            value_13 = (StringEqual(value_14, original));
                         }
-                        if (value_11) {
-                            const char ** value_13 = &(expression->name);
-                            uint8_t* value_14 = compiler_services_KeepName(internal);
-                            (*value_13) = (const char *)(value_14);
+                        if (value_13) {
+                            const char ** value_15 = &(expression->name);
+                            uint8_t* value_16 = compiler_services_KeepName(internal);
+                            (*value_15) = (const char *)(value_16);
                         }
                         if (x == range_last_18) {
                             break;
@@ -1123,24 +1123,24 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
         int32_t d = range_first_27;
         if (d <= range_last_27) for (;;) {
             ZirDefine* constant = &(module->defines[d]);
-            ZirSourceSpan value_15 = constant->span;
-            String value_16 = StringView(NULL, 0);
+            ZirSourceSpan value_17 = constant->span;
+            String value_18 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_15;
-                value_16 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_20 = value_17;
+                value_18 = compiler_ir_CText(compiler_services_SpanPath(value_20));
             }
-            if (!StringEqual(value_16, path)) {
+            if (!StringEqual(value_18, path)) {
                 if (d == range_last_27) {
                     break;
                 }
                 d = (int32_t)((uint32_t)d + 1u);
                 continue;
             }
-            ZirSourceSpan* value_18 = &(edit.span);
-            (*value_18) = constant->span;
-            const char ** value_19 = &(constant->value);
-            uint8_t* value_20 = compiler_link_RewriteKept(&(edit), (uint8_t*)constant->value, Kept_Plain);
-            (*value_19) = (const char *)(value_20);
+            ZirSourceSpan* value_21 = &(edit.span);
+            (*value_21) = constant->span;
+            const char ** value_22 = &(constant->value);
+            uint8_t* value_23 = compiler_link_RewriteKept(&(edit), (uint8_t*)constant->value, Kept_Plain);
+            (*value_22) = (const char *)(value_23);
             if (d == range_last_27) {
                 break;
             }
@@ -1153,47 +1153,47 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
         int32_t t = range_first_35;
         if (t <= range_last_35) for (;;) {
             ZirType* type = &(module->types[t]);
-            ZirSourceSpan value_21 = type->span;
-            String value_22 = StringView(NULL, 0);
+            ZirSourceSpan value_24 = type->span;
+            String value_25 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_21;
-                value_22 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_27 = value_24;
+                value_25 = compiler_ir_CText(compiler_services_SpanPath(value_27));
             }
-            if (!StringEqual(value_22, path)) {
+            if (!StringEqual(value_25, path)) {
                 if (t == range_last_35) {
                     break;
                 }
                 t = (int32_t)((uint32_t)t + 1u);
                 continue;
             }
-            ZirSourceSpan* value_24 = &(edit.span);
-            (*value_24) = type->span;
-            bool value_25 = kind == Kind_Constant;
-            bool value_26 = value_25;
-            if (!value_26) {
-                bool value_27 = type->is_enum == 0;
-                bool value_28 = value_27;
-                if (value_28) {
-                    bool value_29 = compiler_link_Shadows(type, original);
-                    value_28 = !value_29;
+            ZirSourceSpan* value_28 = &(edit.span);
+            (*value_28) = type->span;
+            bool value_29 = kind == Kind_Constant;
+            bool value_30 = value_29;
+            if (!value_30) {
+                bool value_31 = type->is_enum == 0;
+                bool value_32 = value_31;
+                if (value_32) {
+                    bool value_33 = compiler_link_Shadows(type, original);
+                    value_32 = !value_33;
                 }
-                value_26 = value_28;
+                value_30 = value_32;
             }
-            if (value_26) {
-                Slice value_30 = {type->body, 8192};
-                compiler_link_RewriteBuffer(&(edit), value_30);
-            }
-            if (kind == Kind_Type) {
-                Slice value_31 = {type->template_name, 128};
-                compiler_link_RewriteBuffer(&(edit), value_31);
-                Slice value_32 = {type->template_params, 128};
-                compiler_link_RewriteRecordParameters(&(edit), value_32);
-            }
-            Slice value_33 = {type->template_args, 4096};
-            compiler_link_RewriteBuffer(&(edit), value_33);
-            if (kind == Kind_Type) {
-                Slice value_34 = {type->procedure_return_type, 128};
+            if (value_30) {
+                Slice value_34 = {type->body, 8192};
                 compiler_link_RewriteBuffer(&(edit), value_34);
+            }
+            if (kind == Kind_Type) {
+                Slice value_35 = {type->template_name, 128};
+                compiler_link_RewriteBuffer(&(edit), value_35);
+                Slice value_36 = {type->template_params, 128};
+                compiler_link_RewriteRecordParameters(&(edit), value_36);
+            }
+            Slice value_37 = {type->template_args, 4096};
+            compiler_link_RewriteBuffer(&(edit), value_37);
+            if (kind == Kind_Type) {
+                Slice value_38 = {type->procedure_return_type, 128};
+                compiler_link_RewriteBuffer(&(edit), value_38);
             }
             if (t == range_last_35) {
                 break;
@@ -1210,27 +1210,27 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
         int32_t i = range_first_56;
         if (i <= range_last_56) for (;;) {
             ZirImport* import = &(module->imports[i]);
-            ZirSourceSpan value_35 = import->span;
-            String value_36 = StringView(NULL, 0);
+            ZirSourceSpan value_39 = import->span;
+            String value_40 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_35;
-                value_36 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_42 = value_39;
+                value_40 = compiler_ir_CText(compiler_services_SpanPath(value_42));
             }
-            if (!StringEqual(value_36, path)) {
+            if (!StringEqual(value_40, path)) {
                 if (i == range_last_56) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            ZirSourceSpan* value_38 = &(edit.span);
-            (*value_38) = import->span;
-            Slice value_39 = {import->signature, 4096};
-            compiler_link_RewriteBuffer(&(edit), value_39);
-            Slice value_40 = {import->args, 4096};
-            compiler_link_RewriteBuffer(&(edit), value_40);
-            Slice value_41 = {import->return_type, 128};
-            compiler_link_RewriteBuffer(&(edit), value_41);
+            ZirSourceSpan* value_43 = &(edit.span);
+            (*value_43) = import->span;
+            Slice value_44 = {import->signature, 4096};
+            compiler_link_RewriteBuffer(&(edit), value_44);
+            Slice value_45 = {import->args, 4096};
+            compiler_link_RewriteBuffer(&(edit), value_45);
+            Slice value_46 = {import->return_type, 128};
+            compiler_link_RewriteBuffer(&(edit), value_46);
             if (i == range_last_56) {
                 break;
             }
@@ -1243,37 +1243,37 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
         int32_t f = range_first_66;
         if (f <= range_last_66) for (;;) {
             ZirFunction* function = &(module->functions[f]);
-            ZirSourceSpan value_42 = function->span;
-            String value_43 = StringView(NULL, 0);
+            ZirSourceSpan value_47 = function->span;
+            String value_48 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_42;
-                value_43 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan value_50 = value_47;
+                value_48 = compiler_ir_CText(compiler_services_SpanPath(value_50));
             }
-            if (!StringEqual(value_43, path)) {
+            if (!StringEqual(value_48, path)) {
                 if (f == range_last_66) {
                     break;
                 }
                 f = (int32_t)((uint32_t)f + 1u);
                 continue;
             }
-            ZirSourceSpan* value_45 = &(edit.span);
-            (*value_45) = function->span;
-            const char ** value_46 = &(function->args_text);
-            uint8_t* value_47 = compiler_link_RewriteKept(&(edit), (uint8_t*)function->args_text, Kept_Parameters);
-            (*value_46) = (const char *)(value_47);
-            Slice value_48 = {function->return_type, 128};
-            compiler_link_RewriteBuffer(&(edit), value_48);
+            ZirSourceSpan* value_51 = &(edit.span);
+            (*value_51) = function->span;
+            const char ** value_52 = &(function->args_text);
+            uint8_t* value_53 = compiler_link_RewriteKept(&(edit), (uint8_t*)function->args_text, Kept_Parameters);
+            (*value_52) = (const char *)(value_53);
+            Slice value_54 = {function->return_type, 128};
+            compiler_link_RewriteBuffer(&(edit), value_54);
             {
                 int32_t range_first_74 = 0;
                 int32_t range_last_74 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
                 int32_t s = range_first_74;
                 if (s <= range_last_74) for (;;) {
                     ZirStmt* statement = &(function->stmts[s]);
-                    ZirSourceSpan* value_49 = &(edit.span);
-                    (*value_49) = statement->span;
-                    const char ** value_50 = &(statement->type);
-                    uint8_t* value_51 = compiler_link_RewriteKept(&(edit), (uint8_t*)statement->type, Kept_Name);
-                    (*value_50) = (const char *)(value_51);
+                    ZirSourceSpan* value_55 = &(edit.span);
+                    (*value_55) = statement->span;
+                    const char ** value_56 = &(statement->type);
+                    uint8_t* value_57 = compiler_link_RewriteKept(&(edit), (uint8_t*)statement->type, Kept_Name);
+                    (*value_56) = (const char *)(value_57);
                     if (s == range_last_74) {
                         break;
                     }
@@ -1286,19 +1286,19 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
                 int32_t x = range_first_79;
                 if (x <= range_last_79) for (;;) {
                     ZirExpr* expression = &(function->exprs[x]);
-                    ZirSourceSpan* value_52 = &(edit.span);
-                    (*value_52) = expression->span;
-                    const char ** value_53 = &(expression->type);
-                    uint8_t* value_54 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->type, Kept_Name);
-                    (*value_53) = (const char *)(value_54);
-                    const char ** value_55 = &(expression->slot_type);
-                    uint8_t* value_56 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->slot_type, Kept_Name);
-                    (*value_55) = (const char *)(value_56);
-                    bool value_57 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-                    if (value_57 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && template)) {
-                        const char ** value_58 = &(expression->name);
-                        uint8_t* value_59 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->name, Kept_Name);
-                        (*value_58) = (const char *)(value_59);
+                    ZirSourceSpan* value_58 = &(edit.span);
+                    (*value_58) = expression->span;
+                    const char ** value_59 = &(expression->type);
+                    uint8_t* value_60 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->type, Kept_Name);
+                    (*value_59) = (const char *)(value_60);
+                    const char ** value_61 = &(expression->slot_type);
+                    uint8_t* value_62 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->slot_type, Kept_Name);
+                    (*value_61) = (const char *)(value_62);
+                    bool value_63 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
+                    if (value_63 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && template)) {
+                        const char ** value_64 = &(expression->name);
+                        uint8_t* value_65 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->name, Kept_Name);
+                        (*value_64) = (const char *)(value_65);
                     }
                     if (x == range_last_79) {
                         break;

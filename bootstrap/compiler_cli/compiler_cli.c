@@ -27,8 +27,8 @@ compiler_cli_CommandLowerPriority(void)
     String value_0 = StringLiteral("ZIRAN_NICE");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     uint8_t* text = zir_foreign_compiler_cli__getenv(value_1);
     if (text != ((void *)0) && text[0] != 0) {
@@ -77,8 +77,8 @@ compiler_cli_ReadCommandOptions(int32_t argc, uint8_t** argv, CommandOption* opt
         String value_0 = StringLiteral("--diagnostics=");
         uint8_t* value_1 = (void *)0;
         {
-            String s = value_0;
-            value_1 = ((StaticText*)(&(s)))->data;
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
         }
         if (zir_foreign_compiler_cli__strncmp(word, value_1, 14) == 0) {
             if (zir_foreign_compiler_cli__SetDiagnosticFormat((uint8_t*)(((size_t)(word) + 14))) == 0) {
@@ -99,37 +99,37 @@ compiler_cli_ReadCommandOptions(int32_t argc, uint8_t** argv, CommandOption* opt
         }
         CommandOption item = options[selected];
         if (item.flag != ((void *)0)) {
-            int32_t* value_3 = &(item.flag[0]);
-            (*value_3) = 1;
+            int32_t* value_4 = &(item.flag[0]);
+            (*value_4) = 1;
             index = (int32_t)((uint32_t)index + 1u);
             continue;
         }
-        bool value_4 = (int32_t)((uint32_t)index + 1u) == argc || (item.count != ((void *)0) && item.count[0] >= item.capacity);
-        bool value_5 = value_4;
+        bool value_5 = (int32_t)((uint32_t)index + 1u) == argc || (item.count != ((void *)0) && item.count[0] >= item.capacity);
         bool value_6 = value_5;
-        if (!value_6) {
-            bool value_7 = item.valid != NULL;
-            bool value_8 = value_7;
-            if (value_8) {
-                OptionValid value_9 = item.valid;
-                bool value_10 = value_9(argv[(size_t)(((int32_t)((uint32_t)index + 1u)))]) == 0;
-                value_8 = value_10;
+        bool value_7 = value_6;
+        if (!value_7) {
+            bool value_8 = item.valid != NULL;
+            bool value_9 = value_8;
+            if (value_9) {
+                OptionValid value_10 = item.valid;
+                bool value_11 = value_10(argv[(size_t)(((int32_t)((uint32_t)index + 1u)))]) == 0;
+                value_9 = value_11;
             }
-            value_6 = value_8;
+            value_7 = value_9;
         }
-        if (value_6) {
+        if (value_7) {
             return -1;
         }
         index = (int32_t)((uint32_t)index + 1u);
         uint8_t* value = argv[(size_t)(index)];
         if (item.count != ((void *)0)) {
-            uint8_t** value_11 = &(item.value[(size_t)(item.count[0])]);
-            (*value_11) = value;
-            int32_t* value_12 = &(item.count[0]);
-            (*value_12) = (int32_t)((uint32_t)((*value_12)) + 1u);
+            uint8_t** value_12 = &(item.value[(size_t)(item.count[0])]);
+            (*value_12) = value;
+            int32_t* value_13 = &(item.count[0]);
+            (*value_13) = (int32_t)((uint32_t)((*value_13)) + 1u);
         } else {
-            uint8_t** value_13 = &(item.value[0]);
-            (*value_13) = value;
+            uint8_t** value_14 = &(item.value[0]);
+            (*value_14) = value;
         }
         index = (int32_t)((uint32_t)index + 1u);
     }
@@ -299,18 +299,18 @@ compiler_cli_CommandRetainFunctions(ZirProgram* program, uint8_t** roots, int32_
                 String value_1 = StringLiteral("<command>");
                 uint8_t* value_2 = (void *)0;
                 {
-                    String s = value_1;
-                    value_2 = ((StaticText*)(&(s)))->data;
+                    String value_4 = value_1;
+                    value_2 = ((StaticText*)(&(value_4)))->data;
                 }
-                ZirSourceSpan value_4 = zir_foreign_compiler_cli__Span(value_2, 1, 1);
-                uint8_t* value_5 = code;
-                String value_6 = StringLiteral("retained function not found: %s");
-                uint8_t* value_7 = (void *)0;
+                ZirSourceSpan value_5 = zir_foreign_compiler_cli__Span(value_2, 1, 1);
+                uint8_t* value_6 = code;
+                String value_7 = StringLiteral("retained function not found: %s");
+                uint8_t* value_8 = (void *)0;
                 {
-                    String s = value_6;
-                    value_7 = ((StaticText*)(&(s)))->data;
+                    String value_10 = value_7;
+                    value_8 = ((StaticText*)(&(value_10)))->data;
                 }
-                zir_foreign_compiler_cli__Diagnostic(value_4, value_5, value_7, roots[(size_t)(index)]);
+                zir_foreign_compiler_cli__Diagnostic(value_5, value_6, value_8, roots[(size_t)(index)]);
                 return 0;
             }
             if (index == range_last_0) {
@@ -360,8 +360,8 @@ compiler_cli_CommandReadBounded(uint8_t* path, int64_t limit, size_t* size)
     String value_0 = StringLiteral("rb");
     uint8_t* value_1 = (void *)0;
     {
-        String s = value_0;
-        value_1 = ((StaticText*)(&(s)))->data;
+        String value_3 = value_0;
+        value_1 = ((StaticText*)(&(value_3)))->data;
     }
     void* stream = zir_foreign_compiler_cli__fopen(path, value_1);
     if (stream == ((void *)0)) {
@@ -371,26 +371,26 @@ compiler_cli_CommandReadBounded(uint8_t* path, int64_t limit, size_t* size)
     ptrdiff_t length = -1;
     if (zir_foreign_compiler_cli__fseek(stream, 0, 2) == 0) {
         length = zir_foreign_compiler_cli__ftell(stream);
-        bool value_3 = length >= 0;
-        if (value_3) {
-            int64_t value_4 = (int64_t)(length);
-            value_3 = (value_4 <= limit);
+        bool value_4 = length >= 0;
+        if (value_4) {
+            int64_t value_5 = (int64_t)(length);
+            value_4 = (value_5 <= limit);
         }
-        if (value_3 && zir_foreign_compiler_cli__fseek(stream, 0, 0) == 0) {
-            void* value_5 = zir_foreign_compiler_cli__malloc((size_t)(length) + 1);
-            bytes = (uint8_t*)(value_5);
+        if (value_4 && zir_foreign_compiler_cli__fseek(stream, 0, 0) == 0) {
+            void* value_6 = zir_foreign_compiler_cli__malloc((size_t)(length) + 1);
+            bytes = (uint8_t*)(value_6);
             if (bytes == ((void *)0)) {
                 zir_foreign_compiler_cli__DiagnosticOutOfMemory();
             } else {
                 size_t count = zir_foreign_compiler_cli__fread((void*)(bytes), 1, (size_t)(length), stream);
-                bool value_6 = count == (size_t)(length) && zir_foreign_compiler_cli__fgetc(stream) == -1;
-                bool value_7 = value_6 && zir_foreign_compiler_cli__ferror(stream) == 0;
-                if (value_7 && zir_foreign_compiler_cli__fclose(stream) == 0) {
+                bool value_7 = count == (size_t)(length) && zir_foreign_compiler_cli__fgetc(stream) == -1;
+                bool value_8 = value_7 && zir_foreign_compiler_cli__ferror(stream) == 0;
+                if (value_8 && zir_foreign_compiler_cli__fclose(stream) == 0) {
                     stream = (void *)0;
-                    uint8_t* value_8 = &(bytes[(size_t)(length)]);
-                    (*value_8) = 0;
-                    size_t* value_9 = &((*(size)));
-                    (*value_9) = (size_t)(length);
+                    uint8_t* value_9 = &(bytes[(size_t)(length)]);
+                    (*value_9) = 0;
+                    size_t* value_10 = &((*(size)));
+                    (*value_10) = (size_t)(length);
                     return bytes;
                 }
             }

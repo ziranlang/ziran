@@ -64,24 +64,24 @@ compiler_c_range_poly_PolyAtom(Poly* p, int32_t atom)
 {
     Poly* value_0 = p;
     {
-        Poly* p = value_0;
-        int64_t low = 0LL;
-        int64_t high = 0LL;
-        int64_t* value_2 = &(p->k.low);
-        (*value_2) = low;
-        int64_t* value_3 = &(p->k.high);
-        (*value_3) = high;
-        int32_t* value_4 = &(p->count);
-        (*value_4) = 0;
+        Poly* value_2 = value_0;
+        int64_t value_3 = 0LL;
+        int64_t value_4 = 0LL;
+        int64_t* value_5 = &(value_2->k.low);
+        (*value_5) = value_3;
+        int64_t* value_6 = &(value_2->k.high);
+        (*value_6) = value_4;
+        int32_t* value_7 = &(value_2->count);
+        (*value_7) = 0;
     }
-    int32_t* value_5 = &(p->count);
-    (*value_5) = 1;
-    int64_t* value_6 = &((p->term[0]).coef);
-    (*value_6) = 1LL;
-    int32_t* value_7 = &((p->term[0]).degree);
-    (*value_7) = 1;
-    int32_t* value_8 = &(((p->term[0]).atom)[0]);
-    (*value_8) = atom;
+    int32_t* value_8 = &(p->count);
+    (*value_8) = 1;
+    int64_t* value_9 = &((p->term[0]).coef);
+    (*value_9) = 1LL;
+    int32_t* value_10 = &((p->term[0]).degree);
+    (*value_10) = 1;
+    int32_t* value_11 = &(((p->term[0]).atom)[0]);
+    (*value_11) = atom;
 }
 
 static bool
@@ -223,39 +223,39 @@ compiler_c_range_poly_PolyMultiply(Poly* out, Poly* a, Poly* b)
     Poly r = {0};
     Poly* value_0 = &(r);
     {
-        Poly* p = value_0;
-        int64_t low = 0LL;
-        int64_t high = 0LL;
-        int64_t* value_2 = &(p->k.low);
-        (*value_2) = low;
-        int64_t* value_3 = &(p->k.high);
-        (*value_3) = high;
-        int32_t* value_4 = &(p->count);
-        (*value_4) = 0;
+        Poly* value_2 = value_0;
+        int64_t value_3 = 0LL;
+        int64_t value_4 = 0LL;
+        int64_t* value_5 = &(value_2->k.low);
+        (*value_5) = value_3;
+        int64_t* value_6 = &(value_2->k.high);
+        (*value_6) = value_4;
+        int32_t* value_7 = &(value_2->count);
+        (*value_7) = 0;
     }
-    bool value_5 = a->count > 0;
-    if (value_5) {
-        int64_t value_6 = b->k.low;
-        int64_t value_7 = b->k.high;
-        value_5 = (value_6 != value_7);
+    bool value_8 = a->count > 0;
+    if (value_8) {
+        int64_t value_9 = b->k.low;
+        int64_t value_10 = b->k.high;
+        value_8 = (value_9 != value_10);
     }
-    bool value_8 = value_5;
-    if (!value_8) {
-        bool value_9 = b->count > 0;
-        if (value_9) {
-            int64_t value_10 = a->k.low;
-            int64_t value_11 = a->k.high;
-            value_9 = (value_10 != value_11);
+    bool value_11 = value_8;
+    if (!value_11) {
+        bool value_12 = b->count > 0;
+        if (value_12) {
+            int64_t value_13 = a->k.low;
+            int64_t value_14 = a->k.high;
+            value_12 = (value_13 != value_14);
         }
-        value_8 = value_9;
+        value_11 = value_12;
     }
-    bool value_12 = value_8;
-    bool value_13 = value_12;
-    if (!value_13) {
-        bool value_14 = compiler_c_range_values_RangeMultiply(a->k, b->k, &(r.k));
-        value_13 = !value_14;
+    bool value_15 = value_11;
+    bool value_16 = value_15;
+    if (!value_16) {
+        bool value_17 = compiler_c_range_values_RangeMultiply(a->k, b->k, &(r.k));
+        value_16 = !value_17;
     }
-    if (value_13) {
+    if (value_16) {
         return false;
     }
     {
@@ -269,13 +269,13 @@ compiler_c_range_poly_PolyMultiply(Poly* out, Poly* a, Poly* b)
                 int32_t j = range_first_6;
                 if (j <= range_last_6) for (;;) {
                     Term t = {0};
-                    bool value_15 = compiler_c_range_poly_TermTimes(&(a->term[i]), &(b->term[j]), &(t));
-                    bool value_16 = !value_15;
-                    if (!value_16) {
-                        bool value_17 = compiler_c_range_poly_PolyAddTerm(&(r), &(t));
-                        value_16 = !value_17;
+                    bool value_18 = compiler_c_range_poly_TermTimes(&(a->term[i]), &(b->term[j]), &(t));
+                    bool value_19 = !value_18;
+                    if (!value_19) {
+                        bool value_20 = compiler_c_range_poly_PolyAddTerm(&(r), &(t));
+                        value_19 = !value_20;
                     }
-                    if (value_16) {
+                    if (value_19) {
                         return false;
                     }
                     if (j == range_last_6) {
@@ -290,21 +290,21 @@ compiler_c_range_poly_PolyMultiply(Poly* out, Poly* a, Poly* b)
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    int64_t value_18 = b->k.low;
-    if (value_18 != 0LL) {
+    int64_t value_21 = b->k.low;
+    if (value_21 != 0LL) {
         {
             int32_t range_first_14 = 0;
             int32_t range_last_14 = (int32_t)((uint32_t)(a->count) - 1u);
             int32_t i = range_first_14;
             if (i <= range_last_14) for (;;) {
                 Term t = (a->term)[i];
-                bool value_19 = compiler_c_range_values_MulChecked(t.coef, b->k.low, &(t.coef));
-                bool value_20 = !value_19;
-                if (!value_20) {
-                    bool value_21 = compiler_c_range_poly_PolyAddTerm(&(r), &(t));
-                    value_20 = !value_21;
+                bool value_22 = compiler_c_range_values_MulChecked(t.coef, b->k.low, &(t.coef));
+                bool value_23 = !value_22;
+                if (!value_23) {
+                    bool value_24 = compiler_c_range_poly_PolyAddTerm(&(r), &(t));
+                    value_23 = !value_24;
                 }
-                if (value_20) {
+                if (value_23) {
                     return false;
                 }
                 if (i == range_last_14) {
@@ -314,21 +314,21 @@ compiler_c_range_poly_PolyMultiply(Poly* out, Poly* a, Poly* b)
             }
         }
     }
-    int64_t value_22 = a->k.low;
-    if (value_22 != 0LL) {
+    int64_t value_25 = a->k.low;
+    if (value_25 != 0LL) {
         {
             int32_t range_first_22 = 0;
             int32_t range_last_22 = (int32_t)((uint32_t)(b->count) - 1u);
             int32_t j = range_first_22;
             if (j <= range_last_22) for (;;) {
                 Term t = (b->term)[j];
-                bool value_23 = compiler_c_range_values_MulChecked(t.coef, a->k.low, &(t.coef));
-                bool value_24 = !value_23;
-                if (!value_24) {
-                    bool value_25 = compiler_c_range_poly_PolyAddTerm(&(r), &(t));
-                    value_24 = !value_25;
+                bool value_26 = compiler_c_range_values_MulChecked(t.coef, a->k.low, &(t.coef));
+                bool value_27 = !value_26;
+                if (!value_27) {
+                    bool value_28 = compiler_c_range_poly_PolyAddTerm(&(r), &(t));
+                    value_27 = !value_28;
                 }
-                if (value_24) {
+                if (value_27) {
                     return false;
                 }
                 if (j == range_last_22) {
@@ -338,8 +338,8 @@ compiler_c_range_poly_PolyMultiply(Poly* out, Poly* a, Poly* b)
             }
         }
     }
-    Poly* value_26 = &((*(out)));
-    (*value_26) = r;
+    Poly* value_29 = &((*(out)));
+    (*value_29) = r;
     return true;
 }
 
@@ -495,47 +495,47 @@ compiler_c_range_poly_RecordSides(RangeFacts* f, Poly* p, Range whole, int32_t a
         int64_t value_1 = whole.low;
         int64_t value_2 = whole.low;
         {
-            Poly* p = value_0;
-            int64_t low = value_1;
-            int64_t high = value_2;
-            int64_t* value_4 = &(p->k.low);
-            (*value_4) = low;
-            int64_t* value_5 = &(p->k.high);
-            (*value_5) = high;
-            int32_t* value_6 = &(p->count);
-            (*value_6) = 0;
+            Poly* value_4 = value_0;
+            int64_t value_5 = value_1;
+            int64_t value_6 = value_2;
+            int64_t* value_7 = &(value_4->k.low);
+            (*value_7) = value_5;
+            int64_t* value_8 = &(value_4->k.high);
+            (*value_8) = value_6;
+            int32_t* value_9 = &(value_4->count);
+            (*value_9) = 0;
         }
-        bool value_7 = compiler_c_range_poly_PolyAdd(&(f->side[f->sides]), p, &(bound), true);
-        if (!value_7) {
+        bool value_10 = compiler_c_range_poly_PolyAdd(&(f->side[f->sides]), p, &(bound), true);
+        if (!value_10) {
             return false;
         }
-        int32_t* value_8 = &(f->sides);
-        (*value_8) = (int32_t)((uint32_t)((*value_8)) + 1u);
+        int32_t* value_11 = &(f->sides);
+        (*value_11) = (int32_t)((uint32_t)((*value_11)) + 1u);
     }
     if (!high_known || high > whole.high) {
         if (whole.high == 9223372036854775807LL || f->sides >= 4) {
             return false;
         }
-        Poly* value_9 = &(bound);
-        int64_t value_10 = whole.high;
-        int64_t value_11 = whole.high;
+        Poly* value_12 = &(bound);
+        int64_t value_13 = whole.high;
+        int64_t value_14 = whole.high;
         {
-            Poly* p = value_9;
-            int64_t low = value_10;
-            int64_t high = value_11;
-            int64_t* value_13 = &(p->k.low);
-            (*value_13) = low;
-            int64_t* value_14 = &(p->k.high);
-            (*value_14) = high;
-            int32_t* value_15 = &(p->count);
-            (*value_15) = 0;
+            Poly* value_16 = value_12;
+            int64_t value_17 = value_13;
+            int64_t value_18 = value_14;
+            int64_t* value_19 = &(value_16->k.low);
+            (*value_19) = value_17;
+            int64_t* value_20 = &(value_16->k.high);
+            (*value_20) = value_18;
+            int32_t* value_21 = &(value_16->count);
+            (*value_21) = 0;
         }
-        bool value_16 = compiler_c_range_poly_PolyAdd(&(f->side[f->sides]), &(bound), p, true);
-        if (!value_16) {
+        bool value_22 = compiler_c_range_poly_PolyAdd(&(f->side[f->sides]), &(bound), p, true);
+        if (!value_22) {
             return false;
         }
-        int32_t* value_17 = &(f->sides);
-        (*value_17) = (int32_t)((uint32_t)((*value_17)) + 1u);
+        int32_t* value_23 = &(f->sides);
+        (*value_23) = (int32_t)((uint32_t)((*value_23)) + 1u);
     }
     return true;
 }
@@ -618,67 +618,66 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
             return false;
         }
         {
-            Poly* p = out;
-            int64_t low = value;
-            int64_t high = value;
-            int64_t* value_4 = &(p->k.low);
-            (*value_4) = low;
-            int64_t* value_5 = &(p->k.high);
-            (*value_5) = high;
-            int32_t* value_6 = &(p->count);
-            (*value_6) = 0;
+            Poly* value_4 = out;
+            int64_t value_5 = value;
+            int64_t value_6 = value;
+            int64_t* value_7 = &(value_4->k.low);
+            (*value_7) = value_5;
+            int64_t* value_8 = &(value_4->k.high);
+            (*value_8) = value_6;
+            int32_t* value_9 = &(value_4->count);
+            (*value_9) = 0;
         }
         return true;
     } else if (kind == ((ZirExprKind)(11))) {
-        bool value_7 = compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->right]).type);
-        bool value_8 = value_7;
-        if (value_8) {
-            bool value_9 = compiler_c_range_values_ExprRange(f, expr->right, 0, &(a));
-            bool value_10 = value_9 && compiler_c_range_facts_Within(a, whole);
-            bool value_11 = value_10;
-            if (!value_11) {
-                bool value_12 = compiler_c_range_facts_TypeRange((uint8_t*)(fn->exprs[expr->right]).type, &(a));
-                bool value_13 = value_12 && compiler_c_range_facts_Within(a, whole);
-                value_11 = value_13;
+        bool value_10 = compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->right]).type);
+        bool value_11 = value_10;
+        if (value_11) {
+            bool value_12 = compiler_c_range_values_ExprRange(f, expr->right, 0, &(a));
+            bool value_13 = value_12 && compiler_c_range_facts_Within(a, whole);
+            bool value_14 = value_13;
+            if (!value_14) {
+                bool value_15 = compiler_c_range_facts_TypeRange((uint8_t*)(fn->exprs[expr->right]).type, &(a));
+                bool value_16 = value_15 && compiler_c_range_facts_Within(a, whole);
+                value_14 = value_16;
             }
-            value_8 = value_11;
+            value_11 = value_14;
         }
-        if (value_8) {
+        if (value_11) {
             return compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), out);
         }
     } else if (kind == ((ZirExprKind)(1))) {
         int32_t binding = f->binding_of[index];
         Range own = {0};
-        bool value_14 = binding >= 0 && f->binding_type[binding] != ((void *)0);
-        bool value_15 = value_14 && compiler_c_range_facts_TypeRange(f->binding_type[binding], &(own));
-        bool value_16 = value_15;
-        if (value_16 && compiler_c_range_facts_Within(own, whole)) {
+        bool value_17 = binding >= 0 && f->binding_type[binding] != ((void *)0);
+        bool value_18 = value_17 && compiler_c_range_facts_TypeRange(f->binding_type[binding], &(own));
+        bool value_19 = value_18;
+        if (value_19 && compiler_c_range_facts_Within(own, whole)) {
             if (compiler_c_range_poly_ExpandBinding(f, binding, own, at, depth, out)) {
                 return true;
             }
             {
-                Poly* p = out;
-                int32_t atom = binding;
-                Poly* value_18 = p;
+                Poly* value_21 = out;
+                int32_t value_22 = binding;
                 {
-                    Poly* p = value_18;
-                    int64_t low = 0LL;
-                    int64_t high = 0LL;
-                    int64_t* value_20 = &(p->k.low);
-                    (*value_20) = low;
-                    int64_t* value_21 = &(p->k.high);
-                    (*value_21) = high;
-                    int32_t* value_22 = &(p->count);
-                    (*value_22) = 0;
+                    Poly* value_24 = value_21;
+                    int64_t value_25 = 0LL;
+                    int64_t value_26 = 0LL;
+                    int64_t* value_27 = &(value_24->k.low);
+                    (*value_27) = value_25;
+                    int64_t* value_28 = &(value_24->k.high);
+                    (*value_28) = value_26;
+                    int32_t* value_29 = &(value_24->count);
+                    (*value_29) = 0;
                 }
-                int32_t* value_23 = &(p->count);
-                (*value_23) = 1;
-                int64_t* value_24 = &((p->term[0]).coef);
-                (*value_24) = 1LL;
-                int32_t* value_25 = &((p->term[0]).degree);
-                (*value_25) = 1;
-                int32_t* value_26 = &(((p->term[0]).atom)[0]);
-                (*value_26) = atom;
+                int32_t* value_30 = &(value_21->count);
+                (*value_30) = 1;
+                int64_t* value_31 = &((value_21->term[0]).coef);
+                (*value_31) = 1LL;
+                int32_t* value_32 = &((value_21->term[0]).degree);
+                (*value_32) = 1;
+                int32_t* value_33 = &(((value_21->term[0]).atom)[0]);
+                (*value_33) = value_22;
             }
             return true;
         }
@@ -688,190 +687,188 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
         uint8_t* base = (uint8_t*)(fn->exprs[expr->left]).type;
         if (field >= 0) {
             {
-                Poly* p = out;
-                int32_t atom = field;
-                Poly* value_28 = p;
+                Poly* value_35 = out;
+                int32_t value_36 = field;
                 {
-                    Poly* p = value_28;
-                    int64_t low = 0LL;
-                    int64_t high = 0LL;
-                    int64_t* value_30 = &(p->k.low);
-                    (*value_30) = low;
-                    int64_t* value_31 = &(p->k.high);
-                    (*value_31) = high;
-                    int32_t* value_32 = &(p->count);
-                    (*value_32) = 0;
+                    Poly* value_38 = value_35;
+                    int64_t value_39 = 0LL;
+                    int64_t value_40 = 0LL;
+                    int64_t* value_41 = &(value_38->k.low);
+                    (*value_41) = value_39;
+                    int64_t* value_42 = &(value_38->k.high);
+                    (*value_42) = value_40;
+                    int32_t* value_43 = &(value_38->count);
+                    (*value_43) = 0;
                 }
-                int32_t* value_33 = &(p->count);
-                (*value_33) = 1;
-                int64_t* value_34 = &((p->term[0]).coef);
-                (*value_34) = 1LL;
-                int32_t* value_35 = &((p->term[0]).degree);
-                (*value_35) = 1;
-                int32_t* value_36 = &(((p->term[0]).atom)[0]);
-                (*value_36) = atom;
+                int32_t* value_44 = &(value_35->count);
+                (*value_44) = 1;
+                int64_t* value_45 = &((value_35->term[0]).coef);
+                (*value_45) = 1LL;
+                int32_t* value_46 = &((value_35->term[0]).degree);
+                (*value_46) = 1;
+                int32_t* value_47 = &(((value_35->term[0]).atom)[0]);
+                (*value_47) = value_36;
             }
             return true;
         }
-        bool value_37 = kind == ((ZirExprKind)(8));
-        bool value_38 = value_37 && compiler_c_range_facts_Is((uint8_t*)expr->name, StringLiteral("count"));
-        if (value_38 && base != ((void *)0)) {
-            bool value_39 = compiler_c_range_facts_ArrayCapacity(base, &(capacity));
-            if (value_39 && capacity >= 0) {
-                int64_t value_40 = (int64_t)(capacity);
-                int64_t value_41 = (int64_t)(capacity);
+        bool value_48 = kind == ((ZirExprKind)(8));
+        bool value_49 = value_48 && compiler_c_range_facts_Is((uint8_t*)expr->name, StringLiteral("count"));
+        if (value_49 && base != ((void *)0)) {
+            bool value_50 = compiler_c_range_facts_ArrayCapacity(base, &(capacity));
+            if (value_50 && capacity >= 0) {
+                int64_t value_51 = (int64_t)(capacity);
+                int64_t value_52 = (int64_t)(capacity);
                 {
-                    Poly* p = out;
-                    int64_t low = value_40;
-                    int64_t high = value_41;
-                    int64_t* value_43 = &(p->k.low);
-                    (*value_43) = low;
-                    int64_t* value_44 = &(p->k.high);
-                    (*value_44) = high;
-                    int32_t* value_45 = &(p->count);
-                    (*value_45) = 0;
+                    Poly* value_54 = out;
+                    int64_t value_55 = value_51;
+                    int64_t value_56 = value_52;
+                    int64_t* value_57 = &(value_54->k.low);
+                    (*value_57) = value_55;
+                    int64_t* value_58 = &(value_54->k.high);
+                    (*value_58) = value_56;
+                    int32_t* value_59 = &(value_54->count);
+                    (*value_59) = 0;
                 }
                 return true;
             }
-            int32_t value_46 = 0;
+            int32_t value_60 = 0;
             if (((ZirExprKind)((fn->exprs[expr->left]).kind)) == ((ZirExprKind)(1))) {
-                value_46 = f->binding_of[expr->left];
+                value_60 = f->binding_of[expr->left];
             } else {
-                value_46 = -1;
+                value_60 = -1;
             }
-            int32_t view = value_46;
-            bool value_47 = compiler_c_range_facts_IsSlice(base);
-            bool value_48 = value_47 || compiler_c_range_facts_Is(compiler_c_range_facts_Canonical(base), StringLiteral("string"));
-            bool value_49 = value_48 && compiler_c_range_values_Invariant(f, view);
-            if (value_49 && whole.high == 9223372036854775807LL) {
-                int32_t value_50 = (int32_t)((uint32_t)(f->bindings) + (uint32_t)view);
+            int32_t view = value_60;
+            bool value_61 = compiler_c_range_facts_IsSlice(base);
+            bool value_62 = value_61 || compiler_c_range_facts_Is(compiler_c_range_facts_Canonical(base), StringLiteral("string"));
+            bool value_63 = value_62 && compiler_c_range_values_Invariant(f, view);
+            if (value_63 && whole.high == 9223372036854775807LL) {
+                int32_t value_64 = (int32_t)((uint32_t)(f->bindings) + (uint32_t)view);
                 {
-                    Poly* p = out;
-                    int32_t atom = value_50;
-                    Poly* value_52 = p;
+                    Poly* value_66 = out;
+                    int32_t value_67 = value_64;
                     {
-                        Poly* p = value_52;
-                        int64_t low = 0LL;
-                        int64_t high = 0LL;
-                        int64_t* value_54 = &(p->k.low);
-                        (*value_54) = low;
-                        int64_t* value_55 = &(p->k.high);
-                        (*value_55) = high;
-                        int32_t* value_56 = &(p->count);
-                        (*value_56) = 0;
+                        Poly* value_69 = value_66;
+                        int64_t value_70 = 0LL;
+                        int64_t value_71 = 0LL;
+                        int64_t* value_72 = &(value_69->k.low);
+                        (*value_72) = value_70;
+                        int64_t* value_73 = &(value_69->k.high);
+                        (*value_73) = value_71;
+                        int32_t* value_74 = &(value_69->count);
+                        (*value_74) = 0;
                     }
-                    int32_t* value_57 = &(p->count);
-                    (*value_57) = 1;
-                    int64_t* value_58 = &((p->term[0]).coef);
-                    (*value_58) = 1LL;
-                    int32_t* value_59 = &((p->term[0]).degree);
-                    (*value_59) = 1;
-                    int32_t* value_60 = &(((p->term[0]).atom)[0]);
-                    (*value_60) = atom;
+                    int32_t* value_75 = &(value_66->count);
+                    (*value_75) = 1;
+                    int64_t* value_76 = &((value_66->term[0]).coef);
+                    (*value_76) = 1LL;
+                    int32_t* value_77 = &((value_66->term[0]).degree);
+                    (*value_77) = 1;
+                    int32_t* value_78 = &(((value_66->term[0]).atom)[0]);
+                    (*value_78) = value_67;
                 }
                 return true;
             }
         }
     } else if (kind == ((ZirExprKind)(7))) {
-        bool value_61 = compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
-        bool value_62 = value_61 && compiler_c_range_values_ExprRange(f, expr->right, 0, &(a));
-        bool value_63 = value_62 && a.low > (-INT64_C(9223372036854775807)-1) && ((int64_t)(UINT64_C(0) - (uint64_t)(a.high))) >= whole.low;
-        bool value_64 = value_63 && ((int64_t)(UINT64_C(0) - (uint64_t)(a.low))) <= whole.high;
-        if (value_64 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right))) {
+        bool value_79 = compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
+        bool value_80 = value_79 && compiler_c_range_values_ExprRange(f, expr->right, 0, &(a));
+        bool value_81 = value_80 && a.low > (-INT64_C(9223372036854775807)-1) && ((int64_t)(UINT64_C(0) - (uint64_t)(a.high))) >= whole.low;
+        bool value_82 = value_81 && ((int64_t)(UINT64_C(0) - (uint64_t)(a.low))) <= whole.high;
+        if (value_82 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right))) {
             Poly zero = {0};
-            Poly* value_65 = &(zero);
+            Poly* value_83 = &(zero);
             {
-                Poly* p = value_65;
-                int64_t low = 0LL;
-                int64_t high = 0LL;
-                int64_t* value_67 = &(p->k.low);
-                (*value_67) = low;
-                int64_t* value_68 = &(p->k.high);
-                (*value_68) = high;
-                int32_t* value_69 = &(p->count);
-                (*value_69) = 0;
+                Poly* value_85 = value_83;
+                int64_t value_86 = 0LL;
+                int64_t value_87 = 0LL;
+                int64_t* value_88 = &(value_85->k.low);
+                (*value_88) = value_86;
+                int64_t* value_89 = &(value_85->k.high);
+                (*value_89) = value_87;
+                int32_t* value_90 = &(value_85->count);
+                (*value_90) = 0;
             }
             if (compiler_c_range_poly_PolyAdd(out, &(zero), &(right), true)) {
                 return true;
             }
         }
     } else if (kind == ((ZirExprKind)(6))) {
-        bool value_70 = compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->left]).type);
-        bool value_71 = value_70 && compiler_c_range_values_ExprRange(f, expr->left, 0, &(a));
-        if (value_71 && compiler_c_range_values_ExprRange(f, expr->right, 0, &(b))) {
+        bool value_91 = compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->left]).type);
+        bool value_92 = value_91 && compiler_c_range_values_ExprRange(f, expr->left, 0, &(a));
+        if (value_92 && compiler_c_range_values_ExprRange(f, expr->right, 0, &(b))) {
             if (compiler_c_range_facts_IsOp(expr, StringLiteral("<<"))) {
                 if (compiler_c_range_poly_ShiftPoly(f, expr, a, whole, at, depth, out)) {
                     return true;
                 }
             } else {
-                bool value_72 = compiler_c_range_facts_IsOp(expr, StringLiteral("+"));
-                if (value_72 || compiler_c_range_facts_IsOp(expr, StringLiteral("-"))) {
-                    bool value_73 = compiler_c_range_values_AddRange(a, b, (expr->op)[0] == 45, &(result));
-                    bool value_74 = value_73 && compiler_c_range_facts_Within(result, whole);
-                    bool value_75 = value_74 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
-                    bool value_76 = value_75 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right));
-                    if (value_76 && compiler_c_range_poly_PolyAdd(out, &(left), &(right), (expr->op)[0] == 45)) {
+                bool value_93 = compiler_c_range_facts_IsOp(expr, StringLiteral("+"));
+                if (value_93 || compiler_c_range_facts_IsOp(expr, StringLiteral("-"))) {
+                    bool value_94 = compiler_c_range_values_AddRange(a, b, (expr->op)[0] == 45, &(result));
+                    bool value_95 = value_94 && compiler_c_range_facts_Within(result, whole);
+                    bool value_96 = value_95 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
+                    bool value_97 = value_96 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right));
+                    if (value_97 && compiler_c_range_poly_PolyAdd(out, &(left), &(right), (expr->op)[0] == 45)) {
                         return true;
                     }
                 } else if (compiler_c_range_facts_IsOp(expr, StringLiteral("*"))) {
-                    bool value_77 = compiler_c_range_values_RangeMultiply(a, b, &(result));
-                    bool value_78 = value_77 && compiler_c_range_facts_Within(result, whole);
-                    bool value_79 = value_78 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
-                    bool value_80 = value_79 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right));
-                    if (value_80 && compiler_c_range_poly_PolyMultiply(out, &(left), &(right))) {
+                    bool value_98 = compiler_c_range_values_RangeMultiply(a, b, &(result));
+                    bool value_99 = value_98 && compiler_c_range_facts_Within(result, whole);
+                    bool value_100 = value_99 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
+                    bool value_101 = value_100 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right));
+                    if (value_101 && compiler_c_range_poly_PolyMultiply(out, &(left), &(right))) {
                         return true;
                     }
                 }
             }
         }
     }
-    bool value_81 = f->side != ((void *)0) && kind == ((ZirExprKind)(6));
-    bool value_82 = value_81 && compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->left]).type);
-    bool value_83 = value_82;
-    bool value_84 = value_83;
-    if (value_84) {
-        bool value_85 = compiler_c_range_facts_IsOp(expr, StringLiteral("+"));
-        bool value_86 = value_85 || compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
-        bool value_87 = value_86 || compiler_c_range_facts_IsOp(expr, StringLiteral("*"));
-        value_84 = value_87;
+    bool value_102 = f->side != ((void *)0) && kind == ((ZirExprKind)(6));
+    bool value_103 = value_102 && compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->left]).type);
+    bool value_104 = value_103;
+    bool value_105 = value_104;
+    if (value_105) {
+        bool value_106 = compiler_c_range_facts_IsOp(expr, StringLiteral("+"));
+        bool value_107 = value_106 || compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
+        bool value_108 = value_107 || compiler_c_range_facts_IsOp(expr, StringLiteral("*"));
+        value_105 = value_108;
     }
-    bool value_88 = value_84;
-    bool value_89 = value_88 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
-    bool value_90 = value_89;
-    bool value_91 = value_90 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right));
-    bool value_92 = value_91;
-    bool value_93 = value_92;
-    if (value_93) {
-        bool value_94 = false;
+    bool value_109 = value_105;
+    bool value_110 = value_109 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
+    bool value_111 = value_110;
+    bool value_112 = value_111 && compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), &(right));
+    bool value_113 = value_112;
+    bool value_114 = value_113;
+    if (value_114) {
+        bool value_115 = false;
         if ((expr->op)[0] == 42) {
-            bool value_95 = compiler_c_range_poly_PolyMultiply(out, &(left), &(right));
-            value_94 = value_95;
+            bool value_116 = compiler_c_range_poly_PolyMultiply(out, &(left), &(right));
+            value_115 = value_116;
         } else {
-            bool value_96 = compiler_c_range_poly_PolyAdd(out, &(left), &(right), (expr->op)[0] == 45);
-            value_94 = value_96;
+            bool value_117 = compiler_c_range_poly_PolyAdd(out, &(left), &(right), (expr->op)[0] == 45);
+            value_115 = value_117;
         }
-        value_93 = value_94;
+        value_114 = value_115;
     }
-    bool value_97 = value_93;
-    if (value_97 && compiler_c_range_poly_RecordSides(f, out, whole, at)) {
+    bool value_118 = value_114;
+    if (value_118 && compiler_c_range_poly_RecordSides(f, out, whole, at)) {
         return true;
     }
-    bool value_98 = compiler_c_range_values_ExprRange(f, index, 0, &(a));
-    if (!value_98) {
+    bool value_119 = compiler_c_range_values_ExprRange(f, index, 0, &(a));
+    if (!value_119) {
         return false;
     }
-    int64_t value_99 = a.low;
-    int64_t value_100 = a.high;
+    int64_t value_120 = a.low;
+    int64_t value_121 = a.high;
     {
-        Poly* p = out;
-        int64_t low = value_99;
-        int64_t high = value_100;
-        int64_t* value_102 = &(p->k.low);
-        (*value_102) = low;
-        int64_t* value_103 = &(p->k.high);
-        (*value_103) = high;
-        int32_t* value_104 = &(p->count);
-        (*value_104) = 0;
+        Poly* value_123 = out;
+        int64_t value_124 = value_120;
+        int64_t value_125 = value_121;
+        int64_t* value_126 = &(value_123->k.low);
+        (*value_126) = value_124;
+        int64_t* value_127 = &(value_123->k.high);
+        (*value_127) = value_125;
+        int32_t* value_128 = &(value_123->count);
+        (*value_128) = 0;
     }
     return true;
 }
@@ -901,20 +898,20 @@ compiler_c_range_poly_ShiftPoly(RangeFacts* f, ZirExpr* expr, Range a, Range who
     int64_t value_4 = (int64_t)ZiShl64(1LL, (uint64_t)(shift), 64);
     int64_t value_5 = (int64_t)ZiShl64(1LL, (uint64_t)(shift), 64);
     {
-        Poly* p = value_3;
-        int64_t low = value_4;
-        int64_t high = value_5;
-        int64_t* value_7 = &(p->k.low);
-        (*value_7) = low;
-        int64_t* value_8 = &(p->k.high);
-        (*value_8) = high;
-        int32_t* value_9 = &(p->count);
-        (*value_9) = 0;
+        Poly* value_7 = value_3;
+        int64_t value_8 = value_4;
+        int64_t value_9 = value_5;
+        int64_t* value_10 = &(value_7->k.low);
+        (*value_10) = value_8;
+        int64_t* value_11 = &(value_7->k.high);
+        (*value_11) = value_9;
+        int32_t* value_12 = &(value_7->count);
+        (*value_12) = 0;
     }
-    bool value_10 = compiler_c_range_values_RangeMultiply(a, scale.k, &(result));
-    bool value_11 = value_10 && compiler_c_range_facts_Within(result, whole);
-    bool value_12 = value_11 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
-    return value_12 && compiler_c_range_poly_PolyMultiply(out, &(left), &(scale));
+    bool value_13 = compiler_c_range_values_RangeMultiply(a, scale.k, &(result));
+    bool value_14 = value_13 && compiler_c_range_facts_Within(result, whole);
+    bool value_15 = value_14 && compiler_c_range_poly_ToPoly(f, expr->left, at, (int32_t)((uint32_t)depth + 1u), &(left));
+    return value_15 && compiler_c_range_poly_PolyMultiply(out, &(left), &(scale));
 }
 
 static bool
@@ -972,24 +969,24 @@ compiler_c_range_poly_AddFact(GuardFacts* facts, Poly* a, Poly* b, int64_t less)
     Poly gap = {0};
     Poly* value_0 = &(gap);
     {
-        Poly* p = value_0;
-        int64_t low = less;
-        int64_t high = less;
-        int64_t* value_2 = &(p->k.low);
-        (*value_2) = low;
-        int64_t* value_3 = &(p->k.high);
-        (*value_3) = high;
-        int32_t* value_4 = &(p->count);
-        (*value_4) = 0;
+        Poly* value_2 = value_0;
+        int64_t value_3 = less;
+        int64_t value_4 = less;
+        int64_t* value_5 = &(value_2->k.low);
+        (*value_5) = value_3;
+        int64_t* value_6 = &(value_2->k.high);
+        (*value_6) = value_4;
+        int32_t* value_7 = &(value_2->count);
+        (*value_7) = 0;
     }
-    bool value_5 = facts->count < 32;
-    bool value_6 = value_5 && compiler_c_range_poly_PolyAdd(&(d), a, b, true);
-    bool value_7 = value_6;
-    if (value_7 && compiler_c_range_poly_PolyAdd(&(d), &(d), &(gap), true)) {
-        Poly* value_8 = &(facts->poly[facts->count]);
-        (*value_8) = d;
-        int32_t* value_9 = &(facts->count);
-        (*value_9) = (int32_t)((uint32_t)((*value_9)) + 1u);
+    bool value_8 = facts->count < 32;
+    bool value_9 = value_8 && compiler_c_range_poly_PolyAdd(&(d), a, b, true);
+    bool value_10 = value_9;
+    if (value_10 && compiler_c_range_poly_PolyAdd(&(d), &(d), &(gap), true)) {
+        Poly* value_11 = &(facts->poly[facts->count]);
+        (*value_11) = d;
+        int32_t* value_12 = &(facts->count);
+        (*value_12) = (int32_t)((uint32_t)((*value_12)) + 1u);
     }
 }
 
@@ -1462,28 +1459,27 @@ compiler_c_range_poly_FactProducts(RangeFacts* f, Poly* p, int32_t at, Poly* fac
                     Poly* value_0 = &(factor);
                     int32_t value_1 = ((p->term[t]).atom)[((int64_t)(UINT64_C(1) - (uint64_t)side))];
                     {
-                        Poly* p = value_0;
-                        int32_t atom = value_1;
-                        Poly* value_3 = p;
+                        Poly* value_3 = value_0;
+                        int32_t value_4 = value_1;
                         {
-                            Poly* p = value_3;
-                            int64_t low = 0LL;
-                            int64_t high = 0LL;
-                            int64_t* value_5 = &(p->k.low);
-                            (*value_5) = low;
-                            int64_t* value_6 = &(p->k.high);
-                            (*value_6) = high;
-                            int32_t* value_7 = &(p->count);
-                            (*value_7) = 0;
+                            Poly* value_6 = value_3;
+                            int64_t value_7 = 0LL;
+                            int64_t value_8 = 0LL;
+                            int64_t* value_9 = &(value_6->k.low);
+                            (*value_9) = value_7;
+                            int64_t* value_10 = &(value_6->k.high);
+                            (*value_10) = value_8;
+                            int32_t* value_11 = &(value_6->count);
+                            (*value_11) = 0;
                         }
-                        int32_t* value_8 = &(p->count);
-                        (*value_8) = 1;
-                        int64_t* value_9 = &((p->term[0]).coef);
-                        (*value_9) = 1LL;
-                        int32_t* value_10 = &((p->term[0]).degree);
-                        (*value_10) = 1;
-                        int32_t* value_11 = &(((p->term[0]).atom)[0]);
-                        (*value_11) = atom;
+                        int32_t* value_12 = &(value_3->count);
+                        (*value_12) = 1;
+                        int64_t* value_13 = &((value_3->term[0]).coef);
+                        (*value_13) = 1LL;
+                        int32_t* value_14 = &((value_3->term[0]).degree);
+                        (*value_14) = 1;
+                        int32_t* value_15 = &(((value_3->term[0]).atom)[0]);
+                        (*value_15) = value_4;
                     }
                     {
                         int32_t range_first_8 = 0;
@@ -1505,12 +1501,12 @@ compiler_c_range_poly_FactProducts(RangeFacts* f, Poly* p, int32_t at, Poly* fac
                                     u = (int32_t)((uint32_t)u + 1u);
                                 }
                             }
-                            bool value_12 = linear && names && compiler_c_range_poly_PolyMultiply(&(product), &(facts[i]), &(factor));
-                            bool value_13 = value_12 && compiler_c_range_poly_PolyAdd(&(rest), p, &(product), true);
-                            bool value_14 = value_13 && rest.count <= (int32_t)((uint32_t)(p->count) + 1u);
-                            bool value_15 = value_14 && compiler_c_range_poly_PolyNonnegative(f, &(factor), at, facts, count, 1);
-                            bool value_16 = value_15;
-                            if (value_16 && compiler_c_range_poly_PolyNonnegative(f, &(rest), at, facts, count, depth)) {
+                            bool value_16 = linear && names && compiler_c_range_poly_PolyMultiply(&(product), &(facts[i]), &(factor));
+                            bool value_17 = value_16 && compiler_c_range_poly_PolyAdd(&(rest), p, &(product), true);
+                            bool value_18 = value_17 && rest.count <= (int32_t)((uint32_t)(p->count) + 1u);
+                            bool value_19 = value_18 && compiler_c_range_poly_PolyNonnegative(f, &(factor), at, facts, count, 1);
+                            bool value_20 = value_19;
+                            if (value_20 && compiler_c_range_poly_PolyNonnegative(f, &(rest), at, facts, count, depth)) {
                                 return true;
                             }
                             if (i == range_last_8) {
@@ -1555,31 +1551,30 @@ compiler_c_range_poly_TermsNonnegative(RangeFacts* f, Poly* p, int32_t at, Poly*
                     Poly* value_2 = &(atom);
                     int32_t value_3 = ((p->term[t]).atom)[a];
                     {
-                        Poly* p = value_2;
-                        int32_t atom = value_3;
-                        Poly* value_5 = p;
+                        Poly* value_5 = value_2;
+                        int32_t value_6 = value_3;
                         {
-                            Poly* p = value_5;
-                            int64_t low = 0LL;
-                            int64_t high = 0LL;
-                            int64_t* value_7 = &(p->k.low);
-                            (*value_7) = low;
-                            int64_t* value_8 = &(p->k.high);
-                            (*value_8) = high;
-                            int32_t* value_9 = &(p->count);
-                            (*value_9) = 0;
+                            Poly* value_8 = value_5;
+                            int64_t value_9 = 0LL;
+                            int64_t value_10 = 0LL;
+                            int64_t* value_11 = &(value_8->k.low);
+                            (*value_11) = value_9;
+                            int64_t* value_12 = &(value_8->k.high);
+                            (*value_12) = value_10;
+                            int32_t* value_13 = &(value_8->count);
+                            (*value_13) = 0;
                         }
-                        int32_t* value_10 = &(p->count);
-                        (*value_10) = 1;
-                        int64_t* value_11 = &((p->term[0]).coef);
-                        (*value_11) = 1LL;
-                        int32_t* value_12 = &((p->term[0]).degree);
-                        (*value_12) = 1;
-                        int32_t* value_13 = &(((p->term[0]).atom)[0]);
-                        (*value_13) = atom;
+                        int32_t* value_14 = &(value_5->count);
+                        (*value_14) = 1;
+                        int64_t* value_15 = &((value_5->term[0]).coef);
+                        (*value_15) = 1LL;
+                        int32_t* value_16 = &((value_5->term[0]).degree);
+                        (*value_16) = 1;
+                        int32_t* value_17 = &(((value_5->term[0]).atom)[0]);
+                        (*value_17) = value_6;
                     }
-                    bool value_14 = compiler_c_range_poly_PolyNonnegative(f, &(atom), at, facts, count, 2);
-                    if (!value_14) {
+                    bool value_18 = compiler_c_range_poly_PolyNonnegative(f, &(atom), at, facts, count, 2);
+                    if (!value_18) {
                         return false;
                     }
                     if (a == range_last_7) {
@@ -1604,19 +1599,19 @@ compiler_c_range_poly_PolyBelowLimit(RangeFacts* f, Poly* q, int32_t at, Poly* f
     Poly one = {0};
     Poly* value_0 = &(one);
     {
-        Poly* p = value_0;
-        int64_t low = 1LL;
-        int64_t high = 1LL;
-        int64_t* value_2 = &(p->k.low);
-        (*value_2) = low;
-        int64_t* value_3 = &(p->k.high);
-        (*value_3) = high;
-        int32_t* value_4 = &(p->count);
-        (*value_4) = 0;
+        Poly* value_2 = value_0;
+        int64_t value_3 = 1LL;
+        int64_t value_4 = 1LL;
+        int64_t* value_5 = &(value_2->k.low);
+        (*value_5) = value_3;
+        int64_t* value_6 = &(value_2->k.high);
+        (*value_6) = value_4;
+        int32_t* value_7 = &(value_2->count);
+        (*value_7) = 0;
     }
-    bool value_5 = compiler_c_range_poly_PolyAdd(&(d), limit, q, true);
-    bool value_6 = value_5 && compiler_c_range_poly_PolyAdd(&(d), &(d), &(one), true);
-    return value_6 && compiler_c_range_poly_PolyNonnegative(f, &(d), at, facts, count, 3);
+    bool value_8 = compiler_c_range_poly_PolyAdd(&(d), limit, q, true);
+    bool value_9 = value_8 && compiler_c_range_poly_PolyAdd(&(d), &(d), &(one), true);
+    return value_9 && compiler_c_range_poly_PolyNonnegative(f, &(d), at, facts, count, 3);
 }
 
 static bool
@@ -1709,26 +1704,26 @@ compiler_c_range_poly_SplitAt(Poly* q, int32_t v, Poly* rest, Poly* grows)
     int64_t value_0 = q->k.low;
     int64_t value_1 = q->k.high;
     {
-        Poly* p = rest;
-        int64_t low = value_0;
-        int64_t high = value_1;
-        int64_t* value_3 = &(p->k.low);
-        (*value_3) = low;
-        int64_t* value_4 = &(p->k.high);
-        (*value_4) = high;
-        int32_t* value_5 = &(p->count);
-        (*value_5) = 0;
+        Poly* value_3 = rest;
+        int64_t value_4 = value_0;
+        int64_t value_5 = value_1;
+        int64_t* value_6 = &(value_3->k.low);
+        (*value_6) = value_4;
+        int64_t* value_7 = &(value_3->k.high);
+        (*value_7) = value_5;
+        int32_t* value_8 = &(value_3->count);
+        (*value_8) = 0;
     }
     {
-        Poly* p = grows;
-        int64_t low = 0LL;
-        int64_t high = 0LL;
-        int64_t* value_7 = &(p->k.low);
-        (*value_7) = low;
-        int64_t* value_8 = &(p->k.high);
-        (*value_8) = high;
-        int32_t* value_9 = &(p->count);
-        (*value_9) = 0;
+        Poly* value_10 = grows;
+        int64_t value_11 = 0LL;
+        int64_t value_12 = 0LL;
+        int64_t* value_13 = &(value_10->k.low);
+        (*value_13) = value_11;
+        int64_t* value_14 = &(value_10->k.high);
+        (*value_14) = value_12;
+        int32_t* value_15 = &(value_10->count);
+        (*value_15) = 0;
     }
     {
         int32_t range_first_2 = 0;
@@ -1752,8 +1747,8 @@ compiler_c_range_poly_SplitAt(Poly* q, int32_t v, Poly* rest, Poly* grows)
                 }
             }
             if (uses == 0) {
-                bool value_10 = compiler_c_range_poly_PolyAddTerm(rest, &(term));
-                if (!value_10) {
+                bool value_16 = compiler_c_range_poly_PolyAddTerm(rest, &(term));
+                if (!value_16) {
                     return false;
                 }
             } else {
@@ -1767,8 +1762,8 @@ compiler_c_range_poly_SplitAt(Poly* q, int32_t v, Poly* rest, Poly* grows)
                     int32_t a = range_first_20;
                     if (a <= range_last_20) for (;;) {
                         if ((term.atom)[a] != v) {
-                            int32_t* value_11 = &(term.atom[n]);
-                            (*value_11) = (term.atom)[a];
+                            int32_t* value_17 = &(term.atom[n]);
+                            (*value_17) = (term.atom)[a];
                             n = (int32_t)((uint32_t)n + 1u);
                         }
                         if (a == range_last_20) {
@@ -1777,18 +1772,18 @@ compiler_c_range_poly_SplitAt(Poly* q, int32_t v, Poly* rest, Poly* grows)
                         a = (int32_t)((uint32_t)a + 1u);
                     }
                 }
-                int32_t* value_12 = &(term.degree);
-                (*value_12) = (int32_t)((uint32_t)((*value_12)) - 1u);
+                int32_t* value_18 = &(term.degree);
+                (*value_18) = (int32_t)((uint32_t)((*value_18)) - 1u);
                 if (term.degree == 0) {
-                    bool value_13 = compiler_c_range_values_AddChecked(grows->k.low, term.coef, &(grows->k.low));
-                    if (!value_13) {
+                    bool value_19 = compiler_c_range_values_AddChecked(grows->k.low, term.coef, &(grows->k.low));
+                    if (!value_19) {
                         return false;
                     }
-                    int64_t* value_14 = &(grows->k.high);
-                    (*value_14) = grows->k.low;
+                    int64_t* value_20 = &(grows->k.high);
+                    (*value_20) = grows->k.low;
                 } else {
-                    bool value_15 = compiler_c_range_poly_PolyAddTerm(grows, &(term));
-                    if (!value_15) {
+                    bool value_21 = compiler_c_range_poly_PolyAddTerm(grows, &(term));
+                    if (!value_21) {
                         return false;
                     }
                 }
@@ -1895,23 +1890,23 @@ compiler_c_range_poly_SubstituteBounds(RangeFacts* f, Poly* q, int32_t at, Poly*
         Poly shrinks = {0};
         Poly* value_10 = &(zero);
         {
-            Poly* p = value_10;
-            int64_t low = 0LL;
-            int64_t high = 0LL;
-            int64_t* value_12 = &(p->k.low);
-            (*value_12) = low;
-            int64_t* value_13 = &(p->k.high);
-            (*value_13) = high;
-            int32_t* value_14 = &(p->count);
-            (*value_14) = 0;
+            Poly* value_12 = value_10;
+            int64_t value_13 = 0LL;
+            int64_t value_14 = 0LL;
+            int64_t* value_15 = &(value_12->k.low);
+            (*value_15) = value_13;
+            int64_t* value_16 = &(value_12->k.high);
+            (*value_16) = value_14;
+            int32_t* value_17 = &(value_12->count);
+            (*value_17) = 0;
         }
-        bool value_15 = compiler_c_range_poly_PolyAdd(&(shrinks), &(zero), &(grows), true);
-        bool value_16 = !value_15;
-        if (!value_16) {
-            bool value_17 = compiler_c_range_poly_PolyNonnegative(f, &(shrinks), at, facts, count, 2);
-            value_16 = !value_17;
+        bool value_18 = compiler_c_range_poly_PolyAdd(&(shrinks), &(zero), &(grows), true);
+        bool value_19 = !value_18;
+        if (!value_19) {
+            bool value_20 = compiler_c_range_poly_PolyNonnegative(f, &(shrinks), at, facts, count, 2);
+            value_19 = !value_20;
         }
-        if (value_16) {
+        if (value_19) {
             return false;
         }
         lower = true;
@@ -1921,53 +1916,52 @@ compiler_c_range_poly_SubstituteBounds(RangeFacts* f, Poly* q, int32_t at, Poly*
         int32_t range_last_36 = (int32_t)((uint32_t)count - 1u);
         int32_t i = range_first_36;
         if (i <= range_last_36) for (;;) {
-            int64_t value_18 = 0;
+            int64_t value_21 = 0;
             if (lower) {
-                value_18 = 1LL;
+                value_21 = 1LL;
             } else {
-                value_18 = -1LL;
+                value_21 = -1LL;
             }
-            if (compiler_c_range_poly_BoundsAtom(&(facts[i]), v, value_18)) {
+            if (compiler_c_range_poly_BoundsAtom(&(facts[i]), v, value_21)) {
                 Poly atom = {0};
-                Poly* value_19 = &(atom);
+                Poly* value_22 = &(atom);
                 {
-                    Poly* p = value_19;
-                    int32_t atom = v;
-                    Poly* value_21 = p;
+                    Poly* value_24 = value_22;
+                    int32_t value_25 = v;
                     {
-                        Poly* p = value_21;
-                        int64_t low = 0LL;
-                        int64_t high = 0LL;
-                        int64_t* value_23 = &(p->k.low);
-                        (*value_23) = low;
-                        int64_t* value_24 = &(p->k.high);
-                        (*value_24) = high;
-                        int32_t* value_25 = &(p->count);
-                        (*value_25) = 0;
+                        Poly* value_27 = value_24;
+                        int64_t value_28 = 0LL;
+                        int64_t value_29 = 0LL;
+                        int64_t* value_30 = &(value_27->k.low);
+                        (*value_30) = value_28;
+                        int64_t* value_31 = &(value_27->k.high);
+                        (*value_31) = value_29;
+                        int32_t* value_32 = &(value_27->count);
+                        (*value_32) = 0;
                     }
-                    int32_t* value_26 = &(p->count);
-                    (*value_26) = 1;
-                    int64_t* value_27 = &((p->term[0]).coef);
-                    (*value_27) = 1LL;
-                    int32_t* value_28 = &((p->term[0]).degree);
-                    (*value_28) = 1;
-                    int32_t* value_29 = &(((p->term[0]).atom)[0]);
-                    (*value_29) = atom;
+                    int32_t* value_33 = &(value_24->count);
+                    (*value_33) = 1;
+                    int64_t* value_34 = &((value_24->term[0]).coef);
+                    (*value_34) = 1LL;
+                    int32_t* value_35 = &((value_24->term[0]).degree);
+                    (*value_35) = 1;
+                    int32_t* value_36 = &(((value_24->term[0]).atom)[0]);
+                    (*value_36) = value_25;
                 }
-                bool value_30 = false;
+                bool value_37 = false;
                 if (lower) {
-                    bool value_31 = compiler_c_range_poly_PolyAdd(&(bound), &(atom), &(facts[i]), true);
-                    value_30 = value_31;
+                    bool value_38 = compiler_c_range_poly_PolyAdd(&(bound), &(atom), &(facts[i]), true);
+                    value_37 = value_38;
                 } else {
-                    bool value_32 = compiler_c_range_poly_PolyAdd(&(bound), &(facts[i]), &(atom), false);
-                    value_30 = value_32;
+                    bool value_39 = compiler_c_range_poly_PolyAdd(&(bound), &(facts[i]), &(atom), false);
+                    value_37 = value_39;
                 }
-                bool value_33 = value_30;
-                bool value_34 = value_33 && compiler_c_range_poly_PolyMultiply(&(product), &(grows), &(bound));
-                bool value_35 = value_34;
-                bool value_36 = value_35 && compiler_c_range_poly_PolyAdd(&(next), &(rest), &(product), false);
-                bool value_37 = value_36;
-                if (value_37 && compiler_c_range_poly_SubstituteBounds(f, &(next), at, facts, count, limit, (int32_t)((uint32_t)round + 1u), tries)) {
+                bool value_40 = value_37;
+                bool value_41 = value_40 && compiler_c_range_poly_PolyMultiply(&(product), &(grows), &(bound));
+                bool value_42 = value_41;
+                bool value_43 = value_42 && compiler_c_range_poly_PolyAdd(&(next), &(rest), &(product), false);
+                bool value_44 = value_43;
+                if (value_44 && compiler_c_range_poly_SubstituteBounds(f, &(next), at, facts, count, limit, (int32_t)((uint32_t)round + 1u), tries)) {
                     return true;
                 }
             }
@@ -1978,44 +1972,44 @@ compiler_c_range_poly_SubstituteBounds(RangeFacts* f, Poly* q, int32_t at, Poly*
         }
     }
     Range largest = {0};
-    bool value_38 = compiler_c_range_values_BindingRange(f, v, at, &(largest));
-    if (!value_38) {
+    bool value_45 = compiler_c_range_values_BindingRange(f, v, at, &(largest));
+    if (!value_45) {
         return false;
     }
     if (lower) {
-        Poly* value_39 = &(bound);
-        int64_t value_40 = largest.low;
-        int64_t value_41 = largest.low;
+        Poly* value_46 = &(bound);
+        int64_t value_47 = largest.low;
+        int64_t value_48 = largest.low;
         {
-            Poly* p = value_39;
-            int64_t low = value_40;
-            int64_t high = value_41;
-            int64_t* value_43 = &(p->k.low);
-            (*value_43) = low;
-            int64_t* value_44 = &(p->k.high);
-            (*value_44) = high;
-            int32_t* value_45 = &(p->count);
-            (*value_45) = 0;
+            Poly* value_50 = value_46;
+            int64_t value_51 = value_47;
+            int64_t value_52 = value_48;
+            int64_t* value_53 = &(value_50->k.low);
+            (*value_53) = value_51;
+            int64_t* value_54 = &(value_50->k.high);
+            (*value_54) = value_52;
+            int32_t* value_55 = &(value_50->count);
+            (*value_55) = 0;
         }
     } else {
-        Poly* value_46 = &(bound);
-        int64_t value_47 = largest.high;
-        int64_t value_48 = largest.high;
+        Poly* value_56 = &(bound);
+        int64_t value_57 = largest.high;
+        int64_t value_58 = largest.high;
         {
-            Poly* p = value_46;
-            int64_t low = value_47;
-            int64_t high = value_48;
-            int64_t* value_50 = &(p->k.low);
-            (*value_50) = low;
-            int64_t* value_51 = &(p->k.high);
-            (*value_51) = high;
-            int32_t* value_52 = &(p->count);
-            (*value_52) = 0;
+            Poly* value_60 = value_56;
+            int64_t value_61 = value_57;
+            int64_t value_62 = value_58;
+            int64_t* value_63 = &(value_60->k.low);
+            (*value_63) = value_61;
+            int64_t* value_64 = &(value_60->k.high);
+            (*value_64) = value_62;
+            int32_t* value_65 = &(value_60->count);
+            (*value_65) = 0;
         }
     }
-    bool value_53 = compiler_c_range_poly_PolyMultiply(&(product), &(grows), &(bound));
-    bool value_54 = value_53 && compiler_c_range_poly_PolyAdd(&(next), &(rest), &(product), false);
-    return value_54 && compiler_c_range_poly_SubstituteBounds(f, &(next), at, facts, count, limit, (int32_t)((uint32_t)round + 1u), tries);
+    bool value_66 = compiler_c_range_poly_PolyMultiply(&(product), &(grows), &(bound));
+    bool value_67 = value_66 && compiler_c_range_poly_PolyAdd(&(next), &(rest), &(product), false);
+    return value_67 && compiler_c_range_poly_SubstituteBounds(f, &(next), at, facts, count, limit, (int32_t)((uint32_t)round + 1u), tries);
 }
 
 static void

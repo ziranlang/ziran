@@ -384,91 +384,86 @@ compiler_c_range_facts_WalkFirst_ziran_inline(ZirExprWalk* walk, int32_t root)
     (*value_0) = 0;
     ZirExprWalk* value_1 = walk;
     {
-        ZirExprWalk* walk = value_1;
-        int32_t index = root;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_3 = &(walk->pending[walk->count]);
-            (*value_3) = index;
-            int32_t* value_4 = &(walk->count);
-            (*value_4) = (int32_t)((uint32_t)((*value_4)) + 1u);
+        ZirExprWalk* value_3 = value_1;
+        int32_t value_4 = root;
+        if (value_4 >= 0 && value_4 < value_3->fn->expr_count && value_3->count < value_3->fn->expr_count) {
+            int32_t* value_5 = &(value_3->pending[value_3->count]);
+            (*value_5) = value_4;
+            int32_t* value_6 = &(value_3->count);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
         }
     }
-    ZirExprWalk* value_5 = walk;
-    int32_t value_6 = 0;
+    ZirExprWalk* value_7 = walk;
+    int32_t value_8 = 0;
     {
-        ZirExprWalk* walk = value_5;
-        if (walk->count == 0) {
-            value_6 = -1;
-            goto value_7;
+        ZirExprWalk* value_10 = value_7;
+        if (value_10->count == 0) {
+            value_8 = -1;
+            goto value_9;
         }
-        int32_t* value_8 = &(walk->count);
-        (*value_8) = (int32_t)((uint32_t)((*value_8)) - 1u);
-        int32_t index = walk->pending[walk->count];
-        ZirExpr* expr = &(walk->fn->exprs[index]);
-        ZirExprWalk* value_9 = walk;
-        int32_t value_10 = expr->next_sibling;
+        int32_t* value_11 = &(value_10->count);
+        (*value_11) = (int32_t)((uint32_t)((*value_11)) - 1u);
+        int32_t value_12 = value_10->pending[value_10->count];
+        ZirExpr* value_13 = &(value_10->fn->exprs[value_12]);
+        int32_t value_14 = value_13->next_sibling;
         {
-            ZirExprWalk* walk = value_9;
-            int32_t index = value_10;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t* value_12 = &(walk->pending[walk->count]);
-                (*value_12) = index;
-                int32_t* value_13 = &(walk->count);
-                (*value_13) = (int32_t)((uint32_t)((*value_13)) + 1u);
+            ZirExprWalk* value_16 = value_10;
+            int32_t value_17 = value_14;
+            if (value_17 >= 0 && value_17 < value_16->fn->expr_count && value_16->count < value_16->fn->expr_count) {
+                int32_t* value_18 = &(value_16->pending[value_16->count]);
+                (*value_18) = value_17;
+                int32_t* value_19 = &(value_16->count);
+                (*value_19) = (int32_t)((uint32_t)((*value_19)) + 1u);
             }
         }
-        ZirExprWalk* value_14 = walk;
-        int32_t value_15 = expr->third;
+        int32_t value_20 = value_13->third;
         {
-            ZirExprWalk* walk = value_14;
-            int32_t index = value_15;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t* value_17 = &(walk->pending[walk->count]);
-                (*value_17) = index;
-                int32_t* value_18 = &(walk->count);
-                (*value_18) = (int32_t)((uint32_t)((*value_18)) + 1u);
+            ZirExprWalk* value_22 = value_10;
+            int32_t value_23 = value_20;
+            if (value_23 >= 0 && value_23 < value_22->fn->expr_count && value_22->count < value_22->fn->expr_count) {
+                int32_t* value_24 = &(value_22->pending[value_22->count]);
+                (*value_24) = value_23;
+                int32_t* value_25 = &(value_22->count);
+                (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
             }
         }
-        ZirExprWalk* value_19 = walk;
-        int32_t value_20 = expr->right;
+        int32_t value_26 = value_13->right;
         {
-            ZirExprWalk* walk = value_19;
-            int32_t index = value_20;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t* value_22 = &(walk->pending[walk->count]);
-                (*value_22) = index;
-                int32_t* value_23 = &(walk->count);
-                (*value_23) = (int32_t)((uint32_t)((*value_23)) + 1u);
+            ZirExprWalk* value_28 = value_10;
+            int32_t value_29 = value_26;
+            if (value_29 >= 0 && value_29 < value_28->fn->expr_count && value_28->count < value_28->fn->expr_count) {
+                int32_t* value_30 = &(value_28->pending[value_28->count]);
+                (*value_30) = value_29;
+                int32_t* value_31 = &(value_28->count);
+                (*value_31) = (int32_t)((uint32_t)((*value_31)) + 1u);
             }
         }
-        ZirExprWalk* value_24 = walk;
-        int32_t value_25 = expr->left;
+        int32_t value_32 = value_13->left;
         {
-            ZirExprWalk* walk = value_24;
-            int32_t index = value_25;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t* value_27 = &(walk->pending[walk->count]);
-                (*value_27) = index;
-                int32_t* value_28 = &(walk->count);
-                (*value_28) = (int32_t)((uint32_t)((*value_28)) + 1u);
+            ZirExprWalk* value_34 = value_10;
+            int32_t value_35 = value_32;
+            if (value_35 >= 0 && value_35 < value_34->fn->expr_count && value_34->count < value_34->fn->expr_count) {
+                int32_t* value_36 = &(value_34->pending[value_34->count]);
+                (*value_36) = value_35;
+                int32_t* value_37 = &(value_34->count);
+                (*value_37) = (int32_t)((uint32_t)((*value_37)) + 1u);
             }
         }
-        ZirExprWalk* value_29 = walk;
-        int32_t value_30 = expr->first_child;
+        int32_t value_38 = value_13->first_child;
         {
-            ZirExprWalk* walk = value_29;
-            int32_t index = value_30;
-            if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-                int32_t* value_32 = &(walk->pending[walk->count]);
-                (*value_32) = index;
-                int32_t* value_33 = &(walk->count);
-                (*value_33) = (int32_t)((uint32_t)((*value_33)) + 1u);
+            ZirExprWalk* value_40 = value_10;
+            int32_t value_41 = value_38;
+            if (value_41 >= 0 && value_41 < value_40->fn->expr_count && value_40->count < value_40->fn->expr_count) {
+                int32_t* value_42 = &(value_40->pending[value_40->count]);
+                (*value_42) = value_41;
+                int32_t* value_43 = &(value_40->count);
+                (*value_43) = (int32_t)((uint32_t)((*value_43)) + 1u);
             }
         }
-        value_6 = index;
-    value_7: ;
+        value_8 = value_12;
+    value_9: ;
     }
-    return value_6;
+    return value_8;
 }
 
 static inline void
@@ -495,61 +490,61 @@ compiler_c_range_facts_WalkNext_ziran_inline(ZirExprWalk* walk)
     ZirExprWalk* value_1 = walk;
     int32_t value_2 = expr->next_sibling;
     {
-        ZirExprWalk* walk = value_1;
-        int32_t index = value_2;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_4 = &(walk->pending[walk->count]);
-            (*value_4) = index;
-            int32_t* value_5 = &(walk->count);
-            (*value_5) = (int32_t)((uint32_t)((*value_5)) + 1u);
+        ZirExprWalk* value_4 = value_1;
+        int32_t value_5 = value_2;
+        if (value_5 >= 0 && value_5 < value_4->fn->expr_count && value_4->count < value_4->fn->expr_count) {
+            int32_t* value_6 = &(value_4->pending[value_4->count]);
+            (*value_6) = value_5;
+            int32_t* value_7 = &(value_4->count);
+            (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
         }
     }
-    ZirExprWalk* value_6 = walk;
-    int32_t value_7 = expr->third;
+    ZirExprWalk* value_8 = walk;
+    int32_t value_9 = expr->third;
     {
-        ZirExprWalk* walk = value_6;
-        int32_t index = value_7;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_9 = &(walk->pending[walk->count]);
-            (*value_9) = index;
-            int32_t* value_10 = &(walk->count);
-            (*value_10) = (int32_t)((uint32_t)((*value_10)) + 1u);
+        ZirExprWalk* value_11 = value_8;
+        int32_t value_12 = value_9;
+        if (value_12 >= 0 && value_12 < value_11->fn->expr_count && value_11->count < value_11->fn->expr_count) {
+            int32_t* value_13 = &(value_11->pending[value_11->count]);
+            (*value_13) = value_12;
+            int32_t* value_14 = &(value_11->count);
+            (*value_14) = (int32_t)((uint32_t)((*value_14)) + 1u);
         }
     }
-    ZirExprWalk* value_11 = walk;
-    int32_t value_12 = expr->right;
+    ZirExprWalk* value_15 = walk;
+    int32_t value_16 = expr->right;
     {
-        ZirExprWalk* walk = value_11;
-        int32_t index = value_12;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_14 = &(walk->pending[walk->count]);
-            (*value_14) = index;
-            int32_t* value_15 = &(walk->count);
-            (*value_15) = (int32_t)((uint32_t)((*value_15)) + 1u);
+        ZirExprWalk* value_18 = value_15;
+        int32_t value_19 = value_16;
+        if (value_19 >= 0 && value_19 < value_18->fn->expr_count && value_18->count < value_18->fn->expr_count) {
+            int32_t* value_20 = &(value_18->pending[value_18->count]);
+            (*value_20) = value_19;
+            int32_t* value_21 = &(value_18->count);
+            (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
         }
     }
-    ZirExprWalk* value_16 = walk;
-    int32_t value_17 = expr->left;
+    ZirExprWalk* value_22 = walk;
+    int32_t value_23 = expr->left;
     {
-        ZirExprWalk* walk = value_16;
-        int32_t index = value_17;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_19 = &(walk->pending[walk->count]);
-            (*value_19) = index;
-            int32_t* value_20 = &(walk->count);
-            (*value_20) = (int32_t)((uint32_t)((*value_20)) + 1u);
+        ZirExprWalk* value_25 = value_22;
+        int32_t value_26 = value_23;
+        if (value_26 >= 0 && value_26 < value_25->fn->expr_count && value_25->count < value_25->fn->expr_count) {
+            int32_t* value_27 = &(value_25->pending[value_25->count]);
+            (*value_27) = value_26;
+            int32_t* value_28 = &(value_25->count);
+            (*value_28) = (int32_t)((uint32_t)((*value_28)) + 1u);
         }
     }
-    ZirExprWalk* value_21 = walk;
-    int32_t value_22 = expr->first_child;
+    ZirExprWalk* value_29 = walk;
+    int32_t value_30 = expr->first_child;
     {
-        ZirExprWalk* walk = value_21;
-        int32_t index = value_22;
-        if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-            int32_t* value_24 = &(walk->pending[walk->count]);
-            (*value_24) = index;
-            int32_t* value_25 = &(walk->count);
-            (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
+        ZirExprWalk* value_32 = value_29;
+        int32_t value_33 = value_30;
+        if (value_33 >= 0 && value_33 < value_32->fn->expr_count && value_32->count < value_32->fn->expr_count) {
+            int32_t* value_34 = &(value_32->pending[value_32->count]);
+            (*value_34) = value_33;
+            int32_t* value_35 = &(value_32->count);
+            (*value_35) = (int32_t)((uint32_t)((*value_35)) + 1u);
         }
     }
     return index;
@@ -600,13 +595,13 @@ compiler_c_range_facts_CallersFree_ziran_inline(Callers* c)
             compiler_c_range_facts_RangeFactsFree((c->site[i]).facts);
             ZirStmt* value_0 = ((c->site[i]).fn).stmts;
             {
-                ZirStmt* memory = value_0;
-                compiler_c_range_facts_ReleaseMemory((void*)(memory));
+                ZirStmt* value_2 = value_0;
+                compiler_c_range_facts_ReleaseMemory((void*)(value_2));
             }
-            ZirExpr* value_2 = ((c->site[i]).fn).exprs;
+            ZirExpr* value_3 = ((c->site[i]).fn).exprs;
             {
-                ZirExpr* memory = value_2;
-                compiler_c_range_facts_ReleaseMemory((void*)(memory));
+                ZirExpr* value_5 = value_3;
+                compiler_c_range_facts_ReleaseMemory((void*)(value_5));
             }
             if (i == range_last_3) {
                 break;
@@ -619,10 +614,10 @@ compiler_c_range_facts_CallersFree_ziran_inline(Callers* c)
         int32_t range_last_8 = (int32_t)((uint32_t)(c->name_count) - 1u);
         int32_t i = range_first_8;
         if (i <= range_last_8) for (;;) {
-            uint8_t* value_4 = c->names[i];
+            uint8_t* value_6 = c->names[i];
             {
-                uint8_t* memory = value_4;
-                compiler_c_range_facts_ReleaseMemory((void*)(memory));
+                uint8_t* value_8 = value_6;
+                compiler_c_range_facts_ReleaseMemory((void*)(value_8));
             }
             if (i == range_last_8) {
                 break;
@@ -630,14 +625,14 @@ compiler_c_range_facts_CallersFree_ziran_inline(Callers* c)
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    uint8_t** value_6 = c->names;
+    uint8_t** value_9 = c->names;
     {
-        uint8_t** memory = value_6;
-        compiler_c_range_facts_ReleaseMemory((void*)(memory));
+        uint8_t** value_11 = value_9;
+        compiler_c_range_facts_ReleaseMemory((void*)(value_11));
     }
     {
-        Callers* memory = c;
-        compiler_c_range_facts_ReleaseMemory((void*)(memory));
+        Callers* value_13 = c;
+        compiler_c_range_facts_ReleaseMemory((void*)(value_13));
     }
 }
 

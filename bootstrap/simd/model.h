@@ -184,18 +184,18 @@ model_Signed_ziran_inline(VectorType type)
     VectorType value_0 = type;
     VectorType value_1 = {0};
     {
-        VectorType type = value_0;
-        int32_t lane = (int32_t)((uint32_t)(type.lane) - (uint32_t)((type.lane % 2)));
-        if (type.is_float) {
-            int32_t value_3 = 0;
-            if (type.bits == 32) {
-                value_3 = 4;
+        VectorType value_3 = value_0;
+        int32_t value_4 = (int32_t)((uint32_t)(value_3.lane) - (uint32_t)((value_3.lane % 2)));
+        if (value_3.is_float) {
+            int32_t value_5 = 0;
+            if (value_3.bits == 32) {
+                value_5 = 4;
             } else {
-                value_3 = 6;
+                value_5 = 6;
             }
-            lane = value_3;
+            value_4 = value_5;
         }
-        value_1 = model_Type(lane, type.wide);
+        value_1 = model_Type(value_4, value_3.wide);
     }
     VectorType result = value_1;
     return model_Type((int32_t)((uint32_t)(result.lane) + 1u), type.wide);
@@ -225,18 +225,18 @@ model_UnsignedScalar_ziran_inline(VectorType type)
     VectorType value_0 = type;
     VectorType value_1 = {0};
     {
-        VectorType type = value_0;
-        int32_t lane = (int32_t)((uint32_t)(type.lane) - (uint32_t)((type.lane % 2)));
-        if (type.is_float) {
-            int32_t value_3 = 0;
-            if (type.bits == 32) {
-                value_3 = 4;
+        VectorType value_3 = value_0;
+        int32_t value_4 = (int32_t)((uint32_t)(value_3.lane) - (uint32_t)((value_3.lane % 2)));
+        if (value_3.is_float) {
+            int32_t value_5 = 0;
+            if (value_3.bits == 32) {
+                value_5 = 4;
             } else {
-                value_3 = 6;
+                value_5 = 6;
             }
-            lane = value_3;
+            value_4 = value_5;
         }
-        value_1 = model_Type(lane, type.wide);
+        value_1 = model_Type(value_4, value_3.wide);
     }
     return value_1.scalar;
 }

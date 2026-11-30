@@ -165,44 +165,44 @@ native_Aliases(Slice names)
                 loop_cursor_2 = (int64_t)((uint64_t)loop_cursor_2 + UINT64_C(1));
                 continue;
             }
-            for (int64_t it_index = 0LL; it_index < candidates.count; it_index++) {
-                NativeName two = (candidates).data[it_index];
+            for (int64_t value_3 = 0LL; value_3 < candidates.count; value_3++) {
+                NativeName two = (candidates).data[value_3];
                 if (two.wide && StringEqual(two.name, one.name)) {
-                    Alias value_3 = {0};
-                    String value_4 = vec_TextDetach(vec_TextCopy(one.name));
-                    value_3.name = value_4;
-                    String value_5 = vec_TextDetach(vec_TextCopy(one.fixed));
-                    value_3.one = value_5;
-                    bool value_6 = native_OwnNative(two.fixed);
-                    String value_7 = StringView(NULL, 0);
-                    if (value_6) {
-                        String value_8 = model_Render(StringLiteral("native_@0"), two.fixed, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                        value_7 = value_8;
+                    Alias value_4 = {0};
+                    String value_5 = vec_TextDetach(vec_TextCopy(one.name));
+                    value_4.name = value_5;
+                    String value_6 = vec_TextDetach(vec_TextCopy(one.fixed));
+                    value_4.one = value_6;
+                    bool value_7 = native_OwnNative(two.fixed);
+                    String value_8 = StringView(NULL, 0);
+                    if (value_7) {
+                        String value_9 = model_Render(StringLiteral("native_@0"), two.fixed, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                        value_8 = value_9;
                     } else {
-                        String value_9 = vec_TextDetach(vec_TextCopy(two.fixed));
-                        value_7 = value_9;
+                        String value_10 = vec_TextDetach(vec_TextCopy(two.fixed));
+                        value_8 = value_10;
                     }
-                    value_3.two = value_7;
-                    Alias value_10 = value_3;
-                    bool value_11 = false;
-                    void *value_12 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                    if (value_12 != NULL) {
-                        (output).data = value_12;
-                        (output).data[(output).count++] = value_10;
-                        value_11 = true;
+                    value_4.two = value_8;
+                    Alias value_11 = value_4;
+                    bool value_12 = false;
+                    void *value_13 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                    if (value_13 != NULL) {
+                        (output).data = value_13;
+                        (output).data[(output).count++] = value_11;
+                        value_12 = true;
                     }
-                    (void)value_11;
+                    (void)value_12;
                     break;
                 }
             }
             loop_cursor_2 = (int64_t)((uint64_t)loop_cursor_2 + UINT64_C(1));
         }
     }
-    __type_42eafff0fc85ffde value_13 = output;
+    __type_42eafff0fc85ffde value_14 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    __type_42eafff0fc85ffde value_14 = value_13;
+    __type_42eafff0fc85ffde value_15 = value_14;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
@@ -211,7 +211,7 @@ native_Aliases(Slice names)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_14;
+    return value_15;
 }
 
 void
@@ -231,44 +231,44 @@ native_NativeMacros(__type_131eebaaeb761e42* output)
             int64_t loop_index_3 = loop_cursor_3;
             String op = ((String *)(loop_view_3).data)[loop_index_3];
             int64_t it_index = loop_index_3;
-            for (int64_t it_index = 0LL; it_index < types.count; it_index++) {
-                VectorType t = (types).data[it_index];
+            for (int64_t value_3 = 0LL; value_3 < types.count; value_3++) {
+                VectorType t = (types).data[value_3];
                 if (!StringEqual(op, StringLiteral("shuffle")) && t.is_float) {
                     continue;
                 }
-                String value_3 = model_Render(StringLiteral("@0_@1"), op, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                String value_4 = value_3;
-                bool value_5 = false;
-                void *value_6 = ZirVecGrow((void *)(names).data, &(names).capacity, (names).count, sizeof(*(names).data));
-                if (value_6 != NULL) {
-                    (names).data = value_6;
-                    (names).data[(names).count++] = value_4;
-                    value_5 = true;
+                String value_4 = model_Render(StringLiteral("@0_@1"), op, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                String value_5 = value_4;
+                bool value_6 = false;
+                void *value_7 = ZirVecGrow((void *)(names).data, &(names).capacity, (names).count, sizeof(*(names).data));
+                if (value_7 != NULL) {
+                    (names).data = value_7;
+                    (names).data[(names).count++] = value_5;
+                    value_6 = true;
                 }
-                (void)value_5;
+                (void)value_6;
             }
             loop_cursor_3 = (int64_t)((uint64_t)loop_cursor_3 + UINT64_C(1));
         }
     }
-    Slice value_7 = {(names).data, (names).count};
-    __type_42eafff0fc85ffde aliases = native_Aliases(SliceRangeAt(value_7, 0LL, names.count, sizeof(*(names).data)));
-    __type_42eafff0fc85ffde* value_8 = &aliases;
+    Slice value_8 = {(names).data, (names).count};
+    __type_42eafff0fc85ffde aliases = native_Aliases(SliceRangeAt(value_8, 0LL, names.count, sizeof(*(names).data)));
+    __type_42eafff0fc85ffde* value_9 = &aliases;
     __type_9f828aa1372cb21a sorted = {0};
-    __type_9f828aa1372cb21a* value_9 = &sorted;
+    __type_9f828aa1372cb21a* value_10 = &sorted;
     for (int64_t it_index = 0LL; it_index < aliases.count; it_index++) {
         Alias alias = (aliases).data[it_index];
-        String value_10 = alias.name;
-        bool value_11 = false;
-        void *value_12 = ZirVecGrow((void *)(sorted).data, &(sorted).capacity, (sorted).count, sizeof(*(sorted).data));
-        if (value_12 != NULL) {
-            (sorted).data = value_12;
-            (sorted).data[(sorted).count++] = value_10;
-            value_11 = true;
+        String value_11 = alias.name;
+        bool value_12 = false;
+        void *value_13 = ZirVecGrow((void *)(sorted).data, &(sorted).capacity, (sorted).count, sizeof(*(sorted).data));
+        if (value_13 != NULL) {
+            (sorted).data = value_13;
+            (sorted).data[(sorted).count++] = value_11;
+            value_12 = true;
         }
-        (void)value_11;
+        (void)value_12;
     }
-    Slice value_13 = {(sorted).data, (sorted).count};
-    sort_SortText(SliceRangeAt(value_13, 0LL, sorted.count, sizeof(*(sorted).data)));
+    Slice value_14 = {(sorted).data, (sorted).count};
+    sort_SortText(SliceRangeAt(value_14, 0LL, sorted.count, sizeof(*(sorted).data)));
     model_AppendLine(output, StringLiteral("/* The macros for native vectors, such as zi_shuffle_s16xN. */"));
     model_AppendLine(output, StringLiteral("#if ZI_NATIVE_WIDE"));
     for (int64_t width = 0LL; width <= 1LL; width++) {
@@ -277,25 +277,25 @@ native_NativeMacros(__type_131eebaaeb761e42* output)
             model_AppendLine(output, StringLiteral("#else"));
         }
         {
-            Slice value_14 = {(sorted).data, (sorted).count};
-            Slice loop_view_23 = SliceRangeAt(value_14, 0LL, sorted.count, sizeof(*(sorted).data));
+            Slice value_15 = {(sorted).data, (sorted).count};
+            Slice loop_view_23 = SliceRangeAt(value_15, 0LL, sorted.count, sizeof(*(sorted).data));
             int64_t loop_count_23 = (int64_t)(loop_view_23).length;
             int64_t loop_cursor_23 = 0LL;
             while (loop_cursor_23 < loop_count_23) {
                 int64_t loop_index_23 = loop_cursor_23;
                 String name = ((String *)(loop_view_23).data)[loop_index_23];
-                int64_t it_index = loop_index_23;
-                for (int64_t it_index = 0LL; it_index < aliases.count; it_index++) {
-                    Alias alias = (aliases).data[it_index];
+                int64_t value_16 = loop_index_23;
+                for (int64_t value_17 = 0LL; value_17 < aliases.count; value_17++) {
+                    Alias alias = (aliases).data[value_17];
                     if (StringEqual(alias.name, name)) {
-                        String value_15 = StringView(NULL, 0);
+                        String value_18 = StringView(NULL, 0);
                         if (width == 0LL) {
-                            value_15 = alias.two;
+                            value_18 = alias.two;
                         } else {
-                            value_15 = alias.one;
+                            value_18 = alias.one;
                         }
-                        String value_16 = model_Render(StringLiteral("#define zi_@0 zi_@1"), name, value_15, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                        model_AppendLine(output, value_16);
+                        String value_19 = model_Render(StringLiteral("#define zi_@0 zi_@1"), name, value_18, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                        model_AppendLine(output, value_19);
                         break;
                     }
                 }
@@ -304,14 +304,14 @@ native_NativeMacros(__type_131eebaaeb761e42* output)
         }
     }
     model_AppendLine(output, StringLiteral("#endif"));
+    free((*value_10).data);
+    (*value_10).data = NULL;
+    (*value_10).capacity = 0;
+    (*value_10).count = 0;
     free((*value_9).data);
     (*value_9).data = NULL;
     (*value_9).capacity = 0;
     (*value_9).count = 0;
-    free((*value_8).data);
-    (*value_8).data = NULL;
-    (*value_8).capacity = 0;
-    (*value_8).count = 0;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
@@ -573,55 +573,55 @@ native_NativeHelpers(void)
             }
             VectorType r = model_Wider(t);
             String halves[2] = {StringLiteral("low"), StringLiteral("high")};
-            for (int64_t it_index = 0LL; it_index < 2; it_index++) {
-                String half = (halves)[it_index];
-                String value_27 = model_Render(StringLiteral("widen_@0"), half, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                String value_28 = model_Render(StringLiteral("return ZI_N(widen_@0)(ZI_N(@1_@2)(a));"), h.name, half, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                Helper value_29 = native_NativeHelper(value_27, t, value_28, r.c);
-                Helper value_30 = value_29;
-                bool value_31 = false;
-                void *value_32 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                if (value_32 != NULL) {
-                    (output).data = value_32;
-                    (output).data[(output).count++] = value_30;
-                    value_31 = true;
+            for (int64_t value_27 = 0LL; value_27 < 2; value_27++) {
+                String half = (halves)[value_27];
+                String value_28 = model_Render(StringLiteral("widen_@0"), half, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                String value_29 = model_Render(StringLiteral("return ZI_N(widen_@0)(ZI_N(@1_@2)(a));"), h.name, half, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                Helper value_30 = native_NativeHelper(value_28, t, value_29, r.c);
+                Helper value_31 = value_30;
+                bool value_32 = false;
+                void *value_33 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                if (value_33 != NULL) {
+                    (output).data = value_33;
+                    (output).data[(output).count++] = value_31;
+                    value_32 = true;
                 }
-                if (!value_31) {
-                    free((value_30).parameters.data);
-                    (value_30).parameters.data = NULL;
-                    (value_30).parameters.capacity = 0;
-                    (value_30).parameters.count = 0;
-                    free((value_30).branches.data);
-                    (value_30).branches.data = NULL;
-                    (value_30).branches.capacity = 0;
-                    (value_30).branches.count = 0;
+                if (!value_32) {
+                    free((value_31).parameters.data);
+                    (value_31).parameters.data = NULL;
+                    (value_31).parameters.capacity = 0;
+                    (value_31).parameters.count = 0;
+                    free((value_31).branches.data);
+                    (value_31).branches.data = NULL;
+                    (value_31).branches.capacity = 0;
+                    (value_31).branches.count = 0;
                 }
-                (void)value_31;
-                String value_33 = model_Render(StringLiteral("mul_wide_@0"), half, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                String value_34 = StringLiteral("return ZI_N(combine_@0)(ZI_N(@1_@2)(ZI_N(mul_wide_low_@3)(a, b)),\n        ZI_N(@1_@2)(ZI_N(mul_wide_high_@3)(a, b)));");
-                VectorType value_35 = model_Half(r);
-                String value_36 = value_35.name;
-                String value_37 = model_Render(value_34, value_36, half, r.name, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                Helper value_38 = native_NativeHelper(value_33, t, value_37, r.c);
-                Helper value_39 = value_38;
-                bool value_40 = false;
-                void *value_41 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                if (value_41 != NULL) {
-                    (output).data = value_41;
-                    (output).data[(output).count++] = value_39;
-                    value_40 = true;
+                (void)value_32;
+                String value_34 = model_Render(StringLiteral("mul_wide_@0"), half, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                String value_35 = StringLiteral("return ZI_N(combine_@0)(ZI_N(@1_@2)(ZI_N(mul_wide_low_@3)(a, b)),\n        ZI_N(@1_@2)(ZI_N(mul_wide_high_@3)(a, b)));");
+                VectorType value_36 = model_Half(r);
+                String value_37 = value_36.name;
+                String value_38 = model_Render(value_35, value_37, half, r.name, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                Helper value_39 = native_NativeHelper(value_34, t, value_38, r.c);
+                Helper value_40 = value_39;
+                bool value_41 = false;
+                void *value_42 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                if (value_42 != NULL) {
+                    (output).data = value_42;
+                    (output).data[(output).count++] = value_40;
+                    value_41 = true;
                 }
-                if (!value_40) {
-                    free((value_39).parameters.data);
-                    (value_39).parameters.data = NULL;
-                    (value_39).parameters.capacity = 0;
-                    (value_39).parameters.count = 0;
-                    free((value_39).branches.data);
-                    (value_39).branches.data = NULL;
-                    (value_39).branches.capacity = 0;
-                    (value_39).branches.count = 0;
+                if (!value_41) {
+                    free((value_40).parameters.data);
+                    (value_40).parameters.data = NULL;
+                    (value_40).parameters.capacity = 0;
+                    (value_40).parameters.count = 0;
+                    free((value_40).branches.data);
+                    (value_40).branches.data = NULL;
+                    (value_40).branches.capacity = 0;
+                    (value_40).branches.count = 0;
                 }
-                (void)value_40;
+                (void)value_41;
             }
             loop_cursor_2 = (int64_t)((uint64_t)loop_cursor_2 + UINT64_C(1));
             free((text_scope_1).bytes.data);
@@ -642,69 +642,69 @@ native_NativeHelpers(void)
         for (int64_t sign = 0LL; sign <= 1LL; sign++) {
             VectorType r = model_Type((int32_t)((uint32_t)(((uint32_t)(t.lane) - (uint32_t)((t.lane % 2))) - 2u) + (uint32_t)(sign)), true);
             Helper helper = {0};
-            String* value_42 = &(helper.name);
-            String value_43 = model_Render(StringLiteral("native_narrow_@0_@1"), t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            (*value_42) = value_43;
-            String* value_44 = &(helper.result);
-            (*value_44) = r.c;
-            Parameter value_45 = (Parameter){.type = t.c, .name = StringLiteral("a")};
-            bool value_46 = false;
-            void *value_47 = ZirVecGrow((void *)(helper.parameters).data, &(helper.parameters).capacity, (helper.parameters).count, sizeof(*(helper.parameters).data));
-            if (value_47 != NULL) {
-                (helper.parameters).data = value_47;
-                (helper.parameters).data[(helper.parameters).count++] = value_45;
-                value_46 = true;
+            String* value_43 = &(helper.name);
+            String value_44 = model_Render(StringLiteral("native_narrow_@0_@1"), t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            (*value_43) = value_44;
+            String* value_45 = &(helper.result);
+            (*value_45) = r.c;
+            Parameter value_46 = (Parameter){.type = t.c, .name = StringLiteral("a")};
+            bool value_47 = false;
+            void *value_48 = ZirVecGrow((void *)(helper.parameters).data, &(helper.parameters).capacity, (helper.parameters).count, sizeof(*(helper.parameters).data));
+            if (value_48 != NULL) {
+                (helper.parameters).data = value_48;
+                (helper.parameters).data[(helper.parameters).count++] = value_46;
+                value_47 = true;
             }
-            (void)value_46;
-            Parameter value_48 = (Parameter){.type = t.c, .name = StringLiteral("b")};
-            bool value_49 = false;
-            void *value_50 = ZirVecGrow((void *)(helper.parameters).data, &(helper.parameters).capacity, (helper.parameters).count, sizeof(*(helper.parameters).data));
-            if (value_50 != NULL) {
-                (helper.parameters).data = value_50;
-                (helper.parameters).data[(helper.parameters).count++] = value_48;
-                value_49 = true;
+            (void)value_47;
+            Parameter value_49 = (Parameter){.type = t.c, .name = StringLiteral("b")};
+            bool value_50 = false;
+            void *value_51 = ZirVecGrow((void *)(helper.parameters).data, &(helper.parameters).capacity, (helper.parameters).count, sizeof(*(helper.parameters).data));
+            if (value_51 != NULL) {
+                (helper.parameters).data = value_51;
+                (helper.parameters).data[(helper.parameters).count++] = value_49;
+                value_50 = true;
             }
-            (void)value_49;
+            (void)value_50;
             if (t.bits < 64) {
-                String value_51 = model_Render(StringLiteral("return (@0)_mm256_permute4x64_epi64((__m256i)ZI_N(narrow_@1_@2)(a, b), 0xD8);"), r.c, t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-                arithmetic_AddBranch(&(helper.branches), StringLiteral("ZI_VEC && ZI_X86"), value_51);
+                String value_52 = model_Render(StringLiteral("return (@0)_mm256_permute4x64_epi64((__m256i)ZI_N(narrow_@1_@2)(a, b), 0xD8);"), r.c, t.name, r.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+                arithmetic_AddBranch(&(helper.branches), StringLiteral("ZI_VEC && ZI_X86"), value_52);
             }
-            VectorType value_52 = model_Half(t);
-            String value_53 = value_52.name;
-            VectorType value_54 = model_Half(r);
-            String value_55 = value_54.name;
-            String narrow = model_Render(StringLiteral("narrow_@0_@1"), value_53, value_55, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            String value_56 = StringLiteral("return ZI_N(combine_@0)(ZI_N(@1)(ZI_N(low_@2)(a), ZI_N(high_@2)(a)),\n        ZI_N(@1)(ZI_N(low_@2)(b), ZI_N(high_@2)(b)));");
-            VectorType value_57 = model_Half(r);
-            String value_58 = value_57.name;
-            String value_59 = model_Render(value_56, value_58, narrow, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            arithmetic_AddBranch(&(helper.branches), StringLiteral(""), value_59);
-            Helper value_60 = helper;
+            VectorType value_53 = model_Half(t);
+            String value_54 = value_53.name;
+            VectorType value_55 = model_Half(r);
+            String value_56 = value_55.name;
+            String narrow = model_Render(StringLiteral("narrow_@0_@1"), value_54, value_56, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            String value_57 = StringLiteral("return ZI_N(combine_@0)(ZI_N(@1)(ZI_N(low_@2)(a), ZI_N(high_@2)(a)),\n        ZI_N(@1)(ZI_N(low_@2)(b), ZI_N(high_@2)(b)));");
+            VectorType value_58 = model_Half(r);
+            String value_59 = value_58.name;
+            String value_60 = model_Render(value_57, value_59, narrow, t.name, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            arithmetic_AddBranch(&(helper.branches), StringLiteral(""), value_60);
+            Helper value_61 = helper;
             (helper).parameters.data = NULL;
             (helper).parameters.capacity = 0;
             (helper).parameters.count = 0;
             (helper).branches.data = NULL;
             (helper).branches.capacity = 0;
             (helper).branches.count = 0;
-            Helper value_61 = value_60;
-            bool value_62 = false;
-            void *value_63 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-            if (value_63 != NULL) {
-                (output).data = value_63;
-                (output).data[(output).count++] = value_61;
-                value_62 = true;
+            Helper value_62 = value_61;
+            bool value_63 = false;
+            void *value_64 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+            if (value_64 != NULL) {
+                (output).data = value_64;
+                (output).data[(output).count++] = value_62;
+                value_63 = true;
             }
-            if (!value_62) {
-                free((value_61).parameters.data);
-                (value_61).parameters.data = NULL;
-                (value_61).parameters.capacity = 0;
-                (value_61).parameters.count = 0;
-                free((value_61).branches.data);
-                (value_61).branches.data = NULL;
-                (value_61).branches.capacity = 0;
-                (value_61).branches.count = 0;
+            if (!value_63) {
+                free((value_62).parameters.data);
+                (value_62).parameters.data = NULL;
+                (value_62).parameters.capacity = 0;
+                (value_62).parameters.count = 0;
+                free((value_62).branches.data);
+                (value_62).branches.data = NULL;
+                (value_62).branches.capacity = 0;
+                (value_62).branches.count = 0;
             }
-            (void)value_62;
+            (void)value_63;
             free((helper).parameters.data);
             (helper).parameters.data = NULL;
             (helper).parameters.capacity = 0;
@@ -715,30 +715,30 @@ native_NativeHelpers(void)
             (helper).branches.count = 0;
         }
     }
-    __type_168d4645c4544df6 value_64 = output;
+    __type_168d4645c4544df6 value_65 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    __type_168d4645c4544df6 value_65 = value_64;
+    __type_168d4645c4544df6 value_66 = value_65;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
-    for (int64_t value_66 = 0; value_66 < ((*value_0)).count; ++value_66) {
-        free((((*value_0)).data[value_66]).parameters.data);
-        (((*value_0)).data[value_66]).parameters.data = NULL;
-        (((*value_0)).data[value_66]).parameters.capacity = 0;
-        (((*value_0)).data[value_66]).parameters.count = 0;
-        free((((*value_0)).data[value_66]).branches.data);
-        (((*value_0)).data[value_66]).branches.data = NULL;
-        (((*value_0)).data[value_66]).branches.capacity = 0;
-        (((*value_0)).data[value_66]).branches.count = 0;
+    for (int64_t value_67 = 0; value_67 < ((*value_0)).count; ++value_67) {
+        free((((*value_0)).data[value_67]).parameters.data);
+        (((*value_0)).data[value_67]).parameters.data = NULL;
+        (((*value_0)).data[value_67]).parameters.capacity = 0;
+        (((*value_0)).data[value_67]).parameters.count = 0;
+        free((((*value_0)).data[value_67]).branches.data);
+        (((*value_0)).data[value_67]).branches.data = NULL;
+        (((*value_0)).data[value_67]).branches.capacity = 0;
+        (((*value_0)).data[value_67]).branches.count = 0;
     }
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_65;
+    return value_66;
 }
 
 void
@@ -791,17 +791,17 @@ native_NativeSection(__type_131eebaaeb761e42* output, Slice helpers, String* mar
             value_7 = StringLiteral("#elif ZI_NS == 1");
         }
         model_AppendLine(output, value_7);
-        for (int64_t it_index = 0LL; it_index < aliases.count; it_index++) {
-            Alias alias = (aliases).data[it_index];
+        for (int64_t value_8 = 0LL; value_8 < aliases.count; value_8++) {
+            Alias alias = (aliases).data[value_8];
             emit_Marker(output, marker, alias.name);
-            String value_8 = StringView(NULL, 0);
+            String value_9 = StringView(NULL, 0);
             if (width == 0LL) {
-                value_8 = alias.two;
+                value_9 = alias.two;
             } else {
-                value_8 = alias.one;
+                value_9 = alias.one;
             }
-            String value_9 = model_Render(StringLiteral("#define zi_@0 zi_@1"), alias.name, value_8, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
-            model_AppendLine(output, value_9);
+            String value_10 = model_Render(StringLiteral("#define zi_@0 zi_@1"), alias.name, value_9, StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""), StringLiteral(""));
+            model_AppendLine(output, value_10);
         }
     }
     emit_Marker(output, marker, StringLiteral(""));
@@ -814,15 +814,15 @@ native_NativeSection(__type_131eebaaeb761e42* output, Slice helpers, String* mar
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
-    for (int64_t value_10 = 0; value_10 < ((*value_0)).count; ++value_10) {
-        free((((*value_0)).data[value_10]).parameters.data);
-        (((*value_0)).data[value_10]).parameters.data = NULL;
-        (((*value_0)).data[value_10]).parameters.capacity = 0;
-        (((*value_0)).data[value_10]).parameters.count = 0;
-        free((((*value_0)).data[value_10]).branches.data);
-        (((*value_0)).data[value_10]).branches.data = NULL;
-        (((*value_0)).data[value_10]).branches.capacity = 0;
-        (((*value_0)).data[value_10]).branches.count = 0;
+    for (int64_t value_11 = 0; value_11 < ((*value_0)).count; ++value_11) {
+        free((((*value_0)).data[value_11]).parameters.data);
+        (((*value_0)).data[value_11]).parameters.data = NULL;
+        (((*value_0)).data[value_11]).parameters.capacity = 0;
+        (((*value_0)).data[value_11]).parameters.count = 0;
+        free((((*value_0)).data[value_11]).branches.data);
+        (((*value_0)).data[value_11]).branches.data = NULL;
+        (((*value_0)).data[value_11]).branches.capacity = 0;
+        (((*value_0)).data[value_11]).branches.count = 0;
     }
     free((*value_0).data);
     (*value_0).data = NULL;

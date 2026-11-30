@@ -190,17 +190,17 @@ file_tree_linux_ReadPathInfo(uint8_t* name, int32_t flags, PathInfo* info)
     int32_t value_1 = mode;
     PathKind value_2 = (PathKind)(0);
     {
-        int32_t mode = value_1;
-        int32_t type = (int32_t)((uint32_t)mode & 61440u);
-        if (type == 32768) {
+        int32_t value_4 = value_1;
+        int32_t value_5 = (int32_t)((uint32_t)value_4 & 61440u);
+        if (value_5 == 32768) {
             value_2 = PathKind_File;
             goto value_3;
         }
-        if (type == 16384) {
+        if (value_5 == 16384) {
             value_2 = PathKind_Directory;
             goto value_3;
         }
-        if (type == 40960) {
+        if (value_5 == 40960) {
             value_2 = PathKind_Link;
             goto value_3;
         }
@@ -208,40 +208,40 @@ file_tree_linux_ReadPathInfo(uint8_t* name, int32_t flags, PathInfo* info)
     value_3: ;
     }
     (*value_0) = value_2;
-    uint32_t* value_4 = &(info->owner_uid);
-    (*value_4) = record.owner_uid;
-    int32_t* value_5 = &(info->mode);
-    (*value_5) = (int32_t)((uint32_t)mode & 4095u);
-    int64_t* value_6 = &(info->size);
-    (*value_6) = record.size;
-    uint64_t* value_7 = &(info->inode);
-    (*value_7) = record.inode;
-    uint32_t* value_8 = &(info->metadata_mask);
-    (*value_8) = 2047;
-    bool value_9 = record.modified_nanoseconds >= 0LL && record.modified_nanoseconds < 1000000000LL && record.changed_nanoseconds >= 0LL;
-    bool valid_times = value_9 && record.changed_nanoseconds < 1000000000LL;
+    uint32_t* value_6 = &(info->owner_uid);
+    (*value_6) = record.owner_uid;
+    int32_t* value_7 = &(info->mode);
+    (*value_7) = (int32_t)((uint32_t)mode & 4095u);
+    int64_t* value_8 = &(info->size);
+    (*value_8) = record.size;
+    uint64_t* value_9 = &(info->inode);
+    (*value_9) = record.inode;
+    uint32_t* value_10 = &(info->metadata_mask);
+    (*value_10) = 2047;
+    bool value_11 = record.modified_nanoseconds >= 0LL && record.modified_nanoseconds < 1000000000LL && record.changed_nanoseconds >= 0LL;
+    bool valid_times = value_11 && record.changed_nanoseconds < 1000000000LL;
     if (valid_times) {
-        int64_t* value_10 = &(info->modified);
-        (*value_10) = record.modified;
-        uint32_t* value_11 = &(info->modified_nanoseconds);
-        (*value_11) = (uint32_t)(record.modified_nanoseconds);
-        int64_t* value_12 = &(info->changed);
-        (*value_12) = record.changed;
-        uint32_t* value_13 = &(info->changed_nanoseconds);
-        (*value_13) = (uint32_t)(record.changed_nanoseconds);
+        int64_t* value_12 = &(info->modified);
+        (*value_12) = record.modified;
+        uint32_t* value_13 = &(info->modified_nanoseconds);
+        (*value_13) = (uint32_t)(record.modified_nanoseconds);
+        int64_t* value_14 = &(info->changed);
+        (*value_14) = record.changed;
+        uint32_t* value_15 = &(info->changed_nanoseconds);
+        (*value_15) = (uint32_t)(record.changed_nanoseconds);
     }
     uint32_t device = (uint32_t)(record.device);
-    uint32_t* value_14 = &(info->device_major);
-    (*value_14) = (uint32_t)((uint32_t)((device >> 24)) & 255u);
-    uint32_t* value_15 = &(info->device_minor);
-    (*value_15) = (uint32_t)((uint32_t)device & 16777215u);
-    bool* value_16 = &(info->identity_valid);
-    bool value_17 = valid_times;
-    if (value_17) {
-        int64_t value_18 = info->size;
-        value_17 = (value_18 >= 0LL);
+    uint32_t* value_16 = &(info->device_major);
+    (*value_16) = (uint32_t)((uint32_t)((device >> 24)) & 255u);
+    uint32_t* value_17 = &(info->device_minor);
+    (*value_17) = (uint32_t)((uint32_t)device & 16777215u);
+    bool* value_18 = &(info->identity_valid);
+    bool value_19 = valid_times;
+    if (value_19) {
+        int64_t value_20 = info->size;
+        value_19 = (value_20 >= 0LL);
     }
-    (*value_16) = value_17;
+    (*value_18) = value_19;
     return true;
 }
 
@@ -298,15 +298,15 @@ file_tree_linux_FileSnapshot(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = false;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = false;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     PathInfo result = value_1;
     if (((PathKind)(result.kind)) != PathKind_File) {
-        bool* value_4 = &(result.identity_valid);
-        (*value_4) = false;
+        bool* value_6 = &(result.identity_valid);
+        (*value_6) = false;
     }
     return result;
 }
@@ -326,10 +326,10 @@ file_tree_linux_IsFile(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = true;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = true;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     return ((PathKind)(value_1.kind)) == PathKind_File;
 }
@@ -340,10 +340,10 @@ file_tree_linux_IsDirectory(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = true;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = true;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     return ((PathKind)(value_1.kind)) == PathKind_Directory;
 }
@@ -506,10 +506,10 @@ file_tree_linux_CreateTemporaryDirectory(String parent, String prefix)
     }
     PathInfo value_0 = {0};
     {
-        String path = directory;
-        bool follow_links = false;
-        PathQueryResult value_2 = file_tree_linux_PathQuery(path, follow_links);
-        value_0 = value_2.info;
+        String value_2 = directory;
+        bool value_3 = false;
+        PathQueryResult value_4 = file_tree_linux_PathQuery(value_2, value_3);
+        value_0 = value_4.info;
     }
     PathInfo info = value_0;
     if (((PathKind)(info.kind)) != PathKind_Directory || info.owner_uid != zir_foreign_file_tree_linux__EffectiveUserRaw()) {
@@ -517,184 +517,184 @@ file_tree_linux_CreateTemporaryDirectory(String parent, String prefix)
         {
             file_tree_linux_ReleaseOwnedText(directory);
         }
-        Text value_3 = cleanup_return_0;
+        Text value_5 = cleanup_return_0;
         (cleanup_return_0).bytes.data = NULL;
         (cleanup_return_0).bytes.capacity = 0;
         (cleanup_return_0).bytes.count = 0;
-        Text value_4 = value_3;
+        Text value_6 = value_5;
         free((cleanup_return_0).bytes.data);
         (cleanup_return_0).bytes.data = NULL;
         (cleanup_return_0).bytes.capacity = 0;
         (cleanup_return_0).bytes.count = 0;
-        return value_4;
+        return value_6;
     }
     __type_131eebaaeb761e42 output = {0};
-    __type_131eebaaeb761e42* value_5 = &output;
-    bool value_6 = false;
+    __type_131eebaaeb761e42* value_7 = &output;
+    bool value_8 = false;
     if ((directory).length == 0) {
-        value_6 = true;
+        value_8 = true;
     } else {
-        void *value_7 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(directory).length, sizeof(*(output).data));
-        if (value_7 != NULL) {
-            (output).data = (uint8_t *)value_7;
+        void *value_9 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(directory).length, sizeof(*(output).data));
+        if (value_9 != NULL) {
+            (output).data = (uint8_t *)value_9;
             memcpy((output).data + (output).count, (directory).data, (size_t)(directory).length);
             (output).count += (int64_t)(directory).length;
-            value_6 = true;
+            value_8 = true;
         }
     }
-    bool value_8 = !value_6;
-    if (!value_8) {
-        bool value_9 = (uint8_t)directory.data[((int64_t)((uint64_t)((int64_t)(directory).length) - UINT64_C(1)))] != 47;
-        bool value_10 = value_9;
-        bool value_11 = value_10;
-        if (value_11) {
-            uint8_t value_12 = 47;
-            bool value_13 = false;
-            void *value_14 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-            if (value_14 != NULL) {
-                (output).data = value_14;
-                (output).data[(output).count++] = value_12;
-                value_13 = true;
+    bool value_10 = !value_8;
+    if (!value_10) {
+        bool value_11 = (uint8_t)directory.data[((int64_t)((uint64_t)((int64_t)(directory).length) - UINT64_C(1)))] != 47;
+        bool value_12 = value_11;
+        bool value_13 = value_12;
+        if (value_13) {
+            uint8_t value_14 = 47;
+            bool value_15 = false;
+            void *value_16 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+            if (value_16 != NULL) {
+                (output).data = value_16;
+                (output).data[(output).count++] = value_14;
+                value_15 = true;
             }
-            value_11 = !value_13;
+            value_13 = !value_15;
         }
-        value_8 = value_11;
+        value_10 = value_13;
     }
-    bool value_15 = value_8;
-    bool value_16 = value_15;
-    if (!value_16) {
-        bool value_17 = false;
+    bool value_17 = value_10;
+    bool value_18 = value_17;
+    if (!value_18) {
+        bool value_19 = false;
         if ((prefix).length == 0) {
-            value_17 = true;
+            value_19 = true;
         } else {
-            void *value_18 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(prefix).length, sizeof(*(output).data));
-            if (value_18 != NULL) {
-                (output).data = (uint8_t *)value_18;
+            void *value_20 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(prefix).length, sizeof(*(output).data));
+            if (value_20 != NULL) {
+                (output).data = (uint8_t *)value_20;
                 memcpy((output).data + (output).count, (prefix).data, (size_t)(prefix).length);
                 (output).count += (int64_t)(prefix).length;
-                value_17 = true;
+                value_19 = true;
             }
         }
-        value_16 = !value_17;
+        value_18 = !value_19;
     }
-    bool value_19 = value_16;
-    bool value_20 = value_19;
-    if (!value_20) {
-        bool value_21 = false;
+    bool value_21 = value_18;
+    bool value_22 = value_21;
+    if (!value_22) {
+        bool value_23 = false;
         if ((StringLiteral("XXXXXX")).length == 0) {
-            value_21 = true;
+            value_23 = true;
         } else {
-            void *value_22 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringLiteral("XXXXXX")).length, sizeof(*(output).data));
-            if (value_22 != NULL) {
-                (output).data = (uint8_t *)value_22;
+            void *value_24 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringLiteral("XXXXXX")).length, sizeof(*(output).data));
+            if (value_24 != NULL) {
+                (output).data = (uint8_t *)value_24;
                 memcpy((output).data + (output).count, (StringLiteral("XXXXXX")).data, (size_t)(StringLiteral("XXXXXX")).length);
                 (output).count += (int64_t)(StringLiteral("XXXXXX")).length;
-                value_21 = true;
+                value_23 = true;
             }
         }
-        value_20 = !value_21;
+        value_22 = !value_23;
     }
-    if (value_20) {
+    if (value_22) {
         Text cleanup_return_1 = {0};
         {
             file_tree_linux_ReleaseOwnedText(directory);
         }
-        Text value_23 = cleanup_return_1;
+        Text value_25 = cleanup_return_1;
         (cleanup_return_1).bytes.data = NULL;
         (cleanup_return_1).bytes.capacity = 0;
         (cleanup_return_1).bytes.count = 0;
-        Text value_24 = value_23;
+        Text value_26 = value_25;
         free((cleanup_return_1).bytes.data);
         (cleanup_return_1).bytes.data = NULL;
         (cleanup_return_1).bytes.capacity = 0;
         (cleanup_return_1).bytes.count = 0;
-        free((*value_5).data);
-        (*value_5).data = NULL;
-        (*value_5).capacity = 0;
-        (*value_5).count = 0;
-        return value_24;
+        free((*value_7).data);
+        (*value_7).data = NULL;
+        (*value_7).capacity = 0;
+        (*value_7).count = 0;
+        return value_26;
     }
     uint8_t name[4096] = {0};
-    Slice value_25 = {(output).data, (output).count};
-    Slice value_26 = SliceRangeAt(value_25, 0LL, output.count, sizeof(*(output).data));
-    Slice value_27 = {name, 4096};
-    bool value_28 = CopyCString(StringView((const char *)(value_26).data, (size_t)(value_26).length), value_27);
-    if (!value_28) {
+    Slice value_27 = {(output).data, (output).count};
+    Slice value_28 = SliceRangeAt(value_27, 0LL, output.count, sizeof(*(output).data));
+    Slice value_29 = {name, 4096};
+    bool value_30 = CopyCString(StringView((const char *)(value_28).data, (size_t)(value_28).length), value_29);
+    if (!value_30) {
         Text cleanup_return_2 = {0};
         {
             file_tree_linux_ReleaseOwnedText(directory);
         }
-        Text value_29 = cleanup_return_2;
+        Text value_31 = cleanup_return_2;
         (cleanup_return_2).bytes.data = NULL;
         (cleanup_return_2).bytes.capacity = 0;
         (cleanup_return_2).bytes.count = 0;
-        Text value_30 = value_29;
+        Text value_32 = value_31;
         free((cleanup_return_2).bytes.data);
         (cleanup_return_2).bytes.data = NULL;
         (cleanup_return_2).bytes.capacity = 0;
         (cleanup_return_2).bytes.count = 0;
-        free((*value_5).data);
-        (*value_5).data = NULL;
-        (*value_5).capacity = 0;
-        (*value_5).count = 0;
-        return value_30;
+        free((*value_7).data);
+        (*value_7).data = NULL;
+        (*value_7).capacity = 0;
+        (*value_7).count = 0;
+        return value_32;
     }
-    uint8_t* value_31 = zir_foreign_file_tree_linux__TemporaryDirectoryRaw(&(name[0]));
-    if (value_31 == ((void *)0)) {
+    uint8_t* value_33 = zir_foreign_file_tree_linux__TemporaryDirectoryRaw(&(name[0]));
+    if (value_33 == ((void *)0)) {
         Text cleanup_return_3 = {0};
         {
             file_tree_linux_ReleaseOwnedText(directory);
         }
-        Text value_32 = cleanup_return_3;
+        Text value_34 = cleanup_return_3;
         (cleanup_return_3).bytes.data = NULL;
         (cleanup_return_3).bytes.capacity = 0;
         (cleanup_return_3).bytes.count = 0;
-        Text value_33 = value_32;
+        Text value_35 = value_34;
         free((cleanup_return_3).bytes.data);
         (cleanup_return_3).bytes.data = NULL;
         (cleanup_return_3).bytes.capacity = 0;
         (cleanup_return_3).bytes.count = 0;
-        free((*value_5).data);
-        (*value_5).data = NULL;
-        (*value_5).capacity = 0;
-        (*value_5).count = 0;
-        return value_33;
+        free((*value_7).data);
+        (*value_7).data = NULL;
+        (*value_7).capacity = 0;
+        (*value_7).count = 0;
+        return value_35;
     }
     {
         int64_t range_first_40 = 0LL;
         int64_t range_last_40 = (int64_t)((uint64_t)(output.count) - UINT64_C(1));
         int64_t at = range_first_40;
         if (at <= range_last_40) for (;;) {
-            uint8_t* value_34 = &(ZIRAN_VEC_INDEX((output).data, (output).count, at));
-            (*value_34) = (name)[at];
+            uint8_t* value_36 = &(ZIRAN_VEC_INDEX((output).data, (output).count, at));
+            (*value_36) = (name)[at];
             if (at == range_last_40) {
                 break;
             }
             at = (int64_t)((uint64_t)at + UINT64_C(1));
         }
     }
-    __type_131eebaaeb761e42 value_35 = output;
+    __type_131eebaaeb761e42 value_37 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    Text cleanup_return_4 = vec_TextFromBuilder(value_35);
+    Text cleanup_return_4 = vec_TextFromBuilder(value_37);
     {
         file_tree_linux_ReleaseOwnedText(directory);
     }
-    Text value_36 = cleanup_return_4;
+    Text value_38 = cleanup_return_4;
     (cleanup_return_4).bytes.data = NULL;
     (cleanup_return_4).bytes.capacity = 0;
     (cleanup_return_4).bytes.count = 0;
-    Text value_37 = value_36;
+    Text value_39 = value_38;
     free((cleanup_return_4).bytes.data);
     (cleanup_return_4).bytes.data = NULL;
     (cleanup_return_4).bytes.capacity = 0;
     (cleanup_return_4).bytes.count = 0;
-    free((*value_5).data);
-    (*value_5).data = NULL;
-    (*value_5).capacity = 0;
-    (*value_5).count = 0;
-    return value_37;
+    free((*value_7).data);
+    (*value_7).data = NULL;
+    (*value_7).capacity = 0;
+    (*value_7).count = 0;
+    return value_39;
 }
 
 static void
@@ -767,14 +767,13 @@ file_tree_linux_CreateDirectories(String path, int32_t mode)
     String value_0 = path;
     bool value_1 = false;
     {
-        String path = value_0;
-        String value_3 = path;
+        String value_3 = value_0;
         PathInfo value_4 = {0};
         {
-            String path = value_3;
-            bool follow_links = true;
-            PathQueryResult value_6 = file_tree_linux_PathQuery(path, follow_links);
-            value_4 = value_6.info;
+            String value_6 = value_3;
+            bool value_7 = true;
+            PathQueryResult value_8 = file_tree_linux_PathQuery(value_6, value_7);
+            value_4 = value_8.info;
         }
         value_1 = ((PathKind)(value_4.kind)) == PathKind_Directory;
     }
@@ -782,45 +781,44 @@ file_tree_linux_CreateDirectories(String path, int32_t mode)
         return true;
     }
     String parent = file_tree_linux_PathParent(path);
-    bool value_7 = !StringEqual(parent, path) && !StringEqual(parent, StringLiteral(".")) && !StringEqual(parent, StringLiteral("/"));
-    bool value_8 = value_7;
-    if (value_8) {
-        bool value_9 = file_tree_linux_CreateDirectories(parent, mode);
-        value_8 = !value_9;
+    bool value_9 = !StringEqual(parent, path) && !StringEqual(parent, StringLiteral(".")) && !StringEqual(parent, StringLiteral("/"));
+    bool value_10 = value_9;
+    if (value_10) {
+        bool value_11 = file_tree_linux_CreateDirectories(parent, mode);
+        value_10 = !value_11;
     }
-    if (value_8) {
+    if (value_10) {
         return false;
     }
     uint8_t name[4096] = {0};
-    Slice value_10 = {name, 4096};
-    bool value_11 = CopyCString(path, value_10);
-    if (!value_11) {
+    Slice value_12 = {name, 4096};
+    bool value_13 = CopyCString(path, value_12);
+    if (!value_13) {
         return false;
     }
-    bool value_12 = zir_foreign_file_tree_linux__MakeDirectoryRaw(&(name[0]), (uint32_t)(mode)) != 0;
-    bool value_13 = value_12;
-    if (value_13) {
-        int32_t* value_14 = zir_foreign_file_tree_linux__ErrnoRaw();
-        value_13 = (*(value_14) != 17);
+    bool value_14 = zir_foreign_file_tree_linux__MakeDirectoryRaw(&(name[0]), (uint32_t)(mode)) != 0;
+    bool value_15 = value_14;
+    if (value_15) {
+        int32_t* value_16 = zir_foreign_file_tree_linux__ErrnoRaw();
+        value_15 = (*(value_16) != 17);
     }
-    if (value_13) {
+    if (value_15) {
         return false;
     }
-    String value_15 = path;
-    bool value_16 = false;
+    String value_17 = path;
+    bool value_18 = false;
     {
-        String path = value_15;
-        String value_18 = path;
-        PathInfo value_19 = {0};
+        String value_20 = value_17;
+        PathInfo value_21 = {0};
         {
-            String path = value_18;
-            bool follow_links = true;
-            PathQueryResult value_21 = file_tree_linux_PathQuery(path, follow_links);
-            value_19 = value_21.info;
+            String value_23 = value_20;
+            bool value_24 = true;
+            PathQueryResult value_25 = file_tree_linux_PathQuery(value_23, value_24);
+            value_21 = value_25.info;
         }
-        value_16 = ((PathKind)(value_19.kind)) == PathKind_Directory;
+        value_18 = ((PathKind)(value_21.kind)) == PathKind_Directory;
     }
-    return value_16;
+    return value_18;
 }
 
 static void
@@ -1043,27 +1041,236 @@ file_tree_linux_RemoveTree(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = false;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = false;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     PathInfo info = value_1;
     if (((PathKind)(info.kind)) == PathKind_Missing) {
         return true;
     }
     uint8_t name[4096] = {0};
-    Slice value_4 = {name, 4096};
-    bool value_5 = CopyCString(path, value_4);
-    if (!value_5) {
+    Slice value_6 = {name, 4096};
+    bool value_7 = CopyCString(path, value_6);
+    if (!value_7) {
         return false;
     }
     if (((PathKind)(info.kind)) != PathKind_Directory) {
         return zir_foreign_file_tree_linux__UnlinkRaw(&(name[0])) == 0;
     }
     __type_9f828aa1372cb21a names = {0};
+    __type_9f828aa1372cb21a* value_8 = &names;
+    bool value_9 = file_tree_linux_ListDirectory(path, &(names));
+    if (!value_9) {
+        bool value_10 = false;
+        free((*value_8).data);
+        (*value_8).data = NULL;
+        (*value_8).capacity = 0;
+        (*value_8).count = 0;
+        return value_10;
+    }
+    bool ok = true;
+    int64_t index = 0LL;
+    while (index < names.count) {
+        __type_131eebaaeb761e42 child = {0};
+        __type_131eebaaeb761e42* value_11 = &child;
+        bool value_12 = false;
+        if ((path).length == 0) {
+            value_12 = true;
+        } else {
+            void *value_13 = ZirVecReserve((void *)(child).data, &(child).capacity, (child).count, (int64_t)(path).length, sizeof(*(child).data));
+            if (value_13 != NULL) {
+                (child).data = (uint8_t *)value_13;
+                memcpy((child).data + (child).count, (path).data, (size_t)(path).length);
+                (child).count += (int64_t)(path).length;
+                value_12 = true;
+            }
+        }
+        bool value_14 = !value_12;
+        if (!value_14) {
+            bool value_15 = (uint8_t)path.data[((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(1)))] != 47;
+            bool value_16 = value_15;
+            if (value_16) {
+                uint8_t value_17 = 47;
+                bool value_18 = false;
+                void *value_19 = ZirVecGrow((void *)(child).data, &(child).capacity, (child).count, sizeof(*(child).data));
+                if (value_19 != NULL) {
+                    (child).data = value_19;
+                    (child).data[(child).count++] = value_17;
+                    value_18 = true;
+                }
+                value_16 = !value_18;
+            }
+            value_14 = value_16;
+        }
+        bool value_20 = value_14;
+        bool value_21 = value_20;
+        if (!value_21) {
+            bool value_22 = false;
+            if (((names).data[index]).length == 0) {
+                value_22 = true;
+            } else {
+                void *value_23 = ZirVecReserve((void *)(child).data, &(child).capacity, (child).count, (int64_t)((names).data[index]).length, sizeof(*(child).data));
+                if (value_23 != NULL) {
+                    (child).data = (uint8_t *)value_23;
+                    memcpy((child).data + (child).count, ((names).data[index]).data, (size_t)((names).data[index]).length);
+                    (child).count += (int64_t)((names).data[index]).length;
+                    value_22 = true;
+                }
+            }
+            value_21 = !value_22;
+        }
+        if (value_21) {
+            bool cleanup_return_0 = false;
+            {
+                file_tree_linux_ReleaseNames(&(names), 0LL);
+            }
+            bool value_24 = cleanup_return_0;
+            free((*value_11).data);
+            (*value_11).data = NULL;
+            (*value_11).capacity = 0;
+            (*value_11).count = 0;
+            free((*value_8).data);
+            (*value_8).data = NULL;
+            (*value_8).capacity = 0;
+            (*value_8).count = 0;
+            return value_24;
+        }
+        Slice value_25 = {(child).data, (child).count};
+        Slice value_26 = SliceRangeAt(value_25, 0LL, child.count, sizeof(*(child).data));
+        bool value_27 = file_tree_linux_RemoveTree(StringView((const char *)(value_26).data, (size_t)(value_26).length));
+        if (!value_27) {
+            ok = false;
+        }
+        index = (int64_t)((uint64_t)index + UINT64_C(1));
+        free((*value_11).data);
+        (*value_11).data = NULL;
+        (*value_11).capacity = 0;
+        (*value_11).count = 0;
+    }
+    bool cleanup_return_1 = ok && zir_foreign_file_tree_linux__RemoveDirectoryRaw(&(name[0])) == 0;
+    {
+        file_tree_linux_ReleaseNames(&(names), 0LL);
+    }
+    bool value_28 = cleanup_return_1;
+    free((*value_8).data);
+    (*value_8).data = NULL;
+    (*value_8).capacity = 0;
+    (*value_8).count = 0;
+    return value_28;
+}
+
+bool
+file_tree_linux_CopyFile(String source, String target)
+{
+    PathInfo value_0 = {0};
+    {
+        String value_2 = source;
+        bool value_3 = true;
+        PathQueryResult value_4 = file_tree_linux_PathQuery(value_2, value_3);
+        value_0 = value_4.info;
+    }
+    PathInfo info = value_0;
+    if (((PathKind)(info.kind)) != PathKind_File) {
+        return false;
+    }
+    __type_131eebaaeb761e42 chunk = {0};
+    __type_131eebaaeb761e42* value_5 = &chunk;
+    int64_t value_7 = 65536LL;
+    bool value_8 = false;
+    if (value_7 >= 0) {
+        value_8 = value_7 <= (chunk).capacity;
+        if (!value_8) {
+            void *value_9 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_7 - (chunk).count, sizeof(*(chunk).data));
+            if (value_9 != NULL) { (chunk).data = value_9; value_8 = true; }
+        }
+        if (value_8) {
+            if (value_7 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_7 - (chunk).count) * sizeof(*(chunk).data));
+            (chunk).count = value_7;
+        }
+    }
+    if (!value_8) {
+        bool value_11 = false;
+        free((*value_5).data);
+        (*value_5).data = NULL;
+        (*value_5).capacity = 0;
+        (*value_5).count = 0;
+        return value_11;
+    }
+    FileHandle input = OpenRead(source);
+    if (!input.valid) {
+        bool value_12 = false;
+        free((*value_5).data);
+        (*value_5).data = NULL;
+        (*value_5).capacity = 0;
+        (*value_5).count = 0;
+        return value_12;
+    }
+    FileHandle output = OpenReplace(target);
+    if (!output.valid) {
+        CloseFile(input);
+        bool value_13 = false;
+        free((*value_5).data);
+        (*value_5).data = NULL;
+        (*value_5).capacity = 0;
+        (*value_5).count = 0;
+        return value_13;
+    }
+    int64_t offset = 0LL;
+    bool ok = true;
+    while (true) {
+        Slice value_14 = {(chunk).data, (chunk).count};
+        int64_t count = ReadAt(input, SliceRangeAt(value_14, 0LL, chunk.count, sizeof(*(chunk).data)), offset);
+        if (count < 0LL) {
+            ok = false;
+            break;
+        }
+        if (count == 0LL) {
+            break;
+        }
+        Slice value_15 = {(chunk).data, (chunk).count};
+        int64_t value_16 = WriteAt(output, SliceRangeAt(value_15, 0LL, count, sizeof(*(chunk).data)), offset);
+        if (value_16 != count) {
+            ok = false;
+            break;
+        }
+        offset = (int64_t)((uint64_t)offset + (uint64_t)count);
+    }
+    CloseFile(input);
+    bool value_17 = CloseFile(output);
+    if (!value_17) {
+        ok = false;
+    }
+    bool value_18 = ok && file_tree_linux_SetPathMode(target, info.mode);
+    free((*value_5).data);
+    (*value_5).data = NULL;
+    (*value_5).capacity = 0;
+    (*value_5).count = 0;
+    return value_18;
+}
+
+bool
+file_tree_linux_CopyTree(String source, String target)
+{
+    PathInfo value_0 = {0};
+    {
+        String value_2 = source;
+        bool value_3 = true;
+        PathQueryResult value_4 = file_tree_linux_PathQuery(value_2, value_3);
+        value_0 = value_4.info;
+    }
+    PathInfo info = value_0;
+    if (((PathKind)(info.kind)) != PathKind_Directory) {
+        return false;
+    }
+    bool value_5 = file_tree_linux_CreateDirectories(target, 493);
+    if (!value_5) {
+        return false;
+    }
+    __type_9f828aa1372cb21a names = {0};
     __type_9f828aa1372cb21a* value_6 = &names;
-    bool value_7 = file_tree_linux_ListDirectory(path, &(names));
+    bool value_7 = file_tree_linux_ListDirectory(source, &(names));
     if (!value_7) {
         bool value_8 = false;
         free((*value_6).data);
@@ -1072,228 +1279,19 @@ file_tree_linux_RemoveTree(String path)
         (*value_6).count = 0;
         return value_8;
     }
-    bool ok = true;
-    int64_t index = 0LL;
-    while (index < names.count) {
-        __type_131eebaaeb761e42 child = {0};
-        __type_131eebaaeb761e42* value_9 = &child;
-        bool value_10 = false;
-        if ((path).length == 0) {
-            value_10 = true;
-        } else {
-            void *value_11 = ZirVecReserve((void *)(child).data, &(child).capacity, (child).count, (int64_t)(path).length, sizeof(*(child).data));
-            if (value_11 != NULL) {
-                (child).data = (uint8_t *)value_11;
-                memcpy((child).data + (child).count, (path).data, (size_t)(path).length);
-                (child).count += (int64_t)(path).length;
-                value_10 = true;
-            }
-        }
-        bool value_12 = !value_10;
-        if (!value_12) {
-            bool value_13 = (uint8_t)path.data[((int64_t)((uint64_t)((int64_t)(path).length) - UINT64_C(1)))] != 47;
-            bool value_14 = value_13;
-            if (value_14) {
-                uint8_t value_15 = 47;
-                bool value_16 = false;
-                void *value_17 = ZirVecGrow((void *)(child).data, &(child).capacity, (child).count, sizeof(*(child).data));
-                if (value_17 != NULL) {
-                    (child).data = value_17;
-                    (child).data[(child).count++] = value_15;
-                    value_16 = true;
-                }
-                value_14 = !value_16;
-            }
-            value_12 = value_14;
-        }
-        bool value_18 = value_12;
-        bool value_19 = value_18;
-        if (!value_19) {
-            bool value_20 = false;
-            if (((names).data[index]).length == 0) {
-                value_20 = true;
-            } else {
-                void *value_21 = ZirVecReserve((void *)(child).data, &(child).capacity, (child).count, (int64_t)((names).data[index]).length, sizeof(*(child).data));
-                if (value_21 != NULL) {
-                    (child).data = (uint8_t *)value_21;
-                    memcpy((child).data + (child).count, ((names).data[index]).data, (size_t)((names).data[index]).length);
-                    (child).count += (int64_t)((names).data[index]).length;
-                    value_20 = true;
-                }
-            }
-            value_19 = !value_20;
-        }
-        if (value_19) {
-            bool cleanup_return_0 = false;
-            {
-                file_tree_linux_ReleaseNames(&(names), 0LL);
-            }
-            bool value_22 = cleanup_return_0;
-            free((*value_9).data);
-            (*value_9).data = NULL;
-            (*value_9).capacity = 0;
-            (*value_9).count = 0;
-            free((*value_6).data);
-            (*value_6).data = NULL;
-            (*value_6).capacity = 0;
-            (*value_6).count = 0;
-            return value_22;
-        }
-        Slice value_23 = {(child).data, (child).count};
-        Slice value_24 = SliceRangeAt(value_23, 0LL, child.count, sizeof(*(child).data));
-        bool value_25 = file_tree_linux_RemoveTree(StringView((const char *)(value_24).data, (size_t)(value_24).length));
-        if (!value_25) {
-            ok = false;
-        }
-        index = (int64_t)((uint64_t)index + UINT64_C(1));
-        free((*value_9).data);
-        (*value_9).data = NULL;
-        (*value_9).capacity = 0;
-        (*value_9).count = 0;
-    }
-    bool cleanup_return_1 = ok && zir_foreign_file_tree_linux__RemoveDirectoryRaw(&(name[0])) == 0;
-    {
-        file_tree_linux_ReleaseNames(&(names), 0LL);
-    }
-    bool value_26 = cleanup_return_1;
-    free((*value_6).data);
-    (*value_6).data = NULL;
-    (*value_6).capacity = 0;
-    (*value_6).count = 0;
-    return value_26;
-}
-
-bool
-file_tree_linux_CopyFile(String source, String target)
-{
-    PathInfo value_0 = {0};
-    {
-        String path = source;
-        bool follow_links = true;
-        PathQueryResult value_2 = file_tree_linux_PathQuery(path, follow_links);
-        value_0 = value_2.info;
-    }
-    PathInfo info = value_0;
-    if (((PathKind)(info.kind)) != PathKind_File) {
-        return false;
-    }
-    __type_131eebaaeb761e42 chunk = {0};
-    __type_131eebaaeb761e42* value_3 = &chunk;
-    int64_t value_5 = 65536LL;
-    bool value_6 = false;
-    if (value_5 >= 0) {
-        value_6 = value_5 <= (chunk).capacity;
-        if (!value_6) {
-            void *value_7 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_5 - (chunk).count, sizeof(*(chunk).data));
-            if (value_7 != NULL) { (chunk).data = value_7; value_6 = true; }
-        }
-        if (value_6) {
-            if (value_5 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_5 - (chunk).count) * sizeof(*(chunk).data));
-            (chunk).count = value_5;
-        }
-    }
-    if (!value_6) {
-        bool value_9 = false;
-        free((*value_3).data);
-        (*value_3).data = NULL;
-        (*value_3).capacity = 0;
-        (*value_3).count = 0;
-        return value_9;
-    }
-    FileHandle input = OpenRead(source);
-    if (!input.valid) {
-        bool value_10 = false;
-        free((*value_3).data);
-        (*value_3).data = NULL;
-        (*value_3).capacity = 0;
-        (*value_3).count = 0;
-        return value_10;
-    }
-    FileHandle output = OpenReplace(target);
-    if (!output.valid) {
-        CloseFile(input);
-        bool value_11 = false;
-        free((*value_3).data);
-        (*value_3).data = NULL;
-        (*value_3).capacity = 0;
-        (*value_3).count = 0;
-        return value_11;
-    }
-    int64_t offset = 0LL;
-    bool ok = true;
-    while (true) {
-        Slice value_12 = {(chunk).data, (chunk).count};
-        int64_t count = ReadAt(input, SliceRangeAt(value_12, 0LL, chunk.count, sizeof(*(chunk).data)), offset);
-        if (count < 0LL) {
-            ok = false;
-            break;
-        }
-        if (count == 0LL) {
-            break;
-        }
-        Slice value_13 = {(chunk).data, (chunk).count};
-        int64_t value_14 = WriteAt(output, SliceRangeAt(value_13, 0LL, count, sizeof(*(chunk).data)), offset);
-        if (value_14 != count) {
-            ok = false;
-            break;
-        }
-        offset = (int64_t)((uint64_t)offset + (uint64_t)count);
-    }
-    CloseFile(input);
-    bool value_15 = CloseFile(output);
-    if (!value_15) {
-        ok = false;
-    }
-    bool value_16 = ok && file_tree_linux_SetPathMode(target, info.mode);
-    free((*value_3).data);
-    (*value_3).data = NULL;
-    (*value_3).capacity = 0;
-    (*value_3).count = 0;
-    return value_16;
-}
-
-bool
-file_tree_linux_CopyTree(String source, String target)
-{
-    PathInfo value_0 = {0};
-    {
-        String path = source;
-        bool follow_links = true;
-        PathQueryResult value_2 = file_tree_linux_PathQuery(path, follow_links);
-        value_0 = value_2.info;
-    }
-    PathInfo info = value_0;
-    if (((PathKind)(info.kind)) != PathKind_Directory) {
-        return false;
-    }
-    bool value_3 = file_tree_linux_CreateDirectories(target, 493);
-    if (!value_3) {
-        return false;
-    }
-    __type_9f828aa1372cb21a names = {0};
-    __type_9f828aa1372cb21a* value_4 = &names;
-    bool value_5 = file_tree_linux_ListDirectory(source, &(names));
-    if (!value_5) {
-        bool value_6 = false;
-        free((*value_4).data);
-        (*value_4).data = NULL;
-        (*value_4).capacity = 0;
-        (*value_4).count = 0;
-        return value_6;
-    }
     int64_t index = 0LL;
     while (index < names.count) {
         Text from = file_tree_linux_JoinPath(source, (names).data[index]);
         String to = vec_TextDetach(file_tree_linux_JoinPath(target, (names).data[index]));
-        String value_7 = StringView((from.bytes).count > 0 ? (const char *)(from.bytes).data : "", (size_t)(from.bytes).count);
-        PathInfo value_8 = {0};
+        String value_9 = StringView((from.bytes).count > 0 ? (const char *)(from.bytes).data : "", (size_t)(from.bytes).count);
+        PathInfo value_10 = {0};
         {
-            String path = value_7;
-            bool follow_links = false;
-            PathQueryResult value_10 = file_tree_linux_PathQuery(path, follow_links);
-            value_8 = value_10.info;
+            String value_12 = value_9;
+            bool value_13 = false;
+            PathQueryResult value_14 = file_tree_linux_PathQuery(value_12, value_13);
+            value_10 = value_14.info;
         }
-        PathKind kind = (PathKind)(value_8.kind);
+        PathKind kind = (PathKind)(value_10.kind);
         bool ok = false;
         if (kind == PathKind_Directory) {
             ok = file_tree_linux_CopyTree(StringView((from.bytes).count > 0 ? (const char *)(from.bytes).data : "", (size_t)(from.bytes).count), to);
@@ -1303,16 +1301,16 @@ file_tree_linux_CopyTree(String source, String target)
             ok = file_tree_linux_CopyLink(StringView((from.bytes).count > 0 ? (const char *)(from.bytes).data : "", (size_t)(from.bytes).count), to);
         }
         if (!ok) {
-            bool value_11 = false;
+            bool value_15 = false;
             free((from).bytes.data);
             (from).bytes.data = NULL;
             (from).bytes.capacity = 0;
             (from).bytes.count = 0;
-            free((*value_4).data);
-            (*value_4).data = NULL;
-            (*value_4).capacity = 0;
-            (*value_4).count = 0;
-            return value_11;
+            free((*value_6).data);
+            (*value_6).data = NULL;
+            (*value_6).capacity = 0;
+            (*value_6).count = 0;
+            return value_15;
         }
         index = (int64_t)((uint64_t)index + UINT64_C(1));
         free((from).bytes.data);
@@ -1320,12 +1318,12 @@ file_tree_linux_CopyTree(String source, String target)
         (from).bytes.capacity = 0;
         (from).bytes.count = 0;
     }
-    bool value_12 = file_tree_linux_SetPathMode(target, info.mode);
-    free((*value_4).data);
-    (*value_4).data = NULL;
-    (*value_4).capacity = 0;
-    (*value_4).count = 0;
-    return value_12;
+    bool value_16 = file_tree_linux_SetPathMode(target, info.mode);
+    free((*value_6).data);
+    (*value_6).data = NULL;
+    (*value_6).capacity = 0;
+    (*value_6).count = 0;
+    return value_16;
 }
 
 bool
@@ -1339,73 +1337,73 @@ file_tree_linux_CopyFileNew(String source, String target)
 {
     PathInfo value_0 = {0};
     {
-        String path = source;
-        bool follow_links = false;
-        PathQueryResult value_2 = file_tree_linux_PathQuery(path, follow_links);
-        value_0 = value_2.info;
+        String value_2 = source;
+        bool value_3 = false;
+        PathQueryResult value_4 = file_tree_linux_PathQuery(value_2, value_3);
+        value_0 = value_4.info;
     }
     PathInfo info = value_0;
     if (((PathKind)(info.kind)) == PathKind_Link) {
-        String value_3 = source;
-        String value_4 = target;
-        bool value_5 = false;
+        String value_5 = source;
+        String value_6 = target;
+        bool value_7 = false;
         {
-            String source = value_3;
-            String target = value_4;
-            value_5 = file_tree_linux_CopyLink(source, target);
+            String value_9 = value_5;
+            String value_10 = value_6;
+            value_7 = file_tree_linux_CopyLink(value_9, value_10);
         }
-        return value_5;
+        return value_7;
     }
     if (((PathKind)(info.kind)) != PathKind_File) {
         return false;
     }
     __type_131eebaaeb761e42 chunk = {0};
-    __type_131eebaaeb761e42* value_7 = &chunk;
-    int64_t value_9 = 65536LL;
-    bool value_10 = false;
-    if (value_9 >= 0) {
-        value_10 = value_9 <= (chunk).capacity;
-        if (!value_10) {
-            void *value_11 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_9 - (chunk).count, sizeof(*(chunk).data));
-            if (value_11 != NULL) { (chunk).data = value_11; value_10 = true; }
+    __type_131eebaaeb761e42* value_11 = &chunk;
+    int64_t value_13 = 65536LL;
+    bool value_14 = false;
+    if (value_13 >= 0) {
+        value_14 = value_13 <= (chunk).capacity;
+        if (!value_14) {
+            void *value_15 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_13 - (chunk).count, sizeof(*(chunk).data));
+            if (value_15 != NULL) { (chunk).data = value_15; value_14 = true; }
         }
-        if (value_10) {
-            if (value_9 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_9 - (chunk).count) * sizeof(*(chunk).data));
-            (chunk).count = value_9;
+        if (value_14) {
+            if (value_13 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_13 - (chunk).count) * sizeof(*(chunk).data));
+            (chunk).count = value_13;
         }
     }
-    if (!value_10) {
-        bool value_13 = false;
-        free((*value_7).data);
-        (*value_7).data = NULL;
-        (*value_7).capacity = 0;
-        (*value_7).count = 0;
-        return value_13;
+    if (!value_14) {
+        bool value_17 = false;
+        free((*value_11).data);
+        (*value_11).data = NULL;
+        (*value_11).capacity = 0;
+        (*value_11).count = 0;
+        return value_17;
     }
     FileHandle input = OpenRead(source);
     if (!input.valid) {
-        bool value_14 = false;
-        free((*value_7).data);
-        (*value_7).data = NULL;
-        (*value_7).capacity = 0;
-        (*value_7).count = 0;
-        return value_14;
+        bool value_18 = false;
+        free((*value_11).data);
+        (*value_11).data = NULL;
+        (*value_11).capacity = 0;
+        (*value_11).count = 0;
+        return value_18;
     }
     FileHandle output = OpenExclusivePrivate(target);
     if (!output.valid) {
         CloseFile(input);
-        bool value_15 = false;
-        free((*value_7).data);
-        (*value_7).data = NULL;
-        (*value_7).capacity = 0;
-        (*value_7).count = 0;
-        return value_15;
+        bool value_19 = false;
+        free((*value_11).data);
+        (*value_11).data = NULL;
+        (*value_11).capacity = 0;
+        (*value_11).count = 0;
+        return value_19;
     }
     int64_t offset = 0LL;
     bool ok = true;
     while (true) {
-        Slice value_16 = {(chunk).data, (chunk).count};
-        int64_t count = ReadAt(input, SliceRangeAt(value_16, 0LL, chunk.count, sizeof(*(chunk).data)), offset);
+        Slice value_20 = {(chunk).data, (chunk).count};
+        int64_t count = ReadAt(input, SliceRangeAt(value_20, 0LL, chunk.count, sizeof(*(chunk).data)), offset);
         if (count < 0LL) {
             ok = false;
             break;
@@ -1413,31 +1411,31 @@ file_tree_linux_CopyFileNew(String source, String target)
         if (count == 0LL) {
             break;
         }
-        Slice value_17 = {(chunk).data, (chunk).count};
-        int64_t value_18 = WriteAt(output, SliceRangeAt(value_17, 0LL, count, sizeof(*(chunk).data)), offset);
-        if (value_18 != count) {
+        Slice value_21 = {(chunk).data, (chunk).count};
+        int64_t value_22 = WriteAt(output, SliceRangeAt(value_21, 0LL, count, sizeof(*(chunk).data)), offset);
+        if (value_22 != count) {
             ok = false;
             break;
         }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }
-    bool value_19 = CloseFile(input);
-    if (!value_19) {
+    bool value_23 = CloseFile(input);
+    if (!value_23) {
         ok = false;
     }
     if (ok && zir_foreign_file_tree_linux__ChangeFileModeRaw(output.fd, (uint32_t)(info.mode)) != 0) {
         ok = false;
     }
-    bool value_20 = CloseFile(output);
-    if (!value_20) {
+    bool value_24 = CloseFile(output);
+    if (!value_24) {
         ok = false;
     }
-    bool value_21 = ok;
-    free((*value_7).data);
-    (*value_7).data = NULL;
-    (*value_7).capacity = 0;
-    (*value_7).count = 0;
-    return value_21;
+    bool value_25 = ok;
+    free((*value_11).data);
+    (*value_11).data = NULL;
+    (*value_11).capacity = 0;
+    (*value_11).count = 0;
+    return value_25;
 }
 
 bool
@@ -1445,22 +1443,22 @@ file_tree_linux_CopyTreeNew(String source, String target)
 {
     PathInfo value_0 = {0};
     {
-        String path = source;
-        bool follow_links = false;
-        PathQueryResult value_2 = file_tree_linux_PathQuery(path, follow_links);
-        value_0 = value_2.info;
+        String value_2 = source;
+        bool value_3 = false;
+        PathQueryResult value_4 = file_tree_linux_PathQuery(value_2, value_3);
+        value_0 = value_4.info;
     }
     PathInfo info = value_0;
     if (((PathKind)(info.kind)) == PathKind_Link) {
-        String value_3 = source;
-        String value_4 = target;
-        bool value_5 = false;
+        String value_5 = source;
+        String value_6 = target;
+        bool value_7 = false;
         {
-            String source = value_3;
-            String target = value_4;
-            value_5 = file_tree_linux_CopyLink(source, target);
+            String value_9 = value_5;
+            String value_10 = value_6;
+            value_7 = file_tree_linux_CopyLink(value_9, value_10);
         }
-        return value_5;
+        return value_7;
     }
     if (((PathKind)(info.kind)) != PathKind_Directory) {
         return false;
@@ -1468,8 +1466,8 @@ file_tree_linux_CopyTreeNew(String source, String target)
     String canonical = vec_TextDetach(file_tree_linux_ResolvePath(source));
     String parent = vec_TextDetach(file_tree_linux_ResolvePath(file_tree_linux_PathParent(target)));
     String name = file_tree_linux_PathName(target);
-    bool value_7 = (int64_t)(canonical).length == 0LL || (int64_t)(parent).length == 0LL || StringEqual(name, StringLiteral(""));
-    if (value_7 || StringEqual(name, StringLiteral(".")) || StringEqual(name, StringLiteral(".."))) {
+    bool value_11 = (int64_t)(canonical).length == 0LL || (int64_t)(parent).length == 0LL || StringEqual(name, StringLiteral(""));
+    if (value_11 || StringEqual(name, StringLiteral(".")) || StringEqual(name, StringLiteral(".."))) {
         bool cleanup_return_0 = false;
         {
             file_tree_linux_ReleaseOwnedText(parent);
@@ -1479,13 +1477,13 @@ file_tree_linux_CopyTreeNew(String source, String target)
         }
         return cleanup_return_0;
     }
-    bool value_8 = StringEqual(parent, canonical);
-    if (!value_8) {
-        bool value_9 = (int64_t)(parent).length > (int64_t)(canonical).length && StringEqual(StringRangeAt(parent, (int64_t)0LL, (int64_t)(int64_t)(canonical).length), canonical);
-        bool value_10 = value_9 && (StringEqual(canonical, StringLiteral("/")) || (uint8_t)parent.data[(int64_t)(canonical).length] == 47);
-        value_8 = value_10;
+    bool value_12 = StringEqual(parent, canonical);
+    if (!value_12) {
+        bool value_13 = (int64_t)(parent).length > (int64_t)(canonical).length && StringEqual(StringRangeAt(parent, (int64_t)0LL, (int64_t)(int64_t)(canonical).length), canonical);
+        bool value_14 = value_13 && (StringEqual(canonical, StringLiteral("/")) || (uint8_t)parent.data[(int64_t)(canonical).length] == 47);
+        value_12 = value_14;
     }
-    if (value_8) {
+    if (value_12) {
         bool cleanup_return_1 = false;
         {
             file_tree_linux_ReleaseOwnedText(parent);
@@ -1542,10 +1540,10 @@ file_tree_linux_CopyTreeNewContents(String source, String target, int32_t mode)
             String to = vec_TextDetach(file_tree_linux_JoinPath(target, (names).data[index]));
             PathInfo value_5 = {0};
             {
-                String path = from;
-                bool follow_links = false;
-                PathQueryResult value_7 = file_tree_linux_PathQuery(path, follow_links);
-                value_5 = value_7.info;
+                String value_7 = from;
+                bool value_8 = false;
+                PathQueryResult value_9 = file_tree_linux_PathQuery(value_7, value_8);
+                value_5 = value_9.info;
             }
             PathInfo info = value_5;
             bool ok = false;
@@ -1554,13 +1552,13 @@ file_tree_linux_CopyTreeNewContents(String source, String target, int32_t mode)
             } else if (((PathKind)(info.kind)) == PathKind_File) {
                 ok = file_tree_linux_CopyFileNew(from, to);
             } else if (((PathKind)(info.kind)) == PathKind_Link) {
-                bool value_8 = false;
+                bool value_10 = false;
                 {
-                    String source = from;
-                    String target = to;
-                    value_8 = file_tree_linux_CopyLink(source, target);
+                    String value_12 = from;
+                    String value_13 = to;
+                    value_10 = file_tree_linux_CopyLink(value_12, value_13);
                 }
-                ok = value_8;
+                ok = value_10;
             }
             if (!ok) {
                 bool cleanup_return_1 = false;
@@ -1573,12 +1571,12 @@ file_tree_linux_CopyTreeNewContents(String source, String target, int32_t mode)
                 {
                     file_tree_linux_ReleaseNames(&(names), 0LL);
                 }
-                bool value_10 = cleanup_return_1;
+                bool value_14 = cleanup_return_1;
                 free((*value_2).data);
                 (*value_2).data = NULL;
                 (*value_2).capacity = 0;
                 (*value_2).count = 0;
-                return value_10;
+                return value_14;
             }
             {
                 file_tree_linux_ReleaseOwnedText(to);
@@ -1596,12 +1594,12 @@ file_tree_linux_CopyTreeNewContents(String source, String target, int32_t mode)
     {
         file_tree_linux_ReleaseNames(&(names), 0LL);
     }
-    bool value_11 = cleanup_return_2;
+    bool value_15 = cleanup_return_2;
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_11;
+    return value_15;
 }
 
 static bool
@@ -1694,24 +1692,24 @@ file_tree_linux_ReplaceFile(String path, String text)
     String value_10 = path;
     PathInfo value_11 = {0};
     {
-        String path = value_10;
-        bool follow_links = true;
-        PathQueryResult value_13 = file_tree_linux_PathQuery(path, follow_links);
-        value_11 = value_13.info;
+        String value_13 = value_10;
+        bool value_14 = true;
+        PathQueryResult value_15 = file_tree_linux_PathQuery(value_13, value_14);
+        value_11 = value_15.info;
     }
     PathInfo previous = value_11;
     uint8_t name[4096] = {0};
     uint8_t final[4096] = {0};
-    Slice value_14 = {name, 4096};
-    bool value_15 = CopyCString(StringView((temporary.bytes).count > 0 ? (const char *)(temporary.bytes).data : "", (size_t)(temporary.bytes).count), value_14);
-    bool value_16 = !value_15;
-    if (!value_16) {
-        Slice value_17 = {final, 4096};
-        bool value_18 = CopyCString(path, value_17);
-        value_16 = !value_18;
+    Slice value_16 = {name, 4096};
+    bool value_17 = CopyCString(StringView((temporary.bytes).count > 0 ? (const char *)(temporary.bytes).data : "", (size_t)(temporary.bytes).count), value_16);
+    bool value_18 = !value_17;
+    if (!value_18) {
+        Slice value_19 = {final, 4096};
+        bool value_20 = CopyCString(path, value_19);
+        value_18 = !value_20;
     }
-    if (value_16) {
-        bool value_19 = false;
+    if (value_18) {
+        bool value_21 = false;
         free((temporary).bytes.data);
         (temporary).bytes.data = NULL;
         (temporary).bytes.capacity = 0;
@@ -1720,36 +1718,36 @@ file_tree_linux_ReplaceFile(String path, String text)
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_19;
+        return value_21;
     }
-    int32_t value_20 = 0;
+    int32_t value_22 = 0;
     if (((PathKind)(previous.kind)) == PathKind_File) {
-        value_20 = previous.mode;
+        value_22 = previous.mode;
     } else {
-        value_20 = 420;
+        value_22 = 420;
     }
-    int32_t mode = value_20;
+    int32_t mode = value_22;
     __type_131eebaaeb761e42 chunk = {0};
-    __type_131eebaaeb761e42* value_21 = &chunk;
-    int64_t value_23 = 65536LL;
-    bool value_24 = false;
-    if (value_23 >= 0) {
-        value_24 = value_23 <= (chunk).capacity;
-        if (!value_24) {
-            void *value_25 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_23 - (chunk).count, sizeof(*(chunk).data));
-            if (value_25 != NULL) { (chunk).data = value_25; value_24 = true; }
+    __type_131eebaaeb761e42* value_23 = &chunk;
+    int64_t value_25 = 65536LL;
+    bool value_26 = false;
+    if (value_25 >= 0) {
+        value_26 = value_25 <= (chunk).capacity;
+        if (!value_26) {
+            void *value_27 = ZirVecReserve((void *)(chunk).data, &(chunk).capacity, (chunk).count, value_25 - (chunk).count, sizeof(*(chunk).data));
+            if (value_27 != NULL) { (chunk).data = value_27; value_26 = true; }
         }
-        if (value_24) {
-            if (value_23 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_23 - (chunk).count) * sizeof(*(chunk).data));
-            (chunk).count = value_23;
+        if (value_26) {
+            if (value_25 > (chunk).count) memset((chunk).data + (chunk).count, 0, (size_t)(value_25 - (chunk).count) * sizeof(*(chunk).data));
+            (chunk).count = value_25;
         }
     }
-    if (!value_24) {
-        bool value_27 = false;
-        free((*value_21).data);
-        (*value_21).data = NULL;
-        (*value_21).capacity = 0;
-        (*value_21).count = 0;
+    if (!value_26) {
+        bool value_29 = false;
+        free((*value_23).data);
+        (*value_23).data = NULL;
+        (*value_23).capacity = 0;
+        (*value_23).count = 0;
         free((temporary).bytes.data);
         (temporary).bytes.data = NULL;
         (temporary).bytes.capacity = 0;
@@ -1758,15 +1756,15 @@ file_tree_linux_ReplaceFile(String path, String text)
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_27;
+        return value_29;
     }
     int32_t fd = zir_foreign_file_tree_linux__OpenRaw(&(name[0]), 16778753, mode);
     if (fd < 0) {
-        bool value_28 = false;
-        free((*value_21).data);
-        (*value_21).data = NULL;
-        (*value_21).capacity = 0;
-        (*value_21).count = 0;
+        bool value_30 = false;
+        free((*value_23).data);
+        (*value_23).data = NULL;
+        (*value_23).capacity = 0;
+        (*value_23).count = 0;
         free((temporary).bytes.data);
         (temporary).bytes.data = NULL;
         (temporary).bytes.capacity = 0;
@@ -1775,27 +1773,27 @@ file_tree_linux_ReplaceFile(String path, String text)
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_28;
+        return value_30;
     }
     int64_t written = 0LL;
     bool ok = true;
     while (ok && written < (int64_t)(text).length) {
         int64_t size = 0LL;
         while (size < 65536LL && (int64_t)((uint64_t)written + (uint64_t)size) < (int64_t)(text).length) {
-            uint8_t* value_29 = &(ZIRAN_VEC_INDEX((chunk).data, (chunk).count, size));
-            (*value_29) = (uint8_t)text.data[((int64_t)((uint64_t)written + (uint64_t)size))];
+            uint8_t* value_31 = &(ZIRAN_VEC_INDEX((chunk).data, (chunk).count, size));
+            (*value_31) = (uint8_t)text.data[((int64_t)((uint64_t)written + (uint64_t)size))];
             size = (int64_t)((uint64_t)size + UINT64_C(1));
         }
         int64_t sent = 0LL;
         while (sent < size) {
-            ptrdiff_t value_30 = zir_foreign_file_tree_linux__WriteRaw(fd, &(ZIRAN_VEC_INDEX((chunk).data, (chunk).count, sent)), (size_t)(((int64_t)((uint64_t)size - (uint64_t)sent))));
-            int64_t count = (int64_t)(value_30);
-            bool value_31 = count < 0LL;
-            if (value_31) {
-                int32_t* value_32 = zir_foreign_file_tree_linux__ErrnoRaw();
-                value_31 = (*(value_32) == 4);
+            ptrdiff_t value_32 = zir_foreign_file_tree_linux__WriteRaw(fd, &(ZIRAN_VEC_INDEX((chunk).data, (chunk).count, sent)), (size_t)(((int64_t)((uint64_t)size - (uint64_t)sent))));
+            int64_t count = (int64_t)(value_32);
+            bool value_33 = count < 0LL;
+            if (value_33) {
+                int32_t* value_34 = zir_foreign_file_tree_linux__ErrnoRaw();
+                value_33 = (*(value_34) == 4);
             }
-            if (value_31) {
+            if (value_33) {
                 continue;
             }
             if (count <= 0LL) {
@@ -1821,11 +1819,11 @@ file_tree_linux_ReplaceFile(String path, String text)
     if (!ok) {
         zir_foreign_file_tree_linux__UnlinkRaw(&(name[0]));
     }
-    bool value_33 = ok;
-    free((*value_21).data);
-    (*value_21).data = NULL;
-    (*value_21).capacity = 0;
-    (*value_21).count = 0;
+    bool value_35 = ok;
+    free((*value_23).data);
+    (*value_23).data = NULL;
+    (*value_23).capacity = 0;
+    (*value_23).count = 0;
     free((temporary).bytes.data);
     (temporary).bytes.data = NULL;
     (temporary).bytes.capacity = 0;
@@ -1834,7 +1832,7 @@ file_tree_linux_ReplaceFile(String path, String text)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_33;
+    return value_35;
 }
 
 int32_t

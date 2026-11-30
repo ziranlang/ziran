@@ -112,14 +112,14 @@ compiler_ir_PackageVisible(ZirModule* viewer, ZirModule* owner, int32_t is_publi
         ZirModule* value_2 = owner;
         bool value_3 = false;
         {
-            ZirModule* viewer = value_1;
-            ZirModule* owner = value_2;
-            if (viewer == ((void *)0) || owner == ((void *)0)) {
+            ZirModule* value_5 = value_1;
+            ZirModule* value_6 = value_2;
+            if (value_5 == ((void *)0) || value_6 == ((void *)0)) {
                 value_3 = false;
                 goto value_4;
             }
-            String value_5 = compiler_ir_CText((uint8_t*)(&(viewer->package[0])));
-            value_3 = StringEqual(value_5, compiler_ir_CText((uint8_t*)(&(owner->package[0]))));
+            String value_7 = compiler_ir_CText((uint8_t*)(&(value_5->package[0])));
+            value_3 = StringEqual(value_7, compiler_ir_CText((uint8_t*)(&(value_6->package[0]))));
         value_4: ;
         }
         value_0 = value_3;

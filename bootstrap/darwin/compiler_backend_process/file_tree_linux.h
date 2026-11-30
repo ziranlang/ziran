@@ -214,15 +214,15 @@ file_tree_linux_FileSnapshot_ziran_inline(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = false;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = false;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     PathInfo result = value_1;
     if (((PathKind)(result.kind)) != PathKind_File) {
-        bool* value_4 = &(result.identity_valid);
-        (*value_4) = false;
+        bool* value_6 = &(result.identity_valid);
+        (*value_6) = false;
     }
     return result;
 }
@@ -242,10 +242,10 @@ file_tree_linux_IsFile_ziran_inline(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = true;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = true;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     return ((PathKind)(value_1.kind)) == PathKind_File;
 }
@@ -256,10 +256,10 @@ file_tree_linux_IsDirectory_ziran_inline(String path)
     String value_0 = path;
     PathInfo value_1 = {0};
     {
-        String path = value_0;
-        bool follow_links = true;
-        PathQueryResult value_3 = file_tree_linux_PathQuery(path, follow_links);
-        value_1 = value_3.info;
+        String value_3 = value_0;
+        bool value_4 = true;
+        PathQueryResult value_5 = file_tree_linux_PathQuery(value_3, value_4);
+        value_1 = value_5.info;
     }
     return ((PathKind)(value_1.kind)) == PathKind_Directory;
 }

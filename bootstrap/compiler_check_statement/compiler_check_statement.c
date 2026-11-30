@@ -3228,13 +3228,13 @@ compiler_check_statement_if_case_through(Checker* c, ZirFunction* fn, int32_t* c
                                 ZirStmtKind value_2 = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
                                 int32_t value_3 = 0;
                                 {
-                                    ZirStmtKind kind = (ZirStmtKind)(value_2);
-                                    bool value_5 = (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16 || (int32_t)(kind) == 1;
-                                    int32_t value_6 = 0;
-                                    if (value_5) {
-                                        value_6 = 1;
+                                    ZirStmtKind value_5 = (ZirStmtKind)(value_2);
+                                    bool value_6 = (int32_t)(value_5) == 6 || (int32_t)(value_5) == 7 || (int32_t)(value_5) == 8 || (int32_t)(value_5) == 16;
+                                    int32_t value_7 = 0;
+                                    if (value_6 || (int32_t)(value_5) == 1) {
+                                        value_7 = 1;
                                     }
-                                    value_3 = value_6;
+                                    value_3 = value_7;
                                 }
                                 if (value_3 != 0) {
                                     compiler_check_types_CheckPost0(&(inner_depth));
@@ -3244,45 +3244,45 @@ compiler_check_statement_if_case_through(Checker* c, ZirFunction* fn, int32_t* c
                                 }
                             }
                             if (inner_depth != 0) {
-                                ZirSourceSpan value_7 = statement->span;
-                                uint8_t* value_8 = compiler_check_types_CheckCString(StringLiteral("unterminated nested if-case"));
-                                private_check_if_case_error(c, value_7, value_8, compiler_check_types_CheckCString(StringLiteral("")));
+                                ZirSourceSpan value_8 = statement->span;
+                                uint8_t* value_9 = compiler_check_types_CheckCString(StringLiteral("unterminated nested if-case"));
+                                private_check_if_case_error(c, value_8, value_9, compiler_check_types_CheckCString(StringLiteral("")));
                                 return -1;
                             }
                             compiler_check_types_CheckPost0(&(i));
                             goto zir_loop_continue_2;
                         }
-                        uint8_t* value_9 = (uint8_t*)statement->text;
-                        bool value_10 = zir_foreign_compiler_check_statement__strcmp(value_9, compiler_check_types_CheckCString(StringLiteral("#through"))) == 0;
-                        bool value_11 = value_10;
-                        if (!value_11) {
-                            uint8_t* value_12 = (uint8_t*)statement->text;
-                            bool value_13 = zir_foreign_compiler_check_statement__strcmp(value_12, compiler_check_types_CheckCString(StringLiteral("#through;"))) == 0;
-                            value_11 = value_13;
+                        uint8_t* value_10 = (uint8_t*)statement->text;
+                        bool value_11 = zir_foreign_compiler_check_statement__strcmp(value_10, compiler_check_types_CheckCString(StringLiteral("#through"))) == 0;
+                        bool value_12 = value_11;
+                        if (!value_12) {
+                            uint8_t* value_13 = (uint8_t*)statement->text;
+                            bool value_14 = zir_foreign_compiler_check_statement__strcmp(value_13, compiler_check_types_CheckCString(StringLiteral("#through;"))) == 0;
+                            value_12 = value_14;
                         }
-                        if (value_11) {
+                        if (value_12) {
                             if (nested != 0 || i != (int32_t)((uint32_t)arm_end - 1u) || arm == (int32_t)((uint32_t)case_count - 1u)) {
-                                ZirSourceSpan value_14 = statement->span;
-                                uint8_t* value_15 = compiler_check_types_CheckCString(StringLiteral("#through must end a case before another case"));
-                                private_check_if_case_error(c, value_14, value_15, compiler_check_types_CheckCString(StringLiteral("")));
+                                ZirSourceSpan value_15 = statement->span;
+                                uint8_t* value_16 = compiler_check_types_CheckCString(StringLiteral("#through must end a case before another case"));
+                                private_check_if_case_error(c, value_15, value_16, compiler_check_types_CheckCString(StringLiteral("")));
                                 return -1;
                             }
-                            uint8_t* value_16 = &(through[arm]);
-                            int32_t value_17 = compiler_check_types_CheckSet7(&(has_through), 1);
-                            (*value_16) = (uint8_t)(value_17);
+                            uint8_t* value_17 = &(through[arm]);
+                            int32_t value_18 = compiler_check_types_CheckSet7(&(has_through), 1);
+                            (*value_17) = (uint8_t)(value_18);
                         }
-                        ZirStmtKind value_18 = (ZirStmtKind)((ZirStmtKind)(statement->kind));
-                        int32_t value_19 = 0;
+                        ZirStmtKind value_19 = (ZirStmtKind)((ZirStmtKind)(statement->kind));
+                        int32_t value_20 = 0;
                         {
-                            ZirStmtKind kind = (ZirStmtKind)(value_18);
-                            bool value_21 = (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16 || (int32_t)(kind) == 1;
-                            int32_t value_22 = 0;
-                            if (value_21) {
-                                value_22 = 1;
+                            ZirStmtKind value_22 = (ZirStmtKind)(value_19);
+                            bool value_23 = (int32_t)(value_22) == 6 || (int32_t)(value_22) == 7 || (int32_t)(value_22) == 8 || (int32_t)(value_22) == 16;
+                            int32_t value_24 = 0;
+                            if (value_23 || (int32_t)(value_22) == 1) {
+                                value_24 = 1;
                             }
-                            value_19 = value_22;
+                            value_20 = value_24;
                         }
-                        if (value_19 != 0) {
+                        if (value_20 != 0) {
                             compiler_check_types_CheckPost0(&(nested));
                         }
                         if ((int32_t)(((ZirStmtKind)(statement->kind))) == 2) {
@@ -3731,13 +3731,13 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 ZirStmtKind value_46 = (ZirStmtKind)((ZirStmtKind)(statement->kind));
                                 int32_t value_47 = 0;
                                 {
-                                    ZirStmtKind kind = (ZirStmtKind)(value_46);
-                                    bool value_49 = (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 16 || (int32_t)(kind) == 1;
-                                    int32_t value_50 = 0;
-                                    if (value_49) {
-                                        value_50 = 1;
+                                    ZirStmtKind value_49 = (ZirStmtKind)(value_46);
+                                    bool value_50 = (int32_t)(value_49) == 6 || (int32_t)(value_49) == 7 || (int32_t)(value_49) == 8 || (int32_t)(value_49) == 16;
+                                    int32_t value_51 = 0;
+                                    if (value_50 || (int32_t)(value_49) == 1) {
+                                        value_51 = 1;
                                     }
-                                    value_47 = value_50;
+                                    value_47 = value_51;
                                 }
                                 if (value_47 != 0) {
                                     compiler_check_types_CheckPost0(&(depth));
@@ -3749,10 +3749,10 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                         zir_loop_break_3: ;
                     }
                     if (close < 0 || count == 0) {
-                        Checker* value_51 = c;
-                        ZirSourceSpan value_52 = head->span;
-                        uint8_t* value_53 = compiler_check_types_CheckCString(StringLiteral("unterminated or empty if-case"));
-                        private_check_if_case_error(value_51, value_52, value_53, compiler_check_types_CheckCString(StringLiteral("")));
+                        Checker* value_52 = c;
+                        ZirSourceSpan value_53 = head->span;
+                        uint8_t* value_54 = compiler_check_types_CheckCString(StringLiteral("unterminated or empty if-case"));
+                        private_check_if_case_error(value_52, value_53, value_54, compiler_check_types_CheckCString(StringLiteral("")));
                         goto zir_loop_break_1;
                     }
                     {
@@ -3763,9 +3763,9 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 break;
                             }
                             if (!(seen[m] != 0)) {
-                                Checker* value_54 = c;
-                                ZirSourceSpan value_55 = head->span;
-                                private_check_if_case_error(value_54, value_55, compiler_check_types_CheckCString(StringLiteral("non-exhaustive if-case; missing case")), (uint8_t*)(&((members[m]).items)));
+                                Checker* value_55 = c;
+                                ZirSourceSpan value_56 = head->span;
+                                private_check_if_case_error(value_55, value_56, compiler_check_types_CheckCString(StringLiteral("non-exhaustive if-case; missing case")), (uint8_t*)(&((members[m]).items)));
                                 goto zir_loop_break_1;
                             }
                             compiler_check_types_CheckPost0(&(m));
@@ -3775,35 +3775,35 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                     if (has_through < 0) {
                         goto zir_loop_break_1;
                     }
-                    bool value_56 = has_through != 0 && (default_arm >= 0 || complete != 0);
-                    bool value_57 = value_56 && compiler_check_statement_if_cases_return(fn, cases, count, close, through) != 0;
-                    int32_t value_58 = 0;
-                    if (value_57) {
-                        value_58 = 1;
+                    bool value_57 = has_through != 0 && (default_arm >= 0 || complete != 0);
+                    bool value_58 = value_57 && compiler_check_statement_if_cases_return(fn, cases, count, close, through) != 0;
+                    int32_t value_59 = 0;
+                    if (value_58) {
+                        value_59 = 1;
                     }
-                    all_return = value_58;
+                    all_return = value_59;
                     zir_foreign_compiler_check_statement__copy_text((uint8_t*)(&(buffers->source.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), (uint8_t*)head->text);
                     equals = zir_foreign_compiler_check_statement__strstr((uint8_t*)(&(buffers->source.items)), compiler_check_types_CheckCString(StringLiteral("==")));
                     if (equals == (uint8_t*)(((void *)0))) {
-                        Checker* value_59 = c;
-                        ZirSourceSpan value_60 = head->span;
-                        uint8_t* value_61 = compiler_check_types_CheckCString(StringLiteral("if-case requires a block"));
-                        private_check_if_case_error(value_59, value_60, value_61, compiler_check_types_CheckCString(StringLiteral("")));
+                        Checker* value_60 = c;
+                        ZirSourceSpan value_61 = head->span;
+                        uint8_t* value_62 = compiler_check_types_CheckCString(StringLiteral("if-case requires a block"));
+                        private_check_if_case_error(value_60, value_61, value_62, compiler_check_types_CheckCString(StringLiteral("")));
                         goto zir_loop_break_1;
                     }
                     compiler_check_types_CheckSet13(equals, 0);
                     value = zir_foreign_compiler_check_statement__skip_ws((uint8_t*)(((size_t)((uint8_t*)(&(buffers->source.items))) + ((size_t)(2LL) * sizeof(uint8_t)))));
                     if (complete != 0) {
-                        size_t value_62 = (size_t)(value);
-                        uint64_t value_63 = compiler_check_types_CheckCStringLength(compiler_check_types_CheckCString(StringLiteral("#complete")));
-                        value = zir_foreign_compiler_check_statement__skip_ws((uint8_t*)((value_62 + ((size_t)(value_63) * sizeof(uint8_t)))));
+                        size_t value_63 = (size_t)(value);
+                        uint64_t value_64 = compiler_check_types_CheckCStringLength(compiler_check_types_CheckCString(StringLiteral("#complete")));
+                        value = zir_foreign_compiler_check_statement__skip_ws((uint8_t*)((value_63 + ((size_t)(value_64) * sizeof(uint8_t)))));
                     }
                     zir_foreign_compiler_check_statement__trim_in_place((uint8_t*)(value));
                     if (!(value[0] != 0)) {
-                        Checker* value_64 = c;
-                        ZirSourceSpan value_65 = head->span;
-                        uint8_t* value_66 = compiler_check_types_CheckCString(StringLiteral("if-case requires a value"));
-                        private_check_if_case_error(value_64, value_65, value_66, compiler_check_types_CheckCString(StringLiteral("")));
+                        Checker* value_65 = c;
+                        ZirSourceSpan value_66 = head->span;
+                        uint8_t* value_67 = compiler_check_types_CheckCString(StringLiteral("if-case requires a value"));
+                        private_check_if_case_error(value_65, value_66, value_67, compiler_check_types_CheckCString(StringLiteral("")));
                         goto zir_loop_break_1;
                     }
                     serial = index;
@@ -3813,14 +3813,14 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                             if (!check_loop_165) {
                                 break;
                             }
-                            uint8_t* value_67 = compiler_check_types_CheckCString(StringLiteral("case_value_%d"));
-                            zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&((temporary_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_67, compiler_check_types_CheckPost0(&(serial)));
-                            uint8_t* value_68 = zir_foreign_compiler_check_statement__strstr(compiler_check_statement_FunctionArgs(fn), (uint8_t*)(&((temporary_storage_0[0]).items)));
-                            int32_t value_69 = 0;
-                            if (value_68 != (uint8_t*)(((void *)0))) {
-                                value_69 = 1;
+                            uint8_t* value_68 = compiler_check_types_CheckCString(StringLiteral("case_value_%d"));
+                            zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&((temporary_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_68, compiler_check_types_CheckPost0(&(serial)));
+                            uint8_t* value_69 = zir_foreign_compiler_check_statement__strstr(compiler_check_statement_FunctionArgs(fn), (uint8_t*)(&((temporary_storage_0[0]).items)));
+                            int32_t value_70 = 0;
+                            if (value_69 != (uint8_t*)(((void *)0))) {
+                                value_70 = 1;
                             }
-                            collision = value_69;
+                            collision = value_70;
                             {
                                 int32_t i = 0;
                                 while (true) {
@@ -3828,15 +3828,15 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                     if (!check_loop_166) {
                                         break;
                                     }
-                                    int32_t value_70 = collision;
-                                    uint8_t* value_71 = zir_foreign_compiler_check_statement__strstr((uint8_t*)(fn->stmts[i]).text, (uint8_t*)(&((temporary_storage_0[0]).items)));
-                                    bool value_72 = value_71 != (uint8_t*)(((void *)0));
-                                    bool value_73 = value_72 || zir_foreign_compiler_check_statement__strcmp((uint8_t*)((fn->stmts[i]).names).name, (uint8_t*)(&((temporary_storage_0[0]).items))) == 0;
-                                    int32_t value_74 = 0;
-                                    if (value_73) {
-                                        value_74 = 1;
+                                    int32_t value_71 = collision;
+                                    uint8_t* value_72 = zir_foreign_compiler_check_statement__strstr((uint8_t*)(fn->stmts[i]).text, (uint8_t*)(&((temporary_storage_0[0]).items)));
+                                    bool value_73 = value_72 != (uint8_t*)(((void *)0));
+                                    bool value_74 = value_73 || zir_foreign_compiler_check_statement__strcmp((uint8_t*)((fn->stmts[i]).names).name, (uint8_t*)(&((temporary_storage_0[0]).items))) == 0;
+                                    int32_t value_75 = 0;
+                                    if (value_74) {
+                                        value_75 = 1;
                                     }
-                                    collision = (int32_t)((uint32_t)value_70 | (uint32_t)value_74);
+                                    collision = (int32_t)((uint32_t)value_71 | (uint32_t)value_75);
                                     compiler_check_types_CheckPost0(&(i));
                                 }
                             }
@@ -3848,33 +3848,33 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                     }
                     zir_loop_break_6: ;
                     length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&((active_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s_active")), (uint8_t*)(&((temporary_storage_0[0]).items)));
-                    bool value_75 = length < 0;
-                    if (!value_75) {
-                        uint64_t value_76 = (uint64_t)((size_t)(length));
-                        uint64_t value_77 = (uint64_t)(sizeof(CheckArray128_u8));
-                        value_75 = (value_76 >= value_77);
+                    bool value_76 = length < 0;
+                    if (!value_76) {
+                        uint64_t value_77 = (uint64_t)((size_t)(length));
+                        uint64_t value_78 = (uint64_t)(sizeof(CheckArray128_u8));
+                        value_76 = (value_77 >= value_78);
                     }
-                    if (value_75) {
+                    if (value_76) {
                         goto zir_loop_break_2;
                     }
                     length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&((matched_name_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s_matched")), (uint8_t*)(&((temporary_storage_0[0]).items)));
-                    bool value_78 = length < 0;
-                    if (!value_78) {
-                        uint64_t value_79 = (uint64_t)((size_t)(length));
-                        uint64_t value_80 = (uint64_t)(sizeof(CheckArray128_u8));
-                        value_78 = (value_79 >= value_80);
+                    bool value_79 = length < 0;
+                    if (!value_79) {
+                        uint64_t value_80 = (uint64_t)((size_t)(length));
+                        uint64_t value_81 = (uint64_t)(sizeof(CheckArray128_u8));
+                        value_79 = (value_80 >= value_81);
                     }
-                    if (value_78) {
+                    if (value_79) {
                         goto zir_loop_break_2;
                     }
                     capacity = (int32_t)(((uint32_t)(fn->stmt_count) + ((uint32_t)count * 4u)) + 8u);
-                    void* value_81 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(capacity), (size_t)((uint64_t)(sizeof(ZirStmt))));
-                    output = (ZirStmt*)(value_81);
+                    void* value_82 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(capacity), (size_t)((uint64_t)(sizeof(ZirStmt))));
+                    output = (ZirStmt*)(value_82);
                     if (output == (ZirStmt*)(((void *)0))) {
-                        Checker* value_82 = c;
-                        ZirSourceSpan value_83 = head->span;
-                        uint8_t* value_84 = compiler_check_types_CheckCString(StringLiteral("out of memory lowering if-case"));
-                        private_check_if_case_error(value_82, value_83, value_84, compiler_check_types_CheckCString(StringLiteral("")));
+                        Checker* value_83 = c;
+                        ZirSourceSpan value_84 = head->span;
+                        uint8_t* value_85 = compiler_check_types_CheckCString(StringLiteral("out of memory lowering if-case"));
+                        private_check_if_case_error(value_83, value_84, value_85, compiler_check_types_CheckCString(StringLiteral("")));
                         goto zir_loop_break_1;
                     }
                     next = 0;
@@ -3885,73 +3885,73 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                             if (!check_loop_167) {
                                 break;
                             }
-                            int32_t value_85 = compiler_check_types_CheckPost0(&(next));
-                            ZirStmt* value_86 = &(output[value_85]);
-                            (*value_86) = fn->stmts[i];
+                            int32_t value_86 = compiler_check_types_CheckPost0(&(next));
+                            ZirStmt* value_87 = &(output[value_86]);
+                            (*value_87) = fn->stmts[i];
                             compiler_check_types_CheckPost0(&(i));
                         }
                     }
-                    uint8_t* value_87 = checked_type;
-                    bool value_88 = zir_foreign_compiler_check_statement__strcmp(value_87, compiler_check_types_CheckCString(StringLiteral("integer"))) != 0;
-                    uint8_t* value_89 = (void *)0;
-                    if (!value_88) {
-                        uint8_t* value_90 = compiler_check_types_CheckCString(StringLiteral("s64"));
-                        value_89 = value_90;
+                    uint8_t* value_88 = checked_type;
+                    bool value_89 = zir_foreign_compiler_check_statement__strcmp(value_88, compiler_check_types_CheckCString(StringLiteral("integer"))) != 0;
+                    uint8_t* value_90 = (void *)0;
+                    if (!value_89) {
+                        uint8_t* value_91 = compiler_check_types_CheckCString(StringLiteral("s64"));
+                        value_90 = value_91;
                     } else {
-                        uint8_t* value_91 = checked_type;
-                        bool value_92 = zir_foreign_compiler_check_statement__strcmp(value_91, compiler_check_types_CheckCString(StringLiteral("real"))) != 0;
-                        uint8_t* value_93 = (void *)0;
-                        if (!value_92) {
-                            uint8_t* value_94 = compiler_check_types_CheckCString(StringLiteral("float64"));
-                            value_93 = value_94;
+                        uint8_t* value_92 = checked_type;
+                        bool value_93 = zir_foreign_compiler_check_statement__strcmp(value_92, compiler_check_types_CheckCString(StringLiteral("real"))) != 0;
+                        uint8_t* value_94 = (void *)0;
+                        if (!value_93) {
+                            uint8_t* value_95 = compiler_check_types_CheckCString(StringLiteral("float64"));
+                            value_94 = value_95;
                         } else {
-                            value_93 = checked_type;
+                            value_94 = checked_type;
                         }
-                        value_89 = value_93;
+                        value_90 = value_94;
                     }
-                    storage = value_89;
-                    uint8_t* value_95 = compiler_check_types_CheckCString(StringLiteral("%s: %s = %s"));
-                    length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), value_95, (uint8_t*)(&((temporary_storage_0[0]).items)), storage, value);
-                    bool value_96 = length < 0;
-                    if (!value_96) {
-                        uint64_t value_97 = (uint64_t)((size_t)(length));
-                        uint64_t value_98 = (uint64_t)(sizeof(CheckArray4096_u8));
-                        value_96 = (value_97 >= value_98);
+                    storage = value_90;
+                    uint8_t* value_96 = compiler_check_types_CheckCString(StringLiteral("%s: %s = %s"));
+                    length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), value_96, (uint8_t*)(&((temporary_storage_0[0]).items)), storage, value);
+                    bool value_97 = length < 0;
+                    if (!value_97) {
+                        uint64_t value_98 = (uint64_t)((size_t)(length));
+                        uint64_t value_99 = (uint64_t)(sizeof(CheckArray4096_u8));
+                        value_97 = (value_98 >= value_99);
                     }
-                    if (value_96) {
+                    if (value_97) {
                         goto zir_loop_break_2;
                     }
-                    size_t value_99 = (size_t)(output);
-                    int32_t value_100 = compiler_check_types_CheckPost0(&(next));
-                    compiler_check_statement_if_case_generated((ZirStmt*)((value_99 + ((size_t)(value_100) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
+                    size_t value_100 = (size_t)(output);
+                    int32_t value_101 = compiler_check_types_CheckPost0(&(next));
+                    compiler_check_statement_if_case_generated((ZirStmt*)((value_100 + ((size_t)(value_101) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
                     if (has_through != 0) {
                         length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s: bool = false")), (uint8_t*)(&((active_storage_1[0]).items)));
-                        bool value_101 = length < 0;
-                        if (!value_101) {
-                            uint64_t value_102 = (uint64_t)((size_t)(length));
-                            uint64_t value_103 = (uint64_t)(sizeof(CheckArray4096_u8));
-                            value_101 = (value_102 >= value_103);
+                        bool value_102 = length < 0;
+                        if (!value_102) {
+                            uint64_t value_103 = (uint64_t)((size_t)(length));
+                            uint64_t value_104 = (uint64_t)(sizeof(CheckArray4096_u8));
+                            value_102 = (value_103 >= value_104);
                         }
-                        if (value_101) {
+                        if (value_102) {
                             goto zir_loop_break_2;
                         }
-                        size_t value_104 = (size_t)(output);
-                        int32_t value_105 = compiler_check_types_CheckPost0(&(next));
-                        compiler_check_statement_if_case_generated((ZirStmt*)((value_104 + ((size_t)(value_105) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
+                        size_t value_105 = (size_t)(output);
+                        int32_t value_106 = compiler_check_types_CheckPost0(&(next));
+                        compiler_check_statement_if_case_generated((ZirStmt*)((value_105 + ((size_t)(value_106) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
                         if (default_arm >= 0 || complete != 0) {
                             length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s: bool = false")), (uint8_t*)(&((matched_name_storage_2[0]).items)));
-                            bool value_106 = length < 0;
-                            if (!value_106) {
-                                uint64_t value_107 = (uint64_t)((size_t)(length));
-                                uint64_t value_108 = (uint64_t)(sizeof(CheckArray4096_u8));
-                                value_106 = (value_107 >= value_108);
+                            bool value_107 = length < 0;
+                            if (!value_107) {
+                                uint64_t value_108 = (uint64_t)((size_t)(length));
+                                uint64_t value_109 = (uint64_t)(sizeof(CheckArray4096_u8));
+                                value_107 = (value_108 >= value_109);
                             }
-                            if (value_106) {
+                            if (value_107) {
                                 goto zir_loop_break_2;
                             }
-                            size_t value_109 = (size_t)(output);
-                            int32_t value_110 = compiler_check_types_CheckPost0(&(next));
-                            compiler_check_statement_if_case_generated((ZirStmt*)((value_109 + ((size_t)(value_110) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
+                            size_t value_110 = (size_t)(output);
+                            int32_t value_111 = compiler_check_types_CheckPost0(&(next));
+                            compiler_check_statement_if_case_generated((ZirStmt*)((value_110 + ((size_t)(value_111) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
                         }
                     }
                     {
@@ -3962,87 +3962,87 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 break;
                             }
                             ZirSourceSpan span = (fn->stmts[cases[arm]]).span;
-                            bool value_111 = compiler_check_statement_scalar_case_label((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(cases[arm]) * sizeof(ZirStmt)))), (uint8_t*)(&(buffers->label.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8)))) != 0;
-                            if (!value_111) {
+                            bool value_112 = compiler_check_statement_scalar_case_label((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(cases[arm]) * sizeof(ZirStmt)))), (uint8_t*)(&(buffers->label.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8)))) != 0;
+                            if (!value_112) {
                                 goto zir_loop_break_1;
                             }
                             if (enumeration != (ZirType*)(((void *)0)) && (int32_t)((int8_t)((buffers->label.items)[0])) != 0) {
-                                void* value_112 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
-                                CheckArray128_u8* member_storage_4 = (CheckArray128_u8*)(value_112);
+                                void* value_113 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
+                                CheckArray128_u8* member_storage_4 = (CheckArray128_u8*)(value_113);
                                 zir_foreign_compiler_check_statement__memset((void*)(member_storage_4), 0, sizeof(CheckArray128_u8));
-                                bool value_113 = compiler_check_statement_enum_case_member(enumeration, (uint8_t*)(&(buffers->label.items)), (uint8_t*)(&((member_storage_4[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8)))) != 0;
-                                if (!value_113) {
+                                bool value_114 = compiler_check_statement_enum_case_member(enumeration, (uint8_t*)(&(buffers->label.items)), (uint8_t*)(&((member_storage_4[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8)))) != 0;
+                                if (!value_114) {
                                     zir_foreign_compiler_check_statement__CompilerFree((void*)(member_storage_4));
                                     goto zir_loop_break_1;
                                 }
                                 length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->label.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("cast(%s) %s.%s")), (uint8_t*)(&(enumeration->name)), (uint8_t*)(&(enumeration->name)), (uint8_t*)(&((member_storage_4[0]).items)));
-                                bool value_114 = length < 0;
-                                if (!value_114) {
-                                    uint64_t value_115 = (uint64_t)((size_t)(length));
-                                    uint64_t value_116 = (uint64_t)(sizeof(CheckArray4096_u8));
-                                    value_114 = (value_115 >= value_116);
+                                bool value_115 = length < 0;
+                                if (!value_115) {
+                                    uint64_t value_116 = (uint64_t)((size_t)(length));
+                                    uint64_t value_117 = (uint64_t)(sizeof(CheckArray4096_u8));
+                                    value_115 = (value_116 >= value_117);
                                 }
-                                if (value_114) {
+                                if (value_115) {
                                     zir_foreign_compiler_check_statement__CompilerFree((void*)(member_storage_4));
                                     goto zir_loop_break_2;
                                 }
                                 zir_foreign_compiler_check_statement__CompilerFree((void*)(member_storage_4));
                             }
-                            int32_t value_117 = 0;
+                            int32_t value_118 = 0;
                             if (enumeration == (ZirType*)(((void *)0))) {
-                                int32_t value_118 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->comparison.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("(%s)")), (uint8_t*)(&(buffers->label.items)));
-                                value_117 = value_118;
+                                int32_t value_119 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->comparison.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("(%s)")), (uint8_t*)(&(buffers->label.items)));
+                                value_118 = value_119;
                             } else {
-                                int32_t value_119 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->comparison.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s")), (uint8_t*)(&(buffers->label.items)));
-                                value_117 = value_119;
+                                int32_t value_120 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->comparison.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s")), (uint8_t*)(&(buffers->label.items)));
+                                value_118 = value_120;
                             }
-                            length = value_117;
-                            bool value_120 = length < 0;
-                            if (!value_120) {
-                                uint64_t value_121 = (uint64_t)((size_t)(length));
-                                uint64_t value_122 = (uint64_t)(sizeof(CheckArray4096_u8));
-                                value_120 = (value_121 >= value_122);
+                            length = value_118;
+                            bool value_121 = length < 0;
+                            if (!value_121) {
+                                uint64_t value_122 = (uint64_t)((size_t)(length));
+                                uint64_t value_123 = (uint64_t)(sizeof(CheckArray4096_u8));
+                                value_121 = (value_122 >= value_123);
                             }
-                            if (value_120) {
+                            if (value_121) {
                                 goto zir_loop_break_2;
                             }
                             if ((int32_t)((int8_t)((buffers->label.items)[0])) == 0) {
-                                int32_t value_123 = 0;
+                                int32_t value_124 = 0;
                                 if (has_through != 0) {
-                                    int32_t value_124 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("if %s || !%s {")), (uint8_t*)(&((active_storage_1[0]).items)), (uint8_t*)(&((matched_name_storage_2[0]).items)));
-                                    value_123 = value_124;
+                                    int32_t value_125 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("if %s || !%s {")), (uint8_t*)(&((active_storage_1[0]).items)), (uint8_t*)(&((matched_name_storage_2[0]).items)));
+                                    value_124 = value_125;
                                 } else {
-                                    int32_t value_125 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("else {")));
-                                    value_123 = value_125;
+                                    int32_t value_126 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("else {")));
+                                    value_124 = value_126;
                                 }
-                                length = value_123;
+                                length = value_124;
                             } else {
-                                int32_t value_126 = 0;
+                                int32_t value_127 = 0;
                                 if (has_through != 0) {
-                                    int32_t value_127 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("if %s || %s == %s {")), (uint8_t*)(&((active_storage_1[0]).items)), (uint8_t*)(&((temporary_storage_0[0]).items)), (uint8_t*)(&(buffers->comparison.items)));
-                                    value_126 = value_127;
+                                    int32_t value_128 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("if %s || %s == %s {")), (uint8_t*)(&((active_storage_1[0]).items)), (uint8_t*)(&((temporary_storage_0[0]).items)), (uint8_t*)(&(buffers->comparison.items)));
+                                    value_127 = value_128;
                                 } else {
-                                    uint8_t* value_128 = compiler_check_types_CheckCString(StringLiteral("%s %s == %s {"));
-                                    uint8_t* value_129 = (void *)0;
+                                    uint8_t* value_129 = compiler_check_types_CheckCString(StringLiteral("%s %s == %s {"));
+                                    uint8_t* value_130 = (void *)0;
                                     if (arm != 0) {
-                                        uint8_t* value_130 = compiler_check_types_CheckCString(StringLiteral("else if"));
-                                        value_129 = value_130;
+                                        uint8_t* value_131 = compiler_check_types_CheckCString(StringLiteral("else if"));
+                                        value_130 = value_131;
                                     } else {
-                                        uint8_t* value_131 = compiler_check_types_CheckCString(StringLiteral("if"));
-                                        value_129 = value_131;
+                                        uint8_t* value_132 = compiler_check_types_CheckCString(StringLiteral("if"));
+                                        value_130 = value_132;
                                     }
-                                    int32_t value_132 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), value_128, value_129, (uint8_t*)(&((temporary_storage_0[0]).items)), (uint8_t*)(&(buffers->comparison.items)));
-                                    value_126 = value_132;
+                                    int32_t value_133 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), value_129, value_130, (uint8_t*)(&((temporary_storage_0[0]).items)), (uint8_t*)(&(buffers->comparison.items)));
+                                    value_127 = value_133;
                                 }
-                                length = value_126;
+                                length = value_127;
                             }
-                            bool value_133 = length < 0;
-                            if (!value_133) {
-                                uint64_t value_134 = (uint64_t)((size_t)(length));
-                                uint64_t value_135 = (uint64_t)(sizeof(CheckArray4096_u8));
-                                value_133 = (value_134 >= value_135);
+                            bool value_134 = length < 0;
+                            if (!value_134) {
+                                uint64_t value_135 = (uint64_t)((size_t)(length));
+                                uint64_t value_136 = (uint64_t)(sizeof(CheckArray4096_u8));
+                                value_134 = (value_135 >= value_136);
                             }
-                            if (value_133) {
+                            if (value_134) {
                                 goto zir_loop_break_2;
                             }
                             ZirStmtKind arm_kind = (ZirStmtKind)((ZirStmtKind)(6));
@@ -4050,31 +4050,31 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)(sizeof(CheckArray4096_u8)), compiler_check_types_CheckCString(StringLiteral("{")));
                                 arm_kind = (ZirStmtKind)(1);
                             }
-                            size_t value_136 = (size_t)(output);
-                            int32_t value_137 = compiler_check_types_CheckPost0(&(next));
-                            compiler_check_statement_if_case_generated((ZirStmt*)((value_136 + ((size_t)(value_137) * sizeof(ZirStmt)))), arm_kind, (uint8_t*)(&(buffers->line.items)), span);
+                            size_t value_137 = (size_t)(output);
+                            int32_t value_138 = compiler_check_types_CheckPost0(&(next));
+                            compiler_check_statement_if_case_generated((ZirStmt*)((value_137 + ((size_t)(value_138) * sizeof(ZirStmt)))), arm_kind, (uint8_t*)(&(buffers->line.items)), span);
                             if (has_through != 0 && (default_arm >= 0 || complete != 0)) {
                                 length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s = true")), (uint8_t*)(&((matched_name_storage_2[0]).items)));
-                                bool value_138 = length < 0;
-                                if (!value_138) {
-                                    uint64_t value_139 = (uint64_t)((size_t)(length));
-                                    uint64_t value_140 = (uint64_t)(sizeof(CheckArray4096_u8));
-                                    value_138 = (value_139 >= value_140);
+                                bool value_139 = length < 0;
+                                if (!value_139) {
+                                    uint64_t value_140 = (uint64_t)((size_t)(length));
+                                    uint64_t value_141 = (uint64_t)(sizeof(CheckArray4096_u8));
+                                    value_139 = (value_140 >= value_141);
                                 }
-                                if (value_138) {
+                                if (value_139) {
                                     goto zir_loop_break_2;
                                 }
-                                size_t value_141 = (size_t)(output);
-                                int32_t value_142 = compiler_check_types_CheckPost0(&(next));
-                                compiler_check_statement_if_case_generated((ZirStmt*)((value_141 + ((size_t)(value_142) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span);
+                                size_t value_142 = (size_t)(output);
+                                int32_t value_143 = compiler_check_types_CheckPost0(&(next));
+                                compiler_check_statement_if_case_generated((ZirStmt*)((value_142 + ((size_t)(value_143) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span);
                             }
-                            int32_t value_143 = 0;
+                            int32_t value_144 = 0;
                             if ((int32_t)((uint32_t)arm + 1u) < count) {
-                                value_143 = cases[((int32_t)((uint32_t)arm + 1u))];
+                                value_144 = cases[((int32_t)((uint32_t)arm + 1u))];
                             } else {
-                                value_143 = close;
+                                value_144 = close;
                             }
-                            int32_t arm_end = value_143;
+                            int32_t arm_end = value_144;
                             {
                                 int32_t i = (int32_t)((uint32_t)(cases[arm]) + 1u);
                                 while (true) {
@@ -4083,84 +4083,84 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                         break;
                                     }
                                     if (!(through[arm] != 0 && i == (int32_t)((uint32_t)arm_end - 1u))) {
-                                        int32_t value_144 = compiler_check_types_CheckPost0(&(next));
-                                        ZirStmt* value_145 = &(output[value_144]);
-                                        (*value_145) = fn->stmts[i];
+                                        int32_t value_145 = compiler_check_types_CheckPost0(&(next));
+                                        ZirStmt* value_146 = &(output[value_145]);
+                                        (*value_146) = fn->stmts[i];
                                     }
                                     compiler_check_types_CheckPost0(&(i));
                                 }
                             }
                             if (has_through != 0) {
-                                uint8_t* value_146 = compiler_check_types_CheckCString(StringLiteral("%s = %s"));
-                                uint8_t* value_147 = (void *)0;
+                                uint8_t* value_147 = compiler_check_types_CheckCString(StringLiteral("%s = %s"));
+                                uint8_t* value_148 = (void *)0;
                                 if (through[arm] != 0) {
-                                    uint8_t* value_148 = compiler_check_types_CheckCString(StringLiteral("true"));
-                                    value_147 = value_148;
+                                    uint8_t* value_149 = compiler_check_types_CheckCString(StringLiteral("true"));
+                                    value_148 = value_149;
                                 } else {
-                                    uint8_t* value_149 = compiler_check_types_CheckCString(StringLiteral("false"));
-                                    value_147 = value_149;
+                                    uint8_t* value_150 = compiler_check_types_CheckCString(StringLiteral("false"));
+                                    value_148 = value_150;
                                 }
-                                length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), value_146, (uint8_t*)(&((active_storage_1[0]).items)), value_147);
-                                bool value_150 = length < 0;
-                                if (!value_150) {
-                                    uint64_t value_151 = (uint64_t)((size_t)(length));
-                                    uint64_t value_152 = (uint64_t)(sizeof(CheckArray4096_u8));
-                                    value_150 = (value_151 >= value_152);
+                                length = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), value_147, (uint8_t*)(&((active_storage_1[0]).items)), value_148);
+                                bool value_151 = length < 0;
+                                if (!value_151) {
+                                    uint64_t value_152 = (uint64_t)((size_t)(length));
+                                    uint64_t value_153 = (uint64_t)(sizeof(CheckArray4096_u8));
+                                    value_151 = (value_152 >= value_153);
                                 }
-                                if (value_150) {
+                                if (value_151) {
                                     goto zir_loop_break_2;
                                 }
-                                size_t value_153 = (size_t)(output);
-                                int32_t value_154 = compiler_check_types_CheckPost0(&(next));
-                                compiler_check_statement_if_case_generated((ZirStmt*)((value_153 + ((size_t)(value_154) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span);
+                                size_t value_154 = (size_t)(output);
+                                int32_t value_155 = compiler_check_types_CheckPost0(&(next));
+                                compiler_check_statement_if_case_generated((ZirStmt*)((value_154 + ((size_t)(value_155) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span);
                             }
-                            size_t value_155 = (size_t)(output);
-                            int32_t value_156 = compiler_check_types_CheckPost0(&(next));
-                            ZirStmt* value_157 = (ZirStmt*)((value_155 + ((size_t)(value_156) * sizeof(ZirStmt))));
-                            uint8_t* value_158 = compiler_check_types_CheckCString(StringLiteral("}"));
-                            compiler_check_statement_if_case_generated(value_157, (ZirStmtKind)(2), value_158, span);
+                            size_t value_156 = (size_t)(output);
+                            int32_t value_157 = compiler_check_types_CheckPost0(&(next));
+                            ZirStmt* value_158 = (ZirStmt*)((value_156 + ((size_t)(value_157) * sizeof(ZirStmt))));
+                            uint8_t* value_159 = compiler_check_types_CheckCString(StringLiteral("}"));
+                            compiler_check_statement_if_case_generated(value_158, (ZirStmtKind)(2), value_159, span);
                             compiler_check_types_CheckPost0(&(arm));
                         }
                     }
                     if (complete != 0) {
-                        int32_t value_159 = 0;
+                        int32_t value_160 = 0;
                         if (has_through != 0) {
-                            int32_t value_160 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("if !%s {")), (uint8_t*)(&((matched_name_storage_2[0]).items)));
-                            value_159 = value_160;
+                            int32_t value_161 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("if !%s {")), (uint8_t*)(&((matched_name_storage_2[0]).items)));
+                            value_160 = value_161;
                         } else {
-                            int32_t value_161 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("else {")));
-                            value_159 = value_161;
+                            int32_t value_162 = zir_foreign_compiler_check_statement__snprintf((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("else {")));
+                            value_160 = value_162;
                         }
-                        length = value_159;
-                        bool value_162 = length < 0;
-                        if (!value_162) {
-                            uint64_t value_163 = (uint64_t)((size_t)(length));
-                            uint64_t value_164 = (uint64_t)(sizeof(CheckArray4096_u8));
-                            value_162 = (value_163 >= value_164);
+                        length = value_160;
+                        bool value_163 = length < 0;
+                        if (!value_163) {
+                            uint64_t value_164 = (uint64_t)((size_t)(length));
+                            uint64_t value_165 = (uint64_t)(sizeof(CheckArray4096_u8));
+                            value_163 = (value_164 >= value_165);
                         }
-                        if (value_162) {
+                        if (value_163) {
                             goto zir_loop_break_2;
                         }
-                        size_t value_165 = (size_t)(output);
-                        int32_t value_166 = compiler_check_types_CheckPost0(&(next));
-                        compiler_check_statement_if_case_generated((ZirStmt*)((value_165 + ((size_t)(value_166) * sizeof(ZirStmt)))), (ZirStmtKind)(6), (uint8_t*)(&(buffers->line.items)), head->span);
-                        size_t value_167 = (size_t)(output);
-                        int32_t value_168 = compiler_check_types_CheckPost0(&(next));
-                        ZirStmt* value_169 = (ZirStmt*)((value_167 + ((size_t)(value_168) * sizeof(ZirStmt))));
-                        uint8_t* value_170 = compiler_check_types_CheckCString(StringLiteral("unreachable"));
-                        compiler_check_statement_if_case_generated(value_169, (ZirStmtKind)(15), value_170, head->span);
-                        size_t value_171 = (size_t)(output);
-                        int32_t value_172 = compiler_check_types_CheckPost0(&(next));
-                        ZirStmt* value_173 = (ZirStmt*)((value_171 + ((size_t)(value_172) * sizeof(ZirStmt))));
-                        uint8_t* value_174 = compiler_check_types_CheckCString(StringLiteral("}"));
-                        compiler_check_statement_if_case_generated(value_173, (ZirStmtKind)(2), value_174, head->span);
+                        size_t value_166 = (size_t)(output);
+                        int32_t value_167 = compiler_check_types_CheckPost0(&(next));
+                        compiler_check_statement_if_case_generated((ZirStmt*)((value_166 + ((size_t)(value_167) * sizeof(ZirStmt)))), (ZirStmtKind)(6), (uint8_t*)(&(buffers->line.items)), head->span);
+                        size_t value_168 = (size_t)(output);
+                        int32_t value_169 = compiler_check_types_CheckPost0(&(next));
+                        ZirStmt* value_170 = (ZirStmt*)((value_168 + ((size_t)(value_169) * sizeof(ZirStmt))));
+                        uint8_t* value_171 = compiler_check_types_CheckCString(StringLiteral("unreachable"));
+                        compiler_check_statement_if_case_generated(value_170, (ZirStmtKind)(15), value_171, head->span);
+                        size_t value_172 = (size_t)(output);
+                        int32_t value_173 = compiler_check_types_CheckPost0(&(next));
+                        ZirStmt* value_174 = (ZirStmt*)((value_172 + ((size_t)(value_173) * sizeof(ZirStmt))));
+                        uint8_t* value_175 = compiler_check_types_CheckCString(StringLiteral("}"));
+                        compiler_check_statement_if_case_generated(value_174, (ZirStmtKind)(2), value_175, head->span);
                     }
                     if (all_return != 0) {
-                        size_t value_175 = (size_t)(output);
-                        int32_t value_176 = compiler_check_types_CheckPost0(&(next));
-                        ZirStmt* value_177 = (ZirStmt*)((value_175 + ((size_t)(value_176) * sizeof(ZirStmt))));
-                        uint8_t* value_178 = compiler_check_types_CheckCString(StringLiteral("unreachable"));
-                        compiler_check_statement_if_case_generated(value_177, (ZirStmtKind)(15), value_178, head->span);
+                        size_t value_176 = (size_t)(output);
+                        int32_t value_177 = compiler_check_types_CheckPost0(&(next));
+                        ZirStmt* value_178 = (ZirStmt*)((value_176 + ((size_t)(value_177) * sizeof(ZirStmt))));
+                        uint8_t* value_179 = compiler_check_types_CheckCString(StringLiteral("unreachable"));
+                        compiler_check_statement_if_case_generated(value_178, (ZirStmtKind)(15), value_179, head->span);
                     }
                     {
                         int32_t i = (int32_t)((uint32_t)close + 1u);
@@ -4169,25 +4169,25 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                             if (!check_loop_170) {
                                 break;
                             }
-                            int32_t value_179 = compiler_check_types_CheckPost0(&(next));
-                            ZirStmt* value_180 = &(output[value_179]);
-                            (*value_180) = fn->stmts[i];
+                            int32_t value_180 = compiler_check_types_CheckPost0(&(next));
+                            ZirStmt* value_181 = &(output[value_180]);
+                            (*value_181) = fn->stmts[i];
                             compiler_check_types_CheckPost0(&(i));
                         }
                     }
                     if (next > capacity) {
-                        Checker* value_181 = c;
-                        ZirSourceSpan value_182 = head->span;
-                        uint8_t* value_183 = compiler_check_types_CheckCString(StringLiteral("internal if-case lowering overflow"));
-                        private_check_if_case_error(value_181, value_182, value_183, compiler_check_types_CheckCString(StringLiteral("")));
+                        Checker* value_182 = c;
+                        ZirSourceSpan value_183 = head->span;
+                        uint8_t* value_184 = compiler_check_types_CheckCString(StringLiteral("internal if-case lowering overflow"));
+                        private_check_if_case_error(value_182, value_183, value_184, compiler_check_types_CheckCString(StringLiteral("")));
                         goto zir_loop_break_1;
                     }
                     zir_foreign_compiler_check_statement__CompilerFree((void*)(fn->stmts));
-                    ZirStmt** value_184 = &(fn->stmts);
-                    (*value_184) = output;
-                    int32_t* value_185 = &(fn->stmt_count);
-                    int32_t value_186 = compiler_check_types_CheckSet7(&(fn->stmt_cap), next);
-                    (*value_185) = value_186;
+                    ZirStmt** value_185 = &(fn->stmts);
+                    (*value_185) = output;
+                    int32_t* value_186 = &(fn->stmt_count);
+                    int32_t value_187 = compiler_check_types_CheckSet7(&(fn->stmt_cap), next);
+                    (*value_186) = value_187;
                     output = (void *)0;
                     ok = 1;
                     goto zir_loop_break_1;
@@ -4195,10 +4195,10 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                 zir_loop_continue_2: ;
             }
             zir_loop_break_2: ;
-            Checker* value_187 = c;
-            ZirSourceSpan value_188 = head->span;
-            uint8_t* value_189 = compiler_check_types_CheckCString(StringLiteral("if-case expression exceeds statement limit"));
-            private_check_if_case_error(value_187, value_188, value_189, compiler_check_types_CheckCString(StringLiteral("")));
+            Checker* value_188 = c;
+            ZirSourceSpan value_189 = head->span;
+            uint8_t* value_190 = compiler_check_types_CheckCString(StringLiteral("if-case expression exceeds statement limit"));
+            private_check_if_case_error(value_188, value_189, value_190, compiler_check_types_CheckCString(StringLiteral("")));
             break;
         }
         zir_loop_continue_1: ;
@@ -5611,22 +5611,22 @@ compiler_check_statement_rebuild_postorder(ZirFunction* fn, int32_t index, ZirEx
     int32_t* value_16 = &(node->next_sibling);
     (*value_16) = -1;
     {
-        int32_t child = (fn->exprs[index]).first_child;
+        int32_t value_17 = (fn->exprs[index]).first_child;
         while (true) {
-            bool check_loop_190 = child >= 0;
+            bool check_loop_190 = value_17 >= 0;
             if (!check_loop_190) {
                 break;
             }
-            int32_t next = (fn->exprs[child]).next_sibling;
-            int32_t* value_17 = &((out[remap[child]]).next_sibling);
-            int32_t value_18 = 0;
+            int32_t next = (fn->exprs[value_17]).next_sibling;
+            int32_t* value_18 = &((out[remap[value_17]]).next_sibling);
+            int32_t value_19 = 0;
             if (next >= 0) {
-                value_18 = remap[next];
+                value_19 = remap[next];
             } else {
-                value_18 = -1;
+                value_19 = -1;
             }
-            (*value_17) = value_18;
-            child = (fn->exprs[child]).next_sibling;
+            (*value_18) = value_19;
+            value_17 = (fn->exprs[value_17]).next_sibling;
         }
     }
     compiler_check_types_CheckPost0(count);

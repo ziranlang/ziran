@@ -35,131 +35,131 @@ entries_Entries(void)
                 while (loop_cursor_4 < loop_count_4) {
                     int64_t loop_index_4 = loop_cursor_4;
                     VectorType t = ((VectorType *)(loop_view_4).data)[loop_index_4];
-                    int64_t it_index = loop_index_4;
+                    int64_t value_5 = loop_index_4;
                     if (StringEqual(op, StringLiteral("narrow"))) {
                         if (t.is_float || t.bits == 8) {
                             loop_cursor_4 = (int64_t)((uint64_t)loop_cursor_4 + UINT64_C(1));
                             continue;
                         }
                         for (int64_t sign = 0LL; sign <= 1LL; sign++) {
-                            Helper value_5 = narrow_Narrow(t, model_Type((int32_t)((uint32_t)(((uint32_t)(t.lane) - (uint32_t)((t.lane % 2))) - 2u) + (uint32_t)(sign)), t.wide));
-                            Helper value_6 = value_5;
-                            bool value_7 = false;
-                            void *value_8 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                            if (value_8 != NULL) {
-                                (output).data = value_8;
-                                (output).data[(output).count++] = value_6;
-                                value_7 = true;
+                            Helper value_6 = narrow_Narrow(t, model_Type((int32_t)((uint32_t)(((uint32_t)(t.lane) - (uint32_t)((t.lane % 2))) - 2u) + (uint32_t)(sign)), t.wide));
+                            Helper value_7 = value_6;
+                            bool value_8 = false;
+                            void *value_9 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                            if (value_9 != NULL) {
+                                (output).data = value_9;
+                                (output).data[(output).count++] = value_7;
+                                value_8 = true;
                             }
-                            if (!value_7) {
-                                free((value_6).parameters.data);
-                                (value_6).parameters.data = NULL;
-                                (value_6).parameters.capacity = 0;
-                                (value_6).parameters.count = 0;
-                                free((value_6).branches.data);
-                                (value_6).branches.data = NULL;
-                                (value_6).branches.capacity = 0;
-                                (value_6).branches.count = 0;
+                            if (!value_8) {
+                                free((value_7).parameters.data);
+                                (value_7).parameters.data = NULL;
+                                (value_7).parameters.capacity = 0;
+                                (value_7).parameters.count = 0;
+                                free((value_7).branches.data);
+                                (value_7).branches.data = NULL;
+                                (value_7).branches.capacity = 0;
+                                (value_7).branches.count = 0;
                             }
-                            (void)value_7;
+                            (void)value_8;
                         }
                     } else if (StringEqual(op, StringLiteral("reinterpret")) || StringEqual(op, StringLiteral("convert"))) {
-                        for (int64_t it_index = 0LL; it_index < types.count; it_index++) {
-                            VectorType r = (types).data[it_index];
+                        for (int64_t value_10 = 0LL; value_10 < types.count; value_10++) {
+                            VectorType r = (types).data[value_10];
                             if (StringEqual(op, StringLiteral("reinterpret"))) {
                                 if (r.bytes == t.bytes && r.lane != t.lane) {
-                                    Helper value_9 = convert_Conversion(t, r, true);
-                                    Helper value_10 = value_9;
-                                    bool value_11 = false;
-                                    void *value_12 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                                    if (value_12 != NULL) {
-                                        (output).data = value_12;
-                                        (output).data[(output).count++] = value_10;
-                                        value_11 = true;
+                                    Helper value_11 = convert_Conversion(t, r, true);
+                                    Helper value_12 = value_11;
+                                    bool value_13 = false;
+                                    void *value_14 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                                    if (value_14 != NULL) {
+                                        (output).data = value_14;
+                                        (output).data[(output).count++] = value_12;
+                                        value_13 = true;
                                     }
-                                    if (!value_11) {
-                                        free((value_10).parameters.data);
-                                        (value_10).parameters.data = NULL;
-                                        (value_10).parameters.capacity = 0;
-                                        (value_10).parameters.count = 0;
-                                        free((value_10).branches.data);
-                                        (value_10).branches.data = NULL;
-                                        (value_10).branches.capacity = 0;
-                                        (value_10).branches.count = 0;
+                                    if (!value_13) {
+                                        free((value_12).parameters.data);
+                                        (value_12).parameters.data = NULL;
+                                        (value_12).parameters.capacity = 0;
+                                        (value_12).parameters.count = 0;
+                                        free((value_12).branches.data);
+                                        (value_12).branches.data = NULL;
+                                        (value_12).branches.capacity = 0;
+                                        (value_12).branches.count = 0;
                                     }
-                                    (void)value_11;
+                                    (void)value_13;
                                 }
                             } else if (r.lanes == t.lanes && r.bits == t.bits && r.is_float != t.is_float) {
-                                Helper value_13 = convert_Conversion(t, r, false);
-                                Helper value_14 = value_13;
-                                bool value_15 = false;
-                                void *value_16 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                                if (value_16 != NULL) {
-                                    (output).data = value_16;
-                                    (output).data[(output).count++] = value_14;
-                                    value_15 = true;
+                                Helper value_15 = convert_Conversion(t, r, false);
+                                Helper value_16 = value_15;
+                                bool value_17 = false;
+                                void *value_18 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                                if (value_18 != NULL) {
+                                    (output).data = value_18;
+                                    (output).data[(output).count++] = value_16;
+                                    value_17 = true;
                                 }
-                                if (!value_15) {
-                                    free((value_14).parameters.data);
-                                    (value_14).parameters.data = NULL;
-                                    (value_14).parameters.capacity = 0;
-                                    (value_14).parameters.count = 0;
-                                    free((value_14).branches.data);
-                                    (value_14).branches.data = NULL;
-                                    (value_14).branches.capacity = 0;
-                                    (value_14).branches.count = 0;
+                                if (!value_17) {
+                                    free((value_16).parameters.data);
+                                    (value_16).parameters.data = NULL;
+                                    (value_16).parameters.capacity = 0;
+                                    (value_16).parameters.count = 0;
+                                    free((value_16).branches.data);
+                                    (value_16).branches.data = NULL;
+                                    (value_16).branches.capacity = 0;
+                                    (value_16).branches.count = 0;
                                 }
-                                (void)value_15;
+                                (void)value_17;
                             }
                         }
                     } else if (StringEqual(op, StringLiteral("gather"))) {
                         if (t.lane == 4 || t.lane == 5) {
                             int32_t lanes[3] = {4, 5, 8};
-                            for (int64_t it_index = 0LL; it_index < 3; it_index++) {
-                                int32_t lane = (lanes)[it_index];
-                                Helper value_17 = convert_Gather(t, model_Type(lane, t.wide));
-                                Helper value_18 = value_17;
-                                bool value_19 = false;
-                                void *value_20 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                                if (value_20 != NULL) {
-                                    (output).data = value_20;
-                                    (output).data[(output).count++] = value_18;
-                                    value_19 = true;
+                            for (int64_t value_19 = 0LL; value_19 < 3; value_19++) {
+                                int32_t lane = (lanes)[value_19];
+                                Helper value_20 = convert_Gather(t, model_Type(lane, t.wide));
+                                Helper value_21 = value_20;
+                                bool value_22 = false;
+                                void *value_23 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                                if (value_23 != NULL) {
+                                    (output).data = value_23;
+                                    (output).data[(output).count++] = value_21;
+                                    value_22 = true;
                                 }
-                                if (!value_19) {
-                                    free((value_18).parameters.data);
-                                    (value_18).parameters.data = NULL;
-                                    (value_18).parameters.capacity = 0;
-                                    (value_18).parameters.count = 0;
-                                    free((value_18).branches.data);
-                                    (value_18).branches.data = NULL;
-                                    (value_18).branches.capacity = 0;
-                                    (value_18).branches.count = 0;
+                                if (!value_22) {
+                                    free((value_21).parameters.data);
+                                    (value_21).parameters.data = NULL;
+                                    (value_21).parameters.capacity = 0;
+                                    (value_21).parameters.count = 0;
+                                    free((value_21).branches.data);
+                                    (value_21).branches.data = NULL;
+                                    (value_21).branches.capacity = 0;
+                                    (value_21).branches.count = 0;
                                 }
-                                (void)value_19;
+                                (void)value_22;
                             }
                         }
                     } else if (operations_Supported(op, t)) {
-                        Helper value_21 = plan_Build(op, t);
-                        Helper value_22 = value_21;
-                        bool value_23 = false;
-                        void *value_24 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
-                        if (value_24 != NULL) {
-                            (output).data = value_24;
-                            (output).data[(output).count++] = value_22;
-                            value_23 = true;
+                        Helper value_24 = plan_Build(op, t);
+                        Helper value_25 = value_24;
+                        bool value_26 = false;
+                        void *value_27 = ZirVecGrow((void *)(output).data, &(output).capacity, (output).count, sizeof(*(output).data));
+                        if (value_27 != NULL) {
+                            (output).data = value_27;
+                            (output).data[(output).count++] = value_25;
+                            value_26 = true;
                         }
-                        if (!value_23) {
-                            free((value_22).parameters.data);
-                            (value_22).parameters.data = NULL;
-                            (value_22).parameters.capacity = 0;
-                            (value_22).parameters.count = 0;
-                            free((value_22).branches.data);
-                            (value_22).branches.data = NULL;
-                            (value_22).branches.capacity = 0;
-                            (value_22).branches.count = 0;
+                        if (!value_26) {
+                            free((value_25).parameters.data);
+                            (value_25).parameters.data = NULL;
+                            (value_25).parameters.capacity = 0;
+                            (value_25).parameters.count = 0;
+                            free((value_25).branches.data);
+                            (value_25).branches.data = NULL;
+                            (value_25).branches.capacity = 0;
+                            (value_25).branches.count = 0;
                         }
-                        (void)value_23;
+                        (void)value_26;
                     }
                     loop_cursor_4 = (int64_t)((uint64_t)loop_cursor_4 + UINT64_C(1));
                 }
@@ -167,11 +167,11 @@ entries_Entries(void)
             loop_cursor_3 = (int64_t)((uint64_t)loop_cursor_3 + UINT64_C(1));
         }
     }
-    __type_168d4645c4544df6 value_25 = output;
+    __type_168d4645c4544df6 value_28 = output;
     output.data = NULL;
     output.capacity = 0;
     output.count = 0;
-    __type_168d4645c4544df6 value_26 = value_25;
+    __type_168d4645c4544df6 value_29 = value_28;
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
@@ -180,19 +180,19 @@ entries_Entries(void)
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
-    for (int64_t value_27 = 0; value_27 < ((*value_0)).count; ++value_27) {
-        free((((*value_0)).data[value_27]).parameters.data);
-        (((*value_0)).data[value_27]).parameters.data = NULL;
-        (((*value_0)).data[value_27]).parameters.capacity = 0;
-        (((*value_0)).data[value_27]).parameters.count = 0;
-        free((((*value_0)).data[value_27]).branches.data);
-        (((*value_0)).data[value_27]).branches.data = NULL;
-        (((*value_0)).data[value_27]).branches.capacity = 0;
-        (((*value_0)).data[value_27]).branches.count = 0;
+    for (int64_t value_30 = 0; value_30 < ((*value_0)).count; ++value_30) {
+        free((((*value_0)).data[value_30]).parameters.data);
+        (((*value_0)).data[value_30]).parameters.data = NULL;
+        (((*value_0)).data[value_30]).parameters.capacity = 0;
+        (((*value_0)).data[value_30]).parameters.count = 0;
+        free((((*value_0)).data[value_30]).branches.data);
+        (((*value_0)).data[value_30]).branches.data = NULL;
+        (((*value_0)).data[value_30]).branches.capacity = 0;
+        (((*value_0)).data[value_30]).branches.count = 0;
     }
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_26;
+    return value_29;
 }

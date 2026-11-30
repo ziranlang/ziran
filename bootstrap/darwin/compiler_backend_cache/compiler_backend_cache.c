@@ -403,57 +403,57 @@ compiler_backend_cache_Executable(String command)
     String value_0 = StringLiteral("/");
     bool value_1 = false;
     {
-        String value = command;
-        String piece = value_0;
-        value_1 = text_tools_TextContains(value, piece);
+        String value_3 = command;
+        String value_4 = value_0;
+        value_1 = text_tools_TextContains(value_3, value_4);
     }
     if (value_1) {
         return compiler_backend_cache_Resolved(command);
     }
     String search = environment_linux_EnvironmentText(StringLiteral("PATH"));
-    String value_3 = StringView(NULL, 0);
+    String value_5 = StringView(NULL, 0);
     if ((int64_t)(search).length == 0LL) {
-        value_3 = StringLiteral("/bin:/usr/bin");
+        value_5 = StringLiteral("/bin:/usr/bin");
     } else {
-        value_3 = search;
+        value_5 = search;
     }
-    String paths = value_3;
+    String paths = value_5;
     __type_9f828aa1372cb21a pieces = text_tools_TextSplit(paths, StringLiteral(":"));
-    __type_9f828aa1372cb21a* value_4 = &pieces;
+    __type_9f828aa1372cb21a* value_6 = &pieces;
     String result = StringLiteral("");
     for (int64_t it_index = 0LL; it_index < pieces.count; it_index++) {
         String piece = (pieces).data[it_index];
-        String value_5 = StringView(NULL, 0);
+        String value_7 = StringView(NULL, 0);
         if ((int64_t)(piece).length == 0LL) {
-            value_5 = StringLiteral(".");
+            value_7 = StringLiteral(".");
         } else {
-            value_5 = piece;
+            value_7 = piece;
         }
-        String directory = value_5;
+        String directory = value_7;
         String candidate = compiler_backend_cache_JoinPath(directory, command);
-        bool value_6 = (int64_t)(candidate).length > 0LL;
-        if (value_6) {
-            bool value_7 = false;
+        bool value_8 = (int64_t)(candidate).length > 0LL;
+        if (value_8) {
+            bool value_9 = false;
             {
-                String path = candidate;
-                PathInfo info = file_tree_linux_PathStatus(path, true);
-                value_7 = ((PathKind)(info.kind)) == ((PathKind)(1)) && ((int32_t)((uint32_t)(info.mode) & 73u)) != 0;
+                String value_11 = candidate;
+                PathInfo value_12 = file_tree_linux_PathStatus(value_11, true);
+                value_9 = ((PathKind)(value_12.kind)) == ((PathKind)(1)) && ((int32_t)((uint32_t)(value_12.mode) & 73u)) != 0;
             }
-            value_6 = value_7;
+            value_8 = value_9;
         }
-        if (value_6) {
+        if (value_8) {
             result = compiler_backend_cache_Resolved(candidate);
             compiler_backend_cache_Release(candidate);
             break;
         }
         compiler_backend_cache_Release(candidate);
     }
-    String value_9 = result;
-    free((*value_4).data);
-    (*value_4).data = NULL;
-    (*value_4).capacity = 0;
-    (*value_4).count = 0;
-    return value_9;
+    String value_13 = result;
+    free((*value_6).data);
+    (*value_6).data = NULL;
+    (*value_6).capacity = 0;
+    (*value_6).count = 0;
+    return value_13;
 }
 
 bool
@@ -576,48 +576,48 @@ compiler_backend_cache_SupportedArguments(Slice arguments)
         String value_1 = StringLiteral("__DATE__");
         bool value_2 = false;
         {
-            String value = value_0;
-            String piece = value_1;
-            value_2 = text_tools_TextContains(value, piece);
+            String value_4 = value_0;
+            String value_5 = value_1;
+            value_2 = text_tools_TextContains(value_4, value_5);
         }
-        bool value_4 = value_2;
-        if (!value_4) {
-            String value_5 = value;
-            String value_6 = StringLiteral("__TIME__");
-            bool value_7 = false;
+        bool value_6 = value_2;
+        if (!value_6) {
+            String value_7 = value;
+            String value_8 = StringLiteral("__TIME__");
+            bool value_9 = false;
             {
-                String value = value_5;
-                String piece = value_6;
-                value_7 = text_tools_TextContains(value, piece);
+                String value_11 = value_7;
+                String value_12 = value_8;
+                value_9 = text_tools_TextContains(value_11, value_12);
             }
-            value_4 = value_7;
+            value_6 = value_9;
         }
-        bool value_9 = value_4;
-        if (!value_9) {
-            String value_10 = value;
-            String value_11 = StringLiteral("__TIMESTAMP__");
-            bool value_12 = false;
+        bool value_13 = value_6;
+        if (!value_13) {
+            String value_14 = value;
+            String value_15 = StringLiteral("__TIMESTAMP__");
+            bool value_16 = false;
             {
-                String value = value_10;
-                String piece = value_11;
-                value_12 = text_tools_TextContains(value, piece);
+                String value_18 = value_14;
+                String value_19 = value_15;
+                value_16 = text_tools_TextContains(value_18, value_19);
             }
-            value_9 = value_12;
+            value_13 = value_16;
         }
-        bool value_14 = value_9;
-        if (!value_14) {
-            String value_15 = value;
-            String value_16 = StringLiteral("__has_include");
-            bool value_17 = false;
+        bool value_20 = value_13;
+        if (!value_20) {
+            String value_21 = value;
+            String value_22 = StringLiteral("__has_include");
+            bool value_23 = false;
             {
-                String value = value_15;
-                String piece = value_16;
-                value_17 = text_tools_TextContains(value, piece);
+                String value_25 = value_21;
+                String value_26 = value_22;
+                value_23 = text_tools_TextContains(value_25, value_26);
             }
-            value_14 = value_17;
+            value_20 = value_23;
         }
-        bool value_19 = value_14 || StringEqual(value, StringLiteral("-march=native")) || StringEqual(value, StringLiteral("-mcpu=native"));
-        if (value_19 || StringEqual(value, StringLiteral("-mtune=native"))) {
+        bool value_27 = value_20 || StringEqual(value, StringLiteral("-march=native")) || StringEqual(value, StringLiteral("-mcpu=native"));
+        if (value_27 || StringEqual(value, StringLiteral("-mtune=native"))) {
             return false;
         }
         if (compiler_backend_cache_PairedArgument(value)) {
@@ -628,8 +628,8 @@ compiler_backend_cache_SupportedArguments(Slice arguments)
             index = (int64_t)((uint64_t)index + UINT64_C(1));
             continue;
         }
-        bool value_20 = compiler_backend_cache_SupportedOption(value);
-        if (!value_20) {
+        bool value_28 = compiler_backend_cache_SupportedOption(value);
+        if (!value_28) {
             return false;
         }
         index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -644,176 +644,176 @@ compiler_backend_cache_SupportedOption(String value)
     String value_1 = StringLiteral("-D");
     bool value_2 = false;
     {
-        String value = value_0;
-        String prefix = value_1;
-        value_2 = text_tools_TextHasPrefix(value, prefix);
+        String value_4 = value_0;
+        String value_5 = value_1;
+        value_2 = text_tools_TextHasPrefix(value_4, value_5);
     }
-    bool value_4 = value_2;
-    if (!value_4) {
-        String value_5 = value;
-        String value_6 = StringLiteral("-U");
-        bool value_7 = false;
+    bool value_6 = value_2;
+    if (!value_6) {
+        String value_7 = value;
+        String value_8 = StringLiteral("-U");
+        bool value_9 = false;
         {
-            String value = value_5;
-            String prefix = value_6;
-            value_7 = text_tools_TextHasPrefix(value, prefix);
+            String value_11 = value_7;
+            String value_12 = value_8;
+            value_9 = text_tools_TextHasPrefix(value_11, value_12);
         }
-        value_4 = value_7;
+        value_6 = value_9;
     }
-    bool value_9 = value_4;
-    if (!value_9) {
-        String value_10 = value;
-        String value_11 = StringLiteral("-I");
-        bool value_12 = false;
+    bool value_13 = value_6;
+    if (!value_13) {
+        String value_14 = value;
+        String value_15 = StringLiteral("-I");
+        bool value_16 = false;
         {
-            String value = value_10;
-            String prefix = value_11;
-            value_12 = text_tools_TextHasPrefix(value, prefix);
+            String value_18 = value_14;
+            String value_19 = value_15;
+            value_16 = text_tools_TextHasPrefix(value_18, value_19);
         }
-        value_9 = value_12;
+        value_13 = value_16;
     }
-    bool value_14 = value_9;
-    if (!value_14) {
-        String value_15 = value;
-        String value_16 = StringLiteral("-std=");
-        bool value_17 = false;
+    bool value_20 = value_13;
+    if (!value_20) {
+        String value_21 = value;
+        String value_22 = StringLiteral("-std=");
+        bool value_23 = false;
         {
-            String value = value_15;
-            String prefix = value_16;
-            value_17 = text_tools_TextHasPrefix(value, prefix);
+            String value_25 = value_21;
+            String value_26 = value_22;
+            value_23 = text_tools_TextHasPrefix(value_25, value_26);
         }
-        value_14 = value_17;
+        value_20 = value_23;
     }
-    bool value_19 = value_14;
-    if (!value_19) {
-        String value_20 = value;
-        String value_21 = StringLiteral("--sysroot=");
-        bool value_22 = false;
+    bool value_27 = value_20;
+    if (!value_27) {
+        String value_28 = value;
+        String value_29 = StringLiteral("--sysroot=");
+        bool value_30 = false;
         {
-            String value = value_20;
-            String prefix = value_21;
-            value_22 = text_tools_TextHasPrefix(value, prefix);
+            String value_32 = value_28;
+            String value_33 = value_29;
+            value_30 = text_tools_TextHasPrefix(value_32, value_33);
         }
-        value_19 = value_22;
+        value_27 = value_30;
     }
-    bool value_24 = value_19;
-    if (!value_24) {
-        String value_25 = value;
-        String value_26 = StringLiteral("--target=");
-        bool value_27 = false;
+    bool value_34 = value_27;
+    if (!value_34) {
+        String value_35 = value;
+        String value_36 = StringLiteral("--target=");
+        bool value_37 = false;
         {
-            String value = value_25;
-            String prefix = value_26;
-            value_27 = text_tools_TextHasPrefix(value, prefix);
+            String value_39 = value_35;
+            String value_40 = value_36;
+            value_37 = text_tools_TextHasPrefix(value_39, value_40);
         }
-        value_24 = value_27;
+        value_34 = value_37;
     }
-    if (value_24) {
+    if (value_34) {
         return true;
     }
-    String value_29 = value;
-    String value_30 = StringLiteral("-Wl,");
-    bool value_31 = false;
+    String value_41 = value;
+    String value_42 = StringLiteral("-Wl,");
+    bool value_43 = false;
     {
-        String value = value_29;
-        String prefix = value_30;
-        value_31 = text_tools_TextHasPrefix(value, prefix);
+        String value_45 = value_41;
+        String value_46 = value_42;
+        value_43 = text_tools_TextHasPrefix(value_45, value_46);
     }
-    bool value_33 = value_31;
-    if (!value_33) {
-        String value_34 = value;
-        String value_35 = StringLiteral("-fuse-ld=");
-        bool value_36 = false;
-        {
-            String value = value_34;
-            String prefix = value_35;
-            value_36 = text_tools_TextHasPrefix(value, prefix);
-        }
-        value_33 = (value_36 && (int64_t)(value).length > 9LL);
-    }
-    bool value_38 = value_33;
-    if (!value_38) {
-        String value_39 = value;
-        String value_40 = StringLiteral("-B");
-        bool value_41 = false;
-        {
-            String value = value_39;
-            String prefix = value_40;
-            value_41 = text_tools_TextHasPrefix(value, prefix);
-        }
-        value_38 = (value_41 && (int64_t)(value).length > 2LL);
-    }
-    if (value_38) {
-        return true;
-    }
-    String value_43 = value;
-    String value_44 = StringLiteral("-W");
-    bool value_45 = false;
-    {
-        String value = value_43;
-        String prefix = value_44;
-        value_45 = text_tools_TextHasPrefix(value, prefix);
-    }
-    bool value_47 = value_45;
-    if (value_47) {
+    bool value_47 = value_43;
+    if (!value_47) {
         String value_48 = value;
-        String value_49 = StringLiteral("-Wa,");
+        String value_49 = StringLiteral("-fuse-ld=");
         bool value_50 = false;
         {
-            String value = value_48;
-            String prefix = value_49;
-            value_50 = text_tools_TextHasPrefix(value, prefix);
+            String value_52 = value_48;
+            String value_53 = value_49;
+            value_50 = text_tools_TextHasPrefix(value_52, value_53);
         }
-        value_47 = !value_50;
+        value_47 = (value_50 && (int64_t)(value).length > 9LL);
     }
-    bool value_52 = value_47;
-    if (value_52) {
-        String value_53 = value;
-        String value_54 = StringLiteral("-Wp,");
-        bool value_55 = false;
+    bool value_54 = value_47;
+    if (!value_54) {
+        String value_55 = value;
+        String value_56 = StringLiteral("-B");
+        bool value_57 = false;
         {
-            String value = value_53;
-            String prefix = value_54;
-            value_55 = text_tools_TextHasPrefix(value, prefix);
+            String value_59 = value_55;
+            String value_60 = value_56;
+            value_57 = text_tools_TextHasPrefix(value_59, value_60);
         }
-        value_52 = !value_55;
+        value_54 = (value_57 && (int64_t)(value).length > 2LL);
     }
-    bool value_57 = value_52;
-    if (value_57) {
-        String value_58 = value;
-        String value_59 = StringLiteral("-Wl,");
-        bool value_60 = false;
-        {
-            String value = value_58;
-            String prefix = value_59;
-            value_60 = text_tools_TextHasPrefix(value, prefix);
-        }
-        value_57 = !value_60;
-    }
-    if (value_57) {
+    if (value_54) {
         return true;
     }
-    String value_62 = value;
-    String value_63 = StringLiteral("-g");
-    bool value_64 = false;
+    String value_61 = value;
+    String value_62 = StringLiteral("-W");
+    bool value_63 = false;
     {
-        String value = value_62;
-        String prefix = value_63;
-        value_64 = text_tools_TextHasPrefix(value, prefix);
+        String value_65 = value_61;
+        String value_66 = value_62;
+        value_63 = text_tools_TextHasPrefix(value_65, value_66);
     }
-    bool value_66 = value_64;
-    if (value_66) {
-        String value_67 = value;
-        String value_68 = StringLiteral("-gsplit");
-        bool value_69 = false;
+    bool value_67 = value_63;
+    if (value_67) {
+        String value_68 = value;
+        String value_69 = StringLiteral("-Wa,");
+        bool value_70 = false;
         {
-            String value = value_67;
-            String prefix = value_68;
-            value_69 = text_tools_TextHasPrefix(value, prefix);
+            String value_72 = value_68;
+            String value_73 = value_69;
+            value_70 = text_tools_TextHasPrefix(value_72, value_73);
         }
-        value_66 = !value_69;
+        value_67 = !value_70;
     }
-    if (value_66) {
+    bool value_74 = value_67;
+    if (value_74) {
+        String value_75 = value;
+        String value_76 = StringLiteral("-Wp,");
+        bool value_77 = false;
+        {
+            String value_79 = value_75;
+            String value_80 = value_76;
+            value_77 = text_tools_TextHasPrefix(value_79, value_80);
+        }
+        value_74 = !value_77;
+    }
+    bool value_81 = value_74;
+    if (value_81) {
+        String value_82 = value;
+        String value_83 = StringLiteral("-Wl,");
+        bool value_84 = false;
+        {
+            String value_86 = value_82;
+            String value_87 = value_83;
+            value_84 = text_tools_TextHasPrefix(value_86, value_87);
+        }
+        value_81 = !value_84;
+    }
+    if (value_81) {
+        return true;
+    }
+    String value_88 = value;
+    String value_89 = StringLiteral("-g");
+    bool value_90 = false;
+    {
+        String value_92 = value_88;
+        String value_93 = value_89;
+        value_90 = text_tools_TextHasPrefix(value_92, value_93);
+    }
+    bool value_94 = value_90;
+    if (value_94) {
+        String value_95 = value;
+        String value_96 = StringLiteral("-gsplit");
+        bool value_97 = false;
+        {
+            String value_99 = value_95;
+            String value_100 = value_96;
+            value_97 = text_tools_TextHasPrefix(value_99, value_100);
+        }
+        value_94 = !value_97;
+    }
+    if (value_94) {
         return true;
     }
     String optimizations[8] = {StringLiteral("-O0"), StringLiteral("-O1"), StringLiteral("-O2"), StringLiteral("-O3"), StringLiteral("-Os"), StringLiteral("-Oz"), StringLiteral("-Og"), StringLiteral("-Ofast")};
@@ -823,15 +823,15 @@ compiler_backend_cache_SupportedOption(String value)
             return true;
         }
     }
-    String value_71 = value;
-    String value_72 = StringLiteral("-m");
-    bool value_73 = false;
+    String value_101 = value;
+    String value_102 = StringLiteral("-m");
+    bool value_103 = false;
     {
-        String value = value_71;
-        String prefix = value_72;
-        value_73 = text_tools_TextHasPrefix(value, prefix);
+        String value_105 = value_101;
+        String value_106 = value_102;
+        value_103 = text_tools_TextHasPrefix(value_105, value_106);
     }
-    if (value_73 && !StringEqual(value, StringLiteral("-mllvm"))) {
+    if (value_103 && !StringEqual(value, StringLiteral("-mllvm"))) {
         return true;
     }
     String plain[29] = {StringLiteral("-pthread"), StringLiteral("-pipe"), StringLiteral("-pedantic"), StringLiteral("-pedantic-errors"), StringLiteral("-ansi"), StringLiteral("-nostdinc"), StringLiteral("-nostdlib"), StringLiteral("-static"), StringLiteral("-shared"), StringLiteral("-s"), StringLiteral("-fPIC"), StringLiteral("-fpic"), StringLiteral("-fPIE"), StringLiteral("-fpie"), StringLiteral("-fno-plt"), StringLiteral("-fomit-frame-pointer"), StringLiteral("-fno-omit-frame-pointer"), StringLiteral("-ffast-math"), StringLiteral("-fno-fast-math"), StringLiteral("-fstrict-aliasing"), StringLiteral("-fno-strict-aliasing"), StringLiteral("-fwrapv"), StringLiteral("-fno-wrapv"), StringLiteral("-fcommon"), StringLiteral("-fno-common"), StringLiteral("-fsigned-char"), StringLiteral("-funsigned-char"), StringLiteral("-fexceptions"), StringLiteral("-fno-exceptions")};
@@ -841,27 +841,27 @@ compiler_backend_cache_SupportedOption(String value)
             return true;
         }
     }
-    String value_75 = value;
-    String value_76 = StringLiteral("-flto");
-    bool value_77 = false;
+    String value_107 = value;
+    String value_108 = StringLiteral("-flto");
+    bool value_109 = false;
     {
-        String value = value_75;
-        String prefix = value_76;
-        value_77 = text_tools_TextHasPrefix(value, prefix);
+        String value_111 = value_107;
+        String value_112 = value_108;
+        value_109 = text_tools_TextHasPrefix(value_111, value_112);
     }
-    bool value_79 = value_77;
-    if (!value_79) {
-        String value_80 = value;
-        String value_81 = StringLiteral("-fvisibility=");
-        bool value_82 = false;
+    bool value_113 = value_109;
+    if (!value_113) {
+        String value_114 = value;
+        String value_115 = StringLiteral("-fvisibility=");
+        bool value_116 = false;
         {
-            String value = value_80;
-            String prefix = value_81;
-            value_82 = text_tools_TextHasPrefix(value, prefix);
+            String value_118 = value_114;
+            String value_119 = value_115;
+            value_116 = text_tools_TextHasPrefix(value_118, value_119);
         }
-        value_79 = value_82;
+        value_113 = value_116;
     }
-    return value_79;
+    return value_113;
 }
 
 int64_t
@@ -1034,25 +1034,25 @@ compiler_backend_cache_ProbeLiteral(String text, int64_t start, String* name)
     int64_t value_2 = (int64_t)(text).length;
     int64_t value_3 = 0;
     {
-        int64_t left = value_1;
-        int64_t right = value_2;
-        int64_t value_5 = 0;
-        if (left < right) {
-            value_5 = left;
+        int64_t value_5 = value_1;
+        int64_t value_6 = value_2;
+        int64_t value_7 = 0;
+        if (value_5 < value_6) {
+            value_7 = value_5;
         } else {
-            value_5 = right;
+            value_7 = value_6;
         }
-        value_3 = value_5;
+        value_3 = value_7;
     }
-    String value_6 = StringRangeAt(value_0, (int64_t)at, (int64_t)value_3);
-    String value_7 = StringLiteral("_next");
-    bool value_8 = false;
+    String value_8 = StringRangeAt(value_0, (int64_t)at, (int64_t)value_3);
+    String value_9 = StringLiteral("_next");
+    bool value_10 = false;
     {
-        String value = value_6;
-        String prefix = value_7;
-        value_8 = text_tools_TextHasPrefix(value, prefix);
+        String value_12 = value_8;
+        String value_13 = value_9;
+        value_10 = text_tools_TextHasPrefix(value_12, value_13);
     }
-    if (value_8) {
+    if (value_10) {
         at = (int64_t)((uint64_t)at + UINT64_C(5));
     }
     while (at < (int64_t)(text).length && text_tools_TextIsSpace((uint8_t)text.data[at])) {
@@ -1068,31 +1068,31 @@ compiler_backend_cache_ProbeLiteral(String text, int64_t start, String* name)
     if (at >= (int64_t)(text).length) {
         return -1LL;
     }
-    int64_t value_10 = 0;
+    int64_t value_14 = 0;
     if ((uint8_t)text.data[at] == 34) {
-        value_10 = 34LL;
+        value_14 = 34LL;
     } else {
-        int64_t value_11 = 0;
+        int64_t value_15 = 0;
         if ((uint8_t)text.data[at] == 60) {
-            value_11 = 62LL;
+            value_15 = 62LL;
         } else {
-            value_11 = 0LL;
+            value_15 = 0LL;
         }
-        value_10 = value_11;
+        value_14 = value_15;
     }
-    int64_t end = value_10;
+    int64_t end = value_14;
     if (end == 0LL) {
         return -1LL;
     }
     at = (int64_t)((uint64_t)at + UINT64_C(1));
     int64_t first = at;
     while (true) {
-        bool value_12 = at < (int64_t)(text).length;
-        if (value_12) {
-            int64_t value_13 = (int64_t)((uint8_t)text.data[at]);
-            value_12 = (value_13 != end);
+        bool value_16 = at < (int64_t)(text).length;
+        if (value_16) {
+            int64_t value_17 = (int64_t)((uint8_t)text.data[at]);
+            value_16 = (value_17 != end);
         }
-        if (!value_12) { break; }
+        if (!value_16) { break; }
         if ((uint8_t)text.data[at] == 47 || (uint8_t)text.data[at] == 10) {
             return -1LL;
         }
@@ -1105,8 +1105,8 @@ compiler_backend_cache_ProbeLiteral(String text, int64_t start, String* name)
     if ((int64_t)(literal).length == 0LL) {
         return -1LL;
     }
-    String* value_14 = &((*(name)));
-    (*value_14) = literal;
+    String* value_18 = &((*(name)));
+    (*value_18) = literal;
     at = (int64_t)((uint64_t)at + UINT64_C(1));
     while (at < (int64_t)(text).length && text_tools_TextIsSpace((uint8_t)text.data[at])) {
         at = (int64_t)((uint64_t)at + UINT64_C(1));
@@ -1137,9 +1137,9 @@ compiler_backend_cache_UnsafeText(String text)
         String token = (tokens)[it_index];
         bool value_0 = false;
         {
-            String value = text;
-            String piece = token;
-            value_0 = text_tools_TextContains(value, piece);
+            String value_2 = text;
+            String value_3 = token;
+            value_0 = text_tools_TextContains(value_2, value_3);
         }
         if (value_0) {
             return true;
@@ -1229,41 +1229,22 @@ compiler_backend_cache_FileDigest(BuildCache* cache, String path)
     String value_7 = StringLiteral("__has_include");
     bool value_8 = false;
     {
-        String value = text;
-        String piece = value_7;
-        value_8 = text_tools_TextContains(value, piece);
+        String value_10 = text;
+        String value_11 = value_7;
+        value_8 = text_tools_TextContains(value_10, value_11);
     }
-    bool value_10 = value_8 && !unsafe;
-    bool value_11 = value_10;
-    if (value_11) {
-        bool value_12 = compiler_backend_cache_ProbeNames(text, &(probes));
-        value_11 = !value_12;
+    bool value_12 = value_8 && !unsafe;
+    bool value_13 = value_12;
+    if (value_13) {
+        bool value_14 = compiler_backend_cache_ProbeNames(text, &(probes));
+        value_13 = !value_14;
     }
-    if (value_11) {
+    if (value_13) {
         compiler_backend_cache_ClearNames(&(probes));
         free((bytes).data);
         (bytes).data = NULL;
         bytes.capacity = 0;
         bytes.count = 0;
-        int64_t value_13 = -1LL;
-        free((*value_6).data);
-        (*value_6).data = NULL;
-        (*value_6).capacity = 0;
-        (*value_6).count = 0;
-        free((*value_1).data);
-        (*value_1).data = NULL;
-        (*value_1).capacity = 0;
-        (*value_1).count = 0;
-        return value_13;
-    }
-    PathInfo after = file_tree_linux_PathStatus(path, true);
-    free((bytes).data);
-    (bytes).data = NULL;
-    bytes.capacity = 0;
-    bytes.count = 0;
-    bool value_14 = file_tree_linux_SameFileSnapshot(before, after);
-    if (!value_14) {
-        compiler_backend_cache_ClearNames(&(probes));
         int64_t value_15 = -1LL;
         free((*value_6).data);
         (*value_6).data = NULL;
@@ -1275,11 +1256,30 @@ compiler_backend_cache_FileDigest(BuildCache* cache, String path)
         (*value_1).count = 0;
         return value_15;
     }
+    PathInfo after = file_tree_linux_PathStatus(path, true);
+    free((bytes).data);
+    (bytes).data = NULL;
+    bytes.capacity = 0;
+    bytes.count = 0;
+    bool value_16 = file_tree_linux_SameFileSnapshot(before, after);
+    if (!value_16) {
+        compiler_backend_cache_ClearNames(&(probes));
+        int64_t value_17 = -1LL;
+        free((*value_6).data);
+        (*value_6).data = NULL;
+        (*value_6).capacity = 0;
+        (*value_6).count = 0;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return value_17;
+    }
     if (found < 0LL) {
         found = compiler_backend_cache_FileAdd(cache, path, false);
         if (found < 0LL) {
             compiler_backend_cache_ClearNames(&(probes));
-            int64_t value_16 = -1LL;
+            int64_t value_18 = -1LL;
             free((*value_6).data);
             (*value_6).data = NULL;
             (*value_6).capacity = 0;
@@ -1288,24 +1288,24 @@ compiler_backend_cache_FileDigest(BuildCache* cache, String path)
             (*value_1).data = NULL;
             (*value_1).capacity = 0;
             (*value_1).count = 0;
-            return value_16;
+            return value_18;
         }
     } else {
         compiler_backend_cache_ClearNames(&((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).probes));
     }
-    __type_9f828aa1372cb21a value_17 = probes;
+    __type_9f828aa1372cb21a value_19 = probes;
     probes = (ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).probes;
-    (ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).probes = value_17;
-    PathInfo* value_18 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).info);
-    (*value_18) = after;
-    bool* value_19 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).unsafe);
-    (*value_19) = unsafe;
-    String* value_20 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).parent);
-    (*value_20) = StringLiteral("");
-    bool* value_21 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).recent);
-    (*value_21) = false;
+    (ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).probes = value_19;
+    PathInfo* value_20 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).info);
+    (*value_20) = after;
+    bool* value_21 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).unsafe);
+    (*value_21) = unsafe;
+    String* value_22 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).parent);
+    (*value_22) = StringLiteral("");
+    bool* value_23 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).recent);
+    (*value_23) = false;
     compiler_backend_cache_HashFinish(&(hash), &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, found)).digest));
-    int64_t value_22 = found;
+    int64_t value_24 = found;
     free((*value_6).data);
     (*value_6).data = NULL;
     (*value_6).capacity = 0;
@@ -1314,7 +1314,7 @@ compiler_backend_cache_FileDigest(BuildCache* cache, String path)
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
-    return value_22;
+    return value_24;
 }
 
 bool
@@ -1350,26 +1350,26 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
     String value_0 = StringLiteral("\n");
     bool value_1 = false;
     {
-        String value = spelling;
-        String piece = value_0;
-        value_1 = text_tools_TextContains(value, piece);
+        String value_3 = spelling;
+        String value_4 = value_0;
+        value_1 = text_tools_TextContains(value_3, value_4);
     }
-    bool value_3 = value_1;
-    if (!value_3) {
-        String value_4 = StringLiteral("\n");
-        bool value_5 = false;
+    bool value_5 = value_1;
+    if (!value_5) {
+        String value_6 = StringLiteral("\n");
+        bool value_7 = false;
         {
-            String value = root;
-            String piece = value_4;
-            value_5 = text_tools_TextContains(value, piece);
+            String value_9 = root;
+            String value_10 = value_6;
+            value_7 = text_tools_TextContains(value_9, value_10);
         }
-        value_3 = value_5;
+        value_5 = value_7;
     }
-    if (value_3) {
+    if (value_5) {
         return -1LL;
     }
-    String value_7 = compiler_backend_cache_JoinTemporary(root, StringLiteral("\n"));
-    String key = compiler_backend_cache_JoinTemporary(value_7, spelling);
+    String value_11 = compiler_backend_cache_JoinTemporary(root, StringLiteral("\n"));
+    String key = compiler_backend_cache_JoinTemporary(value_11, spelling);
     if ((int64_t)(key).length == 0LL) {
         return -1LL;
     }
@@ -1386,8 +1386,8 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
     if (found < 0LL) {
         return -1LL;
     }
-    bool* value_8 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).unsafe);
-    (*value_8) = true;
+    bool* value_12 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).unsafe);
+    (*value_12) = true;
     HashState hash = compiler_backend_cache_HashNew();
     int64_t roots = cache->roots.count;
     bool use_root = (int64_t)(root).length > 0LL;
@@ -1399,13 +1399,13 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
         int64_t range_last_27 = (int64_t)((uint64_t)roots - UINT64_C(1));
         int64_t root_index = range_first_27;
         if (root_index <= range_last_27) for (;;) {
-            String value_9 = StringView(NULL, 0);
+            String value_13 = StringView(NULL, 0);
             if (use_root) {
-                value_9 = root;
+                value_13 = root;
             } else {
-                value_9 = (cache->roots).data[root_index];
+                value_13 = (cache->roots).data[root_index];
             }
-            String directory = value_9;
+            String directory = value_13;
             int64_t at = 0LL;
             while (at < (int64_t)(spelling).length && (uint8_t)spelling.data[at] == 47) {
                 at = (int64_t)((uint64_t)at + UINT64_C(1));
@@ -1419,55 +1419,55 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
                 PathInfo info = file_tree_linux_PathStatus(candidate, true);
                 compiler_backend_cache_Release(candidate);
                 if (info.identity_valid) {
-                    int64_t value_10 = 0;
+                    int64_t value_14 = 0;
                     if (((PathKind)(info.kind)) == ((PathKind)(1))) {
-                        value_10 = 32768LL;
+                        value_14 = 32768LL;
                     } else {
-                        int64_t value_11 = 0;
+                        int64_t value_15 = 0;
                         if (((PathKind)(info.kind)) == ((PathKind)(2))) {
-                            value_11 = 16384LL;
+                            value_15 = 16384LL;
                         } else {
-                            value_11 = 0LL;
+                            value_15 = 0LL;
                         }
-                        value_10 = value_11;
+                        value_14 = value_15;
                     }
-                    int64_t kind = value_10;
+                    int64_t kind = value_14;
                     compiler_backend_cache_HashInteger(&(hash), (uint64_t)(kind));
-                    BuildCache* value_12 = cache;
-                    PathInfo value_13 = info;
-                    bool value_14 = false;
+                    BuildCache* value_16 = cache;
+                    PathInfo value_17 = info;
+                    bool value_18 = false;
                     {
-                        BuildCache* cache = value_12;
-                        PathInfo info = value_13;
-                        bool changed = true;
-                        int64_t value_16 = 0;
-                        if (changed) {
-                            value_16 = info.changed;
+                        BuildCache* value_20 = value_16;
+                        PathInfo value_21 = value_17;
+                        bool value_22 = true;
+                        int64_t value_23 = 0;
+                        if (value_22) {
+                            value_23 = value_21.changed;
                         } else {
-                            value_16 = info.modified;
+                            value_23 = value_21.modified;
                         }
-                        int64_t seconds = value_16;
-                        uint32_t value_17 = 0;
-                        if (changed) {
-                            value_17 = info.changed_nanoseconds;
+                        int64_t value_24 = value_23;
+                        uint32_t value_25 = 0;
+                        if (value_22) {
+                            value_25 = value_21.changed_nanoseconds;
                         } else {
-                            value_17 = info.modified_nanoseconds;
+                            value_25 = value_21.modified_nanoseconds;
                         }
-                        uint32_t nanoseconds = value_17;
-                        int64_t value_18 = cache->started_seconds;
-                        if (seconds != value_18) {
-                            int64_t value_19 = cache->started_seconds;
-                            value_14 = seconds < value_19;
-                            goto value_15;
+                        uint32_t value_26 = value_25;
+                        int64_t value_27 = value_20->started_seconds;
+                        if (value_24 != value_27) {
+                            int64_t value_28 = value_20->started_seconds;
+                            value_18 = value_24 < value_28;
+                            goto value_19;
                         }
-                        int64_t value_20 = (int64_t)(nanoseconds);
-                        int64_t value_21 = cache->started_nanoseconds;
-                        value_14 = value_20 < value_21;
-                    value_15: ;
+                        int64_t value_29 = (int64_t)(value_26);
+                        int64_t value_30 = value_20->started_nanoseconds;
+                        value_18 = value_29 < value_30;
+                    value_19: ;
                     }
-                    if (!value_14) {
-                        bool* value_22 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).recent);
-                        (*value_22) = true;
+                    if (!value_18) {
+                        bool* value_31 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).recent);
+                        (*value_31) = true;
                     }
                 } else {
                     compiler_backend_cache_HashInteger(&(hash), 0ULL);
@@ -1491,8 +1491,8 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
         }
     }
     compiler_backend_cache_HashFinish(&(hash), &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).digest));
-    bool* value_23 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).unsafe);
-    (*value_23) = false;
+    bool* value_32 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).unsafe);
+    (*value_32) = false;
     return found;
 }
 
@@ -1583,22 +1583,22 @@ compiler_backend_cache_CompilerEnvironment(String entry)
         String value_1 = prefix;
         bool value_2 = false;
         {
-            String value = entry;
-            String prefix = value_1;
-            value_2 = text_tools_TextHasPrefix(value, prefix);
+            String value_4 = entry;
+            String value_5 = value_1;
+            value_2 = text_tools_TextHasPrefix(value_4, value_5);
         }
         if (value_2) {
             return true;
         }
     }
-    String value_4 = StringLiteral("_DEPLOYMENT_TARGET");
-    bool value_5 = false;
+    String value_6 = StringLiteral("_DEPLOYMENT_TARGET");
+    bool value_7 = false;
     {
-        String value = name;
-        String suffix = value_4;
-        value_5 = text_tools_TextHasSuffix(value, suffix);
+        String value_9 = name;
+        String value_10 = value_6;
+        value_7 = text_tools_TextHasSuffix(value_9, value_10);
     }
-    return value_5;
+    return value_7;
 }
 
 bool
@@ -2031,9 +2031,9 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
             String value_3 = StringRangeAt(value_2, (int64_t)banner_at, (int64_t)value_2.length);
             bool value_4 = false;
             {
-                String value = value_3;
-                String piece = bfd_label;
-                value_4 = text_tools_TextContains(value, piece);
+                String value_6 = value_3;
+                String value_7 = bfd_label;
+                value_4 = text_tools_TextContains(value_6, value_7);
             }
             if (!value_4) {
                 if (index == range_last_5) {
@@ -2042,129 +2042,129 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
                 continue;
             }
-            String value_6 = (*(lines)).data[index];
-            Text saved = vec_TextCopy(StringRangeAt(value_6, (int64_t)banner_at, (int64_t)value_6.length));
+            String value_8 = (*(lines)).data[index];
+            Text saved = vec_TextCopy(StringRangeAt(value_8, (int64_t)banner_at, (int64_t)value_8.length));
             if (saved.bytes.count == 0LL) {
-                bool value_7 = false;
+                bool value_9 = false;
                 free((saved).bytes.data);
                 (saved).bytes.data = NULL;
                 (saved).bytes.capacity = 0;
                 (saved).bytes.count = 0;
-                return value_7;
+                return value_9;
             }
-            String value_8 = (*(lines)).data[index];
-            Text rebuilt = vec_TextCopy(StringRangeAt(value_8, (int64_t)0LL, (int64_t)banner_at));
-            bool value_9 = false;
+            String value_10 = (*(lines)).data[index];
+            Text rebuilt = vec_TextCopy(StringRangeAt(value_10, (int64_t)0LL, (int64_t)banner_at));
+            bool value_11 = false;
             if (((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).length == 0) {
-                value_9 = true;
+                value_11 = true;
             } else {
-                void *value_10 = ZirVecReserve((void *)(rebuilt.bytes).data, &(rebuilt.bytes).capacity, (rebuilt.bytes).count, (int64_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).length, sizeof(*(rebuilt.bytes).data));
-                if (value_10 != NULL) {
-                    (rebuilt.bytes).data = (uint8_t *)value_10;
+                void *value_12 = ZirVecReserve((void *)(rebuilt.bytes).data, &(rebuilt.bytes).capacity, (rebuilt.bytes).count, (int64_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).length, sizeof(*(rebuilt.bytes).data));
+                if (value_12 != NULL) {
+                    (rebuilt.bytes).data = (uint8_t *)value_12;
                     memcpy((rebuilt.bytes).data + (rebuilt.bytes).count, ((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).data, (size_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).length);
                     (rebuilt.bytes).count += (int64_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).length;
-                    value_9 = true;
+                    value_11 = true;
                 }
             }
-            (void)value_9;
+            (void)value_11;
             __type_9f828aa1372cb21a merged = {0};
-            __type_9f828aa1372cb21a* value_11 = &merged;
-            Text value_12 = rebuilt;
+            __type_9f828aa1372cb21a* value_13 = &merged;
+            Text value_14 = rebuilt;
             (rebuilt).bytes.data = NULL;
             (rebuilt).bytes.capacity = 0;
             (rebuilt).bytes.count = 0;
-            String value_13 = vec_TextDetach(value_12);
-            String value_14 = value_13;
-            bool value_15 = false;
-            void *value_16 = ZirVecGrow((void *)(merged).data, &(merged).capacity, (merged).count, sizeof(*(merged).data));
-            if (value_16 != NULL) {
-                (merged).data = value_16;
-                (merged).data[(merged).count++] = value_14;
-                value_15 = true;
+            String value_15 = vec_TextDetach(value_14);
+            String value_16 = value_15;
+            bool value_17 = false;
+            void *value_18 = ZirVecGrow((void *)(merged).data, &(merged).capacity, (merged).count, sizeof(*(merged).data));
+            if (value_18 != NULL) {
+                (merged).data = value_18;
+                (merged).data[(merged).count++] = value_16;
+                value_17 = true;
             }
-            (void)value_15;
-            Text value_17 = saved;
+            (void)value_17;
+            Text value_19 = saved;
             (saved).bytes.data = NULL;
             (saved).bytes.capacity = 0;
             (saved).bytes.count = 0;
-            String value_18 = vec_TextDetach(value_17);
-            String value_19 = value_18;
-            bool value_20 = false;
-            void *value_21 = ZirVecGrow((void *)(merged).data, &(merged).capacity, (merged).count, sizeof(*(merged).data));
-            if (value_21 != NULL) {
-                (merged).data = value_21;
-                (merged).data[(merged).count++] = value_19;
-                value_20 = true;
+            String value_20 = vec_TextDetach(value_19);
+            String value_21 = value_20;
+            bool value_22 = false;
+            void *value_23 = ZirVecGrow((void *)(merged).data, &(merged).capacity, (merged).count, sizeof(*(merged).data));
+            if (value_23 != NULL) {
+                (merged).data = value_23;
+                (merged).data[(merged).count++] = value_21;
+                value_22 = true;
             }
-            (void)value_20;
+            (void)value_22;
             __type_9f828aa1372cb21a tail = {0};
-            __type_9f828aa1372cb21a* value_22 = &tail;
-            __type_9f828aa1372cb21a value_23 = merged;
+            __type_9f828aa1372cb21a* value_24 = &tail;
+            __type_9f828aa1372cb21a value_25 = merged;
             merged = tail;
-            tail = value_23;
+            tail = value_25;
             __type_9f828aa1372cb21a head = {0};
-            __type_9f828aa1372cb21a* value_24 = &head;
+            __type_9f828aa1372cb21a* value_26 = &head;
             {
                 int64_t range_first_66 = 0LL;
                 int64_t range_last_66 = (int64_t)((uint64_t)index - UINT64_C(1));
                 int64_t at = range_first_66;
                 if (at <= range_last_66) for (;;) {
-                    String value_25 = (*(lines)).data[at];
-                    bool value_26 = false;
-                    void *value_27 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
-                    if (value_27 != NULL) {
-                        (head).data = value_27;
-                        (head).data[(head).count++] = value_25;
-                        value_26 = true;
+                    String value_27 = (*(lines)).data[at];
+                    bool value_28 = false;
+                    void *value_29 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
+                    if (value_29 != NULL) {
+                        (head).data = value_29;
+                        (head).data[(head).count++] = value_27;
+                        value_28 = true;
                     }
-                    (void)value_26;
+                    (void)value_28;
                     if (at == range_last_66) {
                         break;
                     }
                     at = (int64_t)((uint64_t)at + UINT64_C(1));
                 }
             }
-            String value_28 = (tail).data[0];
-            bool value_29 = false;
-            void *value_30 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
-            if (value_30 != NULL) {
-                (head).data = value_30;
-                (head).data[(head).count++] = value_28;
-                value_29 = true;
+            String value_30 = (tail).data[0];
+            bool value_31 = false;
+            void *value_32 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
+            if (value_32 != NULL) {
+                (head).data = value_32;
+                (head).data[(head).count++] = value_30;
+                value_31 = true;
             }
-            (void)value_29;
-            String value_31 = (tail).data[1];
-            bool value_32 = false;
-            void *value_33 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
-            if (value_33 != NULL) {
-                (head).data = value_33;
-                (head).data[(head).count++] = value_31;
-                value_32 = true;
+            (void)value_31;
+            String value_33 = (tail).data[1];
+            bool value_34 = false;
+            void *value_35 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
+            if (value_35 != NULL) {
+                (head).data = value_35;
+                (head).data[(head).count++] = value_33;
+                value_34 = true;
             }
-            (void)value_32;
+            (void)value_34;
             {
                 int64_t range_first_71 = (int64_t)((uint64_t)index + UINT64_C(2));
                 int64_t range_last_71 = (int64_t)((uint64_t)(lines->count) - UINT64_C(1));
                 int64_t at = range_first_71;
                 if (at <= range_last_71) for (;;) {
-                    String value_34 = (*(lines)).data[at];
-                    bool value_35 = false;
-                    void *value_36 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
-                    if (value_36 != NULL) {
-                        (head).data = value_36;
-                        (head).data[(head).count++] = value_34;
-                        value_35 = true;
+                    String value_36 = (*(lines)).data[at];
+                    bool value_37 = false;
+                    void *value_38 = ZirVecGrow((void *)(head).data, &(head).capacity, (head).count, sizeof(*(head).data));
+                    if (value_38 != NULL) {
+                        (head).data = value_38;
+                        (head).data[(head).count++] = value_36;
+                        value_37 = true;
                     }
-                    (void)value_35;
+                    (void)value_37;
                     if (at == range_last_71) {
                         break;
                     }
                     at = (int64_t)((uint64_t)at + UINT64_C(1));
                 }
             }
-            __type_9f828aa1372cb21a value_37 = head;
+            __type_9f828aa1372cb21a value_39 = head;
             head = (*(lines));
-            (*(lines)) = value_37;
+            (*(lines)) = value_39;
             free((head).data);
             (head).data = NULL;
             head.capacity = 0;
@@ -2174,18 +2174,18 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
             tail.capacity = 0;
             tail.count = 0;
             if (index == range_last_5) {
+                free((*value_26).data);
+                (*value_26).data = NULL;
+                (*value_26).capacity = 0;
+                (*value_26).count = 0;
                 free((*value_24).data);
                 (*value_24).data = NULL;
                 (*value_24).capacity = 0;
                 (*value_24).count = 0;
-                free((*value_22).data);
-                (*value_22).data = NULL;
-                (*value_22).capacity = 0;
-                (*value_22).count = 0;
-                free((*value_11).data);
-                (*value_11).data = NULL;
-                (*value_11).capacity = 0;
-                (*value_11).count = 0;
+                free((*value_13).data);
+                (*value_13).data = NULL;
+                (*value_13).capacity = 0;
+                (*value_13).count = 0;
                 free((rebuilt).bytes.data);
                 (rebuilt).bytes.data = NULL;
                 (rebuilt).bytes.capacity = 0;
@@ -2197,18 +2197,18 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
+            free((*value_26).data);
+            (*value_26).data = NULL;
+            (*value_26).capacity = 0;
+            (*value_26).count = 0;
             free((*value_24).data);
             (*value_24).data = NULL;
             (*value_24).capacity = 0;
             (*value_24).count = 0;
-            free((*value_22).data);
-            (*value_22).data = NULL;
-            (*value_22).capacity = 0;
-            (*value_22).count = 0;
-            free((*value_11).data);
-            (*value_11).data = NULL;
-            (*value_11).capacity = 0;
-            (*value_11).count = 0;
+            free((*value_13).data);
+            (*value_13).data = NULL;
+            (*value_13).capacity = 0;
+            (*value_13).count = 0;
             free((rebuilt).bytes.data);
             (rebuilt).bytes.data = NULL;
             (rebuilt).bytes.capacity = 0;
@@ -2246,55 +2246,55 @@ compiler_backend_cache_Open(Slice arguments, String output, String executable)
     String value_2 = StringLiteral("gcc");
     bool value_3 = false;
     {
-        String value = name;
-        String piece = value_2;
-        value_3 = text_tools_TextContains(value, piece);
+        String value_5 = name;
+        String value_6 = value_2;
+        value_3 = text_tools_TextContains(value_5, value_6);
     }
-    bool value_5 = !value_3;
-    if (value_5) {
-        String value_6 = StringLiteral("clang");
-        bool value_7 = false;
+    bool value_7 = !value_3;
+    if (value_7) {
+        String value_8 = StringLiteral("clang");
+        bool value_9 = false;
         {
-            String value = name;
-            String piece = value_6;
-            value_7 = text_tools_TextContains(value, piece);
+            String value_11 = name;
+            String value_12 = value_8;
+            value_9 = text_tools_TextContains(value_11, value_12);
         }
-        value_5 = !value_7;
+        value_7 = !value_9;
     }
-    if (value_5 && !StringEqual(name, StringLiteral("cc"))) {
+    if (value_7 && !StringEqual(name, StringLiteral("cc"))) {
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    String value_9 = StringLiteral("clang");
-    bool value_10 = false;
+    String value_13 = StringLiteral("clang");
+    bool value_14 = false;
     {
-        String value = name;
-        String piece = value_9;
-        value_10 = text_tools_TextContains(value, piece);
+        String value_16 = name;
+        String value_17 = value_13;
+        value_14 = text_tools_TextContains(value_16, value_17);
     }
-    bool piped = !value_10;
-    void* value_12 = zir_foreign_compiler_backend_cache__AllocateRaw(1, sizeof(BuildCache));
-    BuildCache* cache = (BuildCache*)(value_12);
+    bool piped = !value_14;
+    void* value_18 = zir_foreign_compiler_backend_cache__AllocateRaw(1, sizeof(BuildCache));
+    BuildCache* cache = (BuildCache*)(value_18);
     if (cache == ((void *)0)) {
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    bool* value_13 = &(cache->piped);
-    (*value_13) = piped;
+    bool* value_19 = &(cache->piped);
+    (*value_19) = piped;
     String resolved_output = compiler_backend_cache_Resolved(output);
     if ((int64_t)(resolved_output).length == 0LL) {
         compiler_backend_cache_Close(cache);
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    String* value_14 = &(cache->output);
-    (*value_14) = resolved_output;
-    String* value_15 = &(cache->executable);
-    String value_16 = compiler_backend_cache_Owned(executable);
-    (*value_15) = value_16;
+    String* value_20 = &(cache->output);
+    (*value_20) = resolved_output;
+    String* value_21 = &(cache->executable);
+    String value_22 = compiler_backend_cache_Owned(executable);
+    (*value_21) = value_22;
     ClockValue clock = {0};
-    int64_t value_17 = (int64_t)(cache->executable).length;
-    if (value_17 == 0LL) {
+    int64_t value_23 = (int64_t)(cache->executable).length;
+    if (value_23 == 0LL) {
         compiler_backend_cache_Close(cache);
         compiler_backend_cache_Release(compiler);
         return (void *)0;
@@ -2304,19 +2304,19 @@ compiler_backend_cache_Open(Slice arguments, String output, String executable)
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    int64_t* value_18 = &(cache->started_seconds);
-    (*value_18) = (int64_t)(clock.seconds);
-    int64_t* value_19 = &(cache->started_nanoseconds);
-    (*value_19) = (int64_t)(clock.nanoseconds);
+    int64_t* value_24 = &(cache->started_seconds);
+    (*value_24) = (int64_t)(clock.seconds);
+    int64_t* value_25 = &(cache->started_nanoseconds);
+    (*value_25) = (int64_t)(clock.nanoseconds);
     HashState hash = compiler_backend_cache_HashNew();
     compiler_backend_cache_HashText(&(hash), StringLiteral("Ziran native object cache 4"));
-    uint64_t value_20 = 0;
+    uint64_t value_26 = 0;
     if (piped) {
-        value_20 = 1ULL;
+        value_26 = 1ULL;
     } else {
-        value_20 = 0ULL;
+        value_26 = 0ULL;
     }
-    compiler_backend_cache_HashInteger(&(hash), value_20);
+    compiler_backend_cache_HashInteger(&(hash), value_26);
     uint8_t directory[4096] = {0};
     uint8_t* working_pointer = zir_foreign_compiler_backend_cache__CurrentDirectory(&(directory[0]), 4096);
     int64_t working_length = 0LL;
@@ -2330,101 +2330,101 @@ compiler_backend_cache_Open(Slice arguments, String output, String executable)
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    Slice value_21 = {directory, 4096};
-    Slice value_22 = SliceRangeAt(value_21, (int64_t)0LL, (int64_t)working_length, sizeof(uint8_t));
-    compiler_backend_cache_HashText(&(hash), StringView((const char *)(value_22).data, (size_t)(value_22).length));
+    Slice value_27 = {directory, 4096};
+    Slice value_28 = SliceRangeAt(value_27, (int64_t)0LL, (int64_t)working_length, sizeof(uint8_t));
+    compiler_backend_cache_HashText(&(hash), StringView((const char *)(value_28).data, (size_t)(value_28).length));
     for (int64_t it_index = 0LL; it_index < (int64_t)(arguments).length; it_index++) {
         String argument = ((String *)(arguments).data)[it_index];
         compiler_backend_cache_HashText(&(hash), argument);
     }
-    bool value_23 = compiler_backend_cache_HashEnvironment(&(hash));
-    if (!value_23) {
+    bool value_29 = compiler_backend_cache_HashEnvironment(&(hash));
+    if (!value_29) {
         compiler_backend_cache_Close(cache);
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
     PathInfo info = file_tree_linux_PathStatus(compiler, true);
     compiler_backend_cache_HashText(&(hash), compiler);
-    HashState* value_24 = &(hash);
-    PathInfo value_25 = info;
+    HashState* value_30 = &(hash);
+    PathInfo value_31 = info;
     {
-        HashState* hash = value_24;
-        PathInfo info = value_25;
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.device_major));
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.device_minor));
-        compiler_backend_cache_HashInteger(hash, info.inode);
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.mode));
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.size));
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.modified));
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.modified_nanoseconds));
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.changed));
-        compiler_backend_cache_HashInteger(hash, (uint64_t)(info.changed_nanoseconds));
+        HashState* value_33 = value_30;
+        PathInfo value_34 = value_31;
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.device_major));
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.device_minor));
+        compiler_backend_cache_HashInteger(value_33, value_34.inode);
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.mode));
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.size));
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.modified));
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.modified_nanoseconds));
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.changed));
+        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.changed_nanoseconds));
     }
     compiler_backend_cache_Release(compiler);
     __type_131eebaaeb761e42 probe = compiler_backend_cache_Probe(arguments, piped);
-    __type_131eebaaeb761e42* value_27 = &probe;
-    Slice value_28 = {(probe).data, (probe).count};
-    Slice value_29 = SliceRangeAt(value_28, 0LL, probe.count, sizeof(*(probe).data));
-    String probe_text = StringView((const char *)(value_29).data, (size_t)(value_29).length);
-    bool value_30 = probe.count == 0LL;
-    bool value_31 = value_30;
-    if (!value_31) {
-        bool value_32 = piped;
-        bool value_33 = value_32;
-        if (value_33) {
-            bool value_34 = compiler_backend_cache_HashProbeOutput(&(hash), probe_text);
-            value_33 = !value_34;
+    __type_131eebaaeb761e42* value_35 = &probe;
+    Slice value_36 = {(probe).data, (probe).count};
+    Slice value_37 = SliceRangeAt(value_36, 0LL, probe.count, sizeof(*(probe).data));
+    String probe_text = StringView((const char *)(value_37).data, (size_t)(value_37).length);
+    bool value_38 = probe.count == 0LL;
+    bool value_39 = value_38;
+    if (!value_39) {
+        bool value_40 = piped;
+        bool value_41 = value_40;
+        if (value_41) {
+            bool value_42 = compiler_backend_cache_HashProbeOutput(&(hash), probe_text);
+            value_41 = !value_42;
         }
-        value_31 = value_33;
+        value_39 = value_41;
     }
-    if (value_31) {
+    if (value_39) {
         free((probe).data);
         (probe).data = NULL;
         probe.capacity = 0;
         probe.count = 0;
         compiler_backend_cache_Close(cache);
-        BuildCache* value_35 = (void *)0;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
-        return value_35;
+        BuildCache* value_43 = (void *)0;
+        free((*value_35).data);
+        (*value_35).data = NULL;
+        (*value_35).capacity = 0;
+        (*value_35).count = 0;
+        return value_43;
     }
-    bool value_36 = compiler_backend_cache_ParseProbe(cache, &(hash), probe_text, piped);
-    if (!value_36) {
+    bool value_44 = compiler_backend_cache_ParseProbe(cache, &(hash), probe_text, piped);
+    if (!value_44) {
         free((probe).data);
         (probe).data = NULL;
         probe.capacity = 0;
         probe.count = 0;
         compiler_backend_cache_Close(cache);
-        BuildCache* value_37 = (void *)0;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
-        return value_37;
+        BuildCache* value_45 = (void *)0;
+        free((*value_35).data);
+        (*value_35).data = NULL;
+        (*value_35).capacity = 0;
+        (*value_35).count = 0;
+        return value_45;
     }
     free((probe).data);
     (probe).data = NULL;
     probe.capacity = 0;
     probe.count = 0;
-    bool value_38 = compiler_backend_cache_AppendOwned(&(cache->roots), cache->output);
-    if (!value_38) {
+    bool value_46 = compiler_backend_cache_AppendOwned(&(cache->roots), cache->output);
+    if (!value_46) {
         compiler_backend_cache_Close(cache);
-        BuildCache* value_39 = (void *)0;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
-        return value_39;
+        BuildCache* value_47 = (void *)0;
+        free((*value_35).data);
+        (*value_35).data = NULL;
+        (*value_35).capacity = 0;
+        (*value_35).count = 0;
+        return value_47;
     }
     compiler_backend_cache_HashFinish(&(hash), &(cache->identity));
-    BuildCache* value_40 = cache;
-    free((*value_27).data);
-    (*value_27).data = NULL;
-    (*value_27).capacity = 0;
-    (*value_27).count = 0;
-    return value_40;
+    BuildCache* value_48 = cache;
+    free((*value_35).data);
+    (*value_35).data = NULL;
+    (*value_35).capacity = 0;
+    (*value_35).count = 0;
+    return value_48;
 }
 
 void
@@ -2487,35 +2487,35 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         String value_2 = StringLiteral("COLLECT_GCC=");
         bool value_3 = false;
         {
-            String value = line;
-            String prefix = value_2;
-            value_3 = text_tools_TextHasPrefix(value, prefix);
+            String value_5 = line;
+            String value_6 = value_2;
+            value_3 = text_tools_TextHasPrefix(value_5, value_6);
         }
         if (value_3) {
             String resolved = compiler_backend_cache_Executable(StringRangeAt(line, (int64_t)12LL, (int64_t)(int64_t)(line).length));
             if ((int64_t)(resolved).length == 0LL) {
                 ok = false;
             } else {
-                PathInfo value_5 = file_tree_linux_PathStatus(resolved, true);
-                if (((PathKind)(value_5.kind)) != ((PathKind)(1))) {
+                PathInfo value_7 = file_tree_linux_PathStatus(resolved, true);
+                if (((PathKind)(value_7.kind)) != ((PathKind)(1))) {
                     ok = false;
                 } else {
-                    bool value_6 = compiler_backend_cache_AppendOwned(&(programs), resolved);
-                    if (!value_6) {
+                    bool value_8 = compiler_backend_cache_AppendOwned(&(programs), resolved);
+                    if (!value_8) {
                         ok = false;
                     }
                 }
             }
             compiler_backend_cache_Release(resolved);
         } else {
-            String value_7 = StringLiteral("#include ");
-            bool value_8 = false;
+            String value_9 = StringLiteral("#include ");
+            bool value_10 = false;
             {
-                String value = line;
-                String prefix = value_7;
-                value_8 = text_tools_TextHasPrefix(value, prefix);
+                String value_12 = line;
+                String value_13 = value_9;
+                value_10 = text_tools_TextHasPrefix(value_12, value_13);
             }
-            if (value_8) {
+            if (value_10) {
                 searching = true;
             } else if (StringEqual(line, StringLiteral("End of search list."))) {
                 searching = false;
@@ -2526,58 +2526,58 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                 if (framework >= 0LL) {
                     path = StringRangeAt(path, (int64_t)0LL, (int64_t)framework);
                 }
-                bool value_10 = piped;
-                bool value_11 = value_10;
-                if (value_11) {
-                    PathInfo value_12 = file_tree_linux_PathStatus(path, true);
-                    value_11 = (((PathKind)(value_12.kind)) != ((PathKind)(2)));
+                bool value_14 = piped;
+                bool value_15 = value_14;
+                if (value_15) {
+                    PathInfo value_16 = file_tree_linux_PathStatus(path, true);
+                    value_15 = (((PathKind)(value_16.kind)) != ((PathKind)(2)));
                 }
-                if (value_11) {
+                if (value_15) {
                     ok = false;
                 }
-                bool value_13 = ok;
-                if (value_13 && compiler_backend_cache_AppendOwned(&(cache->roots), path)) {
+                bool value_17 = ok;
+                if (value_17 && compiler_backend_cache_AppendOwned(&(cache->roots), path)) {
                     compiler_backend_cache_HashText(hash, path);
                 } else {
                     ok = false;
                 }
             } else {
-                bool value_14 = searching && piped;
-                bool value_15 = value_14;
-                if (value_15) {
-                    String value_16 = StringLiteral("GNU assembler version ");
-                    bool value_17 = false;
+                bool value_18 = searching && piped;
+                bool value_19 = value_18;
+                if (value_19) {
+                    String value_20 = StringLiteral("GNU assembler version ");
+                    bool value_21 = false;
                     {
-                        String value = line;
-                        String prefix = value_16;
-                        value_17 = text_tools_TextHasPrefix(value, prefix);
+                        String value_23 = line;
+                        String value_24 = value_20;
+                        value_21 = text_tools_TextHasPrefix(value_23, value_24);
                     }
-                    value_15 = value_17;
+                    value_19 = value_21;
                 }
-                bool value_19 = value_15;
-                bool value_20 = value_19;
-                if (value_20) {
-                    String value_21 = StringLiteral(" using BFD version ");
-                    bool value_22 = false;
+                bool value_25 = value_19;
+                bool value_26 = value_25;
+                if (value_26) {
+                    String value_27 = StringLiteral(" using BFD version ");
+                    bool value_28 = false;
                     {
-                        String value = line;
-                        String piece = value_21;
-                        value_22 = text_tools_TextContains(value, piece);
+                        String value_30 = line;
+                        String value_31 = value_27;
+                        value_28 = text_tools_TextContains(value_30, value_31);
                     }
-                    value_20 = value_22;
+                    value_26 = value_28;
                 }
-                if (value_20) {
+                if (value_26) {
                 } else if (searching && piped) {
                     ok = false;
                 } else {
-                    String value_24 = StringLiteral("ignoring nonexistent directory \"");
-                    bool value_25 = false;
+                    String value_32 = StringLiteral("ignoring nonexistent directory \"");
+                    bool value_33 = false;
                     {
-                        String value = line;
-                        String prefix = value_24;
-                        value_25 = text_tools_TextHasPrefix(value, prefix);
+                        String value_35 = line;
+                        String value_36 = value_32;
+                        value_33 = text_tools_TextHasPrefix(value_35, value_36);
                     }
-                    if (value_25) {
+                    if (value_33) {
                         int64_t first = text_tools_TextFind(line, StringLiteral("\""), 0LL);
                         int64_t last = text_tools_TextFindLast(line, StringLiteral("\""));
                         if (first >= 0LL && last > first) {
@@ -2590,25 +2590,25 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                         }
                     } else if (StringEqual(line, StringLiteral(" (in-process)"))) {
                     } else {
-                        bool value_27 = (int64_t)(line).length > 1LL && (uint8_t)line.data[0] == 32;
-                        bool value_28 = value_27;
-                        if (value_28) {
-                            bool value_29 = text_tools_TextIsSpace((uint8_t)line.data[1]);
-                            value_28 = !value_29;
+                        bool value_37 = (int64_t)(line).length > 1LL && (uint8_t)line.data[0] == 32;
+                        bool value_38 = value_37;
+                        if (value_38) {
+                            bool value_39 = text_tools_TextIsSpace((uint8_t)line.data[1]);
+                            value_38 = !value_39;
                         }
-                        if (value_28) {
+                        if (value_38) {
                             String tool = compiler_backend_cache_ToolFromLine(line);
                             if ((int64_t)(tool).length > 0LL) {
                                 String resolved = compiler_backend_cache_Executable(tool);
                                 if ((int64_t)(resolved).length == 0LL) {
                                     ok = false;
                                 } else {
-                                    bool value_30 = compiler_backend_cache_NativeImage(resolved);
-                                    if (!value_30) {
+                                    bool value_40 = compiler_backend_cache_NativeImage(resolved);
+                                    if (!value_40) {
                                         ok = false;
                                     } else {
-                                        PathInfo value_31 = file_tree_linux_PathStatus(resolved, true);
-                                        if (((PathKind)(value_31.kind)) != ((PathKind)(1))) {
+                                        PathInfo value_41 = file_tree_linux_PathStatus(resolved, true);
+                                        if (((PathKind)(value_41.kind)) != ((PathKind)(1))) {
                                             ok = false;
                                         } else if (compiler_backend_cache_AppendOwned(&(programs), resolved)) {
                                             tools = (int64_t)((uint64_t)tools + UINT64_C(1));
@@ -2620,30 +2620,30 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                                 compiler_backend_cache_Release(resolved);
                             }
                         } else {
-                            bool value_32 = !piped;
-                            bool value_33 = value_32;
-                            if (value_33) {
-                                String value_34 = StringLiteral("Compiler executable checksum:");
-                                bool value_35 = false;
+                            bool value_42 = !piped;
+                            bool value_43 = value_42;
+                            if (value_43) {
+                                String value_44 = StringLiteral("Compiler executable checksum:");
+                                bool value_45 = false;
                                 {
-                                    String value = line;
-                                    String prefix = value_34;
-                                    value_35 = text_tools_TextHasPrefix(value, prefix);
+                                    String value_47 = line;
+                                    String value_48 = value_44;
+                                    value_45 = text_tools_TextHasPrefix(value_47, value_48);
                                 }
-                                bool value_37 = value_35;
-                                if (!value_37) {
-                                    String value_38 = StringLiteral(" version ");
-                                    bool value_39 = false;
+                                bool value_49 = value_45;
+                                if (!value_49) {
+                                    String value_50 = StringLiteral(" version ");
+                                    bool value_51 = false;
                                     {
-                                        String value = line;
-                                        String piece = value_38;
-                                        value_39 = text_tools_TextContains(value, piece);
+                                        String value_53 = line;
+                                        String value_54 = value_50;
+                                        value_51 = text_tools_TextContains(value_53, value_54);
                                     }
-                                    value_37 = value_39;
+                                    value_49 = value_51;
                                 }
-                                value_33 = value_37;
+                                value_43 = value_49;
                             }
-                            if (value_33) {
+                            if (value_43) {
                                 compiler_backend_cache_HashText(hash, line);
                             }
                         }
@@ -2658,7 +2658,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
     lines.count = 0;
     if (!ok) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_41 = false;
+        bool value_55 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2667,11 +2667,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_41;
+        return value_55;
     }
     if (!ended) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_42 = false;
+        bool value_56 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2680,11 +2680,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_42;
+        return value_56;
     }
     if (tools < 1LL) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_43 = false;
+        bool value_57 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2693,11 +2693,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_43;
+        return value_57;
     }
     if (piped && tools < 2LL) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_44 = false;
+        bool value_58 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2706,10 +2706,10 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_44;
+        return value_58;
     }
-    Slice value_45 = {(programs).data, (programs).count};
-    sort_SortText(SliceRangeAt(value_45, 0LL, programs.count, sizeof(*(programs).data)));
+    Slice value_59 = {(programs).data, (programs).count};
+    sort_SortText(SliceRangeAt(value_59, 0LL, programs.count, sizeof(*(programs).data)));
     compiler_backend_cache_HashInteger(hash, (uint64_t)(programs.count));
     {
         int64_t range_first_111 = 0LL;
@@ -2720,7 +2720,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
             PathInfo info = file_tree_linux_PathStatus(path, true);
             if (((PathKind)(info.kind)) != ((PathKind)(1))) {
                 compiler_backend_cache_ClearNames(&(programs));
-                bool value_46 = false;
+                bool value_60 = false;
                 free((*value_1).data);
                 (*value_1).data = NULL;
                 (*value_1).capacity = 0;
@@ -2729,23 +2729,23 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_46;
+                return value_60;
             }
             compiler_backend_cache_HashText(hash, path);
-            HashState* value_47 = hash;
-            PathInfo value_48 = info;
+            HashState* value_61 = hash;
+            PathInfo value_62 = info;
             {
-                HashState* hash = value_47;
-                PathInfo info = value_48;
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.device_major));
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.device_minor));
-                compiler_backend_cache_HashInteger(hash, info.inode);
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.mode));
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.size));
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.modified));
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.modified_nanoseconds));
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.changed));
-                compiler_backend_cache_HashInteger(hash, (uint64_t)(info.changed_nanoseconds));
+                HashState* value_64 = value_61;
+                PathInfo value_65 = value_62;
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.device_major));
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.device_minor));
+                compiler_backend_cache_HashInteger(value_64, value_65.inode);
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.mode));
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.size));
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.modified));
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.modified_nanoseconds));
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.changed));
+                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.changed_nanoseconds));
             }
             if (index == range_last_111) {
                 break;
@@ -2755,11 +2755,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
     }
     compiler_backend_cache_ClearNames(&(programs));
     __type_9f828aa1372cb21a resolved_roots = {0};
-    __type_9f828aa1372cb21a* value_50 = &resolved_roots;
+    __type_9f828aa1372cb21a* value_66 = &resolved_roots;
     {
-        Slice value_51 = {(cache->roots).data, (cache->roots).count};
-        Slice value_52 = SliceRangeAt(value_51, 0LL, cache->roots.count, sizeof(*(cache->roots).data));
-        Slice loop_view_123 = value_52;
+        Slice value_67 = {(cache->roots).data, (cache->roots).count};
+        Slice value_68 = SliceRangeAt(value_67, 0LL, cache->roots.count, sizeof(*(cache->roots).data));
+        Slice loop_view_123 = value_68;
         int64_t loop_count_123 = (int64_t)(loop_view_123).length;
         int64_t loop_cursor_123 = 0LL;
         while (loop_cursor_123 < loop_count_123) {
@@ -2767,15 +2767,15 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
             String root = ((String *)(loop_view_123).data)[loop_index_123];
             String resolved = compiler_backend_cache_Resolved(root);
             if ((int64_t)(resolved).length > 0LL) {
-                bool value_53 = compiler_backend_cache_AppendOwned(&(resolved_roots), resolved);
-                if (!value_53) {
+                bool value_69 = compiler_backend_cache_AppendOwned(&(resolved_roots), resolved);
+                if (!value_69) {
                     compiler_backend_cache_Release(resolved);
                     compiler_backend_cache_ClearNames(&(resolved_roots));
-                    bool value_54 = false;
-                    free((*value_50).data);
-                    (*value_50).data = NULL;
-                    (*value_50).capacity = 0;
-                    (*value_50).count = 0;
+                    bool value_70 = false;
+                    free((*value_66).data);
+                    (*value_66).data = NULL;
+                    (*value_66).capacity = 0;
+                    (*value_66).count = 0;
                     free((*value_1).data);
                     (*value_1).data = NULL;
                     (*value_1).capacity = 0;
@@ -2784,17 +2784,17 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                     (*value_0).data = NULL;
                     (*value_0).capacity = 0;
                     (*value_0).count = 0;
-                    return value_54;
+                    return value_70;
                 }
             } else {
-                bool value_55 = compiler_backend_cache_AppendOwned(&(resolved_roots), root);
-                if (!value_55) {
+                bool value_71 = compiler_backend_cache_AppendOwned(&(resolved_roots), root);
+                if (!value_71) {
                     compiler_backend_cache_ClearNames(&(resolved_roots));
-                    bool value_56 = false;
-                    free((*value_50).data);
-                    (*value_50).data = NULL;
-                    (*value_50).capacity = 0;
-                    (*value_50).count = 0;
+                    bool value_72 = false;
+                    free((*value_66).data);
+                    (*value_66).data = NULL;
+                    (*value_66).capacity = 0;
+                    (*value_66).count = 0;
                     free((*value_1).data);
                     (*value_1).data = NULL;
                     (*value_1).capacity = 0;
@@ -2803,25 +2803,25 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                     (*value_0).data = NULL;
                     (*value_0).capacity = 0;
                     (*value_0).count = 0;
-                    return value_56;
+                    return value_72;
                 }
             }
             compiler_backend_cache_Release(resolved);
             loop_cursor_123 = (int64_t)((uint64_t)loop_cursor_123 + UINT64_C(1));
         }
     }
-    __type_9f828aa1372cb21a value_57 = resolved_roots;
+    __type_9f828aa1372cb21a value_73 = resolved_roots;
     resolved_roots = cache->roots;
-    cache->roots = value_57;
+    cache->roots = value_73;
     free((resolved_roots).data);
     (resolved_roots).data = NULL;
     resolved_roots.capacity = 0;
     resolved_roots.count = 0;
-    bool value_58 = true;
-    free((*value_50).data);
-    (*value_50).data = NULL;
-    (*value_50).capacity = 0;
-    (*value_50).count = 0;
+    bool value_74 = true;
+    free((*value_66).data);
+    (*value_66).data = NULL;
+    (*value_66).capacity = 0;
+    (*value_66).count = 0;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
@@ -2830,7 +2830,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_58;
+    return value_74;
 }
 
 bool
@@ -2855,36 +2855,36 @@ compiler_backend_cache_SpellingKey(BuildCache* cache, HashState* hash, String sp
     (*(parents)) = value_5;
     for (int64_t it_index = 0LL; it_index < parent_values.count; it_index++) {
         String parent = (parent_values).data[it_index];
-        int64_t item = compiler_backend_cache_SpellingDigest(cache, spelling, parent);
-        if (item < 0LL) {
-            __type_9f828aa1372cb21a value_6 = parent_values;
+        int64_t value_6 = compiler_backend_cache_SpellingDigest(cache, spelling, parent);
+        if (value_6 < 0LL) {
+            __type_9f828aa1372cb21a value_7 = parent_values;
             parent_values = (*(parents));
-            (*(parents)) = value_6;
-            bool value_7 = false;
+            (*(parents)) = value_7;
+            bool value_8 = false;
             free((*value_4).data);
             (*value_4).data = NULL;
             (*value_4).capacity = 0;
             (*value_4).count = 0;
-            return value_7;
+            return value_8;
         }
-        HashState* value_8 = hash;
-        Slice value_9 = {((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, item)).digest).bytes, 32};
-        Slice value_10 = value_9;
-        compiler_backend_cache_HashBytes(value_8, StringView((const char *)(value_10).data, (size_t)(value_10).length));
-        if (((cache->candidates).data[item]).recent) {
-            bool* value_11 = &((*(recordable)));
-            (*value_11) = false;
+        HashState* value_9 = hash;
+        Slice value_10 = {((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, value_6)).digest).bytes, 32};
+        Slice value_11 = value_10;
+        compiler_backend_cache_HashBytes(value_9, StringView((const char *)(value_11).data, (size_t)(value_11).length));
+        if (((cache->candidates).data[value_6]).recent) {
+            bool* value_12 = &((*(recordable)));
+            (*value_12) = false;
         }
     }
-    __type_9f828aa1372cb21a value_12 = parent_values;
+    __type_9f828aa1372cb21a value_13 = parent_values;
     parent_values = (*(parents));
-    (*(parents)) = value_12;
-    bool value_13 = true;
+    (*(parents)) = value_13;
+    bool value_14 = true;
     free((*value_4).data);
     (*value_4).data = NULL;
     (*value_4).capacity = 0;
     (*value_4).count = 0;
-    return value_13;
+    return value_14;
 }
 
 bool
@@ -2915,9 +2915,9 @@ compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* 
                 String value_5 = StringLiteral("/.objects/");
                 bool value_6 = false;
                 {
-                    String value = resolved;
-                    String piece = value_5;
-                    value_6 = text_tools_TextContains(value, piece);
+                    String value_8 = resolved;
+                    String value_9 = value_5;
+                    value_6 = text_tools_TextContains(value_8, value_9);
                 }
                 value_4 = !value_6;
             }
@@ -2925,20 +2925,20 @@ compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* 
                 int64_t slash = text_tools_TextFindLast(resolved, StringLiteral("/"));
                 if (slash > 0LL) {
                     String directory = compiler_backend_cache_Owned(StringRangeAt(resolved, (int64_t)0LL, (int64_t)slash));
-                    String* value_8 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, item)).parent);
-                    (*value_8) = directory;
+                    String* value_10 = &((ZIRAN_VEC_INDEX((cache->files).data, (cache->files).count, item)).parent);
+                    (*value_10) = directory;
                 }
             }
             compiler_backend_cache_Release(resolved);
         }
-        int64_t value_9 = (int64_t)(((cache->files).data[item]).parent).length;
-        bool value_10 = value_9 == 0LL;
-        bool value_11 = value_10;
-        if (!value_11) {
-            bool value_12 = compiler_backend_cache_AppendOwned(&(parents), ((cache->files).data[item]).parent);
-            value_11 = !value_12;
+        int64_t value_11 = (int64_t)(((cache->files).data[item]).parent).length;
+        bool value_12 = value_11 == 0LL;
+        bool value_13 = value_12;
+        if (!value_13) {
+            bool value_14 = compiler_backend_cache_AppendOwned(&(parents), ((cache->files).data[item]).parent);
+            value_13 = !value_14;
         }
-        if (value_11) {
+        if (value_13) {
             ok = false;
             break;
         }
@@ -2949,12 +2949,12 @@ compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* 
             break;
         }
         int64_t item = compiler_backend_cache_FileFind(cache, dependency, false);
-        bool value_13 = item < 0LL;
-        if (!value_13) {
-            bool value_14 = compiler_backend_cache_SpellingKey(cache, &(hash), dependency, &(parents), &(recordable));
-            value_13 = !value_14;
+        bool value_15 = item < 0LL;
+        if (!value_15) {
+            bool value_16 = compiler_backend_cache_SpellingKey(cache, &(hash), dependency, &(parents), &(recordable));
+            value_15 = !value_16;
         }
-        if (value_13) {
+        if (value_15) {
             ok = false;
             break;
         }
@@ -2964,8 +2964,8 @@ compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* 
             int64_t probe_index = range_first_37;
             if (probe_index <= range_last_37) for (;;) {
                 String probe = (((cache->files).data[item]).probes).data[probe_index];
-                bool value_15 = compiler_backend_cache_SpellingKey(cache, &(hash), probe, &(parents), &(recordable));
-                if (!value_15) {
+                bool value_17 = compiler_backend_cache_SpellingKey(cache, &(hash), probe, &(parents), &(recordable));
+                if (!value_17) {
                     ok = false;
                     break;
                 }
@@ -2976,14 +2976,14 @@ compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* 
             }
         }
     }
-    __type_9f828aa1372cb21a value_16 = pending;
+    __type_9f828aa1372cb21a value_18 = pending;
     pending = (*(dependencies));
-    (*(dependencies)) = value_16;
+    (*(dependencies)) = value_18;
     compiler_backend_cache_ClearNames(&(parents));
     if (ok) {
         compiler_backend_cache_HashFinish(&(hash), output);
     }
-    bool value_17 = ok && (!recording || recordable);
+    bool value_19 = ok && (!recording || recordable);
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
@@ -2992,7 +2992,7 @@ compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* 
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_17;
+    return value_19;
 }
 
 bool
@@ -3335,34 +3335,34 @@ compiler_backend_cache_Hit(BuildCache* cache, String object)
             String value_22 = StringLiteral("\000");
             bool value_23 = false;
             {
-                String value = dependency;
-                String piece = value_22;
-                value_23 = text_tools_TextContains(value, piece);
+                String value_25 = dependency;
+                String value_26 = value_22;
+                value_23 = text_tools_TextContains(value_25, value_26);
             }
-            bool value_25 = value_23;
-            if (!value_25) {
-                Slice value_26 = {(bytes).data, (bytes).count};
-                bool value_27 = compiler_backend_cache_ReadDigest(SliceRangeAt(value_26, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(saved));
-                value_25 = !value_27;
+            bool value_27 = value_23;
+            if (!value_27) {
+                Slice value_28 = {(bytes).data, (bytes).count};
+                bool value_29 = compiler_backend_cache_ReadDigest(SliceRangeAt(value_28, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(saved));
+                value_27 = !value_29;
             }
-            if (value_25) {
+            if (value_27) {
                 ok = false;
                 break;
             }
             int64_t item = compiler_backend_cache_FileDigest(cache, dependency);
-            bool value_28 = item < 0LL || ((cache->files).data[item]).unsafe;
-            bool value_29 = value_28;
-            if (!value_29) {
-                bool value_30 = compiler_backend_cache_SameDigest(((cache->files).data[item]).digest, saved);
-                value_29 = !value_30;
+            bool value_30 = item < 0LL || ((cache->files).data[item]).unsafe;
+            bool value_31 = value_30;
+            if (!value_31) {
+                bool value_32 = compiler_backend_cache_SameDigest(((cache->files).data[item]).digest, saved);
+                value_31 = !value_32;
             }
-            bool value_31 = value_29;
-            bool value_32 = value_31;
-            if (!value_32) {
-                bool value_33 = compiler_backend_cache_AppendOwned(&(dependencies), dependency);
-                value_32 = !value_33;
+            bool value_33 = value_31;
+            bool value_34 = value_33;
+            if (!value_34) {
+                bool value_35 = compiler_backend_cache_AppendOwned(&(dependencies), dependency);
+                value_34 = !value_35;
             }
-            if (value_32) {
+            if (value_34) {
                 ok = false;
                 break;
             }
@@ -3374,10 +3374,10 @@ compiler_backend_cache_Hit(BuildCache* cache, String object)
     }
     if (ok) {
         Digest current = {0};
-        bool value_34 = at == (int64_t)(data).length;
-        bool value_35 = value_34 && compiler_backend_cache_LookupDigest(cache, &(dependencies), &(current), false);
-        bool value_36 = value_35;
-        ok = value_36 && compiler_backend_cache_SameDigest(current, lookup);
+        bool value_36 = at == (int64_t)(data).length;
+        bool value_37 = value_36 && compiler_backend_cache_LookupDigest(cache, &(dependencies), &(current), false);
+        bool value_38 = value_37;
+        ok = value_38 && compiler_backend_cache_SameDigest(current, lookup);
     }
     compiler_backend_cache_ClearNames(&(dependencies));
     free((bytes).data);
@@ -3388,7 +3388,7 @@ compiler_backend_cache_Hit(BuildCache* cache, String object)
     {
         compiler_backend_cache_Release(path);
     }
-    bool value_37 = cleanup_return_2;
+    bool value_39 = cleanup_return_2;
     free((*value_17).data);
     (*value_17).data = NULL;
     (*value_17).capacity = 0;
@@ -3397,7 +3397,7 @@ compiler_backend_cache_Hit(BuildCache* cache, String object)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_37;
+    return value_39;
 }
 
 bool
@@ -3574,74 +3574,74 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
                 PathInfo value_9 = ((cache->files).data[item]).info;
                 bool value_10 = false;
                 {
-                    BuildCache* cache = value_8;
-                    PathInfo info = value_9;
-                    bool changed = false;
-                    int64_t value_12 = 0;
-                    if (changed) {
-                        value_12 = info.changed;
+                    BuildCache* value_12 = value_8;
+                    PathInfo value_13 = value_9;
+                    bool value_14 = false;
+                    int64_t value_15 = 0;
+                    if (value_14) {
+                        value_15 = value_13.changed;
                     } else {
-                        value_12 = info.modified;
+                        value_15 = value_13.modified;
                     }
-                    int64_t seconds = value_12;
-                    uint32_t value_13 = 0;
-                    if (changed) {
-                        value_13 = info.changed_nanoseconds;
+                    int64_t value_16 = value_15;
+                    uint32_t value_17 = 0;
+                    if (value_14) {
+                        value_17 = value_13.changed_nanoseconds;
                     } else {
-                        value_13 = info.modified_nanoseconds;
+                        value_17 = value_13.modified_nanoseconds;
                     }
-                    uint32_t nanoseconds = value_13;
-                    int64_t value_14 = cache->started_seconds;
-                    if (seconds != value_14) {
-                        int64_t value_15 = cache->started_seconds;
-                        value_10 = seconds < value_15;
+                    uint32_t value_18 = value_17;
+                    int64_t value_19 = value_12->started_seconds;
+                    if (value_16 != value_19) {
+                        int64_t value_20 = value_12->started_seconds;
+                        value_10 = value_16 < value_20;
                         goto value_11;
                     }
-                    int64_t value_16 = (int64_t)(nanoseconds);
-                    int64_t value_17 = cache->started_nanoseconds;
-                    value_10 = value_16 < value_17;
+                    int64_t value_21 = (int64_t)(value_18);
+                    int64_t value_22 = value_12->started_nanoseconds;
+                    value_10 = value_21 < value_22;
                 value_11: ;
                 }
                 value_7 = !value_10;
             }
-            bool value_18 = value_7;
-            bool value_19 = value_18;
-            if (!value_19) {
-                BuildCache* value_20 = cache;
-                PathInfo value_21 = ((cache->files).data[item]).info;
-                bool value_22 = false;
+            bool value_23 = value_7;
+            bool value_24 = value_23;
+            if (!value_24) {
+                BuildCache* value_25 = cache;
+                PathInfo value_26 = ((cache->files).data[item]).info;
+                bool value_27 = false;
                 {
-                    BuildCache* cache = value_20;
-                    PathInfo info = value_21;
-                    bool changed = true;
-                    int64_t value_24 = 0;
-                    if (changed) {
-                        value_24 = info.changed;
+                    BuildCache* value_29 = value_25;
+                    PathInfo value_30 = value_26;
+                    bool value_31 = true;
+                    int64_t value_32 = 0;
+                    if (value_31) {
+                        value_32 = value_30.changed;
                     } else {
-                        value_24 = info.modified;
+                        value_32 = value_30.modified;
                     }
-                    int64_t seconds = value_24;
-                    uint32_t value_25 = 0;
-                    if (changed) {
-                        value_25 = info.changed_nanoseconds;
+                    int64_t value_33 = value_32;
+                    uint32_t value_34 = 0;
+                    if (value_31) {
+                        value_34 = value_30.changed_nanoseconds;
                     } else {
-                        value_25 = info.modified_nanoseconds;
+                        value_34 = value_30.modified_nanoseconds;
                     }
-                    uint32_t nanoseconds = value_25;
-                    int64_t value_26 = cache->started_seconds;
-                    if (seconds != value_26) {
-                        int64_t value_27 = cache->started_seconds;
-                        value_22 = seconds < value_27;
-                        goto value_23;
+                    uint32_t value_35 = value_34;
+                    int64_t value_36 = value_29->started_seconds;
+                    if (value_33 != value_36) {
+                        int64_t value_37 = value_29->started_seconds;
+                        value_27 = value_33 < value_37;
+                        goto value_28;
                     }
-                    int64_t value_28 = (int64_t)(nanoseconds);
-                    int64_t value_29 = cache->started_nanoseconds;
-                    value_22 = value_28 < value_29;
-                value_23: ;
+                    int64_t value_38 = (int64_t)(value_35);
+                    int64_t value_39 = value_29->started_nanoseconds;
+                    value_27 = value_38 < value_39;
+                value_28: ;
                 }
-                value_19 = !value_22;
+                value_24 = !value_27;
             }
-            if (value_19) {
+            if (value_24) {
                 ok = false;
                 break;
             }
@@ -3657,14 +3657,14 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
     } else {
         ok = false;
     }
-    int64_t value_30 = 0;
+    int64_t value_40 = 0;
     if (ok) {
-        int64_t value_31 = compiler_backend_cache_FileDigest(cache, object);
-        value_30 = value_31;
+        int64_t value_41 = compiler_backend_cache_FileDigest(cache, object);
+        value_40 = value_41;
     } else {
-        value_30 = -1LL;
+        value_40 = -1LL;
     }
-    int64_t compiled = value_30;
+    int64_t compiled = value_40;
     if (compiled < 0LL) {
         ok = false;
     }
@@ -3677,38 +3677,38 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
         return;
     }
     __type_131eebaaeb761e42 bytes = {0};
-    __type_131eebaaeb761e42* value_32 = &bytes;
-    bool value_33 = compiler_backend_cache_AppendText(&(bytes), StringLiteral("Ziran C cache 1\n"));
-    bool value_34 = !value_33;
-    if (!value_34) {
-        bool value_35 = compiler_backend_cache_AppendDigest(&(bytes), cache->identity);
-        value_34 = !value_35;
+    __type_131eebaaeb761e42* value_42 = &bytes;
+    bool value_43 = compiler_backend_cache_AppendText(&(bytes), StringLiteral("Ziran C cache 1\n"));
+    bool value_44 = !value_43;
+    if (!value_44) {
+        bool value_45 = compiler_backend_cache_AppendDigest(&(bytes), cache->identity);
+        value_44 = !value_45;
     }
-    bool value_36 = value_34;
-    if (!value_36) {
-        bool value_37 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[compiled]).digest);
-        value_36 = !value_37;
+    bool value_46 = value_44;
+    if (!value_46) {
+        bool value_47 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[compiled]).digest);
+        value_46 = !value_47;
     }
-    bool value_38 = value_36;
-    if (!value_38) {
-        bool value_39 = compiler_backend_cache_AppendDigest(&(bytes), lookup);
-        value_38 = !value_39;
+    bool value_48 = value_46;
+    if (!value_48) {
+        bool value_49 = compiler_backend_cache_AppendDigest(&(bytes), lookup);
+        value_48 = !value_49;
     }
-    bool value_40 = value_38;
-    if (!value_40) {
-        bool value_41 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)(dependencies.count));
-        value_40 = !value_41;
+    bool value_50 = value_48;
+    if (!value_50) {
+        bool value_51 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)(dependencies.count));
+        value_50 = !value_51;
     }
-    if (value_40) {
+    if (value_50) {
         free((bytes).data);
         (bytes).data = NULL;
         bytes.capacity = 0;
         bytes.count = 0;
         compiler_backend_cache_ClearNames(&(dependencies));
-        free((*value_32).data);
-        (*value_32).data = NULL;
-        (*value_32).capacity = 0;
-        (*value_32).count = 0;
+        free((*value_42).data);
+        (*value_42).data = NULL;
+        (*value_42).capacity = 0;
+        (*value_42).count = 0;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -3724,99 +3724,99 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
                 break;
             }
             int64_t item = compiler_backend_cache_FileDigest(cache, (dependencies).data[index]);
-            bool value_42 = item < 0LL || ((cache->files).data[item]).unsafe;
-            bool value_43 = value_42;
-            if (!value_43) {
-                BuildCache* value_44 = cache;
-                PathInfo value_45 = ((cache->files).data[item]).info;
-                bool value_46 = false;
+            bool value_52 = item < 0LL || ((cache->files).data[item]).unsafe;
+            bool value_53 = value_52;
+            if (!value_53) {
+                BuildCache* value_54 = cache;
+                PathInfo value_55 = ((cache->files).data[item]).info;
+                bool value_56 = false;
                 {
-                    BuildCache* cache = value_44;
-                    PathInfo info = value_45;
-                    bool changed = false;
-                    int64_t value_48 = 0;
-                    if (changed) {
-                        value_48 = info.changed;
+                    BuildCache* value_58 = value_54;
+                    PathInfo value_59 = value_55;
+                    bool value_60 = false;
+                    int64_t value_61 = 0;
+                    if (value_60) {
+                        value_61 = value_59.changed;
                     } else {
-                        value_48 = info.modified;
+                        value_61 = value_59.modified;
                     }
-                    int64_t seconds = value_48;
-                    uint32_t value_49 = 0;
-                    if (changed) {
-                        value_49 = info.changed_nanoseconds;
+                    int64_t value_62 = value_61;
+                    uint32_t value_63 = 0;
+                    if (value_60) {
+                        value_63 = value_59.changed_nanoseconds;
                     } else {
-                        value_49 = info.modified_nanoseconds;
+                        value_63 = value_59.modified_nanoseconds;
                     }
-                    uint32_t nanoseconds = value_49;
-                    int64_t value_50 = cache->started_seconds;
-                    if (seconds != value_50) {
-                        int64_t value_51 = cache->started_seconds;
-                        value_46 = seconds < value_51;
-                        goto value_47;
+                    uint32_t value_64 = value_63;
+                    int64_t value_65 = value_58->started_seconds;
+                    if (value_62 != value_65) {
+                        int64_t value_66 = value_58->started_seconds;
+                        value_56 = value_62 < value_66;
+                        goto value_57;
                     }
-                    int64_t value_52 = (int64_t)(nanoseconds);
-                    int64_t value_53 = cache->started_nanoseconds;
-                    value_46 = value_52 < value_53;
-                value_47: ;
+                    int64_t value_67 = (int64_t)(value_64);
+                    int64_t value_68 = value_58->started_nanoseconds;
+                    value_56 = value_67 < value_68;
+                value_57: ;
                 }
-                value_43 = !value_46;
+                value_53 = !value_56;
             }
-            bool value_54 = value_43;
-            bool value_55 = value_54;
-            if (!value_55) {
-                BuildCache* value_56 = cache;
-                PathInfo value_57 = ((cache->files).data[item]).info;
-                bool value_58 = false;
-                {
-                    BuildCache* cache = value_56;
-                    PathInfo info = value_57;
-                    bool changed = true;
-                    int64_t value_60 = 0;
-                    if (changed) {
-                        value_60 = info.changed;
-                    } else {
-                        value_60 = info.modified;
-                    }
-                    int64_t seconds = value_60;
-                    uint32_t value_61 = 0;
-                    if (changed) {
-                        value_61 = info.changed_nanoseconds;
-                    } else {
-                        value_61 = info.modified_nanoseconds;
-                    }
-                    uint32_t nanoseconds = value_61;
-                    int64_t value_62 = cache->started_seconds;
-                    if (seconds != value_62) {
-                        int64_t value_63 = cache->started_seconds;
-                        value_58 = seconds < value_63;
-                        goto value_59;
-                    }
-                    int64_t value_64 = (int64_t)(nanoseconds);
-                    int64_t value_65 = cache->started_nanoseconds;
-                    value_58 = value_64 < value_65;
-                value_59: ;
-                }
-                value_55 = !value_58;
-            }
-            bool value_66 = value_55;
-            bool value_67 = value_66;
-            if (!value_67) {
-                bool value_68 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)((int64_t)((dependencies).data[index]).length));
-                value_67 = !value_68;
-            }
-            bool value_69 = value_67;
+            bool value_69 = value_53;
             bool value_70 = value_69;
             if (!value_70) {
-                bool value_71 = compiler_backend_cache_AppendText(&(bytes), (dependencies).data[index]);
-                value_70 = !value_71;
+                BuildCache* value_71 = cache;
+                PathInfo value_72 = ((cache->files).data[item]).info;
+                bool value_73 = false;
+                {
+                    BuildCache* value_75 = value_71;
+                    PathInfo value_76 = value_72;
+                    bool value_77 = true;
+                    int64_t value_78 = 0;
+                    if (value_77) {
+                        value_78 = value_76.changed;
+                    } else {
+                        value_78 = value_76.modified;
+                    }
+                    int64_t value_79 = value_78;
+                    uint32_t value_80 = 0;
+                    if (value_77) {
+                        value_80 = value_76.changed_nanoseconds;
+                    } else {
+                        value_80 = value_76.modified_nanoseconds;
+                    }
+                    uint32_t value_81 = value_80;
+                    int64_t value_82 = value_75->started_seconds;
+                    if (value_79 != value_82) {
+                        int64_t value_83 = value_75->started_seconds;
+                        value_73 = value_79 < value_83;
+                        goto value_74;
+                    }
+                    int64_t value_84 = (int64_t)(value_81);
+                    int64_t value_85 = value_75->started_nanoseconds;
+                    value_73 = value_84 < value_85;
+                value_74: ;
+                }
+                value_70 = !value_73;
             }
-            bool value_72 = value_70;
-            bool value_73 = value_72;
-            if (!value_73) {
-                bool value_74 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[item]).digest);
-                value_73 = !value_74;
+            bool value_86 = value_70;
+            bool value_87 = value_86;
+            if (!value_87) {
+                bool value_88 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)((int64_t)((dependencies).data[index]).length));
+                value_87 = !value_88;
             }
-            if (value_73) {
+            bool value_89 = value_87;
+            bool value_90 = value_89;
+            if (!value_90) {
+                bool value_91 = compiler_backend_cache_AppendText(&(bytes), (dependencies).data[index]);
+                value_90 = !value_91;
+            }
+            bool value_92 = value_90;
+            bool value_93 = value_92;
+            if (!value_93) {
+                bool value_94 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[item]).digest);
+                value_93 = !value_94;
+            }
+            if (value_93) {
                 ok = false;
             }
             if (index == range_last_48) {
@@ -3831,8 +3831,8 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
         FileHandle file = {0};
         while (attempt < 128LL) {
             attempt = (int64_t)((uint64_t)attempt + UINT64_C(1));
-            int32_t value_75 = (int32_t)((uint32_t)(zir_foreign_compiler_backend_cache__OwnProcessId()) * 128u);
-            temporary = compiler_backend_cache_TemporaryInputPath(object, (int64_t)((uint64_t)(value_75) + (uint64_t)attempt));
+            int32_t value_95 = (int32_t)((uint32_t)(zir_foreign_compiler_backend_cache__OwnProcessId()) * 128u);
+            temporary = compiler_backend_cache_TemporaryInputPath(object, (int64_t)((uint64_t)(value_95) + (uint64_t)attempt));
             if ((int64_t)(temporary).length == 0LL) {
                 break;
             }
@@ -3844,10 +3844,10 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
             temporary = StringLiteral("");
         }
         if ((int64_t)(temporary).length > 0LL && file.valid) {
-            Slice value_76 = {(bytes).data, (bytes).count};
-            int64_t written = WriteAt(file, SliceRangeAt(value_76, 0LL, bytes.count, sizeof(*(bytes).data)), 0LL);
-            bool value_77 = SyncFile(file);
-            bool closed = value_77 && CloseFile(file);
+            Slice value_96 = {(bytes).data, (bytes).count};
+            int64_t written = WriteAt(file, SliceRangeAt(value_96, 0LL, bytes.count, sizeof(*(bytes).data)), 0LL);
+            bool value_97 = SyncFile(file);
+            bool closed = value_97 && CloseFile(file);
             if (written == bytes.count && closed) {
                 String final = compiler_backend_cache_JoinTemporary(object, StringLiteral(".inputs"));
                 if ((int64_t)(final).length > 0LL) {
@@ -3866,10 +3866,10 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
     bytes.capacity = 0;
     bytes.count = 0;
     compiler_backend_cache_ClearNames(&(dependencies));
-    free((*value_32).data);
-    (*value_32).data = NULL;
-    (*value_32).capacity = 0;
-    (*value_32).count = 0;
+    free((*value_42).data);
+    (*value_42).data = NULL;
+    (*value_42).capacity = 0;
+    (*value_42).count = 0;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;

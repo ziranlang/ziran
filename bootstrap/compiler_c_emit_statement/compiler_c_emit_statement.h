@@ -5,6 +5,12 @@
 #include <stdint.h>
 #include <stddef.h>
 #ifdef ZIRAN_COMPILER_C_EMIT_STATEMENT_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_AssemblyBindings
+#define ZIRAN_TYPE_FORWARD_AssemblyBindings
+typedef struct AssemblyBindings AssemblyBindings;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_STATEMENT_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_compiler_c_emit_statement_CParameter
 #define ZIRAN_TYPE_FORWARD_compiler_c_emit_statement_CParameter
 typedef struct compiler_c_emit_statement_CParameter compiler_c_emit_statement_CParameter;
@@ -26,6 +32,12 @@ typedef struct compiler_c_emit_statement_StaticText compiler_c_emit_statement_St
 #ifndef ZIRAN_TYPE_FORWARD_ParallelRegion
 #define ZIRAN_TYPE_FORWARD_ParallelRegion
 typedef struct ParallelRegion ParallelRegion;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_STATEMENT_H_PRIVATE
+#ifndef ZIRAN_CALLABLE_AssemblyOperandResolver
+#define ZIRAN_CALLABLE_AssemblyOperandResolver
+typedef void (*AssemblyOperandResolver)(void*, int32_t, uint8_t*, size_t);
 #endif
 #endif
 #include "compiler_ir.h"
@@ -55,6 +67,14 @@ extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_STATEMENT_H_PRIVATE
 #define INLINE_RECORD_DEPTH 3
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_STATEMENT_H_PRIVATE
+
+struct AssemblyBindings {
+    Emitter* emitter;
+    int32_t count;
+    uint8_t* names[30];
+};
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_STATEMENT_H_PRIVATE
 

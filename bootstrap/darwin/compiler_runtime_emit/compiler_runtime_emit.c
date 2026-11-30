@@ -167,22 +167,22 @@ compiler_runtime_emit_RecordPath(String path)
     }
     uint8_t* value_15 = (void *)0;
     {
-        String value = owned;
-        if ((int64_t)(value).length == 0LL) {
+        String value_17 = owned;
+        if ((int64_t)(value_17).length == 0LL) {
             value_15 = (void *)0;
             goto value_16;
         }
-        TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-        value_15 = descriptor->data;
+        TextDescriptor* value_18 = (TextDescriptor*)(&(value_17));
+        value_15 = value_18->data;
     value_16: ;
     }
     zir_foreign_compiler_runtime_emit__GeneratedOutputRecord(value_15);
-    bool value_17 = true;
+    bool value_19 = true;
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_17;
+    return value_19;
 }
 
 bool
@@ -307,13 +307,13 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
         String value_14 = StringLiteral("#include \"");
         bool value_15 = false;
         {
-            String value = line;
-            String prefix = value_14;
-            if ((int64_t)(prefix).length > (int64_t)(value).length) {
+            String value_17 = line;
+            String value_18 = value_14;
+            if ((int64_t)(value_18).length > (int64_t)(value_17).length) {
                 value_15 = false;
                 goto value_16;
             }
-            value_15 = StringEqual(StringRangeAt(value, (int64_t)0LL, (int64_t)(int64_t)(prefix).length), prefix);
+            value_15 = StringEqual(StringRangeAt(value_17, (int64_t)0LL, (int64_t)(int64_t)(value_18).length), value_18);
         value_16: ;
         }
         if (value_15) {
@@ -321,22 +321,22 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
             while (index < count) {
                 RuntimeHeader* header = zir_foreign_compiler_runtime_emit__RuntimeHeaderAtForeign(index);
                 String name = compiler_runtime_emit_CText((uint8_t*)header->name);
-                int64_t value_17 = (int64_t)(line).length;
-                int64_t value_18 = (int64_t)(((uint64_t)((int64_t)(StringLiteral("#include \"")).length) + (uint64_t)((int64_t)(name).length)) + UINT64_C(1));
-                bool value_19 = value_17 >= value_18;
-                if (value_19) {
-                    int64_t value_20 = (int64_t)((uint64_t)((int64_t)(StringLiteral("#include \"")).length) + (uint64_t)((int64_t)(name).length));
-                    bool value_21 = StringEqual(StringRangeAt(line, (int64_t)(int64_t)(StringLiteral("#include \"")).length, (int64_t)value_20), name);
-                    value_19 = value_21;
+                int64_t value_19 = (int64_t)(line).length;
+                int64_t value_20 = (int64_t)(((uint64_t)((int64_t)(StringLiteral("#include \"")).length) + (uint64_t)((int64_t)(name).length)) + UINT64_C(1));
+                bool value_21 = value_19 >= value_20;
+                if (value_21) {
+                    int64_t value_22 = (int64_t)((uint64_t)((int64_t)(StringLiteral("#include \"")).length) + (uint64_t)((int64_t)(name).length));
+                    bool value_23 = StringEqual(StringRangeAt(line, (int64_t)(int64_t)(StringLiteral("#include \"")).length, (int64_t)value_22), name);
+                    value_21 = value_23;
                 }
-                bool value_22 = value_19;
-                if (value_22) {
-                    int64_t value_23 = (int64_t)((uint64_t)((int64_t)(StringLiteral("#include \"")).length) + (uint64_t)((int64_t)(name).length));
-                    value_22 = ((uint8_t)line.data[value_23] == 34);
+                bool value_24 = value_21;
+                if (value_24) {
+                    int64_t value_25 = (int64_t)((uint64_t)((int64_t)(StringLiteral("#include \"")).length) + (uint64_t)((int64_t)(name).length));
+                    value_24 = ((uint8_t)line.data[value_25] == 34);
                 }
-                if (value_22) {
-                    bool* value_24 = &(ZIRAN_VEC_INDEX((needed).data, (needed).count, index));
-                    (*value_24) = true;
+                if (value_24) {
+                    bool* value_26 = &(ZIRAN_VEC_INDEX((needed).data, (needed).count, index));
+                    (*value_26) = true;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
             }
@@ -358,18 +358,18 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
                     index = (int64_t)((uint64_t)index + UINT64_C(1));
                     continue;
                 }
-                RuntimeHeader* value_25 = zir_foreign_compiler_runtime_emit__RuntimeHeaderAtForeign(index);
-                uint64_t bits = (uint64_t)(value_25->includes);
+                RuntimeHeader* value_27 = zir_foreign_compiler_runtime_emit__RuntimeHeaderAtForeign(index);
+                uint64_t bits = (uint64_t)(value_27->includes);
                 int64_t other = 0LL;
                 while (other < count) {
-                    bool value_26 = !(needed).data[other];
-                    if (value_26) {
-                        uint64_t value_27 = (uint64_t)((uint64_t)((ZiShrU64(bits, (uint64_t)((uint64_t)(other)), 64))) & UINT64_C(1));
-                        value_26 = (value_27 != 0ULL);
+                    bool value_28 = !(needed).data[other];
+                    if (value_28) {
+                        uint64_t value_29 = (uint64_t)((uint64_t)((ZiShrU64(bits, (uint64_t)((uint64_t)(other)), 64))) & UINT64_C(1));
+                        value_28 = (value_29 != 0ULL);
                     }
-                    if (value_26) {
-                        bool* value_28 = &(ZIRAN_VEC_INDEX((needed).data, (needed).count, other));
-                        (*value_28) = true;
+                    if (value_28) {
+                        bool* value_30 = &(ZIRAN_VEC_INDEX((needed).data, (needed).count, other));
+                        (*value_30) = true;
                         changed = true;
                     }
                     other = (int64_t)((uint64_t)other + UINT64_C(1));
@@ -397,8 +397,8 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
             RuntimeHeader* header = zir_foreign_compiler_runtime_emit__RuntimeHeaderAtForeign(index);
             String header_name = compiler_runtime_emit_CText((uint8_t*)header->name);
             if (simd != ((void *)0) && StringEqual(header_name, StringLiteral("ziran_simd_ops.h"))) {
-                int32_t* value_29 = &(simd->header);
-                (*value_29) = 1;
+                int32_t* value_31 = &(simd->header);
+                (*value_31) = 1;
                 if (index == range_last_58) {
                     break;
                 }
@@ -406,37 +406,37 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
                 continue;
             }
             __type_131eebaaeb761e42 kept = {0};
-            __type_131eebaaeb761e42* value_30 = &kept;
+            __type_131eebaaeb761e42* value_32 = &kept;
             String text = compiler_runtime_emit_CText((uint8_t*)header->text);
             bool built = false;
             if (StringEqual(header_name, StringLiteral("ziran_simd_ops.h"))) {
-                bool value_31 = false;
+                bool value_33 = false;
                 if ((text).length == 0) {
-                    value_31 = true;
+                    value_33 = true;
                 } else {
-                    void *value_32 = ZirVecReserve((void *)(kept).data, &(kept).capacity, (kept).count, (int64_t)(text).length, sizeof(*(kept).data));
-                    if (value_32 != NULL) {
-                        (kept).data = (uint8_t *)value_32;
+                    void *value_34 = ZirVecReserve((void *)(kept).data, &(kept).capacity, (kept).count, (int64_t)(text).length, sizeof(*(kept).data));
+                    if (value_34 != NULL) {
+                        (kept).data = (uint8_t *)value_34;
                         memcpy((kept).data + (kept).count, (text).data, (size_t)(text).length);
                         (kept).count += (int64_t)(text).length;
-                        value_31 = true;
+                        value_33 = true;
                     }
                 }
-                built = value_31;
+                built = value_33;
             } else {
                 built = compiler_runtime_emit_KeptSegments(text, used, &(kept));
             }
             compiler_runtime_emit_Results__string__bool results_1_ = compiler_runtime_emit_JoinPath(out_dir, header_name);
             String path = results_1_.value_0;
             bool made = results_1_.value_1;
-            bool value_33 = built && made;
-            if (value_33) {
-                Slice value_34 = {(kept).data, (kept).count};
-                Slice value_35 = SliceRangeAt(value_34, 0LL, kept.count, sizeof(*(kept).data));
-                bool value_36 = compiler_runtime_emit_WriteGenerated(path, StringView((const char *)(value_35).data, (size_t)(value_35).length));
-                value_33 = value_36;
+            bool value_35 = built && made;
+            if (value_35) {
+                Slice value_36 = {(kept).data, (kept).count};
+                Slice value_37 = SliceRangeAt(value_36, 0LL, kept.count, sizeof(*(kept).data));
+                bool value_38 = compiler_runtime_emit_WriteGenerated(path, StringView((const char *)(value_37).data, (size_t)(value_37).length));
+                value_35 = value_38;
             }
-            bool wrote = value_33;
+            bool wrote = value_35;
             if (made) {
                 compiler_runtime_emit_ReleaseOwnedText(path);
             }
@@ -446,24 +446,24 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
             kept.count = 0;
             if (!wrote) {
                 ok = false;
-                free((*value_30).data);
-                (*value_30).data = NULL;
-                (*value_30).capacity = 0;
-                (*value_30).count = 0;
+                free((*value_32).data);
+                (*value_32).data = NULL;
+                (*value_32).capacity = 0;
+                (*value_32).count = 0;
                 break;
             }
             if (index == range_last_58) {
-                free((*value_30).data);
-                (*value_30).data = NULL;
-                (*value_30).capacity = 0;
-                (*value_30).count = 0;
+                free((*value_32).data);
+                (*value_32).data = NULL;
+                (*value_32).capacity = 0;
+                (*value_32).count = 0;
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
-            free((*value_30).data);
-            (*value_30).data = NULL;
-            (*value_30).capacity = 0;
-            (*value_30).count = 0;
+            free((*value_32).data);
+            (*value_32).data = NULL;
+            (*value_32).capacity = 0;
+            (*value_32).count = 0;
         }
     }
     free((needed).data);
@@ -477,7 +477,7 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
         generated_bytes.capacity = 0;
         generated_bytes.count = 0;
     }
-    bool value_37 = cleanup_return_1;
+    bool value_39 = cleanup_return_1;
     free((*value_6).data);
     (*value_6).data = NULL;
     (*value_6).capacity = 0;
@@ -486,7 +486,7 @@ compiler_runtime_emit_EmitRuntimeHeaders(String out_dir, String generated_path, 
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_37;
+    return value_39;
 }
 
 bool
@@ -548,27 +548,27 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
                 String value_11 = StringRangeAt(full, (int64_t)name_start, (int64_t)((int64_t)((uint64_t)name_start + (uint64_t)name_length)));
                 uint8_t* value_12 = (void *)0;
                 {
-                    String value = value_11;
-                    if ((int64_t)(value).length == 0LL) {
+                    String value_14 = value_11;
+                    if ((int64_t)(value_14).length == 0LL) {
                         value_12 = (void *)0;
                         goto value_13;
                     }
-                    TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-                    value_12 = descriptor->data;
+                    TextDescriptor* value_15 = (TextDescriptor*)(&(value_14));
+                    value_12 = value_15->data;
                 value_13: ;
                 }
                 helper = zir_foreign_compiler_runtime_emit__SimdNamesFind(&(helpers), value_12, (size_t)(name_length), 1);
             }
-            Segment value_14 = (Segment){.helper = helper, .start = after, .length = 0LL, .next = 0LL};
-            bool value_15 = false;
-            void *value_16 = ZirVecGrow((void *)(segments).data, &(segments).capacity, (segments).count, sizeof(*(segments).data));
-            if (value_16 != NULL) {
-                (segments).data = value_16;
-                (segments).data[(segments).count++] = value_14;
-                value_15 = true;
+            Segment value_16 = (Segment){.helper = helper, .start = after, .length = 0LL, .next = 0LL};
+            bool value_17 = false;
+            void *value_18 = ZirVecGrow((void *)(segments).data, &(segments).capacity, (segments).count, sizeof(*(segments).data));
+            if (value_18 != NULL) {
+                (segments).data = value_18;
+                (segments).data[(segments).count++] = value_16;
+                value_17 = true;
             }
-            if (!value_15) {
-                bool value_17 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
+            if (!value_17) {
+                bool value_19 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
                 free((*value_7).data);
                 (*value_7).data = NULL;
                 (*value_7).capacity = 0;
@@ -593,30 +593,30 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
                 (*value_2).data = NULL;
                 (*value_2).capacity = 0;
                 (*value_2).count = 0;
-                return value_17;
+                return value_19;
             }
             int64_t segment_index = (int64_t)((uint64_t)(segments.count) - UINT64_C(1));
             if (helper >= 0LL) {
-                bool value_18 = helper >= last.count;
-                bool value_19 = value_18;
-                if (value_19) {
-                    int64_t value_21 = (int64_t)((uint64_t)helper + UINT64_C(1));
-                    bool value_22 = false;
-                    if (value_21 >= 0) {
-                        value_22 = value_21 <= (last).capacity;
-                        if (!value_22) {
-                            void *value_23 = ZirVecReserve((void *)(last).data, &(last).capacity, (last).count, value_21 - (last).count, sizeof(*(last).data));
-                            if (value_23 != NULL) { (last).data = value_23; value_22 = true; }
+                bool value_20 = helper >= last.count;
+                bool value_21 = value_20;
+                if (value_21) {
+                    int64_t value_23 = (int64_t)((uint64_t)helper + UINT64_C(1));
+                    bool value_24 = false;
+                    if (value_23 >= 0) {
+                        value_24 = value_23 <= (last).capacity;
+                        if (!value_24) {
+                            void *value_25 = ZirVecReserve((void *)(last).data, &(last).capacity, (last).count, value_23 - (last).count, sizeof(*(last).data));
+                            if (value_25 != NULL) { (last).data = value_25; value_24 = true; }
                         }
-                        if (value_22) {
-                            if (value_21 > (last).count) memset((last).data + (last).count, 0, (size_t)(value_21 - (last).count) * sizeof(*(last).data));
-                            (last).count = value_21;
+                        if (value_24) {
+                            if (value_23 > (last).count) memset((last).data + (last).count, 0, (size_t)(value_23 - (last).count) * sizeof(*(last).data));
+                            (last).count = value_23;
                         }
                     }
-                    value_19 = !value_22;
+                    value_21 = !value_24;
                 }
-                if (value_19) {
-                    bool value_25 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
+                if (value_21) {
+                    bool value_27 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
                     free((*value_7).data);
                     (*value_7).data = NULL;
                     (*value_7).capacity = 0;
@@ -641,90 +641,90 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
                     (*value_2).data = NULL;
                     (*value_2).capacity = 0;
                     (*value_2).count = 0;
-                    return value_25;
+                    return value_27;
                 }
                 int64_t previous = (last).data[helper];
                 if (previous != 0LL) {
-                    int64_t* value_26 = &((ZIRAN_VEC_INDEX((segments).data, (segments).count, ((int64_t)((uint64_t)previous - UINT64_C(1))))).next);
-                    (*value_26) = (int64_t)((uint64_t)segment_index + UINT64_C(1));
+                    int64_t* value_28 = &((ZIRAN_VEC_INDEX((segments).data, (segments).count, ((int64_t)((uint64_t)previous - UINT64_C(1))))).next);
+                    (*value_28) = (int64_t)((uint64_t)segment_index + UINT64_C(1));
                 }
-                int64_t* value_27 = &(ZIRAN_VEC_INDEX((last).data, (last).count, helper));
-                (*value_27) = (int64_t)((uint64_t)segment_index + UINT64_C(1));
+                int64_t* value_29 = &(ZIRAN_VEC_INDEX((last).data, (last).count, helper));
+                (*value_29) = (int64_t)((uint64_t)segment_index + UINT64_C(1));
             }
         } else if (segments.count > 0LL) {
-            int64_t* value_28 = &((ZIRAN_VEC_INDEX((segments).data, (segments).count, ((int64_t)((uint64_t)(segments.count) - UINT64_C(1))))).length);
-            (*value_28) = (int64_t)((uint64_t)((*value_28)) + (uint64_t)length);
+            int64_t* value_30 = &((ZIRAN_VEC_INDEX((segments).data, (segments).count, ((int64_t)((uint64_t)(segments.count) - UINT64_C(1))))).length);
+            (*value_30) = (int64_t)((uint64_t)((*value_30)) + (uint64_t)length);
         }
         at = after;
     }
     if (common_end < 0LL) {
         common_end = (int64_t)(full).length;
     }
-    int64_t value_30 = (int64_t)((uint64_t)(helpers.count) + UINT64_C(1));
-    bool value_31 = false;
-    if (value_30 >= 0) {
-        value_31 = value_30 <= (first).capacity;
-        if (!value_31) {
-            void *value_32 = ZirVecReserve((void *)(first).data, &(first).capacity, (first).count, value_30 - (first).count, sizeof(*(first).data));
-            if (value_32 != NULL) { (first).data = value_32; value_31 = true; }
+    int64_t value_32 = (int64_t)((uint64_t)(helpers.count) + UINT64_C(1));
+    bool value_33 = false;
+    if (value_32 >= 0) {
+        value_33 = value_32 <= (first).capacity;
+        if (!value_33) {
+            void *value_34 = ZirVecReserve((void *)(first).data, &(first).capacity, (first).count, value_32 - (first).count, sizeof(*(first).data));
+            if (value_34 != NULL) { (first).data = value_34; value_33 = true; }
         }
-        if (value_31) {
-            if (value_30 > (first).count) memset((first).data + (first).count, 0, (size_t)(value_30 - (first).count) * sizeof(*(first).data));
-            (first).count = value_30;
+        if (value_33) {
+            if (value_32 > (first).count) memset((first).data + (first).count, 0, (size_t)(value_32 - (first).count) * sizeof(*(first).data));
+            (first).count = value_32;
         }
     }
-    bool value_34 = !value_31;
-    if (!value_34) {
-        int64_t value_36 = (int64_t)((uint64_t)(helpers.count) + UINT64_C(1));
-        bool value_37 = false;
-        if (value_36 >= 0) {
-            value_37 = value_36 <= (needed).capacity;
-            if (!value_37) {
-                void *value_38 = ZirVecReserve((void *)(needed).data, &(needed).capacity, (needed).count, value_36 - (needed).count, sizeof(*(needed).data));
-                if (value_38 != NULL) { (needed).data = value_38; value_37 = true; }
+    bool value_36 = !value_33;
+    if (!value_36) {
+        int64_t value_38 = (int64_t)((uint64_t)(helpers.count) + UINT64_C(1));
+        bool value_39 = false;
+        if (value_38 >= 0) {
+            value_39 = value_38 <= (needed).capacity;
+            if (!value_39) {
+                void *value_40 = ZirVecReserve((void *)(needed).data, &(needed).capacity, (needed).count, value_38 - (needed).count, sizeof(*(needed).data));
+                if (value_40 != NULL) { (needed).data = value_40; value_39 = true; }
             }
-            if (value_37) {
-                if (value_36 > (needed).count) memset((needed).data + (needed).count, 0, (size_t)(value_36 - (needed).count) * sizeof(*(needed).data));
-                (needed).count = value_36;
-            }
-        }
-        value_34 = !value_37;
-    }
-    bool value_40 = value_34;
-    if (!value_40) {
-        int64_t value_42 = (int64_t)((uint64_t)(helpers.count) + UINT64_C(1));
-        bool value_43 = false;
-        if (value_42 >= 0) {
-            value_43 = value_42 <= (work).capacity;
-            if (!value_43) {
-                void *value_44 = ZirVecReserve((void *)(work).data, &(work).capacity, (work).count, value_42 - (work).count, sizeof(*(work).data));
-                if (value_44 != NULL) { (work).data = value_44; value_43 = true; }
-            }
-            if (value_43) {
-                if (value_42 > (work).count) memset((work).data + (work).count, 0, (size_t)(value_42 - (work).count) * sizeof(*(work).data));
-                (work).count = value_42;
+            if (value_39) {
+                if (value_38 > (needed).count) memset((needed).data + (needed).count, 0, (size_t)(value_38 - (needed).count) * sizeof(*(needed).data));
+                (needed).count = value_38;
             }
         }
-        value_40 = !value_43;
+        value_36 = !value_39;
     }
-    bool value_46 = value_40;
-    if (!value_46) {
-        bool value_47 = false;
+    bool value_42 = value_36;
+    if (!value_42) {
+        int64_t value_44 = (int64_t)((uint64_t)(helpers.count) + UINT64_C(1));
+        bool value_45 = false;
+        if (value_44 >= 0) {
+            value_45 = value_44 <= (work).capacity;
+            if (!value_45) {
+                void *value_46 = ZirVecReserve((void *)(work).data, &(work).capacity, (work).count, value_44 - (work).count, sizeof(*(work).data));
+                if (value_46 != NULL) { (work).data = value_46; value_45 = true; }
+            }
+            if (value_45) {
+                if (value_44 > (work).count) memset((work).data + (work).count, 0, (size_t)(value_44 - (work).count) * sizeof(*(work).data));
+                (work).count = value_44;
+            }
+        }
+        value_42 = !value_45;
+    }
+    bool value_48 = value_42;
+    if (!value_48) {
+        bool value_49 = false;
         if ((StringRangeAt(full, (int64_t)0LL, (int64_t)common_end)).length == 0) {
-            value_47 = true;
+            value_49 = true;
         } else {
-            void *value_48 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringRangeAt(full, (int64_t)0LL, (int64_t)common_end)).length, sizeof(*(output).data));
-            if (value_48 != NULL) {
-                (output).data = (uint8_t *)value_48;
+            void *value_50 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(StringRangeAt(full, (int64_t)0LL, (int64_t)common_end)).length, sizeof(*(output).data));
+            if (value_50 != NULL) {
+                (output).data = (uint8_t *)value_50;
                 memcpy((output).data + (output).count, (StringRangeAt(full, (int64_t)0LL, (int64_t)common_end)).data, (size_t)(StringRangeAt(full, (int64_t)0LL, (int64_t)common_end)).length);
                 (output).count += (int64_t)(StringRangeAt(full, (int64_t)0LL, (int64_t)common_end)).length;
-                value_47 = true;
+                value_49 = true;
             }
         }
-        value_46 = !value_47;
+        value_48 = !value_49;
     }
-    if (value_46) {
-        bool value_49 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
+    if (value_48) {
+        bool value_51 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
         free((*value_7).data);
         (*value_7).data = NULL;
         (*value_7).capacity = 0;
@@ -749,14 +749,14 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
         (*value_2).data = NULL;
         (*value_2).capacity = 0;
         (*value_2).count = 0;
-        return value_49;
+        return value_51;
     }
     index = (int64_t)((uint64_t)(segments.count) - UINT64_C(1));
     while (index >= 0LL) {
-        int64_t value_50 = ((segments).data[index]).helper;
-        if (value_50 >= 0LL) {
-            int64_t* value_51 = &(ZIRAN_VEC_INDEX((first).data, (first).count, ((segments).data[index]).helper));
-            (*value_51) = (int64_t)((uint64_t)index + UINT64_C(1));
+        int64_t value_52 = ((segments).data[index]).helper;
+        if (value_52 >= 0LL) {
+            int64_t* value_53 = &(ZIRAN_VEC_INDEX((first).data, (first).count, ((segments).data[index]).helper));
+            (*value_53) = (int64_t)((uint64_t)index + UINT64_C(1));
         }
         index = (int64_t)((uint64_t)index - UINT64_C(1));
     }
@@ -766,18 +766,18 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
         int64_t use_index = range_first_74;
         if (use_index <= range_last_74) for (;;) {
             String name = compiler_runtime_emit_CText((uint8_t*)(uses->names.text[use_index]));
-            uint8_t* value_52 = (void *)0;
+            uint8_t* value_54 = (void *)0;
             {
-                String value = name;
-                if ((int64_t)(value).length == 0LL) {
-                    value_52 = (void *)0;
-                    goto value_53;
+                String value_56 = name;
+                if ((int64_t)(value_56).length == 0LL) {
+                    value_54 = (void *)0;
+                    goto value_55;
                 }
-                TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-                value_52 = descriptor->data;
-            value_53: ;
+                TextDescriptor* value_57 = (TextDescriptor*)(&(value_56));
+                value_54 = value_57->data;
+            value_55: ;
             }
-            int64_t helper = zir_foreign_compiler_runtime_emit__SimdNamesFind(&(helpers), value_52, (size_t)((int64_t)(name).length), 0);
+            int64_t helper = zir_foreign_compiler_runtime_emit__SimdNamesFind(&(helpers), value_54, (size_t)((int64_t)(name).length), 0);
             compiler_runtime_emit_NeedHelper(helper, &(needed), &(work));
             if (use_index == range_last_74) {
                 break;
@@ -801,27 +801,27 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
         int64_t segment_index = range_first_89;
         if (segment_index <= range_last_89) for (;;) {
             Segment segment = (segments).data[segment_index];
-            bool value_54 = segment.helper < 0LL;
-            if (!value_54) {
-                int64_t value_55 = (needed).data[segment.helper];
-                value_54 = (value_55 == 1LL);
+            bool value_58 = segment.helper < 0LL;
+            if (!value_58) {
+                int64_t value_59 = (needed).data[segment.helper];
+                value_58 = (value_59 == 1LL);
             }
-            if (value_54) {
-                String value_56 = StringRangeAt(full, (int64_t)segment.start, (int64_t)((int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length))));
-                bool value_57 = false;
-                if ((value_56).length == 0) {
-                    value_57 = true;
+            if (value_58) {
+                String value_60 = StringRangeAt(full, (int64_t)segment.start, (int64_t)((int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length))));
+                bool value_61 = false;
+                if ((value_60).length == 0) {
+                    value_61 = true;
                 } else {
-                    void *value_58 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_56).length, sizeof(*(output).data));
-                    if (value_58 != NULL) {
-                        (output).data = (uint8_t *)value_58;
-                        memcpy((output).data + (output).count, (value_56).data, (size_t)(value_56).length);
-                        (output).count += (int64_t)(value_56).length;
-                        value_57 = true;
+                    void *value_62 = ZirVecReserve((void *)(output).data, &(output).capacity, (output).count, (int64_t)(value_60).length, sizeof(*(output).data));
+                    if (value_62 != NULL) {
+                        (output).data = (uint8_t *)value_62;
+                        memcpy((output).data + (output).count, (value_60).data, (size_t)(value_60).length);
+                        (output).count += (int64_t)(value_60).length;
+                        value_61 = true;
                     }
                 }
-                if (!value_57) {
-                    bool value_59 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
+                if (!value_61) {
+                    bool value_63 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), false);
                     free((*value_7).data);
                     (*value_7).data = NULL;
                     (*value_7).capacity = 0;
@@ -846,7 +846,7 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
                     (*value_2).data = NULL;
                     (*value_2).capacity = 0;
                     (*value_2).count = 0;
-                    return value_59;
+                    return value_63;
                 }
             }
             if (segment_index == range_last_89) {
@@ -860,12 +860,12 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
     bool made = results_2_.value_1;
     bool ok = false;
     if (made) {
-        Slice value_60 = {(output).data, (output).count};
-        Slice value_61 = SliceRangeAt(value_60, 0LL, output.count, sizeof(*(output).data));
-        ok = compiler_runtime_emit_WriteGenerated(path, StringView((const char *)(value_61).data, (size_t)(value_61).length));
+        Slice value_64 = {(output).data, (output).count};
+        Slice value_65 = SliceRangeAt(value_64, 0LL, output.count, sizeof(*(output).data));
+        ok = compiler_runtime_emit_WriteGenerated(path, StringView((const char *)(value_65).data, (size_t)(value_65).length));
         compiler_runtime_emit_ReleaseOwnedText(path);
     }
-    bool value_62 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), ok);
+    bool value_66 = compiler_runtime_emit_Cleanup(&(helpers), &(segments), &(last), &(first), &(needed), &(work), &(output), ok);
     free((*value_7).data);
     (*value_7).data = NULL;
     (*value_7).capacity = 0;
@@ -890,7 +890,7 @@ compiler_runtime_emit_EmitSimdOps(String out_dir, ZirSimdUses* uses)
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_62;
+    return value_66;
 }
 
 static void
@@ -1178,9 +1178,9 @@ compiler_runtime_emit_WriteGenerated(String path, String text)
         String value_7 = StringView((const char *)(value_6).data, (size_t)(value_6).length);
         bool value_8 = false;
         {
-            String left = value_7;
-            String right = text;
-            value_8 = (int64_t)(left).length == (int64_t)(right).length && ((int64_t)(left).length == 0LL || StringEqual(StringRangeAt(left, (int64_t)0LL, (int64_t)(int64_t)(left).length), StringRangeAt(right, (int64_t)0LL, (int64_t)(int64_t)(right).length)));
+            String value_10 = value_7;
+            String value_11 = text;
+            value_8 = (int64_t)(value_10).length == (int64_t)(value_11).length && ((int64_t)(value_10).length == 0LL || StringEqual(StringRangeAt(value_10, (int64_t)0LL, (int64_t)(int64_t)(value_10).length), StringRangeAt(value_11, (int64_t)0LL, (int64_t)(int64_t)(value_11).length)));
         }
         value_4 = value_8;
     }
@@ -1190,23 +1190,23 @@ compiler_runtime_emit_WriteGenerated(String path, String text)
     current.capacity = 0;
     current.count = 0;
     if (unchanged) {
-        bool value_10 = true;
+        bool value_12 = true;
         free((*value_3).data);
         (*value_3).data = NULL;
         (*value_3).capacity = 0;
         (*value_3).count = 0;
-        return value_10;
+        return value_12;
     }
     compiler_runtime_emit_Results__string__bool results_3_ = compiler_runtime_emit_JoinTemporary(path, zir_foreign_compiler_runtime_emit__ProcessId());
     String temporary = results_3_.value_0;
     bool made = results_3_.value_1;
     if (!made) {
-        bool value_11 = false;
+        bool value_13 = false;
         free((*value_3).data);
         (*value_3).data = NULL;
         (*value_3).capacity = 0;
         (*value_3).count = 0;
-        return value_11;
+        return value_13;
     }
     String temporary_name = vec_TextDetach(vec_TextCopy(temporary));
     compiler_runtime_emit_ReleaseOwnedText(temporary);
@@ -1224,19 +1224,19 @@ compiler_runtime_emit_WriteGenerated(String path, String text)
     }
     compiler_runtime_emit_ReleaseOwnedText(temporary_name);
     if (!moved) {
-        bool value_12 = false;
+        bool value_14 = false;
         free((*value_3).data);
         (*value_3).data = NULL;
         (*value_3).capacity = 0;
         (*value_3).count = 0;
-        return value_12;
+        return value_14;
     }
-    bool value_13 = true;
+    bool value_15 = true;
     free((*value_3).data);
     (*value_3).data = NULL;
     (*value_3).capacity = 0;
     (*value_3).count = 0;
-    return value_13;
+    return value_15;
 }
 
 static Slice
@@ -1248,18 +1248,18 @@ compiler_runtime_emit_BytesFromText(String value)
     String value_1 = value;
     uint8_t* value_2 = (void *)0;
     {
-        String value = value_1;
-        if ((int64_t)(value).length == 0LL) {
+        String value_4 = value_1;
+        if ((int64_t)(value_4).length == 0LL) {
             value_2 = (void *)0;
             goto value_3;
         }
-        TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-        value_2 = descriptor->data;
+        TextDescriptor* value_5 = (TextDescriptor*)(&(value_4));
+        value_2 = value_5->data;
     value_3: ;
     }
     (*value_0) = value_2;
-    int64_t* value_4 = &(descriptor->length);
-    (*value_4) = (int64_t)(value).length;
+    int64_t* value_6 = &(descriptor->length);
+    (*value_6) = (int64_t)(value).length;
     return result;
 }
 
@@ -1341,17 +1341,17 @@ compiler_runtime_emit_SegmentNamed(String names, SimdNames* used)
             String value_1 = StringRangeAt(names, (int64_t)start, (int64_t)end);
             uint8_t* value_2 = (void *)0;
             {
-                String value = value_1;
-                if ((int64_t)(value).length == 0LL) {
+                String value_4 = value_1;
+                if ((int64_t)(value_4).length == 0LL) {
                     value_2 = (void *)0;
                     goto value_3;
                 }
-                TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-                value_2 = descriptor->data;
+                TextDescriptor* value_5 = (TextDescriptor*)(&(value_4));
+                value_2 = value_5->data;
             value_3: ;
             }
-            int64_t value_4 = zir_foreign_compiler_runtime_emit__SimdNamesFind(used, value_2, (size_t)(((int64_t)((uint64_t)end - (uint64_t)start))), 0);
-            value_0 = (value_4 >= 0LL);
+            int64_t value_6 = zir_foreign_compiler_runtime_emit__SimdNamesFind(used, value_2, (size_t)(((int64_t)((uint64_t)end - (uint64_t)start))), 0);
+            value_0 = (value_6 >= 0LL);
         }
         if (value_0) {
             return true;
@@ -1393,11 +1393,11 @@ compiler_runtime_emit_NeedCalls(SimdNames* helpers, Segment segment, String full
         uint8_t value_0 = (uint8_t)full.data[start];
         bool value_1 = false;
         {
-            uint8_t value = value_0;
-            bool lower = value >= 97 && value <= 122;
-            bool upper = value >= 65 && value <= 90;
-            bool digit = value >= 48 && value <= 57;
-            value_1 = lower || upper || digit || value == 95;
+            uint8_t value_3 = value_0;
+            bool value_4 = value_3 >= 97 && value_3 <= 122;
+            bool value_5 = value_3 >= 65 && value_3 <= 90;
+            bool value_6 = value_3 >= 48 && value_3 <= 57;
+            value_1 = value_4 || value_5 || value_6 || value_3 == 95;
         }
         if (!value_1) {
             start = (int64_t)((uint64_t)start + UINT64_C(1));
@@ -1405,74 +1405,74 @@ compiler_runtime_emit_NeedCalls(SimdNames* helpers, Segment segment, String full
         }
         int64_t word_start = start;
         while (true) {
-            bool value_3 = start < (int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length));
-            if (value_3) {
-                uint8_t value_4 = (uint8_t)full.data[start];
-                bool value_5 = false;
+            bool value_7 = start < (int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length));
+            if (value_7) {
+                uint8_t value_8 = (uint8_t)full.data[start];
+                bool value_9 = false;
                 {
-                    uint8_t value = value_4;
-                    bool lower = value >= 97 && value <= 122;
-                    bool upper = value >= 65 && value <= 90;
-                    bool digit = value >= 48 && value <= 57;
-                    value_5 = lower || upper || digit || value == 95;
+                    uint8_t value_11 = value_8;
+                    bool value_12 = value_11 >= 97 && value_11 <= 122;
+                    bool value_13 = value_11 >= 65 && value_11 <= 90;
+                    bool value_14 = value_11 >= 48 && value_11 <= 57;
+                    value_9 = value_12 || value_13 || value_14 || value_11 == 95;
                 }
-                value_3 = value_5;
+                value_7 = value_9;
             }
-            if (!value_3) { break; }
+            if (!value_7) { break; }
             start = (int64_t)((uint64_t)start + UINT64_C(1));
         }
         String word = StringRangeAt(full, (int64_t)word_start, (int64_t)start);
-        bool value_7 = StringEqual(word, StringLiteral("ZI_N")) && start < (int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length));
-        if (value_7 && (uint8_t)full.data[start] == 40) {
+        bool value_15 = StringEqual(word, StringLiteral("ZI_N")) && start < (int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length));
+        if (value_15 && (uint8_t)full.data[start] == 40) {
             int64_t name_start = (int64_t)((uint64_t)start + UINT64_C(1));
             start = name_start;
             while (true) {
-                bool value_8 = start < (int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length));
-                if (value_8) {
-                    uint8_t value_9 = (uint8_t)full.data[start];
-                    bool value_10 = false;
+                bool value_16 = start < (int64_t)((uint64_t)(segment.start) + (uint64_t)(segment.length));
+                if (value_16) {
+                    uint8_t value_17 = (uint8_t)full.data[start];
+                    bool value_18 = false;
                     {
-                        uint8_t value = value_9;
-                        bool lower = value >= 97 && value <= 122;
-                        bool upper = value >= 65 && value <= 90;
-                        bool digit = value >= 48 && value <= 57;
-                        value_10 = lower || upper || digit || value == 95;
+                        uint8_t value_20 = value_17;
+                        bool value_21 = value_20 >= 97 && value_20 <= 122;
+                        bool value_22 = value_20 >= 65 && value_20 <= 90;
+                        bool value_23 = value_20 >= 48 && value_20 <= 57;
+                        value_18 = value_21 || value_22 || value_23 || value_20 == 95;
                     }
-                    value_8 = value_10;
+                    value_16 = value_18;
                 }
-                if (!value_8) { break; }
+                if (!value_16) { break; }
                 start = (int64_t)((uint64_t)start + UINT64_C(1));
             }
             String name = StringRangeAt(full, (int64_t)name_start, (int64_t)start);
             if ((int64_t)(name).length > 3LL && StringEqual(StringRangeAt(name, (int64_t)((int64_t)((uint64_t)((int64_t)(name).length) - UINT64_C(3))), (int64_t)(int64_t)(name).length), StringLiteral("_p_"))) {
                 name = StringRangeAt(name, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(name).length) - UINT64_C(3))));
             }
-            uint8_t* value_12 = (void *)0;
+            uint8_t* value_24 = (void *)0;
             {
-                String value = name;
-                if ((int64_t)(value).length == 0LL) {
-                    value_12 = (void *)0;
-                    goto value_13;
+                String value_26 = name;
+                if ((int64_t)(value_26).length == 0LL) {
+                    value_24 = (void *)0;
+                    goto value_25;
                 }
-                TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-                value_12 = descriptor->data;
-            value_13: ;
+                TextDescriptor* value_27 = (TextDescriptor*)(&(value_26));
+                value_24 = value_27->data;
+            value_25: ;
             }
-            int64_t helper = zir_foreign_compiler_runtime_emit__SimdNamesFind(helpers, value_12, (size_t)((int64_t)(name).length), 0);
+            int64_t helper = zir_foreign_compiler_runtime_emit__SimdNamesFind(helpers, value_24, (size_t)((int64_t)(name).length), 0);
             compiler_runtime_emit_NeedHelper(helper, needed, work);
         } else if ((uint8_t)word.data[0] == 122) {
-            uint8_t* value_14 = (void *)0;
+            uint8_t* value_28 = (void *)0;
             {
-                String value = word;
-                if ((int64_t)(value).length == 0LL) {
-                    value_14 = (void *)0;
-                    goto value_15;
+                String value_30 = word;
+                if ((int64_t)(value_30).length == 0LL) {
+                    value_28 = (void *)0;
+                    goto value_29;
                 }
-                TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-                value_14 = descriptor->data;
-            value_15: ;
+                TextDescriptor* value_31 = (TextDescriptor*)(&(value_30));
+                value_28 = value_31->data;
+            value_29: ;
             }
-            uint8_t* word_pointer = value_14;
+            uint8_t* word_pointer = value_28;
             size_t word_length = (size_t)((int64_t)(word).length);
             if (zir_foreign_compiler_runtime_emit__SimdHelperWord(&(word_pointer), &(word_length)) == 1) {
                 int64_t helper = zir_foreign_compiler_runtime_emit__SimdNamesFind(helpers, word_pointer, word_length, 0);

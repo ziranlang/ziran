@@ -44,6 +44,7 @@ extern "C" {
 
 struct Local {
     uint8_t name[128];
+    uint8_t binding[128];
     uint8_t type[128];
     uint8_t drop_alias[128];
     uint8_t alias[256];
@@ -55,6 +56,7 @@ struct Emitter {
     void* out;
     ZirModule* module;
     ZirFunction* fn;
+    ZirFunction* root_fn;
     ZirTarget target;
     ZirResolveTarget resolve;
     void* context;
@@ -108,7 +110,8 @@ void zir_emit_declare(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* value);
 void zir_emit_resolve(Emitter* e, uint8_t* name, uint8_t* out, size_t size);
 void zir_emit_drop_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* module, int32_t depth);
 void zir_emit_clear_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* module, int32_t depth);
-void zir_emit_track_local(Emitter* e, uint8_t* name, uint8_t* type);
+void zir_emit_local_binding(Emitter* e, uint8_t* name, uint8_t* out);
+void zir_emit_track_local(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* binding);
 void zir_emit_alias_shadowed_local(Emitter* e, uint8_t* name);
 void zir_emit_leave_block_locals(Emitter* e, int32_t saved);
 void zir_emit_drop_locals(Emitter* e, int32_t first);

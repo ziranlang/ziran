@@ -23,19 +23,21 @@ ZstdSymbol :: (library: *void, name: string) -> *void {
     return DynamicSymbol(library, *buffer[0])
 }
 
-ZstdGo :: (test: *NativeTest) -> string {
-    NativeSet(test, "GOTOOLCHAIN", "go1.25.0")
-    query := string.["go", "env", "GOVERSION", "GOROOT"]
-    selected := NativeInvoke(test, query[:])
-    lines := TextLines(TextTrimEnd(selected.output))
-    if !NativeAssert(test, selected.code == 0 && lines.count == 2 && lines[0] == "go1.25.0" && lines[1] != "",
-        CheckConcat("zstd_go requires Go 1.25.0. Run GOTOOLCHAIN=go1.25.0 go version before the offline check.\n", selected.error)) {
-        return ""
+ZstdGoMeetsMinimum :: (version: string) -> bool {
+    if version.count < 2 || version[:2] != "go" { return false }
+    parts := TextSplit(version[2:], ".")
+    if parts.count < 2 || parts[0] == "" || parts[1] == "" { return false }
+    major: s64
+    minor: s64
+    for byte: parts[0] {
+        if byte < 48 || byte > 57 { return false }
+        major = major * 10 + cast(s64)(byte - 48)
     }
-    go := CheckPath(lines[1], "bin/go")
-    NativeSet(test, "GOTOOLCHAIN", "local")
-    NativeSet(test, "GOSUMDB", "off")
-    return go
+    for byte: parts[1] {
+        if byte < 48 || byte > 57 { return false }
+        minor = minor * 10 + cast(s64)(byte - 48)
+    }
+    return major > 1 || major == 1 && minor >= 25
 }
 
 #program_export
@@ -49,11 +51,20 @@ main :: (argc: s32, argv: **u8) -> s32 {
         "create private Go paths") { return 1 }
     NativeSet(*test, "GOCACHE", go_cache)
     NativeSet(*test, "GOTMPDIR", go_tmp)
+    NativeSet(*test, "GOTOOLCHAIN", "local")
     NativeSet(*test, "GOPROXY", "off")
+    NativeSet(*test, "GOSUMDB", "off")
     if EnvironmentText("GOMAXPROCS") == "" { VecPush(test.environment, "GOMAXPROCS=1") }
     if EnvironmentText("GOFLAGS") == "" { VecPush(test.environment, "GOFLAGS=-p=1") }
-    go := ZstdGo(*test)
-    if test.failed { return 1 }
+    query := string.["go", "env", "GOVERSION"]
+    installed := NativeInvoke(*test, query[:])
+    version := TextTrim(installed.output)
+    if installed.code != 0 || !ZstdGoMeetsMinimum(version) {
+        found := ifx version != "" then version else "unavailable"
+        message := CheckConcat(CheckConcat("zstd_go requires Go 1.25 or newer on PATH (found ", found), "); install it")
+        unused NativeAssert(*test, false, message)
+        return 1
+    }
     library_name: [64]u8
     if !CopyCString("libzstd.so.1", library_name[:]) { return 1 }
     library := DynamicOpen(*library_name[0], 2)
@@ -94,7 +105,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         unused NativeRun(*test, build[:])
         if !NativeWrite(*test, CheckPath(output, "go.mod"), "module zstd-test\n\ngo 1.25\n\nrequire github.com/klauspost/compress v1.20.3\n") ||
             !NativeWrite(*test, CheckPath(output, "stream_test.go"), host) { return 1 }
-        run := string.[go, "test", "-mod=mod", "-race", "."]
+        run := string.["go", "test", "-mod=mod", "-race", "."]
         unused NativeRun(*test, run[:], output)
         encoded: Vec(u8)
         if !NativeAssert(*test, ReadFileInto(CheckPath(output, "go.zst"), *encoded) && encoded.count > 0, "read Go frame") { return 1 }

@@ -322,7 +322,22 @@ S14ParserSet21 :: (p: *ExpressionCache, value: ExpressionCache) -> ExpressionCac
 S14ParserSet22 :: (p: *IR.ZirStmt, value: IR.ZirStmt) -> IR.ZirStmt { p[0] = value; return value }
 S14ParserPre23 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] + 1; return p[0] }
 
-EvaluationState :: struct { evaluation_names: *ZirConsts; condition_names: *ZirConsts; compile_store: CompileStore; active_bodies: *TypedBody; binding_lookups: usize; law_calls: *KeptCalls }
+ModifyBinding :: struct {
+    owner: *IR.ZirModule
+    parameters: string
+    arguments: string
+    probe: *IR.ZirFunction
+}
+
+EvaluationState :: struct {
+    evaluation_names: *ZirConsts
+    condition_names: *ZirConsts
+    compile_store: CompileStore
+    active_bodies: *TypedBody
+    binding_lookups: usize
+    law_calls: *KeptCalls
+    modify: *ModifyBinding
+}
 __builtin_add_overflow :: (left: s64, right: s64, out: *s64) -> bool {
     result := cast(s64)(cast(u64)left + cast(u64)right)
     out[0] = result

@@ -197,6 +197,10 @@ typedef struct ParserArray16_s32 ParserArray16_s32;
 #define ZIRAN_TYPE_FORWARD_ParserArray16__u8
 typedef struct ParserArray16__u8 ParserArray16__u8;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ModifyBinding
+#define ZIRAN_TYPE_FORWARD_ModifyBinding
+typedef struct ModifyBinding ModifyBinding;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_EvaluationState
 #define ZIRAN_TYPE_FORWARD_EvaluationState
 typedef struct EvaluationState EvaluationState;
@@ -508,6 +512,13 @@ struct ParserArray16__u8 {
     uint8_t* items[16];
 };
 
+struct ModifyBinding {
+    ZirModule* owner;
+    String parameters;
+    String arguments;
+    ZirFunction* probe;
+};
+
 struct EvaluationState {
     ZirConsts* evaluation_names;
     ZirConsts* condition_names;
@@ -515,6 +526,7 @@ struct EvaluationState {
     TypedBody* active_bodies;
     size_t binding_lookups;
     KeptCalls* law_calls;
+    ModifyBinding* modify;
 };
 size_t compiler_parse_s14_types_S14ParserPost0(size_t* p);
 int32_t compiler_parse_s14_types_S14ParserPost1(int32_t* p);

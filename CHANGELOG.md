@@ -18,6 +18,10 @@
 - Add `#note "text"` annotations on record fields and compile-time
   `type_info(Type)` queries, both retained in checked `.zir`.
 
+- Guard polymorphic procedure specializations with a compile-time `#modify`
+  predicate. Predicates can inspect bound types and field notes and are retained
+  in checked `.zir`.
+
 - Prove view and `Scoped` callable lifetimes (`check.slice_lifetime`,
   `check.capture_lifetime`) only under `--checks` or a module's `#checks`;
   `ziran check` and `ziran ir` accept `--checks` too. Default builds manage

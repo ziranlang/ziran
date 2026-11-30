@@ -347,6 +347,7 @@ struct ZirFunction {
     int32_t is_global_initializer;
     char template_param[128];
     char specialization_type[128];
+    const char * modify_predicate;
     char overload_name[128];
     int32_t checked;
     int32_t from_ir;

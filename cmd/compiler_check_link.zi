@@ -1091,6 +1091,7 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             copy_text(cast(*u8)(*((instance).specialization_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).type).items)))
             (instance).is_template = 0
             (instance).is_specialization = 1
+            instance.modify_predicate = null
             (instance).is_public = 1
             (instance).is_package_private = 0
             (instance).is_file_private = 0

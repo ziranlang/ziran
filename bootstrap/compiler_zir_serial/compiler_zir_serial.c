@@ -1823,7 +1823,18 @@ compiler_zir_serial_describe_function_fields(void* input, Field* output)
         value_165 = (Field){.offset = (size_t)(member) - (size_t)(record), .size = size, .kind = kind};
     }
     (*value_162) = value_165;
-    return 34;
+    Field* value_167 = &(output[34]);
+    void* value_168 = (void*)(&(record->modify_predicate));
+    Field value_169 = {0};
+    {
+        void* record = input;
+        void* member = value_168;
+        size_t size = 4096;
+        FieldKind kind = (FieldKind)(FieldKind_Name);
+        value_169 = (Field){.offset = (size_t)(member) - (size_t)(record), .size = size, .kind = kind};
+    }
+    (*value_167) = value_169;
+    return 35;
 }
 
 static size_t
@@ -6968,6 +6979,9 @@ compiler_zir_serial_validate_program(ZirProgram* program)
                         if (function->is_native_arrow < 0 || function->is_native_arrow > 1) {
                             return 0;
                         }
+                        if (((uint8_t*)function->modify_predicate) != ((void *)0) && function->modify_predicate[0] != 0 && function->is_template == 0) {
+                            return 0;
+                        }
                         if (function->is_package_private != 0 && (function->is_package_private != 1 || function->is_public != 0 || function->is_file_private != 0)) {
                             return 0;
                         }
@@ -7326,7 +7340,7 @@ compiler_zir_serial_write_program(ZirProgram* program, Writer* out, int32_t vali
     bool value_9 = value_7;
     bool value_10 = value_9;
     if (!value_10) {
-        bool value_11 = compiler_zir_serial_write_version(out, 72) != 0;
+        bool value_11 = compiler_zir_serial_write_version(out, 73) != 0;
         value_10 = !value_11;
     }
     bool value_12 = value_10 || program->module_count < 0;
@@ -7435,7 +7449,7 @@ compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out)
 int32_t
 compiler_zir_serial_ZirFormatVersion(void)
 {
-    return 72;
+    return 73;
 }
 
 static ZirProgram*
@@ -7487,7 +7501,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
             if (!value_12) {
                 goto zir_loop_break_1;
             }
-            if (version != 72) {
+            if (version != 73) {
                 compiler_zir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_13 = zir_foreign_compiler_zir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(compiler_zir_serial_ParserArray1024_u8))) != 0;
                 if (!value_13) {
@@ -7513,7 +7527,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                     uint8_t* value_22 = compiler_parse_types_ParserCString(StringLiteral(""));
                     value_21 = value_22;
                 }
-                zir_foreign_compiler_zir_serial__snprintf((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_15, value_16, (uint8_t*)(&(reader_path.items)), 72, value_20, value_21);
+                zir_foreign_compiler_zir_serial__snprintf((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_15, value_16, (uint8_t*)(&(reader_path.items)), 73, value_20, value_21);
                 uint8_t** value_23 = &(reader.problem);
                 (*value_23) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;

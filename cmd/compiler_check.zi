@@ -22,6 +22,7 @@ DiagnosticDetailed :: (span: IR.ZirSourceSpan, code: *u8, details: *DiagnosticDe
 DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *ZirDocument #foreign compiler "DocumentForSpan";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 EvaluateCompileLiteral :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, executing: s32, literal: **u8, type_owner: **IR.ZirModule) -> s32 #foreign compiler "EvaluateCompileLiteral";
+EvaluateModify :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.ZirFunction, concrete: *u8) -> s32 #foreign compiler "EvaluateModify";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 FunctionAddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirExpr #foreign compiler "FunctionAddExpr";
 FunctionSemanticId :: (module: *IR.ZirModule, function: *IR.ZirFunction, id: *u8) #foreign compiler "FunctionSemanticId";
@@ -2226,6 +2227,17 @@ queue_specialization :: (c: *Checker, owner: *IR.ZirModule, instance_owner: *IR.
             error(c, span, CheckCString("specialization name collision"), name)
             return 0
             CheckPost0(*(i))
+        }
+    }
+    if fn.modify_predicate != null && fn.modify_predicate[0] != 0 {
+        accepted := EvaluateModify(owner, instance_owner, fn, type)
+        if accepted < 0 {
+            error(c, span, CheckCString("#modify requires a pure compile-time bool predicate"), type)
+            return 0
+        }
+        if accepted == 0 {
+            error(c, span, CheckCString("#modify rejected the specialization"), type)
+            return 0
         }
     }
     if ((c).specialization_count == (c).specialization_capacity) {

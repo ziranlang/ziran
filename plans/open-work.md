@@ -55,7 +55,7 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Metaprogramming, unblocked now that self-hosting is past S5: `#modify`,
+- Metaprogramming, unblocked now that self-hosting is past S5:
   the compiler message loop, build-as-a-Ziran-program,
   `#bake_arguments` and SOA layout. Do these last.
 

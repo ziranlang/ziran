@@ -6,6 +6,7 @@
 scan	compiler	cmd/compiler_scan.zi	compiler_scan.c compiler_scan.h
 text	compiler	cmd/compiler_text.zi	compiler_text.c compiler_text.h
 source	compiler	cmd/compiler_source.zi	compiler_source.c compiler_source.h
+modify	compiler	cmd/compiler_modify.zi	compiler_modify.c compiler_modify.h
 declaration	compiler	cmd/compiler_declaration.zi	compiler_declaration.c compiler_declaration.h
 enum	compiler	cmd/compiler_enum.zi	compiler_enum.c compiler_enum.h
 type	compiler	cmd/compiler_type.zi	compiler_type.c compiler_type.h

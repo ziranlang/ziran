@@ -118,6 +118,11 @@ int32_t zir_foreign_compiler_check__EvaluateCompileLiteral(ZirModule* module, ui
 int32_t zir_foreign_compiler_check__EvaluateCompileLiteral(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, uint8_t** literal, ZirModule** type_owner) __asm__("EvaluateCompileLiteral");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_check__EvaluateModify(ZirModule* module, ZirModule* owner, ZirFunction* fn, uint8_t* concrete) __asm__("_EvaluateModify");
+#else
+int32_t zir_foreign_compiler_check__EvaluateModify(ZirModule* module, ZirModule* owner, ZirFunction* fn, uint8_t* concrete) __asm__("EvaluateModify");
+#endif
+#ifdef __APPLE__
 ZirType* zir_foreign_compiler_check__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindType");
 #else
 ZirType* zir_foreign_compiler_check__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
@@ -4573,43 +4578,60 @@ private_check_queue_specialization(Checker* c, ZirModule* owner, ZirModule* inst
         }
         zir_loop_break_2: ;
     }
-    if (c->specialization_count == c->specialization_capacity) {
-        int32_t value_22 = 0;
-        if (c->specialization_capacity != 0) {
-            value_22 = (int32_t)((uint32_t)(c->specialization_capacity) * 2u);
-        } else {
-            value_22 = 8;
-        }
-        int32_t capacity = value_22;
-        void* value_23 = zir_foreign_compiler_check__CompilerRealloc((void*)(c->specializations), (size_t)(((uint64_t)((uint64_t)((size_t)(capacity)) * (uint64_t)(sizeof(SpecializationRequest))))));
-        SpecializationRequest* next = (SpecializationRequest*)(value_23);
-        if (next == (SpecializationRequest*)(((void *)0))) {
-            int32_t* value_24 = &(c->failed);
-            (*value_24) = 1;
+    if (((uint8_t*)fn->modify_predicate) != ((void *)0) && fn->modify_predicate[0] != 0) {
+        int32_t accepted = zir_foreign_compiler_check__EvaluateModify(owner, instance_owner, fn, type);
+        if (accepted < 0) {
+            Checker* value_22 = c;
+            ZirSourceSpan value_23 = span;
+            uint8_t* value_24 = compiler_check_types_CheckCString(StringLiteral("#modify requires a pure compile-time bool predicate"));
+            private_check_error(value_22, value_23, value_24, type);
             return 0;
         }
-        SpecializationRequest** value_25 = &(c->specializations);
-        (*value_25) = next;
-        int32_t* value_26 = &(c->specialization_capacity);
-        (*value_26) = capacity;
+        if (accepted == 0) {
+            Checker* value_25 = c;
+            ZirSourceSpan value_26 = span;
+            uint8_t* value_27 = compiler_check_types_CheckCString(StringLiteral("#modify rejected the specialization"));
+            private_check_error(value_25, value_26, value_27, type);
+            return 0;
+        }
     }
-    size_t value_27 = (size_t)(c->specializations);
-    int32_t value_28 = compiler_check_types_CheckPost0(&(c->specialization_count));
-    SpecializationRequest* request = (SpecializationRequest*)((value_27 + ((size_t)(value_28) * sizeof(SpecializationRequest))));
-    ZirModule** value_29 = &(request->template_owner);
-    (*value_29) = (ZirModule*)(owner);
-    ZirModule** value_30 = &(request->instance_owner);
-    (*value_30) = (ZirModule*)(instance_owner);
-    int32_t* value_31 = &(request->template_index);
-    (*value_31) = index;
-    ZirSourceSpan* value_32 = &(request->call_span);
-    ZirSourceSpan value_33 = {0};
+    if (c->specialization_count == c->specialization_capacity) {
+        int32_t value_28 = 0;
+        if (c->specialization_capacity != 0) {
+            value_28 = (int32_t)((uint32_t)(c->specialization_capacity) * 2u);
+        } else {
+            value_28 = 8;
+        }
+        int32_t capacity = value_28;
+        void* value_29 = zir_foreign_compiler_check__CompilerRealloc((void*)(c->specializations), (size_t)(((uint64_t)((uint64_t)((size_t)(capacity)) * (uint64_t)(sizeof(SpecializationRequest))))));
+        SpecializationRequest* next = (SpecializationRequest*)(value_29);
+        if (next == (SpecializationRequest*)(((void *)0))) {
+            int32_t* value_30 = &(c->failed);
+            (*value_30) = 1;
+            return 0;
+        }
+        SpecializationRequest** value_31 = &(c->specializations);
+        (*value_31) = next;
+        int32_t* value_32 = &(c->specialization_capacity);
+        (*value_32) = capacity;
+    }
+    size_t value_33 = (size_t)(c->specializations);
+    int32_t value_34 = compiler_check_types_CheckPost0(&(c->specialization_count));
+    SpecializationRequest* request = (SpecializationRequest*)((value_33 + ((size_t)(value_34) * sizeof(SpecializationRequest))));
+    ZirModule** value_35 = &(request->template_owner);
+    (*value_35) = (ZirModule*)(owner);
+    ZirModule** value_36 = &(request->instance_owner);
+    (*value_36) = (ZirModule*)(instance_owner);
+    int32_t* value_37 = &(request->template_index);
+    (*value_37) = index;
+    ZirSourceSpan* value_38 = &(request->call_span);
+    ZirSourceSpan value_39 = {0};
     if (c->fn != ((void *)0) && c->fn->is_specialization != 0) {
-        value_33 = c->fn->span;
+        value_39 = c->fn->span;
     } else {
-        value_33 = span;
+        value_39 = span;
     }
-    (*value_32) = value_33;
+    (*value_38) = value_39;
     zir_foreign_compiler_check__copy_text((uint8_t*)(&(request->name.items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), name);
     zir_foreign_compiler_check__copy_text((uint8_t*)(&(request->type.items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), type);
     return 1;

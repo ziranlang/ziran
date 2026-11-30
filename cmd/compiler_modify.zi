@@ -1,0 +1,75 @@
+Scan :: #import "compiler_scan"
+Source :: #import "compiler_source"
+Text :: #import "compiler_text"
+
+ModifyStatus :: enum s32 { absent; present; invalid; duplicate }
+
+ModifyClause :: struct {
+    status: ModifyStatus
+    predicate: string
+    offset: s64
+    end_offset: s64
+    body_offset: s64
+}
+
+ProcedureModify :: (header: string) -> ModifyClause {
+    result: ModifyClause
+    result.body_offset = -1
+    token := Scan.NextToken(header, 0, 1, 1)
+    while token.kind != .Eof && header[token.begin:token.end] != "(" {
+        token = Scan.NextToken(header, token.end, token.after_line, token.after_column)
+    }
+    closing := Source.ClosingParenthesis(header[token.begin:])
+    if closing < 0 { return result }
+    token = Scan.NextToken(header, token.begin + closing + 1, 1, 1)
+    depth: s32
+    while token.kind != .Eof {
+        text := header[token.begin:token.end]
+        if depth == 0 {
+            if text == "{" {
+                result.body_offset = token.begin
+                break
+            }
+            if text == ";" { break }
+            if text == "#modify" {
+                result.offset = token.begin
+                if result.status == .present { result.status = .duplicate; return result }
+                token = Scan.NextToken(header, token.end, token.after_line, token.after_column)
+                if header[token.begin:token.end] != "(" { result.status = .invalid; return result }
+                closing = Source.ClosingParenthesis(header[token.begin:])
+                if closing < 0 { result.status = .invalid; return result }
+                closing += token.begin
+                predicate := Scan.NextToken(header, token.end, token.after_line, token.after_column)
+                if predicate.begin >= closing { result.status = .invalid; return result }
+                result.status = .present
+                result.predicate = header[predicate.begin:closing]
+                result.end_offset = closing + 1
+                token = Scan.NextToken(header, closing + 1, 1, 1)
+                continue
+            }
+        }
+        if text == "(" || text == "[" { depth += 1 }
+        else if text == ")" || text == "]" { depth -= 1 }
+        token = Scan.NextToken(header, token.end, token.after_line, token.after_column)
+    }
+    return result
+}
+
+BoundModifyType :: (parameters: string, arguments: string, name: string) -> string {
+    parameter_at: s64
+    argument_at: s64
+    while parameter_at >= 0 && argument_at >= 0 {
+        parameter := Text.NextSourcePart(parameters, parameter_at)
+        argument := Text.NextSourcePart(arguments, argument_at)
+        declared := parameters[parameter.begin:parameter.end]
+        trimmed := Text.TrimRange(declared)
+        if declared[trimmed.begin:trimmed.end] == name {
+            concrete := arguments[argument.begin:argument.end]
+            bounds := Text.TrimRange(concrete)
+            return concrete[bounds.begin:bounds.end]
+        }
+        parameter_at = parameter.next
+        argument_at = argument.next
+    }
+    return ""
+}

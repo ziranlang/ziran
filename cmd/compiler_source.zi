@@ -568,12 +568,17 @@ CopyProcedureText :: (source: string, output: []u8, normalize_type: bool) -> s64
 
 OpeningBraceOutsideLiterals :: (source: string) -> s64 {
     at: s64 = 0
+    depth: s64 = 0
     while at < source.count {
         byte := source[at]
         if byte == #char "\\" { at += 1; if at < source.count { at += 1 } }
         else if byte == #char "\"" || byte == #char "'" { at = AfterQuote(source, at) }
-        else if byte == #char "{" { return at }
-        else { at += 1 }
+        else {
+            if byte == #char "{" && depth == 0 { return at }
+            if byte == #char "(" || byte == #char "[" { depth += 1 }
+            if depth > 0 && (byte == #char ")" || byte == #char "]") { depth -= 1 }
+            at += 1
+        }
     }
     return -1
 }

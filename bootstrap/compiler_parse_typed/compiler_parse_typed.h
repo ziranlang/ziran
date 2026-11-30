@@ -3,12 +3,14 @@
 #define ZIRAN_COMPILER_PARSE_TYPED_H
 
 #include <stdint.h>
+#include "zir_slice.h"
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_parse_s14_types.h"
 #include "compiler_statement.h"
 #include "compiler_source.h"
 #include "compiler_declaration.h"
+#include "compiler_modify.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -27,6 +29,7 @@ int32_t private_parse_evaluate_typed_node(ZirFunction* probe, int32_t index, Zir
 void private_parse_CachedParseDone(ZirFunction* probe, ZirFunction* scratch);
 int32_t private_parse_evaluate_typed_expression_in_state(EvaluationState* evaluation, ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_evaluate_typed_expression(ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result);
+int32_t EvaluateModify(ZirModule* module, ZirModule* owner, ZirFunction* fn, uint8_t* concrete);
 int32_t private_parse_eval_typed_condition(uint8_t* source, ZirModule* module, ZirConsts* names, ZirSourceSpan span, int64_t* result);
 int32_t EvaluateCompileExpression(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, int64_t* value);
 int32_t EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* value);

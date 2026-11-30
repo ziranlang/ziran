@@ -5,7 +5,7 @@ Expr :: #import "compiler_parse"
 Check :: #import "compiler_check_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 72
+ZIR_FORMAT_VERSION :: 73
 
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
@@ -449,7 +449,8 @@ describe_function_fields :: (input: *void, output: *Field) -> usize {
     output[31] = serial_field(input, cast(*void)*record.is_native_arrow, size_of(type_of(record.is_native_arrow)), .Integer)
     output[32] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
     output[33] = serial_field(input, cast(*void)*record.extern_library, size_of(type_of(record.extern_library)), .String)
-    return 34
+    output[34] = serial_field(input, cast(*void)*record.modify_predicate, IR.ZIR_TEXT_MAX, .Name)
+    return 35
 }
 
 
@@ -2042,6 +2043,7 @@ validate_program :: (program: *IR.ZirProgram) -> s32 {
                     }
                     {
                         if function.is_native_arrow < 0 || function.is_native_arrow > 1 { return 0 }
+                        if function.modify_predicate != null && function.modify_predicate[0] != 0 && function.is_template == 0 { return 0 }
                         if function.is_package_private != 0 &&
                            (function.is_package_private != 1 || function.is_public != 0 || function.is_file_private != 0) { return 0 }
                         if function.capture_environment[0] != 0 &&

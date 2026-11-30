@@ -143,16 +143,41 @@ runs natively.
   pass-2 source and IR fixpoint, and repeat-run deterministic checked and
   optimized IR for the pair. Publish compiler and website status at the
   coverage the gates verify.
-- `go2zi` for complete Go: convert general Go (interfaces and type switches,
-  generics, maps, closures and method values, `defer`/`panic`/`recover`,
-  goroutines, channels, `select` and `sync`, strings, runes and iterators)
-  and the Go standard library from source, with a small Ziran runtime in
-  place of Go's runtime, `unsafe` and assembly. Converted Go code uses a
-  precise tracing collector built from `go/types` pointer layouts; native
-  Ziran stays manual, and collection runs on allocation, not as a background
-  service. Corpus: tsgo pinned privately. Test: the retained `go_roundtrip`
-  parity stays green, and tsgo converts, checks and passes its own test suite
-  under Ziran.
+- `go2zi` for complete Go, with tsgo pinned privately as the target and the
+  `zi2go` inverse parity sweep (151 programs: 92 exact Go, 119 recovered on
+  2026-11-30) as a separate mandatory gate. Milestones, with effort estimates
+  that are not completion claims:
+  1. Inventory of tsgo's packages, dependencies and Go features, with a
+     reproducible build profile and negative diagnostics (2–4 days).
+  2. Package graph and init order, aliases and method sets, checked generic
+     specialization, exact multiple assignment and evaluation order, closures
+     with escaping captures, and range semantics (2–4 weeks).
+  3. The precise tracing runtime (lane `glm-ziran-ziran-go-runtime`, reviewed
+     by the go2zi lane): type descriptors, explicit roots and safepoints,
+     interior pointers, escaping objects, dynamic interfaces and maps,
+     goroutines, channels, `select`, `sync`, and `defer`/`panic`/`recover`.
+     Collection runs on allocation, not as a background service; native Ziran
+     stays manual (4–8+ weeks, highest risk).
+  4. The source-converted Go standard library tsgo needs, with a narrow
+     native boundary for Go's runtime, `unsafe`, assembly and OS code
+     (4–8+ weeks).
+  5. Converted tsgo checks, builds and passes its own test corpus, with its
+     TypeScript diagnostics and output compared against the original tsgo
+     (2–4+ weeks).
+  Test: the full retained checks and the 151-program sweep stay green at
+  every milestone.
+- Go standard library as Ziran std, after the language features tsgo needs,
+  in unblocking order: `unicode/utf8`, `strconv`, `math`, `sort`, `slices`,
+  `maps`; `bytes`, `strings`; `encoding/*`, `hash/*`; `compress/*`,
+  `crypto/*`. Emit manual-memory Ziran only where ownership, lifetimes and
+  every alias are statically proven or an explicit allocator contract exists;
+  escaping and dynamic cases keep the collector behind a clear boundary. Each
+  package passes the original Go package tests and is exposed through `zi2c`
+  and `zi2ts` with explicit ownership contracts. Measure against Go only with
+  `bench/bench.zi` on Alpha's physical host. Where a package overlaps an
+  existing Ziran std module (Unicode, JSON, compression, hashing), keep the
+  one that is correct and measured faster and remove the other, never before
+  equivalence evidence.
 - `c2zi` corpus: 10 of the 31 c2go test programs import and pass the C, Go
   and native routes; the engine route rejects libc imports by design. The
   remaining 21 gaps are ranked in `work/c2zi/next-corpus/README.md`. Test:

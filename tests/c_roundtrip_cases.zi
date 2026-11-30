@@ -1,5 +1,6 @@
 #import "native_test"
 #import "check_support"
+#import "roundtrip_ir"
 #import "std/byte_text_linux"
 #import "std/environment_linux"
 #import "std/file_tree_linux"
@@ -17,6 +18,7 @@ CCase :: struct {
     code: s32
     returns_value: bool
     exact: bool
+    fixpoint: bool
     expected_stdout: string
     arguments: []string
     pipeline: bool
@@ -176,6 +178,16 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
     if fixture.exact && !test.failed {
         unused NativeAssert(test, NativeSameFile(c_file, CheckPath(after, c_name)), CheckConcat("C source differs for ", fixture.name))
     }
+    if fixture.fixpoint && !test.failed {
+        repeated := CheckPath(workspace, "repeated")
+        convert[10] = repeated
+        convert[11] = after
+        unused NativeRun(test, convert[:])
+        if !test.failed && RoundtripSameFiles(test, recovered, repeated, ".zi", "second C conversion") {
+            repeated_sources := NativeFiles(repeated, ".zi", true)
+            RoundtripSameIr(test, workspace, recovered, sources[:], repeated, repeated_sources[:], entry)
+        }
+    }
     go_export := string.[zi2go, "--root", recovered, "--module-path", standard, "--pkg", "main", "--exe", "--entry", entry, "-o", go_output]
     CExportGroup(test, go_export[:], sources[:])
     go_binary := CheckPath(go_output, "program")
@@ -303,6 +315,25 @@ GO
 
 CDiagnosticCase :: struct { name: string; source: string; header: string; code: string; line: s64 }
 
+CDefines :: (test: *NativeTest, tools: CPipelineTools, converter: string, clang: string) {
+    work := CheckPath(test.work, "defines")
+    input := CheckPath(work, "defines.c")
+    unused NativeWrite(test, input, "#ifndef ENABLED\n#error ENABLED missing\n#endif\nint main(void) { return LEFT + RIGHT; }\n")
+    output := CheckPath(work, "go")
+    binary := CheckPath(work, "program")
+    command := string.[tools.c2go, "--c2zi", converter, "--clang", clang, "--zi2go", CheckPath(PathParent(test.ziran), "zi2go"),
+        "--ziran", test.ziran, "--std", CheckPath(test.repo, "std"), "--define", "LEFT=10", "--define", "RIGHT=32", "--define", "ENABLED", "-o", output, input]
+    unused NativeRun(test, command[:])
+    CGoCompile(test, output, binary)
+    run := string.[binary]
+    unused NativeRun(test, run[:], "", 42)
+    unpublished := CheckPath(work, "invalid")
+    invalid := string.[converter, "--define", "BAD-NAME=1", "-o", unpublished, input]
+    unused NativeReject(test, invalid[:], "c2zi.option.define")
+    unused NativeAssert(test, !PathExists(unpublished), "invalid macro definition published output")
+    if !test.failed { print("c conversion defines\n") }
+}
+
 CRejectCases :: (test: *NativeTest, converter: string, clang: string) {
     cases := CDiagnosticCase.[
         .{name = "sequencing", source = #string C
@@ -312,6 +343,13 @@ int add(int a, int b) { return a + b; }
 int main(void) { return add(counter, change()); }
 C
         , code = "c2zi.call.evaluation-order", line = 4},
+        .{name = "math_call_order", source = #string C
+#include <math.h>
+double counter = 1.0;
+double change(void) { counter = 2.0; return 3.0; }
+int main(void) { return (int)(fabs(counter) + change()); }
+C
+        , code = "c2zi.expression.evaluation-order", line = 4},
         .{name = "initializer_order", source = #string C
 int counter = 1;
 int change(void) { counter *= 2; return counter; }
@@ -340,7 +378,10 @@ C
         , code = "c2zi.shift.count-type", line = 5},
         .{name = "backward_jump", source = "int main(void) { int value = 0; again: if (value++ < 1) goto again; return value; }\n",
             code = "c2zi.goto.label-position", line = 1},
-        .{name = "format", source = "#include <stdio.h>\nint main(void) { printf(\"%x\\n\", 42u); }\n", code = "c2zi.print.conversion", line = 2},
+        .{name = "format", source = "#include <stdio.h>\nint main(void) { printf(\"%lc\\n\", L'x'); }\n", code = "c2zi.format.conversion", line = 2},
+        .{name = "format_argument", source = "#include <stdio.h>\nint main(void) { printf(\"%ld\", 42); }\n", code = "c2zi.format.argument-type", line = 2},
+        .{name = "format_width", source = "#include <stdio.h>\nint main(void) { char out[8] = {0}; return snprintf(out, sizeof(out), \"%*d\", 1L, 2); }\n", code = "c2zi.format.argument-type", line = 2},
+        .{name = "foreign_signature", source = "int abs(double);\nint main(void) { return abs(-42.0); }\n", code = "c2zi.foreign.signature", line = 1},
         .{name = "bit_field", source = "#include \"fixture.h\"\nint main(void) { return 0; }\n",
             header = "struct Layout {\n    unsigned int bits : 3;\n};\n", code = "c2zi.record.field", line = 2},
         .{name = "legacy_print", source = #string C
@@ -391,10 +432,33 @@ main :: (argc: s32, argv: **u8) -> s32 {
     for config: configs { unused VecPush(test.environment, config) }
     entry_arguments: [2]string = .["*x", ""]
     fixtures := CCase.[
-        .{name = "hello", directory = "examples", exact = true, pipeline = true},
-        .{name = "nul_print", exact = true, expected_stdout = "[a\x00b]\n", pipeline = true,
+        .{name = "float_builtins", code = 42, handwritten = #string C
+int main(void) {
+    double zero = -0.0;
+    double infinity = 1.0 / zero;
+    double nan = zero / zero;
+    return __builtin_signbit(zero) && __builtin_isinf_sign(infinity) == -1 &&
+        __builtin_isnan(nan) && __builtin_fabs(-3.5) == 3.5 &&
+        __builtin_isinf_sign(__builtin_inff()) == 1 && __builtin_isinf_sign(-__builtin_inf()) == -1 ? 42 : 1;
+}
+C
+        },
+        .{name = "string_decay", code = 42, handwritten = #string C
+static const char *text = "a\0b";
+static const char *message(void) { return "*value"; }
+int main(void) {
+    const char *value = message();
+    return text[2] == 'b' && text[3] == 0 && value[0] == '*' ? 42 : 1;
+}
+C
+        },
+        .{name = "header_statics", code = 42, pipeline = true,
+            handwritten = "#include \"fixture.h\"\nint main(void) { return helper(39); }\n",
+            header = "static int total = 3;\nstatic int helper(int value) { total += value; return total; }\nstatic int unused_helper(int value) { return value; }\n"},
+        .{name = "hello", fixpoint = true, directory = "examples", exact = true, pipeline = true},
+        .{name = "nul_print", fixpoint = true, exact = true, expected_stdout = "[a\x00b]\n", pipeline = true,
             ziran_source = "main :: () {\n    payload: string = \"a\\x00b\"\n    print(\"[%]\\n\", payload)\n}\n"},
-        .{name = "entry_arguments", code = 42, arguments = entry_arguments[:], pipeline = true, handwritten = #string C
+        .{name = "entry_arguments", fixpoint = true, code = 42, arguments = entry_arguments[:], pipeline = true, handwritten = #string C
 int main(int argc, char **argv) {
     if (argc != 3 || !argv || !argv[0] || argv[3]) return 1;
     if (argv[1][1] != 'x' || argv[1][2] || argv[2][0]) return 2;
@@ -402,19 +466,19 @@ int main(int argc, char **argv) {
 }
 C
         },
-        .{name = "values", directory = "examples", exact = true},
+        .{name = "values", fixpoint = true, directory = "examples", exact = true},
         .{name = "structs", directory = "examples"},
         .{name = "functions", directory = "examples"},
         .{name = "loops", directory = "examples"},
         .{name = "conditions", directory = "examples"},
-        .{name = "fizzbuzz", directory = "examples", exact = true},
+        .{name = "fizzbuzz", fixpoint = true, directory = "examples", exact = true},
         .{name = "enums", directory = "examples"},
         .{name = "primes", directory = "examples"},
-        .{name = "defer", directory = "examples", exact = true},
-        .{name = "greet", directory = "examples", exact = true},
+        .{name = "defer", fixpoint = true, directory = "examples", exact = true},
+        .{name = "greet", fixpoint = true, directory = "examples", exact = true},
         .{name = "text_basics", directory = "examples"},
-        .{name = "variables", directory = "examples"},
-        .{name = "boolean_print", exact = true, expected_stdout = "true\nfalse\n", ziran_source = #string ZIRAN
+        .{name = "variables", fixpoint = true, directory = "examples"},
+        .{name = "boolean_print", fixpoint = true, exact = true, expected_stdout = "true\nfalse\n", ziran_source = #string ZIRAN
 main :: () {
     ready: bool = true
     print("%\n", ready)
@@ -588,13 +652,22 @@ int main(void) {
 C
         },
     ]
+    failed := false
     for fixture: fixtures {
         COne(*test, fixture, zi2c, converter, clang, tools)
-        if test.failed { return 1 }
+        failed = failed || test.failed
+        test.failed = false
     }
     CGoFirst(*test, zi2c, converter, clang, tools)
+    failed = failed || test.failed
+    test.failed = false
     CLibraryPipeline(*test, zi2c, converter, clang, tools)
+    failed = failed || test.failed
+    test.failed = false
+    CDefines(*test, tools, converter, clang)
+    failed = failed || test.failed
+    test.failed = false
     CRejectCases(*test, converter, clang)
-    if test.failed { return 1 }
+    if failed || test.failed { return 1 }
     return 0
 }

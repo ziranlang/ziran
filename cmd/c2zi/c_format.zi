@@ -1,0 +1,80 @@
+#import "c_ast"
+#import "c_types"
+#import "std/text_tools"
+
+CFormatInteger :: (c: *CTranslation, length: string, signed: bool, promoted: bool = true) -> string {
+    if length == "hh" || length == "h" {
+        if promoted { return "s32" }
+        if length == "hh" { return ifx signed then "s8" else "u8" }
+        return ifx signed then "s16" else "u16"
+    }
+    wide := length == "ll" || length == "j" || (length == "l" && c.long_size == 8) ||
+        ((length == "z" || length == "t") && c.pointer_size == 8)
+    if wide { return ifx signed then "s64" else "u64" }
+    return ifx signed then "s32" else "u32"
+}
+
+CFormatArgument :: (c: *CTranslation, argument: *s32, expected: string, pointer: bool = false) -> bool {
+    if <<argument < 0 { CFail(c, c.declaration, "c2zi.format.arity", "format conversion has no argument"); return false }
+    actual := CType(c, CTypeName(c, <<argument))
+    if actual != expected && (!pointer || !TextHasPrefix(actual, "*")) {
+        detail: Vec(u8)
+        BuilderPrint(*detail, "format requires %, received %", expected, CTypeName(c, <<argument))
+        CFail(c, <<argument, "c2zi.format.argument-type", TextView(detail[:]))
+        return false
+    }
+    <<argument = CNext(c, <<argument)
+    return true
+}
+
+CFormatCheck :: (c: *CTranslation, node: s32, bytes: []u8, first: s32) -> bool {
+    argument := first
+    at: s64 = 0
+    while at < bytes.count && bytes[at] != 0 {
+        if bytes[at] != #char "%" { at += 1; continue }
+        at += 1
+        if at < bytes.count && bytes[at] == #char "%" { at += 1; continue }
+        while at < bytes.count && TextFind("-+ #0'", TextView(bytes[at:at + 1])) >= 0 { at += 1 }
+        if at < bytes.count && bytes[at] == #char "*" {
+            if !CFormatArgument(c, *argument, "s32") { return false }
+            at += 1
+        } else {
+            while at < bytes.count && bytes[at] >= #char "0" && bytes[at] <= #char "9" { at += 1 }
+        }
+        if at < bytes.count && bytes[at] == #char "." {
+            at += 1
+            if at < bytes.count && bytes[at] == #char "*" {
+                if !CFormatArgument(c, *argument, "s32") { return false }
+                at += 1
+            } else {
+                while at < bytes.count && bytes[at] >= #char "0" && bytes[at] <= #char "9" { at += 1 }
+            }
+        }
+        begin := at
+        if at < bytes.count && (bytes[at] == #char "h" || bytes[at] == #char "l") {
+            byte := bytes[at]
+            at += 1
+            if at < bytes.count && bytes[at] == byte { at += 1 }
+        } else if at < bytes.count && TextFind("jztL", TextView(bytes[at:at + 1])) >= 0 { at += 1 }
+        length := TextView(bytes[begin:at])
+        if at >= bytes.count || bytes[at] == 0 { CFail(c, node, "c2zi.format.conversion", "incomplete format conversion"); return false }
+        conversion := bytes[at]
+        at += 1
+        expected := ""
+        pointer := false
+        if conversion == #char "d" || conversion == #char "i" || conversion == #char "o" ||
+            conversion == #char "u" || conversion == #char "x" || conversion == #char "X" {
+            if length != "L" { expected = CFormatInteger(c, length, conversion == #char "d" || conversion == #char "i") }
+        } else if conversion == #char "c" && length == "" { expected = "s32" }
+        else if conversion == #char "s" && length == "" { expected = ifx c.unsigned_char then "*u8" else "*s8" }
+        else if conversion == #char "p" && length == "" { expected = "*void"; pointer = true }
+        else if conversion == #char "n" && length != "L" {
+            built: Vec(u8)
+            BuilderPrint(*built, "*%", CFormatInteger(c, length, true, false))
+            expected = BuilderFinish(built)
+        } else if TextFind("fFeEgGaA", TextView(bytes[at - 1:at])) >= 0 && (length == "" || length == "l") { expected = "float64" }
+        if expected == "" { CFail(c, node, "c2zi.format.conversion", "unsupported format conversion or length modifier"); return false }
+        if !CFormatArgument(c, *argument, expected, pointer) { return false }
+    }
+    return true
+}

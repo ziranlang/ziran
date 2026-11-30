@@ -501,13 +501,13 @@ IsCRuntimeHeaderName :: (name: string) -> bool {
 }
 
 IsGoRuntimeName :: (name: string) -> bool {
-    words: [41]string = .{
+    words: [43]string = .{
         "any", "append", "bool", "byte", "cap", "clear", "close", "complex",
         "copy", "delete", "error", "false", "float32", "float64", "imag",
         "int", "int8", "int16", "int32", "int64", "iota", "len", "make",
         "max", "min", "new", "nil", "panic", "print", "println", "real",
         "recover", "rune", "string", "true", "uint", "uint8", "uint16",
-        "uint32", "uint64", "uintptr"
+        "uint32", "uint64", "uintptr", "float32Value", "float64Value"
     }
     for w: words[:] { if name == w { return true } }
     return false
@@ -803,7 +803,8 @@ MarkNativeNameCollisions :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                                   name, is_global, *native[0], IR.ZIR_NAME_MAX * 2)
                     ok = NativeNamesAdd(*names[t], *native[0], collision, 0)
                 }
-                if IsCRuntimeHeaderName(IR.CText(name)) || IsCRuntimeName(IR.CText(name)) { <<collision = 1 }
+                if IsCRuntimeHeaderName(IR.CText(name)) || IsCRuntimeName(IR.CText(name)) ||
+                   IR.CText(name) == "float32Value" || IR.CText(name) == "float64Value" { <<collision = 1 }
             }
         }
     }
@@ -2235,10 +2236,12 @@ CNumberHelpers :: () -> [C_NUMBER_HELPER_COUNT]HelperEntry {
     return helpers
 }
 
-GO_NUMBER_HELPER_COUNT :: 8
+GO_NUMBER_HELPER_COUNT :: 10
 GoNumberHelpers :: () -> [GO_NUMBER_HELPER_COUNT]HelperEntry {
     helpers: [GO_NUMBER_HELPER_COUNT]HelperEntry = .{
         .{"signedBits", "func signedBits(x int64) uint64 { return uint64(x) }\n"},
+        .{"float32Value", "func float32Value(value float32) float32 { return value }\n"},
+        .{"float64Value", "func float64Value(value float64) float64 { return value }\n"},
         .{"negativeZero",
          "// negativeZero is -0.0, which Go constants cannot hold.\nfunc negativeZero() float64 {\n\tzero := 0.0\n\treturn -zero\n}\n"},
         .{"wrapAdd", "func wrapAdd(a, b uint64) uint64 { return a + b }\n"},
@@ -2448,16 +2451,25 @@ EmitNativeHelpers :: (file: *void, text: *u8, simd: *void) -> s32 {
 }
 
 #program_export
-EmitGoNumberHelpers :: (out: *void, text: *u8, written: *u32) {
+GoNumberHelperMask :: (text: *u8) -> u32 {
     helpers := GoNumberHelpers()
+    needed: u32 = 0
     for i: 0..GO_NUMBER_HELPER_COUNT - 1 {
         bit := cast(u32)1 << cast(u32)i
-        if (<<written & bit) != 0 { continue }
         call: [32]u8
         CheckFormat(snprintf(*call[0], 32, CStr("%s("), CStr(helpers[i].name)), 32)
         if strstr(text, *call[0]) == null { continue }
+        needed |= bit
+    }
+    return needed
+}
+
+#program_export
+EmitGoNumberHelpers :: (out: *void, needed: u32) {
+    helpers := GoNumberHelpers()
+    for i: 0..GO_NUMBER_HELPER_COUNT - 1 {
+        if (needed & (cast(u32)1 << cast(u32)i)) == 0 { continue }
         fprintf(out, CStr("%s\n"), CStr(helpers[i].definition))
-        <<written |= bit
     }
 }
 

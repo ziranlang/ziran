@@ -366,90 +366,137 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
         zir_foreign_compiler_zx_run__Diagnostic(value_13, value_16, value_19);
         return failed;
     }
+    {
+        Slice value_21 = program->functions;
+        Slice loop_view_11 = value_21;
+        int64_t loop_count_11 = (int64_t)(loop_view_11).length;
+        int64_t loop_cursor_11 = 0LL;
+        while (loop_cursor_11 < loop_count_11) {
+            int64_t loop_index_11 = loop_cursor_11;
+            LirFunction function = ((LirFunction *)(loop_view_11).data)[loop_index_11];
+            if (function.external && ((LirCalling)(function.calling)) == ((LirCalling)(1))) {
+                ZirSourceSpan value_22 = {0};
+                {
+                    ZirSourceSpan span = {0};
+                    value_22 = span;
+                }
+                String value_24 = StringLiteral("assembly.native-import.engine");
+                uint8_t* value_25 = (void *)0;
+                {
+                    String s = value_24;
+                    value_25 = ((StaticText*)(&(s)))->data;
+                }
+                String value_27 = StringLiteral("C import %.*s:%.*s requires native execution before initialization");
+                uint8_t* value_28 = (void *)0;
+                {
+                    String s = value_27;
+                    value_28 = ((StaticText*)(&(s)))->data;
+                }
+                int32_t value_30 = (int32_t)((int64_t)(function.foreign_library).length);
+                String* value_31 = &(function.foreign_library);
+                uint8_t* value_32 = (void *)0;
+                {
+                    String* s = value_31;
+                    value_32 = ((StaticText*)(s))->data;
+                }
+                int32_t value_34 = (int32_t)((int64_t)(function.foreign_symbol).length);
+                String* value_35 = &(function.foreign_symbol);
+                uint8_t* value_36 = (void *)0;
+                {
+                    String* s = value_35;
+                    value_36 = ((StaticText*)(s))->data;
+                }
+                zir_foreign_compiler_zx_run__Diagnostic(value_22, value_25, value_28, value_30, value_32, value_34, value_36);
+                return failed;
+            }
+            loop_cursor_11 = (int64_t)((uint64_t)loop_cursor_11 + UINT64_C(1));
+        }
+    }
     LirExecPlan plan = {0};
     LirExecInstance instance = {0};
     ZxConsole console = {0};
-    LirProgram value_21 = *(program);
-    LirExecResult result = compiler_exec_LirExecPlanBuild(value_21, compiler_lowered_ir_LirDefaultLimits(), &(plan));
+    LirProgram value_38 = *(program);
+    LirExecResult result = compiler_exec_LirExecPlanBuild(value_38, compiler_lowered_ir_LirDefaultLimits(), &(plan));
     if (((LirExecProblem)(result.problem)) == ((LirExecProblem)(0))) {
         result = compiler_exec_LirExecInstanceOpen(&(plan), limits, 1, &(instance));
     }
     if (((LirExecProblem)(result.problem)) == ((LirExecProblem)(0))) {
         LirExecProblem bound = (LirExecProblem)(zir_foreign_compiler_zx_run__ZxBindConsole(&(instance), &(plan.program), &(console)));
         if (bound != ((LirExecProblem)(0))) {
-            LirExecProblem* value_22 = &(result.problem);
-            (*value_22) = bound;
+            LirExecProblem* value_39 = &(result.problem);
+            (*value_39) = bound;
         }
     }
     if (((LirExecProblem)(result.problem)) == ((LirExecProblem)(0))) {
         result = compiler_exec_LirExecRun(&(instance));
     }
     zir_foreign_compiler_zx_run__ZxConsoleFlush(&(console));
-    int32_t value_23 = 0;
+    int32_t value_40 = 0;
     if (((LirTypeKind)(result_type.kind)) == ((LirTypeKind)(1))) {
-        value_23 = 0;
+        value_40 = 0;
     } else {
-        value_23 = (int32_t)(((uint64_t)((uint64_t)(result.value.bits) & UINT64_C(255))));
+        value_40 = (int32_t)(((uint64_t)((uint64_t)(result.value.bits) & UINT64_C(255))));
     }
-    int32_t status = value_23;
+    int32_t status = value_40;
     if (((LirExecProblem)(result.problem)) != ((LirExecProblem)(0))) {
         zir_foreign_compiler_zx_run__fflush((void *)0);
         String problem = compiler_exec_LirExecProblemName((LirExecProblem)(result.problem));
         uint8_t* text = zir_foreign_compiler_zx_run__ZxExecProblemText((LirExecProblem)(result.problem));
         if (text == ((void *)0)) {
-            String value_24 = StringLiteral("failed");
-            uint8_t* value_25 = (void *)0;
+            String value_41 = StringLiteral("failed");
+            uint8_t* value_42 = (void *)0;
             {
-                String s = value_24;
-                value_25 = ((StaticText*)(&(s)))->data;
+                String s = value_41;
+                value_42 = ((StaticText*)(&(s)))->data;
             }
-            text = value_25;
+            text = value_42;
         }
-        ZirSourceSpan value_27 = {0};
+        ZirSourceSpan value_44 = {0};
         {
             ZirSourceSpan span = {0};
-            value_27 = span;
+            value_44 = span;
         }
-        String value_29 = StringLiteral("assembly.execute");
-        uint8_t* value_30 = (void *)0;
+        String value_46 = StringLiteral("assembly.execute");
+        uint8_t* value_47 = (void *)0;
         {
-            String s = value_29;
-            value_30 = ((StaticText*)(&(s)))->data;
+            String s = value_46;
+            value_47 = ((StaticText*)(&(s)))->data;
         }
-        String value_32 = StringLiteral("instruction execution failed: %s (problem=%.*s function=%d block=%d instruction=%d origin=%d trap=%llu work_remaining=%lld fuel_remaining=%lld)");
-        uint8_t* value_33 = (void *)0;
+        String value_49 = StringLiteral("instruction execution failed: %s (problem=%.*s function=%d block=%d instruction=%d origin=%d trap=%llu work_remaining=%lld fuel_remaining=%lld)");
+        uint8_t* value_50 = (void *)0;
         {
-            String s = value_32;
-            value_33 = ((StaticText*)(&(s)))->data;
+            String s = value_49;
+            value_50 = ((StaticText*)(&(s)))->data;
         }
-        int32_t value_35 = (int32_t)((int64_t)(problem).length);
-        String* value_36 = &(problem);
-        uint8_t* value_37 = (void *)0;
+        uint8_t* value_52 = text;
+        int32_t value_53 = (int32_t)((int64_t)(problem).length);
+        String* value_54 = &(problem);
+        uint8_t* value_55 = (void *)0;
         {
-            String* s = value_36;
-            value_37 = ((StaticText*)(s))->data;
+            String* s = value_54;
+            value_55 = ((StaticText*)(s))->data;
         }
-        zir_foreign_compiler_zx_run__Diagnostic(value_27, value_30, value_33, text, value_35, value_37, result.function, result.block, result.instruction, result.origin, result.trap, result.work_remaining, result.fuel_remaining);
+        zir_foreign_compiler_zx_run__Diagnostic(value_44, value_47, value_50, value_52, value_53, value_55, result.function, result.block, result.instruction, result.origin, result.trap, result.work_remaining, result.fuel_remaining);
         status = failed;
     } else if (heap_report != 0) {
-        void* value_39 = zir_foreign_compiler_zx_run__StandardError();
-        String value_40 = StringLiteral("heap: %lld live blocks\n");
-        uint8_t* value_41 = (void *)0;
+        void* value_57 = zir_foreign_compiler_zx_run__StandardError();
+        String value_58 = StringLiteral("heap: %lld live blocks\n");
+        uint8_t* value_59 = (void *)0;
         {
-            String s = value_40;
-            value_41 = ((StaticText*)(&(s)))->data;
+            String s = value_58;
+            value_59 = ((StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_zx_run__fprintf(value_39, value_41, compiler_exec_LirExecHeapLive(&(instance)));
+        zir_foreign_compiler_zx_run__fprintf(value_57, value_59, compiler_exec_LirExecHeapLive(&(instance)));
     }
     zir_foreign_compiler_zx_run__fflush((void *)0);
     compiler_exec_LirExecInstanceClose(&(instance));
     compiler_exec_LirExecPlanFree(&(plan));
-    int32_t value_43 = status;
-    for (int64_t value_44 = 0; value_44 < ((instance).globals).count; ++value_44) {
-        free((((instance).globals).data[value_44]).bytes.data);
-        (((instance).globals).data[value_44]).bytes.data = NULL;
-        (((instance).globals).data[value_44]).bytes.capacity = 0;
-        (((instance).globals).data[value_44]).bytes.count = 0;
+    int32_t value_61 = status;
+    for (int64_t value_62 = 0; value_62 < ((instance).globals).count; ++value_62) {
+        free((((instance).globals).data[value_62]).bytes.data);
+        (((instance).globals).data[value_62]).bytes.data = NULL;
+        (((instance).globals).data[value_62]).bytes.capacity = 0;
+        (((instance).globals).data[value_62]).bytes.count = 0;
     }
     free((instance).globals.data);
     (instance).globals.data = NULL;
@@ -567,11 +614,11 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
     (plan).global_offsets.data = NULL;
     (plan).global_offsets.capacity = 0;
     (plan).global_offsets.count = 0;
-    for (int64_t value_45 = 0; value_45 < ((plan).code).count; ++value_45) {
-        free((((plan).code).data[value_45]).entries.data);
-        (((plan).code).data[value_45]).entries.data = NULL;
-        (((plan).code).data[value_45]).entries.capacity = 0;
-        (((plan).code).data[value_45]).entries.count = 0;
+    for (int64_t value_63 = 0; value_63 < ((plan).code).count; ++value_63) {
+        free((((plan).code).data[value_63]).entries.data);
+        (((plan).code).data[value_63]).entries.data = NULL;
+        (((plan).code).data[value_63]).entries.capacity = 0;
+        (((plan).code).data[value_63]).entries.count = 0;
     }
     free((plan).code.data);
     (plan).code.data = NULL;
@@ -605,7 +652,7 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
     (plan).powers.data = NULL;
     (plan).powers.capacity = 0;
     (plan).powers.count = 0;
-    return value_43;
+    return value_61;
 }
 
 static int32_t

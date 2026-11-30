@@ -1,6 +1,12 @@
 // Branches on float order tests give C's results, NaN included: x86-64
 // native code branches on the compare's flags with one unsigned condition.
 Values :: float64.[0.0, -0.0, 1.0, -1.0, 0.5, 2.5, 1.0e300, -1.0e300, 4.9e-324]
+NegativeWide :: -0.0
+NegativeNarrow :: -0.0
+global_wide: float64 = -(cast(float64)0.0);
+global_narrow: float32 = -(cast(float32)0.0);
+global_underflow: float32 = -1.0e-100;
+float32Value :: 42
 
 // One bit per order test that holds, and per negation that holds.
 Tests :: (a: float64, b: float64) -> s64 {
@@ -25,7 +31,36 @@ Narrow :: (a: float32, b: float32) -> s64 {
     return total
 }
 
+ZeroSigns :: () -> bool {
+    literal_infinity := 1.0 / 0.0
+    literal_nan := 0.0 / 0.0
+    if literal_infinity <= 0.0 || literal_nan == literal_nan { return false }
+    float64Value: s32 = 42
+    if float64Value + float32Value != 84 { return false }
+    wide := float64.[-0.0, -(cast(float64)0.0), -(cast(float64)0),
+        -(1.0 - 1.0), 0.0 * -1.0, (1.0 - 1.0) * -1.0, -(-(-0.0)), NegativeWide, global_wide, -0.0]
+    narrow := float32.[-0.0, -(cast(float32)0.0), -(cast(float32)0),
+        -(cast(float32)1.0 - cast(float32)1.0), cast(float32)0.0 * cast(float32)-1.0,
+        (cast(float32)1.0 - cast(float32)1.0) * cast(float32)-1.0, -(-(-cast(float32)0.0)),
+        NegativeNarrow, global_narrow, global_underflow]
+    for at: 0..wide.count - 1 {
+        value := wide[at]
+        small := narrow[at]
+        if (cast(*u64)(*value))[0] != (cast(u64)1 << 63) { return false }
+        if (cast(*u32)(*small))[0] != (cast(u32)1 << 31) { return false }
+    }
+    positive := -(-(cast(float64)0.0))
+    if (cast(*u64)(*positive))[0] != 0 { return false }
+    integers := float64.[-0, -(-0), cast(float64)(-cast(s32)0)]
+    for at: 0..integers.count - 1 {
+        value := integers[at]
+        if (cast(*u64)(*value))[0] != 0 { return false }
+    }
+    return true
+}
+
 main :: () -> s32 {
+    if !ZeroSigns() { return 1 }
     zero := Values[0]
     infinity := 1.0 / zero
     nan := zero / zero

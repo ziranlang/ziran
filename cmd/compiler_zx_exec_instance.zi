@@ -193,6 +193,15 @@ BindHosts :: (instance: *ExecInstance) -> Exec.LirExecProblem {
 #program_export
 ExecInstanceOpen :: (bundle: *ExecBundle, find: ExecFindBinding, context: *void, max_steps: s64,
                      write: ConsoleWriteHook, console_context: *void, control: *ZxRunControl, status: *s32) -> *ExecInstance {
+    for function: bundle.program.functions {
+        if function.external && function.calling == .C {
+            Diagnostic(NoSpan(), CStr("zx.native-import.engine"),
+                CStr("C import %.*s:%.*s requires native execution before initialization"),
+                cast(s32)function.foreign_library.count, TextData(*function.foreign_library),
+                cast(s32)function.foreign_symbol.count, TextData(*function.foreign_symbol))
+            return null
+        }
+    }
     instance := cast(*ExecInstance)calloc(1, size_of(ExecInstance))
     if instance == null { return null }
     instance.bundle = bundle

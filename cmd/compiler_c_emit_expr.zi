@@ -2392,6 +2392,12 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                 copy_text(*buffers.a[0], IR.ZIR_TEXT_MAX, *temp[0])
                 left_pure = 1
             }
+            if e.target == .ZIR_GO && strcmp(expr.type, CStr("integer")) != 0 && (strcmp(operand_type, CStr("float32")) == 0 ||
+               strcmp(operand_type, CStr("float64")) == 0) && PlainIdentifier(*buffers.a[0]) == 0 {
+                copy_text(*buffers.b[0], IR.ZIR_TEXT_MAX, *buffers.a[0])
+                CheckFormat(snprintf(*buffers.a[0], IR.ZIR_TEXT_MAX, CStr("%sValue(%s)"),
+                                     operand_type, *buffers.b[0]), IR.ZIR_TEXT_MAX)
+            }
             if logical {
                 scratch_text: *u8 = null
                 scratch_size: usize = 0
@@ -2493,14 +2499,16 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
     } else if expr.kind == .UNARY {
         if EmitStringByteAddress(e, expr, buffers) != 0 {
             pure = 0
+        } else if e.target == .ZIR_GO && strcmp(*expr.op[0], CStr("-")) == 0 &&
+                  strcmp(expr.type, CStr("integer")) != 0 &&
+                  (strcmp(type, CStr("float32")) == 0 || strcmp(type, CStr("float64")) == 0) {
+            EmitExpr(e, expr.right, type, *buffers.a[0], IR.ZIR_TEXT_MAX)
+            CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("-%sValue(%s)"),
+                                 type, *buffers.a[0]), IR.ZIR_TEXT_MAX)
+            pure = e.pure
+            atom = 0
         } else if strcmp(*expr.op[0], CStr("-")) == 0 && e.fn.exprs[expr.right].kind == .INT {
             Literal(e, *e.fn.exprs[expr.right], type, 1, *buffers.result[0], IR.ZIR_TEXT_MAX)
-            pure = 1
-        } else if e.target == .ZIR_GO && strcmp(*expr.op[0], CStr("-")) == 0 &&
-                  e.fn.exprs[expr.right].kind == .FLOAT && strtod(e.fn.exprs[expr.right].text, null) == 0.0 {
-            native := CTargetType(type, .ZIR_GO)
-            ftype := ifx native != null && strcmp(native, CStr("float32")) == 0 then CStr("float32") else CStr("float64")
-            CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s(negativeZero())"), ftype), IR.ZIR_TEXT_MAX)
             pure = 1
         } else {
             if strcmp(*expr.op[0], CStr("&")) == 0 {

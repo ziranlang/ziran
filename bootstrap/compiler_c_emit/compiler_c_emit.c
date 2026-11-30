@@ -335,7 +335,7 @@ static bool compiler_c_emit_NativeLinkerExport(ZirModule* module, ZirFunction* f
 static uint8_t* compiler_c_emit_NativeExportSymbol(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_NativeEntryError(ZirFunction* fn, uint8_t* target, uint8_t* reason) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_CNumberHelpers(HelperEntry array_result_0_0[23]) ZIRAN_MAYBE_UNUSED;
-static void compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[8]) ZIRAN_MAYBE_UNUSED;
+static void compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[10]) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_SimdIdentifier(uint8_t* start, size_t length) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_WordByte(uint8_t c) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd) ZIRAN_MAYBE_UNUSED;
@@ -1225,9 +1225,9 @@ compiler_c_emit_IsCRuntimeHeaderName(String name)
 static bool
 compiler_c_emit_IsGoRuntimeName(String name)
 {
-    String words[41] = {StringLiteral("any"), StringLiteral("append"), StringLiteral("bool"), StringLiteral("byte"), StringLiteral("cap"), StringLiteral("clear"), StringLiteral("close"), StringLiteral("complex"), StringLiteral("copy"), StringLiteral("delete"), StringLiteral("error"), StringLiteral("false"), StringLiteral("float32"), StringLiteral("float64"), StringLiteral("imag"), StringLiteral("int"), StringLiteral("int8"), StringLiteral("int16"), StringLiteral("int32"), StringLiteral("int64"), StringLiteral("iota"), StringLiteral("len"), StringLiteral("make"), StringLiteral("max"), StringLiteral("min"), StringLiteral("new"), StringLiteral("nil"), StringLiteral("panic"), StringLiteral("print"), StringLiteral("println"), StringLiteral("real"), StringLiteral("recover"), StringLiteral("rune"), StringLiteral("string"), StringLiteral("true"), StringLiteral("uint"), StringLiteral("uint8"), StringLiteral("uint16"), StringLiteral("uint32"), StringLiteral("uint64"), StringLiteral("uintptr")};
+    String words[43] = {StringLiteral("any"), StringLiteral("append"), StringLiteral("bool"), StringLiteral("byte"), StringLiteral("cap"), StringLiteral("clear"), StringLiteral("close"), StringLiteral("complex"), StringLiteral("copy"), StringLiteral("delete"), StringLiteral("error"), StringLiteral("false"), StringLiteral("float32"), StringLiteral("float64"), StringLiteral("imag"), StringLiteral("int"), StringLiteral("int8"), StringLiteral("int16"), StringLiteral("int32"), StringLiteral("int64"), StringLiteral("iota"), StringLiteral("len"), StringLiteral("make"), StringLiteral("max"), StringLiteral("min"), StringLiteral("new"), StringLiteral("nil"), StringLiteral("panic"), StringLiteral("print"), StringLiteral("println"), StringLiteral("real"), StringLiteral("recover"), StringLiteral("rune"), StringLiteral("string"), StringLiteral("true"), StringLiteral("uint"), StringLiteral("uint8"), StringLiteral("uint16"), StringLiteral("uint32"), StringLiteral("uint64"), StringLiteral("uintptr"), StringLiteral("float32Value"), StringLiteral("float64Value")};
     {
-        Slice value_0 = {words, 41};
+        Slice value_0 = {words, 43};
         Slice value_1 = value_0;
         Slice loop_view_1 = value_1;
         int64_t loop_count_1 = (int64_t)(loop_view_1).length;
@@ -1966,9 +1966,11 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                                 ok = compiler_c_emit_NativeNamesAdd(&(names[t]), &(native[0]), collision, 0);
                             }
                             bool value_8 = compiler_c_emit_IsCRuntimeHeaderName(compiler_ir_CText(name));
-                            if (value_8 || compiler_c_emit_IsCRuntimeName(compiler_ir_CText(name))) {
-                                int32_t* value_9 = &((*(collision)));
-                                (*value_9) = 1;
+                            bool value_9 = value_8 || compiler_c_emit_IsCRuntimeName(compiler_ir_CText(name));
+                            bool value_10 = value_9 || StringEqual(compiler_ir_CText(name), StringLiteral("float32Value"));
+                            if (value_10 || StringEqual(compiler_ir_CText(name), StringLiteral("float64Value"))) {
+                                int32_t* value_11 = &((*(collision)));
+                                (*value_11) = 1;
                             }
                             if (v == range_last_29) {
                                 break;
@@ -2028,10 +2030,10 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                             uint8_t native[256] = {0};
                             NativeTypeName(module, type, &(native[0]), 128 * 2);
                             ok = compiler_c_emit_NativeNamesAdd(&(names[0]), &(native[0]), &(type->native_name_mangled), 1);
-                            bool value_10 = type->is_extern == 0;
-                            if (value_10 && compiler_c_emit_IsCRuntimeHeaderName(compiler_ir_CText(&(native[0])))) {
-                                int32_t* value_11 = &(type->native_name_mangled);
-                                (*value_11) = 1;
+                            bool value_12 = type->is_extern == 0;
+                            if (value_12 && compiler_c_emit_IsCRuntimeHeaderName(compiler_ir_CText(&(native[0])))) {
+                                int32_t* value_13 = &(type->native_name_mangled);
+                                (*value_13) = 1;
                             }
                             if (t == range_last_63) {
                                 break;
@@ -2080,13 +2082,13 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                                 NativeCFunctionName(module, function, &(native[0]), 128 * 2);
                                 compiler_c_emit_NativeNamesMark(&(names[0]), &(native[0]));
                                 if (NativeProgramMain(module, function) != 0) {
-                                    String value_12 = StringLiteral("main");
-                                    uint8_t* value_13 = (void *)0;
+                                    String value_14 = StringLiteral("main");
+                                    uint8_t* value_15 = (void *)0;
                                     {
-                                        String s = value_12;
-                                        value_13 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                                        String s = value_14;
+                                        value_15 = ((compiler_c_emit_StaticText*)(&(s)))->data;
                                     }
-                                    compiler_c_emit_NativeNamesMark(&(names[0]), value_13);
+                                    compiler_c_emit_NativeNamesMark(&(names[0]), value_15);
                                 }
                                 NativeGoFunctionName(programs, count, module, function, &(native[0]), 128 * 2);
                                 compiler_c_emit_NativeNamesMark(&(names[1]), &(native[0]));
@@ -2105,19 +2107,19 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                             int32_t i = range_first_101;
                             if (i <= range_last_101) for (;;) {
                                 ZirImport* foreign = &(module->imports[i]);
-                                bool value_15 = ((ZirImportKind)(foreign->kind)) != ((ZirImportKind)(3));
-                                bool value_16 = value_15;
-                                if (!value_16) {
-                                    String value_17 = StringLiteral("c.");
-                                    uint8_t* value_18 = (void *)0;
+                                bool value_17 = ((ZirImportKind)(foreign->kind)) != ((ZirImportKind)(3));
+                                bool value_18 = value_17;
+                                if (!value_18) {
+                                    String value_19 = StringLiteral("c.");
+                                    uint8_t* value_20 = (void *)0;
                                     {
-                                        String s = value_17;
-                                        value_18 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                                        String s = value_19;
+                                        value_20 = ((compiler_c_emit_StaticText*)(&(s)))->data;
                                     }
-                                    bool value_20 = zir_foreign_compiler_c_emit__strncmp(&(foreign->target[0]), value_18, 2) != 0;
-                                    value_16 = value_20;
+                                    bool value_22 = zir_foreign_compiler_c_emit__strncmp(&(foreign->target[0]), value_20, 2) != 0;
+                                    value_18 = value_22;
                                 }
-                                if (value_16) {
+                                if (value_18) {
                                     if (i == range_last_101) {
                                         break;
                                     }
@@ -6197,14 +6199,14 @@ compiler_c_emit_CNumberHelpers(HelperEntry array_result_0_0[23])
 }
 
 static void
-compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[8])
+compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[10])
 {
     String value_0 = StringLiteral("// negativeZero is -0.0, which Go constants cannot hold.\nfunc negativeZero() float64 {\n\tzero := 0.0\n\treturn -zero\n}\n");
     String value_1 = StringLiteral("// shiftCount returns s, panicking unless it is below the width w.\nfunc shiftCount(s, w uint64) uint64 {\n\tif s >= w {\n\t\tpanic(\"invalid shift count\")\n\t}\n\treturn s\n}\n");
     String value_2 = StringLiteral("// floatToInt converts x to a w-bit integer, panicking when it does not fit.\nfunc floatToInt(x float64, w uint, signed bool) uint64 {\n\tbits := w\n\tif signed {\n\t\tbits--\n\t}\n\tbound := float64(uint64(1) << (bits - 1)) * 2\n\tlower := float64(0)\n\tif signed {\n\t\tlower = -bound\n\t}\n\tif !(x >= lower && x < bound) {\n\t\tpanic(\"float conversion out of range\")\n\t}\n\tif signed {\n\t\treturn uint64(int64(x))\n\t}\n\treturn uint64(x)\n}\n");
     static const char value_3[] = "// integerOp applies op to the low w bits of a and b: 0 convert, 1 add,\n// 2 subtract, 3 multiply, 4 divide, 5 remainder, 6 shift left,\n// 7 shift right, 8 and, 9 or, 10 xor. Division by zero and\n// out-of-range shifts panic.\nfunc integerOp(a, b uint64, w uint, signed bool, op int) uint64 {\n\tmask := ^uint64(0)\n\tif w < 64 {\n\t\tmask = uint64(1)<<w - 1\n\t}\n\tshift := b\n\ta &= mask\n\tb &= mask\n\tswitch op {\n\tcase 0:\n\t\treturn a\n\tcase 1:\n\t\treturn (a + b) & mask\n\tcase 2:\n\t\treturn (a - b) & mask\n\tcase 3:\n\t\treturn (a * b) & mask\n\tcase 4, 5:\n\t\tif b == 0 {\n\t\t\tpanic(\"integer division by zero\")\n\t\t}\n\t\tif signed {\n\t\t\tx := int64(a<<(64-w)) >> (64 - w)\n\t\t\ty := int64(b<<(64-w)) >> (64 - w)\n\t\t\tif op == 4 {\n\t\t\t\treturn uint64(x/y) & mask\n\t\t\t}\n\t\t\treturn uint64(x%y) & mask\n\t\t}\n\t\tif op == 4 {\n\t\t\treturn a / b\n\t\t}\n\t\treturn a % b\n\tcase 6, 7:\n\t\tif shift >= uint64(w) {\n\t\t\tpanic(\"invalid shift count\")\n\t\t}\n\t\tif op == 6 {\n\t\t\treturn (a << shift) & mask\n\t\t}\n\t\tif shift == 0 {\n\t\t\treturn a\n\t\t}\n\t\tresult := a >> shift\n\t\tif signed && a&(uint64(1)<<(w-1)) != 0 {\n\t\t\tresult |= mask ^ (mask >> shift)\n\t\t}\n\t\treturn result\n\tcase 8:\n\t\treturn a & b\n\tcase 9:\n\t\treturn a | b\n\tcase 10:\n\t\treturn a ^ b\n\t}\n\tpanic(\"invalid numeric operation\")\n}\n";
-    HelperEntry helpers[8] = {{.name = StringLiteral("signedBits"), .definition = StringLiteral("func signedBits(x int64) uint64 { return uint64(x) }\n")}, {.name = StringLiteral("negativeZero"), .definition = value_0}, {.name = StringLiteral("wrapAdd"), .definition = StringLiteral("func wrapAdd(a, b uint64) uint64 { return a + b }\n")}, {.name = StringLiteral("shiftCount"), .definition = value_1}, {.name = StringLiteral("wrapSub"), .definition = StringLiteral("func wrapSub(a, b uint64) uint64 { return a - b }\n")}, {.name = StringLiteral("wrapMul"), .definition = StringLiteral("func wrapMul(a, b uint64) uint64 { return a * b }\n")}, {.name = StringLiteral("floatToInt"), .definition = value_2}, {.name = StringLiteral("integerOp"), .definition = StringLiteral(value_3)}};
-    memmove(array_result_0_0, helpers, sizeof(HelperEntry[8]));
+    HelperEntry helpers[10] = {{.name = StringLiteral("signedBits"), .definition = StringLiteral("func signedBits(x int64) uint64 { return uint64(x) }\n")}, {.name = StringLiteral("float32Value"), .definition = StringLiteral("func float32Value(value float32) float32 { return value }\n")}, {.name = StringLiteral("float64Value"), .definition = StringLiteral("func float64Value(value float64) float64 { return value }\n")}, {.name = StringLiteral("negativeZero"), .definition = value_0}, {.name = StringLiteral("wrapAdd"), .definition = StringLiteral("func wrapAdd(a, b uint64) uint64 { return a + b }\n")}, {.name = StringLiteral("shiftCount"), .definition = value_1}, {.name = StringLiteral("wrapSub"), .definition = StringLiteral("func wrapSub(a, b uint64) uint64 { return a - b }\n")}, {.name = StringLiteral("wrapMul"), .definition = StringLiteral("func wrapMul(a, b uint64) uint64 { return a * b }\n")}, {.name = StringLiteral("floatToInt"), .definition = value_2}, {.name = StringLiteral("integerOp"), .definition = StringLiteral(value_3)}};
+    memmove(array_result_0_0, helpers, sizeof(HelperEntry[10]));
     return;
 }
 
@@ -6775,24 +6777,18 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
     return value_65;
 }
 
-void
-EmitGoNumberHelpers(void* out, uint8_t* text, uint32_t* written)
+uint32_t
+GoNumberHelperMask(uint8_t* text)
 {
-    HelperEntry helpers[8];
+    HelperEntry helpers[10];
     compiler_c_emit_GoNumberHelpers(helpers);
+    uint32_t needed = 0;
     {
-        int64_t range_first_1 = 0LL;
-        int64_t range_last_1 = 7LL;
-        int64_t i = range_first_1;
-        if (i <= range_last_1) for (;;) {
+        int64_t range_first_2 = 0LL;
+        int64_t range_last_2 = 9LL;
+        int64_t i = range_first_2;
+        if (i <= range_last_2) for (;;) {
             uint32_t bit = ZiShl32(1, (uint64_t)((uint32_t)(i)), 32);
-            if (((uint32_t)((uint32_t)(*(written)) & (uint32_t)bit)) != 0) {
-                if (i == range_last_1) {
-                    break;
-                }
-                i = (int64_t)((uint64_t)i + UINT64_C(1));
-                continue;
-            }
             uint8_t call[32] = {0};
             String value_0 = StringLiteral("%s(");
             uint8_t* value_1 = (void *)0;
@@ -6809,27 +6805,52 @@ EmitGoNumberHelpers(void* out, uint8_t* text, uint32_t* written)
             compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(&(call[0]), 32, value_1, value_4), 32);
             uint8_t* value_6 = zir_foreign_compiler_c_emit__strstr(text, &(call[0]));
             if (value_6 == ((void *)0)) {
+                if (i == range_last_2) {
+                    break;
+                }
+                i = (int64_t)((uint64_t)i + UINT64_C(1));
+                continue;
+            }
+            needed = (uint32_t)((uint32_t)needed | (uint32_t)bit);
+            if (i == range_last_2) {
+                break;
+            }
+            i = (int64_t)((uint64_t)i + UINT64_C(1));
+        }
+    }
+    return needed;
+}
+
+void
+EmitGoNumberHelpers(void* out, uint32_t needed)
+{
+    HelperEntry helpers[10];
+    compiler_c_emit_GoNumberHelpers(helpers);
+    {
+        int64_t range_first_1 = 0LL;
+        int64_t range_last_1 = 9LL;
+        int64_t i = range_first_1;
+        if (i <= range_last_1) for (;;) {
+            if (((uint32_t)((uint32_t)needed & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(i)), 32))))) == 0) {
                 if (i == range_last_1) {
                     break;
                 }
                 i = (int64_t)((uint64_t)i + UINT64_C(1));
                 continue;
             }
-            String value_7 = StringLiteral("%s\n");
-            uint8_t* value_8 = (void *)0;
+            String value_0 = StringLiteral("%s\n");
+            uint8_t* value_1 = (void *)0;
             {
-                String s = value_7;
-                value_8 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_0;
+                value_1 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            String value_10 = (helpers[i]).definition;
-            uint8_t* value_11 = (void *)0;
+            String value_3 = (helpers[i]).definition;
+            uint8_t* value_4 = (void *)0;
             {
-                String s = value_10;
-                value_11 = ((compiler_c_emit_StaticText*)(&(s)))->data;
+                String s = value_3;
+                value_4 = ((compiler_c_emit_StaticText*)(&(s)))->data;
             }
-            zir_foreign_compiler_c_emit__fprintf(out, value_8, value_11);
-            uint32_t* value_13 = &((*(written)));
-            (*value_13) = (uint32_t)((uint32_t)((*value_13)) | (uint32_t)bit);
+            zir_foreign_compiler_c_emit__fprintf(out, value_1, value_4);
             if (i == range_last_1) {
                 break;
             }

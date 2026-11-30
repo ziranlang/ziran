@@ -98,7 +98,7 @@ extern "C" {
 #define C_NUMBER_HELPER_COUNT 23
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
-#define GO_NUMBER_HELPER_COUNT 8
+#define GO_NUMBER_HELPER_COUNT 10
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
 #define NATIVE_BOUNDS 1
@@ -299,7 +299,8 @@ void EmitSymbolDeclaration(void* out, uint8_t* result, uint8_t* name, uint8_t* p
 void EmitNativeMain(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target);
 void CollectNativeSimdUses(uint8_t* text, void* simd);
 int32_t EmitNativeHelpers(void* file, uint8_t* text, void* simd);
-void EmitGoNumberHelpers(void* out, uint8_t* text, uint32_t* written);
+uint32_t GoNumberHelperMask(uint8_t* text);
+void EmitGoNumberHelpers(void* out, uint32_t needed);
 ZirType* zir_emit_owned_callable_record(ZirModule* module, uint8_t* type);
 int32_t zir_emit_emitter_type_contains_vec(ZirModule* module, uint8_t* type, int32_t depth);
 

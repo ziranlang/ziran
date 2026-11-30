@@ -3,6 +3,7 @@
 #import "c_expr"
 #import "c_slices"
 #import "c_statements"
+#import "c_foreign"
 #import "std/text_tools"
 
 CIdentifier :: (name: string) -> bool {
@@ -34,11 +35,11 @@ CHasReturn :: (c: *CTranslation, node: s32) -> bool {
     return false
 }
 
-CFunctionName :: (original: string, module_name: string, generated: bool) -> string {
-    if generated && TextHasPrefix(original, module_name) && original.count > module_name.count + 1 && original[module_name.count] == #char "_" {
-        return CSourceName(original[module_name.count + 1:])
+CFunctionName :: (c: *CTranslation, original: string) -> string {
+    if c.generated && TextHasPrefix(original, c.module_name) && original.count > c.module_name.count + 1 && original[c.module_name.count] == #char "_" {
+        return CSourceName(c, original[c.module_name.count + 1:])
     }
-    return CSourceName(original)
+    return CSourceName(c, original)
 }
 
 CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
@@ -58,7 +59,7 @@ CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
                     return
                 }
             }
-            name := ifx function then CFunctionName(symbol, c.module_name, c.generated) else CSourceName(symbol)
+            name := ifx function then CFunctionName(c, symbol) else CSourceName(c, symbol)
             alias: Vec(u8)
             BuilderPrint(*alias, "c2zi_unit_%", c.module_name)
             alias_name := BuilderFinish(alias)
@@ -87,7 +88,7 @@ CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
 CRegisterFunction :: (c: *CTranslation, node: s32) {
     original := CField(c, node, "name")
     if !CIdentifier(original) { CFail(c, node, "c2zi.identifier", original); return }
-    name := CFunctionName(original, c.module_name, c.generated)
+    name := CFunctionName(c, original)
     for index: 0..c.bindings.count - 1 {
         if c.bindings[index].kind != "TypedefDecl" && c.bindings[index].name == name {
             CFail(c, node, "c2zi.identifier.collision", name)
@@ -103,7 +104,7 @@ CRegisterRecord :: (c: *CTranslation, node: s32) {
         CUnsupported(c, node, "c2zi.record.kind")
         return
     }
-    translated := CSourceName(name)
+    translated := CSourceName(c, name)
     if c.generated && TextHasPrefix(name, "c2zi_record_") { translated = name }
     if !c.generated {
         buffer: Vec(u8)
@@ -123,7 +124,7 @@ CRegisterAlias :: (c: *CTranslation, node: s32) {
 
 CRegisterVariable :: (c: *CTranslation, node: s32) {
     original := CField(c, node, "name")
-    name := CSourceName(original)
+    name := CSourceName(c, original)
     storage := CField(c, node, "storageClass")
     if !CIdentifier(original) || (storage != "static" && name != original) {
         CFail(c, node, "c2zi.variable.link-name", original)
@@ -156,7 +157,7 @@ CRecord :: (c: *CTranslation, node: s32) {
             return
         }
         CIndent(c)
-        CPut(c, CSourceName(field))
+        CPut(c, CSourceName(c, field))
         CPut(c, ": ")
         CPut(c, CNodeType(c, child))
         CPut(c, "\n")
@@ -186,7 +187,7 @@ CEnumConstants :: (c: *CTranslation, node: s32) {
         }
         if number < -2147483648 || number > 2147483647 { CFail(c, member, "c2zi.enum.constant-width", name); return }
         formatted: Vec(u8)
-        BuilderPrint(*formatted, "% :: cast(s32)(%)\n", CSourceName(name), number)
+        BuilderPrint(*formatted, "% :: cast(s32)(%)\n", CSourceName(c, name), number)
         CPut(c, TextView(formatted[:]))
         number += 1
         member = CNext(c, member)
@@ -288,7 +289,11 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
         pname := CField(c, local, "name")
         if !CIdentifier(pname) { CFail(c, parameter, "c2zi.function.parameter", pname); return }
         if count > 0 { CPut(c, ", ") }
-        CPut(c, ifx count == 1 && entry_argv != "" then "c2zi_argv" else CRegisterLocal(c, local))
+        if count == 1 && entry_argv != "" { CPut(c, "c2zi_argv") }
+        else if main && count == 1 && c.generated && pname == "c2zi_argv" {
+            unused VecPush(c.locals, .{id = CField(c, local, "id"), name = pname})
+            CPut(c, pname)
+        } else { CPut(c, CRegisterLocal(c, local)) }
         CPut(c, ": ")
         CPut(c, type_name)
         count += 1
@@ -333,10 +338,12 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
 
 CConvert :: (c: *CTranslation) {
     root := c.tree.root
+    source := c.source
     if CNodeKind(c, root) != "TranslationUnitDecl" { CUnsupported(c, root, "c2zi.frontend.root"); return }
     declaration := CChild(c, root)
     while declaration >= 0 {
         c.declaration = declaration
+        CDeclarationSource(c, declaration, source)
         if COwnTypeDeclaration(c, declaration) && CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
             CRegisterRecord(c, declaration)
         }
@@ -345,6 +352,7 @@ CConvert :: (c: *CTranslation) {
     declaration = CChild(c, root)
     while declaration >= 0 {
         c.declaration = declaration
+        CDeclarationSource(c, declaration, source)
         if COwnTypeDeclaration(c, declaration) {
             kind := CNodeKind(c, declaration)
             if kind == "TypedefDecl" { CRegisterAlias(c, declaration) }
@@ -362,6 +370,7 @@ CConvert :: (c: *CTranslation) {
     emitted := false
     while declaration >= 0 && c.diagnostic.code == "" {
         c.declaration = declaration
+        CDeclarationSource(c, declaration, source)
         if COwnTypeDeclaration(c, declaration) {
             kind := CNodeKind(c, declaration)
             if kind == "FunctionDecl" {
@@ -372,7 +381,9 @@ CConvert :: (c: *CTranslation) {
                 else if CGlobalName(c, CField(c, declaration, "name")) == "" {
                     name := CField(c, declaration, "name")
                     external := CExternalBindingIndex(c, name, "FunctionDecl")
-                    if external < 0 { CFail(c, declaration, "c2zi.function.external", name) }
+                    if external < 0 {
+                        if CForeignTarget(c, declaration, declaration) == "" { CFail(c, declaration, "c2zi.function.external", name) }
+                    }
                     else if c.external_bindings[external].signature != CTypeName(c, declaration) {
                         CFail(c, declaration, "c2zi.function.external-type", name)
                     }
@@ -404,6 +415,23 @@ CConvert :: (c: *CTranslation) {
             else { CUnsupported(c, declaration, "c2zi.declaration") }
         }
         declaration = CNext(c, declaration)
+    }
+    for index: 0..c.procedure_types.count - 1 {
+        CLine(c, c.procedure_types[index].declaration)
+        emitted = true
+    }
+    CForeignDeclarations(c)
+    CFloatBuiltinDeclarations(c)
+    if c.string_literals.count > 0 {
+        CLine(c, "#scope_file")
+        for index: 0..c.string_literals.count - 1 {
+            literal := c.string_literals[index]
+            type_name := CNodeType(c, literal)
+            BuilderPrint(*c.output, "c2zi_string_%: % = ", index, type_name)
+            CArrayStringInitializer(c, literal, type_name)
+            CPut(c, ";\n")
+        }
+        CLine(c, "#scope_export")
     }
     if !emitted { CFail(c, root, "c2zi.input.empty", "no source declarations to convert") }
 }

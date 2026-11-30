@@ -101,11 +101,12 @@ for review, editing and diffing. The same project can therefore be developed
 with TypeScript editor tooling and shipped as checked native code, including
 full-stack applications. Detail:
 <a href="native-typescript.html#roadmap-full-typescript-projects">native TypeScript roadmap</a>.</p>
-<p><code>ts2zi</code> first reaches tsgo through a pinned Go bridge. Because tsgo is
-written in Go, complete <code>go2zi</code> then converts tsgo itself into Ziran, so the
-TypeScript frontend runs natively with no Go or JavaScript toolchain. Once
-<code>ts2zi</code> matches today's <code>.ts</code>/<code>.tsx</code> behavior, it replaces the hand-written
-frontend in <code>cmd/compiler_tsx.zi</code>.</p>
+<p><code>ts2zi</code> reaches tsgo through a pinned Go bridge. Native builds and the
+browser playground both route the supported <code>.ts</code>/<code>.tsx</code> subset through it;
+the browser loads the same tsgo as Go WebAssembly on its first TypeScript
+build. The hand-written TSX frontend is gone. Because tsgo is written in Go,
+complete <code>go2zi</code> then converts tsgo itself into Ziran, so the TypeScript
+frontend runs natively with no Go or JavaScript toolchain.</p>
 <h3 id="complete-go-through-go2zi">Complete Go through <code>go2zi</code></h3>
 <p><code>go2zi</code> grows from recovering <code>zi2go</code> output to converting general Go:
 interfaces and type switches, generics, maps, closures and method values,
@@ -161,8 +162,8 @@ output.</p>
 </tr>
 <tr>
 <td><code>.ts</code>, <code>.tsx</code></td>
-<td>Native builds route the supported subset through <code>ts2zi</code>. Browser builds still use the built-in frontend.</td>
-<td>Use <code>ts2zi</code> in the browser and remove <code>cmd/compiler_tsx.zi</code>.</td>
+<td>Native and browser builds route the supported subset through <code>ts2zi</code>.</td>
+<td>Full TypeScript semantics through the same path.</td>
 </tr>
 <tr>
 <td><code>ts2zi</code></td>

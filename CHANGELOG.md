@@ -7,6 +7,23 @@
   borrowed views, cleanup and typed host capability calls. The optional
   `check-zi2ts` target checks example and retained native output parity.
 
+- Check `.ts` and `.tsx` with Microsoft's pinned TypeScript Go compiler
+  (tsgo) through `ts2zi`, in native builds and the browser playground, which
+  loads tsgo as gzip-compressed Go WebAssembly on its first TypeScript build.
+  `ts2zi` lowers explicit `tsconfig.json` projects, import aliases and mixed
+  Ziran modules to ordinary Ziran source; the Ziran checker applies ownership
+  and borrow checks, and diagnostics keep the authored TypeScript location.
+  The hand-written TSX frontend is removed. Building `ts2zi` needs Go 1.27;
+  the C bootstrap still builds without Go.
+
+- Give nested C locals and inlined bindings unique deterministic names, so
+  generated C compiles without Clang shadow warnings while the diagnostic
+  stays enabled (Breeze's `workout_moves`, `tai_chi_flat` and `css_parser`:
+  374, 322 and 1517 warnings to 0).
+
+- Validate UTF-8 in `std/file` and `std/net_http` through `std/utf8`, and
+  remove nine unreferenced compiler declarations.
+
 - Preserve field notes during entry linking, including optional TSX properties.
 
 - Write closures in `.zi` source as procedure literals: `(value: s64) -> s64

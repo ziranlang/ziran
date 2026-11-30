@@ -491,9 +491,9 @@ uses the portable engine, which has no `std/*_linux` modules: use
 `--target=c` for programs that touch files, input or processes.
 
 The same commands accept `.ts` and `.tsx` modules within a native subset (no
-`any`, `null` or classes). Building a whole TypeScript project into `.zx` and
-generated Ziran source through a tsgo-based `ts2zi` is roadmap, not shipped:
-see [native TypeScript](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
+`any`, `null` or classes), checked by `ts2zi` with the pinned TypeScript Go
+compiler (tsgo) and lowered to Ziran source. Full TypeScript semantics is
+roadmap: see [native TypeScript](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
 
 ## 14. You would guess X; Ziran is Y
 

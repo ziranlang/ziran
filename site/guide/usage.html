@@ -26,12 +26,14 @@ ziran run
 <code>build</code> selects an output target; <code>run</code> checks and executes <code>main</code>.
 Project manifests and locks select the toolchain and dependencies for all
 source languages. See <a href="native-typescript.html">native TypeScript</a> for its subset.</p>
-<p>Can a whole TypeScript project be built into <code>.zx</code>? Not yet; that is the
-roadmap's flagship milestone. Today <code>.ts</code> and <code>.tsx</code> modules compile within
-the native subset above. The target is a <code>ts2zi</code> converter that uses tsgo to
-turn a complete <code>tsconfig.json</code> project, with full TypeScript semantics, into
-checked Ziran source and then <code>.zx</code>, native or Wasm output. A complete <code>go2zi</code>
-converts tsgo itself into Ziran so that frontend runs natively. See the
+<p>Can a whole TypeScript project be built into <code>.zx</code>? Within the native subset
+above, yes: <code>ziran</code> routes <code>.ts</code> and <code>.tsx</code> through <code>ts2zi</code>, which checks an
+explicit <code>tsconfig.json</code> project, its import aliases and mixed Ziran modules
+with Microsoft's pinned TypeScript Go compiler (tsgo) and lowers it to checked
+Ziran source, in native builds and the browser alike. Full TypeScript
+semantics through the same path is the roadmap's flagship milestone, and a
+complete <code>go2zi</code> converts tsgo itself into Ziran so that frontend runs
+natively. See the
 <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>
 and the <a href="architecture.html#target-architecture-roadmap">target architecture</a>.</p>
 <p>Native extensions that must share the current embedding runtime can explicitly

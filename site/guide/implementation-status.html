@@ -36,11 +36,15 @@ See <a href="zx.html">ZX</a>, <a href="zir.html">ZIR</a> and <a href="architectu
 <h2 id="source-languages">Source languages</h2>
 <ul>
 <li><code>.zi</code> Ziran source is the complete language.</li>
-<li><code>.ts</code> and <code>.tsx</code> modules compile through a direct frontend into the common
-  checked IR, within the <a href="native-typescript.html">native TypeScript subset</a>.
-  Projects can mix them with <code>.zi</code> modules. <code>tsconfig.json</code> projects, classes,
-  unions, async functions and JavaScript packages are not supported, and no
-  Ziran source is generated from them.</li>
+<li><code>.ts</code> and <code>.tsx</code> modules compile through <code>ts2zi</code>, which parses and
+  type-checks them with Microsoft's pinned TypeScript Go compiler (tsgo) and
+  lowers them to ordinary Ziran source, within the
+  <a href="native-typescript.html">native TypeScript subset</a>. Native and browser builds
+  use the same path. Explicit <code>tsconfig.json</code> projects, import aliases and
+  mixed <code>.zi</code> modules are supported; classes, unions, async functions and
+  JavaScript packages are not yet.</li>
+<li><code>zi2ts</code> exports checked Ziran to strictly typed TypeScript programs and
+  libraries; see <a href="usage.html#export-ziran-to-typescript">Export Ziran to TypeScript</a>.</li>
 <li><code>go2zi</code> converts a supported Go package into checked Ziran source; see
   <a href="#go-source-conversion">Go source conversion</a>.</li>
 <li><code>c2zi</code> converts a checked C subset into Ziran source with Clang 18 or newer;
@@ -189,18 +193,16 @@ cgo pointer checks. For the recognized entry and import adapters, <code>zi2go</c
 regenerates the files it owns from the reconstructed modules.</p>
 <h2 id="planned-target-state">Planned target state</h2>
 <p>Not shipped. These are the roadmap targets described in
-<a href="architecture.html#target-architecture-roadmap">target architecture</a>; none of the
-commands below exist yet, and the tables above remain the current contract.</p>
+<a href="architecture.html#target-architecture-roadmap">target architecture</a>; the
+sections above remain the current contract.</p>
 <ul>
-<li><code>ts2zi</code>: a tsgo-based converter that turns a complete TypeScript project,
-  with full TypeScript semantics, into checked Ziran source, built into <code>.zx</code>,
-  native or Wasm output by the ordinary toolchain. It is planned to replace
-  the direct <code>.ts</code>/<code>.tsx</code> frontend. See the <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>.</li>
+<li><code>ts2zi</code> with full TypeScript semantics: a complete TypeScript project
+  becomes checked Ziran source, built into <code>.zx</code>, native or Wasm output by the
+  ordinary toolchain. See the <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>.</li>
 <li><code>go2zi</code> for complete Go, including the standard library converted from
   source, so tsgo itself converts into Ziran. Code converted from Go keeps
   Go's garbage-collected semantics through a precise tracing collector;
   native Ziran keeps manual memory management.</li>
-<li><code>zi2ts</code>: a TypeScript exporter from checked ZIR, paired with <code>ts2zi</code>.</li>
 <li>The round-trip gate for every converter pair: pass-1 semantic
   equivalence, a pass-2 fixpoint reproducing the source and IR exactly, and
   bit-identical IR across repeated runs. It runs today in <code>go_roundtrip</code> for

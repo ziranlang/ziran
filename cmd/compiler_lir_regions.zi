@@ -1,0 +1,167 @@
+using Vectors :: #import "vec"
+using LIR :: #import "compiler_lowered_ir"
+
+#scope_file
+MAX_S64 :: 9223372036854775807
+
+Frame :: struct {
+    block: s64
+    cursor: s64
+    head: s64
+    component: bool
+    loop: bool
+    waiting: bool
+}
+
+SuccessorList :: struct { start: Vec(s64); succ: Vec(s64); ok: bool }
+
+Successors :: (function: *LirFunction) -> SuccessorList {
+    list: SuccessorList
+    count := function.blocks.count
+    list.ok = VecResize(list.start, count + 1)
+    for block: 0..count - 1 {
+        if !list.ok { break }
+        code := *function.blocks[block]
+        list.start[block] = list.succ.count
+        item := code.instructions.count - 1
+        while item >= 0 && list.ok {
+            instruction := *code.instructions[item]
+            edge := instruction.edges.count - 1
+            while edge >= 0 && list.ok {
+                target := instruction.edges[edge].block
+                list.ok = target >= 0 && target < count && VecPush(list.succ, cast(s64)target)
+                edge -= 1
+            }
+            item -= 1
+        }
+    }
+    if list.ok { list.start[count] = list.succ.count }
+    return list
+}
+
+OrderBlocks :: (function: *LirFunction, order: []s64, position: []s64) -> bool {
+    count := function.blocks.count
+    next := Successors(function)
+    if !next.ok { return false }
+    number: Vec(s64)
+    stack: Vec(s64)
+    out: Vec(s64)
+    frames: Vec(Frame)
+    if !VecResize(number, count) || !VecResize(stack, count) || !VecResize(out, count) || !VecResize(frames, count + 1) {
+        return false
+    }
+    numbered: s64 = 0
+    top: s64 = 0
+    place := count
+    returned: s64 = 0
+    depth: s64 = 0
+    entry := cast(s64)function.entry
+    stack[top] = entry; top += 1
+    numbered += 1; number[entry] = numbered
+    frames[depth] = .{.block = entry, .cursor = next.start[entry], .head = number[entry]}; depth += 1
+    while depth > 0 {
+        frame := *frames[depth - 1]
+        block := frame.block
+        if frame.waiting {
+            frame.waiting = false
+            if !frame.component && returned <= frame.head { frame.head = returned; frame.loop = true }
+        }
+        pushed := false
+        while frame.cursor < next.start[block + 1] && !pushed {
+            target := next.succ[frame.cursor]
+            frame.cursor += 1
+            if number[target] == 0 {
+                if depth > count || top >= count { return false }
+                frame.waiting = true
+                stack[top] = target; top += 1
+                numbered += 1; number[target] = numbered
+                frames[depth] = .{.block = target, .cursor = next.start[target], .head = number[target]}; depth += 1
+                pushed = true
+            } else if !frame.component && number[target] <= frame.head {
+                frame.head = number[target]
+                frame.loop = true
+            }
+        }
+        if pushed { continue }
+        if !frame.component && frame.head == number[block] {
+            number[block] = MAX_S64
+            top -= 1
+            element := stack[top]
+            if frame.loop {
+                while element != block { number[element] = 0; top -= 1; element = stack[top] }
+                frame.component = true
+                frame.cursor = next.start[block]
+                continue
+            }
+        }
+        if number[block] == MAX_S64 && place > 0 { place -= 1; out[place] = block }
+        returned = frame.head
+        depth -= 1
+    }
+    at: s64 = 0
+    for index: place..count - 1 { order[at] = out[index]; at += 1 }
+    for block: 0..count - 1 {
+        if number[block] != MAX_S64 { order[at] = block; at += 1 }
+    }
+    if at != count { return false }
+    for index: 0..count - 1 { position[order[index]] = index }
+    return true
+}
+
+PlanLoops :: (function: *LirFunction, order: []s64, position: []s64, loop_end: []s64) -> bool {
+    count := function.blocks.count
+    if position[function.entry] != 0 { return false }
+    for at: 0..count - 1 { loop_end[at] = -1 }
+    headers: s64 = 0
+    for at: 0..count - 1 {
+        block := *function.blocks[order[at]]
+        for item: 0..block.instructions.count - 1 {
+            instruction := *block.instructions[item]
+            for edge: instruction.edges {
+                if edge.block < 0 || edge.block >= count { return false }
+                target := position[edge.block]
+                if target <= at && loop_end[target] < at {
+                    if loop_end[target] < 0 { headers += 1 }
+                    loop_end[target] = at
+                }
+            }
+        }
+    }
+    if headers > 4096 { return false }
+    for outer: 0..count - 1 {
+        if loop_end[outer] < 0 { continue }
+        for inner: outer + 1..loop_end[outer] {
+            if loop_end[inner] > loop_end[outer] { return false }
+        }
+    }
+    for at: 0..count - 1 {
+        block := *function.blocks[order[at]]
+        for item: 0..block.instructions.count - 1 {
+            instruction := *block.instructions[item]
+            for edge: instruction.edges {
+                target := position[edge.block]
+                for header: 0..target - 1 {
+                    if loop_end[header] >= target && (at < header || at > loop_end[header]) { return false }
+                }
+            }
+        }
+    }
+    return true
+}
+
+
+#scope_export
+
+Plan :: (function: *LirFunction, order: []s64, position: []s64, loop_end: []s64) -> bool {
+    count := function.blocks.count
+    if count == 0 || function.entry < 0 || function.entry >= count ||
+       order.count != count || position.count != count || loop_end.count != count { return false }
+    return OrderBlocks(function, order, position) && PlanLoops(function, order, position, loop_end)
+}
+
+LocalLabel :: (loop_end: []s64, start: s64, at: s64) -> bool {
+    for header: start + 1..at - 1 {
+        if loop_end[header] >= at { return false }
+    }
+    return true
+}

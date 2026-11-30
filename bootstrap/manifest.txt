@@ -89,6 +89,8 @@ go_asm	compiler	cmd/compiler_go_asm.zi	compiler_go_asm.c compiler_go_asm.h
 converted_sources	compiler	cmd/compiler_converted_sources.zi	compiler_converted_sources.c compiler_converted_sources.h vec.h
 load	compiler	cmd/compiler_load.zi	compiler_load.c compiler_load.h
 go_backend	compiler	cmd/compiler_go_backend.zi	compiler_go_backend.c compiler_go_backend.h
+lir_regions	engine	cmd/compiler_lir_regions.zi	compiler_lir_regions.c compiler_lir_regions.h
+ts_backend	engine	cmd/compiler_ts_backend.zi	compiler_ts_backend.c compiler_ts_backend.h
 runtime_emit	darwin	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h
 backend_cache	darwin	cmd/compiler_backend_cache.zi	compiler_backend_cache.c compiler_backend_cache.h
 backend_process	darwin	cmd/compiler_backend_process.zi	byte_text_linux.c byte_text_linux.h compiler_backend_process.c compiler_backend_process.h environment.h environment_linux.c environment_linux.h file_tree_linux.c file_tree_linux.h number_text.c number_text.h process_run_linux.c process_run_linux.h sort.c sort.h text_buffer.c text_buffer.h text_tools.c text_tools.h timer_linux.c timer_linux.h

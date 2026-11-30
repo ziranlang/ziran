@@ -355,7 +355,7 @@ obj = $(patsubst %.c,$(BUILD_DIR)/obj/%.o,$(1))
 ENGINE_C := $(BUILD_DIR)/compiler-runtime
 ENGINE_MODULES := binary math utf8 vec compiler_proof_kernel compiler_lowered_ir compiler_lowered_verify \
     compiler_lowered_proven compiler_exec_serial compiler_exec_debug compiler_exec_link compiler_exec compiler_opt compiler_opt_ssa compiler_opt_rotate compiler_opt_loop compiler_opt_licm compiler_opt_induction compiler_opt_layout compiler_opt_inline compiler_opt_specialize compiler_opt_thread compiler_opt_accumulate compiler_opt_dom compiler_learning compiler_learning_policy \
-    text_buffer number_text compiler_zx_wasm_types compiler_zx_wasm_fn compiler_zx_wasm_plan compiler_zx_wasm_code \
+    text_buffer number_text compiler_lir_regions compiler_zx_wasm_types compiler_zx_wasm_fn compiler_zx_wasm_plan compiler_zx_wasm_code \
     compiler_zx_wasm_body compiler_zx_wasm_helpers compiler_zx_wasm
 # The Wasm lowering of revision-30 ZX (cmd/compiler_zx_wasm*.zi) is part of
 # the engine; compiler_zx_exec_wasm.zi and zx2wasm call it under the engine's names.
@@ -413,7 +413,7 @@ LEAN ?= lean
 # contains it. Every ordinary run executes the complete retained suite.
 CHECK_JOBS ?=
 CHECK_FILTER ?=
-all: $(BIN_DIR)/ts2zi $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(BIN_DIR)/zi-api $(BIN_DIR)/zi-inspect $(BIN_DIR)/zi2c $(BIN_DIR)/zi2go $(BIN_DIR)/zi2zx $(BIN_DIR)/zx2wasm $(BIN_DIR)/zx2native $(BIN_DIR)/zx $(BUILD_DIR)/libziran.a
+all: $(BIN_DIR)/ts2zi $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(BIN_DIR)/zi-api $(BIN_DIR)/zi-inspect $(BIN_DIR)/zi2c $(BIN_DIR)/zi2go $(BIN_DIR)/zi2ts $(BIN_DIR)/zi2zx $(BIN_DIR)/zx2wasm $(BIN_DIR)/zx2native $(BIN_DIR)/zx $(BUILD_DIR)/libziran.a
 
 proof-model: $(PROOF_KERNEL_OBJECT)
 	mkdir -p $(BUILD_DIR)/proofs
@@ -431,7 +431,7 @@ ZX_DESKTOP := org.ziran_lang.zx.desktop
 ZX_MIME := application/x-ziran-bundle
 install-user: all
 	mkdir -p $(USER_BIN) $(USER_SHARE)/build/bin
-	@set -e; for tool in ziran ts2zi zi-fmt zi-edit zi2zir zi-api zi-inspect zi2c zi2go zi2zx zx2wasm zx2native zx; do \
+	@set -e; for tool in ziran ts2zi zi-fmt zi-edit zi2zir zi-api zi-inspect zi2c zi2go zi2ts zi2zx zx2wasm zx2native zx; do \
 		temporary=$$(mktemp "$(USER_SHARE)/build/bin/.$$tool.XXXXXX"); \
 		trap 'rm -f "$$temporary"' EXIT; \
 		cp "$(BIN_DIR)/$$tool" "$$temporary"; chmod 755 "$$temporary"; \
@@ -1181,7 +1181,7 @@ $(PROOF_C)/.generated: cmd/compiler_proof.zi cmd/compiler_ir.zi cmd/compiler_ser
 
 $(ENGINE_C)/.generated: cmd/compiler_runtime.zi cmd/compiler_exec_link.zi cmd/compiler_exec_debug.zi cmd/compiler_exec.zi cmd/compiler_opt.zi cmd/compiler_opt_ssa.zi cmd/compiler_opt_rotate.zi cmd/compiler_opt_loop.zi cmd/compiler_opt_licm.zi cmd/compiler_opt_induction.zi cmd/compiler_opt_layout.zi cmd/compiler_opt_inline.zi cmd/compiler_opt_specialize.zi cmd/compiler_opt_thread.zi cmd/compiler_opt_accumulate.zi cmd/compiler_opt_dom.zi cmd/compiler_learning.zi cmd/compiler_learning_policy.zi cmd/compiler_learning_table.zi \
     cmd/compiler_exec_serial.zi cmd/compiler_lowered_verify.zi cmd/compiler_lowered_proven.zi cmd/compiler_proof_kernel.zi cmd/compiler_lowered_ir.zi \
-    cmd/compiler_bundle.zi std/math.zi std/finite.zi std/text_buffer.zi std/number_text.zi $(wildcard cmd/compiler_zx_wasm*.zi) $(wildcard cmd/compiler_zx_exec*.zi) $(BOOTSTRAP_BIN)
+    cmd/compiler_bundle.zi std/math.zi std/finite.zi std/text_buffer.zi std/number_text.zi cmd/compiler_lir_regions.zi $(wildcard cmd/compiler_zx_wasm*.zi) $(wildcard cmd/compiler_zx_exec*.zi) $(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
 	    --define ZIRAN_EXEC_NATIVE_PLAN_INDEXES --define ZIRAN_EXEC_PACKED_INSTRUCTIONS \
 	    -o $(ENGINE_C) cmd/compiler_runtime.zi cmd/compiler_zx_exec.zi
@@ -1227,6 +1227,20 @@ $(LINK_C)/.generated: cmd/compiler_link.zi cmd/compiler_services.zi cmd/compiler
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
 	    -o $(LINK_C) cmd/compiler_link.zi
 	touch $@
+
+.PHONY: check-zi2ts
+check-zi2ts: $(BIN_DIR)/zi2ts $(BIN_DIR)/ziran $(BIN_DIR)/zi2zir
+	$(if $(strip $(TSGO)),,$(error Set TSGO to the private tsgo executable))
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/ziran run --target=c --root tests \
+	    --module-path std --entry zx_lowered_parity_cases:main \
+	    tests/zx_lowered_parity_cases.zi -- $(BIN_DIR)/ziran $(BUILD_DIR)/zi2ts-check $(abspath $(TSGO))
+
+.PHONY: check-zi2ts-pair
+check-zi2ts-pair: $(BIN_DIR)/zi2ts $(BIN_DIR)/zi2zx $(BIN_DIR)/ziran $(BIN_DIR)/zi2zir
+	$(if $(and $(strip $(TSGO)),$(strip $(TS2ZI))),,$(error Set TSGO and TS2ZI to the private converter executables))
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/ziran run --target=c --root tests \
+	    --module-path std --entry zx_lowered_parity_cases:main \
+	    tests/zx_lowered_parity_cases.zi -- $(BIN_DIR)/ziran $(BUILD_DIR)/zi2ts-check $(abspath $(TSGO)) $(abspath $(TS2ZI))
 
 .PHONY: check-bootstrap update-bootstrap
 # bootstrap/manifest.txt lists every generated compiler root in dependency

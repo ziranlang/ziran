@@ -1643,6 +1643,29 @@ are validated before output. Host-capability linking uses registered host
 libraries where supported. A successful lowering does not imply every OS
 service is available on every CPU.
 
+## Export Ziran to TypeScript
+
+`zi2ts` accepts Ziran source and saved checked `.zir`. Use `--entry` for a
+Node program or repeat `--export module:procedure` for a TypeScript library.
+The compiler builds the exporter without Go or Node.
+
+```sh
+build/bin/zi2ts --root examples --module-path std --entry hello:main \
+    -o /tmp/hello.ts examples/hello.zi
+node /tmp/hello.ts
+```
+
+Exported functions represent 64-bit integers and addresses as `bigint`.
+Records and arrays use value copies. References and views address the same
+storage. Typed `ZiHost` callbacks bind through `ziRun(host)` for programs or
+`ziBindHost(host)` for libraries. Returned host views retain their contents
+and aliases across callback cleanup. Unsupported native bindings and assembly
+stop with a diagnostic before the exporter publishes the file.
+
+Run `make check-zi2ts TSGO=/path/to/tsgo` for strict checking and native
+behavior parity. `make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi`
+runs the scalar library round-trip gate.
+
 ## Convert Go source to Ziran
 
 Build `go2zi` with `make go2zi` or install it with `make install-go2zi` after

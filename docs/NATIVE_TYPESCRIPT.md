@@ -293,8 +293,10 @@ code belong under the normal build output.
 
 ## Roadmap: full TypeScript projects
 
-This section is the target state, not shipped behavior. No `ts2zi` or `zi2ts`
-command exists yet; the sections above describe what works today.
+Native builds use `ts2zi` to convert the supported subset. The `zi2ts`
+exporter emits TypeScript from checked Ziran in the reverse direction.
+The remaining milestones cover full TypeScript projects, browser integration,
+and round-trip coverage.
 
 The goal is that a complete TypeScript project, with its `tsconfig.json`,
 many modules and packages, is a first-class Ziran input. You keep writing
@@ -336,8 +338,8 @@ tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran chec
   module expresses laws, `Owned` and `Scoped` callables, `#checks`, `#run`
   and `type_info`, `#modify`, `#c_call` and `#foreign` as typed declarations
   that tsgo checks and `ts2zi` lowers to the matching Ziran features.
-- **Round trips with `zi2ts`.** A `zi2ts` exporter writes TypeScript from
-  checked ZIR. `ts2zi` and `zi2ts` together must pass the same three-assertion
+- **Round trips with `zi2ts`.** The exporter writes TypeScript from checked
+  ZIR. The converters must pass the same three-assertion
   round-trip gate as the Go and C converters: pass-1 semantic equivalence at
   the IR level, a pass-2 fixpoint that reproduces the source and IR exactly,
   and bit-identical IR across repeated runs. See

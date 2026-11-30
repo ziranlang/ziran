@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Export checked Ziran to strictly typed TypeScript with `zi2ts`. Node
+  programs and libraries preserve fixed-width arithmetic, value copies,
+  borrowed views, cleanup and typed host capability calls. The optional
+  `check-zi2ts` target checks example and retained native output parity.
+
 - Preserve field notes during entry linking, including optional TSX properties.
 
 - Write closures in `.zi` source as procedure literals: `(value: s64) -> s64

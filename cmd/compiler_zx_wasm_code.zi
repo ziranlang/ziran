@@ -6,6 +6,7 @@ using LIR :: #import "compiler_lowered_ir"
 using Types :: #import "compiler_zx_wasm_types"
 using Code :: #import "compiler_zx_wasm_fn"
 using Plan :: #import "compiler_zx_wasm_plan"
+Regions :: #import "compiler_lir_regions"
 
 // Emits positions start..last: a loop when `loop`, with a block label for
 // each of its own blocks after the first, and nested loops in turn.
@@ -13,13 +14,7 @@ EmitRegion :: (fn: *Fn, start: s64, last: s64, loop: bool) {
     if loop { LoopBegin(fn); LabelPush(fn, true, start) }
     at := last
     while at > start {
-        inner := false
-        header := start + 1
-        while header < at && !inner {
-            if fn.loop_end[header] >= at { inner = true }
-            header += 1
-        }
-        if !inner { BlockBegin(fn); LabelPush(fn, false, at) }
+        if Regions.LocalLabel(fn.loop_end[:], start, at) { BlockBegin(fn); LabelPush(fn, false, at) }
         at -= 1
     }
     at = start

@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 HOST = 'git.waozi.xyz'
 REPOSITORY = f'https://{HOST}/ziranlang/ziran.git'
 TOOLS = ('ziran', 'zi-fmt', 'zi-edit', 'zi2zir', 'zi-api', 'zi-inspect',
-         'zi2c', 'zi2go', 'zi2zx', 'zx2wasm', 'zx2native', 'ts2zi')
+         'zi2c', 'zi2go', 'zi2ts', 'zi2zx', 'zx2wasm', 'zx2native', 'ts2zi')
 PROFILE = re.compile(r'linux-(?:x64|arm64)-glibc-[0-9]+\.[0-9]+')
 COMMIT = re.compile(r'[0-9a-f]{40}')
 

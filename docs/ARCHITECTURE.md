@@ -9,7 +9,7 @@ headed, with whole TypeScript projects as the flagship milestone, is in
 
 ## Compiler pipeline
 
-Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through `zx2wasm`. C and Go export from ZIR through `zi2c` and `zi2go`.
+Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through `zx2wasm`. C, Go and TypeScript export from checked ZIR through `zi2c`, `zi2go` and `zi2ts`.
 
 The frontend checks imports, types, expressions, laws and ownership rules before
 writing `.zir`. The linker includes reachable code, lowers to LIR, verifies and
@@ -51,7 +51,7 @@ Programs without graphical imports run without a graphical host.
 
 ## Shared checked representation
 
-C and Go exporters consume the same checked [ZIR](ZIR.md) model. All routes
+The C, Go and TypeScript exporters consume the same checked [ZIR](ZIR.md) model. All routes
 must preserve observable language behavior within their supported subset.
 Contexts own parsed declarations, interned text, source spans and scratch
 storage. Linked programs retain contexts whose data they borrow. See
@@ -167,9 +167,9 @@ output.
 | `zi2c`, `zi2go` | Shipped exporters from checked ZIR. | Unchanged. |
 | `go2zi` | Shipped for a [checked subset](IMPLEMENTATION_STATUS.md#go-source-conversion); passes the round-trip gate. | Complete Go, including the standard library; tsgo converts and passes its own tests. |
 | `c2zi`, `c2go`, `go2c` | Shipped for a checked C subset; part of it passes the round-trip gate. | Round-trip gate for the whole subset. |
-| `.ts`, `.tsx` | Native subset, built directly into common IR. | Replaced by `ts2zi`; `cmd/compiler_tsx.zi` removed. |
-| `ts2zi` | Not shipped; the tsgo bridge is in progress. | Complete TypeScript projects to Ziran source, first through a tsgo bridge, then through tsgo converted by `go2zi`. |
-| `zi2ts` | Not implemented. | TypeScript from checked ZIR. |
+| `.ts`, `.tsx` | Native builds route the supported subset through `ts2zi`. Browser builds still use the built-in frontend. | Use `ts2zi` in the browser and remove `cmd/compiler_tsx.zi`. |
+| `ts2zi` | Converts the supported native subset to Ziran source through a pinned tsgo bridge. | Complete TypeScript projects to Ziran source through tsgo converted by `go2zi`. |
+| `zi2ts` | Exports executable TypeScript and libraries from checked ZIR. `check-zi2ts` compares supported retained programs with the native C target. | Complete native parity and the round-trip gate across the retained corpus. |
 
 The retained `go_roundtrip` and `c_roundtrip` checks run the original and
 converted programs on the same inputs and compare their output.
@@ -178,3 +178,4 @@ matches, the second conversion reproduces the Ziran source, and both
 conversions save bit-identical checked IR. `c_roundtrip` applies the second
 conversion and the checked IR and optimized LIR comparisons to the fixtures
 marked `fixpoint`; the other C fixtures do not reach a fixpoint yet.
+`check-zi2ts-pair` applies all three assertions to a scalar fixture.

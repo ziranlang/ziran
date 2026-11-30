@@ -24,9 +24,8 @@ line when the work lands. Keep detail in the referenced plan.
   94905000), unique-use Insert-in-place and record copy sharing in the x86-64
   machine lowering, and frame-storage sharing in the portable engine. The
   borrowed-call-argument experiment was rejected
-  (`bench/results/call-borrow-alpha.md`); the machine-native call form, the
-  k-nucleotide and print-heavy kernels, and the Alpha timing of the elision
-  remain. Detail: plans/2026-11-15-native-speed.md, measured against
+  (`bench/results/call-borrow-alpha.md`); the machine-native call form and
+  the Alpha timing of the elision remain. Detail: plans/2026-11-15-native-speed.md, measured against
   `bench/results/` receipts.
 - Checked indirect C calls on AArch64 and ARMv7: calls through `#c_call`
   procedure values under `--checks` stop at
@@ -90,11 +89,6 @@ intra-command incremental elaboration, and remote artifact caches.
   resolution) once a clean pushed Kryon revision is measured; validate frame
   hashes, sample counts and the Ziran pin; entry point
   `bench/bench.zi -- wasm-tier --standard --host-gate --samples 11`.
-- Trace the k-nucleotide 128 KiB fixed-array value-copy loop in the native
-  and Wasm lowerings before changing the benchmark source; preserve value
-  semantics for arrays that may escape or alias.
-- `arrays.zi` and `loops.zi` example programs trail the Wasm tier by 25-40%;
-  profile each print-heavy loop before optimizing.
 
 - Strict five-core ASSEMBLY before/after campaign: the report processor
   (`bench/assembly_compare.zi`) and collector (`bench/assembly_collect.zi`)

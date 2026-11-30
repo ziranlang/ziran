@@ -134,7 +134,7 @@ build/bin/ziran version</code></pre><a class="btn btn-primary" href="get-started
     </section>
     <section class="status-callout" aria-labelledby="roadmap-title">
       <div><p class="eyebrow">Roadmap</p><h2 id="roadmap-title">TypeScript projects.<br><em>Native <code>.zx</code> output.</em></h2></div>
-      <div><p>The flagship milestone: build a whole TypeScript project into checked Ziran source, then into portable <code>.zx</code> bundles, native code or WebAssembly. A tsgo-based <code>ts2zi</code> resolves the TypeScript; the Ziran checker keeps ownership and borrow rules. Planned, not shipped: today <code>.ts</code> and <code>.tsx</code> modules compile within a native subset.</p><a class="btn" href="guide/architecture.html#target-architecture-roadmap">Read the roadmap →</a></div>
+      <div><p>The flagship milestone: build a whole TypeScript project, with full TypeScript semantics, into checked Ziran source, then into portable <code>.zx</code> bundles, native code or WebAssembly. <code>ts2zi</code> resolves the TypeScript with tsgo, Microsoft's TypeScript compiler written in Go, and a complete <code>go2zi</code> converts tsgo itself into Ziran so the frontend runs natively. Planned, not shipped: today <code>.ts</code> and <code>.tsx</code> modules compile within a native subset.</p><a class="btn" href="guide/architecture.html#target-architecture-roadmap">Read the roadmap →</a></div>
     </section>
     <section class="status-callout">
       <div><p class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Project status</p><h2>Working core.<br><em>Experimental edges.</em></h2></div>

@@ -2,6 +2,67 @@
 
 ## [Unreleased]
 
+- Check converter round trips at the IR level: `go_roundtrip` requires both
+  Go conversions to save bit-identical checked IR, and `c_roundtrip` runs a
+  second `c2zi` pass that must reproduce the Ziran source, checked IR and
+  optimized LIR for its fixpoint fixtures. `c2zi` now converts `zi2c`
+  locals that are written before they are read, keeps the entry argument
+  vector's name, and compares integer conditions with a typed zero.
+
+- Pass typed compile-time values and dependent parameters to record
+  generators, and insert checked fields into a record with `#insert`. Folded
+  type arguments share one canonical identity, generator and static-field
+  types stay distinct from the caller's, and reflection works before the
+  record is complete. Checked `.zir` is format 75; regenerate saved `.zir`.
+
+- Evaluate generic procedures at compile time with their inferred type
+  bindings, preserving imported type identity. Procedure bodies can `#insert`
+  a compile-time string expression to generate statements, expanded after
+  generic binding; generic bodies keep pending inserts in saved IR until
+  specialization. `type_info(T).is_vec` reports owned vector storage.
+  `std/soa` provides `SOA(Row)` records with an owned vector column per field,
+  direct indexed access, and `SOAPush`, `SOAPop`, `SOAGet`, `SOASet` and
+  `SOALen`, which keep columns in step, deep-copy owned fields on get and
+  leave column lengths unchanged on allocation failure. Go output reads a
+  fixed array's count with `len()`.
+
+- `c2zi` preserves C enum integer types through typedefs and discarded `void`
+  control flow, proves variables, partial arrays and record members are
+  initialized before they are read, and lowers backward `goto` regions,
+  shared `switch` defaults, fallthrough, labels inside a `switch` and scoped
+  `switch` locals. It keeps side effects and their order in `if`, `while`,
+  `do` and `for` conditions, accepts safe array parameters, C99 and GNU inline
+  linkage, per-function `__func__`, doc comments, and `getchar` and `syslog`,
+  and gives precise errors for erased array bounds, variable-length arrays,
+  undefined `printf` argument types and unsupported layouts. Exported
+  functions survive conversion through an explicit
+  `zi2c --retain module:function`; the default `--entry` pruning is unchanged.
+  An `if value == { case; ... }` switch with only a default arm no longer
+  crashes `zi2c` and `zi2go`, and generated module headers are included with
+  `-iquote`, so a generated `stdbool.h` cannot shadow the system header.
+
+- `go2zi` recovers canonical floating-point helpers, exported C ABI bindings
+  and callbacks with each binding's C library, owned vector loops and checked
+  size expressions.
+
+- TSX interfaces accept optional fields, JSX text children fill scalar string
+  props, and enum members can be written with dot shorthand resolved against
+  the expected enum type.
+
+- TSX source spans use paths relative to their root, so `.zx` bundles and
+  saved `.zir` are byte-identical whatever folder the project is built from.
+  `ziran api` on saved checked IR finds authored TSX only through the given
+  `--root` and `--module-path`, and stops with an error naming them when the
+  source is missing.
+
+- Cut compiler allocation churn: the checker and emitters reuse scratch
+  buffers, the linker caches re-export reachability, and the borrow checker
+  indexes mutations. Jungle's default build requests about 17 GB instead of
+  69 GB, with the same peak memory.
+
+- Align Wasm record constructors with LIR field layout so omitted fields
+  stay zero when the compiler reuses stack space.
+
 - Keep the lowered operation source alive while a parse error is reported, so
   diagnostic recovery no longer reads freed memory, and fetch package
   dependencies with a single-commit shallow fetch instead of full clones.

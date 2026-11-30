@@ -28,9 +28,10 @@ Project manifests and locks select the toolchain and dependencies for all
 source languages. See <a href="native-typescript.html">native TypeScript</a> for its subset.</p>
 <p>Can a whole TypeScript project be built into <code>.zx</code>? Not yet; that is the
 roadmap's flagship milestone. Today <code>.ts</code> and <code>.tsx</code> modules compile within
-the native subset above. The target is a tsgo-based <code>ts2zi</code> converter that
-turns a complete <code>tsconfig.json</code> project into checked Ziran source and then
-<code>.zx</code>, native or Wasm output. See the
+the native subset above. The target is a <code>ts2zi</code> converter that uses tsgo to
+turn a complete <code>tsconfig.json</code> project, with full TypeScript semantics, into
+checked Ziran source and then <code>.zx</code>, native or Wasm output. A complete <code>go2zi</code>
+converts tsgo itself into Ziran so that frontend runs natively. See the
 <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>
 and the <a href="architecture.html#target-architecture-roadmap">target architecture</a>.</p>
 <p>Native extensions that must share the current embedding runtime can explicitly

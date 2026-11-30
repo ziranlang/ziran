@@ -270,8 +270,11 @@ it generated along the way:</p>
 <ul>
 <li><strong>tsgo frontend.</strong> <code>ts2zi</code> uses tsgo, Microsoft's native Go port of the
   TypeScript compiler, to parse the project, follow its module graph and
-  resolve every type. It is a standalone tool, like <code>go2zi</code>, so the compiler's
-  C bootstrap needs no Go or JavaScript toolchain.</li>
+  resolve every type with full TypeScript semantics. It first reaches tsgo
+  through a pinned Go bridge built as an optional standalone tool, so the
+  compiler's C bootstrap needs no Go or JavaScript toolchain. Because tsgo is
+  written in Go, complete <code>go2zi</code> then converts tsgo itself into Ziran, and
+  the frontend runs natively with no Go dependency.</li>
 <li><strong>Ziran source as output.</strong> <code>ts2zi</code> writes editable <code>.zi</code> modules and an
   inventory of the source files, entry and package names, and publishes them
   only after <code>ziran check</code> accepts them. The generated source is ordinary
@@ -280,16 +283,21 @@ it generated along the way:</p>
   checker, borrow checker and diagnostics; no TypeScript-specific checking
   path remains. Diagnostics point at the authored <code>.ts</code> or <code>.tsx</code> file, line
   and column.</li>
-<li><strong>tsgo resolves types; it does not approve programs.</strong> A program that tsgo
-  accepts can still be rejected. <code>any</code>, <code>unknown</code>, <code>null</code> and <code>undefined</code>
-  stay rejected, <code>number</code> stays binary64, and ownership, borrow and lifetime
-  rules come from the Ziran front end, exactly as for the current frontend.</li>
-<li><strong>Wider language coverage.</strong> The converter maps the TypeScript that typed
-  programs use (modules, interfaces, classes, generics, discriminated unions
-  and closures) onto Ziran records, enums, generic procedures and
-  <code>Owned</code>/<code>Scoped</code> callables. Constructs with no checked native meaning,
-  such as dynamic property access, prototype changes, <code>eval</code> or JavaScript-only
-  npm packages, stop with a named diagnostic and publish no output.</li>
+<li><strong>Complete TypeScript.</strong> Modules, interfaces, classes, generics,
+  discriminated unions and closures map onto Ziran records, enums, generic
+  procedures and callables. <code>null</code> and <code>undefined</code> become tagged optional
+  values, with <code>?.</code> and <code>??</code> lowered through their branches. <code>any</code> and
+  <code>unknown</code> become checked dynamic values that narrow through <code>typeof</code>,
+  <code>instanceof</code> and type predicates. Objects and closures that escape their
+  scope keep JavaScript identity in a managed heap, collected by the same
+  precise tracing collector that code converted by <code>go2zi</code> uses. Ownership,
+  borrow and lifetime rules apply at typed native boundaries. Only constructs
+  with no compiled meaning, such as <code>eval</code> of arbitrary source, stop with a
+  named diagnostic.</li>
+<li><strong>Typed native contracts.</strong> An importable <code>ziran:contracts</code> declaration
+  module expresses laws, <code>Owned</code> and <code>Scoped</code> callables, <code>#checks</code>, <code>#run</code>
+  and <code>type_info</code>, <code>#modify</code>, <code>#c_call</code> and <code>#foreign</code> as typed declarations
+  that tsgo checks and <code>ts2zi</code> lowers to the matching Ziran features.</li>
 <li><strong>Round trips with <code>zi2ts</code>.</strong> A <code>zi2ts</code> exporter writes TypeScript from
   checked ZIR. <code>ts2zi</code> and <code>zi2ts</code> together must pass the same three-assertion
   round-trip gate as the Go and C converters: pass-1 semantic equivalence at
@@ -297,9 +305,10 @@ it generated along the way:</p>
   and bit-identical IR across repeated runs. See
   <a href="architecture.html#converter-pairs-and-the-round-trip-gate">converter pairs</a>.</li>
 </ul>
-<p>When <code>ts2zi</code> reaches the coverage of the current frontend, it replaces the
-direct <code>.ts</code>/<code>.tsx</code> path that builds common IR today. The current commands,
-types and rules above stay the reference until then. Open steps are listed in
+<p>When <code>ts2zi</code> matches the current frontend on its test programs, <code>ziran</code>
+routes <code>.ts</code> and <code>.tsx</code> through it and the hand-written frontend in
+<code>cmd/compiler_tsx.zi</code> is removed. The current commands, types and rules above
+stay the reference until then. Open steps are listed in
 <a href="https://github.com/ziranlang/ziran/blob/master/plans/open-work.md">open work</a>.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

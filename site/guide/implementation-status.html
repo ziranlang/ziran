@@ -192,17 +192,20 @@ regenerates the files it owns from the reconstructed modules.</p>
 <a href="architecture.html#target-architecture-roadmap">target architecture</a>; none of the
 commands below exist yet, and the tables above remain the current contract.</p>
 <ul>
-<li><code>ts2zi</code>: a tsgo-based converter that turns a complete TypeScript project
-  into checked Ziran source, built into <code>.zx</code>, native or Wasm output by the
-  ordinary toolchain. It is planned to replace the direct <code>.ts</code>/<code>.tsx</code>
-  frontend. See the <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>.</li>
+<li><code>ts2zi</code>: a tsgo-based converter that turns a complete TypeScript project,
+  with full TypeScript semantics, into checked Ziran source, built into <code>.zx</code>,
+  native or Wasm output by the ordinary toolchain. It is planned to replace
+  the direct <code>.ts</code>/<code>.tsx</code> frontend. See the <a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>.</li>
+<li><code>go2zi</code> for complete Go, including the standard library converted from
+  source, so tsgo itself converts into Ziran. Code converted from Go keeps
+  Go's garbage-collected semantics through a precise tracing collector;
+  native Ziran keeps manual memory management.</li>
 <li><code>zi2ts</code>: a TypeScript exporter from checked ZIR, paired with <code>ts2zi</code>.</li>
-<li>An IR-level round-trip gate for every converter pair (<code>zi2go</code>/<code>go2zi</code>,
-  <code>zi2c</code>/<code>c2zi</code>, <code>zi2ts</code>/<code>ts2zi</code>): pass-1 semantic equivalence, a pass-2
-  fixpoint reproducing the source and IR exactly, and bit-identical IR across
-  repeated runs. Today's <code>go_roundtrip</code> and <code>c_roundtrip</code> checks compare
-  program behavior, and for Go, file hashes and repeated conversion
-  stability.</li>
+<li>The round-trip gate for every converter pair: pass-1 semantic
+  equivalence, a pass-2 fixpoint reproducing the source and IR exactly, and
+  bit-identical IR across repeated runs. It runs today in <code>go_roundtrip</code> for
+  every Go case and in <code>c_roundtrip</code> for the C fixtures marked <code>fixpoint</code>;
+  the remaining C fixtures and the <code>zi2ts</code>/<code>ts2zi</code> pair are planned.</li>
 </ul>
 <h2 id="language-and-library-reference">Language and library reference</h2>
 <p>The checker supports procedures, records, enums, generic specialization,

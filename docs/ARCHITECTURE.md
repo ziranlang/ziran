@@ -112,18 +112,33 @@ authored source location.
 ### Flagship milestone: TypeScript projects to `.zx`
 
 A complete TypeScript project, with its `tsconfig.json`, many modules and
-packages, becomes a first-class Ziran input. `ts2zi` uses tsgo, Microsoft's
-native Go port of the TypeScript compiler, to parse the project and resolve
-its types, then writes editable Ziran modules. The ordinary toolchain builds
-those modules into `.zx` bundles, native executables or Wasm, and the
-generated Ziran source stays beside the output for review, editing and
-diffing. The same project can therefore be developed with TypeScript editor
-tooling and shipped as checked native code. Detail:
+packages, becomes a first-class Ziran input with full TypeScript semantics.
+`ts2zi` uses tsgo, Microsoft's native Go port of the TypeScript compiler, to
+parse the project and resolve its types, then writes editable Ziran modules.
+The ordinary toolchain builds those modules into `.zx` bundles, native
+executables or Wasm, and the generated Ziran source stays beside the output
+for review, editing and diffing. The same project can therefore be developed
+with TypeScript editor tooling and shipped as checked native code, including
+full-stack applications. Detail:
 [native TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
 
-Like `go2zi`, `ts2zi` is a standalone tool, so Ziran's C bootstrap still
-builds without a Go or JavaScript toolchain. Over time it replaces the direct
-`.ts`/`.tsx` frontend that builds common IR today.
+`ts2zi` first reaches tsgo through a pinned Go bridge. Because tsgo is
+written in Go, complete `go2zi` then converts tsgo itself into Ziran, so the
+TypeScript frontend runs natively with no Go or JavaScript toolchain. Once
+`ts2zi` matches today's `.ts`/`.tsx` behavior, it replaces the hand-written
+frontend in `cmd/compiler_tsx.zi`.
+
+### Complete Go through `go2zi`
+
+`go2zi` grows from recovering `zi2go` output to converting general Go:
+interfaces and type switches, generics, maps, closures and method values,
+`defer`, `panic` and `recover`, goroutines, channels, `select` and `sync`,
+strings, runes and iterators. Go standard-library packages convert from
+source; a small Ziran runtime replaces Go's runtime, `unsafe` and assembly
+parts. Code converted from Go keeps Go's garbage-collected semantics through a
+precise tracing collector that uses the pointer layouts `go/types` reports;
+native Ziran code keeps manual memory management. The completion gate is tsgo
+converting, checking and passing its own test suite under Ziran.
 
 ### Converter pairs and the round-trip gate
 
@@ -139,24 +154,27 @@ program only when all three assertions hold:
 3. **Determinism.** Repeated runs on the same inputs and toolchain produce
    bit-identical IR, including after optimization.
 
-Programs that pass in both directions form the verified common subset. Within
-that subset a program can move between Go, C, TypeScript and Ziran without
-changing behavior: the guarantee is a complete swap within the verified
-common subset, not a translation of arbitrary Go, C or TypeScript. Anything
-outside the subset stops with a named diagnostic and publishes no output.
+The goal is complete coverage: every program that Go's or TypeScript's own
+checker accepts converts with its behavior preserved, and moves between Go, C,
+TypeScript and Ziran without changing behavior. Until a route reaches that, a
+construct it cannot convert yet stops with a named diagnostic and publishes no
+output.
 
 ### Status of each route
 
 | Route | Today | Target |
 | --- | --- | --- |
 | `zi2c`, `zi2go` | Shipped exporters from checked ZIR. | Unchanged. |
-| `go2zi` | Shipped for a [checked subset](IMPLEMENTATION_STATUS.md#go-source-conversion). | Round-trip gate with `zi2go`. |
-| `c2zi`, `c2go`, `go2c` | Shipped for a checked C subset. | Round-trip gate with `zi2c`. |
-| `.ts`, `.tsx` | Native subset, built directly into common IR. | Replaced by `ts2zi`. |
-| `ts2zi` | Not implemented. | Whole TypeScript projects to Ziran source. |
+| `go2zi` | Shipped for a [checked subset](IMPLEMENTATION_STATUS.md#go-source-conversion); passes the round-trip gate. | Complete Go, including the standard library; tsgo converts and passes its own tests. |
+| `c2zi`, `c2go`, `go2c` | Shipped for a checked C subset; part of it passes the round-trip gate. | Round-trip gate for the whole subset. |
+| `.ts`, `.tsx` | Native subset, built directly into common IR. | Replaced by `ts2zi`; `cmd/compiler_tsx.zi` removed. |
+| `ts2zi` | Not shipped; the tsgo bridge is in progress. | Complete TypeScript projects to Ziran source, first through a tsgo bridge, then through tsgo converted by `go2zi`. |
 | `zi2ts` | Not implemented. | TypeScript from checked ZIR. |
 
-Today's `c_roundtrip` and `go_roundtrip` checks run the original and converted
-programs on the same inputs and compare their output; `go_roundtrip` also
-compares formatted Go file hashes and repeated conversion stability. The
-target gate applies all three assertions at the IR level to every pair.
+The retained `go_roundtrip` and `c_roundtrip` checks run the original and
+converted programs on the same inputs and compare their output.
+`go_roundtrip` applies the whole gate to every case: the re-exported Go
+matches, the second conversion reproduces the Ziran source, and both
+conversions save bit-identical checked IR. `c_roundtrip` applies the second
+conversion and the checked IR and optimized LIR comparisons to the fixtures
+marked `fixpoint`; the other C fixtures do not reach a fixpoint yet.

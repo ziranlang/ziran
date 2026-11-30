@@ -205,13 +205,20 @@ CArrayReturnValue :: (c: *CTranslation, copy: s32, parameter: s32, type_name: st
 
 CArrayResultDestination :: (c: *CTranslation, call: s32) -> s32 {
     if !c.generated || CNodeKind(c, call) != "CallExpr" || CTypeName(c, call) != "void" { return -1 }
-    function := CFunctionNode(c, CCallName(c, call))
-    parameter := CChild(c, function)
-    if CField(c, parameter, "name") != "array_result_0_0" { return -1 }
-    type_name := CArrayParameterType(c, parameter, "array_result_")
+    name := CCallName(c, call)
+    function := CFunctionNode(c, name)
+    type_name := ""
+    if function >= 0 {
+        spelling: Text = CArrayResultSpelling(c, CChild(c, function))
+        type_name = CType(c, TextView(spelling))
+    } else {
+        external := CExternalBindingIndex(c, name, "FunctionDecl")
+        if external >= 0 { type_name = CType(c, c.external_bindings[external].array_result) }
+    }
+    if !TextHasPrefix(type_name, "[") { return -1 }
     argument := CTransparent(c, CChild(c, call, 1))
     destination := CTransparent(c, CChild(c, argument))
-    if type_name == "" || CField(c, argument, "castKind") != "ArrayToPointerDecay" ||
+    if CField(c, argument, "castKind") != "ArrayToPointerDecay" ||
         CNodeKind(c, destination) != "DeclRefExpr" || CType(c, CTypeName(c, destination)) != type_name { return -1 }
     return destination
 }
@@ -420,10 +427,14 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
     child := first
     while child >= 0 && child != stop && c.diagnostic.code == "" {
         next := CNext(c, child)
-        if child == c.array_return_copy {
+        returned: s32 = -1
+        if c.array_return_type != "" && next != stop && CNodeKind(c, next) == "ReturnStmt" && CChild(c, next) < 0 {
+            returned = CArrayReturnValue(c, child, c.array_return_parameter, c.array_return_type)
+        }
+        if returned >= 0 {
             CIndent(c)
             CPut(c, "return ")
-            CExpr(c, c.array_return_value)
+            CExpr(c, returned)
             CPut(c, "\n")
             child = next
         } else if next == stop || !CArrayResultDeclaration(c, child, next) { CStatement(c, child, loop_context) }
@@ -667,7 +678,7 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             CPut(c, "\n")
         }
     } else if kind == "ReturnStmt" {
-        if c.array_return_copy >= 0 { CUnsupported(c, node, "c2zi.array.result-early-return"); return }
+        if c.array_return_type != "" { CUnsupported(c, node, "c2zi.array.result-epilogue"); return }
         CIndent(c)
         CPut(c, "return")
         if first >= 0 { CPut(c, " "); CExpr(c, first) }

@@ -532,9 +532,12 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
     }
     target := CGlobalName(c, name)
     parameter := CChild(c, CFunctionNode(c, name))
+    external: s32 = -1
+    result_spelling: Text = CArrayResultSpelling(c, parameter)
+    returns_array := result_spelling.bytes.count != 0
     if target == "" {
         if name == "" { CUnsupported(c, node, "c2zi.call.indirect"); return }
-        external := CExternalBindingIndex(c, name, "FunctionDecl")
+        external = CExternalBindingIndex(c, name, "FunctionDecl")
         if external < 0 { CFail(c, node, "c2zi.call.external", name); return }
         procedure := CRef(c, CTransparent(c, CChild(c, node)))
         if CTypeName(c, procedure) != c.external_bindings[external].signature {
@@ -542,17 +545,28 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
             return
         }
         target = CImportBinding(c, external)
+        returns_array = c.external_bindings[external].array_result != ""
     }
+    if returns_array && !array_result { CFail(c, node, "c2zi.array.result-call", name); return }
     CPut(c, target)
     CPut(c, "(")
     argument := CChild(c, node, 1)
+    parameter_index: s64 = 0
     if array_result {
         argument = CNext(c, argument)
         parameter = CNext(c, parameter)
+        parameter_index = 1
     }
     if !CArgumentsOrdered(c, argument, name) { return }
     while argument >= 0 {
         array_type := CArrayParameterType(c, parameter)
+        if external >= 0 && parameter_index < c.external_bindings[external].array_parameters.count {
+            spelling := c.external_bindings[external].array_parameters[parameter_index]
+            if spelling != "" {
+                array_type = CType(c, spelling)
+                if !TextHasPrefix(array_type, "[") { CFail(c, argument, "c2zi.array.parameter-type", spelling); return }
+            }
+        }
         if array_type != "" {
             decay := CTransparent(c, argument)
             array := CTransparent(c, CChild(c, decay))
@@ -564,6 +578,7 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
         } else { CExpr(c, argument) }
         argument = CNext(c, argument)
         parameter = CNext(c, parameter)
+        parameter_index += 1
         if argument >= 0 { CPut(c, ", ") }
     }
     CPut(c, ")")

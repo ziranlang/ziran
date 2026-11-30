@@ -29,12 +29,6 @@ typedef struct Field Field;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserAnonymous3
-#define ZIRAN_TYPE_FORWARD_ParserAnonymous3
-typedef union ParserAnonymous3 ParserAnonymous3;
-#endif
-#endif
-#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_compiler_zir_serial_ParserArray1024_u8
 #define ZIRAN_TYPE_FORWARD_compiler_zir_serial_ParserArray1024_u8
 typedef struct compiler_zir_serial_ParserArray1024_u8 compiler_zir_serial_ParserArray1024_u8;
@@ -83,21 +77,9 @@ typedef struct compiler_zir_serial_ParserArray4_u8 compiler_zir_serial_ParserArr
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray8_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray8_u8
-typedef struct ParserArray8_u8 ParserArray8_u8;
-#endif
-#endif
-#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_SerialFields
 #define ZIRAN_TYPE_FORWARD_SerialFields
 typedef struct SerialFields SerialFields;
-#endif
-#endif
-#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray12_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray12_u8
-typedef struct ParserArray12_u8 ParserArray12_u8;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -187,13 +169,6 @@ struct Field {
     size_t offset;
     size_t size;
     FieldKind kind;
-};
-#endif
-#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-
-union ParserAnonymous3 {
-    uint8_t* name;
-    uint8_t* assembly_text;
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -291,20 +266,8 @@ struct compiler_zir_serial_ParserArray4_u8 {
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 
-struct ParserArray8_u8 {
-    uint8_t items[8];
-};
-#endif
-#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-
 struct SerialFields {
     Field items[64];
-};
-#endif
-#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-
-struct ParserArray12_u8 {
-    uint8_t items[12];
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE

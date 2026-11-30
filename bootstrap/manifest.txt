@@ -17,7 +17,7 @@ bundle	compiler	cmd/compiler_bundle.zi	compiler_bundle.c compiler_bundle.h
 ir	compiler	cmd/compiler_ir.zi	compiler_ir.c compiler_ir.h
 services	compiler	cmd/compiler_services.zi	compiler_services.c compiler_services.h
 link	compiler	cmd/compiler_link.zi	compiler_link.c compiler_link.h vec.h
-runtime_emit	platform	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h vec.c vec.h
+runtime_emit	platform	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h
 backend_cache	platform	cmd/compiler_backend_cache.zi	compiler_backend_cache.c compiler_backend_cache.h
 backend_process	platform	cmd/compiler_backend_process.zi	byte_text_linux.c byte_text_linux.h compiler_backend_process.c compiler_backend_process.h environment.h environment_linux.c environment_linux.h file_tree_linux.c file_tree_linux.h number_text.c number_text.h process_run_linux.c process_run_linux.h sort.c sort.h text_buffer.c text_buffer.h text_tools.c text_tools.h timer_linux.c timer_linux.h
 native_names	compiler	cmd/compiler_native_names.zi	compiler_native_names.c compiler_native_names.h
@@ -88,7 +88,7 @@ law	compiler	cmd/compiler_law.zi	compiler_law.c compiler_law.h
 go_asm	compiler	cmd/compiler_go_asm.zi	compiler_go_asm.c compiler_go_asm.h
 load	compiler	cmd/compiler_load.zi	compiler_load.c compiler_load.h
 go_backend	compiler	cmd/compiler_go_backend.zi	compiler_go_backend.c compiler_go_backend.h
-runtime_emit	darwin	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h vec.c vec.h
+runtime_emit	darwin	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h
 backend_cache	darwin	cmd/compiler_backend_cache.zi	compiler_backend_cache.c compiler_backend_cache.h
 backend_process	darwin	cmd/compiler_backend_process.zi	byte_text_linux.c byte_text_linux.h compiler_backend_process.c compiler_backend_process.h environment.h environment_linux.c environment_linux.h file_tree_linux.c file_tree_linux.h number_text.c number_text.h process_run_linux.c process_run_linux.h sort.c sort.h text_buffer.c text_buffer.h text_tools.c text_tools.h timer_linux.c timer_linux.h
 simd	simd	scripts/simd/header.zi	arithmetic.c arithmetic.h common.c common.h control.c control.h convert.c convert.h emit.c emit.h entries.c entries.h go_helpers.c go_helpers.h header.c header.h model.c model.h narrow.c narrow.h native.c native.h number_text.c number_text.h operations.c operations.h pairs.c pairs.h plan.c plan.h reduce.c reduce.h scalar.c scalar.h sort.c sort.h text_buffer.c text_buffer.h text_tools.c text_tools.h vec.c vec.h widen.c widen.h

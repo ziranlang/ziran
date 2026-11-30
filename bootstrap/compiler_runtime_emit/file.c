@@ -12,49 +12,7 @@ static __type_9a52da67a9847d60 file_ReadOwnedFileCapped(String path, int64_t max
 bool
 file_FilePathText(String text)
 {
-    int64_t at = 0LL;
-    while (at < (int64_t)(text).length) {
-        uint8_t first = (uint8_t)text.data[at];
-        if (first < 128) {
-            at = (int64_t)((uint64_t)at + UINT64_C(1));
-            continue;
-        }
-        int64_t count = 0LL;
-        uint32_t codepoint = 0;
-        uint32_t minimum = 0;
-        if (first >= 194 && first <= 223) {
-            count = 1LL;
-            codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 31u)));
-            minimum = 128;
-        } else if (first >= 224 && first <= 239) {
-            count = 2LL;
-            codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 15u)));
-            minimum = 2048;
-        } else if (first >= 240 && first <= 244) {
-            count = 3LL;
-            codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 7u)));
-            minimum = 65536;
-        } else {
-            return false;
-        }
-        if ((int64_t)((uint64_t)at + (uint64_t)count) >= (int64_t)(text).length) {
-            return false;
-        }
-        int64_t index = 1LL;
-        while (index <= count) {
-            uint8_t part = (uint8_t)text.data[((int64_t)((uint64_t)at + (uint64_t)index))];
-            if (part < 128 || part > 191) {
-                return false;
-            }
-            codepoint = (uint32_t)(((uint32_t)codepoint << 6) | (uint32_t)(((uint8_t)((uint32_t)part & 63u))));
-            index = (int64_t)((uint64_t)index + UINT64_C(1));
-        }
-        if (codepoint < minimum || codepoint > 1114111 || (codepoint >= 55296 && codepoint <= 57343)) {
-            return false;
-        }
-        at = (int64_t)((uint64_t)at + ((uint64_t)count + UINT64_C(1)));
-    }
-    return true;
+    return Valid(text);
 }
 
 static __type_9a52da67a9847d60
@@ -77,7 +35,11 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
     }
     bool value_3 = (int64_t)(path).length == 0LL || (int64_t)(path).length >= 4096LL;
     if (!value_3) {
-        bool value_4 = file_FilePathText(path);
+        bool value_4 = false;
+        {
+            String value_6 = path;
+            value_4 = Valid(value_6);
+        }
         value_3 = !value_4;
     }
     bool invalid_path = value_3;
@@ -88,77 +50,77 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
         }
     }
     if (invalid_path) {
-        FileReadFailure* value_5 = &(result.error);
-        (*value_5) = FileReadFailure_InvalidPath;
-        __type_9a52da67a9847d60 value_6 = result;
+        FileReadFailure* value_7 = &(result.error);
+        (*value_7) = FileReadFailure_InvalidPath;
+        __type_9a52da67a9847d60 value_8 = result;
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        __type_9a52da67a9847d60 value_7 = value_6;
+        __type_9a52da67a9847d60 value_9 = value_8;
         free(((result).value).bytes.data);
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        return value_7;
+        return value_9;
     }
     FileHandle file = OpenRead(path);
     if (!file.valid) {
-        FileReadFailure* value_8 = &(result.error);
-        bool value_9 = PathExists(path);
-        FileReadFailure value_10 = (FileReadFailure)(0);
-        if (value_9) {
-            value_10 = FileReadFailure_ReadError;
+        FileReadFailure* value_10 = &(result.error);
+        bool value_11 = PathExists(path);
+        FileReadFailure value_12 = (FileReadFailure)(0);
+        if (value_11) {
+            value_12 = FileReadFailure_ReadError;
         } else {
-            value_10 = FileReadFailure_NotFound;
+            value_12 = FileReadFailure_NotFound;
         }
-        (*value_8) = value_10;
-        __type_9a52da67a9847d60 value_11 = result;
+        (*value_10) = value_12;
+        __type_9a52da67a9847d60 value_13 = result;
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        __type_9a52da67a9847d60 value_12 = value_11;
+        __type_9a52da67a9847d60 value_14 = value_13;
         free(((result).value).bytes.data);
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        return value_12;
+        return value_14;
     }
     __type_131eebaaeb761e42 bytes = {0};
-    __type_131eebaaeb761e42* value_13 = &bytes;
+    __type_131eebaaeb761e42* value_15 = &bytes;
     uint8_t chunk[4096] = {0};
     int64_t offset = 0LL;
     while (true) {
         int64_t allowed = (int64_t)((uint64_t)maximum - (uint64_t)offset);
-        Slice value_14 = {chunk, 4096};
-        int64_t value_15 = 0;
+        Slice value_16 = {chunk, 4096};
+        int64_t value_17 = 0;
         if (allowed < 4096LL) {
-            value_15 = (int64_t)((uint64_t)allowed + UINT64_C(1));
+            value_17 = (int64_t)((uint64_t)allowed + UINT64_C(1));
         } else {
-            value_15 = 4096LL;
+            value_17 = 4096LL;
         }
-        int64_t count = ReadAt(file, SliceRangeAt(value_14, (int64_t)0LL, (int64_t)value_15, sizeof(uint8_t)), offset);
+        int64_t count = ReadAt(file, SliceRangeAt(value_16, (int64_t)0LL, (int64_t)value_17, sizeof(uint8_t)), offset);
         if (count < 0LL) {
             CloseFile(file);
             free((bytes).data);
             (bytes).data = NULL;
             bytes.capacity = 0;
             bytes.count = 0;
-            FileReadFailure* value_16 = &(result.error);
-            (*value_16) = FileReadFailure_ReadError;
-            __type_9a52da67a9847d60 value_17 = result;
+            FileReadFailure* value_18 = &(result.error);
+            (*value_18) = FileReadFailure_ReadError;
+            __type_9a52da67a9847d60 value_19 = result;
             ((result).value).bytes.data = NULL;
             ((result).value).bytes.capacity = 0;
             ((result).value).bytes.count = 0;
-            __type_9a52da67a9847d60 value_18 = value_17;
-            free((*value_13).data);
-            (*value_13).data = NULL;
-            (*value_13).capacity = 0;
-            (*value_13).count = 0;
+            __type_9a52da67a9847d60 value_20 = value_19;
+            free((*value_15).data);
+            (*value_15).data = NULL;
+            (*value_15).capacity = 0;
+            (*value_15).count = 0;
             free(((result).value).bytes.data);
             ((result).value).bytes.data = NULL;
             ((result).value).bytes.capacity = 0;
             ((result).value).bytes.count = 0;
-            return value_18;
+            return value_20;
         }
         if (count == 0LL) {
             break;
@@ -169,89 +131,89 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
             (bytes).data = NULL;
             bytes.capacity = 0;
             bytes.count = 0;
-            FileReadFailure* value_19 = &(result.error);
-            (*value_19) = FileReadFailure_TooLarge;
-            __type_9a52da67a9847d60 value_20 = result;
+            FileReadFailure* value_21 = &(result.error);
+            (*value_21) = FileReadFailure_TooLarge;
+            __type_9a52da67a9847d60 value_22 = result;
             ((result).value).bytes.data = NULL;
             ((result).value).bytes.capacity = 0;
             ((result).value).bytes.count = 0;
-            __type_9a52da67a9847d60 value_21 = value_20;
-            free((*value_13).data);
-            (*value_13).data = NULL;
-            (*value_13).capacity = 0;
-            (*value_13).count = 0;
+            __type_9a52da67a9847d60 value_23 = value_22;
+            free((*value_15).data);
+            (*value_15).data = NULL;
+            (*value_15).capacity = 0;
+            (*value_15).count = 0;
             free(((result).value).bytes.data);
             ((result).value).bytes.data = NULL;
             ((result).value).bytes.capacity = 0;
             ((result).value).bytes.count = 0;
-            return value_21;
+            return value_23;
         }
         int64_t i = 0LL;
         while (i < count) {
-            uint8_t value_22 = (chunk)[i];
-            bool value_23 = false;
-            void *value_24 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-            if (value_24 != NULL) {
-                (bytes).data = value_24;
-                (bytes).data[(bytes).count++] = value_22;
-                value_23 = true;
+            uint8_t value_24 = (chunk)[i];
+            bool value_25 = false;
+            void *value_26 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
+            if (value_26 != NULL) {
+                (bytes).data = value_26;
+                (bytes).data[(bytes).count++] = value_24;
+                value_25 = true;
             }
-            (void)value_23;
+            (void)value_25;
             i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }
-    bool value_25 = CloseFile(file);
-    if (!value_25) {
+    bool value_27 = CloseFile(file);
+    if (!value_27) {
         free((bytes).data);
         (bytes).data = NULL;
         bytes.capacity = 0;
         bytes.count = 0;
-        FileReadFailure* value_26 = &(result.error);
-        (*value_26) = FileReadFailure_ReadError;
-        __type_9a52da67a9847d60 value_27 = result;
+        FileReadFailure* value_28 = &(result.error);
+        (*value_28) = FileReadFailure_ReadError;
+        __type_9a52da67a9847d60 value_29 = result;
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        __type_9a52da67a9847d60 value_28 = value_27;
-        free((*value_13).data);
-        (*value_13).data = NULL;
-        (*value_13).capacity = 0;
-        (*value_13).count = 0;
+        __type_9a52da67a9847d60 value_30 = value_29;
+        free((*value_15).data);
+        (*value_15).data = NULL;
+        (*value_15).capacity = 0;
+        (*value_15).count = 0;
         free(((result).value).bytes.data);
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        return value_28;
+        return value_30;
     }
-    bool* value_29 = &(result.is_ok);
-    (*value_29) = true;
-    Text* value_30 = &(result.value);
-    __type_131eebaaeb761e42 value_31 = bytes;
+    bool* value_31 = &(result.is_ok);
+    (*value_31) = true;
+    Text* value_32 = &(result.value);
+    __type_131eebaaeb761e42 value_33 = bytes;
     bytes.data = NULL;
     bytes.capacity = 0;
     bytes.count = 0;
-    Text value_32 = vec_TextFromBuilder(value_31);
-    Text value_33 = value_32;
-    free(((*value_30)).bytes.data);
-    ((*value_30)).bytes.data = NULL;
-    ((*value_30)).bytes.capacity = 0;
-    ((*value_30)).bytes.count = 0;
-    (*value_30) = value_33;
-    __type_9a52da67a9847d60 value_34 = result;
+    Text value_34 = vec_TextFromBuilder(value_33);
+    Text value_35 = value_34;
+    free(((*value_32)).bytes.data);
+    ((*value_32)).bytes.data = NULL;
+    ((*value_32)).bytes.capacity = 0;
+    ((*value_32)).bytes.count = 0;
+    (*value_32) = value_35;
+    __type_9a52da67a9847d60 value_36 = result;
     ((result).value).bytes.data = NULL;
     ((result).value).bytes.capacity = 0;
     ((result).value).bytes.count = 0;
-    __type_9a52da67a9847d60 value_35 = value_34;
-    free((*value_13).data);
-    (*value_13).data = NULL;
-    (*value_13).capacity = 0;
-    (*value_13).count = 0;
+    __type_9a52da67a9847d60 value_37 = value_36;
+    free((*value_15).data);
+    (*value_15).data = NULL;
+    (*value_15).capacity = 0;
+    (*value_15).count = 0;
     free(((result).value).bytes.data);
     ((result).value).bytes.data = NULL;
     ((result).value).bytes.capacity = 0;
     ((result).value).bytes.count = 0;
-    return value_35;
+    return value_37;
 }
 
 __type_03752d993185c042

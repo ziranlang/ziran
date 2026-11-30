@@ -302,7 +302,6 @@ static void compiler_c_emit_value_EmitIndent(Emitter* e) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_value_EmitLineText(Emitter* e, uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static uint64_t compiler_c_emit_value_UINT64_MAX_VAL(void) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_c_emit_value_INT64_MIN_VAL(void) ZIRAN_MAYBE_UNUSED;
-static uint64_t compiler_c_emit_value_INT64_MAX_VAL(void) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_value_ParseU64Base0(uint8_t* s, uint8_t** end_out, uint64_t* value_out) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_value_ParseNegS64Base0(uint8_t* s, uint8_t** end_out, int64_t* value_out) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_value_MentionsValueNames(ZirFunction* fn, ZirModule* module) ZIRAN_MAYBE_UNUSED;
@@ -436,12 +435,6 @@ static int64_t
 compiler_c_emit_value_INT64_MIN_VAL(void)
 {
     return (-9223372036854775807LL - 1);
-}
-
-static uint64_t
-compiler_c_emit_value_INT64_MAX_VAL(void)
-{
-    return 9223372036854775807ULL;
 }
 
 static bool

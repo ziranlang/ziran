@@ -31,6 +31,7 @@ typedef struct __type_be05e2c4104bacce __type_be05e2c4104bacce;
 #endif
 #include "file_linux.h"
 #include "vec.h"
+#include "utf8.h"
 #include "result.h"
 
 #ifdef __cplusplus
@@ -104,49 +105,7 @@ static inline bool file_FilePathText_ziran_inline(String text);
 static inline bool
 file_FilePathText_ziran_inline(String text)
 {
-    int64_t at = 0LL;
-    while (at < (int64_t)(text).length) {
-        uint8_t first = (uint8_t)text.data[at];
-        if (first < 128) {
-            at = (int64_t)((uint64_t)at + UINT64_C(1));
-            continue;
-        }
-        int64_t count = 0LL;
-        uint32_t codepoint = 0;
-        uint32_t minimum = 0;
-        if (first >= 194 && first <= 223) {
-            count = 1LL;
-            codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 31u)));
-            minimum = 128;
-        } else if (first >= 224 && first <= 239) {
-            count = 2LL;
-            codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 15u)));
-            minimum = 2048;
-        } else if (first >= 240 && first <= 244) {
-            count = 3LL;
-            codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 7u)));
-            minimum = 65536;
-        } else {
-            return false;
-        }
-        if ((int64_t)((uint64_t)at + (uint64_t)count) >= (int64_t)(text).length) {
-            return false;
-        }
-        int64_t index = 1LL;
-        while (index <= count) {
-            uint8_t part = (uint8_t)text.data[((int64_t)((uint64_t)at + (uint64_t)index))];
-            if (part < 128 || part > 191) {
-                return false;
-            }
-            codepoint = (uint32_t)(((uint32_t)codepoint << 6) | (uint32_t)(((uint8_t)((uint32_t)part & 63u))));
-            index = (int64_t)((uint64_t)index + UINT64_C(1));
-        }
-        if (codepoint < minimum || codepoint > 1114111 || (codepoint >= 55296 && codepoint <= 57343)) {
-            return false;
-        }
-        at = (int64_t)((uint64_t)at + ((uint64_t)count + UINT64_C(1)));
-    }
-    return true;
+    return Valid(text);
 }
 #endif
 

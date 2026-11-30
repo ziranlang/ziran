@@ -47,18 +47,6 @@ typedef struct compiler_load_ParserArray128_u8 compiler_load_ParserArray128_u8;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray3__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray3__u8
-typedef struct ParserArray3__u8 ParserArray3__u8;
-#endif
-#endif
-#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray2__u8
-typedef struct ParserArray2__u8 ParserArray2__u8;
-#endif
-#endif
-#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ParserArray5__IR_ZirModule
 #define ZIRAN_TYPE_FORWARD_ParserArray5__IR_ZirModule
 typedef struct ParserArray5__IR_ZirModule ParserArray5__IR_ZirModule;
@@ -243,18 +231,6 @@ struct compiler_load_ParserArray1024_u8 {
 
 struct compiler_load_ParserArray128_u8 {
     uint8_t items[128];
-};
-#endif
-#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
-
-struct ParserArray3__u8 {
-    uint8_t* items[3];
-};
-#endif
-#ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
-
-struct ParserArray2__u8 {
-    uint8_t* items[2];
 };
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE

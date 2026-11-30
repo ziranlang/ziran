@@ -133,14 +133,6 @@ ParserArray128_u8 :: struct {
     items: [128]u8
 }
 
-ParserArray3__u8 :: struct {
-    items: [3]*u8
-}
-
-ParserArray2__u8 :: struct {
-    items: [2]*u8
-}
-
 ParserArray5__IR_ZirModule :: struct {
     items: [5]*IR.ZirModule
 }

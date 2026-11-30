@@ -153,7 +153,6 @@ EmitLineText :: (e: *Emitter, text: *u8) {
 
 UINT64_MAX_VAL :: () -> u64 { return 0xffffffffffffffff }
 INT64_MIN_VAL :: () -> s64 { return -9223372036854775807 - 1 }
-INT64_MAX_VAL :: () -> u64 { return 9223372036854775807 }
 
 // Parse an unsigned base-0 integer (decimal, 0x hex, 0 octal) with overflow check.
 ParseU64Base0 :: (s: *u8, end_out: **u8, value_out: *u64) -> bool {

@@ -533,10 +533,6 @@ ExecBitsFloat :: (plan: *LirExecPlan, input: u64, single: bool) -> float64 #inli
     return value
 }
 
-ExecFloat :: (plan: *LirExecPlan, type: LirType, bits: u64) -> float64 #inline {
-    return ExecBitsFloat(plan, bits, type.bits == 32)
-}
-
 ExecTypeChildren :: (type: LirType) -> s64 {
     if type.kind == .Record { return type.fields.count }
     if type.kind == .Array { return 1 }

@@ -2,6 +2,7 @@
 using IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
 TSX :: #import "compiler_tsx"
+Modify :: #import "compiler_modify"
 
 #scope_file
 procedure_type_modifiers :: (cursor: *u8) -> bool {
@@ -290,6 +291,32 @@ plain_number_array :: (text: *u8) -> s32 {
 }
 
 #scope_file
+parse_modify_clause :: (t: *u8, file: *u8, line: s32) -> *u8 {
+    span := Span(file, line, 1)
+    clause := Modify.ProcedureModify(IR.CText(t))
+    if clause.status == .duplicate {
+        die_at(span, ParserCString("duplicate #modify procedure modifier"))
+        unreachable
+    }
+    if clause.status != .present || clause.body_offset < 0 ||
+        contains_source_directive(t, ParserCString("#foreign")) != 0 {
+        die_at(span, ParserCString("#modify requires a parenthesized predicate and a polymorphic procedure body"))
+        unreachable
+    }
+    length := clause.predicate.count
+    if length >= IR.ZIR_TEXT_MAX {
+        die_at(span, ParserCString("#modify predicate is too long"))
+        unreachable
+    }
+    storage := cast(*u8)AllocateOrExit(cast(usize)(length + 1))
+    defer CompilerFree(cast(*void)storage)
+    unused memcpy(cast(*void)storage, cast(*void)ParserCString(clause.predicate), cast(usize)length)
+    storage[length] = 0
+    predicate := KeepText(storage)
+    for at: clause.offset..clause.end_offset - 1 { t[at] = #char " " }
+    return predicate
+}
+
 ParseSourceTables :: struct {
     compile_context: CompileParseContext
     module_name: ParserArray128_u8
@@ -805,6 +832,10 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             }
             if ((cast(u32)(mode) == cast(u32)(2)) && (local_count > 0)) {
                 rename_local_procedures(t, logical_room(buffers, t), local_names, local_count, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
+            }
+            modify_predicate: *u8
+            if mode == 0 && contains_source_directive(t, ParserCString("#modify")) != 0 {
+                modify_predicate = parse_modify_clause(t, cast(*u8)*buffers.rel.items[0], line_no)
             }
             string_source: *u8 = null
             assembly_text: *u8 = null
@@ -1511,6 +1542,13 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                         unreachable
                                                                                     }
                                                                                     (fn).is_template = 1
+                                                                                }
+                                                                                if modify_predicate != null {
+                                                                                    if fn.is_template == 0 {
+                                                                                        die_at(fn.span, ParserCString("#modify requires a polymorphic procedure"))
+                                                                                        unreachable
+                                                                                    }
+                                                                                    fn.modify_predicate = modify_predicate
                                                                                 }
                                                                                 results_count = declare_multiple_results(module, cast(*u8)(*((name_storage_34[0]).items)), cast(*u8)(*((ret_storage_35[0]).items)), cast(usize)size_of(ParserArray128_u8), scope_public, scope_file, scope_package, cast(*u8)(*((fn).template_param)), (fn).span)
                                                                                 copy_text(cast(*u8)(*((fn).return_type)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((ret_storage_35[0]).items)))

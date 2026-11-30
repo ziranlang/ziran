@@ -2358,6 +2358,7 @@ int64_t
 compiler_source_OpeningBraceOutsideLiterals(String source)
 {
     int64_t at = 0LL;
+    int64_t depth = 0LL;
     while (at < (int64_t)(source).length) {
         uint8_t byte = (uint8_t)source.data[at];
         if (byte == 92) {
@@ -2367,9 +2368,16 @@ compiler_source_OpeningBraceOutsideLiterals(String source)
             }
         } else if (byte == 34 || byte == 39) {
             at = compiler_source_AfterQuote(source, at);
-        } else if (byte == 123) {
-            return at;
         } else {
+            if (byte == 123 && depth == 0LL) {
+                return at;
+            }
+            if (byte == 40 || byte == 91) {
+                depth = (int64_t)((uint64_t)depth + UINT64_C(1));
+            }
+            if (depth > 0LL && (byte == 41 || byte == 93)) {
+                depth = (int64_t)((uint64_t)depth - UINT64_C(1));
+            }
             at = (int64_t)((uint64_t)at + UINT64_C(1));
         }
     }

@@ -391,6 +391,22 @@ explicit empty note from an unannotated field.</p>
 literal. The query uses the current module's type visibility and works in
 <code>#run</code>, <code>#assert</code>, and checked procedure bodies. The type itself need only be
 emitted if a runtime declaration also uses it.</p>
+<p>A polymorphic procedure can use <code>#modify (predicate)</code> between its result
+list and body. After binding the type parameters, the checker evaluates the
+predicate using the same bounded evaluator as other compile-time expressions.
+The predicate can inspect a bound type with <code>type_info(T)</code> and can call pure
+procedures visible where the polymorphic procedure is declared. It must
+produce a compile-time <code>bool</code>. A false result rejects the specialization at
+the calling expression. Checked <code>.zir</code> retains predicates for future
+specializations of imported procedures.</p>
+<pre><code class="language-ziran">SerializableCopy :: (value: $T) -&gt; T #modify (
+    type_info(T).kind == &quot;struct&quot; &amp;&amp; type_info(T).field_count &gt; 0 &amp;&amp;
+    type_info(T).fields[0].has_note &amp;&amp;
+    type_info(T).fields[0].note == &quot;serializable&quot;
+) {
+    return value
+}
+</code></pre>
 <p>Statement and declaration branches use Jai <code>#if</code>, <code>else #if</code>, and <code>else</code>.
 Conditions must be compile-time constants;
 the frontend removes unselected branches before checking or writing IR.

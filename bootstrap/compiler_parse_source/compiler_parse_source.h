@@ -12,6 +12,7 @@ typedef struct ParseSourceTables ParseSourceTables;
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_tsx.h"
+#include "compiler_modify.h"
 
 #ifdef __cplusplus
 extern "C" {

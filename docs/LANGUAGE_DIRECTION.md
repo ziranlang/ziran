@@ -400,6 +400,25 @@ literal. The query uses the current module's type visibility and works in
 `#run`, `#assert`, and checked procedure bodies. The type itself need only be
 emitted if a runtime declaration also uses it.
 
+A polymorphic procedure can use `#modify (predicate)` between its result
+list and body. After binding the type parameters, the checker evaluates the
+predicate using the same bounded evaluator as other compile-time expressions.
+The predicate can inspect a bound type with `type_info(T)` and can call pure
+procedures visible where the polymorphic procedure is declared. It must
+produce a compile-time `bool`. A false result rejects the specialization at
+the calling expression. Checked `.zir` retains predicates for future
+specializations of imported procedures.
+
+```ziran
+SerializableCopy :: (value: $T) -> T #modify (
+    type_info(T).kind == "struct" && type_info(T).field_count > 0 &&
+    type_info(T).fields[0].has_note &&
+    type_info(T).fields[0].note == "serializable"
+) {
+    return value
+}
+```
+
 Statement and declaration branches use Jai `#if`, `else #if`, and `else`.
 Conditions must be compile-time constants;
 the frontend removes unselected branches before checking or writing IR.

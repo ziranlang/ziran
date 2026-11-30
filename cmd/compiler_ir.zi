@@ -204,6 +204,7 @@ ZirFunction :: struct {
     is_global_initializer: s32  // private startup body generated from a global
     template_param: [ZIR_NAME_MAX]u8 #c "char"
     specialization_type: [ZIR_NAME_MAX]u8 #c "char"
+    modify_predicate: *u8 #c "const char *"
     overload_name: [ZIR_NAME_MAX]u8 #c "char"  // source name shared by overloads; name is unique
     checked: s32  // shared checker resolved the function without errors
     from_ir: s32  // in-memory only: expression graph came from saved IR

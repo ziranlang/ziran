@@ -6,7 +6,9 @@ using Vectors :: #import "std/vec"
 LIB_SOURCE :: #string ZI
 #scope_export
 Pair :: (value: $T) -> T, T { return value, value; }
-Mixed :: (left: $A, right: $B) -> (first: A, second: B, valid: bool) {
+Mixed :: (left: $A, right: $B) -> (first: A, second: B, valid: bool) #modify (
+    type_info(A).size == 4 && type_info(B).name == "string"
+) {
     return left, right, true;
 }
 MixedReverse :: (right: $B, left: $A) -> A, B, bool {
@@ -32,17 +34,21 @@ Counted :: (value: $T) -> T, s32 {
     return value, calls;
 }
 Concrete :: (value: $T) -> s32, bool { return 2, true; }
-WithDefault :: (value: $T, extra: s32 = Offset()) -> T, s32 {
+WithDefault :: (value: $T, extra: s32 = Offset()) -> T, s32 #modify (
+    Small(type_info(T).size) && type_info(T).fields[0].has_note &&
+    type_info(T).fields[0].note == "result"
+) {
     return value, extra;
 }
 #scope_file
 Offset :: () -> s32 { return 2; }
+Small :: (size: s64) -> bool { return size == 4; }
 ZI
 
 APP_SOURCE :: #string ZI
 #import "lib";
 Library :: #import "lib";
-Item :: struct { value: s32; }
+Item :: struct { value: s32 #note "result"; }
 First :: (value: s32) -> s32 { return value; }
 main :: () {
     number: s32 = 21;
@@ -95,7 +101,7 @@ ZI
 
 NAMED_SOURCE :: #string ZI
 Library :: #import "lib";
-Item :: struct { value: s32; }
+Item :: struct { value: s32 #note "result"; }
 main :: () {
     item: Item = Item.{value = 40};
     left, right := Library.Nested(item);
@@ -118,6 +124,24 @@ ZI
 
 COUNT_SOURCE :: #string ZI
 Bad :: (value: $T) -> T, T { return value, value, value; }
+ZI
+
+MODIFY_REJECTED_SOURCE :: #string ZI
+Library :: #import "lib";
+Item :: struct { value: s32; }
+main :: () {
+    item := Item.{value = 40};
+    _, _ := Library.WithDefault(item);
+}
+ZI
+
+MODIFY_EFFECT_SOURCE :: #string ZI
+Effect :: () -> bool { print("runtime only\n"); return true; }
+Bad :: (value: $T) -> T #modify (Effect()) { return value; }
+main :: () {
+    value: s32 = 1;
+    unused Bad(value);
+}
 ZI
 
 SaveResults :: (test: *NativeTest, fixture: string, output: string) -> bool {
@@ -178,9 +202,16 @@ main :: (argc: s32, argv: **u8) -> s32 {
         library := RunResults(*test, fixture, "library", library_ir, ".zi")
         if library == "" || !NativeAssert(*test, NativeSameFile(source, saved), "source and saved bundles differ") { return 1 }
     }
-    negative_names := string.["mismatch.zi", "count.zi"]
-    negative_sources := string.[MISMATCH_SOURCE, COUNT_SOURCE]
-    diagnostics := string.["field type mismatch", "return gives 3 values but the procedure has 2 results"]
+    for root: string.[test.work, library_ir] {
+        consumer := CheckPath(root, "modify_rejected.zi")
+        reject := string.[test.ziran, "check", "--root", root, consumer]
+        if !NativeWrite(*test, consumer, MODIFY_REJECTED_SOURCE) ||
+            !NativeReject(*test, reject[:], "#modify rejected the specialization") { return 1 }
+    }
+    negative_names := string.["mismatch.zi", "count.zi", "modify_effect.zi"]
+    negative_sources := string.[MISMATCH_SOURCE, COUNT_SOURCE, MODIFY_EFFECT_SOURCE]
+    diagnostics := string.["field type mismatch", "return gives 3 values but the procedure has 2 results",
+        "#modify requires a pure compile-time bool predicate"]
     for index: 0..negative_names.count - 1 {
         path := CheckPath(test.work, negative_names[index])
         reject := string.[test.ziran, "check", "--root", test.work, path]

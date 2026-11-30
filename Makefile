@@ -287,7 +287,7 @@ CHECK_CORE_MODULES := check check_value check_statement check_expr check_text
 CHECK_PROGRAM_MODULES := check_function check_program check_link check_simd borrow
 CHECK_PORT_MODULES := check_types $(CHECK_CORE_MODULES) check_s12_types $(CHECK_PROGRAM_MODULES)
 S14_PARSE_MODULES := parse_declaration parse_eval parse_typed ir_cleanup
-PARSE_PORT_MODULES := parse_types parse_condition parse_discover tsx parse_source \
+PARSE_PORT_MODULES := modify parse_types parse_condition parse_discover tsx parse_source \
     frontend_parse parse_s14_types $(S14_PARSE_MODULES)
 SUPPORT_PORT_MODULES := context document diagnostic files source_store overlay semantic sha256 profile
 PERSISTENCE_PORT_MODULES := zir_serial load package_resolve zx_assets
@@ -619,7 +619,7 @@ ifneq ($(findstring wasm,$(TARGET_MACHINE)),)
 WASM_PRIVATE_HEADERS ?= $(BUILD_DIR)/wasm-private
 else
 PARSE_LOCALIZE := --wildcard --localize-symbol='private_parse_*' --localize-symbol='compiler_parse_*' \
-    --localize-symbol='compiler_frontend_parse_*' --localize-symbol='compiler_ir_cleanup_*' \
+    --localize-symbol='compiler_modify_*' --localize-symbol='compiler_frontend_parse_*' --localize-symbol='compiler_ir_cleanup_*' \
     $(foreach module,$(PERSISTENCE_PORT_MODULES) zx_link inline_asm,--localize-symbol='compiler_$(module)_*')
 endif
 PARSE_PRIVATE_HEADERS := $(or $(WASM_PRIVATE_HEADERS),$(BUILD_DIR)/private-symbols)
@@ -1000,12 +1000,13 @@ $(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler_ir.zi))
 $(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_type.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,tsx,$(IR_READY) $(SCANNER_READY) $(SERVICES_READY),cmd/compiler_ir.zi cmd/compiler_scan.zi cmd/compiler_services.zi std/vec.zi))
-$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,tsx),$(PARSE_PORT_IMPORTS) cmd/compiler_tsx.zi))
+$(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
+$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,tsx) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler_tsx.zi cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,frontend_parse,$(PARSE_PORT_HEADERS) $(SOURCE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_scan.zi))
 S14_PARSE_IMPORTS := $(PARSE_PORT_IMPORTS) cmd/compiler_statement.zi cmd/compiler_declaration.zi \
-    cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi
+    cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_modify.zi
 S14_PARSE_HEADERS := $(PARSE_PORT_HEADERS) $(STATEMENT_READY) $(DECLARATION_READY) \
-    $(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY)
+    $(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY) $(call compiler-port-ready,modify)
 $(eval $(call compiler-port-rules,parse_s14_types,$(S14_PARSE_HEADERS),$(S14_PARSE_IMPORTS)))
 $(foreach module,$(S14_PARSE_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(S14_PARSE_HEADERS) $(call compiler-port-ready,parse_s14_types),$(S14_PARSE_IMPORTS) cmd/compiler_parse_s14_types.zi)))

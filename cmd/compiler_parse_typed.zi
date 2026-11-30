@@ -5,6 +5,7 @@ using S14 :: #import "compiler_parse_s14_types"
 Statement :: #import "compiler_statement"
 Source :: #import "compiler_source"
 Declaration :: #import "compiler_declaration"
+Modify :: #import "compiler_modify"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -650,10 +651,20 @@ compile_builder_call_in_state :: (evaluation: *EvaluationState, name: *u8, args:
 }
 
 #scope_file
-evaluate_type_info :: (module: *IR.ZirModule, expr: *IR.ZirExpr, result: *CompileValue) -> s32 {
-    if JaiTypeSpelling(expr.span, expr.name) == 0 { return 0 }
+evaluate_type_info :: (module: *IR.ZirModule, expr: *IR.ZirExpr, binding: *ModifyBinding, result: *CompileValue) -> s32 {
+    type := expr.name
+    concrete: [IR.ZIR_NAME_MAX]u8
+    if binding != null {
+        bound := Modify.BoundModifyType(binding.parameters, binding.arguments, IR.CText(type))
+        if bound != "" {
+            Source.CopyProcedureText(bound, concrete[:], false)
+            type = *concrete[0]
+            module = binding.owner
+        }
+    }
+    if JaiTypeSpelling(expr.span, type) == 0 { return 0 }
     value: [512]u8
-    kind := TypeInfoLiteral(module, expr.name, *expr.op[0], *value[0], size_of(type_of(value)))
+    kind := TypeInfoLiteral(module, type, *expr.op[0], *value[0], size_of(type_of(value)))
     if kind == .IDENT { return compile_bool(result, cast(s32)(IR.CText(*value[0]) == "true")) }
     if kind == .STRING {
         result.kind = 3
@@ -676,7 +687,11 @@ evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, prob
         return 0
     }
     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((probe).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
-    if expression.kind == .TYPE_INFO { return evaluate_type_info(module, expression, result) }
+    if expression.kind == .TYPE_INFO {
+        binding := evaluation.modify
+        if binding != null && (binding.probe != probe || evaluation.active_bodies != null) { binding = null }
+        return evaluate_type_info(module, expression, binding, result)
+    }
     left_storage_0 := cast(*CompileValue)AllocateOrExit(size_of(CompileValue))
     defer CompilerFree(cast(*void)left_storage_0)
     memset(cast(*void)left_storage_0, 0, size_of(CompileValue))
@@ -1326,6 +1341,7 @@ evaluate_typed_expression_with_buffers_in_state :: (evaluation: *EvaluationState
     S14ParserPost1(*((evaluation.compile_store).users))
     probe: *IR.ZirFunction
     root = CachedParse(module, text, span, *((buffers).probe), *(probe))
+    if depth == 0 && evaluation.modify != null { evaluation.modify.probe = probe }
     ok = cast(s32)((root >= 0) && ((depth != 0) || !(holds_compile_time(probe) != 0)))
     if (ok != 0) {
         ok = evaluate_typed_node_in_state(evaluation, probe, root, module, path, (depth + 1), fuel, result)
@@ -1354,6 +1370,18 @@ evaluate_typed_expression_in_state :: (evaluation: *EvaluationState, module: *IR
 evaluate_typed_expression :: (module: *IR.ZirModule, names: *ZirConsts, source: *u8, span: IR.ZirSourceSpan, depth: s32, fuel: *s32, result: *CompileValue) -> s32 {
     evaluation: EvaluationState
     return evaluate_typed_expression_in_state(*evaluation, module, names, source, span, depth, fuel, result)
+}
+
+#scope_export
+#program_export "EvaluateModify"
+EvaluateModify :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.ZirFunction, concrete: *u8) -> s32 {
+    binding: ModifyBinding = .{.owner = owner, .parameters = IR.CText(*fn.template_param[0]), .arguments = IR.CText(concrete)}
+    evaluation: EvaluationState = .{.modify = *binding}
+    fuel: s32 = 10000
+    result: CompileValue
+    if evaluate_typed_expression_in_state(*evaluation, module, null, fn.modify_predicate, fn.span, 0, *fuel, *result) == 0 ||
+       result.kind != 1 || IR.CText(*result.type.items[0]) != "bool" { return -1 }
+    return cast(s32)(result.integer != 0)
 }
 
 #scope_file

@@ -142,6 +142,15 @@
   C internal linkage and header visibility. Copy authored Go array range operands
   once, retain native array lengths/capacities and counted slice/string lengths,
   and diagnose builtin printing's unsupported Go runtime formatting explicitly.
+  Recover generated typed-pointer casts and staged constant pointer indexing,
+  including native argument vectors. Lower authored empty, sparse and keyed
+  array literals with zero-filled omissions and source-ordered value evaluation.
+  Recover checked vector pushes through stable local and parameter pointers,
+  preserving value evaluation order through Base64 decoding and encoding.
+
+- Order generated C record definitions through fixed-array element dependencies.
+  Emit fixed arrays of slices as arrays of native slice records in fields, local
+  storage and globals.
 
 - Export checked native object/function pointer conversions through typed,
   equal-width representation copies in C, preserving dynamic symbol loading

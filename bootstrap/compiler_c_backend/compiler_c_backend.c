@@ -622,6 +622,8 @@ static void compiler_c_backend_HeaderSignaturePrelude(void* h, ZirModule* m, uin
 static void compiler_c_backend_HeaderTypePrelude(void* h, ZirModule* m, ZirType* type, bool hidden, uint8_t* guard, HeaderPrelude* prelude) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_c_backend_OwnedText(uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_backend_WriteModuleFile(ZirModule* m, uint8_t* out_dir, uint8_t* path, uint8_t* text, int32_t source, int32_t split, SimdNames* used) ZIRAN_MAYBE_UNUSED;
+static void compiler_c_backend_HeaderDefinitionVisit(ZirModule* m, int32_t index, HeaderDefinitionWalk* walk) ZIRAN_MAYBE_UNUSED;
+static int32_t* compiler_c_backend_HeaderDefinitionOrder(ZirModule* m) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_count, uint8_t* out_dir, LowerModuleBuffers* buffers) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_c_backend_LowerModule(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_count, uint8_t* out_dir) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_c_backend_ProgramModuleIndex(ZirProgram* program, ZirModule* m) ZIRAN_MAYBE_UNUSED;
@@ -1138,7 +1140,7 @@ compiler_c_backend_SplitArrayType(uint8_t* type, uint8_t* base, size_t base_size
         (*value_4) = 0;
         return;
     }
-    while (p[0] == 91) {
+    while (p[0] == 91 && p[1] != 93) {
         uint8_t* close = zir_foreign_compiler_c_backend__strchr(p, 93);
         if (close == ((void *)0)) {
             break;
@@ -1179,7 +1181,20 @@ compiler_c_backend_SplitArrayType(uint8_t* type, uint8_t* base, size_t base_size
         String s = value_12;
         value_13 = ((compiler_c_backend_StaticText*)(&(s)))->data;
     }
-    zir_foreign_compiler_c_backend__snprintf(base, base_size, value_13, p);
+    bool value_15 = zir_foreign_compiler_c_backend__SliceElementType(p, (void *)0, 0) != 0;
+    uint8_t* value_16 = (void *)0;
+    if (value_15) {
+        String value_17 = StringLiteral("Slice");
+        uint8_t* value_18 = (void *)0;
+        {
+            String s = value_17;
+            value_18 = ((compiler_c_backend_StaticText*)(&(s)))->data;
+        }
+        value_16 = value_18;
+    } else {
+        value_16 = p;
+    }
+    zir_foreign_compiler_c_backend__snprintf(base, base_size, value_13, value_16);
 }
 
 static void
@@ -7905,6 +7920,101 @@ compiler_c_backend_WriteModuleFile(ZirModule* m, uint8_t* out_dir, uint8_t* path
     return true;
 }
 
+static void
+compiler_c_backend_HeaderDefinitionVisit(ZirModule* m, int32_t index, HeaderDefinitionWalk* walk)
+{
+    if (walk->state[index] == 2) {
+        return;
+    }
+    ZirType* type = &(m->types[index]);
+    if (walk->state[index] == 1) {
+        ZirSourceSpan value_0 = type->span;
+        String value_1 = StringLiteral("check.type_order");
+        uint8_t* value_2 = (void *)0;
+        {
+            String s = value_1;
+            value_2 = ((compiler_c_backend_StaticText*)(&(s)))->data;
+        }
+        String value_4 = StringLiteral("record values contain a cyclic type dependency");
+        uint8_t* value_5 = (void *)0;
+        {
+            String s = value_4;
+            value_5 = ((compiler_c_backend_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_compiler_c_backend__Diagnostic(value_0, value_2, value_5);
+        zir_foreign_compiler_c_backend__exit(1);
+    }
+    uint8_t* value_7 = &(walk->state[index]);
+    (*value_7) = 1;
+    if (type->is_enum == 0 && type->is_extern == 0 && type->is_record_template == 0 && type->is_procedure_type == 0) {
+        size_t offset = 0;
+        ZirTypeField field = {0};
+        while (zir_foreign_compiler_c_backend__TypeNextField(type, &(offset), &(field)) == 1) {
+            uint8_t base[128] = {0};
+            uint8_t element[128] = {0};
+            zir_foreign_compiler_c_backend__copy_text(&(base[0]), 128, &(field.type[0]));
+            while (zir_foreign_compiler_c_backend__ArrayElementType(&(base[0]), &(element[0]), 128, (void *)0) != 0) {
+                zir_foreign_compiler_c_backend__copy_text(&(base[0]), 128, &(element[0]));
+            }
+            bool value_8 = (base)[0] == 42;
+            if (value_8 || zir_foreign_compiler_c_backend__SliceElementType(&(base[0]), (void *)0, 0) != 0) {
+                continue;
+            }
+            ZirModule* owner = (void *)0;
+            ZirType* dependency = zir_foreign_compiler_c_backend__CFindType(m, &(base[0]), &(owner));
+            if (dependency == ((void *)0) || (owner != ((void *)0) && owner != m)) {
+                continue;
+            }
+            size_t start = (size_t)(m->types);
+            size_t address = (size_t)(dependency);
+            size_t end = start + ((size_t)(m->type_count) * sizeof(ZirType));
+            if (address >= start && address < end) {
+                int32_t needed = (int32_t)(((address - start) / sizeof(ZirType)));
+                compiler_c_backend_HeaderDefinitionVisit(m, needed, walk);
+            }
+        }
+    }
+    uint8_t* value_9 = &(walk->state[index]);
+    (*value_9) = 2;
+    int32_t* value_10 = &(walk->order[walk->count]);
+    (*value_10) = index;
+    int32_t* value_11 = &(walk->count);
+    (*value_11) = (int32_t)((uint32_t)((*value_11)) + 1u);
+}
+
+static int32_t*
+compiler_c_backend_HeaderDefinitionOrder(ZirModule* m)
+{
+    if (m->type_count == 0) {
+        return (void *)0;
+    }
+    HeaderDefinitionWalk walk = {0};
+    int32_t** value_0 = &(walk.order);
+    void* value_1 = zir_foreign_compiler_c_backend__AllocateOrExit((size_t)(m->type_count) * sizeof(int32_t));
+    (*value_0) = (int32_t*)(value_1);
+    uint8_t** value_2 = &(walk.state);
+    void* value_3 = zir_foreign_compiler_c_backend__calloc((size_t)(m->type_count), 1);
+    (*value_2) = (uint8_t*)(value_3);
+    if (walk.state == ((void *)0)) {
+        zir_foreign_compiler_c_backend__DiagnosticOutOfMemory();
+        zir_foreign_compiler_c_backend__exit(1);
+    }
+    {
+        int32_t range_first_10 = 0;
+        int32_t range_last_10 = (int32_t)((uint32_t)(m->type_count) - 1u);
+        int32_t i = range_first_10;
+        if (i <= range_last_10) for (;;) {
+            compiler_c_backend_HeaderDefinitionVisit(m, i, &(walk));
+            if (i == range_last_10) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    zir_foreign_compiler_c_backend__free((void*)(walk.state));
+    return walk.order;
+}
+
 static int32_t
 compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_count, uint8_t* out_dir, LowerModuleBuffers* buffers)
 {
@@ -8203,19 +8313,21 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
+    int32_t* definition_order = compiler_c_backend_HeaderDefinitionOrder(m);
     {
-        int32_t range_first_116 = 0;
-        int32_t range_last_116 = (int32_t)((uint32_t)(m->type_count) - 1u);
-        int32_t i = range_first_116;
-        if (i <= range_last_116) for (;;) {
+        int32_t range_first_117 = 0;
+        int32_t range_last_117 = (int32_t)((uint32_t)(m->type_count) - 1u);
+        int32_t position = range_first_117;
+        if (position <= range_last_117) for (;;) {
+            int32_t i = definition_order[position];
             ZirType* ty = &(m->types[i]);
             uint8_t native[256] = {0};
             zir_foreign_compiler_c_backend__NativeTypeName(m, ty, &(native[0]), 128 * 2);
             if (ty->is_extern != 0 || ty->is_record_template != 0 || ty->is_procedure_type != 0) {
-                if (i == range_last_116) {
+                if (position == range_last_117) {
                     break;
                 }
-                i = (int32_t)((uint32_t)i + 1u);
+                position = (int32_t)((uint32_t)position + 1u);
                 continue;
             }
             uint8_t* value_71 = (void *)0;
@@ -8370,10 +8482,10 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                 }
                 zir_foreign_compiler_c_backend__fprintf(value_116, value_118);
                 compiler_c_backend_HeaderDeclarationClose(h, visible[i] == 0);
-                if (i == range_last_116) {
+                if (position == range_last_117) {
                     break;
                 }
-                i = (int32_t)((uint32_t)i + 1u);
+                position = (int32_t)((uint32_t)position + 1u);
                 continue;
             }
             if (ty->is_synthetic_application != 0) {
@@ -8462,23 +8574,24 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                 zir_foreign_compiler_c_backend__fputs(value_155, h);
             }
             compiler_c_backend_HeaderDeclarationClose(h, visible[i] == 0);
-            if (i == range_last_116) {
+            if (position == range_last_117) {
                 break;
             }
-            i = (int32_t)((uint32_t)i + 1u);
+            position = (int32_t)((uint32_t)position + 1u);
         }
     }
+    zir_foreign_compiler_c_backend__free((void*)(definition_order));
     zir_foreign_compiler_c_backend__free((void*)(visible));
     {
-        int32_t range_first_185 = 0;
-        int32_t range_last_185 = (int32_t)((uint32_t)(m->global_count) - 1u);
-        int32_t i = range_first_185;
-        if (i <= range_last_185) for (;;) {
+        int32_t range_first_188 = 0;
+        int32_t range_last_188 = (int32_t)((uint32_t)(m->global_count) - 1u);
+        int32_t i = range_first_188;
+        if (i <= range_last_188) for (;;) {
             ZirGlobal* g = &(m->globals[i]);
             uint8_t suffix[128] = {0};
             uint8_t name[128] = {0};
             if (g->is_static != 0) {
-                if (i == range_last_185) {
+                if (i == range_last_188) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -8545,21 +8658,21 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                 value_177 = ((compiler_c_backend_StaticText*)(&(s)))->data;
             }
             zir_foreign_compiler_c_backend__fprintf(value_175, value_177, ext, &(buffers->tmpb[0]));
-            if (i == range_last_185) {
+            if (i == range_last_188) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     {
-        int32_t range_first_209 = 0;
-        int32_t range_last_209 = (int32_t)((uint32_t)(m->import_count) - 1u);
-        int32_t i = range_first_209;
-        if (i <= range_last_209) for (;;) {
+        int32_t range_first_212 = 0;
+        int32_t range_last_212 = (int32_t)((uint32_t)(m->import_count) - 1u);
+        int32_t i = range_first_212;
+        if (i <= range_last_212) for (;;) {
             ZirImport* imp = &(m->imports[i]);
             bool value_179 = ((ZirImportKind)(imp->kind)) != ((ZirImportKind)(3)) || (imp->is_public == 0 && imp->is_package_private == 0);
             if (value_179 || (imp->signature)[0] == 0) {
-                if (i == range_last_209) {
+                if (i == range_last_212) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -8571,29 +8684,29 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                 compiler_c_backend_PruneMark(h, 68, &(names[0]));
             }
             compiler_c_backend_EmitExternPrototype(h, m, imp);
-            if (i == range_last_209) {
+            if (i == range_last_212) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     {
-        int32_t range_first_221 = 0;
-        int32_t range_last_221 = (int32_t)((uint32_t)(m->function_count) - 1u);
-        int32_t i = range_first_221;
-        if (i <= range_last_221) for (;;) {
+        int32_t range_first_224 = 0;
+        int32_t range_last_224 = (int32_t)((uint32_t)(m->function_count) - 1u);
+        int32_t i = range_first_224;
+        if (i <= range_last_224) for (;;) {
             ZirFunction* fn = &(m->functions[i]);
             uint8_t cname[128] = {0};
             uint8_t cret[128] = {0};
             if (fn->is_template != 0 || (fn->is_public == 0 && fn->is_package_private == 0)) {
-                if (i == range_last_221) {
+                if (i == range_last_224) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
             if (fn == g_lowering_main) {
-                if (i == range_last_221) {
+                if (i == range_last_224) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -8756,7 +8869,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             if (zir_foreign_compiler_c_backend__NativeProgramMain(m, fn) != 0) {
                 zir_foreign_compiler_c_backend__EmitNativeMainDeclaration(h);
             }
-            if (i == range_last_221) {
+            if (i == range_last_224) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -8922,13 +9035,13 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     zir_foreign_compiler_c_backend__EmitConstantTablesBegin(&(buffers->guard[0]), (ZirTarget)(0));
     if (!pruned) {
         {
-            int32_t range_first_336 = 0;
-            int32_t range_last_336 = (int32_t)((uint32_t)(m->import_count) - 1u);
-            int32_t i = range_first_336;
-            if (i <= range_last_336) for (;;) {
+            int32_t range_first_339 = 0;
+            int32_t range_last_339 = (int32_t)((uint32_t)(m->import_count) - 1u);
+            int32_t i = range_first_339;
+            if (i <= range_last_339) for (;;) {
                 ZirImport* imp = &(m->imports[i]);
                 if (imp->required != 0 || (((ZirImportKind)(imp->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(imp->kind)) != ((ZirImportKind)(2)))) {
-                    if (i == range_last_336) {
+                    if (i == range_last_339) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
@@ -8944,7 +9057,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     value_286 = ((compiler_c_backend_StaticText*)(&(s)))->data;
                 }
                 zir_foreign_compiler_c_backend__fprintf(value_284, value_286, &(stem[0]));
-                if (i == range_last_336) {
+                if (i == range_last_339) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -8952,21 +9065,21 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         }
     }
     {
-        int32_t range_first_346 = 0;
-        int32_t range_last_346 = (int32_t)((uint32_t)(m->import_count) - 1u);
-        int32_t i = range_first_346;
-        if (i <= range_last_346) for (;;) {
+        int32_t range_first_349 = 0;
+        int32_t range_last_349 = (int32_t)((uint32_t)(m->import_count) - 1u);
+        int32_t i = range_first_349;
+        if (i <= range_last_349) for (;;) {
             ZirImport* imp = &(m->imports[i]);
             bool value_288 = ((ZirImportKind)(imp->kind)) != ((ZirImportKind)(3)) || imp->is_public != 0 || imp->is_package_private != 0;
             if (value_288 || (imp->signature)[0] == 0) {
-                if (i == range_last_346) {
+                if (i == range_last_349) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
             compiler_c_backend_EmitExternPrototype(c, m, imp);
-            if (i == range_last_346) {
+            if (i == range_last_349) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -8976,10 +9089,10 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         compiler_c_backend_EmitInliningAttributes(c, m);
     }
     {
-        int32_t range_first_356 = 0;
-        int32_t range_last_356 = (int32_t)((uint32_t)(m->function_count) - 1u);
-        int32_t i = range_first_356;
-        if (i <= range_last_356) for (;;) {
+        int32_t range_first_359 = 0;
+        int32_t range_last_359 = (int32_t)((uint32_t)(m->function_count) - 1u);
+        int32_t i = range_first_359;
+        if (i <= range_last_359) for (;;) {
             if (targets != 0) {
                 break;
             }
@@ -8993,7 +9106,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                 zir_foreign_compiler_c_backend__fputs(value_290, c);
                 targets = 1;
             }
-            if (i == range_last_356) {
+            if (i == range_last_359) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9010,16 +9123,16 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     }
     bool has_private_fn = false;
     {
-        int32_t range_first_369 = 0;
-        int32_t range_last_369 = (int32_t)((uint32_t)(m->function_count) - 1u);
-        int32_t i = range_first_369;
-        if (i <= range_last_369) for (;;) {
+        int32_t range_first_372 = 0;
+        int32_t range_last_372 = (int32_t)((uint32_t)(m->function_count) - 1u);
+        int32_t i = range_first_372;
+        if (i <= range_last_372) for (;;) {
             bool value_295 = (m->functions[i]).is_template == 0 && (m->functions[i]).is_public == 0 && (m->functions[i]).is_package_private == 0;
             if (value_295 && (m->functions[i]).is_extern == 0) {
                 has_private_fn = true;
                 break;
             }
-            if (i == range_last_369) {
+            if (i == range_last_372) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9035,15 +9148,15 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         zir_foreign_compiler_c_backend__fputs(value_297, c);
     }
     {
-        int32_t range_first_378 = 0;
-        int32_t range_last_378 = (int32_t)((uint32_t)(m->function_count) - 1u);
-        int32_t i = range_first_378;
-        if (i <= range_last_378) for (;;) {
+        int32_t range_first_381 = 0;
+        int32_t range_last_381 = (int32_t)((uint32_t)(m->function_count) - 1u);
+        int32_t i = range_first_381;
+        if (i <= range_last_381) for (;;) {
             ZirFunction* fn = &(m->functions[i]);
             uint8_t cname[128] = {0};
             uint8_t cret[128] = {0};
             if (fn->is_template != 0 || fn->is_public != 0 || fn->is_package_private != 0 || fn->is_extern != 0) {
-                if (i == range_last_378) {
+                if (i == range_last_381) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9133,7 +9246,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             value_314: ;
             }
             zir_foreign_compiler_c_backend__fprintf(value_308, value_310, value_313, &(buffers->type[0]));
-            if (i == range_last_378) {
+            if (i == range_last_381) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9141,13 +9254,13 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     }
     if (targets != 0) {
         {
-            int32_t range_first_394 = 0;
-            int32_t range_last_394 = (int32_t)((uint32_t)(m->function_count) - 1u);
-            int32_t i = range_first_394;
-            if (i <= range_last_394) for (;;) {
+            int32_t range_first_397 = 0;
+            int32_t range_last_397 = (int32_t)((uint32_t)(m->function_count) - 1u);
+            int32_t i = range_first_397;
+            if (i <= range_last_397) for (;;) {
                 ZirFunction* fn = &(m->functions[i]);
                 if (zir_foreign_compiler_c_backend__SimdTierCopied(m, fn) == 0) {
-                    if (i == range_last_394) {
+                    if (i == range_last_397) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
@@ -9174,7 +9287,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                 uint8_t* rt = value_329;
                 compiler_c_backend_StripAliasType(m, rt, &(cret[0]), 128);
                 compiler_c_backend_EmitTierCopies(c, m, restab, restab_count, fn, &(cret[0]), &(cname[0]), &(buffers->cargs[0]), split, 0);
-                if (i == range_last_394) {
+                if (i == range_last_397) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9191,10 +9304,10 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         zir_foreign_compiler_c_backend__fputs(value_334, c);
     }
     {
-        int32_t range_first_412 = 0;
-        int32_t range_last_412 = (int32_t)((uint32_t)(m->global_count) - 1u);
-        int32_t i = range_first_412;
-        if (i <= range_last_412) for (;;) {
+        int32_t range_first_415 = 0;
+        int32_t range_last_415 = (int32_t)((uint32_t)(m->global_count) - 1u);
+        int32_t i = range_first_415;
+        if (i <= range_last_415) for (;;) {
             BodySymbols symbols = {0};
             ZirModule** value_336 = &(symbols.module);
             (*value_336) = m;
@@ -9206,17 +9319,17 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             uint8_t* value_340 = zir_foreign_compiler_c_backend__SpanPath((m->globals[i]).span);
             (*value_339) = value_340;
             zir_foreign_compiler_c_backend__EmitGlobalSlotWrappers(c, m, &(m->globals[i]), (ZirTarget)(0), compiler_c_backend_ResolveBodySymbol, (void*)(&(symbols)));
-            if (i == range_last_412) {
+            if (i == range_last_415) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     {
-        int32_t range_first_420 = 0;
-        int32_t range_last_420 = (int32_t)((uint32_t)(m->global_count) - 1u);
-        int32_t i = range_first_420;
-        if (i <= range_last_420) for (;;) {
+        int32_t range_first_423 = 0;
+        int32_t range_last_423 = (int32_t)((uint32_t)(m->global_count) - 1u);
+        int32_t i = range_first_423;
+        if (i <= range_last_423) for (;;) {
             ZirGlobal* g = &(m->globals[i]);
             uint8_t suffix[128] = {0};
             uint8_t name[128] = {0};
@@ -9469,7 +9582,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             }
             zir_foreign_compiler_c_backend__fprintf(value_427, value_429, ext, st_kw, &(buffers->tmpb[0]), init_val);
             zir_foreign_compiler_c_backend__free((void*)(compound_text));
-            if (i == range_last_420) {
+            if (i == range_last_423) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9485,15 +9598,15 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         zir_foreign_compiler_c_backend__fputs(value_432, c);
     }
     {
-        int32_t range_first_474 = 0;
-        int32_t range_last_474 = (int32_t)((uint32_t)(m->function_count) - 1u);
-        int32_t i = range_first_474;
-        if (i <= range_last_474) for (;;) {
+        int32_t range_first_477 = 0;
+        int32_t range_last_477 = (int32_t)((uint32_t)(m->function_count) - 1u);
+        int32_t i = range_first_477;
+        if (i <= range_last_477) for (;;) {
             ZirFunction* fn = &(m->functions[i]);
             uint8_t cname[128] = {0};
             uint8_t cret[128] = {0};
             if (fn->is_template != 0) {
-                if (i == range_last_474) {
+                if (i == range_last_477) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9540,7 +9653,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     value_445 = ((compiler_c_backend_StaticText*)(&(s)))->data;
                 }
                 zir_foreign_compiler_c_backend__fprintf(value_443, value_445, &(buffers->type[0]));
-                if (i == range_last_474) {
+                if (i == range_last_477) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9587,7 +9700,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     }
                     zir_foreign_compiler_c_backend__fputs(value_457, c);
                 }
-                if (i == range_last_474) {
+                if (i == range_last_477) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9702,7 +9815,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
             if (value_496 && zir_foreign_compiler_c_backend__SimdTierCopied(m, fn) != 0) {
                 compiler_c_backend_EmitTierCopies(c, m, restab, restab_count, fn, &(cret[0]), &(cname[0]), &(buffers->cargs[0]), split, 1);
             }
-            if (i == range_last_474) {
+            if (i == range_last_477) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9719,12 +9832,12 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     }
     int32_t startup_count = 0;
     {
-        int32_t range_first_538 = 0;
-        int32_t range_last_538 = (int32_t)((uint32_t)(m->function_count) - 1u);
-        int32_t i = range_first_538;
-        if (i <= range_last_538) for (;;) {
+        int32_t range_first_541 = 0;
+        int32_t range_last_541 = (int32_t)((uint32_t)(m->function_count) - 1u);
+        int32_t i = range_first_541;
+        if (i <= range_last_541) for (;;) {
             startup_count = (int32_t)((uint32_t)startup_count + (uint32_t)((m->functions[i]).is_global_initializer));
-            if (i == range_last_538) {
+            if (i == range_last_541) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9741,10 +9854,10 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         }
         zir_foreign_compiler_c_backend__fputs(value_501, c);
         {
-            int32_t range_first_545 = 0;
-            int32_t range_last_545 = (int32_t)((uint32_t)dependency_count - 1u);
-            int32_t i = range_first_545;
-            if (i <= range_last_545) for (;;) {
+            int32_t range_first_548 = 0;
+            int32_t range_last_548 = (int32_t)((uint32_t)dependency_count - 1u);
+            int32_t i = range_first_548;
+            if (i <= range_last_548) for (;;) {
                 uint8_t name[128] = {0};
                 zir_foreign_compiler_c_backend__NativeCModuleInitName(dependencies[i], &(name[0]), 128);
                 void* value_503 = c;
@@ -9755,7 +9868,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     value_505 = ((compiler_c_backend_StaticText*)(&(s)))->data;
                 }
                 zir_foreign_compiler_c_backend__fprintf(value_503, value_505, &(name[0]));
-                if (i == range_last_545) {
+                if (i == range_last_548) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9778,10 +9891,10 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         }
         zir_foreign_compiler_c_backend__fprintf(value_511, value_513, &(init_name[0]), &(init_name[0]), &(init_name[0]), &(init_name[0]));
         {
-            int32_t range_first_552 = 0;
-            int32_t range_last_552 = (int32_t)((uint32_t)dependency_count - 1u);
-            int32_t i = range_first_552;
-            if (i <= range_last_552) for (;;) {
+            int32_t range_first_555 = 0;
+            int32_t range_last_555 = (int32_t)((uint32_t)dependency_count - 1u);
+            int32_t i = range_first_555;
+            if (i <= range_last_555) for (;;) {
                 uint8_t name[128] = {0};
                 zir_foreign_compiler_c_backend__NativeCModuleInitName(dependencies[i], &(name[0]), 128);
                 void* value_515 = c;
@@ -9792,7 +9905,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     value_517 = ((compiler_c_backend_StaticText*)(&(s)))->data;
                 }
                 zir_foreign_compiler_c_backend__fprintf(value_515, value_517, &(name[0]));
-                if (i == range_last_552) {
+                if (i == range_last_555) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -9800,10 +9913,10 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
         }
         zir_foreign_compiler_c_backend__free((void*)(dependencies));
         {
-            int32_t range_first_558 = 0;
-            int32_t range_last_558 = (int32_t)((uint32_t)(m->function_count) - 1u);
-            int32_t i = range_first_558;
-            if (i <= range_last_558) for (;;) {
+            int32_t range_first_561 = 0;
+            int32_t range_last_561 = (int32_t)((uint32_t)(m->function_count) - 1u);
+            int32_t i = range_first_561;
+            if (i <= range_last_561) for (;;) {
                 if ((m->functions[i]).is_global_initializer != 0) {
                     uint8_t name[128] = {0};
                     zir_foreign_compiler_c_backend__NativeCFunctionName(m, &(m->functions[i]), &(name[0]), 128);
@@ -9816,7 +9929,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
                     }
                     zir_foreign_compiler_c_backend__fprintf(value_519, value_521, &(name[0]));
                 }
-                if (i == range_last_558) {
+                if (i == range_last_561) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);

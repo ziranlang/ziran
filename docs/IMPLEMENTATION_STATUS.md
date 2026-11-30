@@ -55,6 +55,20 @@ binding. Builtin `print`/`println` reject with `go2zi.builtin_print`: Go runtime
 stderr formatting, spacing and runtime-specific value formats do not yet have
 an exact native Ziran implementation.
 
+Canonical typed-pointer casts and staged constant pointer indices retain native
+argument-vector byte access and null sentinels. General unsafe operations still
+require their complete checked lowering. Authored empty, sparse and keyed array
+literals preserve zero-filled omissions and source-ordered evaluation, including
+named arrays, nested arrays, package globals and zero-length fixed arrays.
+Checked vector pushes through stable local and parameter pointers preserve
+receiver identity and pushed-value evaluation order. The Base64 source and
+saved-IR spec retains exact Go output and behavior through these operations.
+
+C export orders record definitions through fixed-array element dependencies.
+Fixed arrays of slices retain their native slice-record layout in fields, locals
+and globals. The retained exporter check exercises these layouts from source
+and saved IR.
+
 The covered subset includes the portable examples, selected native entry
 wrappers and named exports, native methods, multiple results and variadic
 native bindings, native nil versus empty slices, callback binding and retained

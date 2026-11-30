@@ -130,6 +130,29 @@ RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string
     RoundtripCaseForm(test, saved_root, saved[:], CheckConcat(name, "_saved"), package, entry, probe, host, success)
 }
 
+RoundtripVectorPointers :: (test: *NativeTest) {
+    root := CheckPath(test.work, "vector-pointer-source")
+    source := CheckPath(root, "vector_pointer.zi")
+    unused NativeWrite(test, source, #string ZI
+#import "std/vec"
+calls: s32 = 0;
+Value :: () -> s32 { calls += 1; return 41 }
+Push :: (output: *Vec(s32), value: s32) -> bool { return VecPush(output.*, value) }
+PushValue :: (output: *Vec(s32)) -> bool { return VecPush(output.*, Value()) }
+main :: () -> s32 {
+    values: Vec(s32)
+    defer VecFree(values)
+    if !Push(*values, 40) { return 1 }
+    output := *values
+    if !VecPush(output.*, 1) || !PushValue(*values) { return 2 }
+    if calls != 1 || values.count != 3 { return 3 }
+    return values[0] + values[1] + values[2] - 40
+}
+ZI)
+    input := string.[source]
+    RoundtripCase(test, root, input[:], "vector_pointer_identity", "main", "vector_pointer:main")
+}
+
 RoundtripPrivateScopes :: (test: *NativeTest) {
     root := CheckPath(test.work, "visibility-source")
     source := CheckPath(root, "visibility.zi")
@@ -168,7 +191,7 @@ ZI)
 }
 
 RoundtripGoArrays :: (test: *NativeTest) {
-    names := string.["range_mutation", "range_alias", "range_call", "array_len", "array_cap", "array_len_call", "array_cap_call", "nil_array_len", "nil_array_cap", "slice_len", "string_len", "nil_slice_len"]
+    names := string.["range_mutation", "range_alias", "range_call", "array_len", "array_cap", "array_len_call", "array_cap_call", "nil_array_len", "nil_array_cap", "slice_len", "string_len", "nil_slice_len", "literal_empty", "literal_sparse", "literal_keyed", "literal_mixed", "literal_order", "literal_named", "literal_global", "literal_nested", "literal_zero"]
     bodies := string.[
         "func Result() int32 { values := [4]int32{11,7,6,18}; var result int32; for index,value := range values { if index==0 { values[1]=90 }; result+=value }; return result }",
         "func Change(values *[4]int32) { (*values)[1]=90 }; func Result() int32 { values := [4]int32{11,7,6,18}; var result int32; for index,value := range values { if index==0 { Change(&values) }; result+=value }; return result }",
@@ -181,7 +204,16 @@ RoundtripGoArrays :: (test: *NativeTest) {
         "func Result() int32 { var value *[4]int32; return int32(cap(value))+38 }",
         "func Size(values []int32) int32 { return int32(len(values)) }; func Result() int32 { var values [4]int32; return Size(values[:])+38 }",
         "func Size(value string) int32 { return int32(len(value)) }; func Result() int32 { return Size(\"é\\x00🙂\")+35 }",
-        "func Result() int32 { var values []int32; return int32(len(values))+42 }"
+        "func Result() int32 { var values []int32; return int32(len(values))+42 }",
+        "func Result() int32 { values := [4]int32{}; return values[1]+42 }",
+        "func Result() int32 { values := [4]int32{40,2}; return values[0]+values[1]+values[3] }",
+        "func Result() int32 { values := [4]int32{3:40,0:2}; return values[0]+values[3] }",
+        "func Result() int32 { values := [5]int32{3:40,2}; return values[3]+values[4] }",
+        "var calls int32; func Next() int32 { calls++; return calls }; func Result() int32 { values := [4]int32{3:Next(),0:Next()}; return values[3]*10+values[0]+calls*15 }",
+        "type Values [4]int32; func Result() int32 { values := Values{1:42}; return values[1] }",
+        "var values=[4]int32{2:42}; func Result() int32 { return values[2] }",
+        "func Result() int32 { values := [2][2]int32{{1:40},{2}}; return values[0][1]+values[1][0] }",
+        "func Result() int32 { values := [0]int32{}; return int32(len(values))+42 }"
     ]
     probe := "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T) { if value:=Result(); value!=42 { t.Fatal(value) } }\n"
     tool := CheckPath(PathParent(test.ziran), "go2zi")
@@ -251,7 +283,12 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if test.failed { return 1 }
     RoundtripGoArrays(*test)
     if test.failed { return 1 }
+    RoundtripVectorPointers(*test)
+    if test.failed { return 1 }
     spec := CheckPath(test.repo, "tests/spec")
+    base64_sources := string.[CheckPath(spec, "std_base64.zi")]
+    RoundtripCase(*test, spec, base64_sources[:], "std_base64", "main", "std_base64:SelfTest")
+    if test.failed { return 1 }
     sqrt_sources := string.[CheckPath(spec, "std_math_sqrt.zi")]
     RoundtripCase(*test, spec, sqrt_sources[:], "generic_result_math_sqrt", "main", "std_math_sqrt:main")
     if test.failed { return 1 }
@@ -706,8 +743,11 @@ ZI
     args_root := CheckPath(test.work, "argv_source")
     args_source := CheckPath(args_root, "entry.zi")
     unused NativeWrite(*test, args_source, #string ZI
-main :: (argc: s32, argv: **u8) -> s32 {
-    if argv != null { print("%\n", argc) }
+main :: (argc: s32, input_argv: **u8) -> s32 {
+    argv := cast(**s8)(input_argv)
+    if argc != 1 || argv == null || argv[0] == null || argv[1] != null { return 2 }
+    if argv[0][0] == 0 { return 3 }
+    print("%\n", argc)
     return argc
 }
 ZI

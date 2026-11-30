@@ -199,7 +199,7 @@ func (c *converter) vectorTemporary(stmts []ast.Stmt) int {
 		return 0
 	}
 	count, ok := condition.X.(*ast.SelectorExpr)
-	if !ok || count.Sel.Name != "Count" || !c.vectorType(c.info.TypeOf(count.X)) || !c.addressableVectorOwner(count.X) {
+	if !ok || count.Sel.Name != "Count" || !c.vectorType(c.info.TypeOf(count.X)) || !c.vectorPushOwner(count.X) {
 		return 0
 	}
 	owner := count.X

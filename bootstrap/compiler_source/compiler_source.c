@@ -16,6 +16,9 @@ static int64_t compiler_source_ClosedQuote(String source, int64_t at) ZIRAN_MAYB
 static void compiler_source_Put(Slice output, int64_t* used, uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_PutScanned(Slice output, int64_t* used, uint8_t byte, int64_t* gaps) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_PutRaw(Slice output, int64_t* used, uint8_t byte) ZIRAN_MAYBE_UNUSED;
+static bool compiler_source_LiteralPosition(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
+static bool compiler_source_TypedParameters(String source) ZIRAN_MAYBE_UNUSED;
+static int64_t compiler_source_LiteralBody(String source, int64_t close) ZIRAN_MAYBE_UNUSED;
 
 static uint8_t
 compiler_source_Byte(String source, int64_t at)
@@ -2144,6 +2147,315 @@ compiler_source_ClosingParenthesis(String source)
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
     return -1LL;
+}
+
+BraceClose
+compiler_source_CloseBraces(String source, int32_t depth)
+{
+    int32_t open = depth;
+    int64_t at = 0LL;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 34 || byte == 39) {
+            at = compiler_source_AfterQuote(source, at);
+            continue;
+        }
+        bool value_0 = byte == 47;
+        if (value_0) {
+            String value_1 = source;
+            int64_t value_2 = (int64_t)((uint64_t)at + UINT64_C(1));
+            uint8_t value_3 = 0;
+            {
+                String source = value_1;
+                int64_t at = value_2;
+                if (at < 0LL || at >= (int64_t)(source).length) {
+                    value_3 = 0;
+                    goto value_4;
+                }
+                value_3 = (uint8_t)source.data[at];
+            value_4: ;
+            }
+            value_0 = (value_3 == 47);
+        }
+        if (value_0) {
+            break;
+        }
+        if (byte == 123) {
+            open = (int32_t)((uint32_t)open + 1u);
+        } else if (byte == 125) {
+            open = (int32_t)((uint32_t)open - 1u);
+            if (open == 0) {
+                return (BraceClose){.close = at, .depth = 0};
+            }
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return (BraceClose){.close = -1LL, .depth = open};
+}
+
+ProcedureLiteral
+compiler_source_FindProcedureLiteral(String source)
+{
+    ProcedureLiteral none = {.begin = -1LL, .open = -1LL, .close = -1LL, .depth = 0};
+    int64_t at = 0LL;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 34 || byte == 39) {
+            at = compiler_source_AfterQuote(source, at);
+            continue;
+        }
+        bool value_0 = byte == 47;
+        if (value_0) {
+            String value_1 = source;
+            int64_t value_2 = (int64_t)((uint64_t)at + UINT64_C(1));
+            uint8_t value_3 = 0;
+            {
+                String source = value_1;
+                int64_t at = value_2;
+                if (at < 0LL || at >= (int64_t)(source).length) {
+                    value_3 = 0;
+                    goto value_4;
+                }
+                value_3 = (uint8_t)source.data[at];
+            value_4: ;
+            }
+            value_0 = (value_3 == 47);
+        }
+        if (value_0) {
+            return none;
+        }
+        if (byte == 40 && compiler_source_LiteralPosition(source, at)) {
+            int64_t close = compiler_source_ClosingParenthesis(StringRangeAt(source, (int64_t)at, (int64_t)source.length));
+            if (close > 0LL && compiler_source_TypedParameters(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)at + UINT64_C(1))), (int64_t)((int64_t)((uint64_t)at + (uint64_t)close))))) {
+                int64_t open = compiler_source_LiteralBody(source, (int64_t)((uint64_t)at + (uint64_t)close));
+                if (open >= 0LL) {
+                    BraceClose braces = compiler_source_CloseBraces(StringRangeAt(source, (int64_t)open, (int64_t)source.length), 0);
+                    if (braces.close < 0LL) {
+                        return (ProcedureLiteral){.begin = at, .open = open, .close = -1LL, .depth = braces.depth};
+                    }
+                    return (ProcedureLiteral){.begin = at, .open = open, .close = (int64_t)((uint64_t)open + (uint64_t)(braces.close)), .depth = 0};
+                }
+            }
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return none;
+}
+
+static bool
+compiler_source_LiteralPosition(String source, int64_t at)
+{
+    int64_t before = at;
+    while (true) {
+        bool value_0 = before > 0LL;
+        if (value_0) {
+            uint8_t value_1 = (uint8_t)source.data[((int64_t)((uint64_t)before - UINT64_C(1)))];
+            bool value_2 = false;
+            {
+                uint8_t byte = value_1;
+                value_2 = byte == 32 || (byte >= 9 && byte <= 13);
+            }
+            value_0 = value_2;
+        }
+        if (!value_0) { break; }
+        before = (int64_t)((uint64_t)before - UINT64_C(1));
+    }
+    if (before == 0LL) {
+        return false;
+    }
+    uint8_t previous = (uint8_t)source.data[((int64_t)((uint64_t)before - UINT64_C(1)))];
+    if (previous == 40 || previous == 44 || previous == 91) {
+        return true;
+    }
+    if (previous == 61) {
+        String value_4 = source;
+        int64_t value_5 = (int64_t)((uint64_t)before - UINT64_C(2));
+        uint8_t value_6 = 0;
+        {
+            String source = value_4;
+            int64_t at = value_5;
+            if (at < 0LL || at >= (int64_t)(source).length) {
+                value_6 = 0;
+                goto value_7;
+            }
+            value_6 = (uint8_t)source.data[at];
+        value_7: ;
+        }
+        uint8_t operator = value_6;
+        {
+            String value_8 = StringLiteral("=!<>+-*/%&|^");
+            String loop_view_13 = StringRangeAt(value_8, (int64_t)0, (int64_t)value_8.length);
+            int64_t loop_count_13 = (int64_t)(loop_view_13).length;
+            int64_t loop_cursor_13 = 0LL;
+            while (loop_cursor_13 < loop_count_13) {
+                int64_t loop_index_13 = loop_cursor_13;
+                uint8_t excluded = (uint8_t)loop_view_13.data[loop_index_13];
+                if (operator == excluded) {
+                    return false;
+                }
+                loop_cursor_13 = (int64_t)((uint64_t)loop_cursor_13 + UINT64_C(1));
+            }
+        }
+        return true;
+    }
+    bool value_9 = before >= 6LL && StringEqual(StringRangeAt(source, (int64_t)((int64_t)((uint64_t)before - UINT64_C(6))), (int64_t)before), StringLiteral("return"));
+    bool value_10 = value_9;
+    bool value_11 = value_10;
+    if (value_11) {
+        String value_12 = source;
+        int64_t value_13 = (int64_t)((uint64_t)before - UINT64_C(7));
+        uint8_t value_14 = 0;
+        {
+            String source = value_12;
+            int64_t at = value_13;
+            if (at < 0LL || at >= (int64_t)(source).length) {
+                value_14 = 0;
+                goto value_15;
+            }
+            value_14 = (uint8_t)source.data[at];
+        value_15: ;
+        }
+        bool value_16 = false;
+        {
+            uint8_t byte = value_14;
+            uint8_t value_18 = byte;
+            bool value_19 = false;
+            {
+                uint8_t byte = value_18;
+                value_19 = (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122) || byte == 95;
+            }
+            value_16 = value_19 || (byte >= 48 && byte <= 57);
+        }
+        value_11 = !value_16;
+    }
+    return value_11;
+}
+
+static bool
+compiler_source_TypedParameters(String source)
+{
+    int64_t value_0 = compiler_source_SkipSpace(source, 0LL);
+    int64_t value_1 = (int64_t)(source).length;
+    if (value_0 >= value_1) {
+        return true;
+    }
+    int32_t depth = 0;
+    int64_t begin = 0LL;
+    int64_t at = 0LL;
+    while (at <= (int64_t)(source).length) {
+        String value_2 = source;
+        int64_t value_3 = at;
+        uint8_t value_4 = 0;
+        {
+            String source = value_2;
+            int64_t at = value_3;
+            if (at < 0LL || at >= (int64_t)(source).length) {
+                value_4 = 0;
+                goto value_5;
+            }
+            value_4 = (uint8_t)source.data[at];
+        value_5: ;
+        }
+        uint8_t byte = value_4;
+        if (at < (int64_t)(source).length && (byte == 34 || byte == 39)) {
+            at = compiler_source_AfterQuote(source, at);
+            continue;
+        }
+        if (byte == 40 || byte == 91 || byte == 123) {
+            depth = (int32_t)((uint32_t)depth + 1u);
+        } else if (byte == 41 || byte == 93 || byte == 125) {
+            depth = (int32_t)((uint32_t)depth - 1u);
+        } else if (at == (int64_t)(source).length || (byte == 44 && depth == 0)) {
+            String value_6 = source;
+            int64_t value_7 = compiler_source_SkipSpace(source, begin);
+            String part = StringRangeAt(value_6, (int64_t)value_7, (int64_t)at);
+            int64_t colon = compiler_source_FindCode(part, StringLiteral(":"));
+            bool value_8 = (int64_t)(part).length == 0LL;
+            if (!value_8) {
+                uint8_t value_9 = (uint8_t)part.data[0];
+                bool value_10 = false;
+                {
+                    uint8_t byte = value_9;
+                    value_10 = (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122) || byte == 95;
+                }
+                value_8 = !value_10;
+            }
+            bool value_12 = value_8 || colon < 0LL;
+            if (!value_12) {
+                String value_13 = StringLiteral("::");
+                bool value_14 = false;
+                {
+                    String source = part;
+                    int64_t at = colon;
+                    String text = value_13;
+                    bool value_16 = at >= 0LL && at <= (int64_t)(source).length && (int64_t)(text).length <= (int64_t)((uint64_t)((int64_t)(source).length) - (uint64_t)at);
+                    value_14 = value_16 && StringEqual(StringRangeAt(source, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)((int64_t)(text).length)))), text);
+                }
+                value_12 = value_14;
+            }
+            if (value_12) {
+                return false;
+            }
+            begin = (int64_t)((uint64_t)at + UINT64_C(1));
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return true;
+}
+
+static int64_t
+compiler_source_LiteralBody(String source, int64_t close)
+{
+    int64_t at = compiler_source_SkipSpace(source, (int64_t)((uint64_t)close + UINT64_C(1)));
+    String value_0 = source;
+    int64_t value_1 = at;
+    String value_2 = StringLiteral("->");
+    bool value_3 = false;
+    {
+        String source = value_0;
+        int64_t at = value_1;
+        String text = value_2;
+        bool value_5 = at >= 0LL && at <= (int64_t)(source).length && (int64_t)(text).length <= (int64_t)((uint64_t)((int64_t)(source).length) - (uint64_t)at);
+        value_3 = value_5 && StringEqual(StringRangeAt(source, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)((int64_t)(text).length)))), text);
+    }
+    if (value_3) {
+        at = compiler_source_SkipSpace(source, (int64_t)((uint64_t)at + UINT64_C(2)));
+        int32_t depth = 0;
+        while (at < (int64_t)(source).length) {
+            uint8_t byte = (uint8_t)source.data[at];
+            if (byte == 40 || byte == 91) {
+                depth = (int32_t)((uint32_t)depth + 1u);
+            } else if (byte == 41 || byte == 93) {
+                if (depth == 0) {
+                    return -1LL;
+                }
+                depth = (int32_t)((uint32_t)depth - 1u);
+            } else if (depth == 0 && (byte == 123 || byte == 44 || byte == 59 || byte == 61)) {
+                break;
+            }
+            at = (int64_t)((uint64_t)at + UINT64_C(1));
+        }
+    }
+    String value_6 = source;
+    int64_t value_7 = at;
+    uint8_t value_8 = 0;
+    {
+        String source = value_6;
+        int64_t at = value_7;
+        if (at < 0LL || at >= (int64_t)(source).length) {
+            value_8 = 0;
+            goto value_9;
+        }
+        value_8 = (uint8_t)source.data[at];
+    value_9: ;
+    }
+    int64_t value_10 = 0;
+    if (value_8 == 123) {
+        value_10 = at;
+    } else {
+        value_10 = -1LL;
+    }
+    return value_10;
 }
 
 ProcedureHeader

@@ -659,12 +659,12 @@ compiler_check_program_check_native_storage(ZirModule* module)
 static int32_t
 compiler_check_program_generated_helper_name(uint8_t* name)
 {
-    String generated[3] = {StringLiteral("zi_local_"), StringLiteral("zi_enum_name_"), StringLiteral("zi_print_")};
+    String generated[4] = {StringLiteral("zi_local_"), StringLiteral("zi_closure_"), StringLiteral("zi_enum_name_"), StringLiteral("zi_print_")};
     void* value_0 = zir_foreign_compiler_check_program__AllocateOrExit(sizeof(S12Array12_u8));
     S12Array12_u8* prefix_storage_0 = (S12Array12_u8*)(value_0);
     size_t value_1 = zir_foreign_compiler_check_program__strlen(name);
     size_t name_length = (size_t)((uint64_t)(value_1));
-    for (int64_t it_index = 0LL; it_index < 3; it_index++) {
+    for (int64_t it_index = 0LL; it_index < 4; it_index++) {
         String prefix = (generated)[it_index];
         zir_foreign_compiler_check_program__memset((void*)(prefix_storage_0), 0, sizeof(S12Array12_u8));
         uint8_t* value_2 = (uint8_t*)(prefix_storage_0);

@@ -180,7 +180,7 @@ check_native_storage :: (module: *IR.ZirModule) -> s32 {
 generated_helper_name :: (name: *u8) -> s32 {
     // The compiler spells these itself: nested local procedures, enum member
     // adapters and the C backend's own names.
-    generated: [3]string = .["zi_local_", "zi_enum_name_", "zi_print_"]
+    generated: [4]string = .["zi_local_", "zi_closure_", "zi_enum_name_", "zi_print_"]
     prefix_storage_0 := cast(*S12Array12_u8)AllocateOrExit(size_of(S12Array12_u8))
     defer CompilerFree(cast(*void)prefix_storage_0)
     name_length: usize = cast(usize)(cast(u64)(strlen(name)))

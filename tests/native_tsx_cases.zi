@@ -63,6 +63,105 @@ Parts :: (parts: [5]string) -> s32 {
 Report :: () { print("native TSX passed\n") }
 ZI
 
+TSX_CLOSURES :: #string ZI
+Domain :: #import "domain";
+using Callables :: #import "std/callable";
+using Vectors :: #import "std/vec";
+Transform :: #type (value: float64) -> float64;
+Holder :: struct { value: float64; }
+Factory :: #type (value: float64) -> Holder;
+Visit :: #type () -> void;
+ActionProps :: struct { action: Transform; value: float64; }
+OwnedActionProps :: struct { action: Owned(Domain.Action); value: float64; }
+ScopeProps :: struct { children: Scoped(Visit); }
+trace: s32;
+Apply :: (props: ActionProps) -> float64 { return props.action(props.value) }
+ApplyOwned :: (props: OwnedActionProps) -> float64 { return props.action(props.value) }
+Scope :: (props: ScopeProps) { props.children() }
+Deferred :: (children: Scoped(Visit)) {
+    trace = trace * 10 + 1
+    children()
+    trace = trace * 10 + 3
+}
+Offset :: (delta: float64) -> Owned(Domain.Action) {
+    return (value: float64) -> float64 { return value + delta }
+}
+TextAction :: () -> Owned(Domain.Action) {
+    label: Text = TextCopy("owned")
+    return (value: float64) -> float64 { return value + cast(float64)TextView(label).count }
+}
+Run :: () -> s32 {
+    snapshot := Domain.Snapshot()
+    recordDelta: s64 = 8
+    recordAction: Owned(Domain.RecordAction) = (instance: Domain.Instance) { Domain.MarkRecord(recordDelta) }
+    Domain.InvokeRecord(recordAction, .{id = 1})
+    if Domain.SeenRecord() != recordDelta { return 1 }
+    loops: s32
+    for outer: 0..1 {
+        loop: Scoped(Domain.Action) = (value: float64) -> float64 {
+            index: s32
+            while index < 2 { index += 1; continue }
+            return value + cast(float64)index
+        }
+        if Domain.InvokeScoped(loop, 0) != 2 { return 2 }
+        loops += 1
+    }
+    if loops != 2 { return 3 }
+    model := snapshot
+    pointer := *model
+    Scope(.{children = () {
+        pointer.value = pointer.value + 1
+        Domain.BorrowModel(pointer)
+    }})
+    if model.value != snapshot.value + 2 { return 4 }
+    values: [4]float64 = .[1, 2, 3, 4]
+    view := values[:]
+    middle := values[1:3]
+    readView: Scoped(Domain.SliceAction) = (indexes: []float64) -> float64 { return view[cast(s64)indexes[0]] + middle[0] }
+    indexes: [1]float64 = .[1]
+    if Domain.InvokeSlice(readView, indexes[:]) != 4 { return 5 }
+    make: Factory = (value: float64) -> Holder { return .{value = value} }
+    if make(4).value != 4 { return 6 }
+    half: Domain.Action = (value: float64) -> float64 { return value / 2 }
+    nested: Transform = (value: float64) -> float64 {
+        inner: Transform = (value: float64) -> float64 { return value / 2 }
+        return inner(value)
+    }
+    if Domain.Invoke(half, 10) != 5 || nested(10) != 5 { return 7 }
+    borrowedLabel := "borrowed"
+    scopedText: Text = TextCopy("state")
+    scoped: Scoped(Domain.Action) = (value: float64) -> float64 { return value + cast(float64)borrowedLabel.count }
+    nestedScoped: Scoped(Domain.Action) = (value: float64) -> float64 { return scoped(value) + cast(float64)TextView(scopedText).count }
+    if Domain.InvokeScoped(nestedScoped, 1) != 14 || TextView(scopedText).count != 5 { return 8 }
+    if Apply(.{action = (value: float64) -> float64 { return value + 1 }, value = 4}) != 5 { return 9 }
+    offset := Offset(3)
+    record := Domain.Snapshot()
+    byRecord: Owned(Domain.Action) = (value: float64) -> float64 { return value + record.value }
+    if Domain.InvokeOwned(offset, 4) != 7 || Domain.InvokeOwned(byRecord, 1) != snapshot.value + 1 { return 10 }
+    textAction := TextAction()
+    if Domain.InvokeOwned(textAction, 2) != 7 { return 11 }
+    if ApplyOwned(.{value = 4, action = (value: float64) -> float64 { return value + snapshot.value }}) != snapshot.value + 4 { return 12 }
+    stateless: Owned(Domain.Action) = (value: float64) -> float64 { return value + 2 }
+    if Domain.InvokeOwned(stateless, 3) != 5 { return 13 }
+    nestedOwned: Owned(Domain.Action) = (value: float64) -> float64 {
+        inner: Owned(Domain.Action) = (extra: float64) -> float64 { return extra + snapshot.value }
+        return Domain.InvokeOwned(inner, value)
+    }
+    if Domain.InvokeOwned(nestedOwned, 1) != snapshot.value + 1 { return 14 }
+    marker: s32 = 2
+    Scope(.{children = () {
+        Deferred(() {
+            trace = trace * 10 + marker
+            Deferred(() { trace = trace * 10 + 4 })
+        })
+    }})
+    if trace != 121433 { return 15 }
+    Scope(.{children = () { Domain.MarkRecord(7) }})
+    if Domain.SeenRecord() != 7 { return 16 }
+    return 0
+}
+ZI
+
 TSX_PRIVATE_A :: "#scope_file\nCell :: struct($T: Type) { first: T; }\nLeaf :: struct { first: s32; }\n#scope_export\nPrivateA :: () -> s32 { item: Cell(Box(Leaf)) = .{first = .{value = .{first = 11}}}; return item.first.value.first }\n"
 TSX_PRIVATE_B :: "#scope_file\nCell :: struct($T: Type) { second: T; }\nLeaf :: struct { second: s32; }\n#scope_export\nPrivateB :: () -> s32 { item: Cell(Box(Leaf)) = .{second = .{value = .{second = 12}}}; return item.second.value.second }\n"
 TSX_OTHER_OPTION :: "Option :: struct($T: Type) { has_value: bool; value: T; }\n"
@@ -152,6 +251,7 @@ import * as OtherAlias from "./domain.zi";
 import * as GlobalState from "global_state";
 import * as Facade from "generic_facade";
 import * as GenericProps from "generic_props";
+import * as Closures from "closures";
 import { Scope } from "./scope_component.tsx";
 import { Vec } from "std/vec";
 import { Option as Maybe } from "std/option";
@@ -203,6 +303,7 @@ function LabelLength(before: s32, text: string, after: s32): s64 {
     return s64(before) + text.count + s64(after);
 }
 export function main(): s32 {
+    if (Closures.Run() !== s32(0)) { return s32(51); }
     if (Logic.Globals() !== s32(23) || Logic.BumpGlobals() !== s32(2) || Logic.Globals() !== s32(24)) { return s32(30); }
     if (Logic.Defaulted(s32(2)) !== s32(7) || Logic.Defaulted(s32(2), s32(1)) !== s32(3) || Logic.defaultStarts !== s32(1)) { return s32(36); }
     const firstSite = <Logic.Located/>; const secondSite = <Logic.Located/>;
@@ -376,6 +477,18 @@ import { Half as Divide } from "logic";
 import * as Logic from "logic";
 TSX
 
+ClosureModule :: () -> string {
+    literals := "    literalsTotal: float64\n"
+    for index: 0..39 {
+        name := CheckConcat("literal", CheckNumber(index))
+        literals = CheckConcat(literals, CheckConcat("    ", CheckConcat(name,
+            ": Transform = (value: float64) -> float64 { return value / 2 }\n")))
+        literals = CheckConcat(literals, CheckConcat("    literalsTotal += ", CheckConcat(name, "(2)\n")))
+    }
+    literals = CheckConcat(literals, "    if literalsTotal != 40 { return 17 }\n")
+    return TextDetach(TextReplace(TSX_CLOSURES, "    marker: s32 = 2\n", CheckConcat(literals, "    marker: s32 = 2\n")))
+}
+
 TsxApplication :: () -> string {
     // More callback declarations than the initial module allocation exercise
     // relocation while the enclosing function is still being parsed.
@@ -461,6 +574,17 @@ TsxTargets :: (test: *NativeTest, source: string, root: string, label: string) -
     return !test.failed && NativeExpect(test, run[:], expected)
 }
 
+LiteralReject :: (test: *NativeTest, root: string, name: string, body: string, diagnostic: string) -> bool {
+    path := CheckPath(root, CheckConcat(name, ".zi"))
+    source := CheckConcat("using Callables :: #import \"std/callable\";\nusing Vectors :: #import \"std/vec\";\nAction :: #type () -> float64;\nTextAction :: #type () -> string;\nBorrowed :: struct { text: string; }\n", body)
+    if !NativeWrite(test, path, source) { return false }
+    command := string.[test.ziran, "check", "--checks", "--root", root, path]
+    result := NativeInvoke(test, command[:])
+    return NativeAssert(test, result.code > 0 && result.code < 124 &&
+        TextContains(result.error, diagnostic) && TextContains(result.error, CheckConcat(name, ".zi:")),
+        CheckConcat("procedure literal rejection: ", name))
+}
+
 TsxReject :: (test: *NativeTest, root: string, name: string, body: string, diagnostic: string) -> bool {
     path := CheckPath(root, CheckConcat(name, ".tsx"))
     if !NativeWrite(test, path, body) { return false }
@@ -524,6 +648,7 @@ TsxProject :: (test: *NativeTest) -> bool {
         !FixtureOverrides(test, project, aliases[:], paths[:]) ||
         !NativeWrite(test, CheckPath(project, "src/native_app.tsx"), source) ||
         !NativeWrite(test, CheckPath(project, "src/domain.zi"), TSX_DOMAIN) ||
+        !NativeWrite(test, CheckPath(project, "src/closures.zi"), TextDetach(TextReplace(ClosureModule(), "\"domain\"", "\"TSXProject/Model\""))) ||
         !NativeWrite(test, CheckPath(project, "src/global_state.zi"), TSX_GLOBAL_STATE) ||
         !NativeWrite(test, CheckPath(project, "src/private_a.zi"), TSX_PRIVATE_A) ||
         !NativeWrite(test, CheckPath(project, "src/private_b.zi"), TSX_PRIVATE_B) ||
@@ -570,6 +695,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     saved_root := CheckPath(test.work, "ir")
     if !NativeWrite(*test, source, TsxApplication()) ||
         !NativeWrite(*test, CheckPath(root, "domain.zi"), TSX_DOMAIN) ||
+        !NativeWrite(*test, CheckPath(root, "closures.zi"), ClosureModule()) ||
         !NativeWrite(*test, CheckPath(root, "global_state.zi"), TSX_GLOBAL_STATE) ||
         !NativeWrite(*test, CheckPath(root, "private_a.zi"), TSX_PRIVATE_A) ||
         !NativeWrite(*test, CheckPath(root, "private_b.zi"), TSX_PRIVATE_B) ||
@@ -608,6 +734,17 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "missing_property", "interface Props { value: number; } function Item(props: Props): number { return props.value; } export function main(): s32 { return s32(<Item/>); }", "missing required initializer field") ||
         !TsxReject(*test, root, "missing_generic_field", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {}; return s32(box.value); }", "missing required initializer field") ||
         !TsxReject(*test, root, "local_view", "import { Text, TextCopy } from \"std/vec\"; export function Leak(): string { const owned: Text = TextCopy(\"temporary\"); return TextView(owned); }", "returned text view borrows local or temporary storage") ||
+        !LiteralReject(*test, root, "literal_capture", "main :: () -> s32 { value: float64 = 1; action: Action = () -> float64 { return value }; return 0 }", "requires an Owned(Signature) context") ||
+        !LiteralReject(*test, root, "literal_capture_view", "main :: () -> s32 { text := \"borrowed\"; action: Owned(Action) = () -> float64 { return cast(float64)text.count }; return 0 }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
+        !LiteralReject(*test, root, "literal_scoped_escape", "Leak :: () -> Scoped(Action) { value: float64 = 1; action: Scoped(Action) = () -> float64 { return value }; return action }", "Scoped callable cannot be returned or retained") ||
+        !LiteralReject(*test, root, "literal_capture_record_view", "main :: () -> s32 { record := Borrowed.{text = \"borrowed\"}; action: Owned(Action) = () -> float64 { return cast(float64)record.text.count }; return 0 }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
+        !LiteralReject(*test, root, "literal_capture_escape", "main :: () -> s32 { text: Text = TextCopy(\"owned\"); action: Owned(TextAction) = () -> string { return TextView(text) }; return 0 }", "returned text view borrows local or temporary storage") ||
+        !LiteralReject(*test, root, "literal_capture_write", "main :: () -> s32 {\n    value: float64 = 1\n    action: Owned(Action) = () -> float64 {\n        value = 2\n        return value\n    }\n    return 0\n}", "callback captures are immutable snapshots") ||
+        !LiteralReject(*test, root, "literal_capture_move", "main :: () -> s32 { text: Text = TextCopy(\"owned\"); action: Owned(Action) = () -> float64 { return cast(float64)TextView(text).count }; return cast(s32)TextView(text).count }", "after moving") ||
+        !LiteralReject(*test, root, "literal_callback", "Step :: #type (value: float64) -> float64;\nmain :: () -> s32 { action: Step = (value: bool) -> float64 { return 1 }; return 0 }", "does not match slot signature") ||
+        !LiteralReject(*test, root, "literal_file_scope", "handler: Action = () -> float64 { return 1 };\n", "procedure literals are supported in procedure bodies") ||
+        !LiteralReject(*test, root, "literal_polymorphic", "Each :: (value: $T) -> s32 { action: Action = () -> float64 { return 1 }; return 0 }", "procedure literals in polymorphic procedures are not supported yet") ||
+        !LiteralReject(*test, root, "literal_directive", "main :: () -> s32 { action := #closure zi_closure_1; return 0 }", "unknown expression directive #closure") ||
         !TsxReject(*test, root, "closing", "interface Props { children: string[]; } function Item(props: Props): s32 { return s32(0); } export function main(): s32 { return <Item>text</Other>; }", "closing component does not match") { return 1 }
     foreign_source := CheckPath(root, "foreign_scoped.zi")
     if !NativeWrite(*test, foreign_source, "using C :: #import \"std/callable\";\nAction :: #type () -> float64;\nlib :: #system_library \"c\";\nForeign :: (action: Scoped(Action)) -> float64 #foreign lib \"foreign_scoped\";\n") { return 1 }

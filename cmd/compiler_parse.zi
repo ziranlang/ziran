@@ -449,6 +449,11 @@ ParsePrefix :: (p: *Parser) -> s32 {
         Services.Fatal(p.span, "parse.caller_location", "#caller_location is only valid as a parameter default")
     } else if Take(p, "#compile_time") {
         result = Node(p, IR.ZirExprKind.COMPILE_TIME, start, "", "", -1, -1)
+    } else if Take(p, "#closure") {
+        literal := Token(p)
+        if p.token.kind != Scan.TokenKind.Ident { p.failed = true; p.depth -= 1; return -1 }
+        Advance(p)
+        result = Node(p, IR.ZirExprKind.OWNED_LAMBDA, start, literal, "", -1, -1)
     } else if Take(p, "#procedure_name") {
         if scope.count == 0 { Services.Fatal(p.span, "parse.procedure_name", "#procedure_name() requires a procedure scope") }
         Expect(p, "(")

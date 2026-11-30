@@ -411,6 +411,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
     local_names: *ParserArray2_ParserArray128_u8 = null
     local_count: s32 = 0
     local_depth: s32 = 0
+    closure_depth: s32 = 0
+    closure_count: s32 = 0
     body_mcount: s32 = 0
     checks_count: s32 = 0
     in_block_comment: s32 = 0
@@ -505,7 +507,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("unterminated block comment"))
                     unreachable
                 }
-                if (((((pending_len != 0) || (paren_depth != 0)) || (bracket_depth != 0)) || (in_string != 0)) || (expr_brace != 0)) {
+                replay_continues := load_depth == 0 && deferred_next > 0 && deferred_next < tables.deferred.count
+                if !replay_continues && (((((pending_len != 0) || (paren_depth != 0)) || (bracket_depth != 0)) || (in_string != 0)) || (expr_brace != 0)) {
                     die_at(Span(cast(*u8)(*(((buffers).rel).items)), pending_start_line, pending_start_column), ParserCString("unterminated source declaration or expression"))
                     unreachable
                 }
@@ -525,6 +528,10 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     copy_text(cast(*u8)(*(((buffers).rel).items)), cast(usize)size_of(ParserArray1024_u8), cast(*u8)(*(((next).rel).items)))
                     prepend_logical_line(cast(*ParserArray32768_u8)(*(((buffers).onelineq).items)), *(onelineq_count), (next).line, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
                     continue loop_96
+                }
+                if closure_depth > 0 {
+                    die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("unterminated procedure literal"))
+                    unreachable
                 }
                 if (load_depth == 0) {
                     break loop_96
@@ -596,6 +603,21 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     continue loop_96
                 }
                 continue loop_96
+            }
+            if from_queue == 0 && contains_source_directive(trimmed, ParserCString("#closure")) != 0 {
+                die_at(Span(cast(*u8)*buffers.rel.items[0], line_no, trimmed_column), ParserCString("unknown expression directive #closure"))
+                unreachable
+            }
+            if closure_depth > 0 || (mode == 2 && fn != null && local_depth == 0 && active_source != 0 && compile_condition_line == 0) {
+                if hoist_procedure_literals(trimmed, fn, *closure_depth, *closure_count, *tables.deferred, cast(*u8)*buffers.rel.items[0], line_no, cast(*u8)*buffers.line.items[0]) {
+                    snprintf(cast(*u8)*buffers.raw.items[0], size_of(ParserArray16384_u8), ParserCString("%s"), cast(*u8)*buffers.line.items[0])
+                    trimmed = trim(cast(*u8)*buffers.raw.items[0])
+                    if trimmed[0] == 0 { continue loop_96 }
+                }
+            } else if active_source != 0 && compile_condition_line == 0 && local_depth == 0 &&
+                looks_like_function_header(trimmed) == 0 && Source.FindProcedureLiteral(IR.CText(trimmed)).begin >= 0 {
+                die_at(Span(cast(*u8)*buffers.rel.items[0], line_no, trimmed_column), ParserCString("procedure literals are supported in procedure bodies; file-scope initializers and record field defaults are not yet"))
+                unreachable
             }
             if (pending_len == 0) {
                 pending_start_line = line_no
@@ -729,7 +751,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             if (((cast(s32)(cast(s8)(last)) == 38) || (cast(s32)(cast(s8)(last)) == 124)) && (((cast(s32)(cast(s8)(prev)) == cast(s32)(cast(s8)(last))) || (cast(s32)(cast(s8)(prev)) == 32)) || (cast(s32)(cast(s8)(prev)) == 9))) {
                 continue loop_96
             }
-            if (!(from_queue != 0) && !(have_look != 0)) {
+            if !(from_queue != 0) && !(have_look != 0) && closure_depth == 0 {
                 while loop_101 := (read_source_line(cast(*u8)(*(((buffers).la).items)), cast(usize)size_of(ParserArray16384_u8), *(source), path, line_no) != cast(*u8)((null))) {
                     lt: *u8
                     cont: s32
@@ -2158,6 +2180,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         return null
     }
     module = *program.modules[0]
+    if !fragment { mark_procedure_literals(module) }
     relative_path := cast(*u8)*buffers.rel.items[0]
     if uses_formatting != 0 {
         ensure_source_import(module, relative_path, ParserCString("std/format"), ParserCString("format"), ParserCString("#import \"std/format\";"))
@@ -3113,6 +3136,113 @@ ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCom
     program := parse_source(path, root, lowered, callback, cast(*void)*imports, defines, define_count, site, false)
     if program != null { CompilerFree(cast(*void)lowered) }
     return program
+}
+
+#scope_file
+defer_text :: (deferred: *DeferredLines, text: string, rel: *u8, line_no: s32) {
+    copy := cast(*u8)AllocateOrExit(cast(usize)(text.count + 1))
+    defer CompilerFree(cast(*void)copy)
+    if text.count > 0 { unused memcpy(cast(*void)copy, cast(*void)ParserCString(text), cast(usize)text.count) }
+    copy[text.count] = 0
+    defer_line(deferred, copy, rel, line_no, 0, 1, 0)
+}
+
+put_text :: (output: *u8, used: *s64, text: string, span: IR.ZirSourceSpan) {
+    if <<used + text.count >= size_of(ParserArray16384_u8) {
+        die_at(span, ParserCString("statement with procedure literals exceeds the source line limit")); unreachable
+    }
+    if text.count > 0 { unused memcpy(cast(*void)(cast(usize)output + cast(usize)<<used), cast(*void)ParserCString(text), cast(usize)text.count) }
+    <<used += text.count
+    output[<<used] = 0
+}
+
+hoist_procedure_literals :: (line: *u8, fn: *IR.ZirFunction, depth: *s32, count: *s32, deferred: *DeferredLines,
+                             rel: *u8, line_no: s32, output: *u8) -> bool {
+    text := IR.CText(line)
+    span := Span(rel, line_no, 1)
+    used: s64 = 0
+    output[0] = 0
+    changed := false
+    while true {
+        if <<depth > 0 {
+            changed = true
+            braces := Source.CloseBraces(text, <<depth)
+            if braces.close < 0 {
+                defer_text(deferred, text, rel, line_no)
+                <<depth = braces.depth
+                text = ""
+                break
+            }
+            defer_text(deferred, text[:braces.close + 1], rel, line_no)
+            <<depth = 0
+            text = text[braces.close + 1:]
+            continue
+        }
+        literal := Source.FindProcedureLiteral(text)
+        if literal.begin < 0 { break }
+        if fn.is_template != 0 {
+            die_at(span, ParserCString("procedure literals in polymorphic procedures are not supported yet")); unreachable
+        }
+        changed = true
+        <<count += 1
+        name: [32]u8
+        unused snprintf(*name[0], size_of(type_of(name)), ParserCString("zi_closure_%d :: "), <<count)
+        declared := IR.CText(*name[0])
+        named := declared[:declared.count - 4]
+        put_text(output, *used, text[:literal.begin], span)
+        put_text(output, *used, "#closure ", span)
+        put_text(output, *used, named, span)
+        last := ifx literal.close >= 0 then literal.close else literal.open
+        body := text[literal.begin:last + 1]
+        header := cast(*u8)AllocateOrExit(cast(usize)(declared.count + body.count + 1))
+        defer CompilerFree(cast(*void)header)
+        unused memcpy(cast(*void)header, cast(*void)ParserCString(declared), cast(usize)declared.count)
+        unused memcpy(cast(*void)(cast(usize)header + cast(usize)declared.count), cast(*void)ParserCString(body), cast(usize)body.count)
+        header[declared.count + body.count] = 0
+        defer_line(deferred, header, rel, line_no, 0, 1, 0)
+        if literal.close >= 0 {
+            text = text[literal.close + 1:]
+            continue
+        }
+        rest := text[literal.open + 1:]
+        start: s64 = 0
+        while start < rest.count && (rest[start] == #char " " || rest[start] == #char "\t") { start += 1 }
+        if start < rest.count { defer_text(deferred, rest[start:], rel, line_no) }
+        <<depth = literal.depth
+        text = ""
+        break
+    }
+    if !changed { return false }
+    put_text(output, *used, text, span)
+    return true
+}
+
+mark_procedure_literals :: (module: *IR.ZirModule) {
+    function_count := module.function_count
+    for owner: cast(s32)0..function_count - 1 {
+        expression_count := module.functions[owner].expr_count
+        for index: cast(s32)0..expression_count - 1 {
+            value := module.functions[owner].exprs[index]
+            if value.kind != .OWNED_LAMBDA || value.first_child >= 0 { continue }
+            name := IR.CText(value.name)
+            literal: s32 = -1
+            for candidate: cast(s32)0..module.function_count - 1 {
+                if IR.CText(*module.functions[candidate].name[0]) == name { literal = candidate }
+            }
+            if literal < 0 { die_at(value.span, ParserCString("procedure literal body is missing: %s"), value.name); unreachable }
+            module.functions[literal].is_native_arrow = 1
+            module.functions[literal].is_public = 0
+            module.functions[literal].is_file_private = 1
+            drop: [48]u8
+            unused snprintf(*drop[0], size_of(type_of(drop)), ParserCString("%s_drop"), value.name)
+            release := ModuleAddFunction(module, KeepName(*drop[0]), KeepParameters(ParserCString("__tsx_state: *u8")),
+                KeepName(ParserCString("void")), 0, module.functions[literal].span)
+            if release == null { die_at(value.span, ParserCString("cannot allocate procedure literal cleanup")); unreachable }
+            release.from_ir = 1
+            release.is_file_private = 1
+            SymbolLookupsChanged()
+        }
+    }
 }
 
 #scope_file

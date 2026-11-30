@@ -80,6 +80,7 @@ compatible_checked :: (c: *Checker, to: *u8, from: *u8) -> s32 #foreign compiler
 contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "private_check_contains_vec";
 owned_call_slot :: (c: *Checker, index: s32, operand_type: *u8, slot_owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "private_check_owned_call_slot";
 contextual_slot :: (c: *Checker, index: s32, expected: *u8) #foreign compiler "private_check_contextual_slot";
+infer_literal_captures :: (c: *Checker, index: s32) #foreign compiler "private_check_infer_literal_captures";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 error_suggested :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8, suggested: *u8) #foreign compiler "private_check_error_suggested";
 nearest_record_field :: (record: *IR.ZirType, name: *u8, out: *u8, size: usize) -> *u8 #foreign compiler "private_check_nearest_record_field";
@@ -2040,6 +2041,11 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         (e).type = KeepName(CheckCString("integer"))
         return (e).type
     }
+    if e.kind == .OWNED_LAMBDA && e.first_child < 0 {
+        infer_literal_captures(c, index)
+        if c.fn.exprs[index].kind == .IDENT { return expression_type(c, index) }
+        e = *c.fn.exprs[index]
+    }
     needs_callable_context := e.kind == .OWNED_LAMBDA || e.kind == .JSX_CHILDREN
     if e.kind == .IDENT && e.is_function_value == 0 {
         slot := FindType(c.module, *c.expected_type.items[0], null)
@@ -2049,7 +2055,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         contextual_slot(c, index, *c.expected_type.items[0])
         e = *c.fn.exprs[index]
         if e.kind == .OWNED_LAMBDA || e.kind == .JSX_CHILDREN {
-            error(c, e.span, CheckCString("capturing arrow requires an Owned(Signature) context or Scoped(Signature); JSX children need a concrete props slot"), e.name)
+            error(c, e.span, CheckCString("capturing procedure literal requires an Owned(Signature) context or Scoped(Signature); JSX children need a concrete props slot"), e.name)
             return CheckCString("")
         }
     }

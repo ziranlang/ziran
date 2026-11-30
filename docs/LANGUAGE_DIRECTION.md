@@ -232,9 +232,23 @@ Public `using` import re-exports, checked `#as` conversions, and supported
 forward discovery remain language gaps.
 A procedure type can be named with `Child :: #type (s32) -> ();` or
 `Compute :: #type (s32) -> s32;` and passed a named
-function value. Capture-free procedure values can be stored in records, fixed
-arrays, and globals, and returned from functions. The callbacks do not capture
-caller locals, so callback code uses explicit state or a named function.
+function value or a procedure literal. Capture-free procedure values can be
+stored in records, fixed arrays, and globals, and returned from functions.
+A procedure literal is a Jai procedure written as an expression:
+`(value: s32) -> s32 { return value + delta }`, with `-> Result` omitted for
+`void`. It may appear as an initializer, return value, call argument or record
+field, on one line or several, and its body is an ordinary statement block that
+may contain further literals. The body may read the enclosing procedure's
+locals and parameters; its own parameters and locals shadow them as nested
+blocks do. The target type decides what a read means. A plain procedure type,
+or a binding without a declared type, accepts only literals that capture
+nothing. `Owned(F)` from `std/callable` moves an immutable snapshot of the
+captured values into the callable; `Scoped(F)` borrows the captured places for
+calls within their lexical scope, including writes. Captures follow the same
+ownership, borrow and escape rules as native TypeScript arrows, and lower to
+the same checked closure IR, so source and saved IR behave alike on every
+target. Literals in file-scope initializers, record field defaults and
+polymorphic procedures are the next step and are rejected for now.
 Procedure type results are checked across the portable runtime and generated
 targets. `#c_call` procedure types use C callback pointers in native C
 output and may be stored in native records. A named Ziran function with

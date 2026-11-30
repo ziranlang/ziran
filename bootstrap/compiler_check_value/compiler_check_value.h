@@ -2,13 +2,16 @@
 #ifndef ZIRAN_COMPILER_CHECK_VALUE_H
 #define ZIRAN_COMPILER_CHECK_VALUE_H
 
-#include <stdint.h>
-#include <stddef.h>
 #include <stdbool.h>
+#include "zir_string_types.h"
 #include "zir_slice.h"
 #ifndef ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
 #define ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
 typedef struct __type_131eebaaeb761e42 __type_131eebaaeb761e42;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9f828aa1372cb21a
+#define ZIRAN_CONCRETE_FORWARD___type_9f828aa1372cb21a
+typedef struct __type_9f828aa1372cb21a __type_9f828aa1372cb21a;
 #endif
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
@@ -23,6 +26,15 @@ extern "C" {
 
 struct __type_131eebaaeb761e42 {
     uint8_t* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9f828aa1372cb21a
+#define ZIRAN_CONCRETE___type_9f828aa1372cb21a
+
+struct __type_9f828aa1372cb21a {
+    String* data;
     int64_t count;
     int64_t capacity;
 };
@@ -69,6 +81,8 @@ int32_t private_check_assignable(Checker* c, int32_t index);
 int32_t private_check_readonly_text_destination(Checker* c, int32_t index);
 int32_t private_check_callback_type_equal(ZirModule* left_module, uint8_t* left, ZirModule* right_module, uint8_t* right, int32_t depth);
 bool private_check_capture_safe(ZirModule* module, uint8_t* type, int32_t depth);
+int32_t private_check_bind_literal_environment(ZirFunction* fn, ZirModule* module);
+void private_check_infer_literal_captures(Checker* c, int32_t index);
 ZirType* private_check_owned_call_slot(Checker* c, int32_t index, uint8_t* operand_type, ZirModule** slot_owner);
 void private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected);
 int32_t TypeOfOperand(uint8_t* source, uint8_t* operand, size_t capacity);

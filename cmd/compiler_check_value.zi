@@ -1656,6 +1656,185 @@ closure_node :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: string,
     return fn.expr_count - 1
 }
 
+literal_identifier :: (byte: u8) -> bool {
+    return byte == #char "_" || (byte >= #char "a" && byte <= #char "z") ||
+        (byte >= #char "A" && byte <= #char "Z") || (byte >= #char "0" && byte <= #char "9")
+}
+
+literal_declares :: (fn: *IR.ZirFunction, name: string) -> bool {
+    parameters := IR.CText(FunctionArgs(fn))
+    start: s64 = 0
+    depth: s32 = 0
+    for at: cast(s64)0..parameters.count {
+        byte: u8 = ifx at < parameters.count then parameters[at] else #char ","
+        if byte == #char "(" || byte == #char "[" { depth += 1 }
+        else if byte == #char ")" || byte == #char "]" { depth -= 1 }
+        else if byte == #char "," && depth == 0 {
+            while start < at && (parameters[start] == #char " " || parameters[start] == #char "\t") { start += 1 }
+            end := start
+            while end < at && literal_identifier(parameters[end]) { end += 1 }
+            if parameters[start:end] == name { return true }
+            start = at + 1
+        }
+    }
+    for index: cast(s32)0..fn.stmt_count - 1 {
+        if fn.stmts[index].kind == .DECL && fn.stmts[index].names.name != null &&
+           IR.CText(fn.stmts[index].names.name) == name { return true }
+    }
+    return false
+}
+
+literal_add :: (names: *Vec(string), name: string) -> bool {
+    for at: 0..names.count - 1 { if (<<names)[at] == name { return true } }
+    return VecPush(<<names, name)
+}
+
+literal_function :: (c: *Checker, name: *u8) -> *IR.ZirFunction {
+    owner: *IR.ZirModule = null
+    literal: *IR.ZirFunction = null
+    if ResolveFunction(c.module, name, *owner, *literal) != 1 || owner != c.module ||
+       literal.is_native_arrow == 0 { return null }
+    return literal
+}
+
+literal_free_names :: (c: *Checker, fn: *IR.ZirFunction, names: *Vec(string), depth: s32) -> bool {
+    if depth > 64 { return false }
+    for index: cast(s32)0..fn.expr_count - 1 {
+        value := fn.exprs[index]
+        if value.kind == .OWNED_LAMBDA && value.first_child < 0 {
+            nested := literal_function(c, value.name)
+            if nested == null { return false }
+            inner: Vec(string)
+            defer VecFree(inner)
+            if !literal_free_names(c, nested, *inner, depth + 1) { return false }
+            for name: inner {
+                if literal_declares(fn, name) { continue }
+                if !literal_add(names, name) { return false }
+            }
+            continue
+        }
+        if value.kind != .IDENT || value.is_this != 0 || value.name == null { continue }
+        name := IR.CText(value.name)
+        if name.count == 0 || !literal_identifier(name[0]) || (name[0] >= #char "0" && name[0] <= #char "9") { continue }
+        qualified := false
+        for byte: name { if !literal_identifier(byte) { qualified = true } }
+        if qualified || literal_declares(fn, name) { continue }
+        if !literal_add(names, name) { return false }
+    }
+    return true
+}
+
+literal_capture_operand :: (c: *Checker, name: string, span: IR.ZirSourceSpan) -> s32 {
+    if lookup_lexical(c, Services.KeepName(name))[0] != 0 {
+        return closure_node(c.fn, .IDENT, name, span, name)
+    }
+    if c.fn.capture_environment[0] == 0 { return -1 }
+    environment := FindType(c.module, *c.fn.capture_environment[0], null)
+    if environment == null { return -1 }
+    offset: usize = 0
+    field: IR.ZirTypeField
+    while TypeNextField(environment, *offset, *field) == 1 {
+        if IR.CText(*field.name[0]) == name { return literal_environment_access(c.fn, name, span, field.type[0] == #char "*") }
+    }
+    return -1
+}
+
+#scope_export
+#program_export "private_check_bind_literal_environment"
+bind_literal_environment :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 {
+    if fn.capture_environment[0] == 0 || fn.from_ir != 0 { return 1 }
+    environment := FindType(module, *fn.capture_environment[0], null)
+    if environment == null { return 0 }
+    count := fn.expr_count
+    for at: cast(s32)0..count - 1 {
+        entry := fn.exprs[at]
+        called := entry.kind == .CALL && entry.left < 0
+        if (entry.kind != .IDENT && !called) || entry.is_this != 0 || entry.name == null { continue }
+        name := IR.CText(entry.name)
+        if name.count == 0 || literal_declares(fn, name) { continue }
+        offset: usize = 0
+        field: IR.ZirTypeField
+        borrowed := false
+        found := false
+        while TypeNextField(environment, *offset, *field) == 1 {
+            if IR.CText(*field.name[0]) == name { found = true; borrowed = field.type[0] == #char "*"; break }
+        }
+        if !found { continue }
+        if called {
+            access := literal_environment_access(fn, name, entry.span, borrowed)
+            if access < 0 { return 0 }
+            fn.exprs[at].left = access
+            fn.exprs[at].name = KeepName(CheckCString(""))
+            continue
+        }
+        base := closure_node(fn, .IDENT, "__tsx_environment", entry.span, "__tsx_environment")
+        if base < 0 { return 0 }
+        if borrowed {
+            member := closure_node(fn, .MEMBER, closure_join("__tsx_environment.", name), entry.span, name, base)
+            if member < 0 { return 0 }
+            unused IR.CopyText(fn.exprs[member].op[:], ".")
+            fn.exprs[at].kind = .UNARY
+            fn.exprs[at].name = KeepName(CheckCString(""))
+            fn.exprs[at].left = -1
+            fn.exprs[at].right = member
+            fn.exprs[at].text = Services.Keep(closure_join("*__tsx_environment.", name))
+            unused IR.CopyText(fn.exprs[at].op[:], "*")
+            continue
+        }
+        fn.exprs[at].kind = .MEMBER
+        fn.exprs[at].left = base
+        fn.exprs[at].text = Services.Keep(closure_join("__tsx_environment.", name))
+        unused IR.CopyText(fn.exprs[at].op[:], ".")
+    }
+    return order_using_expressions(fn)
+}
+
+#scope_file
+literal_environment_access :: (fn: *IR.ZirFunction, name: string, span: IR.ZirSourceSpan, borrowed: bool) -> s32 {
+    base := closure_node(fn, .IDENT, "__tsx_environment", span, "__tsx_environment")
+    member := closure_node(fn, .MEMBER, closure_join("__tsx_environment.", name), span, name, base)
+    if base < 0 || member < 0 { return -1 }
+    unused IR.CopyText(fn.exprs[member].op[:], ".")
+    if !borrowed { return member }
+    place := closure_node(fn, .UNARY, closure_join("*__tsx_environment.", name), span, "", -1, member)
+    if place >= 0 { unused IR.CopyText(fn.exprs[place].op[:], "*") }
+    return place
+}
+
+#scope_export
+#program_export "private_check_infer_literal_captures"
+infer_literal_captures :: (c: *Checker, index: s32) {
+    value := c.fn.exprs[index]
+    if value.kind != .OWNED_LAMBDA || value.first_child >= 0 { return }
+    literal := literal_function(c, value.name)
+    if literal == null {
+        error(c, value.span, CheckCString("procedure literal body is missing"), value.name)
+        return
+    }
+    free: Vec(string)
+    defer VecFree(free)
+    if !literal_free_names(c, literal, *free, 0) {
+        error(c, value.span, CheckCString("cannot resolve procedure literal captures"), value.name)
+        return
+    }
+    head: s32 = -1
+    tail: s32 = -1
+    for name: free {
+        operand := literal_capture_operand(c, name, value.span)
+        if operand < 0 { continue }
+        c.fn.exprs[operand].argument_name = Services.KeepName(name)
+        if tail >= 0 { c.fn.exprs[tail].next_sibling = operand } else { head = operand }
+        tail = operand
+    }
+    if head < 0 {
+        c.fn.exprs[index].kind = .IDENT
+        c.fn.exprs[index].text = value.name
+        return
+    }
+    c.fn.exprs[index].first_child = head
+}
+
+#scope_file
 contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.ZirType,
                              owned_owner: *IR.ZirModule) {
     value := c.fn.exprs[index]
@@ -1728,19 +1907,25 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
         child = next
     }
     if body.count == 0 { body = "__unit: u8;" }
-    env := ModuleAddType(c.module, Services.KeepName(env_name), value.span)
-    if env == null || !IR.CopyText(env.body[:], body) {
-        error(c, value.span, CheckCString("callback capture record is too large"), value.name); return
+    prepared := invoke.capture_environment[0] != 0
+    if prepared && IR.CText(*invoke.capture_environment[0]) != env_name {
+        error(c, value.span, CheckCString("callback environment changed between checks"), value.name); return
     }
-    env.is_public = 0
-    env.is_file_private = 1
-    Services.LookupsChanged()
+    if !prepared {
+        env := ModuleAddType(c.module, Services.KeepName(env_name), value.span)
+        if env == null || !IR.CopyText(env.body[:], body) {
+            error(c, value.span, CheckCString("callback capture record is too large"), value.name); return
+        }
+        env.is_public = 0
+        env.is_file_private = 1
+        Services.LookupsChanged()
+    }
     environment := closure_node(c.fn, .COMPOUND, env_name, value.span, env_name)
     if environment < 0 { error(c, value.span, CheckCString("cannot allocate callback environment"), value.name); return }
     c.fn.exprs[environment].first_child = head
     c.fn.exprs[environment].type = Services.KeepName(env_name)
 
-    if scoped {
+    if scoped && !prepared {
         count := invoke.expr_count
         for i: cast(s32)0..count - 1 {
             entry := invoke.exprs[i]
@@ -1757,31 +1942,37 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
             unused IR.CopyText(invoke.exprs[i].op[:], "*")
         }
     }
-    // Slice signatures have already been normalized. Keep the hidden argument
-    // canonical too, so rechecking saved IR cannot change its signature text.
-    original_args := IR.CText(FunctionArgs(invoke))
-    hidden_args := closure_join("__tsx_state:*u8", ifx original_args.count > 0 then ", " else "", original_args)
-    invoke.args_text = Services.KeepParameters(hidden_args)
-    invoke.default_args_text = null
-    unused IR.CopyText(invoke.capture_environment[:], env_name)
-    state := closure_node(invoke, .IDENT, "__tsx_state", value.span, "__tsx_state")
-    pointer_type := closure_join("*", env_name)
-    cast_env := closure_node(invoke, .CAST, closure_join("cast(", pointer_type, ")(__tsx_state)"),
-        value.span, pointer_type, -1, state)
-    old_count := invoke.stmt_count
-    declaration := FunctionAddStmt(invoke, .DECL, Services.Keep("__tsx_environment"), value.span)
-    if declaration == null { error(c, value.span, CheckCString("cannot allocate callback environment binding"), value.name); return }
-    declaration.names = .{name = Services.KeepName("__tsx_environment")}
-    declaration.type = Services.KeepName(pointer_type)
-    declaration.expr_root = cast_env
-    saved := declaration[0]
-    unused memmove(cast(*void)*invoke.stmts[1], cast(*void)invoke.stmts, cast(usize)old_count * size_of(IR.ZirStmt))
-    invoke.stmts[0] = saved
-    // Borrowed accesses insert a dereference before their new member operand.
-    // Restore child-before-parent order in the generated body as well as the
-    // caller before checked IR is serialized or lowered.
-    if scoped && order_using_expressions(invoke) == 0 {
-        error(c, value.span, CheckCString("cannot order borrowed callback captures"), value.name); return
+    if !prepared {
+        // Slice signatures have already been normalized. Keep the hidden argument
+        // canonical too, so rechecking saved IR cannot change its signature text.
+        original_args := IR.CText(FunctionArgs(invoke))
+        hidden_args := closure_join("__tsx_state:*u8", ifx original_args.count > 0 then ", " else "", original_args)
+        invoke.args_text = Services.KeepParameters(hidden_args)
+        invoke.default_args_text = null
+        unused IR.CopyText(invoke.capture_environment[:], env_name)
+        state := closure_node(invoke, .IDENT, "__tsx_state", value.span, "__tsx_state")
+        pointer_type := closure_join("*", env_name)
+        cast_env := closure_node(invoke, .CAST, closure_join("cast(", pointer_type, ")(__tsx_state)"),
+            value.span, pointer_type, -1, state)
+        old_count := invoke.stmt_count
+        declaration_text := "__tsx_environment"
+        if invoke.from_ir == 0 {
+            declaration_text = closure_join("__tsx_environment: ", pointer_type, closure_join(" = cast(", pointer_type, ")(__tsx_state)"))
+        }
+        declaration := FunctionAddStmt(invoke, .DECL, Services.Keep(declaration_text), value.span)
+        if declaration == null { error(c, value.span, CheckCString("cannot allocate callback environment binding"), value.name); return }
+        declaration.names = .{name = Services.KeepName("__tsx_environment")}
+        declaration.type = Services.KeepName(pointer_type)
+        declaration.expr_root = cast_env
+        saved := declaration[0]
+        unused memmove(cast(*void)*invoke.stmts[1], cast(*void)invoke.stmts, cast(usize)old_count * size_of(IR.ZirStmt))
+        invoke.stmts[0] = saved
+        // Borrowed accesses insert a dereference before their new member operand.
+        // Restore child-before-parent order in the generated body as well as the
+        // caller before checked IR is serialized or lowered.
+        if scoped && order_using_expressions(invoke) == 0 {
+            error(c, value.span, CheckCString("cannot order borrowed callback captures"), value.name); return
+        }
     }
     release: *IR.ZirFunction = null
     if ResolveFunction(c.module, Services.KeepName(drop_name), *owner, *release) != 1 {
@@ -1800,11 +1991,13 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
         c.aggregate_rewritten = 1
         return
     }
-    release_state := closure_node(release, .IDENT, "__tsx_state", value.span, "__tsx_state")
-    cleanup := closure_node(release, .OWNED_CAPTURE_DROP, drop_name, value.span, env_name, release_state)
-    st := FunctionAddStmt(release, .EXPR, Services.Keep(drop_name), value.span)
-    if st == null { error(c, value.span, CheckCString("cannot allocate callback cleanup"), value.name); return }
-    st.expr_root = cleanup
+    if !prepared {
+        release_state := closure_node(release, .IDENT, "__tsx_state", value.span, "__tsx_state")
+        cleanup := closure_node(release, .OWNED_CAPTURE_DROP, drop_name, value.span, env_name, release_state)
+        st := FunctionAddStmt(release, .EXPR, Services.Keep(drop_name), value.span)
+        if st == null { error(c, value.span, CheckCString("cannot allocate callback cleanup"), value.name); return }
+        st.expr_root = cleanup
+    }
     release_value := closure_node(c.fn, .IDENT, drop_name, value.span, drop_name)
     contextual_slot(c, function_value, *invoke_type[0])
     contextual_slot(c, release_value, *drop_type[0])
@@ -1863,6 +2056,7 @@ owned_call_slot :: (c: *Checker, index: s32, operand_type: *u8, slot_owner: **IR
 #scope_export
 #program_export "private_check_contextual_slot"
 contextual_slot :: (c: *Checker, index: s32, expected: *u8) {
+    if index >= 0 && c.fn.exprs[index].kind == .OWNED_LAMBDA { infer_literal_captures(c, index) }
     slot_owner: *IR.ZirModule = null
     slot: *IR.ZirType = FindType((c).module, expected, *(slot_owner))
     if index >= 0 && c.fn.exprs[index].kind == .JSX_CHILDREN {

@@ -599,7 +599,8 @@ private_parse_eval_close(ZirFunction* fn, int32_t opening, int32_t stop)
                 break;
             }
             ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
-            if ((int32_t)(kind) == 1 || (int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8) {
+            bool value_0 = kind == ((ZirStmtKind)(1)) || kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(8));
+            if (value_0 || kind == ((ZirStmtKind)(16))) {
                 compiler_parse_s14_types_S14ParserPost1(&(depth));
             } else {
                 if ((int32_t)(kind) == 2 && compiler_parse_s14_types_S14ParserPre7(&(depth)) == 0) {

@@ -240,7 +240,7 @@ eval_close :: (fn: *IR.ZirFunction, opening: s32, stop: s32) -> s32 {
         i: s32 = (opening + 1)
         while loop_42 := (i < stop) {
             kind: IR.ZirStmtKind = (((fn).stmts)[i]).kind
-            if ((((cast(s32)(kind) == cast(s32)(1)) || (cast(s32)(kind) == cast(s32)(6))) || (cast(s32)(kind) == cast(s32)(7))) || (cast(s32)(kind) == cast(s32)(8))) {
+            if kind == .BLOCK_OPEN || kind == .IF || kind == .WHILE || kind == .FOR || kind == .IF_CASE {
                 S14ParserPost1(*(depth))
             } else {
                 if ((cast(s32)(kind) == cast(s32)(2)) && (S14ParserPre7(*(depth)) == 0)) {

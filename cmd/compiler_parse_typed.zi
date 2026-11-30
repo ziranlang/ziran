@@ -2248,6 +2248,93 @@ typed_store_path_in_state :: (evaluation: *EvaluationState, body: *TypedBody, ta
 }
 
 #scope_file
+typed_case_text :: (text: string) -> *u8 {
+    copy := cast(*u8)AllocateOrExit(cast(usize)(text.count + 1))
+    if text.count > 0 { unused memcpy(cast(*void)copy, cast(*void)ParserCString(text), cast(usize)text.count) }
+    copy[text.count] = 0
+    return copy
+}
+
+typed_case_trim :: (text: string) -> string {
+    begin: s64 = 0
+    end := text.count
+    while begin < end && (text[begin] == #char " " || text[begin] == #char "\t") { begin += 1 }
+    while end > begin && (text[end - 1] == #char " " || text[end - 1] == #char "\t" || text[end - 1] == #char ";") { end -= 1 }
+    return text[begin:end]
+}
+
+typed_case_value :: (evaluation: *EvaluationState, body: *TypedBody, text: string, value: *CompileValue) -> bool {
+    source := typed_case_text(text)
+    defer CompilerFree(cast(*void)source)
+    compile_value_clear(value)
+    return typed_body_expression_in_state(evaluation, body, source, value) != 0
+}
+
+typed_body_case_in_state :: (evaluation: *EvaluationState, body: *TypedBody, head: s32, close: s32, flow: *s32, result: *CompileValue) -> bool {
+    header := typed_case_trim(IR.CText(skip_ws(body.fn.stmts[head].text)))
+    equals: s64 = -1
+    for at: cast(s64)0..header.count - 2 { if header[at] == #char "=" && header[at + 1] == #char "=" { equals = at; break } }
+    if header.count < 2 || header[:2] != "if" || equals < 0 { return false }
+    subject_text := typed_case_trim(header[2:equals])
+    if subject_text.count >= 9 && subject_text[:9] == "#complete" { subject_text = typed_case_trim(subject_text[9:]) }
+    body.current_span = body.fn.stmts[head].span
+    subject: CompileValue
+    if !typed_case_value(evaluation, body, subject_text, *subject) { return false }
+    arms := cast(*s32)AllocateOrExit(cast(usize)(close - head + 1) * size_of(s32))
+    defer CompilerFree(cast(*void)arms)
+    arm_count: s64 = 0
+    depth: s32 = 1
+    for at: head + 1..close - 1 {
+        kind := body.fn.stmts[at].kind
+        if depth == 1 && kind == .CASE { arms[arm_count] = at; arm_count += 1 }
+        if kind == .BLOCK_OPEN || kind == .IF || kind == .WHILE || kind == .FOR || kind == .IF_CASE { depth += 1 }
+        else if kind == .BLOCK_CLOSE { depth -= 1 }
+    }
+    selected: s64 = -1
+    for arm: 0..arm_count - 1 {
+        statement := body.fn.stmts[arms[arm]]
+        label := typed_case_trim(IR.CText(skip_ws(statement.text)))
+        if label.count < 4 || label[:4] != "case" { return false }
+        label = typed_case_trim(label[4:])
+        if label.count == 0 { selected = arm; break }
+        body.current_span = statement.span
+        candidate: CompileValue
+        if label[0] == #char "." && subject.type.items[0] != 0 {
+            qualified := typed_case_text(IR.CText(*subject.type.items[0]))
+            defer CompilerFree(cast(*void)qualified)
+            if !typed_case_qualified(evaluation, body, IR.CText(qualified), label, *candidate) { return false }
+        } else if !typed_case_value(evaluation, body, label, *candidate) { return false }
+        equal: s32
+        if compile_values_equal(*subject, *candidate, *equal) == 0 { return false }
+        if equal != 0 { selected = arm; break }
+    }
+    arm := selected
+    while arm >= 0 && arm < arm_count {
+        start := arms[arm] + 1
+        end := ifx arm + 1 < arm_count then arms[arm + 1] else close
+        through := false
+        if end > start {
+            last := typed_case_trim(IR.CText(skip_ws(body.fn.stmts[end - 1].text)))
+            if last == "#through" { through = true; end -= 1 }
+        }
+        if typed_body_statements_in_state(evaluation, body, start, end, flow, result) == 0 { return false }
+        if flow[0] != 0 || !through { break }
+        arm += 1
+    }
+    return true
+}
+
+typed_case_qualified :: (evaluation: *EvaluationState, body: *TypedBody, type: string, member: string, value: *CompileValue) -> bool {
+    joined := cast(*u8)AllocateOrExit(cast(usize)(type.count + member.count + 1))
+    defer CompilerFree(cast(*void)joined)
+    unused memcpy(cast(*void)joined, cast(*void)ParserCString(type), cast(usize)type.count)
+    unused memcpy(cast(*void)(cast(usize)joined + cast(usize)type.count), cast(*void)ParserCString(member), cast(usize)member.count)
+    joined[type.count + member.count] = 0
+    compile_value_clear(value)
+    return typed_body_expression_in_state(evaluation, body, joined, value) != 0
+}
+
+#scope_file
 typed_body_statements_with_buffers_in_state :: (evaluation: *EvaluationState, body: *TypedBody, start: s32, stop: s32, flow: *s32, result: *CompileValue, buffers: *TypedBodyStatementsBuffers) -> s32 {
     saved: s32
     text: *u8
@@ -2262,6 +2349,15 @@ typed_body_statements_with_buffers_in_state :: (evaluation: *EvaluationState, bo
                 (body).current_span = (statement).span
                 if (S14ParserPre7((body).fuel) < 0) {
                     break goto_failed
+                }
+                if statement.kind == .IF_CASE {
+                    close: s32 = eval_close((body).fn, i, stop)
+                    if close < 0 || !typed_body_case_in_state(evaluation, body, i, close, flow, result) {
+                        break goto_failed
+                    }
+                    i = close
+                    S14ParserPost1(*(i))
+                    continue loop_103
                 }
                 if (cast(s32)((statement).kind) == cast(s32)(6)) {
                     taken: s32 = 0

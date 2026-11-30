@@ -62,6 +62,10 @@ Once :: () -> s32 {
             return 0
     }
 }
+OFF_AT_COMPILE :: #run Value(Mode.Off);
+#assert OFF_AT_COMPILE == 30;
+LATER_AT_COMPILE :: #run Value(Mode.Later);
+#assert LATER_AT_COMPILE == 42;
 #program_export
 Answer :: () -> s32 {
     using Mode;
@@ -179,6 +183,10 @@ ReturnThrough :: () -> s32 {
             return 0
     }
 }
+FIRST_AT_COMPILE :: #run Value(Mode.First);
+#assert FIRST_AT_COMPILE == 7;
+SECOND_AT_COMPILE :: #run Value(Mode.Second);
+#assert SECOND_AT_COMPILE == 6;
 #program_export
 Answer :: () -> s32 {
     using Mode;

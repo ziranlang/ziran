@@ -58,6 +58,8 @@ MachineX64RuntimePlaces :: struct {
     console: s64
     os: TargetOS
     imports: MachineWin64Slots
+    c_exit: bool
+    c_exit_slot: s64
 }
 
 MachineX64RuntimeUses :: struct {
@@ -592,7 +594,10 @@ EmitExit :: (emitter: *Emitter, console: bool) {
         ProcessExit(emitter)
         return
     }
-    Syscall(writer, 231)
+    if emitter.places.c_exit {
+        X86Byte(writer, 0x48); X86Byte(writer, 0x83); X86Byte(writer, 0xe4); X86Byte(writer, 0xf0)
+        X86Encode(writer, 0, false, 255, 1, 2, X86RipTarget(emitter.places.c_exit_slot))
+    } else { Syscall(writer, 231) }
     X86Undefined(writer)
 }
 

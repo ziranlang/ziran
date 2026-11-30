@@ -171,6 +171,49 @@ ExecutableEncode :: (program: MachineProgram, image: MachineX64Image, output: []
     return .{diagnostic = elf.diagnostic, size = elf.size}
 }
 
+ForeignPointers :: (program: MachineProgram, type_id: s32, depth: s32 = 0) -> bool {
+    if depth > 64 || type_id < 0 || type_id >= program.types.count { return true }
+    type := program.types[type_id]
+    if type.kind == .Pointer || type.kind == .Function { return true }
+    if type.kind == .Array { return ForeignPointers(program, type.element, depth + 1) }
+    if type.kind == .Record {
+        for at: 0..type.fields_count - 1 {
+            if ForeignPointers(program, program.type_ids[type.fields_begin + at], depth + 1) { return true }
+        }
+    }
+    return false
+}
+
+ForeignCallbacks :: (program: MachineProgram, type_id: s32, depth: s32 = 0) -> bool {
+    if depth > 64 || type_id < 0 || type_id >= program.types.count { return true }
+    type := program.types[type_id]
+    if type.kind == .Function { return true }
+    if type.kind == .Pointer || type.kind == .Array { return ForeignCallbacks(program, type.element, depth + 1) }
+    if type.kind == .Record {
+        for at: 0..type.fields_count - 1 {
+            if ForeignCallbacks(program, program.type_ids[type.fields_begin + at], depth + 1) { return true }
+        }
+    }
+    return false
+}
+
+ForeignBoundary :: (program: MachineProgram, source: LirFunction) -> bool {
+    if program.target.os != .Linux { return false }
+    if ForeignCallbacks(program, source.result) { return false }
+    for parameter: source.parameters {
+        if ForeignCallbacks(program, parameter) { return false }
+    }
+    if !program.checks { return true }
+    if ForeignPointers(program, source.result) || source.foreign_symbol == "free" { return false }
+    for parameter: source.parameters {
+        type := program.types[parameter]
+        if type.kind == .Pointer {
+            if ForeignPointers(program, type.element) { return false }
+        } else if ForeignPointers(program, parameter) { return false }
+    }
+    return true
+}
+
 // The imports of every host function of PROGRAM, in function order: the
 // capabilities the libraries LINKS names provide fill IMPORTS, and the
 // services the executable supplies itself (MachineX64HostBuiltin) fill
@@ -194,6 +237,15 @@ HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLink
             return diagnostic
         }
         source := lir.functions[function_id]
+        symbol: []u8
+        if source.calling == .C {
+            if !ForeignBoundary(program, source) {
+                diagnostic := Problem(.HostAbi)
+                diagnostic.function = cast(s32)function_id
+                return diagnostic
+            }
+            symbol = Bytes(source.foreign_symbol)
+        }
         archive := !builtin && cast(s64)provider < links.archives.count && links.archives[provider].count > 0
         if archive && program.target.os == .Windows {
             diagnostic := Problem(.Unsupported)
@@ -202,7 +254,7 @@ HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLink
         }
         target := ifx builtin then builtins else ifx archive then statics else imports
         if !VecPush(<<target, MachineX64HostImport.{function = cast(s32)function_id, library = provider,
-            parameters = source.parameters, result = source.result, archive = archive}) { return Problem(.Allocation) }
+            symbol = symbol, parameters = source.parameters, result = source.result, archive = archive}) { return Problem(.Allocation) }
     }
     return NoDiagnostic()
 }

@@ -115,6 +115,7 @@ MachineX64ImageLayout :: struct {
     data_layout: MachineX64DataLayout
     imports: MachineWin64Slots
     hosts: []MachineX64HostImport
+    c_exit: bool
     // The built-in services' imports, after the hosts' veneers, and the
     // kernel32 functions they call, as a MachineWin64ImportBit mask.
     builtins: []MachineX64HostImport
@@ -390,7 +391,8 @@ Once :: (program: MachineProgram, instruction: s32) -> bool {
 RuntimePlaces :: (layout: MachineX64ImageLayout) -> MachineX64RuntimePlaces {
     data := layout.data_layout
     return .{trap = layout.trap, heap = layout.data + data.heap, console = layout.data + data.console,
-        os = layout.os, imports = layout.imports}
+        os = layout.os, imports = layout.imports, c_exit = layout.c_exit,
+        c_exit_slot = layout.data + data.host_slots + layout.hosts.count * 8}
 }
 
 Windows :: (layout: MachineX64ImageLayout) -> bool { return layout.os == .Windows }
@@ -406,7 +408,7 @@ StartupSize :: (program: MachineProgram, layout: MachineX64ImageLayout) -> s64 {
         Host.MachineX64ProcessStartup(*writer, 0)
         size += writer.at
     }
-    if needs.runtime.buffered { size += 5 } else { size += ifx Windows(layout) then 14 else 7 }
+    if needs.runtime.buffered || layout.c_exit { size += 5 } else { size += ifx Windows(layout) then 14 else 7 }
     // int3 bytes up to a 32-byte boundary: the encoder aligns functions and
     // keeps branches inside 32-byte blocks relative to the code's start.
     end := layout.text + size
@@ -713,7 +715,7 @@ WriteStartup :: (program: MachineProgram, image: MachineX64Image, layout: Machin
     if result_type.kind == .Void { Put8(output, at + 5, 0x31); Put8(output, at + 6, 0xff) }
     else { Put8(output, at + 5, 0x89); Put8(output, at + 6, 0xc7) }
     at += 7
-    if needs.runtime.buffered {
+    if needs.runtime.buffered || layout.c_exit {
         Put8(output, at, 0xe9)
         if !PutRelative(output, at + 1, layout.routines.exit, -4) { return false }
         at += 5
@@ -812,6 +814,7 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
     statics_diagnostic := StaticsMeasure(program, layout.statics)
     if statics_diagnostic.problem != .None { return statics_diagnostic }
     layout.needs = ImageNeeds(program, image)
+    if layout.c_exit { layout.needs.runtime.exit = true }
     layout.needs.process = Host.MachineX64HostBuiltinProcess(program, layout.builtins)
     if program.checks && Host.MachineX64HostBuiltinProcess(program, layout.builtins, true) { layout.needs.pointer = true }
     // A built-in service that reads grows its block through the runtime's
@@ -823,7 +826,7 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
         layout.needs.runtime.exit = true
     }
     layout.builtin_imports = Host.MachineX64HostBuiltinImports(program, layout.builtins)
-    data_diagnostic := DataMeasure(program, layout.needs, ifx Windows(<<layout) then cast(s64)0 else layout.hosts.count,
+    data_diagnostic := DataMeasure(program, layout.needs, ifx Windows(<<layout) then cast(s64)0 else layout.hosts.count + ifx layout.c_exit then cast(s64)1 else cast(s64)0,
         layout.objects, *layout.data_layout)
     if data_diagnostic.problem != .None { return data_diagnostic }
     constants_diagnostic := GlobalsMeasure(program, false, *layout.constants_size)

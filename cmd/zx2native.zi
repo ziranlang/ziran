@@ -99,10 +99,11 @@ AssemblyHostLibrary :: struct {
 
 AssemblyHosts :: struct {
     libraries: Vec(AssemblyHostLibrary)
-    paths: *string
+    paths: Vec(string)
+    foreign_paths: Vec(*u8)
     // Parallel to paths: a static archive's bytes, or an empty string for a
     // shared object (Pipeline.MachineHostLinks.archives).
-    archives: *string
+    archives: Vec(string)
     providers: *s32
     links: Pipeline.MachineHostLinks
 }
@@ -168,14 +169,6 @@ SliceText :: (bytes: []u8) -> string {
 
 BytesOf :: (data: *u8, length: s64) -> []u8 {
     result: []u8
-    view := cast(*RawSlice)(*result)
-    view.data = data
-    view.length = length
-    return result
-}
-
-StringsOf :: (data: *u8, length: s64) -> []string {
-    result: []string
     view := cast(*RawSlice)(*result)
     view.data = data
     view.length = length
@@ -278,9 +271,11 @@ HostsFree :: (hosts: *AssemblyHosts) {
         i += 1
     }
     VecFree(hosts.libraries)
-    free(cast(*void)hosts.paths)
+    for path: hosts.foreign_paths { free(cast(*void)path) }
+    VecFree(hosts.foreign_paths)
+    VecFree(hosts.paths)
+    VecFree(hosts.archives)
     free(cast(*void)hosts.providers)
-    hosts.paths = null
     hosts.providers = null
     hosts.links = .{}
 }
@@ -431,6 +426,69 @@ LibraryDefines :: (target: Target.TargetDescription, library: *AssemblyHostLibra
 // provider, MachineX64HostBuiltin) and link every other capability from a
 // library that defines it; other rows are gaps. Platform services are lowered
 // by the machine pipeline itself. Fills HOSTS->links.
+#if !#defined(__APPLE__) && !#defined(_WIN32) {
+    LoadedLibrary :: struct { address: usize; name: *u8; headers: *void; count: u16 }
+    LibraryQuery :: struct { name: *u8; result: *u8; ambiguous: bool }
+    LibraryVisit :: #type (info: *LoadedLibrary, size: usize, context: *void) -> s32 #c_call;
+    dl_iterate_phdr :: (visit: LibraryVisit, context: *void) -> s32 #foreign libc "dl_iterate_phdr";
+
+    ForeignLibraryVisit :: (info: *LoadedLibrary, size: usize, context: *void) -> s32 {
+        query := cast(*LibraryQuery)context
+        base := info.name
+        slash := strrchr(base, #char "/")
+        if slash != null { base = cast(*u8)(cast(usize)slash + 1) }
+        length := strlen(query.name)
+        if strncmp(base, query.name, length) != 0 || (base[length] != 0 && base[length] != #char ".") { return 0 }
+        if query.result != null && strcmp(query.result, base) != 0 {
+            query.ambiguous = true
+            return 1
+        }
+        if query.result == null { query.result = strdup(base) }
+        return 0
+    }
+}
+
+ForeignLibraryName :: (library: string) -> *u8 {
+    if library.count == 0 || library.count > 4096 { return null }
+    explicit := false
+    for at: cast(s64)0..library.count - 1 {
+        if library[at] == 0 { return null }
+        if library[at] == #char "/" || library[at] == #char "." { explicit = true }
+    }
+    length := cast(usize)library.count
+    name := cast(*u8)malloc(length + 8)
+    if name == null { return null }
+    if explicit {
+        unused snprintf(name, length + 8, CStr("%.*s"), cast(s32)length, TextPointer(library))
+        return name
+    }
+    prefix := CStr("lib")
+    if library.count >= 3 && library[0] == #char "l" && library[1] == #char "i" && library[2] == #char "b" { prefix = CStr("") }
+    unused snprintf(name, length + 8, CStr("%s%.*s.so"), prefix, cast(s32)length, TextPointer(library))
+    result: *u8 = null
+    #if !#defined(__APPLE__) && !#defined(_WIN32) {
+        query := LibraryQuery.{name = name}
+        unused dl_iterate_phdr(ForeignLibraryVisit, cast(*void)(*query))
+        if query.ambiguous { free(cast(*void)query.result) } else { result = query.result }
+    }
+    free(cast(*void)name)
+    return result
+}
+
+ForeignLibrary :: (hosts: *AssemblyHosts, library: string) -> s32 {
+    name := ForeignLibraryName(library)
+    if name == null { return -1 }
+    for at: cast(s64)0..hosts.paths.count - 1 {
+        if strcmp(CStr(hosts.paths[at]), name) == 0 { free(cast(*void)name); return cast(s32)at }
+    }
+    if !VecPush(hosts.foreign_paths, name) { free(cast(*void)name); return -1 }
+    empty: string
+    if !VecPush(hosts.paths, TextOf(name, strlen(name))) || !VecPush(hosts.archives, empty) { return -1 }
+    hosts.links.libraries = hosts.paths[:]
+    hosts.links.archives = hosts.archives[:]
+    return cast(s32)(hosts.paths.count - 1)
+}
+
 MachineHosts :: (program: *Lowered.LirProgram, target: Target.TargetDescription, hosts: *AssemblyHosts) -> s32 {
     linking := target.arch == .X86_64 && (target.os == .Linux || target.os == .Windows)
     allocated: s32 = 0
@@ -464,6 +522,29 @@ MachineHosts :: (program: *Lowered.LirProgram, target: Target.TargetDescription,
             // program whose capabilities are all built in loads no library.
             hosts.links.providers = S32sOf(cast(*u8)hosts.providers, program.functions.count)
         }
+        if fn.calling == .C {
+            if !linking || target.os != .Linux {
+                Diagnostic(NoSpan(), CStr("assembly.gap.machine-c-abi"),
+                    CStr("assembly.gap.machine-c-abi: this executable target cannot import C function %.*s"),
+                    cast(s32)name.count, TextPointer(name))
+                return 1
+            }
+            provider := ForeignLibrary(hosts, fn.foreign_library)
+            if provider < 0 {
+                Diagnostic(NoSpan(), CStr("assembly.gap.machine-c-library"),
+                    CStr("assembly.gap.machine-c-library: cannot resolve C library %.*s for %.*s; author its target shared-object name or path"),
+                    cast(s32)fn.foreign_library.count, TextPointer(fn.foreign_library), cast(s32)name.count, TextPointer(name))
+                return 1
+            }
+            if ForeignLibrary(hosts, "c") < 0 {
+                Diagnostic(NoSpan(), CStr("assembly.gap.machine-c-library"),
+                    CStr("assembly.gap.machine-c-library: cannot resolve the executable C runtime"))
+                return 1
+            }
+            hosts.providers[index] = provider
+            index += 1
+            continue
+        }
         if builtin != 0 {
             hosts.providers[index] = BUILTIN_HOST
             index += 1
@@ -473,14 +554,6 @@ MachineHosts :: (program: *Lowered.LirProgram, target: Target.TargetDescription,
         if linking && loaded == 0 {
             loaded = 1
             if HostsLoad(hosts) == 0 { return 1 }
-            count := hosts.libraries.count
-            if count < 1 { count = 1 }
-            hosts.paths = cast(*string)calloc(cast(usize)count, size_of(string))
-            hosts.archives = cast(*string)calloc(cast(usize)count, size_of(string))
-            if hosts.paths == null || hosts.archives == null {
-                DiagnosticOutOfMemory()
-                return 1
-            }
         }
         provider: usize = 0
         while linking && cast(s64)provider < hosts.libraries.count &&
@@ -509,17 +582,16 @@ MachineHosts :: (program: *Lowered.LirProgram, target: Target.TargetDescription,
                 slash := strrchr(path, #char "/")
                 if slash != null { path = cast(*u8)(cast(usize)slash + 1) }
             }
-            slot := cast(usize)library.linked
-            hosts.paths[slot] = TextOf(path, strlen(path))
-            empty: string
-            hosts.archives[slot] = empty
+            archive: string
             if target.os == .Linux && Archive.MachineX64Archive(BytesOf(library.bytes, cast(s64)library.size)) {
-                hosts.archives[slot] = TextOf(cast(*u8)library.bytes, library.size)
+                archive = TextOf(cast(*u8)library.bytes, library.size)
             }
-            hosts.links.libraries = StringsOf(cast(*u8)hosts.paths,
-                                             hosts.links.libraries.count + 1)
-            hosts.links.archives = StringsOf(cast(*u8)hosts.archives,
-                                            hosts.links.libraries.count)
+            if !VecPush(hosts.paths, TextOf(path, strlen(path))) || !VecPush(hosts.archives, archive) {
+                DiagnosticOutOfMemory()
+                return 1
+            }
+            hosts.links.libraries = hosts.paths[:]
+            hosts.links.archives = hosts.archives[:]
         }
         hosts.providers[index] = library.linked
         index += 1
@@ -532,6 +604,12 @@ HostAbiGap :: (program: *Lowered.LirProgram, function: s32, target: Target.Targe
     name := TextOf(CStr("?"), 1)
     if function >= 0 && cast(s64)function < program.functions.count {
         name = program.functions[function].name
+    }
+    if function >= 0 && cast(s64)function < program.functions.count && program.functions[function].calling == .C {
+        Diagnostic(NoSpan(), CStr("assembly.gap.machine-c-abi"),
+            CStr("assembly.gap.machine-c-abi: C function %.*s has an unsupported executable boundary; checked pointer results, pointer-containing pointees or aggregates, callbacks, deallocation, and unsupported C ABI layouts require conversion"),
+            cast(s32)name.count, TextPointer(name))
+        return
     }
     machine_kind := "ELF"
     if target.os == .Windows { machine_kind = "PE" }

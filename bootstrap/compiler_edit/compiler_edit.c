@@ -158,12 +158,14 @@ compiler_edit_ReadFd(int32_t descriptor, size_t* count)
 int32_t
 ZiranEditJsonEnabled(void)
 {
+    (void)sizeof("ziran.c.export-root");
     return zir_foreign_compiler_edit__DiagnosticJsonEnabled();
 }
 
 int32_t
 ZiranEditDiagnosticFormat(String value)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = (int64_t)(value).length == 4LL;
     if (value_0) {
         uint8_t* value_1 = (void *)0;
@@ -220,6 +222,7 @@ ZiranEditDiagnosticFormat(String value)
 uint8_t*
 ZiranToolReadText(String path, int64_t limit)
 {
+    (void)sizeof("ziran.c.export-root");
     if (limit < 0LL || limit > 33554464LL) {
         String value_0 = StringLiteral("invalid text byte limit");
         uint8_t* value_1 = (void *)0;
@@ -308,6 +311,7 @@ ZiranToolReadText(String path, int64_t limit)
 uint8_t*
 ZiranToolDigest(String text)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     {
         String s = text;
@@ -320,6 +324,7 @@ ZiranToolDigest(String text)
 int32_t
 ZiranToolWriteMap(String path, String text)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* name = compiler_edit_Copy(path);
     if (name == ((void *)0)) {
         String value_0 = StringLiteral("invalid map path");
@@ -504,6 +509,7 @@ ZiranToolWriteMap(String path, String text)
 void
 ZiranEditClose(void* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     if (e == ((void *)0)) {
         return;
@@ -564,6 +570,7 @@ ZiranEditClose(void* handle)
 void*
 ZiranEditOpen(String root, String path, String hash)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_edit__calloc(1, sizeof(Edit));
     Edit* e = (Edit*)(value_0);
     if (e == ((void *)0)) {
@@ -756,6 +763,7 @@ ZiranEditOpen(String root, String path, String hash)
 int32_t
 ZiranEditModulePath(void* handle, String value)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     if (e == ((void *)0) || e->candidate != ((void *)0)) {
         String value_0 = StringLiteral("invalid edit state");
@@ -869,6 +877,7 @@ ZiranEditModulePath(void* handle, String value)
 int32_t
 ZiranEditDefine(void* handle, String name)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     if (e == ((void *)0) || e->define_count == 32 || (int64_t)(name).length == 0LL || (int64_t)(name).length >= 128LL) {
         String value_0 = StringLiteral("invalid define");
@@ -1209,6 +1218,7 @@ compiler_edit_SemanticRange(Edit* e, String wanted, size_t* start, size_t* end)
 int32_t
 ZiranEditAdd(void* handle, int64_t low, int64_t high, String original, String replacement, String semantic)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     if (e == ((void *)0) || e->count == 256 || e->candidate != ((void *)0)) {
         String value_0 = StringLiteral("too many edits or invalid edit state");
@@ -1365,6 +1375,7 @@ ZiranEditAdd(void* handle, int64_t low, int64_t high, String original, String re
 uint8_t*
 ZiranEditBuild(void* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     if (e == ((void *)0) || e->count == 0 || e->candidate != ((void *)0)) {
         String value_0 = StringLiteral("empty or repeated edit build");
@@ -1444,6 +1455,7 @@ ZiranEditBuild(void* handle)
 uint8_t*
 ZiranEditSource(void* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     uint8_t* value_0 = (void *)0;
     if (e != ((void *)0)) {
@@ -1457,6 +1469,7 @@ ZiranEditSource(void* handle)
 int64_t
 ZiranEditSize(void* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     int64_t value_0 = 0;
     if (e != ((void *)0)) {
@@ -1470,6 +1483,7 @@ ZiranEditSize(void* handle)
 int64_t
 ZiranEditSourceSize(void* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     int64_t value_0 = 0;
     if (e != ((void *)0)) {
@@ -1753,6 +1767,7 @@ compiler_edit_SameTokens(uint8_t* a, uint8_t* b)
 int32_t
 ZiranEditValidate(void* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     bool value_0 = e == ((void *)0) || e->candidate == ((void *)0);
     if (value_0 || compiler_edit_SafeImports(e->candidate) == 0) {
@@ -1782,6 +1797,7 @@ ZiranEditValidate(void* handle)
 int32_t
 ZiranEditFinish(void* handle, String formatted, int32_t apply)
 {
+    (void)sizeof("ziran.c.export-root");
     Edit* e = (Edit*)(handle);
     bool value_0 = e == ((void *)0) || e->candidate == ((void *)0) || (int64_t)(formatted).length > 16777216LL;
     bool value_1 = value_0;

@@ -3530,6 +3530,7 @@ compiler_parse_typed_compile_return_value(ZirModule* module, uint8_t* type, Comp
 int32_t
 CheckRecordTypeArgument(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_parse_typed__BuiltinTypeName(type) != 0) {
         return 1;
     }
@@ -3561,6 +3562,7 @@ CheckRecordTypeArgument(ZirModule* module, uint8_t* type)
 int32_t
 CheckRecordValueArgument(ZirModule* module, uint8_t* type, CompileValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     if (StringEqual(compiler_ir_CText(type), StringLiteral("bool"))) {
         bool value_0 = value->kind == 1;
         bool value_1 = value_0 && StringEqual(compiler_ir_CText(&(value->type.items[0])), StringLiteral("bool"));
@@ -3604,6 +3606,7 @@ CheckRecordValueArgument(ZirModule* module, uint8_t* type, CompileValue* value)
 int32_t
 private_parse_evaluate_typed_node_in_state(EvaluationState* evaluation, ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_evaluate_typed_node), sizeof(EvaluateTypedNodeBuffers));
     EvaluateTypedNodeBuffers* buffers = (EvaluateTypedNodeBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(evaluation, probe, index, module, path, depth, fuel, result, buffers);
@@ -3614,6 +3617,7 @@ private_parse_evaluate_typed_node_in_state(EvaluationState* evaluation, ZirFunct
 int32_t
 private_parse_evaluate_typed_node(ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return private_parse_evaluate_typed_node_in_state(&(evaluation), probe, index, module, path, depth, fuel, result);
 }
@@ -3820,6 +3824,7 @@ compiler_parse_typed_CachedParse_persistent(ZirModule* module, uint8_t* text, Zi
 void
 private_parse_CachedParseDone(ZirFunction* probe, ZirFunction* scratch)
 {
+    (void)sizeof("ziran.c.export-root");
     if (probe == scratch) {
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(scratch->exprs));
         ZirExpr** value_0 = &(scratch->exprs);
@@ -3961,6 +3966,7 @@ compiler_parse_typed_evaluate_typed_expression_with_buffers_in_state(EvaluationS
 int32_t
 private_parse_evaluate_typed_expression_in_state(EvaluationState* evaluation, ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_evaluate_typed_expression), sizeof(EvaluateTypedExpressionBuffers));
     EvaluateTypedExpressionBuffers* buffers = (EvaluateTypedExpressionBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_parse_typed_evaluate_typed_expression_with_buffers_in_state(evaluation, module, names, source, span, depth, fuel, result, buffers);
@@ -3971,6 +3977,7 @@ private_parse_evaluate_typed_expression_in_state(EvaluationState* evaluation, Zi
 int32_t
 private_parse_evaluate_typed_expression(ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return private_parse_evaluate_typed_expression_in_state(&(evaluation), module, names, source, span, depth, fuel, result);
 }
@@ -3978,6 +3985,7 @@ private_parse_evaluate_typed_expression(ZirModule* module, ZirConsts* names, uin
 int32_t
 EvaluateModify(ZirModule* module, ZirModule* owner, ZirFunction* fn, uint8_t* concrete)
 {
+    (void)sizeof("ziran.c.export-root");
     ModifyBinding value_0 = {0};
     value_0.owner = owner;
     String value_1 = compiler_ir_CText(&(fn->template_param[0]));
@@ -4003,6 +4011,7 @@ EvaluateModify(ZirModule* module, ZirModule* owner, ZirFunction* fn, uint8_t* co
 int32_t
 EvaluateRecordInsert(ZirModule* module, ZirModule* owner, uint8_t* parameters, uint8_t* arguments, uint8_t* source, ZirSourceSpan span, CompileValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     ModifyBinding value_0 = {0};
     value_0.owner = owner;
     String value_1 = compiler_ir_CText(parameters);
@@ -4703,6 +4712,7 @@ compiler_parse_typed_compile_builder_type(ZirModule* module, uint8_t* type)
 int32_t
 private_parse_compile_type_value_at(ZirModule* module, uint8_t* type, CompileValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = value->kind == 5;
     if (value_0 && compiler_parse_typed_compile_builder_type(module, type)) {
         return 1;
@@ -7282,6 +7292,7 @@ compiler_parse_typed_eval_typed_condition_in_state(EvaluationState* evaluation, 
 int32_t
 private_parse_eval_typed_condition(uint8_t* source, ZirModule* module, ZirConsts* names, ZirSourceSpan span, int64_t* result)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return compiler_parse_typed_eval_typed_condition_in_state(&(evaluation), source, module, names, span, result);
 }
@@ -7389,6 +7400,7 @@ compiler_parse_typed_EvaluateCompileExpression_in_state(EvaluationState* evaluat
 int32_t
 EvaluateCompileExpression(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, int64_t* value)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return compiler_parse_typed_EvaluateCompileExpression_in_state(&(evaluation), module, source, span, executing, value);
 }
@@ -7474,6 +7486,7 @@ compiler_parse_typed_evaluate_compile_value_in_state(EvaluationState* evaluation
 int32_t
 EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     int32_t fuel = 10000;
     return compiler_parse_typed_evaluate_compile_value_in_state(&(evaluation), module, source, span, 0, &(fuel), value);
@@ -7526,6 +7539,7 @@ compiler_parse_typed_EvaluateCompileLiteral_in_state(EvaluationState* evaluation
 int32_t
 EvaluateCompileLiteral(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, uint8_t** literal, ZirModule** type_owner)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return compiler_parse_typed_EvaluateCompileLiteral_in_state(&(evaluation), module, source, span, executing, literal, type_owner);
 }
@@ -7602,6 +7616,7 @@ compiler_parse_typed_EvaluateCompileRun_in_state(EvaluationState* evaluation, Zi
 int32_t
 EvaluateCompileRun(ZirModule* module, uint8_t* source, ZirSourceSpan span, uint8_t** literal, ZirModule** type_owner, int32_t* exhausted)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return compiler_parse_typed_EvaluateCompileRun_in_state(&(evaluation), module, source, span, literal, type_owner, exhausted);
 }
@@ -7609,6 +7624,7 @@ EvaluateCompileRun(ZirModule* module, uint8_t* source, ZirSourceSpan span, uint8
 ZirBoundCondition*
 PrepareBoundCondition(ZirModule* module, uint8_t* source, ZirSourceSpan span, ParserArray128_u8* names, ParserArray128_u8* types, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     if (module == (ZirModule*)(((void *)0)) || source == (uint8_t*)(((void *)0)) || count < 0 || (count > 0 && (names == (ParserArray128_u8*)(((void *)0)) || types == (ParserArray128_u8*)(((void *)0))))) {
         return (void *)0;
     }
@@ -7823,6 +7839,7 @@ compiler_parse_typed_EvaluateBoundCondition_in_state(EvaluationState* evaluation
 int32_t
 EvaluateBoundCondition(ZirBoundCondition* condition, ParserArray128_u8* exprs, int64_t* values, int32_t* truth)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     return compiler_parse_typed_EvaluateBoundCondition_in_state(&(evaluation), condition, exprs, values, truth);
 }
@@ -7830,6 +7847,7 @@ EvaluateBoundCondition(ZirBoundCondition* condition, ParserArray128_u8* exprs, i
 void
 FreeBoundCondition(ZirBoundCondition* condition)
 {
+    (void)sizeof("ziran.c.export-root");
     if (condition == (ZirBoundCondition*)(((void *)0))) {
         return;
     }
@@ -7864,6 +7882,7 @@ compiler_parse_typed_EvaluateCompileConditionBound_in_state(EvaluationState* eva
 int32_t
 EvaluateCompileConditionBound(ZirModule* module, uint8_t* source, ZirSourceSpan span, ParserArray128_u8* names, ParserArray128_u8* types, ParserArray128_u8* exprs, int64_t* values, int32_t count, int32_t* truth)
 {
+    (void)sizeof("ziran.c.export-root");
     EvaluationState evaluation = {0};
     EvaluationState* value_0 = &(evaluation);
     ZirModule* value_1 = module;
@@ -7903,6 +7922,7 @@ EvaluateCompileConditionBound(ZirModule* module, uint8_t* source, ZirSourceSpan 
 int32_t
 private_parse_CachedParse(ZirModule* module, uint8_t* text, ZirSourceSpan span, ZirFunction* scratch, ZirFunction** probe)
 {
+    (void)sizeof("ziran.c.export-root");
     void* memory = zir_foreign_compiler_parse_typed__CompilerMemoryPause();
     int32_t result = compiler_parse_typed_CachedParse_persistent(module, text, span, scratch, probe);
     zir_foreign_compiler_parse_typed__CompilerMemoryResume(memory);
@@ -7912,6 +7932,7 @@ private_parse_CachedParse(ZirModule* module, uint8_t* text, ZirSourceSpan span, 
 void*
 private_parse_ParseCacheEnter(void)
 {
+    (void)sizeof("ziran.c.export-root");
     void* memory = zir_foreign_compiler_parse_typed__CompilerMemoryPause();
     void* value_0 = zir_foreign_compiler_parse_typed__CompilerMalloc((size_t)(sizeof(ExpressionCache)));
     ExpressionCache* previous = (ExpressionCache*)(value_0);
@@ -7927,6 +7948,7 @@ private_parse_ParseCacheEnter(void)
 void
 private_parse_ParseCacheLeave(void* saved)
 {
+    (void)sizeof("ziran.c.export-root");
     void* memory = zir_foreign_compiler_parse_typed__CompilerMemoryPause();
     ExpressionCache* cache = compiler_parse_typed_expression_cache();
     compiler_parse_typed_free_expression_cache((void*)(cache));

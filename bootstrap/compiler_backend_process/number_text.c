@@ -54,6 +54,7 @@ static inline int64_t ZiRemS64(int64_t a, int64_t b) {
 String
 FormatInteger(int64_t value, Slice output)
 {
+    (void)sizeof("ziran.c.export-root");
     int64_t end = (int64_t)((uint64_t)((int64_t)(output).length) - UINT64_C(1));
     uint8_t* value_0 = &(((uint8_t *)(output).data)[end]);
     (*value_0) = 0;
@@ -88,6 +89,7 @@ FormatInteger(int64_t value, Slice output)
 Results__s64__s64
 IntegerPrefix(String text)
 {
+    (void)sizeof("ziran.c.export-root");
     int64_t at = 0LL;
     bool negative = (int64_t)(text).length > 0LL && (uint8_t)text.data[0] == 45;
     if (negative) {
@@ -114,6 +116,7 @@ IntegerPrefix(String text)
 String
 FormatDecimal(double value, int32_t places, Slice output)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t digits = places;
     if (digits < 0) {
         digits = 0;

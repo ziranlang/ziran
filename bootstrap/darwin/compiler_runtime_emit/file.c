@@ -257,6 +257,7 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
 __type_03752d993185c042
 ReadEntireFileCapped(String path, int64_t maximum)
 {
+    (void)sizeof("ziran.c.export-root");
     __type_03752d993185c042 result = {0};
     __type_9a52da67a9847d60 read = file_ReadOwnedFileCapped(path, maximum);
     if (!read.is_ok) {
@@ -288,6 +289,7 @@ ReadEntireFileCapped(String path, int64_t maximum)
 __type_be05e2c4104bacce
 ReadFileIntoCapped(String path, int64_t maximum, __type_131eebaaeb761e42* bytes)
 {
+    (void)sizeof("ziran.c.export-root");
     __type_be05e2c4104bacce result = {0};
     if (bytes == ((void *)0)) {
         FileReadFailure* value_0 = &(result.error);

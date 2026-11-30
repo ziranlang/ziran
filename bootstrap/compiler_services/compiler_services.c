@@ -176,6 +176,7 @@ compiler_services_CStringCopy(String text)
 uint8_t*
 ZiranKeepText(String text)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* copy = compiler_services_CStringCopy(text);
     uint8_t* cleanup_return_0 = zir_foreign_compiler_services__KeepCText(copy);
     zir_foreign_compiler_services__CompilerFree((void*)(copy));
@@ -185,6 +186,7 @@ ZiranKeepText(String text)
 uint8_t*
 ZiranKeepName(String text)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* copy = compiler_services_CStringCopy(text);
     uint8_t* cleanup_return_0 = zir_foreign_compiler_services__KeepCName(copy);
     zir_foreign_compiler_services__CompilerFree((void*)(copy));
@@ -194,6 +196,7 @@ ZiranKeepName(String text)
 uint8_t*
 ZiranKeepParameters(String text)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* copy = compiler_services_CStringCopy(text);
     uint8_t* cleanup_return_0 = zir_foreign_compiler_services__KeepCParameters(copy);
     zir_foreign_compiler_services__CompilerFree((void*)(copy));
@@ -203,6 +206,7 @@ ZiranKeepParameters(String text)
 void
 ZiranDiagnose(ZirSourceSpan span, String code, String message)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* code_copy = compiler_services_CStringCopy(code);
     uint8_t* message_copy = compiler_services_CStringCopy(message);
     String format = StringLiteral("%s");
@@ -214,6 +218,7 @@ ZiranDiagnose(ZirSourceSpan span, String code, String message)
 ZirImport*
 ZiranAddImport(ZirModule* module, ZirImportKind kind, String name, String target, String signature, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* name_copy = compiler_services_CStringCopy(name);
     uint8_t* target_copy = compiler_services_CStringCopy(target);
     uint8_t* signature_copy = compiler_services_CStringCopy(signature);

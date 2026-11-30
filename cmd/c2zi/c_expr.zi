@@ -1195,3 +1195,24 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, ")")
     } else { CUnsupported(c, value, "c2zi.expression") }
 }
+
+CReferencesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
+    if CNodeKind(c, node) == "DeclRefExpr" && CField(c, CRef(c, node), "id") == id { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CReferencesVariable(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+
+CReferenceId :: (c: *CTranslation, node: s32) -> string {
+    value := CTransparent(c, node)
+    operand := CChild(c, value)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" &&
+        CType(c, CTypeName(c, value)) == "s64" && CType(c, CTypeName(c, operand)) == "s64" {
+        value = CTransparent(c, operand)
+    }
+    return CField(c, CRef(c, value), "id")
+}

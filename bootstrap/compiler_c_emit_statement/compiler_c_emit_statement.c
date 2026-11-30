@@ -1535,6 +1535,7 @@ compiler_c_emit_statement_ParallelRegionDispatch(Emitter* e, ParallelRegion* reg
 int32_t
 FunctionHasParallelRegions(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
@@ -1802,6 +1803,7 @@ compiler_c_emit_statement_EmitParallelWorker(Emitter* e, ZirFunction* fn, Parall
 void
 EmitParallelWorkers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolve, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     if (FunctionHasParallelRegions(fn) == 0) {
         return;
     }
@@ -1892,6 +1894,7 @@ EmitParallelWorkers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget tar
 void
 zir_emit_zero_record(Emitter* e, uint8_t* type, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
         uint8_t target_type[256] = {0};
         ZirResolveTarget value_0 = e->resolve;
@@ -3001,6 +3004,7 @@ compiler_c_emit_statement_InlineLiteral(uint8_t* text_in)
 int32_t
 zir_emit_emit_inline_call(Emitter* e, ZirExpr* call, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* fn = compiler_c_emit_statement_InlineCallee(e, call);
     if (fn == ((void *)0)) {
         return 0;
@@ -3842,6 +3846,7 @@ compiler_c_emit_statement_OwnedDestinationFrees(Emitter* e, int32_t index)
 void
 EmitStatusReturns(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     status_returns = fn;
 }
 
@@ -5036,6 +5041,7 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
 int32_t
 EmitBody(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolver, void* context, ZirAssemblyBlockEmitter assembly, void* assembly_context)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_c_emit_statement__CanEmitBody(module, fn) == 0) {
         return 0;
     }

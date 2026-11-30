@@ -59,6 +59,7 @@ static uint8_t context_identity_lock = {0};
 CompilerMessageSink*
 CompilerMessageSinkSelect(CompilerMessageSink* sink)
 {
+    (void)sizeof("ziran.c.export-root");
     CompilerThread* thread = zir_foreign_compiler_context__CompilerThreadStateAddress();
     CompilerMessageSink* previous = thread->message_sink;
     CompilerMessageSink** value_0 = &(thread->message_sink);
@@ -69,6 +70,7 @@ CompilerMessageSinkSelect(CompilerMessageSink* sink)
 void
 CompilerEmitMessage(CompilerMessage* message)
 {
+    (void)sizeof("ziran.c.export-root");
     CompilerThread* thread = zir_foreign_compiler_context__CompilerThreadStateAddress();
     CompilerMessageSink* sink = thread->message_sink;
     if (sink == ((void *)0) || sink->handler == NULL || thread->message_active) {
@@ -85,6 +87,7 @@ CompilerEmitMessage(CompilerMessage* message)
 void
 CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count)
 {
+    (void)sizeof("ziran.c.export-root");
     CompilerMessage message = {.kind = kind, .status = status, .program_count = program_count};
     CompilerEmitMessage(&(message));
 }
@@ -92,6 +95,7 @@ CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_coun
 CompilerContext*
 CompilerContextCurrent(void)
 {
+    (void)sizeof("ziran.c.export-root");
     CompilerThread* value_0 = zir_foreign_compiler_context__CompilerThreadStateAddress();
     return value_0->context_local;
 }
@@ -99,6 +103,7 @@ CompilerContextCurrent(void)
 CompilerContext*
 CompilerContextSelect(CompilerContext* context_local)
 {
+    (void)sizeof("ziran.c.export-root");
     CompilerThread* thread = zir_foreign_compiler_context__CompilerThreadStateAddress();
     CompilerContext* previous = thread->context_local;
     CompilerContext** value_0 = &(thread->context_local);
@@ -109,6 +114,7 @@ CompilerContextSelect(CompilerContext* context_local)
 uint64_t
 CompilerThreadIdentity(CompilerThread* thread)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t value_0 = 0;
     if (thread->context_local != ((void *)0)) {
         value_0 = thread->context_local->identity;
@@ -121,12 +127,14 @@ CompilerThreadIdentity(CompilerThread* thread)
 uint64_t
 CompilerContextIdentity(void)
 {
+    (void)sizeof("ziran.c.export-root");
     return CompilerThreadIdentity(zir_foreign_compiler_context__CompilerThreadStateAddress());
 }
 
 CompilerContext*
 CompilerContextOpen(void)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_context__calloc((size_t)(1LL), (size_t)(sizeof(CompilerContext)));
     CompilerContext* context_local = (CompilerContext*)(value_0);
     if (context_local != ((void *)0)) {
@@ -145,6 +153,7 @@ CompilerContextOpen(void)
 void
 CompilerContextRetain(CompilerContext* context_local)
 {
+    (void)sizeof("ziran.c.export-root");
     if (context_local != ((void *)0)) {
         zir_foreign_compiler_context__S15SizeAdd((void*)(&(context_local->references)), (size_t)(1LL));
     }
@@ -153,6 +162,7 @@ CompilerContextRetain(CompilerContext* context_local)
 void
 CompilerContextRelease(CompilerContext* context_local)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = context_local != ((void *)0);
     if (value_0 && zir_foreign_compiler_context__S15SizeAdd((void*)(&(context_local->references)), (size_t)(-1LL)) == (size_t)(1LL)) {
         compiler_context_destroy_context(context_local);
@@ -162,6 +172,7 @@ CompilerContextRelease(CompilerContext* context_local)
 void
 CompilerContextDispose(CompilerContext* context_local)
 {
+    (void)sizeof("ziran.c.export-root");
     CompilerContextRelease(context_local);
 }
 
@@ -219,18 +230,21 @@ compiler_context_storage_in(CompilerThread* thread, CompilerContext* context_loc
 void*
 CompilerContextStorage(CompilerContext* context_local, int32_t key, size_t size, S15Callback0 destroy)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_context_storage_in(zir_foreign_compiler_context__CompilerThreadStateAddress(), context_local, key, size, destroy);
 }
 
 void*
 CompilerThreadStorage(CompilerThread* thread, int32_t key, size_t size, S15Callback0 destroy)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_context_storage_in(thread, thread->context_local, key, size, destroy);
 }
 
 void*
 CompilerCurrentStorage(int32_t key, size_t size, S15Callback0 destroy)
 {
+    (void)sizeof("ziran.c.export-root");
     return CompilerThreadStorage(zir_foreign_compiler_context__CompilerThreadStateAddress(), key, size, destroy);
 }
 
@@ -267,6 +281,7 @@ compiler_context_destroy_context(CompilerContext* context_local)
 int32_t
 CompilerContextClose(CompilerContext* context_local)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = !(context_local != ((void *)0));
     bool value_1 = value_0;
     if (!value_1) {
@@ -320,6 +335,7 @@ compiler_context_free_scratch_pools(void* value)
 CompilerScratch*
 CompilerContextScratch(void* key, S15Callback0 destroy)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = CompilerCurrentStorage(11, (size_t)(sizeof(ScratchPools)), compiler_context_free_scratch_pools);
     ScratchPools* pools = (ScratchPools*)(value_0);
     while (true) {
@@ -360,6 +376,7 @@ CompilerContextScratch(void* key, S15Callback0 destroy)
 CompilerScratch*
 CompilerScratchCached(CompilerScratchCache* cache, void* key, S15Callback0 destroy)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t identity = CompilerContextIdentity();
     uint64_t value_0 = cache->identity;
     if (value_0 != identity) {
@@ -375,6 +392,7 @@ CompilerScratchCached(CompilerScratchCache* cache, void* key, S15Callback0 destr
 void*
 CompilerScratchTake(CompilerScratch* scratch)
 {
+    (void)sizeof("ziran.c.export-root");
     while (true) {
         bool check_loop_9 = zir_foreign_compiler_context__S15FlagTake((void*)(&(scratch->lock))) != 0;
         if (!check_loop_9) {
@@ -396,6 +414,7 @@ CompilerScratchTake(CompilerScratch* scratch)
 int32_t
 CompilerScratchPut(CompilerScratch* scratch, void* value)
 {
+    (void)sizeof("ziran.c.export-root");
     while (true) {
         bool check_loop_10 = zir_foreign_compiler_context__S15FlagTake((void*)(&(scratch->lock))) != 0;
         if (!check_loop_10) {

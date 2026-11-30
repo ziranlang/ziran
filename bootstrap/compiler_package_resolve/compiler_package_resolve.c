@@ -420,6 +420,7 @@ compiler_package_resolve_copy_spelling(uint8_t* out, size_t size, uint8_t* value
 void
 PackageMapFree(ZirPackageMap* map)
 {
+    (void)sizeof("ziran.c.export-root");
     if (map == ((void *)0)) {
         return;
     }

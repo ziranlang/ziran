@@ -476,6 +476,7 @@ compiler_host_api_CloneStateValue(HostValue* input, HostValue* output, int32_t d
 int32_t
 BundleCopyHostValue(HostValue* input, HostValue* output)
 {
+    (void)sizeof("ziran.c.export-root");
     StateBudget budget = {0};
     size_t* value_0 = &(budget.used);
     (*value_0) = 0;
@@ -494,6 +495,7 @@ BundleCopyHostValue(HostValue* input, HostValue* output)
 void
 BundleFreeHostValue(HostValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_host_api_ReleaseOwnedStateValue(value, 0);
     zir_foreign_compiler_host_api__memset((uint8_t*)(value), 0, sizeof(HostValue));
 }
@@ -589,6 +591,7 @@ compiler_host_api_StateStore(BundleInstance* instance, HostValue** values)
 int32_t
 BundleInstanceExportState(BundleInstance* instance, BundleState** state)
 {
+    (void)sizeof("ziran.c.export-root");
     if (state == ((void *)0)) {
         return 0;
     }
@@ -748,6 +751,7 @@ compiler_host_api_StateSlot(BundleInstance* instance, size_t count, uint8_t* mod
 int32_t
 BundleInstanceImportState(BundleInstance* instance, BundleState* state)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0) || state == ((void *)0)) {
         return 0;
     }
@@ -858,6 +862,7 @@ BundleInstanceImportState(BundleInstance* instance, BundleState* state)
 size_t
 BundleStateCount(BundleState* state)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t value_0 = 0;
     if (state != ((void *)0)) {
         value_0 = state->count;
@@ -870,6 +875,7 @@ BundleStateCount(BundleState* state)
 size_t
 BundleStateValueBytes(BundleState* state)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t value_0 = 0;
     if (state != ((void *)0)) {
         value_0 = state->bytes;
@@ -882,6 +888,7 @@ BundleStateValueBytes(BundleState* state)
 int32_t
 BundleStateValueAt(BundleState* state, size_t index, BundleStateValue* value)
 {
+    (void)sizeof("ziran.c.export-root");
     if (state == ((void *)0) || index >= state->count || value == ((void *)0)) {
         return 0;
     }
@@ -902,6 +909,7 @@ BundleStateValueAt(BundleState* state, size_t index, BundleStateValue* value)
 BundleStateValue*
 BundleStateValueRef(BundleState* state, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleStateValue* value_0 = (void *)0;
     if (state != ((void *)0) && index < state->count) {
         BundleState* value_1 = state;
@@ -922,6 +930,7 @@ BundleStateValueRef(BundleState* state, size_t index)
 int32_t
 BundleStateFind(BundleState* state, uint8_t* module, uint8_t* name, size_t* index)
 {
+    (void)sizeof("ziran.c.export-root");
     if (state == ((void *)0) || module == ((void *)0) || name == ((void *)0) || index == ((void *)0)) {
         return 0;
     }
@@ -973,6 +982,7 @@ compiler_host_api_StateValueOfKind(BundleState* state, size_t index, HostKind ki
 int32_t
 BundleStateSetInteger(BundleState* state, size_t index, int64_t value)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleState* value_0 = state;
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
@@ -1016,6 +1026,7 @@ BundleStateSetInteger(BundleState* state, size_t index, int64_t value)
 int32_t
 BundleStateSetUnsigned(BundleState* state, size_t index, uint64_t value)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleState* value_0 = state;
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
@@ -1059,6 +1070,7 @@ BundleStateSetUnsigned(BundleState* state, size_t index, uint64_t value)
 int32_t
 BundleStateSetReal(BundleState* state, size_t index, double value)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleState* value_0 = state;
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
@@ -1100,6 +1112,7 @@ BundleStateSetReal(BundleState* state, size_t index, double value)
 int32_t
 BundleStateSetString(BundleState* state, size_t index, uint8_t* data, size_t length)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleState* value_0 = state;
     size_t value_1 = index;
     HostValue* value_2 = (void *)0;
@@ -1164,6 +1177,7 @@ BundleStateSetString(BundleState* state, size_t index, uint8_t* data, size_t len
 void
 BundleStateClose(BundleState* state)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_host_api_StateClose(state);
 }
 
@@ -1183,6 +1197,7 @@ compiler_host_api_ComponentRelease(BundleComponent* component)
 BundleComponent*
 BundleComponentOpen(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = bundle == ((void *)0) || max_steps <= 0;
     bool value_1 = value_0;
     if (!value_1) {
@@ -1237,6 +1252,7 @@ BundleComponentOpen(Bundle* bundle, HostBinding* bindings, size_t binding_count,
 BundleComponentHandle*
 BundleComponentAcquire(BundleComponent* component)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = component == ((void *)0) || component->closed != 0;
     bool value_1 = value_0;
     if (!value_1) {
@@ -1269,6 +1285,7 @@ BundleComponentAcquire(BundleComponent* component)
 int32_t
 BundleComponentHandleValid(BundleComponentHandle* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     if (handle == ((void *)0) || handle->component == ((void *)0)) {
         return 0;
     }
@@ -1291,6 +1308,7 @@ BundleComponentHandleValid(BundleComponentHandle* handle)
 int32_t
 BundleComponentRun(BundleComponentHandle* handle, int64_t* result, int32_t* has_result)
 {
+    (void)sizeof("ziran.c.export-root");
     if (BundleComponentHandleValid(handle) == 0) {
         return 0;
     }
@@ -1343,6 +1361,7 @@ compiler_host_api_MigrateComponent(BundleComponent* component, BundleInstance* c
 int32_t
 BundleComponentReplace(BundleComponent* component, Bundle* replacement, BundleStateMigrate migrate, BundleComponentVerify verify, void* context, BundleComponentHandle** new_handle)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = component == ((void *)0) || component->closed != 0 || replacement == ((void *)0);
     if (value_0 || BundleAbiCompatible(component->bundle, replacement) == 0) {
         return 0;
@@ -1426,6 +1445,7 @@ BundleComponentReplace(BundleComponent* component, Bundle* replacement, BundleSt
 size_t
 BundleComponentLiveValueBytes(BundleComponent* component)
 {
+    (void)sizeof("ziran.c.export-root");
     if (component == ((void *)0) || component->closed != 0 || component->instance == ((void *)0)) {
         return 0;
     }
@@ -1442,6 +1462,7 @@ BundleComponentLiveValueBytes(BundleComponent* component)
 void
 BundleComponentClose(BundleComponent* component)
 {
+    (void)sizeof("ziran.c.export-root");
     if (component == ((void *)0) || component->closed != 0) {
         return;
     }
@@ -1459,6 +1480,7 @@ BundleComponentClose(BundleComponent* component)
 void
 BundleComponentHandleClose(BundleComponentHandle* handle)
 {
+    (void)sizeof("ziran.c.export-root");
     if (handle == ((void *)0)) {
         return;
     }
@@ -5064,6 +5086,7 @@ compiler_host_api_BindCall(void* context, uint8_t* module, uint8_t* function, Ho
 uint8_t*
 ZxModuleLoaderError(ZxModuleLoader* loader)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (loader != ((void *)0)) {
         value_0 = &(loader->error[0]);
@@ -5082,12 +5105,14 @@ ZxModuleLoaderError(ZxModuleLoader* loader)
 ZxModuleLoader*
 ZxModuleLoaderOpen(uint8_t** roots, size_t count, BundleInstanceOptions* options)
 {
+    (void)sizeof("ziran.c.export-root");
     return ZxModuleLoaderOpenWithBindings(roots, count, options, (void *)0, 0);
 }
 
 ZxModuleLoader*
 ZxModuleLoaderOpenWithBindings(uint8_t** roots, size_t count, BundleInstanceOptions* options, HostBinding* bindings, size_t binding_count)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxModuleLoaderConfig config = {0};
     uint8_t*** value_0 = &(config.roots);
     (*value_0) = roots;
@@ -5107,6 +5132,7 @@ ZxModuleLoaderOpenWithBindings(uint8_t** roots, size_t count, BundleInstanceOpti
 ZxModuleLoader*
 ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
 {
+    (void)sizeof("ziran.c.export-root");
     if (config == ((void *)0)) {
         return (void *)0;
     }
@@ -5216,6 +5242,7 @@ ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
 void
 ZxModuleLoaderClose(ZxModuleLoader* loader)
 {
+    (void)sizeof("ziran.c.export-root");
     if (loader == ((void *)0)) {
         return;
     }
@@ -5233,6 +5260,7 @@ ZxModuleLoaderClose(ZxModuleLoader* loader)
 int32_t
 ZxModuleProgramNeedsLoader(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     void* exec = BundleVerifiedExec(bundle);
     if (exec == ((void *)0)) {
         return 0;
@@ -5269,6 +5297,7 @@ ZxModuleProgramNeedsLoader(Bundle* bundle)
 int32_t
 ZxModuleProgramHasExternalHosts(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     if (ZxModuleProgramNeedsLoader(bundle) == 0) {
         bool value_0 = BundleCapabilityCount(bundle) != 0;
         int32_t value_1 = 0;
@@ -5350,12 +5379,14 @@ compiler_host_api_ProgramOpen(ZxModuleLoader* loader, Bundle* bundle, HostBindin
 ZxModuleProgram*
 ZxModuleProgramOpen(ZxModuleLoader* loader, Bundle* bundle, HostBinding* bindings, size_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     return ZxModuleProgramOpenControlled(loader, bundle, bindings, count, (void *)0, (void *)0);
 }
 
 ZxModuleProgram*
 ZxModuleProgramOpenControlled(ZxModuleLoader* loader, Bundle* bundle, HostBinding* bindings, size_t count, ZxRunControl* control, int32_t* status)
 {
+    (void)sizeof("ziran.c.export-root");
     if (status != ((void *)0)) {
         int32_t* value_0 = &((*(status)));
         (*value_0) = 0;
@@ -5410,6 +5441,7 @@ ZxModuleProgramOpenControlled(ZxModuleLoader* loader, Bundle* bundle, HostBindin
 int32_t
 ZxModuleProgramRun(ZxModuleProgram* program, int64_t* result, int32_t* has_result)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = ZxModuleProgramRunControlled(program, result, has_result, (void *)0) == 1;
     int32_t value_1 = 0;
     if (value_0) {
@@ -5423,6 +5455,7 @@ ZxModuleProgramRun(ZxModuleProgram* program, int64_t* result, int32_t* has_resul
 int32_t
 ZxModuleProgramRunControlled(ZxModuleProgram* program, int64_t* result, int32_t* has_result, ZxRunControl* control)
 {
+    (void)sizeof("ziran.c.export-root");
     if (program == ((void *)0)) {
         return 0;
     }
@@ -5476,6 +5509,7 @@ ZxModuleProgramRunControlled(ZxModuleProgram* program, int64_t* result, int32_t*
 int32_t
 ZxModuleProgramBorrowHostString(ZxModuleProgram* program, uint8_t* module, uint8_t* function, size_t parameter)
 {
+    (void)sizeof("ziran.c.export-root");
     if (program == ((void *)0)) {
         return 0;
     }
@@ -5492,6 +5526,7 @@ ZxModuleProgramBorrowHostString(ZxModuleProgram* program, uint8_t* module, uint8
 int32_t
 ZxModuleProgramBorrowHostSlice(ZxModuleProgram* program, uint8_t* module, uint8_t* function, size_t parameter)
 {
+    (void)sizeof("ziran.c.export-root");
     if (program == ((void *)0)) {
         return 0;
     }
@@ -5508,6 +5543,7 @@ ZxModuleProgramBorrowHostSlice(ZxModuleProgram* program, uint8_t* module, uint8_
 int32_t
 ZxModuleProgramBackend(ZxModuleProgram* program)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (program != ((void *)0)) {
         int32_t value_1 = BundleInstanceBackend(program->scope.instance);
@@ -5521,6 +5557,7 @@ ZxModuleProgramBackend(ZxModuleProgram* program)
 void
 ZxModuleProgramClose(ZxModuleProgram* program)
 {
+    (void)sizeof("ziran.c.export-root");
     if (program == ((void *)0)) {
         return;
     }
@@ -5532,6 +5569,7 @@ ZxModuleProgramClose(ZxModuleProgram* program)
 uint64_t
 ZxModuleLoad(ZxModuleLoader* loader, uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     if (loader == ((void *)0)) {
         return 0ULL;
     }
@@ -5562,6 +5600,7 @@ ZxModuleLoad(ZxModuleLoader* loader, uint8_t* name)
 int32_t
 ZxModuleRelease(ZxModuleLoader* loader, uint64_t handle)
 {
+    (void)sizeof("ziran.c.export-root");
     if (loader == ((void *)0)) {
         return 0;
     }
@@ -5586,6 +5625,7 @@ compiler_host_api_RootSlot(ZxModuleLoader* loader, uint64_t handle)
 size_t
 ZxModuleExportCount(ZxModuleLoader* loader, uint64_t handle)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxModuleLoader* value_0 = loader;
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
@@ -5614,6 +5654,7 @@ ZxModuleExportCount(ZxModuleLoader* loader, uint64_t handle)
 uint8_t*
 ZxModuleExportName(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxModuleLoader* value_0 = loader;
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
@@ -5661,6 +5702,7 @@ ZxModuleExportName(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
 size_t
 ZxModuleParameterCount(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxModuleLoader* value_0 = loader;
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
@@ -5708,6 +5750,7 @@ ZxModuleParameterCount(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
 uint8_t*
 ZxModuleParameterType(ZxModuleLoader* loader, uint64_t handle, size_t ordinal, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxModuleLoader* value_0 = loader;
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
@@ -5750,6 +5793,7 @@ ZxModuleParameterType(ZxModuleLoader* loader, uint64_t handle, size_t ordinal, s
 uint8_t*
 ZxModuleResultType(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
 {
+    (void)sizeof("ziran.c.export-root");
     ZxModuleLoader* value_0 = loader;
     uint64_t value_1 = handle;
     ModuleSlot* value_2 = (void *)0;
@@ -5800,6 +5844,7 @@ ZxModuleResultType(ZxModuleLoader* loader, uint64_t handle, size_t ordinal)
 int32_t
 ZxModuleCall(ZxModuleLoader* loader, uint64_t handle, size_t ordinal, HostValue* args, size_t count, HostValue* result)
 {
+    (void)sizeof("ziran.c.export-root");
     if (loader == ((void *)0)) {
         return 0;
     }
@@ -5822,6 +5867,7 @@ ZxModuleCall(ZxModuleLoader* loader, uint64_t handle, size_t ordinal, HostValue*
 int32_t
 ZxModuleReplace(ZxModuleLoader* loader, uint64_t handle, uint8_t* path, BundleStateMigrate migrate, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     if (loader == ((void *)0)) {
         return 0;
     }
@@ -5875,6 +5921,7 @@ compiler_host_api_HostSpan(void)
 void*
 BundleVerifiedExec(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         value_0 = bundle->exec;
@@ -6017,6 +6064,7 @@ compiler_host_api_ReadBundleFile(uint8_t* path, ptrdiff_t* size)
 Bundle*
 BundleOpen(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     if (path == ((void *)0)) {
         return (void *)0;
     }
@@ -6045,6 +6093,7 @@ BundleOpen(uint8_t* path)
 Bundle*
 BundleOpenBytes(uint8_t* data, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (data == ((void *)0) || size == 0) {
         return (void *)0;
     }
@@ -6061,6 +6110,7 @@ BundleOpenBytes(uint8_t* data, size_t size)
 Bundle*
 BundleOpenOwnedBytes(uint8_t* data, size_t size, BundleImageRelease release, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleImageRelease value_0 = release;
     void* value_1 = 0;
     (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
@@ -6116,6 +6166,7 @@ compiler_host_api_OpenBundleReadAt(uint64_t size, BundleReadAt read_at, void* co
 Bundle*
 BundleOpenReadAt(uint64_t size, BundleReadAt read_at, void* context, int32_t* unsupported)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleShrink no_shrink = 0;
     return compiler_host_api_OpenBundleReadAt(size, read_at, context, unsupported, 0, no_shrink);
 }
@@ -6123,12 +6174,14 @@ BundleOpenReadAt(uint64_t size, BundleReadAt read_at, void* context, int32_t* un
 Bundle*
 BundleOpenEngineReadAt(uint64_t size, BundleReadAt read_at, void* context, int32_t* unsupported, BundleShrink shrink)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_host_api_OpenBundleReadAt(size, read_at, context, unsupported, 1, shrink);
 }
 
 void
 BundleClose(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     if (bundle == ((void *)0)) {
         return;
     }
@@ -6146,6 +6199,7 @@ BundleClose(Bundle* bundle)
 size_t
 BundleCapabilityCount(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t value_0 = 0;
     if (bundle != ((void *)0)) {
         size_t value_1 = zir_foreign_compiler_host_api__ExecBundleCapabilityCount(bundle->exec);
@@ -6159,6 +6213,7 @@ BundleCapabilityCount(Bundle* bundle)
 uint8_t*
 BundleCapabilityModule(Bundle* bundle, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         uint8_t* value_1 = zir_foreign_compiler_host_api__ExecBundleCapabilityModule(bundle->exec, index);
@@ -6172,6 +6227,7 @@ BundleCapabilityModule(Bundle* bundle, size_t index)
 uint8_t*
 BundleCapabilityFunction(Bundle* bundle, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         uint8_t* value_1 = zir_foreign_compiler_host_api__ExecBundleCapabilityFunction(bundle->exec, index);
@@ -6185,6 +6241,7 @@ BundleCapabilityFunction(Bundle* bundle, size_t index)
 int32_t
 BundleCapabilityAbiAt(Bundle* bundle, size_t index, BundleCapabilityAbi* abi)
 {
+    (void)sizeof("ziran.c.export-root");
     if (bundle == ((void *)0) || abi == ((void *)0)) {
         return 0;
     }
@@ -6391,6 +6448,7 @@ compiler_host_api_SameCapabilityAbi(Bundle* bundle, size_t index, Bundle* candid
 int32_t
 BundleAbiCompatible(Bundle* left, Bundle* right)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = left == ((void *)0) || right == ((void *)0);
     bool value_1 = value_0;
     if (!value_1) {
@@ -6570,6 +6628,7 @@ BundleAbiCompatible(Bundle* left, Bundle* right)
 uint8_t*
 BundleEntryModuleName(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         uint8_t* value_1 = zir_foreign_compiler_host_api__ExecBundleEntryModule(bundle->exec);
@@ -6583,6 +6642,7 @@ BundleEntryModuleName(Bundle* bundle)
 uint8_t*
 BundleEntryFunctionName(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         uint8_t* value_1 = zir_foreign_compiler_host_api__ExecBundleEntryFunction(bundle->exec);
@@ -6596,6 +6656,7 @@ BundleEntryFunctionName(Bundle* bundle)
 uint8_t*
 BundleEntryReturnType(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* type = (void *)0;
     if (bundle != ((void *)0)) {
         type = zir_foreign_compiler_host_api__ExecBundleEntryReturnType(bundle->exec);
@@ -6623,6 +6684,7 @@ BundleEntryReturnType(Bundle* bundle)
 void
 BundleCodeIdentity(Bundle* bundle, uint8_t* identity)
 {
+    (void)sizeof("ziran.c.export-root");
     if (identity == ((void *)0)) {
         return;
     }
@@ -6636,6 +6698,7 @@ BundleCodeIdentity(Bundle* bundle, uint8_t* identity)
 size_t
 BundleAssetCount(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t value_0 = 0;
     if (bundle != ((void *)0)) {
         size_t value_1 = zir_foreign_compiler_host_api__ExecBundleAssetCount(bundle->exec);
@@ -6649,6 +6712,7 @@ BundleAssetCount(Bundle* bundle)
 uint8_t*
 BundleAssetName(Bundle* bundle, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         uint8_t* value_1 = zir_foreign_compiler_host_api__ExecBundleAssetName(bundle->exec, index);
@@ -6662,6 +6726,7 @@ BundleAssetName(Bundle* bundle, size_t index)
 uint8_t*
 BundleAssetData(Bundle* bundle, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (bundle != ((void *)0)) {
         uint8_t* value_1 = zir_foreign_compiler_host_api__ExecBundleAssetData(bundle->exec, index);
@@ -6675,6 +6740,7 @@ BundleAssetData(Bundle* bundle, size_t index)
 size_t
 BundleAssetSize(Bundle* bundle, size_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t value_0 = 0;
     if (bundle != ((void *)0)) {
         size_t value_1 = zir_foreign_compiler_host_api__ExecBundleAssetSize(bundle->exec, index);
@@ -6688,6 +6754,7 @@ BundleAssetSize(Bundle* bundle, size_t index)
 ZxRunControl*
 ZxRunControlCreate(void)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = zir_foreign_compiler_host_api__malloc(sizeof(ZxRunControl));
     ZxRunControl* control = (ZxRunControl*)(value_0);
     if (control != ((void *)0)) {
@@ -6699,6 +6766,7 @@ ZxRunControlCreate(void)
 void
 ZxRunControlRequest(ZxRunControl* control)
 {
+    (void)sizeof("ziran.c.export-root");
     if (control != ((void *)0)) {
         zir_foreign_compiler_host_api__IntStore((void*)(&(control->requested)), 1);
     }
@@ -6707,6 +6775,7 @@ ZxRunControlRequest(ZxRunControl* control)
 int32_t
 ZxRunControlRequested(ZxRunControl* control)
 {
+    (void)sizeof("ziran.c.export-root");
     if (control == ((void *)0)) {
         return 0;
     }
@@ -6723,6 +6792,7 @@ ZxRunControlRequested(ZxRunControl* control)
 void
 ZxRunControlFree(ZxRunControl* control)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_host_api__free((uint8_t*)(control));
 }
 
@@ -7188,6 +7258,7 @@ compiler_host_api_Instantiate(Bundle* bundle, HostBinding* bindings, size_t bind
 BundleInstance*
 BundleInstantiate(Bundle* bundle, HostBinding* bindings, size_t binding_count)
 {
+    (void)sizeof("ziran.c.export-root");
     Bundle* value_0 = bundle;
     HostBinding* value_1 = bindings;
     size_t value_2 = binding_count;
@@ -7206,6 +7277,7 @@ BundleInstantiate(Bundle* bundle, HostBinding* bindings, size_t binding_count)
 BundleInstance*
 BundleInstantiateLimited(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleInstance* value_0 = (void *)0;
     if (max_steps > 0) {
         Bundle* value_1 = bundle;
@@ -7231,6 +7303,7 @@ BundleInstantiateLimited(Bundle* bundle, HostBinding* bindings, size_t binding_c
 BundleInstance*
 BundleInstantiateWithOptions(Bundle* bundle, HostBinding* bindings, size_t binding_count, BundleInstanceOptions* options)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleConsoleWrite none = 0;
     Bundle* value_0 = bundle;
     HostBinding* value_1 = bindings;
@@ -7267,6 +7340,7 @@ BundleInstantiateWithOptions(Bundle* bundle, HostBinding* bindings, size_t bindi
 BundleInstance*
 BundleInstantiateWithOptionsAndConsole(Bundle* bundle, HostBinding* bindings, size_t binding_count, BundleInstanceOptions* options, BundleConsoleWrite write, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     Bundle* value_0 = bundle;
     HostBinding* value_1 = bindings;
     size_t value_2 = binding_count;
@@ -7321,6 +7395,7 @@ compiler_host_api_Controlled(Bundle* bundle, HostBinding* bindings, size_t bindi
 BundleInstance*
 BundleInstantiateControlled(Bundle* bundle, HostBinding* bindings, size_t binding_count, BundleInstanceOptions* options, BundleConsoleWrite write, void* context, ZxRunControl* control, int32_t* status)
 {
+    (void)sizeof("ziran.c.export-root");
     Bundle* value_0 = bundle;
     HostBinding* value_1 = bindings;
     size_t value_2 = binding_count;
@@ -7362,6 +7437,7 @@ BundleInstantiateControlled(Bundle* bundle, HostBinding* bindings, size_t bindin
 BundleInstance*
 BundleInstantiateWithConsole(Bundle* bundle, HostBinding* bindings, size_t binding_count, int32_t max_steps, BundleConsoleWrite write, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     BundleConsoleWrite value_0 = write;
     void* value_1 = 0;
     (void)sizeof(char[sizeof(value_1) == sizeof(value_0) ? 1 : -1]);
@@ -7412,6 +7488,7 @@ BundleInstantiateWithConsole(Bundle* bundle, HostBinding* bindings, size_t bindi
 int32_t
 BundleInstanceBackend(BundleInstance* instance)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (instance != ((void *)0)) {
         value_0 = instance->backend;
@@ -7424,6 +7501,7 @@ BundleInstanceBackend(BundleInstance* instance)
 uint8_t*
 BundleNativeProblem(Bundle* bundle)
 {
+    (void)sizeof("ziran.c.export-root");
     if (bundle == ((void *)0)) {
         String value_0 = StringLiteral("assembly.native.input: no bundle");
         uint8_t* value_1 = (void *)0;
@@ -7448,6 +7526,7 @@ BundleNativeProblem(Bundle* bundle)
 int32_t
 BundleInstanceRun(BundleInstance* instance, int64_t* result, int32_t* has_result)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = BundleInstanceRunControlled(instance, result, has_result, (void *)0) == 1;
     int32_t value_1 = 0;
     if (value_0) {
@@ -7461,6 +7540,7 @@ BundleInstanceRun(BundleInstance* instance, int64_t* result, int32_t* has_result
 int32_t
 BundleInstanceRunControlled(BundleInstance* instance, int64_t* result, int32_t* has_result, ZxRunControl* control)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0)) {
         return 0;
     }
@@ -7488,6 +7568,7 @@ BundleInstanceRunControlled(BundleInstance* instance, int64_t* result, int32_t* 
 void
 BundleInstanceLimitSteps(BundleInstance* instance, int32_t max_steps)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0)) {
         return;
     }
@@ -7503,6 +7584,7 @@ BundleInstanceLimitSteps(BundleInstance* instance, int32_t max_steps)
 void
 BundleInstanceMatchFieldsByName(BundleInstance* instance, int32_t enabled)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0)) {
         return;
     }
@@ -7518,6 +7600,7 @@ BundleInstanceMatchFieldsByName(BundleInstance* instance, int32_t enabled)
 int32_t
 BundleInstanceBorrowHostString(BundleInstance* instance, uint8_t* module, uint8_t* function, size_t parameter)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0) || instance->exec == ((void *)0)) {
         return 0;
     }
@@ -7534,6 +7617,7 @@ BundleInstanceBorrowHostString(BundleInstance* instance, uint8_t* module, uint8_
 int32_t
 BundleInstanceBorrowHostSlice(BundleInstance* instance, uint8_t* module, uint8_t* function, size_t parameter)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0) || instance->exec == ((void *)0)) {
         return 0;
     }
@@ -7550,6 +7634,7 @@ BundleInstanceBorrowHostSlice(BundleInstance* instance, uint8_t* module, uint8_t
 void
 BundleInstanceClose(BundleInstance* instance)
 {
+    (void)sizeof("ziran.c.export-root");
     if (instance == ((void *)0)) {
         return;
     }
@@ -7563,6 +7648,7 @@ BundleInstanceClose(BundleInstance* instance)
 int32_t
 BundleRun(Bundle* bundle, HostBinding* bindings, size_t binding_count, int64_t* result, int32_t* has_result)
 {
+    (void)sizeof("ziran.c.export-root");
     if (result == ((void *)0) || has_result == ((void *)0)) {
         return 0;
     }

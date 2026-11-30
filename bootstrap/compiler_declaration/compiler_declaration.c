@@ -3591,6 +3591,7 @@ compiler_declaration_PrintfSpelling(String format, bool loose)
 int32_t
 FormatPrintfSpelling(uint8_t* format, int32_t loose)
 {
+    (void)sizeof("ziran.c.export-root");
     CText view = {.data = format};
     while (format[view.count] != 0) {
         int64_t* value_0 = &(view.count);

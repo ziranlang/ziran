@@ -241,6 +241,7 @@ compiler_sha256_compressor(void)
 void
 Sha256Begin(Sha256* hash)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_sha256__memcpy((void*)((uint32_t*)(&(hash->state.items))), (void*)((uint32_t*)(&(sha256_Sha256Begin_initial.items))), (size_t)(sizeof(ParserArray8_u32)));
     uint64_t* value_0 = &(hash->length);
     (*value_0) = 0ULL;
@@ -251,6 +252,7 @@ Sha256Begin(Sha256* hash)
 void
 Sha256Add(Sha256* hash, void* data, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* bytes = (uint8_t*)(data);
     S15Callback1 compress = compiler_sha256_compressor();
     uint64_t* value_0 = &(hash->length);
@@ -288,6 +290,7 @@ Sha256Add(Sha256* hash, void* data, size_t size)
 void
 Sha256End(Sha256* hash, uint8_t* digest)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t bits = (uint64_t)((uint64_t)(hash->length) * UINT64_C(8));
     uint8_t pad = 128;
     Sha256Add(hash, (void*)(&(pad)), (size_t)(1LL));

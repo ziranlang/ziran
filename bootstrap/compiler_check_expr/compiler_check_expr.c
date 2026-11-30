@@ -1104,6 +1104,7 @@ compiler_check_expr_bind_from_application(Checker* c, ZirModule* declaration_own
 int32_t
 private_check_resolve_declared_type_of(Checker* c, uint8_t* type, size_t capacity, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_check_expr__AllocateOrExit(sizeof(CheckArray4096_u8));
     CheckArray4096_u8* operand_storage_0 = (CheckArray4096_u8*)(value_0);
     zir_foreign_compiler_check_expr__memset((void*)(operand_storage_0), 0, sizeof(CheckArray4096_u8));
@@ -3241,6 +3242,7 @@ compiler_check_expr_copy_expression_tree(Checker* c, int32_t index)
 int32_t
 private_check_compound_operator_assignment(Checker* c, ZirStmt* st)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_check_expr__AllocateOrExit(sizeof(CheckArray4_u8));
     CheckArray4_u8* op_storage_0 = (CheckArray4_u8*)(value_0);
     zir_foreign_compiler_check_expr__memset((void*)(op_storage_0), 0, sizeof(CheckArray4_u8));
@@ -9239,6 +9241,7 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
 uint8_t*
 private_check_expression_type(Checker* c, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_expression_type), sizeof(ExpressionTypeBuffers));
     ExpressionTypeBuffers* buffers = (ExpressionTypeBuffers*)(value_0);
     uint8_t* cleanup_return_0 = compiler_check_expr_expression_type_with_buffers(c, index, buffers);
@@ -9312,6 +9315,7 @@ compiler_check_expr_InferExpressionType_with_buffers(ZirModule* module, uint8_t*
 int32_t
 InferExpressionType(ZirModule* module, uint8_t* expression, ZirSourceSpan span, uint8_t* type, size_t capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_InferExpressionType), sizeof(InferExpressionTypeBuffers));
     InferExpressionTypeBuffers* buffers = (InferExpressionTypeBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_expr_InferExpressionType_with_buffers(module, expression, span, type, capacity, buffers);

@@ -109,10 +109,23 @@ CFlag :: (c: *CTranslation, node: s32, key: string) -> bool {
 CNodeKind :: (c: *CTranslation, node: s32) -> string { return CField(c, node, "kind") }
 
 CChild :: (c: *CTranslation, node: s32, index: s32 = 0) -> s32 {
-    return Json.JsonElement(c.tree, CMember(c, node, "inner"), index)
+    child := Json.JsonFirst(c.tree, CMember(c, node, "inner"))
+    position: s32 = 0
+    while child >= 0 {
+        if CNodeKind(c, child) != "FullComment" {
+            if position == index { return child }
+            position += 1
+        }
+        child = Json.JsonNext(c.tree, child)
+    }
+    return -1
 }
 
-CNext :: (c: *CTranslation, node: s32) -> s32 { return Json.JsonNext(c.tree, node) }
+CNext :: (c: *CTranslation, node: s32) -> s32 {
+    next := Json.JsonNext(c.tree, node)
+    while next >= 0 && CNodeKind(c, next) == "FullComment" { next = Json.JsonNext(c.tree, next) }
+    return next
+}
 
 CJsonFirst :: (c: *CTranslation, node: s32) -> s32 { return Json.JsonFirst(c.tree, node) }
 
@@ -218,12 +231,38 @@ CLine :: (c: *CTranslation, text: string) {
     CPut(c, "\n")
 }
 
+CFirstFunctionName :: (c: *CTranslation, node: s32) -> s32 {
+    if CNodeKind(c, node) == "PredefinedExpr" && CField(c, node, "name") == "__func__" { return CChild(c, node) }
+    child := CChild(c, node)
+    while child >= 0 {
+        found := CFirstFunctionName(c, child)
+        if found >= 0 { return found }
+        child = CNext(c, child)
+    }
+    return -1
+}
+
 CTransparent :: (c: *CTranslation, node: s32) -> s32 {
     current := node
     while current >= 0 {
         kind := CNodeKind(c, current)
         cast_kind := CField(c, current, "castKind")
-        if kind == "ParenExpr" || kind == "ConstantExpr" || (kind == "ImplicitCastExpr" &&
+        if kind == "PredefinedExpr" {
+            if CField(c, current, "name") != "__func__" {
+                CFail(c, current, "c2zi.predefined.function-name", CField(c, current, "name"))
+                break
+            }
+            literal := CChild(c, current)
+            canonical := CFirstFunctionName(c, c.declaration)
+            if CNodeKind(c, c.declaration) != "FunctionDecl" || CNodeKind(c, canonical) != "StringLiteral" ||
+                CNodeKind(c, literal) != "StringLiteral" || CNext(c, literal) >= 0 ||
+                CTypeName(c, current) != CTypeName(c, literal) || CTypeName(c, literal) != CTypeName(c, canonical) ||
+                CField(c, literal, "value") != CField(c, canonical, "value") {
+                CFail(c, current, "c2zi.predefined.function-object", "native function-name object is inconsistent")
+                break
+            }
+            current = canonical
+        } else if kind == "ParenExpr" || kind == "ConstantExpr" || (kind == "ImplicitCastExpr" &&
             (cast_kind == "LValueToRValue" || cast_kind == "FunctionToPointerDecay" || cast_kind == "BuiltinFnToFnPtr" || cast_kind == "NoOp")) {
             current = CChild(c, current)
         } else { break }

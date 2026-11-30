@@ -1,0 +1,53 @@
+#import "c_ast"
+#import "c_expr"
+
+CInitializationHasGoto :: (c: *CTranslation, node: s32) -> bool {
+    if CNodeKind(c, node) == "GotoStmt" { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CInitializationHasGoto(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CInitializationFlow :: (c: *CTranslation, node: s32, id: string) -> s32 {
+    kind := CNodeKind(c, node)
+    if kind == "CompoundStmt" {
+        child := CChild(c, node)
+        while child >= 0 {
+            flow := CInitializationFlow(c, child, id)
+            if flow != 0 { return flow }
+            child = CNext(c, child)
+        }
+        return 0
+    }
+    if kind == "IfStmt" {
+        if CReferencesVariable(c, CChild(c, node), id) { return -1 }
+        left := CInitializationFlow(c, CChild(c, node, 1), id)
+        right := CInitializationFlow(c, CChild(c, node, 2), id)
+        if left == right { return left }
+        return -1
+    }
+    if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" && CReferenceId(c, CChild(c, node)) == id {
+        return ifx CReferencesVariable(c, CChild(c, node, 1), id) then -1 else 1
+    }
+    if kind == "ReturnStmt" || kind == "BreakStmt" || kind == "ContinueStmt" || kind == "GotoStmt" || kind == "LabelStmt" ||
+        kind == "ForStmt" || kind == "WhileStmt" || kind == "DoStmt" || kind == "SwitchStmt" { return -1 }
+    return ifx CReferencesVariable(c, node, id) then -1 else 0
+}
+
+CInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) -> bool {
+    if CNext(c, local) >= 0 || CChild(c, local) >= 0 || CField(c, local, "storageClass") != "" { return false }
+    if CInitializationHasGoto(c, c.declaration) { return false }
+    id := CField(c, local, "id")
+    if id == "" { return false }
+    statement := CNext(c, declaration)
+    while statement >= 0 {
+        flow := CInitializationFlow(c, statement, id)
+        if flow > 0 { return true }
+        if flow < 0 { return false }
+        statement = CNext(c, statement)
+    }
+    return false
+}

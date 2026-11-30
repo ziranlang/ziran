@@ -6839,6 +6839,7 @@ compiler_tsx_JSXChildren(Parser* p, String component)
 int32_t
 private_tsx_select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ((ZirExprKind)(21))) {
         return 0;
     }
@@ -12162,6 +12163,7 @@ compiler_tsx_Import(Parser* p, bool collect)
 ZirProgram*
 ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirProgram* program = zir_foreign_compiler_tsx__ProgramNew();
     if (program == ((void *)0)) {
         return (void *)0;

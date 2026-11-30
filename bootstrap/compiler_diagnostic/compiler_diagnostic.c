@@ -439,6 +439,7 @@ compiler_diagnostic_keep_optional(JsonBuffer* out, size_t checkpoint)
 int32_t
 SetDiagnosticFormat(uint8_t* format)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_diagnostic__strcmp(format, compiler_parse_types_ParserCString(StringLiteral("json"))) == 0) {
         zir_foreign_compiler_diagnostic__S15IntStore((void*)(&(diagnostic_diagnostic_json)), 1);
     } else {
@@ -454,6 +455,7 @@ SetDiagnosticFormat(uint8_t* format)
 void
 SetDiagnosticFormatFromArguments(int32_t argc, uint8_t** argv)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 1;
         while (true) {
@@ -481,6 +483,7 @@ SetDiagnosticFormatFromArguments(int32_t argc, uint8_t** argv)
 int32_t
 DiagnosticJsonEnabled(void)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_diagnostic__S15IntLoad((void*)(&(diagnostic_diagnostic_json))) < 0) {
         uint8_t* environment = zir_foreign_compiler_diagnostic__getenv(compiler_parse_types_ParserCString(StringLiteral("ZIRAN_DIAGNOSTICS")));
         int32_t unset = -1;
@@ -502,6 +505,7 @@ DiagnosticJsonEnabled(void)
 void
 ZiranDiagnosticsBeginCollection(void)
 {
+    (void)sizeof("ziran.c.export-root");
     while (true) {
         bool check_loop_20 = zir_foreign_compiler_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;
         if (!check_loop_20) {
@@ -517,6 +521,7 @@ ZiranDiagnosticsBeginCollection(void)
 uint8_t*
 ZiranDiagnosticsEndCollection(void)
 {
+    (void)sizeof("ziran.c.export-root");
     while (true) {
         bool check_loop_21 = zir_foreign_compiler_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;
         if (!check_loop_21) {
@@ -542,6 +547,7 @@ ZiranDiagnosticsEndCollection(void)
 void
 DiagnosticOutOfMemory(void)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_diagnostic__S15IntAdd((void*)(&(diagnostic_diagnostic_errors)), 1);
     CompilerMessage value_0 = {0};
     value_0.kind = (CompilerMessageKind)(4);
@@ -1186,6 +1192,7 @@ compiler_diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code,
 void
 S15DiagnosticMessage(ZirSourceSpan span, uint8_t* severity, uint8_t* code, DiagnosticDetails* details, uint8_t* message, int32_t length)
 {
+    (void)sizeof("ziran.c.export-root");
     DiagnosticVBuffers* buffers = compiler_diagnostic_alloc_buffers();
     compiler_diagnostic_report(span, severity, code, details, message, length, buffers);
     zir_foreign_compiler_diagnostic__free((void*)(buffers));
@@ -1194,18 +1201,21 @@ S15DiagnosticMessage(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagn
 int32_t
 DiagnosticErrorCount(void)
 {
+    (void)sizeof("ziran.c.export-root");
     return zir_foreign_compiler_diagnostic__S15IntLoad((void*)(&(diagnostic_diagnostic_errors)));
 }
 
 void
 DiagnosticCountReportedError(void)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_diagnostic__S15IntAdd((void*)(&(diagnostic_diagnostic_errors)), 1);
 }
 
 int32_t
 DiagnosticEnsureFailureReported(int32_t status, uint8_t* command)
 {
+    (void)sizeof("ziran.c.export-root");
     if (status != 0 && DiagnosticErrorCount() == 0) {
         ZirSourceSpan value_0 = (ZirSourceSpan){.context = (struct CompilerContext *)((uint8_t*)(((void *)0))), .file = 0, .line = 0, .column = 0, .end_line = 0, .end_column = 0};
         uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("compiler.internal"));

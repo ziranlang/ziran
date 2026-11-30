@@ -140,6 +140,7 @@ compiler_document_documents(void)
 void
 DocumentDigest(void* bytes, size_t count, uint8_t* hex)
 {
+    (void)sizeof("ziran.c.export-root");
     ParserArray32_u8 digest = {0};
     Sha256 hash = {0};
     zir_foreign_compiler_document__Sha256Begin(&(hash));
@@ -192,12 +193,14 @@ compiler_document_find_document(uint8_t* path)
 ZirDocument*
 DocumentFind(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_document_find_document(path);
 }
 
 ZirDocument*
 DocumentWithSuffix(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     if (path == ((void *)0) || path[0] == 0 || path[0] == 47) {
         return (void *)0;
     }
@@ -227,6 +230,7 @@ DocumentWithSuffix(uint8_t* path)
 ZirDocument*
 DocumentForSpan(ZirModule* module, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     if (!(module != ((void *)0)) || !((ZirDocument*)(((uint8_t*)module->document)) != ((void *)0))) {
         return (void *)0;
     }
@@ -265,6 +269,7 @@ DocumentForSpan(ZirModule* module, ZirSourceSpan span)
 void
 DocumentMarkRewritten(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirDocument* document = compiler_document_find_document(path);
     if (document != ((void *)0)) {
         int32_t* value_0 = &(document->rewritten);
@@ -275,6 +280,7 @@ DocumentMarkRewritten(uint8_t* path)
 ZirDocument*
 DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     void* memory = zir_foreign_compiler_document__CompilerMemoryPause();
     CheckArray65_u8 hash = {0};
     DocumentDigest((void*)(bytes), count, (uint8_t*)(&(hash.items)));
@@ -376,6 +382,7 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
 int32_t
 DocumentOffset(ZirDocument* document, int32_t line, int32_t column, size_t* offset)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = document == (ZirDocument*)(((void *)0)) || document->rewritten != 0 || document->line_offsets == (size_t*)(((void *)0));
     if (value_0 || line < 1 || column < 1 || (size_t)(line) > document->line_count) {
         return 0;

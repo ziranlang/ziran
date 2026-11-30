@@ -125,6 +125,7 @@ static uint8_t path_prefix[5] = {92, 92, 63, 92, 0};
 int32_t
 PathIsAbsolute(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     if (path == ((void *)0) || path[0] == 0) {
         return 0;
     }
@@ -148,6 +149,7 @@ PathIsAbsolute(uint8_t* path)
 uint8_t*
 CanonicalPath(uint8_t* path)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_files__S15HostOS() != 1) {
         uint8_t* value_0 = zir_foreign_compiler_files__S15RealPath(path, (void *)0);
         void* value_1 = zir_foreign_compiler_files__CompilerOwn((void*)(value_0));
@@ -203,6 +205,7 @@ CanonicalPath(uint8_t* path)
 int32_t
 ExecutablePath(uint8_t* output, size_t capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     if (output == ((void *)0) || capacity < 2 || capacity > (size_t)(2147483647LL)) {
         return 0;
     }
@@ -280,6 +283,7 @@ ExecutablePath(uint8_t* output, size_t capacity)
 uint8_t*
 DuplicatePrefix(uint8_t* text, size_t limit)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t length = (size_t)(0LL);
     while (true) {
         bool check_loop_24 = length < limit && (int32_t)((int8_t)(text[length])) != 0;
@@ -304,6 +308,7 @@ DuplicatePrefix(uint8_t* text, size_t limit)
 int32_t
 ReadFileLine(void* file, uint8_t** line, size_t* capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t length = (size_t)(0LL);
     int32_t value = 0;
     while (true) {
@@ -355,6 +360,7 @@ ReadFileLine(void* file, uint8_t** line, size_t* capacity)
 int32_t
 FileStatusNoLinks(uint8_t* path, void* info)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_files__S15HostOS() == 1) {
         uint32_t attributes = zir_foreign_compiler_files__S15WindowsAttributes(path);
         if (attributes == 4294967295 || ((uint32_t)((uint32_t)attributes & 1024u)) != 0) {

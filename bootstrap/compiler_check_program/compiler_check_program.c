@@ -3494,6 +3494,7 @@ compiler_check_program_lint_unused_locals(ZirFunction* fn)
 int32_t
 LintPrograms(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t warnings = 0;
     uint8_t* value_0 = (void *)0;
     if (count > 0 && (programs[0])->module_count > 0) {
@@ -3705,6 +3706,7 @@ LintPrograms(ZirProgram** programs, int32_t count)
 int32_t
 CheckPrograms(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (count > 0 && programs != ((void *)0) && programs[0] != ((void *)0)) {
         value_0 = (uint8_t*)(programs[0])->context;

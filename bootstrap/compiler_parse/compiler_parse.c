@@ -159,6 +159,7 @@ static int64_t location_cache_package_end = 0LL;
 void
 CompilerLexerInit(ZirLexer* lexer, void* source, void* path)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if (source == ((void *)0)) {
         String value_1 = StringLiteral("");
@@ -198,6 +199,7 @@ CompilerLexerInit(ZirLexer* lexer, void* source, void* path)
 ZirToken
 LexerNext(ZirLexer* lexer)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_LexerSource(lexer);
     return compiler_parse_StoreToken(lexer, compiler_scan_NextToken(value_0, (int64_t)(lexer->pos), lexer->line, lexer->column));
 }
@@ -205,6 +207,7 @@ LexerNext(ZirLexer* lexer)
 ZirToken
 LexerNextCode(ZirLexer* lexer)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_LexerSource(lexer);
     return compiler_parse_StoreToken(lexer, compiler_scan_NextCodeToken(value_0, (int64_t)(lexer->pos), lexer->line, lexer->column));
 }
@@ -212,6 +215,7 @@ LexerNextCode(ZirLexer* lexer)
 uint8_t*
 CompilerTokenKindName(int32_t kind)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_scan_KindName((TokenKind)(kind));
     uint8_t* value_1 = (void *)0;
     {
@@ -272,18 +276,21 @@ compiler_parse_StoreToken(ZirLexer* lexer, Scan scan)
 int32_t
 CompilerParseExpr(ZirFunction* fn, ZirModule* module, void* text, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_parse_ParseSourceExpr(fn, module, compiler_ir_CText((uint8_t*)(text)), span, StringLiteral(""), -1, 0);
 }
 
 int32_t
 CompilerParseExprNoDefaults(ZirFunction* fn, ZirModule* module, void* text, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_parse_ParseSourceExpr(fn, module, compiler_ir_CText((uint8_t*)(text)), span, StringLiteral(""), -1, -1);
 }
 
 int32_t
 CompilerParseExprTyped(ZirFunction* fn, ZirModule* module, void* text, ZirSourceSpan span, void* expected)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_ir_CText((uint8_t*)(text));
     return compiler_parse_ParseSourceExpr(fn, module, value_0, span, compiler_ir_CText((uint8_t*)(expected)), -1, -1);
 }
@@ -291,6 +298,7 @@ CompilerParseExprTyped(ZirFunction* fn, ZirModule* module, void* text, ZirSource
 int32_t
 CompilerDefineIsAggregate(ZirModule* module, ZirDefine* definition)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction probe = {0};
     int32_t root = CompilerParseExpr(&(probe), module, (void*)(((uint8_t*)definition->value)), definition->span);
     int32_t value_0 = 0;
@@ -307,6 +315,7 @@ CompilerDefineIsAggregate(ZirModule* module, ZirDefine* definition)
 int32_t
 CompilerCallerLocationLiteral(ZirModule* module, ZirSourceSpan span, void* output, size_t capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_CallerLocationText(module, span, compiler_ir_CBuffer((uint8_t*)(output), capacity));
     int64_t value_1 = (int64_t)(value_0).length;
     int32_t value_2 = 0;
@@ -321,6 +330,7 @@ CompilerCallerLocationLiteral(ZirModule* module, ZirSourceSpan span, void* outpu
 int32_t*
 ExpressionOwners(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t count = fn->expr_count;
     if (count <= 0) {
         return (void *)0;
@@ -444,6 +454,7 @@ ExpressionOwners(ZirFunction* fn)
 int32_t
 ExpressionLexicalCallTarget(ZirFunction* fn, int32_t index, int32_t statement, uint8_t* output, size_t capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0 || index >= fn->expr_count) {
         return 0;
     }
@@ -483,6 +494,7 @@ ExpressionLexicalCallTarget(ZirFunction* fn, int32_t index, int32_t statement, u
 size_t
 ExprSavedCursorLength(ExprStatementCursor* cursor, void* text, int32_t line)
 {
+    (void)sizeof("ziran.c.export-root");
     if (cursor->text != text || cursor->base_line != line) {
         ExprStatementCursor* value_0 = &((*(cursor)));
         ExprStatementCursor value_1 = {0};
@@ -500,6 +512,7 @@ ExprSavedCursorLength(ExprStatementCursor* cursor, void* text, int32_t line)
 int64_t
 ExprSavedSourceOffset(ExprStatementCursor* cursor, void* text, ZirSourceSpan base, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t base_line = base.line;
     int32_t line = span.line;
     size_t length = ExprSavedCursorLength(cursor, text, base_line);
@@ -538,6 +551,7 @@ ExprSavedSourceOffset(ExprStatementCursor* cursor, void* text, ZirSourceSpan bas
 void
 CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_parse__ExprFree((void*)(fn->exprs));
     ZirExpr** value_0 = &(fn->exprs);
     (*value_0) = (void *)0;

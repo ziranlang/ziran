@@ -324,6 +324,7 @@ compiler_simd_metadata_InitializeOps(void)
 int32_t
 SimdLaneKind(SimdVector* vector)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = vector->lane;
     String value_1 = StringLiteral("u8");
     uint8_t* value_2 = (void *)0;
@@ -430,6 +431,7 @@ SimdLaneKind(SimdVector* vector)
 SimdOp*
 SimdOpAt(int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0 || index >= 68) {
         return (void *)0;
     }
@@ -440,6 +442,7 @@ SimdOpAt(int32_t index)
 SimdOp*
 SimdOpNamed(uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     if (name == ((void *)0)) {
         return (void *)0;
     }
@@ -464,6 +467,7 @@ SimdOpNamed(uint8_t* name)
 SimdOp*
 SimdOpChecked(uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = name == ((void *)0);
     bool value_1 = value_0;
     if (!value_1) {
@@ -508,6 +512,7 @@ SimdOpChecked(uint8_t* name)
 int32_t
 SimdModule(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = module != ((void *)0);
     bool value_1 = value_0;
     if (value_1) {
@@ -532,6 +537,7 @@ SimdModule(ZirModule* module)
 int32_t
 SimdBlockLanes(SimdVector* vector)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (vector->bytes > 16) {
         value_0 = vector->lanes / 2;
@@ -544,6 +550,7 @@ SimdBlockLanes(SimdVector* vector)
 int32_t
 SimdNativeHelper(SimdOp* op)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t id = op->id;
     if (id == 41 || id == 42 || id == 45 || id == 46 || id == 44 || id == 31 || id == 37 || id == 39) {
         return 1;
@@ -554,6 +561,7 @@ SimdNativeHelper(SimdOp* op)
 int32_t
 SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t inner[128] = {0};
     int32_t kind = 0;
     int32_t count = -1;
@@ -2122,6 +2130,7 @@ compiler_simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* opera
 uint8_t*
 SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count, uint8_t** message)
 {
+    (void)sizeof("ziran.c.export-root");
     SimdVector vector = {0};
     int32_t vectors = 0;
     int32_t natives = 0;
@@ -2269,6 +2278,7 @@ compiler_simd_metadata_NameHash(uint8_t* name, size_t length)
 int64_t
 SimdNamesFind(SimdNames* names, uint8_t* name, size_t length, int32_t add)
 {
+    (void)sizeof("ziran.c.export-root");
     if (add != 0 && (names->count + 1) * 2 > names->slot_count) {
         size_t value_0 = 0;
         if (names->slot_count != 0) {
@@ -2348,6 +2358,7 @@ SimdNamesFind(SimdNames* names, uint8_t* name, size_t length, int32_t add)
 void
 SimdNamesFree(SimdNames* names)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_simd_metadata__free((void*)(((uint8_t**)names->text)));
     zir_foreign_compiler_simd_metadata__free((void*)(names->length));
     zir_foreign_compiler_simd_metadata__free((void*)(names->slots));
@@ -2357,6 +2368,7 @@ SimdNamesFree(SimdNames* names)
 int32_t
 SimdHelperWord(uint8_t** word, size_t* length)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = *(length) <= 3;
     bool value_1 = value_0;
     if (!value_1) {
@@ -2494,6 +2506,7 @@ SimdHelperWord(uint8_t** word, size_t* length)
 void
 SimdUsesNote(ZirSimdUses* uses, uint8_t* word, size_t length)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* w = word;
     size_t l = length;
     bool value_0 = SimdHelperWord(&(w), &(l)) == 0;
@@ -2516,6 +2529,7 @@ SimdUsesNote(ZirSimdUses* uses, uint8_t* word, size_t length)
 void
 SimdUsesFree(ZirSimdUses* uses)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t i = 0;
     while (i < uses->names.count) {
         zir_foreign_compiler_simd_metadata__free((void*)(uses->names.text[i]));

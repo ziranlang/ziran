@@ -2607,7 +2607,7 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
             sp := ifx symbol != null then CStr(" ") else CStr("")
             sym := ifx symbol != null then symbol else CStr("")
             snprintf(*names[0], LOWER_NAME_MAX * 2 + 2, CStr("%s%s%s"), *cname[0], sp, sym)
-            kind: s32 = ifx NativeProgramMain(m, fn) != 0 || fn.exported != 0 || fn == g_lowering_entry then PRUNE_ROOT else PRUNE_DECLARATION
+            kind: s32 = ifx fn.retained_root != 0 || NativeProgramMain(m, fn) != 0 || fn.exported != 0 || fn == g_lowering_entry then PRUNE_ROOT else PRUNE_DECLARATION
             PruneMark(h, kind, *names[0])
         }
         hidden := !pruned && fn.is_specialization != 0 && !SignaturePublic(m, fn)
@@ -2841,6 +2841,9 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
         CEmit.NamedCFunction(ret_s, *buffers.member[0], *buffers.cargs[0], *buffers.type[0], LOWER_TEXT_MAX)
         storage := ifx fn.is_public != 0 || fn.is_package_private != 0 then CStr("") else CStr("static ")
         fprintf(c, CStr("%s%s%s\n{\n"), storage, InliningPrefix(fn), *buffers.type[0])
+        if storage[0] == 0 && (fn.exported != 0 || fn.retained_root != 0) {
+            fputs(CStr("    (void)sizeof(\"ziran.c.export-root\");\n"), c)
+        }
         if fn.simd_target != 0 { EmitTargetDispatch(c, fn, *cret[0], *cname[0], *buffers.abi_args[0]) }
         EmitAssembly(c, m, fn, .ZIR_C, *cret[0])
         LowerBody(c, m, restab, restab_count, fn)

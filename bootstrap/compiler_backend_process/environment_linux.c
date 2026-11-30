@@ -39,6 +39,7 @@ environment_linux_BoundedHostText(uint8_t* value, Slice output)
 __type_1da6ca1b906259e1
 EnvironmentRead(String name, Slice output)
 {
+    (void)sizeof("ziran.c.export-root");
     __type_1da6ca1b906259e1 result = {0};
     uint8_t buffer[256] = {0};
     bool value_0 = (int64_t)(name).length == 0LL;
@@ -65,6 +66,7 @@ EnvironmentRead(String name, Slice output)
 __type_4b8e91f1fe7720dd
 EnvironmentRange(String name, int64_t minimum, int64_t maximum, Slice input)
 {
+    (void)sizeof("ziran.c.export-root");
     __type_4b8e91f1fe7720dd result = {0};
     if (minimum > maximum) {
         EnvironmentFailure* value_0 = &(result.error);
@@ -131,6 +133,7 @@ EnvironmentRange(String name, int64_t minimum, int64_t maximum, Slice input)
 __type_9f5455d017f855f3
 ArgumentRead(int32_t argc, uint8_t** argv, int32_t index, Slice output)
 {
+    (void)sizeof("ziran.c.export-root");
     __type_9f5455d017f855f3 result = {0};
     if (argv == ((void *)0) || index < 0 || index >= argc) {
         ArgumentFailure* value_0 = &(result.error);

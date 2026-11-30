@@ -245,12 +245,14 @@ compiler_c_emit_simd_RunBelowCount(Emitter* e, int32_t index, int32_t run, int32
 uint8_t*
 zir_emit_EmitSimdTier(void)
 {
+    (void)sizeof("ziran.c.export-root");
     return g_simd_tier;
 }
 
 void
 EmitUseSimdTier(uint8_t* tier, int32_t native_blocks)
 {
+    (void)sizeof("ziran.c.export-root");
     g_simd_tier = tier;
     int32_t value_0 = 0;
     if (tier != ((void *)0)) {
@@ -297,6 +299,7 @@ compiler_c_emit_simd_ModuleProcedure(ZirModule* module, uint8_t* name)
 int32_t
 SimdTierCopied(ZirModule* module, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     (void)module;
     if (fn->inlining == 1 && fn->simd_target == 0 && fn->is_template == 0 && fn->is_extern == 0 && !(((uint8_t*)fn->assembly_text) != ((void *)0) && fn->assembly_text[0] != 0)) {
         return 1;
@@ -307,6 +310,7 @@ SimdTierCopied(ZirModule* module, ZirFunction* fn)
 int32_t
 zir_emit_SimdTierCopyCall(Emitter* e, ZirExpr* call)
 {
+    (void)sizeof("ziran.c.export-root");
     if (((ZirTarget)(e->target)) != ((ZirTarget)(0)) || e->simd_tier == ((void *)0) || call->slot_type[0] != 0) {
         return 0;
     }
@@ -1536,6 +1540,7 @@ compiler_c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out
 int32_t
 zir_emit_emit_simd_call(Emitter* e, ZirExpr* expr, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_simd__AllocateOrExit(sizeof(SimdBuffers));
     SimdBuffers* buffers = (SimdBuffers*)(value_0);
     int32_t statement = compiler_c_emit_simd_EmitSimdWithBuffers(e, expr, out, size, buffers);

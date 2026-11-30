@@ -364,6 +364,7 @@ compiler_portable_body_PortableDestination(ZirFunction* fn, int32_t index)
 int32_t
 CanEmitTypeZiran(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_portable_body_PortableType(module, type, (void *)0);
     int32_t value_1 = 0;
     if (value_0) {
@@ -377,12 +378,14 @@ CanEmitTypeZiran(ZirModule* module, uint8_t* type)
 int32_t
 MemoPortableBodyType(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_portable_body_MemoType(module, type);
 }
 
 int32_t
 CanEmitBody(ZirModule* module, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     if (fn->checked == 0 || fn->is_extern != 0 || fn->expr_count < 0) {
         return 0;
     }
@@ -428,6 +431,7 @@ CanEmitBody(ZirModule* module, ZirFunction* fn)
 int32_t
 CanEmitBodyZiran(ZirModule* module, ZirFunction* fn, uint8_t* support)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = fn->checked == 0 || fn->is_extern != 0 || fn->expr_count < 0;
     bool value_1 = value_0 || compiler_portable_body_MemoType(module, &(fn->return_type[0])) == 0;
     bool value_2 = value_1;

@@ -110,6 +110,7 @@ static uint8_t* compiler_zx_assets_join_path(uint8_t* left, uint8_t* right) ZIRA
 void
 ZxAssetsFree(ZxAssets* assets)
 {
+    (void)sizeof("ziran.c.export-root");
     if (assets == ((void *)0)) {
         return;
     }

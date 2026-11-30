@@ -6,6 +6,7 @@
 bool
 CopyCString(String value, Slice output)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t length = (int32_t)((int64_t)(value).length);
     if (length >= (int32_t)((int64_t)(output).length)) {
         return false;

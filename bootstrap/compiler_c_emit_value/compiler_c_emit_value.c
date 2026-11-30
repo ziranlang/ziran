@@ -552,6 +552,7 @@ compiler_c_emit_value_ParseNegS64Base0(uint8_t* s, uint8_t** end_out, int64_t* v
 void
 EmitUseMinifiedOutput(int32_t enabled)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (enabled != 0) {
         value_0 = 1;
@@ -564,6 +565,7 @@ EmitUseMinifiedOutput(int32_t enabled)
 int32_t
 zir_emit_plain_identifier(uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t c = text[0];
     if (!(c == 95 || (c >= 97 && c <= 122) || (c >= 65 && c <= 90))) {
         return 0;
@@ -595,6 +597,7 @@ zir_emit_plain_identifier(uint8_t* text)
 int32_t
 zir_emit_folds_text(Emitter* e, uint8_t* text, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = ((ZirTarget)(e->target)) != ((ZirTarget)(1));
     if (value_0 && zir_foreign_compiler_c_emit_value__ArrayElementType(type, (void *)0, 0, (void *)0) != 0) {
         return 0;
@@ -621,6 +624,7 @@ zir_emit_folds_text(Emitter* e, uint8_t* text, uint8_t* type)
 void
 zir_emit_fatal(ZirExpr* expr, uint8_t* message)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirSourceSpan value_0 = expr->span;
     String value_1 = StringLiteral("emit.expression");
     uint8_t* value_2 = (void *)0;
@@ -788,6 +792,7 @@ compiler_c_emit_value_MentionsValueNames(ZirFunction* fn, ZirModule* module)
 void
 zir_emit_fresh(Emitter* e, uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_c_emit_value_MentionsValueNames(e->fn, e->module);
     if (!value_0) {
         uint8_t* value_1 = name;
@@ -865,6 +870,7 @@ zir_emit_fresh(Emitter* e, uint8_t* name)
 void
 zir_emit_assign_value(Emitter* e, uint8_t* destination, uint8_t* type, uint8_t* source)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
     uint8_t* plain = (uint8_t*)(value_0);
     uint8_t* src = zir_emit_bare(source, plain, 4096);
@@ -916,6 +922,7 @@ zir_emit_assign_value(Emitter* e, uint8_t* destination, uint8_t* type, uint8_t* 
 void
 zir_emit_array_target_type(Emitter* e, uint8_t* type, uint8_t* target_element, size_t element_size, uint8_t* bounds, size_t bounds_size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t element[128] = {0};
     uint8_t* value_0 = &(bounds[0]);
     (*value_0) = 0;
@@ -1011,6 +1018,7 @@ zir_emit_array_target_type(Emitter* e, uint8_t* type, uint8_t* target_element, s
 void
 zir_emit_declare_array(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* value)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t target_element[256] = {0};
     uint8_t bounds[256] = {0};
     zir_emit_array_target_type(e, type, &(target_element[0]), 128 * 2, &(bounds[0]), 128 * 2);
@@ -1151,6 +1159,7 @@ compiler_c_emit_value_NumericLiteral(uint8_t* text)
 void
 zir_emit_declare(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* value)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t binding[128] = {0};
     void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
     uint8_t* plain = (uint8_t*)(value_0);
@@ -1413,6 +1422,7 @@ zir_emit_declare(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* value)
 void
 zir_emit_resolve(Emitter* e, uint8_t* name, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t i = (int32_t)((uint32_t)(e->local_count) - 1u);
     while (i >= 0) {
         if (zir_foreign_compiler_c_emit_value__strcmp(&(((e->locals[i]).name)[0]), name) == 0) {
@@ -1773,6 +1783,7 @@ compiler_c_emit_value_ClearOwnedCallable(Emitter* e, uint8_t* value, ZirType* re
 void
 zir_emit_drop_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* module, int32_t depth)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t element[128] = {0};
     if (depth > 32 || value == ((void *)0) || type == ((void *)0)) {
         return;
@@ -2008,6 +2019,7 @@ zir_emit_drop_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* 
 void
 zir_emit_clear_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* module, int32_t depth)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t element[128] = {0};
     if (depth > 32 || value == ((void *)0) || type == ((void *)0)) {
         return;
@@ -2167,6 +2179,7 @@ zir_emit_clear_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule*
 void
 zir_emit_track_local(Emitter* e, uint8_t* name, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     Local* local = &(e->locals[e->local_count]);
     int32_t* value_0 = &(e->local_count);
     (*value_0) = (int32_t)((uint32_t)((*value_0)) + 1u);
@@ -2202,6 +2215,7 @@ zir_emit_track_local(Emitter* e, uint8_t* name, uint8_t* type)
 void
 zir_emit_alias_shadowed_local(Emitter* e, uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t i = (int32_t)((uint32_t)(e->local_count) - 1u);
     while (i >= 0) {
         Local* local = &(e->locals[i]);
@@ -2242,6 +2256,7 @@ zir_emit_alias_shadowed_local(Emitter* e, uint8_t* name)
 void
 zir_emit_leave_block_locals(Emitter* e, int32_t saved)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t i = 0;
     while (i < saved && i < e->local_count) {
         if ((e->locals[i]).shadow_depth == e->depth) {
@@ -2261,6 +2276,7 @@ zir_emit_leave_block_locals(Emitter* e, int32_t saved)
 void
 zir_emit_drop_locals(Emitter* e, int32_t first)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t i = (int32_t)((uint32_t)(e->local_count) - 1u);
     while (i >= first) {
         Local* local = &(e->locals[i]);
@@ -2289,12 +2305,14 @@ zir_emit_drop_locals(Emitter* e, int32_t first)
 void
 zir_emit_drop_temporary_vec(Emitter* e, uint8_t* name, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_emit_drop_owned_value(e, name, type, e->module, 0);
 }
 
 int32_t
 zir_emit_has_owned_locals(Emitter* e)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(e->local_count) - 1u);
@@ -2316,6 +2334,7 @@ zir_emit_has_owned_locals(Emitter* e)
 int32_t
 zir_emit_operation(uint8_t* op)
 {
+    (void)sizeof("ziran.c.export-root");
     String s = compiler_ir_CText(op);
     if (StringEqual(s, StringLiteral("+"))) {
         return 1;
@@ -2455,6 +2474,7 @@ compiler_c_emit_value_GoBitsOperand(uint8_t* value, int32_t sign, uint8_t* out, 
 int32_t
 zir_emit_integer_literal_bits(uint8_t* text, uint64_t* bits)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* p = text;
     bool negative = false;
     while (p[0] == 40) {
@@ -2834,6 +2854,7 @@ compiler_c_emit_value_AllOnesOperand(uint8_t* text)
 int32_t
 zir_emit_enclosed(uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t depth = 0;
     size_t length = zir_foreign_compiler_c_emit_value__strlen(text);
     if (length < 2 || text[0] != 40 || text[(length - 1)] != 41) {
@@ -2863,6 +2884,7 @@ zir_emit_enclosed(uint8_t* text)
 uint8_t*
 zir_emit_bare(uint8_t* text, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_c_emit_value__copy_text(out, size, text);
     if (zir_emit_enclosed(out) != 0) {
         uint8_t* value_0 = (void *)0;
@@ -3028,6 +3050,7 @@ compiler_c_emit_value_CWideOperand(uint8_t* text, uint8_t* optype, uint8_t* type
 void
 zir_emit_number(Emitter* e, uint8_t* type, uint8_t* a, uint8_t* a_type, uint8_t* b, uint8_t* b_type, int32_t op, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
     uint8_t* bits_buf = (uint8_t*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
@@ -3810,6 +3833,7 @@ zir_emit_number(Emitter* e, uint8_t* type, uint8_t* a, uint8_t* a_type, uint8_t*
 void
 zir_emit_postfix_base(uint8_t* text, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t c = text[0];
     bool prefix = c == 42 || c == 38 || c == 45 || c == 33 || c == 126 || (c == 40 && zir_emit_enclosed(text) == 0);
     if (prefix) {
@@ -3828,6 +3852,7 @@ zir_emit_postfix_base(uint8_t* text, uint8_t* out, size_t size)
 void
 zir_emit_slice_index(Emitter* e, uint8_t* type, uint8_t* base, uint8_t* index, int32_t checked, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
         String value_0 = StringLiteral("(%s)[%s]");
         uint8_t* value_1 = (void *)0;
@@ -3892,6 +3917,7 @@ zir_emit_slice_index(Emitter* e, uint8_t* type, uint8_t* base, uint8_t* index, i
 void
 zir_emit_go_pointer_index(Emitter* e, uint8_t* base, uint8_t* index, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t temporary[128] = {0};
     zir_emit_fresh(e, &(temporary[0]));
     compiler_c_emit_value_EmitIndent(e);
@@ -3917,6 +3943,7 @@ zir_emit_go_pointer_index(Emitter* e, uint8_t* base, uint8_t* index, uint8_t* ou
 void
 zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
     uint8_t* pointer = (uint8_t*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
@@ -4137,6 +4164,7 @@ zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
 void
 zir_emit_capture_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirExpr* place = &(e->fn->exprs[index]);
     uint8_t temporary[128] = {0};
     uint8_t native[256] = {0};
@@ -4233,6 +4261,7 @@ zir_emit_capture_destination(Emitter* e, int32_t index, uint8_t* out, size_t siz
 void
 zir_emit_literal(Emitter* e, ZirExpr* expr, uint8_t* type, int32_t neg_in, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
     uint8_t* raw = (uint8_t*)(value_0);
     size_t length = 0;
@@ -4543,12 +4572,14 @@ zir_emit_literal(Emitter* e, ZirExpr* expr, uint8_t* type, int32_t neg_in, uint8
 void
 EmitStringLiteral(ZirExpr* expr, ZirTarget target, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_c_emit_value_EmitStringLiteralStorage(expr, target, false, out, size);
 }
 
 void
 EmitGoStringViewLiteral(ZirExpr* expr, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_c_emit_value_EmitStringLiteralStorage(expr, (ZirTarget)(1), true, out, size);
 }
 
@@ -4936,6 +4967,7 @@ compiler_c_emit_value_EmitStringLiteralStorage(ZirExpr* expr, ZirTarget target, 
 int32_t
 ScalarLiteral(uint8_t* type_in, uint8_t* text, ZirTarget target, ZirSourceSpan span, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(sizeof(ZirFunction));
     ZirFunction* fn = (ZirFunction*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);

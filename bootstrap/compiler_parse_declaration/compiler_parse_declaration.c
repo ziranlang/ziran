@@ -283,6 +283,7 @@ compiler_parse_declaration_copy_declaration_part(uint8_t* output, size_t capacit
 void
 private_parse_parse_function_header(uint8_t* name, size_t name_size, uint8_t* args, size_t args_size, uint8_t* ret, size_t ret_size, uint8_t* line)
 {
+    (void)sizeof("ziran.c.export-root");
     ProcedureHeader header = compiler_source_ProcedureHeaderParts(compiler_parse_declaration_declaration_text(line));
     String value_0 = header.name;
     {
@@ -313,6 +314,7 @@ private_parse_parse_function_header(uint8_t* name, size_t name_size, uint8_t* ar
 int32_t
 private_parse_function_must_use(uint8_t* line, uint8_t* return_type, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_declaration_declaration_text(line);
     MustUseModifier modifier = (MustUseModifier)(compiler_source_ProcedureMustUse(value_0, compiler_parse_declaration_declaration_text(return_type)));
     if ((int32_t)(modifier) == 2) {
@@ -337,6 +339,7 @@ private_parse_function_must_use(uint8_t* line, uint8_t* return_type, ZirSourceSp
 int32_t
 private_parse_function_inlining(uint8_t* line, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     InliningModifier modifier = (InliningModifier)(compiler_source_ProcedureInlining(compiler_parse_declaration_declaration_text(line)));
     if ((int32_t)(modifier) == 3) {
         zir_foreign_compiler_parse_declaration__die_at(span, compiler_parse_types_ParserCString(StringLiteral("#inline and #cold do not take arguments")));
@@ -368,6 +371,7 @@ private_parse_function_inlining(uint8_t* line, ZirSourceSpan span)
 int32_t
 private_parse_function_target(uint8_t* line, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     TargetModifier modifier = (TargetModifier)(compiler_source_ProcedureTarget(compiler_parse_declaration_declaration_text(line)));
     if ((int32_t)(modifier) == 2) {
         zir_foreign_compiler_parse_declaration__die_at(span, compiler_parse_types_ParserCString(StringLiteral("#target does not take arguments")));
@@ -398,6 +402,7 @@ compiler_parse_declaration_check_declaration_error(DeclarationError error, ZirSo
 void
 private_parse_parse_procedure_type_parameters(uint8_t* args, uint8_t* output, size_t capacity, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_declaration_declaration_text(args);
     int64_t value_1 = 0;
     if (capacity > (size_t)(0LL)) {
@@ -420,6 +425,7 @@ private_parse_parse_procedure_type_parameters(uint8_t* args, uint8_t* output, si
 void
 private_parse_parse_go_method(uint8_t* line, ZirFunction* function, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     GoMethodDeclaration method = compiler_declaration_ParseGoMethod(compiler_parse_declaration_declaration_text(line), 128LL);
     compiler_parse_declaration_check_declaration_error((DeclarationError)(method.error), span);
     if (function != (ZirFunction*)(((void *)0))) {
@@ -445,6 +451,7 @@ private_parse_parse_go_method(uint8_t* line, ZirFunction* function, ZirSourceSpa
 int32_t
 private_parse_parse_using_modifiers(uint8_t** cursor, uint8_t* filter, size_t filter_size, uint8_t* path, int32_t line_no)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_declaration_declaration_text(cursor[0]);
     int64_t value_1 = 0;
     if (filter_size > (size_t)(0LL)) {
@@ -474,6 +481,7 @@ private_parse_parse_using_modifiers(uint8_t** cursor, uint8_t* filter, size_t fi
 int32_t
 private_parse_strip_program_export(uint8_t* line, uint8_t* symbol, size_t symbol_size, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     ExportDirective directive = compiler_declaration_ProgramExport(compiler_parse_declaration_declaration_text(line), (int64_t)(symbol_size));
     compiler_parse_declaration_check_declaration_error((DeclarationError)(directive.error), span);
     String value_0 = directive.symbol;
@@ -509,6 +517,7 @@ compiler_parse_declaration_rewrite_parameters(uint8_t* args, uint8_t* cleaned, i
 void
 private_parse_separate_parameter_defaults(uint8_t* args, size_t capacity, uint8_t* defaults, size_t defaults_capacity, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray4096_u8));
     ParserArray4096_u8* cleaned_storage_0 = (ParserArray4096_u8*)(value_0);
     zir_foreign_compiler_parse_declaration__memset((void*)(cleaned_storage_0), 0, sizeof(ParserArray4096_u8));
@@ -523,6 +532,7 @@ private_parse_separate_parameter_defaults(uint8_t* args, size_t capacity, uint8_
 uint64_t
 private_parse_strip_using_parameters(uint8_t* args, size_t capacity, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray4096_u8));
     ParserArray4096_u8* cleaned_storage_0 = (ParserArray4096_u8*)(value_0);
     zir_foreign_compiler_parse_declaration__memset((void*)(cleaned_storage_0), 0, sizeof(ParserArray4096_u8));
@@ -548,6 +558,7 @@ compiler_parse_declaration_default_is_scope_independent(uint8_t* expression, uin
 int32_t
 private_parse_lower_procedure_name_expression(uint8_t* part, size_t capacity, ZirFunction* function)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = part;
     uint8_t* value_1 = zir_foreign_compiler_parse_declaration__strstr(value_0, compiler_parse_types_ParserCString(StringLiteral("#procedure_name")));
     if (value_1 == (uint8_t*)(((void *)0))) {
@@ -1274,6 +1285,7 @@ compiler_parse_declaration_add_default_helpers_with_buffers(ZirProgram* program,
 void
 private_parse_add_default_helpers(ZirProgram* program, ZirModule* module, uint8_t* source_path, uint8_t* root, ZirCompileImportResolver resolver, void* resolver_context)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(scratch_add_default_helpers), sizeof(AddDefaultHelpersBuffers));
     AddDefaultHelpersBuffers* buffers = (AddDefaultHelpersBuffers*)(value_0);
     compiler_parse_declaration_add_default_helpers_with_buffers(program, module, source_path, root, resolver, resolver_context, buffers);
@@ -1361,6 +1373,7 @@ compiler_parse_declaration_canonical_parameters(String list)
 int32_t
 private_parse_parse_import_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package)
 {
+    (void)sizeof("ziran.c.export-root");
     ModuleImport declaration = compiler_declaration_ImportDeclaration(compiler_parse_declaration_declaration_text(line), 128LL, 1024LL);
     if (!(declaration.present != false)) {
         return 0;
@@ -1521,6 +1534,7 @@ compiler_parse_declaration_parameter_names(ZirModule* module)
 int32_t
 ModuleParametersBind(ZirModule* module, uint8_t* parameters, ZirSourceSpan site, uint8_t** values, int32_t report)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -1616,6 +1630,7 @@ compiler_parse_declaration_canonical_value(String value)
 int32_t
 SavedParametersValid(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
         while (true) {
@@ -1776,6 +1791,7 @@ SavedParametersValid(ZirModule* module)
 int32_t
 private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts)
 {
+    (void)sizeof("ziran.c.export-root");
     ModuleParameterDirective directive = compiler_declaration_ModuleParametersPrefix(compiler_parse_declaration_declaration_text(source), 128LL);
     int32_t value_0 = 0;
     if (directive.present != false) {
@@ -1946,6 +1962,7 @@ private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_
 int32_t
 private_parse_parse_insert_line(uint8_t* line, uint8_t* name, size_t size, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     InsertDirective directive = compiler_declaration_InsertDeclaration(compiler_parse_declaration_declaration_text(line), (int64_t)(size));
     uint8_t* value_0 = &(name[0]);
     (*value_0) = 0;
@@ -1967,6 +1984,7 @@ private_parse_parse_insert_line(uint8_t* line, uint8_t* name, size_t size, ZirSo
 int32_t
 private_parse_parse_foreign_library_line(uint8_t* path, int32_t line_no, uint8_t* line, ParserArray128_u8* names, ParserArray1024_u8* targets, int32_t* count)
 {
+    (void)sizeof("ziran.c.export-root");
     LibraryDeclaration declaration = compiler_declaration_SystemLibrary(compiler_parse_declaration_declaration_text(line), 128LL, 1024LL);
     if (!(declaration.present != false)) {
         return 0;
@@ -2024,6 +2042,7 @@ private_parse_parse_foreign_library_line(uint8_t* path, int32_t line_no, uint8_t
 int32_t
 private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirSourceSpan span = zir_foreign_compiler_parse_declaration__Span(path, line_no, 1);
     ForeignDeclaration declaration = compiler_declaration_ParseForeign(compiler_parse_declaration_declaration_text(line), 128LL);
     compiler_parse_declaration_check_declaration_error((DeclarationError)(declaration.error), span);
@@ -2208,6 +2227,7 @@ private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_
 int32_t
 private_parse_brace_outside_literals(uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_source_BraceOutsideLiterals(compiler_parse_declaration_declaration_text(text));
     int32_t value_1 = 0;
     if (value_0) {
@@ -2219,6 +2239,7 @@ private_parse_brace_outside_literals(uint8_t* text)
 uint8_t*
 private_parse_opening_brace_outside_literals(uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     int64_t at = compiler_source_OpeningBraceOutsideLiterals(compiler_parse_declaration_declaration_text(text));
     uint8_t* value_0 = (void *)0;
     if (at < 0LL) {
@@ -2232,6 +2253,7 @@ private_parse_opening_brace_outside_literals(uint8_t* text)
 int32_t
 private_parse_looks_like_function_header(uint8_t* line)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_source_LooksLikeProcedureHeader(compiler_parse_declaration_declaration_text(line));
     int32_t value_1 = 0;
     if (value_0) {
@@ -2243,6 +2265,7 @@ private_parse_looks_like_function_header(uint8_t* line)
 int32_t
 private_parse_split_oneline_function(uint8_t* line, uint8_t* head, size_t head_size, uint8_t* body, size_t body_size)
 {
+    (void)sizeof("ziran.c.export-root");
     String source = compiler_parse_declaration_declaration_text(line);
     ControlBlock block = compiler_source_SplitProcedureBody(source);
     if (!(block.valid != false)) {
@@ -2277,6 +2300,7 @@ private_parse_split_oneline_function(uint8_t* line, uint8_t* head, size_t head_s
 int32_t
 private_parse_symmetric_operator_wrapper(uint8_t* header, uint8_t* wrapper, size_t size, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t capacity = zir_foreign_compiler_parse_declaration__strlen(header) + (size_t)(1LL);
     void* value_0 = zir_foreign_compiler_parse_declaration__AllocateOrExit(capacity);
     uint8_t* cleaned = (uint8_t*)(value_0);
@@ -2324,6 +2348,7 @@ private_parse_symmetric_operator_wrapper(uint8_t* header, uint8_t* wrapper, size
 void
 private_parse_defer_line(DeferredLines* lines, uint8_t* line, uint8_t* rel, int32_t line_no, int32_t scope_public, int32_t scope_file, int32_t scope_package)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_declaration__CompilerRealloc((void*)(lines->items), (size_t)(((int32_t)((uint32_t)(lines->count) + 1u))) * (size_t)(sizeof(DeferredLine)));
     DeferredLine* grown = (DeferredLine*)(value_0);
     if (grown == (DeferredLine*)(((void *)0))) {
@@ -2356,6 +2381,7 @@ private_parse_defer_line(DeferredLines* lines, uint8_t* line, uint8_t* rel, int3
 void
 private_parse_rename_local_procedures(uint8_t* line, size_t capacity, ParserArray2_ParserArray128_u8* names, int32_t count, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     if (count <= 0) {
         return;
     }
@@ -2405,6 +2431,7 @@ private_parse_rename_local_procedures(uint8_t* line, size_t capacity, ParserArra
 void
 private_parse_split_jai_control_line(uint8_t* line, size_t capacity, ParserArray32768_u8* queue, int32_t* count, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     ControlLine result = compiler_statement_SplitControlLine(compiler_parse_declaration_declaration_text(line));
     if ((int32_t)(((ControlError)(result.error))) == 1) {
         zir_foreign_compiler_parse_declaration__die_at(span, compiler_parse_types_ParserCString(StringLiteral("if then requires a condition")));
@@ -2472,6 +2499,7 @@ private_parse_split_jai_control_line(uint8_t* line, size_t capacity, ParserArray
 int32_t
 private_parse_line_is_compile_else(uint8_t* line)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_statement_CompileElse(compiler_parse_declaration_declaration_text(line));
     int32_t value_1 = 0;
     if (value_0) {
@@ -2483,6 +2511,7 @@ private_parse_line_is_compile_else(uint8_t* line)
 int32_t
 private_parse_parse_cond_start(uint8_t* line, uint8_t** condition)
 {
+    (void)sizeof("ziran.c.export-root");
     CompileHeader header = compiler_statement_CompileCondition(compiler_parse_declaration_declaration_text(line));
     if (!(header.kind != 0)) {
         return 0;
@@ -2497,6 +2526,7 @@ private_parse_parse_cond_start(uint8_t* line, uint8_t** condition)
 int32_t
 private_parse_line_starts_compile_condition(uint8_t* line)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = compiler_statement_StartsCompileCondition(compiler_parse_declaration_declaration_text(line));
     int32_t value_1 = 0;
     if (value_0) {
@@ -2508,6 +2538,7 @@ private_parse_line_starts_compile_condition(uint8_t* line)
 int32_t
 private_parse_declare_multiple_results(ZirModule* module, uint8_t* name, uint8_t* ret, size_t ret_size, int32_t is_public, int32_t is_file_private, int32_t is_package_private, uint8_t* template_parameters, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_parse_declaration_declaration_text(ret);
     ResultDeclaration results = compiler_declaration_ParseResults(value_0, compiler_parse_declaration_declaration_text(template_parameters));
     compiler_parse_declaration_check_declaration_error((DeclarationError)(results.error), span);
@@ -2642,6 +2673,7 @@ private_parse_declare_multiple_results(ZirModule* module, uint8_t* name, uint8_t
 int32_t
 private_parse_lower_multiple_return(uint8_t* text, size_t size, uint8_t* record, int32_t count, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_declaration__AllocateOrExit((size_t)(4096LL));
     uint8_t* lowered = (uint8_t*)(value_0);
     String value_1 = compiler_parse_declaration_declaration_text(text);
@@ -2678,6 +2710,7 @@ private_parse_lower_multiple_return(uint8_t* text, size_t size, uint8_t* record,
 int32_t
 private_parse_split_multiple_binding(uint8_t* text, ParserArray128_u8* targets, int32_t max, uint8_t* operator_local, uint8_t* value, size_t value_size)
 {
+    (void)sizeof("ziran.c.export-root");
     ResultBinding binding = compiler_declaration_MultipleBinding(compiler_parse_declaration_declaration_text(text), max, 128LL);
     if (!(binding.present != false)) {
         return 0;
@@ -2730,6 +2763,7 @@ private_parse_split_multiple_binding(uint8_t* text, ParserArray128_u8* targets, 
 int32_t
 private_parse_expand_builder_print(uint8_t* text, ParserArray4096_u8* lines, int32_t max, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray64_Declaration_StatementOutput));
     ParserArray64_Declaration_StatementOutput* output_storage_0 = (ParserArray64_Declaration_StatementOutput*)(value_0);
     zir_foreign_compiler_parse_declaration__memset((void*)(output_storage_0), 0, sizeof(ParserArray64_Declaration_StatementOutput));

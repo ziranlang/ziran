@@ -412,7 +412,7 @@ zi2c_Usage(void)
         String s = value_2;
         value_3 = ((zi2c_StaticText*)(&(s)))->data;
     }
-    String value_5 = StringLiteral("usage: zi2c [--no-main] [--prune-stale] [--checks] [--thorough|--quickest] [--entry module:function [--emit-main|--exe [--release]] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE]] [--diagnostics=text|json] [--module-path DIR] [--define NAME] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ...\n");
+    String value_5 = StringLiteral("usage: zi2c [--no-main] [--prune-stale] [--checks] [--thorough|--quickest] [--entry module:function [--retain module:function] [--emit-main|--exe [--release]] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE]] [--diagnostics=text|json] [--module-path DIR] [--define NAME] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ...\n");
     uint8_t* value_6 = (void *)0;
     {
         String s = value_5;
@@ -1082,202 +1082,10 @@ main(int argc, char **arguments)
     int32_t define_count = 0;
     uint8_t* bindings[64] = {0};
     int32_t binding_count = 0;
-    uint8_t* host_modules[16] = {0};
-    int32_t host_module_count = 0;
-    int32_t target_os = 0;
-    zir_foreign_zi2c__SetFormatArguments(argc, argv);
-    compiler_cli_CommandLowerPriority();
-    CommandOption value_9[17] = {0};
-    CommandOption value_10 = {0};
-    String value_11 = StringLiteral("--root");
-    uint8_t* value_12 = (void *)0;
-    {
-        String s = value_11;
-        value_12 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_10.name = value_12;
-    value_10.value = &(root);
-    value_9[0] = value_10;
-    CommandOption value_14 = {0};
-    String value_15 = StringLiteral("--module-path");
-    uint8_t* value_16 = (void *)0;
-    {
-        String s = value_15;
-        value_16 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_14.name = value_16;
-    value_14.value = module_paths;
-    value_14.count = &(module_path_count);
-    value_14.capacity = argc;
-    value_9[1] = value_14;
-    CommandOption value_18 = {0};
-    String value_19 = StringLiteral("--define");
-    uint8_t* value_20 = (void *)0;
-    {
-        String s = value_19;
-        value_20 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_18.name = value_20;
-    value_18.value = (uint8_t**)(&(defines));
-    value_18.count = &(define_count);
-    value_18.capacity = 64;
-    value_18.valid = compiler_cli_ValidDefine;
-    value_9[2] = value_18;
-    CommandOption value_22 = {0};
-    String value_23 = StringLiteral("--target-os");
-    uint8_t* value_24 = (void *)0;
-    {
-        String s = value_23;
-        value_24 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_22.name = value_24;
-    value_22.value = &(target_os_name);
-    value_9[3] = value_22;
-    CommandOption value_26 = {0};
-    String value_27 = StringLiteral("--target-cpu");
-    uint8_t* value_28 = (void *)0;
-    {
-        String s = value_27;
-        value_28 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_26.name = value_28;
-    value_26.value = &(target_cpu_name);
-    value_9[4] = value_26;
-    CommandOption value_30 = {0};
-    String value_31 = StringLiteral("-o");
-    uint8_t* value_32 = (void *)0;
-    {
-        String s = value_31;
-        value_32 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_30.name = value_32;
-    value_30.value = &(out_dir);
-    value_9[5] = value_30;
-    CommandOption value_34 = {0};
-    String value_35 = StringLiteral("--entry");
-    uint8_t* value_36 = (void *)0;
-    {
-        String s = value_35;
-        value_36 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_34.name = value_36;
-    value_34.value = &(entry);
-    value_9[6] = value_34;
-    CommandOption value_38 = {0};
-    String value_39 = StringLiteral("--bind");
-    uint8_t* value_40 = (void *)0;
-    {
-        String s = value_39;
-        value_40 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_38.name = value_40;
-    value_38.value = (uint8_t**)(&(bindings));
-    value_38.count = &(binding_count);
-    value_38.capacity = 64;
-    value_9[7] = value_38;
-    CommandOption value_42 = {0};
-    String value_43 = StringLiteral("--bind-host");
-    uint8_t* value_44 = (void *)0;
-    {
-        String s = value_43;
-        value_44 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_42.name = value_44;
-    value_42.value = (uint8_t**)(&(host_modules));
-    value_42.count = &(host_module_count);
-    value_42.capacity = 16;
-    value_9[8] = value_42;
-    CommandOption value_46 = {0};
-    String value_47 = StringLiteral("--prune-stale");
-    uint8_t* value_48 = (void *)0;
-    {
-        String s = value_47;
-        value_48 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_46.name = value_48;
-    value_46.flag = &(prune_stale);
-    value_9[9] = value_46;
-    CommandOption value_50 = {0};
-    String value_51 = StringLiteral("--no-main");
-    uint8_t* value_52 = (void *)0;
-    {
-        String s = value_51;
-        value_52 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_50.name = value_52;
-    value_50.flag = &(no_main);
-    value_9[10] = value_50;
-    CommandOption value_54 = {0};
-    String value_55 = StringLiteral("--emit-main");
-    uint8_t* value_56 = (void *)0;
-    {
-        String s = value_55;
-        value_56 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_54.name = value_56;
-    value_54.flag = &(emit_main);
-    value_9[11] = value_54;
-    CommandOption value_58 = {0};
-    String value_59 = StringLiteral("--exe");
-    uint8_t* value_60 = (void *)0;
-    {
-        String s = value_59;
-        value_60 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_58.name = value_60;
-    value_58.flag = &(exe);
-    value_9[12] = value_58;
-    CommandOption value_62 = {0};
-    String value_63 = StringLiteral("--release");
-    uint8_t* value_64 = (void *)0;
-    {
-        String s = value_63;
-        value_64 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_62.name = value_64;
-    value_62.flag = &(release);
-    value_9[13] = value_62;
-    CommandOption value_66 = {0};
-    String value_67 = StringLiteral("--checks");
-    uint8_t* value_68 = (void *)0;
-    {
-        String s = value_67;
-        value_68 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_66.name = value_68;
-    value_66.flag = &(checks);
-    value_9[14] = value_66;
-    CommandOption value_70 = {0};
-    String value_71 = StringLiteral("--thorough");
-    uint8_t* value_72 = (void *)0;
-    {
-        String s = value_71;
-        value_72 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_70.name = value_72;
-    value_70.flag = &(thorough);
-    value_9[15] = value_70;
-    CommandOption value_74 = {0};
-    String value_75 = StringLiteral("--quickest");
-    uint8_t* value_76 = (void *)0;
-    {
-        String s = value_75;
-        value_76 = ((zi2c_StaticText*)(&(s)))->data;
-    }
-    value_74.name = value_76;
-    value_74.flag = &(quickest);
-    value_9[16] = value_74;
-    CommandOption options[17] = {0};
-    memmove(options, value_9, sizeof(options));
-    first_file = compiler_cli_ReadCommandOptions(argc, argv, &(options[0]), (size_t)(17));
-    if (exe != 0) {
-        emit_main = 1;
-    }
-    if (thorough != 0) {
-        checks = 1;
-    }
-    if (first_file < 0) {
-        zi2c_Usage();
+    void* value_9 = zir_foreign_zi2c__calloc((size_t)(argc), sizeof(void *));
+    uint8_t** retained = (uint8_t**)(value_9);
+    if (retained == ((void *)0)) {
+        zir_foreign_zi2c__DiagnosticOutOfMemory();
         int32_t cleanup_return_1 = 1;
         {
             zir_foreign_zi2c__ProgramsFree(&(set));
@@ -1301,51 +1109,244 @@ main(int argc, char **arguments)
         }
         {
             zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_78 = command_context != ((void *)0);
-            if (value_78 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_79 = {0};
+            bool value_10 = command_context != ((void *)0);
+            if (value_10 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_11 = {0};
                 {
                     ZirSourceSpan span = {0};
-                    value_79 = span;
+                    value_11 = span;
                 }
-                String value_81 = StringLiteral("compiler.context");
-                uint8_t* value_82 = (void *)0;
+                String value_13 = StringLiteral("compiler.context");
+                uint8_t* value_14 = (void *)0;
                 {
-                    String s = value_81;
-                    value_82 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_13;
+                    value_14 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                String value_84 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_85 = (void *)0;
+                String value_16 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_17 = (void *)0;
                 {
-                    String s = value_84;
-                    value_85 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_16;
+                    value_17 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_zi2c__Diagnostic(value_79, value_82, value_85);
+                zir_foreign_zi2c__Diagnostic(value_11, value_14, value_17);
                 result = 1;
             }
         }
         return cleanup_return_1;
     }
-    if (release != 0 && exe == 0) {
-        ZirSourceSpan value_87 = {0};
-        {
-            ZirSourceSpan span = {0};
-            value_87 = span;
-        }
-        String value_89 = StringLiteral("command.arguments");
-        uint8_t* value_90 = (void *)0;
-        {
-            String s = value_89;
-            value_90 = ((zi2c_StaticText*)(&(s)))->data;
-        }
-        String value_92 = StringLiteral("--release needs --exe");
-        uint8_t* value_93 = (void *)0;
-        {
-            String s = value_92;
-            value_93 = ((zi2c_StaticText*)(&(s)))->data;
-        }
-        zir_foreign_zi2c__Diagnostic(value_87, value_90, value_93);
+    int32_t retained_count = 0;
+    uint8_t* host_modules[16] = {0};
+    int32_t host_module_count = 0;
+    int32_t target_os = 0;
+    zir_foreign_zi2c__SetFormatArguments(argc, argv);
+    compiler_cli_CommandLowerPriority();
+    CommandOption value_19[18] = {0};
+    CommandOption value_20 = {0};
+    String value_21 = StringLiteral("--root");
+    uint8_t* value_22 = (void *)0;
+    {
+        String s = value_21;
+        value_22 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_20.name = value_22;
+    value_20.value = &(root);
+    value_19[0] = value_20;
+    CommandOption value_24 = {0};
+    String value_25 = StringLiteral("--module-path");
+    uint8_t* value_26 = (void *)0;
+    {
+        String s = value_25;
+        value_26 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_24.name = value_26;
+    value_24.value = module_paths;
+    value_24.count = &(module_path_count);
+    value_24.capacity = argc;
+    value_19[1] = value_24;
+    CommandOption value_28 = {0};
+    String value_29 = StringLiteral("--define");
+    uint8_t* value_30 = (void *)0;
+    {
+        String s = value_29;
+        value_30 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_28.name = value_30;
+    value_28.value = (uint8_t**)(&(defines));
+    value_28.count = &(define_count);
+    value_28.capacity = 64;
+    value_28.valid = compiler_cli_ValidDefine;
+    value_19[2] = value_28;
+    CommandOption value_32 = {0};
+    String value_33 = StringLiteral("--target-os");
+    uint8_t* value_34 = (void *)0;
+    {
+        String s = value_33;
+        value_34 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_32.name = value_34;
+    value_32.value = &(target_os_name);
+    value_19[3] = value_32;
+    CommandOption value_36 = {0};
+    String value_37 = StringLiteral("--target-cpu");
+    uint8_t* value_38 = (void *)0;
+    {
+        String s = value_37;
+        value_38 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_36.name = value_38;
+    value_36.value = &(target_cpu_name);
+    value_19[4] = value_36;
+    CommandOption value_40 = {0};
+    String value_41 = StringLiteral("-o");
+    uint8_t* value_42 = (void *)0;
+    {
+        String s = value_41;
+        value_42 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_40.name = value_42;
+    value_40.value = &(out_dir);
+    value_19[5] = value_40;
+    CommandOption value_44 = {0};
+    String value_45 = StringLiteral("--entry");
+    uint8_t* value_46 = (void *)0;
+    {
+        String s = value_45;
+        value_46 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_44.name = value_46;
+    value_44.value = &(entry);
+    value_19[6] = value_44;
+    CommandOption value_48 = {0};
+    String value_49 = StringLiteral("--retain");
+    uint8_t* value_50 = (void *)0;
+    {
+        String s = value_49;
+        value_50 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_48.name = value_50;
+    value_48.value = retained;
+    value_48.count = &(retained_count);
+    value_48.capacity = argc;
+    value_19[7] = value_48;
+    CommandOption value_52 = {0};
+    String value_53 = StringLiteral("--bind");
+    uint8_t* value_54 = (void *)0;
+    {
+        String s = value_53;
+        value_54 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_52.name = value_54;
+    value_52.value = (uint8_t**)(&(bindings));
+    value_52.count = &(binding_count);
+    value_52.capacity = 64;
+    value_19[8] = value_52;
+    CommandOption value_56 = {0};
+    String value_57 = StringLiteral("--bind-host");
+    uint8_t* value_58 = (void *)0;
+    {
+        String s = value_57;
+        value_58 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_56.name = value_58;
+    value_56.value = (uint8_t**)(&(host_modules));
+    value_56.count = &(host_module_count);
+    value_56.capacity = 16;
+    value_19[9] = value_56;
+    CommandOption value_60 = {0};
+    String value_61 = StringLiteral("--prune-stale");
+    uint8_t* value_62 = (void *)0;
+    {
+        String s = value_61;
+        value_62 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_60.name = value_62;
+    value_60.flag = &(prune_stale);
+    value_19[10] = value_60;
+    CommandOption value_64 = {0};
+    String value_65 = StringLiteral("--no-main");
+    uint8_t* value_66 = (void *)0;
+    {
+        String s = value_65;
+        value_66 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_64.name = value_66;
+    value_64.flag = &(no_main);
+    value_19[11] = value_64;
+    CommandOption value_68 = {0};
+    String value_69 = StringLiteral("--emit-main");
+    uint8_t* value_70 = (void *)0;
+    {
+        String s = value_69;
+        value_70 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_68.name = value_70;
+    value_68.flag = &(emit_main);
+    value_19[12] = value_68;
+    CommandOption value_72 = {0};
+    String value_73 = StringLiteral("--exe");
+    uint8_t* value_74 = (void *)0;
+    {
+        String s = value_73;
+        value_74 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_72.name = value_74;
+    value_72.flag = &(exe);
+    value_19[13] = value_72;
+    CommandOption value_76 = {0};
+    String value_77 = StringLiteral("--release");
+    uint8_t* value_78 = (void *)0;
+    {
+        String s = value_77;
+        value_78 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_76.name = value_78;
+    value_76.flag = &(release);
+    value_19[14] = value_76;
+    CommandOption value_80 = {0};
+    String value_81 = StringLiteral("--checks");
+    uint8_t* value_82 = (void *)0;
+    {
+        String s = value_81;
+        value_82 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_80.name = value_82;
+    value_80.flag = &(checks);
+    value_19[15] = value_80;
+    CommandOption value_84 = {0};
+    String value_85 = StringLiteral("--thorough");
+    uint8_t* value_86 = (void *)0;
+    {
+        String s = value_85;
+        value_86 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_84.name = value_86;
+    value_84.flag = &(thorough);
+    value_19[16] = value_84;
+    CommandOption value_88 = {0};
+    String value_89 = StringLiteral("--quickest");
+    uint8_t* value_90 = (void *)0;
+    {
+        String s = value_89;
+        value_90 = ((zi2c_StaticText*)(&(s)))->data;
+    }
+    value_88.name = value_90;
+    value_88.flag = &(quickest);
+    value_19[17] = value_88;
+    CommandOption options[18] = {0};
+    memmove(options, value_19, sizeof(options));
+    first_file = compiler_cli_ReadCommandOptions(argc, argv, &(options[0]), (size_t)(18));
+    if (exe != 0) {
+        emit_main = 1;
+    }
+    if (thorough != 0) {
+        checks = 1;
+    }
+    if (first_file < 0) {
+        zi2c_Usage();
         int32_t cleanup_return_2 = 1;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
         {
             zir_foreign_zi2c__ProgramsFree(&(set));
         }
@@ -1368,108 +1369,54 @@ main(int argc, char **arguments)
         }
         {
             zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_95 = command_context != ((void *)0);
-            if (value_95 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_96 = {0};
+            bool value_92 = command_context != ((void *)0);
+            if (value_92 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_93 = {0};
                 {
                     ZirSourceSpan span = {0};
-                    value_96 = span;
+                    value_93 = span;
                 }
-                String value_98 = StringLiteral("compiler.context");
+                String value_95 = StringLiteral("compiler.context");
+                uint8_t* value_96 = (void *)0;
+                {
+                    String s = value_95;
+                    value_96 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                String value_98 = StringLiteral("compiler operation retained live programs");
                 uint8_t* value_99 = (void *)0;
                 {
                     String s = value_98;
                     value_99 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                String value_101 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_102 = (void *)0;
-                {
-                    String s = value_101;
-                    value_102 = ((zi2c_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_zi2c__Diagnostic(value_96, value_99, value_102);
+                zir_foreign_zi2c__Diagnostic(value_93, value_96, value_99);
                 result = 1;
             }
         }
         return cleanup_return_2;
     }
-    bool value_104 = root == ((void *)0) || out_dir == ((void *)0) || first_file == 0;
-    bool value_105 = value_104;
-    if (!value_105) {
-        bool value_106 = entry != ((void *)0);
-        bool value_107 = value_106 && compiler_cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0])) == 0;
-        value_105 = value_107;
-    }
-    if (value_105 || ((binding_count > 0 || host_module_count > 0) && entry == ((void *)0)) || (emit_main != 0 && entry == ((void *)0))) {
-        if (emit_main != 0 && entry == ((void *)0)) {
-            ZirSourceSpan value_108 = {0};
-            {
-                ZirSourceSpan span = {0};
-                value_108 = span;
-            }
-            String value_110 = StringLiteral("command.arguments");
-            uint8_t* value_111 = (void *)0;
-            {
-                String s = value_110;
-                value_111 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            String value_113 = StringLiteral("--emit-main or --exe needs --entry module:function");
-            uint8_t* value_114 = (void *)0;
-            {
-                String s = value_113;
-                value_114 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_zi2c__Diagnostic(value_108, value_111, value_114);
-            int32_t cleanup_return_3 = 1;
-            {
-                zir_foreign_zi2c__ProgramsFree(&(set));
-            }
-            {
-                if (syms != ((void *)0)) {
-                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
-                }
-                zir_foreign_zi2c__free((void*)(syms));
-            }
-            {
-                zir_foreign_zi2c__ProgramFree(linked);
-            }
-            {
-                zir_foreign_zi2c__free((void*)(merged.modules));
-            }
-            {
-                if (output_lock >= 0) {
-                    zir_foreign_zi2c__close(output_lock);
-                }
-            }
-            {
-                zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_116 = command_context != ((void *)0);
-                if (value_116 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_117 = {0};
-                    {
-                        ZirSourceSpan span = {0};
-                        value_117 = span;
-                    }
-                    String value_119 = StringLiteral("compiler.context");
-                    uint8_t* value_120 = (void *)0;
-                    {
-                        String s = value_119;
-                        value_120 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    String value_122 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_123 = (void *)0;
-                    {
-                        String s = value_122;
-                        value_123 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_zi2c__Diagnostic(value_117, value_120, value_123);
-                    result = 1;
-                }
-            }
-            return cleanup_return_3;
+    if (retained_count > 0 && entry == ((void *)0)) {
+        ZirSourceSpan value_101 = {0};
+        {
+            ZirSourceSpan span = {0};
+            value_101 = span;
         }
-        zi2c_Usage();
-        int32_t cleanup_return_4 = 1;
+        String value_103 = StringLiteral("zir_c.entry");
+        uint8_t* value_104 = (void *)0;
+        {
+            String s = value_103;
+            value_104 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        String value_106 = StringLiteral("--retain needs --entry");
+        uint8_t* value_107 = (void *)0;
+        {
+            String s = value_106;
+            value_107 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_zi2c__Diagnostic(value_101, value_104, value_107);
+        int32_t cleanup_return_3 = 1;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
         {
             zir_foreign_zi2c__ProgramsFree(&(set));
         }
@@ -1492,122 +1439,132 @@ main(int argc, char **arguments)
         }
         {
             zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_125 = command_context != ((void *)0);
-            if (value_125 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_126 = {0};
+            bool value_109 = command_context != ((void *)0);
+            if (value_109 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_110 = {0};
                 {
                     ZirSourceSpan span = {0};
-                    value_126 = span;
+                    value_110 = span;
                 }
-                String value_128 = StringLiteral("compiler.context");
-                uint8_t* value_129 = (void *)0;
+                String value_112 = StringLiteral("compiler.context");
+                uint8_t* value_113 = (void *)0;
                 {
-                    String s = value_128;
-                    value_129 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_112;
+                    value_113 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                String value_131 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_132 = (void *)0;
+                String value_115 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_116 = (void *)0;
                 {
-                    String s = value_131;
-                    value_132 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_115;
+                    value_116 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_zi2c__Diagnostic(value_126, value_129, value_132);
+                zir_foreign_zi2c__Diagnostic(value_110, value_113, value_116);
+                result = 1;
+            }
+        }
+        return cleanup_return_3;
+    }
+    if (release != 0 && exe == 0) {
+        ZirSourceSpan value_118 = {0};
+        {
+            ZirSourceSpan span = {0};
+            value_118 = span;
+        }
+        String value_120 = StringLiteral("command.arguments");
+        uint8_t* value_121 = (void *)0;
+        {
+            String s = value_120;
+            value_121 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        String value_123 = StringLiteral("--release needs --exe");
+        uint8_t* value_124 = (void *)0;
+        {
+            String s = value_123;
+            value_124 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        zir_foreign_zi2c__Diagnostic(value_118, value_121, value_124);
+        int32_t cleanup_return_4 = 1;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
+        {
+            zir_foreign_zi2c__ProgramsFree(&(set));
+        }
+        {
+            if (syms != ((void *)0)) {
+                zir_foreign_zi2c__c_free_syms(syms, syms_count);
+            }
+            zir_foreign_zi2c__free((void*)(syms));
+        }
+        {
+            zir_foreign_zi2c__ProgramFree(linked);
+        }
+        {
+            zir_foreign_zi2c__free((void*)(merged.modules));
+        }
+        {
+            if (output_lock >= 0) {
+                zir_foreign_zi2c__close(output_lock);
+            }
+        }
+        {
+            zir_foreign_zi2c__CompilerContextSelect(previous_context);
+            bool value_126 = command_context != ((void *)0);
+            if (value_126 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_127 = {0};
+                {
+                    ZirSourceSpan span = {0};
+                    value_127 = span;
+                }
+                String value_129 = StringLiteral("compiler.context");
+                uint8_t* value_130 = (void *)0;
+                {
+                    String s = value_129;
+                    value_130 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                String value_132 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_133 = (void *)0;
+                {
+                    String s = value_132;
+                    value_133 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_zi2c__Diagnostic(value_127, value_130, value_133);
                 result = 1;
             }
         }
         return cleanup_return_4;
     }
-    if (compiler_cli_CommandConfigureTarget(0, target_os_name, target_cpu_name, &(target_os)) == 0) {
-        zi2c_Usage();
-        int32_t cleanup_return_5 = 1;
-        {
-            zir_foreign_zi2c__ProgramsFree(&(set));
-        }
-        {
-            if (syms != ((void *)0)) {
-                zir_foreign_zi2c__c_free_syms(syms, syms_count);
-            }
-            zir_foreign_zi2c__free((void*)(syms));
-        }
-        {
-            zir_foreign_zi2c__ProgramFree(linked);
-        }
-        {
-            zir_foreign_zi2c__free((void*)(merged.modules));
-        }
-        {
-            if (output_lock >= 0) {
-                zir_foreign_zi2c__close(output_lock);
-            }
-        }
-        {
-            zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_134 = command_context != ((void *)0);
-            if (value_134 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_135 = {0};
-                {
-                    ZirSourceSpan span = {0};
-                    value_135 = span;
-                }
-                String value_137 = StringLiteral("compiler.context");
-                uint8_t* value_138 = (void *)0;
-                {
-                    String s = value_137;
-                    value_138 = ((zi2c_StaticText*)(&(s)))->data;
-                }
-                String value_140 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_141 = (void *)0;
-                {
-                    String s = value_140;
-                    value_141 = ((zi2c_StaticText*)(&(s)))->data;
-                }
-                zir_foreign_zi2c__Diagnostic(value_135, value_138, value_141);
-                result = 1;
-            }
-        }
-        return cleanup_return_5;
+    bool value_135 = root == ((void *)0) || out_dir == ((void *)0) || first_file == 0;
+    bool value_136 = value_135;
+    if (!value_136) {
+        bool value_137 = entry != ((void *)0);
+        bool value_138 = value_137 && compiler_cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0])) == 0;
+        value_136 = value_138;
     }
-    bool posix_threads = target_os != 5;
-    int32_t threads_defined = 0;
-    int32_t d = 0;
-    while (d < define_count) {
-        int32_t value_143 = threads_defined;
-        uint8_t* value_144 = (defines)[(size_t)(d)];
-        String value_145 = StringLiteral("POSIX_THREADS");
-        uint8_t* value_146 = (void *)0;
-        {
-            String s = value_145;
-            value_146 = ((zi2c_StaticText*)(&(s)))->data;
-        }
-        bool value_148 = zir_foreign_zi2c__strcmp(value_144, value_146) == 0;
-        int32_t value_149 = 0;
-        if (value_148) {
-            value_149 = 1;
-        }
-        threads_defined = (int32_t)((uint32_t)value_143 | (uint32_t)value_149);
-        d = (int32_t)((uint32_t)d + 1u);
-    }
-    if (posix_threads && threads_defined == 0) {
-        if (define_count == 64) {
-            ZirSourceSpan value_150 = {0};
+    if (value_136 || ((binding_count > 0 || host_module_count > 0) && entry == ((void *)0)) || (emit_main != 0 && entry == ((void *)0))) {
+        if (emit_main != 0 && entry == ((void *)0)) {
+            ZirSourceSpan value_139 = {0};
             {
                 ZirSourceSpan span = {0};
-                value_150 = span;
+                value_139 = span;
             }
-            String value_152 = StringLiteral("command.arguments");
-            uint8_t* value_153 = (void *)0;
+            String value_141 = StringLiteral("command.arguments");
+            uint8_t* value_142 = (void *)0;
             {
-                String s = value_152;
-                value_153 = ((zi2c_StaticText*)(&(s)))->data;
+                String s = value_141;
+                value_142 = ((zi2c_StaticText*)(&(s)))->data;
             }
-            String value_155 = StringLiteral("no define slot left for native thread capability");
-            uint8_t* value_156 = (void *)0;
+            String value_144 = StringLiteral("--emit-main or --exe needs --entry module:function");
+            uint8_t* value_145 = (void *)0;
             {
-                String s = value_155;
-                value_156 = ((zi2c_StaticText*)(&(s)))->data;
+                String s = value_144;
+                value_145 = ((zi2c_StaticText*)(&(s)))->data;
             }
-            zir_foreign_zi2c__Diagnostic(value_150, value_153, value_156);
-            int32_t cleanup_return_6 = 1;
+            zir_foreign_zi2c__Diagnostic(value_139, value_142, value_145);
+            int32_t cleanup_return_5 = 1;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -1630,45 +1587,36 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_158 = command_context != ((void *)0);
-                if (value_158 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_159 = {0};
+                bool value_147 = command_context != ((void *)0);
+                if (value_147 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_148 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_159 = span;
+                        value_148 = span;
                     }
-                    String value_161 = StringLiteral("compiler.context");
-                    uint8_t* value_162 = (void *)0;
+                    String value_150 = StringLiteral("compiler.context");
+                    uint8_t* value_151 = (void *)0;
                     {
-                        String s = value_161;
-                        value_162 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_150;
+                        value_151 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_164 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_165 = (void *)0;
+                    String value_153 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_154 = (void *)0;
                     {
-                        String s = value_164;
-                        value_165 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_153;
+                        value_154 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_159, value_162, value_165);
+                    zir_foreign_zi2c__Diagnostic(value_148, value_151, value_154);
                     result = 1;
                 }
             }
-            return cleanup_return_6;
+            return cleanup_return_5;
         }
-        uint8_t** value_167 = &(defines[(size_t)(define_count)]);
-        String value_168 = StringLiteral("POSIX_THREADS");
-        uint8_t* value_169 = (void *)0;
+        zi2c_Usage();
+        int32_t cleanup_return_6 = 1;
         {
-            String s = value_168;
-            value_169 = ((zi2c_StaticText*)(&(s)))->data;
+            zir_foreign_zi2c__free((void*)(retained));
         }
-        (*value_167) = value_169;
-        define_count = (int32_t)((uint32_t)define_count + 1u);
-    }
-    command_context = zir_foreign_zi2c__CompilerContextOpen();
-    if (command_context == ((void *)0)) {
-        zir_foreign_zi2c__DiagnosticOutOfMemory();
-        int32_t cleanup_return_7 = 1;
         {
             zir_foreign_zi2c__ProgramsFree(&(set));
         }
@@ -1691,35 +1639,192 @@ main(int argc, char **arguments)
         }
         {
             zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_171 = command_context != ((void *)0);
-            if (value_171 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_172 = {0};
+            bool value_156 = command_context != ((void *)0);
+            if (value_156 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_157 = {0};
                 {
                     ZirSourceSpan span = {0};
-                    value_172 = span;
+                    value_157 = span;
                 }
-                String value_174 = StringLiteral("compiler.context");
-                uint8_t* value_175 = (void *)0;
+                String value_159 = StringLiteral("compiler.context");
+                uint8_t* value_160 = (void *)0;
                 {
-                    String s = value_174;
-                    value_175 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_159;
+                    value_160 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                String value_177 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_178 = (void *)0;
+                String value_162 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_163 = (void *)0;
                 {
-                    String s = value_177;
-                    value_178 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_162;
+                    value_163 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_zi2c__Diagnostic(value_172, value_175, value_178);
+                zir_foreign_zi2c__Diagnostic(value_157, value_160, value_163);
+                result = 1;
+            }
+        }
+        return cleanup_return_6;
+    }
+    if (compiler_cli_CommandConfigureTarget(0, target_os_name, target_cpu_name, &(target_os)) == 0) {
+        zi2c_Usage();
+        int32_t cleanup_return_7 = 1;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
+        {
+            zir_foreign_zi2c__ProgramsFree(&(set));
+        }
+        {
+            if (syms != ((void *)0)) {
+                zir_foreign_zi2c__c_free_syms(syms, syms_count);
+            }
+            zir_foreign_zi2c__free((void*)(syms));
+        }
+        {
+            zir_foreign_zi2c__ProgramFree(linked);
+        }
+        {
+            zir_foreign_zi2c__free((void*)(merged.modules));
+        }
+        {
+            if (output_lock >= 0) {
+                zir_foreign_zi2c__close(output_lock);
+            }
+        }
+        {
+            zir_foreign_zi2c__CompilerContextSelect(previous_context);
+            bool value_165 = command_context != ((void *)0);
+            if (value_165 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_166 = {0};
+                {
+                    ZirSourceSpan span = {0};
+                    value_166 = span;
+                }
+                String value_168 = StringLiteral("compiler.context");
+                uint8_t* value_169 = (void *)0;
+                {
+                    String s = value_168;
+                    value_169 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                String value_171 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_172 = (void *)0;
+                {
+                    String s = value_171;
+                    value_172 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_zi2c__Diagnostic(value_166, value_169, value_172);
                 result = 1;
             }
         }
         return cleanup_return_7;
     }
-    previous_context = zir_foreign_zi2c__CompilerContextSelect(command_context);
-    uint8_t** inputs = (uint8_t**)(((size_t)(argv) + ((size_t)(first_file) * sizeof(void *))));
-    if (zir_foreign_zi2c__ProgramsLoadWithDefines(&(set), root, module_paths, module_path_count, (uint8_t**)(&(defines)), define_count, inputs, (int32_t)((uint32_t)argc - (uint32_t)first_file)) == 0) {
-        int32_t cleanup_return_8 = 1;
+    bool posix_threads = target_os != 5;
+    int32_t threads_defined = 0;
+    int32_t d = 0;
+    while (d < define_count) {
+        int32_t value_174 = threads_defined;
+        uint8_t* value_175 = (defines)[(size_t)(d)];
+        String value_176 = StringLiteral("POSIX_THREADS");
+        uint8_t* value_177 = (void *)0;
+        {
+            String s = value_176;
+            value_177 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        bool value_179 = zir_foreign_zi2c__strcmp(value_175, value_177) == 0;
+        int32_t value_180 = 0;
+        if (value_179) {
+            value_180 = 1;
+        }
+        threads_defined = (int32_t)((uint32_t)value_174 | (uint32_t)value_180);
+        d = (int32_t)((uint32_t)d + 1u);
+    }
+    if (posix_threads && threads_defined == 0) {
+        if (define_count == 64) {
+            ZirSourceSpan value_181 = {0};
+            {
+                ZirSourceSpan span = {0};
+                value_181 = span;
+            }
+            String value_183 = StringLiteral("command.arguments");
+            uint8_t* value_184 = (void *)0;
+            {
+                String s = value_183;
+                value_184 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            String value_186 = StringLiteral("no define slot left for native thread capability");
+            uint8_t* value_187 = (void *)0;
+            {
+                String s = value_186;
+                value_187 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_zi2c__Diagnostic(value_181, value_184, value_187);
+            int32_t cleanup_return_8 = 1;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
+            {
+                zir_foreign_zi2c__ProgramsFree(&(set));
+            }
+            {
+                if (syms != ((void *)0)) {
+                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
+                }
+                zir_foreign_zi2c__free((void*)(syms));
+            }
+            {
+                zir_foreign_zi2c__ProgramFree(linked);
+            }
+            {
+                zir_foreign_zi2c__free((void*)(merged.modules));
+            }
+            {
+                if (output_lock >= 0) {
+                    zir_foreign_zi2c__close(output_lock);
+                }
+            }
+            {
+                zir_foreign_zi2c__CompilerContextSelect(previous_context);
+                bool value_189 = command_context != ((void *)0);
+                if (value_189 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_190 = {0};
+                    {
+                        ZirSourceSpan span = {0};
+                        value_190 = span;
+                    }
+                    String value_192 = StringLiteral("compiler.context");
+                    uint8_t* value_193 = (void *)0;
+                    {
+                        String s = value_192;
+                        value_193 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    String value_195 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_196 = (void *)0;
+                    {
+                        String s = value_195;
+                        value_196 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_zi2c__Diagnostic(value_190, value_193, value_196);
+                    result = 1;
+                }
+            }
+            return cleanup_return_8;
+        }
+        uint8_t** value_198 = &(defines[(size_t)(define_count)]);
+        String value_199 = StringLiteral("POSIX_THREADS");
+        uint8_t* value_200 = (void *)0;
+        {
+            String s = value_199;
+            value_200 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        (*value_198) = value_200;
+        define_count = (int32_t)((uint32_t)define_count + 1u);
+    }
+    command_context = zir_foreign_zi2c__CompilerContextOpen();
+    if (command_context == ((void *)0)) {
+        zir_foreign_zi2c__DiagnosticOutOfMemory();
+        int32_t cleanup_return_9 = 1;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
         {
             zir_foreign_zi2c__ProgramsFree(&(set));
         }
@@ -1742,30 +1847,84 @@ main(int argc, char **arguments)
         }
         {
             zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_180 = command_context != ((void *)0);
-            if (value_180 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_181 = {0};
+            bool value_202 = command_context != ((void *)0);
+            if (value_202 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_203 = {0};
                 {
                     ZirSourceSpan span = {0};
-                    value_181 = span;
+                    value_203 = span;
                 }
-                String value_183 = StringLiteral("compiler.context");
-                uint8_t* value_184 = (void *)0;
+                String value_205 = StringLiteral("compiler.context");
+                uint8_t* value_206 = (void *)0;
                 {
-                    String s = value_183;
-                    value_184 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_205;
+                    value_206 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                String value_186 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_187 = (void *)0;
+                String value_208 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_209 = (void *)0;
                 {
-                    String s = value_186;
-                    value_187 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_208;
+                    value_209 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_zi2c__Diagnostic(value_181, value_184, value_187);
+                zir_foreign_zi2c__Diagnostic(value_203, value_206, value_209);
                 result = 1;
             }
         }
-        return cleanup_return_8;
+        return cleanup_return_9;
+    }
+    previous_context = zir_foreign_zi2c__CompilerContextSelect(command_context);
+    uint8_t** inputs = (uint8_t**)(((size_t)(argv) + ((size_t)(first_file) * sizeof(void *))));
+    if (zir_foreign_zi2c__ProgramsLoadWithDefines(&(set), root, module_paths, module_path_count, (uint8_t**)(&(defines)), define_count, inputs, (int32_t)((uint32_t)argc - (uint32_t)first_file)) == 0) {
+        int32_t cleanup_return_10 = 1;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
+        {
+            zir_foreign_zi2c__ProgramsFree(&(set));
+        }
+        {
+            if (syms != ((void *)0)) {
+                zir_foreign_zi2c__c_free_syms(syms, syms_count);
+            }
+            zir_foreign_zi2c__free((void*)(syms));
+        }
+        {
+            zir_foreign_zi2c__ProgramFree(linked);
+        }
+        {
+            zir_foreign_zi2c__free((void*)(merged.modules));
+        }
+        {
+            if (output_lock >= 0) {
+                zir_foreign_zi2c__close(output_lock);
+            }
+        }
+        {
+            zir_foreign_zi2c__CompilerContextSelect(previous_context);
+            bool value_211 = command_context != ((void *)0);
+            if (value_211 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_212 = {0};
+                {
+                    ZirSourceSpan span = {0};
+                    value_212 = span;
+                }
+                String value_214 = StringLiteral("compiler.context");
+                uint8_t* value_215 = (void *)0;
+                {
+                    String s = value_214;
+                    value_215 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                String value_217 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_218 = (void *)0;
+                {
+                    String s = value_217;
+                    value_218 = ((zi2c_StaticText*)(&(s)))->data;
+                }
+                zir_foreign_zi2c__Diagnostic(value_212, value_215, value_218);
+                result = 1;
+            }
+        }
+        return cleanup_return_10;
     }
     if (checks != 0) {
         compiler_cli_CommandEnableChecks(&(set));
@@ -1773,7 +1932,10 @@ main(int argc, char **arguments)
     int32_t file_count = set.count;
     ZirProgram** progs = set.programs;
     if (zir_foreign_zi2c__CheckCanonicalPrograms(progs, file_count, (uint8_t**)(set.paths)) == 0) {
-        int32_t cleanup_return_9 = result;
+        int32_t cleanup_return_11 = result;
+        {
+            zir_foreign_zi2c__free((void*)(retained));
+        }
         {
             zir_foreign_zi2c__ProgramsFree(&(set));
         }
@@ -1796,43 +1958,46 @@ main(int argc, char **arguments)
         }
         {
             zir_foreign_zi2c__CompilerContextSelect(previous_context);
-            bool value_189 = command_context != ((void *)0);
-            if (value_189 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                ZirSourceSpan value_190 = {0};
+            bool value_220 = command_context != ((void *)0);
+            if (value_220 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                ZirSourceSpan value_221 = {0};
                 {
                     ZirSourceSpan span = {0};
-                    value_190 = span;
+                    value_221 = span;
                 }
-                String value_192 = StringLiteral("compiler.context");
-                uint8_t* value_193 = (void *)0;
+                String value_223 = StringLiteral("compiler.context");
+                uint8_t* value_224 = (void *)0;
                 {
-                    String s = value_192;
-                    value_193 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_223;
+                    value_224 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                String value_195 = StringLiteral("compiler operation retained live programs");
-                uint8_t* value_196 = (void *)0;
+                String value_226 = StringLiteral("compiler operation retained live programs");
+                uint8_t* value_227 = (void *)0;
                 {
-                    String s = value_195;
-                    value_196 = ((zi2c_StaticText*)(&(s)))->data;
+                    String s = value_226;
+                    value_227 = ((zi2c_StaticText*)(&(s)))->data;
                 }
-                zir_foreign_zi2c__Diagnostic(value_190, value_193, value_196);
+                zir_foreign_zi2c__Diagnostic(value_221, value_224, value_227);
                 result = 1;
             }
         }
-        return cleanup_return_9;
+        return cleanup_return_11;
     }
     if (entry == ((void *)0)) {
         int32_t i = 0;
         while (i < file_count) {
-            ZirProgram* value_198 = progs[(size_t)(i)];
-            String value_199 = StringLiteral("c");
-            uint8_t* value_200 = (void *)0;
+            ZirProgram* value_229 = progs[(size_t)(i)];
+            String value_230 = StringLiteral("c");
+            uint8_t* value_231 = (void *)0;
             {
-                String s = value_199;
-                value_200 = ((zi2c_StaticText*)(&(s)))->data;
+                String s = value_230;
+                value_231 = ((zi2c_StaticText*)(&(s)))->data;
             }
-            if (zir_foreign_zi2c__CheckTargetCapabilities(value_198, value_200) == 0) {
-                int32_t cleanup_return_10 = result;
+            if (zir_foreign_zi2c__CheckTargetCapabilities(value_229, value_231) == 0) {
+                int32_t cleanup_return_12 = result;
+                {
+                    zir_foreign_zi2c__free((void*)(retained));
+                }
                 {
                     zir_foreign_zi2c__ProgramsFree(&(set));
                 }
@@ -1855,37 +2020,40 @@ main(int argc, char **arguments)
                 }
                 {
                     zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                    bool value_202 = command_context != ((void *)0);
-                    if (value_202 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                        ZirSourceSpan value_203 = {0};
+                    bool value_233 = command_context != ((void *)0);
+                    if (value_233 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                        ZirSourceSpan value_234 = {0};
                         {
                             ZirSourceSpan span = {0};
-                            value_203 = span;
+                            value_234 = span;
                         }
-                        String value_205 = StringLiteral("compiler.context");
-                        uint8_t* value_206 = (void *)0;
+                        String value_236 = StringLiteral("compiler.context");
+                        uint8_t* value_237 = (void *)0;
                         {
-                            String s = value_205;
-                            value_206 = ((zi2c_StaticText*)(&(s)))->data;
+                            String s = value_236;
+                            value_237 = ((zi2c_StaticText*)(&(s)))->data;
                         }
-                        String value_208 = StringLiteral("compiler operation retained live programs");
-                        uint8_t* value_209 = (void *)0;
+                        String value_239 = StringLiteral("compiler operation retained live programs");
+                        uint8_t* value_240 = (void *)0;
                         {
-                            String s = value_208;
-                            value_209 = ((zi2c_StaticText*)(&(s)))->data;
+                            String s = value_239;
+                            value_240 = ((zi2c_StaticText*)(&(s)))->data;
                         }
-                        zir_foreign_zi2c__Diagnostic(value_203, value_206, value_209);
+                        zir_foreign_zi2c__Diagnostic(value_234, value_237, value_240);
                         result = 1;
                     }
                 }
-                return cleanup_return_10;
+                return cleanup_return_12;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     if (entry != ((void *)0)) {
         if (compiler_cli_CommandMergePrograms(&(set), &(merged), &(entry_module[0]), (int32_t)((uint32_t)argc - (uint32_t)first_file)) == 0) {
-            int32_t cleanup_return_11 = result;
+            int32_t cleanup_return_13 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -1908,34 +2076,37 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_211 = command_context != ((void *)0);
-                if (value_211 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_212 = {0};
+                bool value_242 = command_context != ((void *)0);
+                if (value_242 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_243 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_212 = span;
+                        value_243 = span;
                     }
-                    String value_214 = StringLiteral("compiler.context");
-                    uint8_t* value_215 = (void *)0;
+                    String value_245 = StringLiteral("compiler.context");
+                    uint8_t* value_246 = (void *)0;
                     {
-                        String s = value_214;
-                        value_215 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_245;
+                        value_246 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_217 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_218 = (void *)0;
+                    String value_248 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_249 = (void *)0;
                     {
-                        String s = value_217;
-                        value_218 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_248;
+                        value_249 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_212, value_215, value_218);
+                    zir_foreign_zi2c__Diagnostic(value_243, value_246, value_249);
                     result = 1;
                 }
             }
-            return cleanup_return_11;
+            return cleanup_return_13;
         }
         ZirProgram* merged_ptr = &(merged);
         if (zir_foreign_zi2c__LinkImports(&(merged_ptr), 1) == 0) {
-            int32_t cleanup_return_12 = result;
+            int32_t cleanup_return_14 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -1958,35 +2129,98 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_220 = command_context != ((void *)0);
-                if (value_220 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_221 = {0};
+                bool value_251 = command_context != ((void *)0);
+                if (value_251 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_252 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_221 = span;
+                        value_252 = span;
                     }
-                    String value_223 = StringLiteral("compiler.context");
-                    uint8_t* value_224 = (void *)0;
+                    String value_254 = StringLiteral("compiler.context");
+                    uint8_t* value_255 = (void *)0;
                     {
-                        String s = value_223;
-                        value_224 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_254;
+                        value_255 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_226 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_227 = (void *)0;
+                    String value_257 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_258 = (void *)0;
                     {
-                        String s = value_226;
-                        value_227 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_257;
+                        value_258 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_221, value_224, value_227);
+                    zir_foreign_zi2c__Diagnostic(value_252, value_255, value_258);
                     result = 1;
                 }
             }
-            return cleanup_return_12;
+            return cleanup_return_14;
+        }
+        uint8_t** value_260 = retained;
+        int32_t value_261 = retained_count;
+        String value_262 = StringLiteral("zir_c.entry");
+        uint8_t* value_263 = (void *)0;
+        {
+            String s = value_262;
+            value_263 = ((zi2c_StaticText*)(&(s)))->data;
+        }
+        if (compiler_cli_CommandRetainFunctions(&(merged), value_260, value_261, value_263) == 0) {
+            int32_t cleanup_return_15 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
+            {
+                zir_foreign_zi2c__ProgramsFree(&(set));
+            }
+            {
+                if (syms != ((void *)0)) {
+                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
+                }
+                zir_foreign_zi2c__free((void*)(syms));
+            }
+            {
+                zir_foreign_zi2c__ProgramFree(linked);
+            }
+            {
+                zir_foreign_zi2c__free((void*)(merged.modules));
+            }
+            {
+                if (output_lock >= 0) {
+                    zir_foreign_zi2c__close(output_lock);
+                }
+            }
+            {
+                zir_foreign_zi2c__CompilerContextSelect(previous_context);
+                bool value_265 = command_context != ((void *)0);
+                if (value_265 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_266 = {0};
+                    {
+                        ZirSourceSpan span = {0};
+                        value_266 = span;
+                    }
+                    String value_268 = StringLiteral("compiler.context");
+                    uint8_t* value_269 = (void *)0;
+                    {
+                        String s = value_268;
+                        value_269 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    String value_271 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_272 = (void *)0;
+                    {
+                        String s = value_271;
+                        value_272 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_zi2c__Diagnostic(value_266, value_269, value_272);
+                    result = 1;
+                }
+            }
+            return cleanup_return_15;
         }
         int32_t b = 0;
         while (b < binding_count) {
             if (zir_foreign_zi2c__BindHostProvider(&(merged), (bindings)[(size_t)(b)]) == 0) {
-                int32_t cleanup_return_13 = result;
+                int32_t cleanup_return_16 = result;
+                {
+                    zir_foreign_zi2c__free((void*)(retained));
+                }
                 {
                     zir_foreign_zi2c__ProgramsFree(&(set));
                 }
@@ -2009,37 +2243,40 @@ main(int argc, char **arguments)
                 }
                 {
                     zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                    bool value_229 = command_context != ((void *)0);
-                    if (value_229 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                        ZirSourceSpan value_230 = {0};
+                    bool value_274 = command_context != ((void *)0);
+                    if (value_274 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                        ZirSourceSpan value_275 = {0};
                         {
                             ZirSourceSpan span = {0};
-                            value_230 = span;
+                            value_275 = span;
                         }
-                        String value_232 = StringLiteral("compiler.context");
-                        uint8_t* value_233 = (void *)0;
+                        String value_277 = StringLiteral("compiler.context");
+                        uint8_t* value_278 = (void *)0;
                         {
-                            String s = value_232;
-                            value_233 = ((zi2c_StaticText*)(&(s)))->data;
+                            String s = value_277;
+                            value_278 = ((zi2c_StaticText*)(&(s)))->data;
                         }
-                        String value_235 = StringLiteral("compiler operation retained live programs");
-                        uint8_t* value_236 = (void *)0;
+                        String value_280 = StringLiteral("compiler operation retained live programs");
+                        uint8_t* value_281 = (void *)0;
                         {
-                            String s = value_235;
-                            value_236 = ((zi2c_StaticText*)(&(s)))->data;
+                            String s = value_280;
+                            value_281 = ((zi2c_StaticText*)(&(s)))->data;
                         }
-                        zir_foreign_zi2c__Diagnostic(value_230, value_233, value_236);
+                        zir_foreign_zi2c__Diagnostic(value_275, value_278, value_281);
                         result = 1;
                     }
                 }
-                return cleanup_return_13;
+                return cleanup_return_16;
             }
             b = (int32_t)((uint32_t)b + 1u);
         }
         b = 0;
         while (b < host_module_count) {
             if (zir_foreign_zi2c__BindHostModule(&(merged), (host_modules)[(size_t)(b)]) == 0) {
-                int32_t cleanup_return_14 = result;
+                int32_t cleanup_return_17 = result;
+                {
+                    zir_foreign_zi2c__free((void*)(retained));
+                }
                 {
                     zir_foreign_zi2c__ProgramsFree(&(set));
                 }
@@ -2062,195 +2299,40 @@ main(int argc, char **arguments)
                 }
                 {
                     zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                    bool value_238 = command_context != ((void *)0);
-                    if (value_238 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                        ZirSourceSpan value_239 = {0};
+                    bool value_283 = command_context != ((void *)0);
+                    if (value_283 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                        ZirSourceSpan value_284 = {0};
                         {
                             ZirSourceSpan span = {0};
-                            value_239 = span;
+                            value_284 = span;
                         }
-                        String value_241 = StringLiteral("compiler.context");
-                        uint8_t* value_242 = (void *)0;
+                        String value_286 = StringLiteral("compiler.context");
+                        uint8_t* value_287 = (void *)0;
                         {
-                            String s = value_241;
-                            value_242 = ((zi2c_StaticText*)(&(s)))->data;
+                            String s = value_286;
+                            value_287 = ((zi2c_StaticText*)(&(s)))->data;
                         }
-                        String value_244 = StringLiteral("compiler operation retained live programs");
-                        uint8_t* value_245 = (void *)0;
+                        String value_289 = StringLiteral("compiler operation retained live programs");
+                        uint8_t* value_290 = (void *)0;
                         {
-                            String s = value_244;
-                            value_245 = ((zi2c_StaticText*)(&(s)))->data;
+                            String s = value_289;
+                            value_290 = ((zi2c_StaticText*)(&(s)))->data;
                         }
-                        zir_foreign_zi2c__Diagnostic(value_239, value_242, value_245);
+                        zir_foreign_zi2c__Diagnostic(value_284, value_287, value_290);
                         result = 1;
                     }
                 }
-                return cleanup_return_14;
+                return cleanup_return_17;
             }
             b = (int32_t)((uint32_t)b + 1u);
         }
         linked = zir_foreign_zi2c__NativeLink(&(merged), &(entry_module[0]), &(entry_function[0]));
         if (linked == ((void *)0)) {
-            int32_t cleanup_return_15 = result;
-            {
-                zir_foreign_zi2c__ProgramsFree(&(set));
-            }
-            {
-                if (syms != ((void *)0)) {
-                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
-                }
-                zir_foreign_zi2c__free((void*)(syms));
-            }
-            {
-                zir_foreign_zi2c__ProgramFree(linked);
-            }
-            {
-                zir_foreign_zi2c__free((void*)(merged.modules));
-            }
-            {
-                if (output_lock >= 0) {
-                    zir_foreign_zi2c__close(output_lock);
-                }
-            }
-            {
-                zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_247 = command_context != ((void *)0);
-                if (value_247 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_248 = {0};
-                    {
-                        ZirSourceSpan span = {0};
-                        value_248 = span;
-                    }
-                    String value_250 = StringLiteral("compiler.context");
-                    uint8_t* value_251 = (void *)0;
-                    {
-                        String s = value_250;
-                        value_251 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    String value_253 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_254 = (void *)0;
-                    {
-                        String s = value_253;
-                        value_254 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_zi2c__Diagnostic(value_248, value_251, value_254);
-                    result = 1;
-                }
-            }
-            return cleanup_return_15;
-        }
-        ZirProgram* value_256 = linked;
-        String value_257 = StringLiteral("c");
-        uint8_t* value_258 = (void *)0;
-        {
-            String s = value_257;
-            value_258 = ((zi2c_StaticText*)(&(s)))->data;
-        }
-        bool value_260 = zir_foreign_zi2c__CheckTargetCapabilities(value_256, value_258) == 0;
-        if (value_260 || zir_foreign_zi2c__NativeExportsUnique(linked) == 0) {
-            int32_t cleanup_return_16 = result;
-            {
-                zir_foreign_zi2c__ProgramsFree(&(set));
-            }
-            {
-                if (syms != ((void *)0)) {
-                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
-                }
-                zir_foreign_zi2c__free((void*)(syms));
-            }
-            {
-                zir_foreign_zi2c__ProgramFree(linked);
-            }
-            {
-                zir_foreign_zi2c__free((void*)(merged.modules));
-            }
-            {
-                if (output_lock >= 0) {
-                    zir_foreign_zi2c__close(output_lock);
-                }
-            }
-            {
-                zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_261 = command_context != ((void *)0);
-                if (value_261 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_262 = {0};
-                    {
-                        ZirSourceSpan span = {0};
-                        value_262 = span;
-                    }
-                    String value_264 = StringLiteral("compiler.context");
-                    uint8_t* value_265 = (void *)0;
-                    {
-                        String s = value_264;
-                        value_265 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    String value_267 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_268 = (void *)0;
-                    {
-                        String s = value_267;
-                        value_268 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_zi2c__Diagnostic(value_262, value_265, value_268);
-                    result = 1;
-                }
-            }
-            return cleanup_return_16;
-        }
-        output_lock = zi2c_LockOutput(out_dir);
-        if (output_lock < 0) {
-            int32_t cleanup_return_17 = result;
-            {
-                zir_foreign_zi2c__ProgramsFree(&(set));
-            }
-            {
-                if (syms != ((void *)0)) {
-                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
-                }
-                zir_foreign_zi2c__free((void*)(syms));
-            }
-            {
-                zir_foreign_zi2c__ProgramFree(linked);
-            }
-            {
-                zir_foreign_zi2c__free((void*)(merged.modules));
-            }
-            {
-                if (output_lock >= 0) {
-                    zir_foreign_zi2c__close(output_lock);
-                }
-            }
-            {
-                zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_270 = command_context != ((void *)0);
-                if (value_270 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_271 = {0};
-                    {
-                        ZirSourceSpan span = {0};
-                        value_271 = span;
-                    }
-                    String value_273 = StringLiteral("compiler.context");
-                    uint8_t* value_274 = (void *)0;
-                    {
-                        String s = value_273;
-                        value_274 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    String value_276 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_277 = (void *)0;
-                    {
-                        String s = value_276;
-                        value_277 = ((zi2c_StaticText*)(&(s)))->data;
-                    }
-                    zir_foreign_zi2c__Diagnostic(value_271, value_274, value_277);
-                    result = 1;
-                }
-            }
-            return cleanup_return_17;
-        }
-        void* value_279 = zir_foreign_zi2c__calloc((size_t)(linked->module_count), sizeof(ZirCModuleSyms));
-        syms = (ZirCModuleSyms*)(value_279);
-        if (syms == ((void *)0)) {
             int32_t cleanup_return_18 = result;
             {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
+            {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
             {
@@ -2272,157 +2354,97 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_280 = command_context != ((void *)0);
-                if (value_280 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_281 = {0};
+                bool value_292 = command_context != ((void *)0);
+                if (value_292 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_293 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_281 = span;
+                        value_293 = span;
                     }
-                    String value_283 = StringLiteral("compiler.context");
-                    uint8_t* value_284 = (void *)0;
+                    String value_295 = StringLiteral("compiler.context");
+                    uint8_t* value_296 = (void *)0;
                     {
-                        String s = value_283;
-                        value_284 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_295;
+                        value_296 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_286 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_287 = (void *)0;
+                    String value_298 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_299 = (void *)0;
                     {
-                        String s = value_286;
-                        value_287 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_298;
+                        value_299 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_281, value_284, value_287);
+                    zir_foreign_zi2c__Diagnostic(value_293, value_296, value_299);
                     result = 1;
                 }
             }
             return cleanup_return_18;
         }
-        syms_count = linked->module_count;
-        int32_t i = 0;
-        while (i < linked->module_count) {
-            ZirProgram view = {.context = linked->context, .modules = &(linked->modules[(size_t)(i)]), .module_count = 1};
-            if (zir_foreign_zi2c__c_build_syms(&(view), &(syms[(size_t)(i)])) == 0) {
-                int32_t cleanup_return_19 = result;
-                {
-                    zir_foreign_zi2c__ProgramsFree(&(set));
-                }
-                {
-                    if (syms != ((void *)0)) {
-                        zir_foreign_zi2c__c_free_syms(syms, syms_count);
-                    }
-                    zir_foreign_zi2c__free((void*)(syms));
-                }
-                {
-                    zir_foreign_zi2c__ProgramFree(linked);
-                }
-                {
-                    zir_foreign_zi2c__free((void*)(merged.modules));
-                }
-                {
-                    if (output_lock >= 0) {
-                        zir_foreign_zi2c__close(output_lock);
-                    }
-                }
-                {
-                    zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                    bool value_289 = command_context != ((void *)0);
-                    if (value_289 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                        ZirSourceSpan value_290 = {0};
-                        {
-                            ZirSourceSpan span = {0};
-                            value_290 = span;
-                        }
-                        String value_292 = StringLiteral("compiler.context");
-                        uint8_t* value_293 = (void *)0;
-                        {
-                            String s = value_292;
-                            value_293 = ((zi2c_StaticText*)(&(s)))->data;
-                        }
-                        String value_295 = StringLiteral("compiler operation retained live programs");
-                        uint8_t* value_296 = (void *)0;
-                        {
-                            String s = value_295;
-                            value_296 = ((zi2c_StaticText*)(&(s)))->data;
-                        }
-                        zir_foreign_zi2c__Diagnostic(value_290, value_293, value_296);
-                        result = 1;
-                    }
-                }
-                return cleanup_return_19;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
+        ZirProgram* value_301 = linked;
+        String value_302 = StringLiteral("c");
+        uint8_t* value_303 = (void *)0;
+        {
+            String s = value_302;
+            value_303 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        ZirModule* entry_owner = (void *)0;
-        ZirFunction* entry_fn = (void *)0;
-        i = 0;
-        while (i < linked->module_count && entry_fn == ((void *)0)) {
-            ZirModule* module = &(linked->modules[(size_t)(i)]);
-            if (zir_foreign_zi2c__strcmp((uint8_t*)(&(module->name)), &(entry_module[0])) == 0) {
-                int32_t f = 0;
-                while (f < module->function_count) {
-                    ZirFunction* function = &(module->functions[(size_t)(f)]);
-                    if (zir_foreign_zi2c__strcmp((uint8_t*)(&(function->name)), &(entry_function[0])) == 0) {
-                        entry_owner = module;
-                        entry_fn = function;
-                        break;
-                    }
-                    f = (int32_t)((uint32_t)f + 1u);
+        bool value_305 = zir_foreign_zi2c__CheckTargetCapabilities(value_301, value_303) == 0;
+        if (value_305 || zir_foreign_zi2c__NativeExportsUnique(linked) == 0) {
+            int32_t cleanup_return_19 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
+            {
+                zir_foreign_zi2c__ProgramsFree(&(set));
+            }
+            {
+                if (syms != ((void *)0)) {
+                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
+                }
+                zir_foreign_zi2c__free((void*)(syms));
+            }
+            {
+                zir_foreign_zi2c__ProgramFree(linked);
+            }
+            {
+                zir_foreign_zi2c__free((void*)(merged.modules));
+            }
+            {
+                if (output_lock >= 0) {
+                    zir_foreign_zi2c__close(output_lock);
                 }
             }
-            i = (int32_t)((uint32_t)i + 1u);
-        }
-        int32_t closed = emit_main;
-        if (closed == 0) {
-            int32_t m = 0;
-            while (closed == 0 && m < linked->module_count) {
-                ZirModule* module = &(linked->modules[(size_t)(m)]);
-                int32_t f = 0;
-                while (closed == 0 && f < module->function_count) {
-                    ZirFunction* function = &(module->functions[(size_t)(f)]);
-                    bool value_298 = function->is_template == 0;
-                    bool value_299 = value_298 && zir_foreign_zi2c__NativeProgramMain(module, function) != 0;
-                    int32_t value_300 = 0;
-                    if (value_299) {
-                        value_300 = 1;
+            {
+                zir_foreign_zi2c__CompilerContextSelect(previous_context);
+                bool value_306 = command_context != ((void *)0);
+                if (value_306 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_307 = {0};
+                    {
+                        ZirSourceSpan span = {0};
+                        value_307 = span;
                     }
-                    closed = value_300;
-                    f = (int32_t)((uint32_t)f + 1u);
+                    String value_309 = StringLiteral("compiler.context");
+                    uint8_t* value_310 = (void *)0;
+                    {
+                        String s = value_309;
+                        value_310 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    String value_312 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_313 = (void *)0;
+                    {
+                        String s = value_312;
+                        value_313 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_zi2c__Diagnostic(value_307, value_310, value_313);
+                    result = 1;
                 }
-                m = (int32_t)((uint32_t)m + 1u);
             }
+            return cleanup_return_19;
         }
-        if (emit_main != 0 && entry_fn == ((void *)0)) {
-            ZirSourceSpan value_301 = {0};
-            {
-                ZirSourceSpan span = {0};
-                value_301 = span;
-            }
-            String value_303 = StringLiteral("zir_c.entry");
-            uint8_t* value_304 = (void *)0;
-            {
-                String s = value_303;
-                value_304 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            String value_306 = StringLiteral("c");
-            uint8_t* value_307 = (void *)0;
-            {
-                String s = value_306;
-                value_307 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            String value_309 = StringLiteral("entry.signature");
-            uint8_t* value_310 = (void *)0;
-            {
-                String s = value_309;
-                value_310 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            String value_312 = StringLiteral("cannot emit C main for missing entry %s");
-            uint8_t* value_313 = (void *)0;
-            {
-                String s = value_312;
-                value_313 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            zir_foreign_zi2c__DiagnosticTarget(value_301, value_304, value_307, value_310, value_313, entry);
+        output_lock = zi2c_LockOutput(out_dir);
+        if (output_lock < 0) {
             int32_t cleanup_return_20 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2470,21 +2492,13 @@ main(int argc, char **arguments)
             }
             return cleanup_return_20;
         }
-        bool value_324 = emit_main != 0;
-        bool value_325 = value_324;
-        if (value_325) {
-            ZirFunction* value_326 = entry_fn;
-            String value_327 = StringLiteral("c");
-            uint8_t* value_328 = (void *)0;
-            {
-                String s = value_327;
-                value_328 = ((zi2c_StaticText*)(&(s)))->data;
-            }
-            bool value_330 = zir_foreign_zi2c__CheckNativeEntry(value_326, value_328) == 0;
-            value_325 = value_330;
-        }
-        if (value_325) {
+        void* value_324 = zir_foreign_zi2c__calloc((size_t)(linked->module_count), sizeof(ZirCModuleSyms));
+        syms = (ZirCModuleSyms*)(value_324);
+        if (syms == ((void *)0)) {
             int32_t cleanup_return_21 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2507,30 +2521,274 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_331 = command_context != ((void *)0);
-                if (value_331 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_332 = {0};
+                bool value_325 = command_context != ((void *)0);
+                if (value_325 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_326 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_332 = span;
+                        value_326 = span;
                     }
-                    String value_334 = StringLiteral("compiler.context");
-                    uint8_t* value_335 = (void *)0;
+                    String value_328 = StringLiteral("compiler.context");
+                    uint8_t* value_329 = (void *)0;
                     {
-                        String s = value_334;
-                        value_335 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_328;
+                        value_329 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_337 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_338 = (void *)0;
+                    String value_331 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_332 = (void *)0;
                     {
-                        String s = value_337;
-                        value_338 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_331;
+                        value_332 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_332, value_335, value_338);
+                    zir_foreign_zi2c__Diagnostic(value_326, value_329, value_332);
                     result = 1;
                 }
             }
             return cleanup_return_21;
+        }
+        syms_count = linked->module_count;
+        int32_t i = 0;
+        while (i < linked->module_count) {
+            ZirProgram view = {.context = linked->context, .modules = &(linked->modules[(size_t)(i)]), .module_count = 1};
+            if (zir_foreign_zi2c__c_build_syms(&(view), &(syms[(size_t)(i)])) == 0) {
+                int32_t cleanup_return_22 = result;
+                {
+                    zir_foreign_zi2c__free((void*)(retained));
+                }
+                {
+                    zir_foreign_zi2c__ProgramsFree(&(set));
+                }
+                {
+                    if (syms != ((void *)0)) {
+                        zir_foreign_zi2c__c_free_syms(syms, syms_count);
+                    }
+                    zir_foreign_zi2c__free((void*)(syms));
+                }
+                {
+                    zir_foreign_zi2c__ProgramFree(linked);
+                }
+                {
+                    zir_foreign_zi2c__free((void*)(merged.modules));
+                }
+                {
+                    if (output_lock >= 0) {
+                        zir_foreign_zi2c__close(output_lock);
+                    }
+                }
+                {
+                    zir_foreign_zi2c__CompilerContextSelect(previous_context);
+                    bool value_334 = command_context != ((void *)0);
+                    if (value_334 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                        ZirSourceSpan value_335 = {0};
+                        {
+                            ZirSourceSpan span = {0};
+                            value_335 = span;
+                        }
+                        String value_337 = StringLiteral("compiler.context");
+                        uint8_t* value_338 = (void *)0;
+                        {
+                            String s = value_337;
+                            value_338 = ((zi2c_StaticText*)(&(s)))->data;
+                        }
+                        String value_340 = StringLiteral("compiler operation retained live programs");
+                        uint8_t* value_341 = (void *)0;
+                        {
+                            String s = value_340;
+                            value_341 = ((zi2c_StaticText*)(&(s)))->data;
+                        }
+                        zir_foreign_zi2c__Diagnostic(value_335, value_338, value_341);
+                        result = 1;
+                    }
+                }
+                return cleanup_return_22;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+        ZirModule* entry_owner = (void *)0;
+        ZirFunction* entry_fn = (void *)0;
+        i = 0;
+        while (i < linked->module_count && entry_fn == ((void *)0)) {
+            ZirModule* module = &(linked->modules[(size_t)(i)]);
+            if (zir_foreign_zi2c__strcmp((uint8_t*)(&(module->name)), &(entry_module[0])) == 0) {
+                int32_t f = 0;
+                while (f < module->function_count) {
+                    ZirFunction* function = &(module->functions[(size_t)(f)]);
+                    if (zir_foreign_zi2c__strcmp((uint8_t*)(&(function->name)), &(entry_function[0])) == 0) {
+                        entry_owner = module;
+                        entry_fn = function;
+                        break;
+                    }
+                    f = (int32_t)((uint32_t)f + 1u);
+                }
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+        int32_t closed = emit_main;
+        if (closed == 0) {
+            int32_t m = 0;
+            while (closed == 0 && m < linked->module_count) {
+                ZirModule* module = &(linked->modules[(size_t)(m)]);
+                int32_t f = 0;
+                while (closed == 0 && f < module->function_count) {
+                    ZirFunction* function = &(module->functions[(size_t)(f)]);
+                    bool value_343 = function->is_template == 0;
+                    bool value_344 = value_343 && zir_foreign_zi2c__NativeProgramMain(module, function) != 0;
+                    int32_t value_345 = 0;
+                    if (value_344) {
+                        value_345 = 1;
+                    }
+                    closed = value_345;
+                    f = (int32_t)((uint32_t)f + 1u);
+                }
+                m = (int32_t)((uint32_t)m + 1u);
+            }
+        }
+        if (emit_main != 0 && entry_fn == ((void *)0)) {
+            ZirSourceSpan value_346 = {0};
+            {
+                ZirSourceSpan span = {0};
+                value_346 = span;
+            }
+            String value_348 = StringLiteral("zir_c.entry");
+            uint8_t* value_349 = (void *)0;
+            {
+                String s = value_348;
+                value_349 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            String value_351 = StringLiteral("c");
+            uint8_t* value_352 = (void *)0;
+            {
+                String s = value_351;
+                value_352 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            String value_354 = StringLiteral("entry.signature");
+            uint8_t* value_355 = (void *)0;
+            {
+                String s = value_354;
+                value_355 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            String value_357 = StringLiteral("cannot emit C main for missing entry %s");
+            uint8_t* value_358 = (void *)0;
+            {
+                String s = value_357;
+                value_358 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            zir_foreign_zi2c__DiagnosticTarget(value_346, value_349, value_352, value_355, value_358, entry);
+            int32_t cleanup_return_23 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
+            {
+                zir_foreign_zi2c__ProgramsFree(&(set));
+            }
+            {
+                if (syms != ((void *)0)) {
+                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
+                }
+                zir_foreign_zi2c__free((void*)(syms));
+            }
+            {
+                zir_foreign_zi2c__ProgramFree(linked);
+            }
+            {
+                zir_foreign_zi2c__free((void*)(merged.modules));
+            }
+            {
+                if (output_lock >= 0) {
+                    zir_foreign_zi2c__close(output_lock);
+                }
+            }
+            {
+                zir_foreign_zi2c__CompilerContextSelect(previous_context);
+                bool value_360 = command_context != ((void *)0);
+                if (value_360 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_361 = {0};
+                    {
+                        ZirSourceSpan span = {0};
+                        value_361 = span;
+                    }
+                    String value_363 = StringLiteral("compiler.context");
+                    uint8_t* value_364 = (void *)0;
+                    {
+                        String s = value_363;
+                        value_364 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    String value_366 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_367 = (void *)0;
+                    {
+                        String s = value_366;
+                        value_367 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_zi2c__Diagnostic(value_361, value_364, value_367);
+                    result = 1;
+                }
+            }
+            return cleanup_return_23;
+        }
+        bool value_369 = emit_main != 0;
+        bool value_370 = value_369;
+        if (value_370) {
+            ZirFunction* value_371 = entry_fn;
+            String value_372 = StringLiteral("c");
+            uint8_t* value_373 = (void *)0;
+            {
+                String s = value_372;
+                value_373 = ((zi2c_StaticText*)(&(s)))->data;
+            }
+            bool value_375 = zir_foreign_zi2c__CheckNativeEntry(value_371, value_373) == 0;
+            value_370 = value_375;
+        }
+        if (value_370) {
+            int32_t cleanup_return_24 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
+            {
+                zir_foreign_zi2c__ProgramsFree(&(set));
+            }
+            {
+                if (syms != ((void *)0)) {
+                    zir_foreign_zi2c__c_free_syms(syms, syms_count);
+                }
+                zir_foreign_zi2c__free((void*)(syms));
+            }
+            {
+                zir_foreign_zi2c__ProgramFree(linked);
+            }
+            {
+                zir_foreign_zi2c__free((void*)(merged.modules));
+            }
+            {
+                if (output_lock >= 0) {
+                    zir_foreign_zi2c__close(output_lock);
+                }
+            }
+            {
+                zir_foreign_zi2c__CompilerContextSelect(previous_context);
+                bool value_376 = command_context != ((void *)0);
+                if (value_376 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_377 = {0};
+                    {
+                        ZirSourceSpan span = {0};
+                        value_377 = span;
+                    }
+                    String value_379 = StringLiteral("compiler.context");
+                    uint8_t* value_380 = (void *)0;
+                    {
+                        String s = value_379;
+                        value_380 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    String value_382 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_383 = (void *)0;
+                    {
+                        String s = value_382;
+                        value_383 = ((zi2c_StaticText*)(&(s)))->data;
+                    }
+                    zir_foreign_zi2c__Diagnostic(value_377, value_380, value_383);
+                    result = 1;
+                }
+            }
+            return cleanup_return_24;
         }
         ZirFunction* main_fn = (void *)0;
         if (closed != 0 && no_main == 0) {
@@ -2541,7 +2799,10 @@ main(int argc, char **arguments)
             entry_argument = entry_fn;
         }
         if (zir_foreign_zi2c__c_lower(linked, root, out_dir, syms, linked->module_count, entry_argument, main_fn) == 0) {
-            int32_t cleanup_return_22 = result;
+            int32_t cleanup_return_25 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2564,44 +2825,47 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_340 = command_context != ((void *)0);
-                if (value_340 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_341 = {0};
+                bool value_385 = command_context != ((void *)0);
+                if (value_385 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_386 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_341 = span;
+                        value_386 = span;
                     }
-                    String value_343 = StringLiteral("compiler.context");
-                    uint8_t* value_344 = (void *)0;
+                    String value_388 = StringLiteral("compiler.context");
+                    uint8_t* value_389 = (void *)0;
                     {
-                        String s = value_343;
-                        value_344 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_388;
+                        value_389 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_346 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_347 = (void *)0;
+                    String value_391 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_392 = (void *)0;
                     {
-                        String s = value_346;
-                        value_347 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_391;
+                        value_392 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_341, value_344, value_347);
+                    zir_foreign_zi2c__Diagnostic(value_386, value_389, value_392);
                     result = 1;
                 }
             }
-            return cleanup_return_22;
+            return cleanup_return_25;
         }
         uint8_t wrapper[1024] = {0};
-        size_t value_349 = (size_t)(1024);
-        String value_350 = StringLiteral("%s/ziran_exe_main.c");
-        uint8_t* value_351 = (void *)0;
+        size_t value_394 = (size_t)(1024);
+        String value_395 = StringLiteral("%s/ziran_exe_main.c");
+        uint8_t* value_396 = (void *)0;
         {
-            String s = value_350;
-            value_351 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_395;
+            value_396 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        zir_foreign_zi2c__snprintf(&(wrapper[0]), value_349, value_351, out_dir);
+        zir_foreign_zi2c__snprintf(&(wrapper[0]), value_394, value_396, out_dir);
         zir_foreign_zi2c__remove(&(wrapper[0]));
-        bool value_353 = emit_main != 0 && entry_fn != main_fn;
-        if (value_353 && zi2c_WriteEntryMain(entry_owner, entry_fn, &(wrapper[0]), syms, syms_count) == 0) {
-            int32_t cleanup_return_23 = result;
+        bool value_398 = emit_main != 0 && entry_fn != main_fn;
+        if (value_398 && zi2c_WriteEntryMain(entry_owner, entry_fn, &(wrapper[0]), syms, syms_count) == 0) {
+            int32_t cleanup_return_26 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2624,36 +2888,39 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_354 = command_context != ((void *)0);
-                if (value_354 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_355 = {0};
+                bool value_399 = command_context != ((void *)0);
+                if (value_399 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_400 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_355 = span;
+                        value_400 = span;
                     }
-                    String value_357 = StringLiteral("compiler.context");
-                    uint8_t* value_358 = (void *)0;
+                    String value_402 = StringLiteral("compiler.context");
+                    uint8_t* value_403 = (void *)0;
                     {
-                        String s = value_357;
-                        value_358 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_402;
+                        value_403 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_360 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_361 = (void *)0;
+                    String value_405 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_406 = (void *)0;
                     {
-                        String s = value_360;
-                        value_361 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_405;
+                        value_406 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_355, value_358, value_361);
+                    zir_foreign_zi2c__Diagnostic(value_400, value_403, value_406);
                     result = 1;
                 }
             }
-            return cleanup_return_23;
+            return cleanup_return_26;
         }
         result = 0;
     } else {
         output_lock = zi2c_LockOutput(out_dir);
         if (output_lock < 0) {
-            int32_t cleanup_return_24 = result;
+            int32_t cleanup_return_27 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2676,30 +2943,30 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_363 = command_context != ((void *)0);
-                if (value_363 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_364 = {0};
+                bool value_408 = command_context != ((void *)0);
+                if (value_408 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_409 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_364 = span;
+                        value_409 = span;
                     }
-                    String value_366 = StringLiteral("compiler.context");
-                    uint8_t* value_367 = (void *)0;
+                    String value_411 = StringLiteral("compiler.context");
+                    uint8_t* value_412 = (void *)0;
                     {
-                        String s = value_366;
-                        value_367 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_411;
+                        value_412 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_369 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_370 = (void *)0;
+                    String value_414 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_415 = (void *)0;
                     {
-                        String s = value_369;
-                        value_370 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_414;
+                        value_415 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_364, value_367, value_370);
+                    zir_foreign_zi2c__Diagnostic(value_409, value_412, value_415);
                     result = 1;
                 }
             }
-            return cleanup_return_24;
+            return cleanup_return_27;
         }
         int32_t symbol_count = 0;
         int32_t i = 0;
@@ -2707,10 +2974,13 @@ main(int argc, char **arguments)
             symbol_count = (int32_t)((uint32_t)symbol_count + (uint32_t)((progs[(size_t)(i)])->module_count));
             i = (int32_t)((uint32_t)i + 1u);
         }
-        void* value_372 = zir_foreign_zi2c__calloc((size_t)(symbol_count), sizeof(ZirCModuleSyms));
-        syms = (ZirCModuleSyms*)(value_372);
+        void* value_417 = zir_foreign_zi2c__calloc((size_t)(symbol_count), sizeof(ZirCModuleSyms));
+        syms = (ZirCModuleSyms*)(value_417);
         if (syms == ((void *)0)) {
-            int32_t cleanup_return_25 = result;
+            int32_t cleanup_return_28 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2733,30 +3003,30 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_373 = command_context != ((void *)0);
-                if (value_373 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_374 = {0};
+                bool value_418 = command_context != ((void *)0);
+                if (value_418 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_419 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_374 = span;
+                        value_419 = span;
                     }
-                    String value_376 = StringLiteral("compiler.context");
-                    uint8_t* value_377 = (void *)0;
+                    String value_421 = StringLiteral("compiler.context");
+                    uint8_t* value_422 = (void *)0;
                     {
-                        String s = value_376;
-                        value_377 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_421;
+                        value_422 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_379 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_380 = (void *)0;
+                    String value_424 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_425 = (void *)0;
                     {
-                        String s = value_379;
-                        value_380 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_424;
+                        value_425 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_374, value_377, value_380);
+                    zir_foreign_zi2c__Diagnostic(value_419, value_422, value_425);
                     result = 1;
                 }
             }
-            return cleanup_return_25;
+            return cleanup_return_28;
         }
         syms_count = symbol_count;
         int32_t position = 0;
@@ -2766,7 +3036,10 @@ main(int argc, char **arguments)
             while (m < (progs[(size_t)(i)])->module_count) {
                 ZirProgram view = {.context = (progs[(size_t)(i)])->context, .modules = &(((progs[(size_t)(i)])->modules)[(size_t)(m)]), .module_count = 1};
                 if (zir_foreign_zi2c__c_build_syms(&(view), &(syms[(size_t)(position)])) == 0) {
-                    int32_t cleanup_return_26 = result;
+                    int32_t cleanup_return_29 = result;
+                    {
+                        zir_foreign_zi2c__free((void*)(retained));
+                    }
                     {
                         zir_foreign_zi2c__ProgramsFree(&(set));
                     }
@@ -2789,30 +3062,30 @@ main(int argc, char **arguments)
                     }
                     {
                         zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                        bool value_382 = command_context != ((void *)0);
-                        if (value_382 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                            ZirSourceSpan value_383 = {0};
+                        bool value_427 = command_context != ((void *)0);
+                        if (value_427 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                            ZirSourceSpan value_428 = {0};
                             {
                                 ZirSourceSpan span = {0};
-                                value_383 = span;
+                                value_428 = span;
                             }
-                            String value_385 = StringLiteral("compiler.context");
-                            uint8_t* value_386 = (void *)0;
+                            String value_430 = StringLiteral("compiler.context");
+                            uint8_t* value_431 = (void *)0;
                             {
-                                String s = value_385;
-                                value_386 = ((zi2c_StaticText*)(&(s)))->data;
+                                String s = value_430;
+                                value_431 = ((zi2c_StaticText*)(&(s)))->data;
                             }
-                            String value_388 = StringLiteral("compiler operation retained live programs");
-                            uint8_t* value_389 = (void *)0;
+                            String value_433 = StringLiteral("compiler operation retained live programs");
+                            uint8_t* value_434 = (void *)0;
                             {
-                                String s = value_388;
-                                value_389 = ((zi2c_StaticText*)(&(s)))->data;
+                                String s = value_433;
+                                value_434 = ((zi2c_StaticText*)(&(s)))->data;
                             }
-                            zir_foreign_zi2c__Diagnostic(value_383, value_386, value_389);
+                            zir_foreign_zi2c__Diagnostic(value_428, value_431, value_434);
                             result = 1;
                         }
                     }
-                    return cleanup_return_26;
+                    return cleanup_return_29;
                 }
                 position = (int32_t)((uint32_t)position + 1u);
                 m = (int32_t)((uint32_t)m + 1u);
@@ -2820,7 +3093,10 @@ main(int argc, char **arguments)
             i = (int32_t)((uint32_t)i + 1u);
         }
         if (zi2c_LowerPrograms(progs, file_count, root, out_dir, syms, symbol_count) == 0) {
-            int32_t cleanup_return_27 = result;
+            int32_t cleanup_return_30 = result;
+            {
+                zir_foreign_zi2c__free((void*)(retained));
+            }
             {
                 zir_foreign_zi2c__ProgramsFree(&(set));
             }
@@ -2843,65 +3119,65 @@ main(int argc, char **arguments)
             }
             {
                 zir_foreign_zi2c__CompilerContextSelect(previous_context);
-                bool value_391 = command_context != ((void *)0);
-                if (value_391 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-                    ZirSourceSpan value_392 = {0};
+                bool value_436 = command_context != ((void *)0);
+                if (value_436 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+                    ZirSourceSpan value_437 = {0};
                     {
                         ZirSourceSpan span = {0};
-                        value_392 = span;
+                        value_437 = span;
                     }
-                    String value_394 = StringLiteral("compiler.context");
-                    uint8_t* value_395 = (void *)0;
+                    String value_439 = StringLiteral("compiler.context");
+                    uint8_t* value_440 = (void *)0;
                     {
-                        String s = value_394;
-                        value_395 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_439;
+                        value_440 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    String value_397 = StringLiteral("compiler operation retained live programs");
-                    uint8_t* value_398 = (void *)0;
+                    String value_442 = StringLiteral("compiler operation retained live programs");
+                    uint8_t* value_443 = (void *)0;
                     {
-                        String s = value_397;
-                        value_398 = ((zi2c_StaticText*)(&(s)))->data;
+                        String s = value_442;
+                        value_443 = ((zi2c_StaticText*)(&(s)))->data;
                     }
-                    zir_foreign_zi2c__Diagnostic(value_392, value_395, value_398);
+                    zir_foreign_zi2c__Diagnostic(value_437, value_440, value_443);
                     result = 1;
                 }
             }
-            return cleanup_return_27;
+            return cleanup_return_30;
         }
         result = 0;
     }
-    bool value_400 = result == 0 && (prune_stale != 0 || entry != ((void *)0));
-    bool value_401 = value_400;
-    if (value_401) {
-        uint8_t* value_402 = out_dir;
-        String value_403 = StringLiteral("/* Generated by zi2c from ");
-        uint8_t* value_404 = (void *)0;
+    bool value_445 = result == 0 && (prune_stale != 0 || entry != ((void *)0));
+    bool value_446 = value_445;
+    if (value_446) {
+        uint8_t* value_447 = out_dir;
+        String value_448 = StringLiteral("/* Generated by zi2c from ");
+        uint8_t* value_449 = (void *)0;
         {
-            String s = value_403;
-            value_404 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_448;
+            value_449 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        bool value_406 = zir_foreign_zi2c__GeneratedOutputPrune(value_402, value_404) != 0;
-        value_401 = value_406;
+        bool value_451 = zir_foreign_zi2c__GeneratedOutputPrune(value_447, value_449) != 0;
+        value_446 = value_451;
     }
-    if (value_401) {
-        ZirSourceSpan value_407 = {0};
+    if (value_446) {
+        ZirSourceSpan value_452 = {0};
         {
             ZirSourceSpan span = {0};
-            value_407 = span;
+            value_452 = span;
         }
-        String value_409 = StringLiteral("zir.output");
-        uint8_t* value_410 = (void *)0;
+        String value_454 = StringLiteral("zir.output");
+        uint8_t* value_455 = (void *)0;
         {
-            String s = value_409;
-            value_410 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_454;
+            value_455 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        String value_412 = StringLiteral("cannot remove stale generated files in %s");
-        uint8_t* value_413 = (void *)0;
+        String value_457 = StringLiteral("cannot remove stale generated files in %s");
+        uint8_t* value_458 = (void *)0;
         {
-            String s = value_412;
-            value_413 = ((zi2c_StaticText*)(&(s)))->data;
+            String s = value_457;
+            value_458 = ((zi2c_StaticText*)(&(s)))->data;
         }
-        zir_foreign_zi2c__Diagnostic(value_407, value_410, value_413, out_dir);
+        zir_foreign_zi2c__Diagnostic(value_452, value_455, value_458, out_dir);
         result = 1;
     }
     if (exe != 0) {
@@ -2911,25 +3187,28 @@ main(int argc, char **arguments)
         if (name != ((void *)0)) {
             leaf = (uint8_t*)(((size_t)(name) + 1));
         }
-        String value_415 = compiler_ir_CText(out_dir);
-        String value_416 = compiler_ir_CText(leaf);
-        int32_t value_417 = 0;
+        String value_460 = compiler_ir_CText(out_dir);
+        String value_461 = compiler_ir_CText(leaf);
+        int32_t value_462 = 0;
         if (posix_threads) {
-            value_417 = 1;
+            value_462 = 1;
         }
-        bool value_418 = zir_foreign_zi2c__CompileExecutable(value_415, value_416, value_417, release);
-        if (!value_418) {
+        bool value_463 = zir_foreign_zi2c__CompileExecutable(value_460, value_461, value_462, release);
+        if (!value_463) {
             result = 1;
         }
     }
-    int32_t value_419 = result;
-    String value_420 = StringLiteral("zi2c");
-    uint8_t* value_421 = (void *)0;
+    int32_t value_464 = result;
+    String value_465 = StringLiteral("zi2c");
+    uint8_t* value_466 = (void *)0;
     {
-        String s = value_420;
-        value_421 = ((zi2c_StaticText*)(&(s)))->data;
+        String s = value_465;
+        value_466 = ((zi2c_StaticText*)(&(s)))->data;
     }
-    int32_t cleanup_return_28 = zir_foreign_zi2c__DiagnosticEnsureFailureReported(value_419, value_421);
+    int32_t cleanup_return_31 = zir_foreign_zi2c__DiagnosticEnsureFailureReported(value_464, value_466);
+    {
+        zir_foreign_zi2c__free((void*)(retained));
+    }
     {
         zir_foreign_zi2c__ProgramsFree(&(set));
     }
@@ -2952,28 +3231,28 @@ main(int argc, char **arguments)
     }
     {
         zir_foreign_zi2c__CompilerContextSelect(previous_context);
-        bool value_423 = command_context != ((void *)0);
-        if (value_423 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
-            ZirSourceSpan value_424 = {0};
+        bool value_468 = command_context != ((void *)0);
+        if (value_468 && zir_foreign_zi2c__CompilerContextClose(command_context) == 0) {
+            ZirSourceSpan value_469 = {0};
             {
                 ZirSourceSpan span = {0};
-                value_424 = span;
+                value_469 = span;
             }
-            String value_426 = StringLiteral("compiler.context");
-            uint8_t* value_427 = (void *)0;
+            String value_471 = StringLiteral("compiler.context");
+            uint8_t* value_472 = (void *)0;
             {
-                String s = value_426;
-                value_427 = ((zi2c_StaticText*)(&(s)))->data;
+                String s = value_471;
+                value_472 = ((zi2c_StaticText*)(&(s)))->data;
             }
-            String value_429 = StringLiteral("compiler operation retained live programs");
-            uint8_t* value_430 = (void *)0;
+            String value_474 = StringLiteral("compiler operation retained live programs");
+            uint8_t* value_475 = (void *)0;
             {
-                String s = value_429;
-                value_430 = ((zi2c_StaticText*)(&(s)))->data;
+                String s = value_474;
+                value_475 = ((zi2c_StaticText*)(&(s)))->data;
             }
-            zir_foreign_zi2c__Diagnostic(value_424, value_427, value_430);
+            zir_foreign_zi2c__Diagnostic(value_469, value_472, value_475);
             result = 1;
         }
     }
-    return cleanup_return_28;
+    return cleanup_return_31;
 }

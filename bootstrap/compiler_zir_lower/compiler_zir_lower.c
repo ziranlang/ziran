@@ -39054,12 +39054,14 @@ compiler_zir_lower_LowerProgram(ZirProgram* source, uint8_t* module_name, uint8_
 AssemblyProgram*
 AssemblyLower(ZirProgram* source, uint8_t* module_name, uint8_t* function_name)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_zir_lower_LowerProgram(source, module_name, function_name, (void *)0, 0);
 }
 
 AssemblyProgram*
 AssemblyLowerModule(ZirProgram* source, AssemblyExportRoot* roots, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     if (roots == ((void *)0) || count <= 0) {
         return (void *)0;
     }
@@ -39069,12 +39071,14 @@ AssemblyLowerModule(ZirProgram* source, AssemblyExportRoot* roots, int32_t count
 LirProgram*
 AssemblyView(AssemblyProgram* program)
 {
+    (void)sizeof("ziran.c.export-root");
     return &(program->result);
 }
 
 void
 AssemblyFree(AssemblyProgram* program)
 {
+    (void)sizeof("ziran.c.export-root");
     if (program == ((void *)0)) {
         return;
     }
@@ -39686,6 +39690,7 @@ compiler_zir_lower_DescribeNativeNode(AssemblyProgram* program, InterfaceText* t
 uint8_t*
 AssemblyHostInterface(AssemblyProgram* program, size_t* length)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t* value_0 = &((*(length)));
     (*value_0) = (size_t)(0LL);
     if (program == ((void *)0) || program->failed != 0) {
@@ -40112,6 +40117,7 @@ compiler_zir_lower_PrintHex64(void* output, uint64_t value)
 int32_t
 AssemblyPrintLir(LirProgram* view, void* output)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = output;
     compiler_zir_lower_PrintText(value_0, compiler_services_Keep(StringLiteral("lir ")));
     compiler_zir_lower_PrintSigned(output, (int64_t)(view->version));

@@ -19,6 +19,7 @@ CCase :: struct {
     returns_value: bool
     exact: bool
     fixpoint: bool
+    retained: []string
     expected_stdout: string
     arguments: []string
     pipeline: bool
@@ -56,6 +57,17 @@ CExportGroup :: (test: *NativeTest, command: []string, sources: []string) {
     for word: command { unused VecPush(arguments, word) }
     for source: sources { unused VecPush(arguments, source) }
     unused NativeRun(test, arguments[:])
+}
+
+CExportRetained :: (test: *NativeTest, command: []string, sources: []string, retained: []string) {
+    arguments: Vec(string)
+    defer VecFree(arguments)
+    for word: command { unused VecPush(arguments, word) }
+    for root: retained {
+        unused VecPush(arguments, "--retain")
+        unused VecPush(arguments, root)
+    }
+    CExportGroup(test, arguments[:], sources)
 }
 
 CArguments :: (command: []string, arguments: []string, separator: bool = false) -> Vec(string) {
@@ -168,13 +180,15 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
             unused NativeWrite(test, input, fixture.ziran_source)
         }
         start := ifx fixture.entry == "" then entry else CheckConcat(fixture.name, CheckConcat(":", fixture.entry))
-        c_first := string.[zi2c, "--root", root, "--module-path", standard, "--entry", start, "--exe", "-o", before, input]
-        if fixture.companion == "" { unused NativeRun(test, c_first[:]) }
-        else {
+        c_first := string.[zi2c, "--root", root, "--module-path", standard, "--entry", start, "--exe", "-o", before]
+        if fixture.companion == "" {
+            sources := string.[input]
+            CExportRetained(test, c_first[:], sources[:], fixture.retained)
+        } else {
             companion := CheckPath(root, "companion.zi")
             unused NativeWrite(test, companion, fixture.companion)
-            sources := string.[companion]
-            CExportGroup(test, c_first[:], sources[:])
+            sources := string.[input, companion]
+            CExportRetained(test, c_first[:], sources[:], fixture.retained)
         }
     }
     dialect := ifx fixture.handwritten == "" then "c11" else "c99"
@@ -182,7 +196,7 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
     unused NativeRun(test, convert[:])
     sources := NativeFiles(recovered, ".zi", true)
     c_second := string.[zi2c, "--root", recovered, "--module-path", standard, "--entry", entry, "--exe", "-o", after]
-    CExportGroup(test, c_second[:], sources[:])
+    CExportRetained(test, c_second[:], sources[:], fixture.retained)
     if fixture.exact && !test.failed {
         unused NativeAssert(test, NativeSameFile(c_file, CheckPath(after, c_name)), CheckConcat("C source differs for ", fixture.name))
     }
@@ -352,6 +366,10 @@ CDefines :: (test: *NativeTest, tools: CPipelineTools, converter: string, clang:
 
 CRejectCases :: (test: *NativeTest, converter: string, clang: string) {
     cases := CDiagnosticCase.[
+        .{name = "inline_without_external", source = "inline int f(void) { return 42; }\n", code = "c2zi.function.inline-linkage", line = 1},
+        .{name = "inline_declarations_only", source = "inline int f(void); inline int f(void) { return 42; }\n", code = "c2zi.function.inline-linkage", line = 1},
+        .{name = "gnu_extern_inline", source = "__attribute__((gnu_inline)) extern inline int f(void) { return 42; }\n", code = "c2zi.function.inline-linkage", line = 1},
+        .{name = "gnu_extern_prior", source = "int f(void); __attribute__((gnu_inline)) extern inline int f(void) { return 42; }\n", code = "c2zi.function.inline-linkage", line = 1},
         .{name = "sequencing", source = #string C
 int counter = 1;
 int change(void) { counter = 2; return 3; }
@@ -375,7 +393,12 @@ int main(void) {
 }
 C
         , code = "c2zi.initializer.evaluation-order", line = 4},
-        .{name = "variable_array", source = "int f(int count) { int data[count]; return 0; }\n", code = "c2zi.type", line = 1},
+        .{name = "variable_array", source = "int f(int count) { int data[count]; return 0; }\n", code = "c2zi.array.variable-length", line = 1},
+        .{name = "variable_pointer_array", source = "int f(int count) { int (*data)[count] = 0; return 0; }\n", code = "c2zi.array.variable-length", line = 1},
+        .{name = "parameter_comment_bound", source = "int global; int f(int data[4/*]*/ + ++global]) { return global; }\n", code = "c2zi.array.parameter-adjustment", line = 1},
+        .{name = "parameter_bound_effect", source = "int global; int f(int data[++global]) { return global; }\n", code = "c2zi.array.parameter-adjustment", line = 1},
+        .{name = "parameter_erased_array", source = "int f(int size, int data[size]) { return data[0]; }\n", code = "c2zi.array.parameter-adjustment", line = 1},
+        .{name = "parameter_macro_array", source = "#define PARAM int data[++global]\nint global; int f(PARAM) { return global; }\n", code = "c2zi.function.parameter-source", line = 2},
         .{name = "comma_result", source = "int main(void) { int i = 0; return (++i, i); }\n",
             code = "c2zi.expression.comma-result", line = 1},
         .{name = "signed_pointer_offset", source = "int at(int *items, int i) { return items[i]; }\n",
@@ -392,8 +415,17 @@ C
 int main(void) { return ZiShrS32(8, (uint64_t)(4294967297ULL), 32); }
 C
         , code = "c2zi.shift.count-type", line = 5},
+        .{name = "uninitialized_read", source = "int main(void) { int value; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "uninitialized_self", source = "int main(void) { int value; value = value + 1; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "uninitialized_branch", source = "int main(void) { int value; if (1) value = 42; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "uninitialized_escape", source = "static void touch(int *p) { (void)p; } int main(void) { int value; touch(&value); value = 42; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "uninitialized_jump", source = "int main(void) { int value; { goto end; value = 42; end:; } return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
         .{name = "backward_jump", source = "int main(void) { int value = 0; again: if (value++ < 1) goto again; return value; }\n",
-            code = "c2zi.goto.label-position", line = 1},
+            code = "c2zi.expression.unary", line = 1},
+        .{name = "backward_lifetime", source = "int main(void) { int value = 0; again: value++; int copy = value; if (copy < 2) goto again; return copy; }\n",
+            code = "c2zi.goto.variable-lifetime", line = 1},
+        .{name = "label_incoming", source = "int main(void) { int value = 0; goto again; value++; again: value++; return value; }\n",
+            code = "c2zi.goto.label-direction", line = 1},
         .{name = "format", source = "#include <stdio.h>\nint main(void) { printf(\"%lc\\n\", L'x'); }\n", code = "c2zi.format.conversion", line = 2},
         .{name = "format_argument", source = "#include <stdio.h>\nint main(void) { printf(\"%ld\", 42); }\n", code = "c2zi.format.argument-type", line = 2},
         .{name = "format_width", source = "#include <stdio.h>\nint main(void) { char out[8] = {0}; return snprintf(out, sizeof(out), \"%*d\", 1L, 2); }\n", code = "c2zi.format.argument-type", line = 2},
@@ -450,7 +482,147 @@ main :: (argc: s32, argv: **u8) -> s32 {
     configs := string.["GO111MODULE=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0"]
     for config: configs { unused VecPush(test.environment, config) }
     entry_arguments: [2]string = .["*x", ""]
+    structs_roots := string.["structs:Area", "structs:Grow"]
+    functions_roots := string.["functions:Add", "functions:Greet", "functions:Factorial", "functions:Fibonacci"]
     fixtures := CCase.[
+        .{name = "switch_labels", code = 42, pipeline = true, handwritten = #string C
+static int result;
+static void jump(int mode) {
+    int repeats = 0;
+    for (int index = 0; index < 3; ++index) {
+        switch (index) {
+            case 0:
+                if (mode) { goto NEXT; }
+                goto FINISH;
+            NEXT:
+            case 1:
+                result += 7;
+                if (index == 1) { continue; }
+                break;
+            case 2:
+                repeats = 0;
+            BACK:
+                result += 1;
+                repeats++;
+                if (repeats < 7) { goto BACK; }
+                break;
+            FINISH:
+            default:
+                result += 14;
+                break;
+        }
+    }
+}
+int main(void) {
+    jump(0);
+    if (result != 28) { return 1; }
+    result = 0;
+    jump(1); jump(1); return result;
+}
+C
+        },
+        .{name = "shared_default", code = 42, pipeline = true, handwritten = #string C
+static int forward(int input) {
+    int result = 0;
+    switch (input) {
+        case 7: default: result = 10;
+        case 0: result += 1; break;
+        case 1: case 2: result = 20; break;
+    }
+    return result;
+}
+static int reverse(int input) {
+    int result = 0;
+    switch (input) {
+        default: case 7: result = 10;
+        case 0: result += 1; break;
+        case 1: case 2: result = 20; break;
+    }
+    return result;
+}
+int main(void) {
+    int a = forward(7); int b = forward(3); int c = forward(0); int d = forward(1);
+    int e = reverse(7); int f = reverse(3); int g = reverse(0); int h = reverse(2);
+    return a == 11 && b == 11 && c == 1 && d == 20 && e == 11 && f == 11 && g == 1 && h == 20 ? 42 : 1;
+}
+C
+        },
+        .{name = "array_parameters", code = 42, pipeline = true, handwritten = #string C
+static void empty(int data[], int value) { data[0] = value; }
+static int fixed(int data[4]) { return data[0]; }
+static int expression(int data[(2 + 2)]) { return data[0]; }
+static int hexadecimal(int data[0x4u]) { return data[0]; }
+static int matrix(int data[2][3]) { return data[0][0]; }
+static int grid[2][3] = {{14, 0, 0}, {0, 0, 0}};
+int main(void) {
+    int data[4] = {1, 0, 0, 0};
+    empty(data, 7);
+    int a = fixed(data); int b = expression(data); int c = hexadecimal(data); int d = matrix(grid);
+    return a + b + c + d + 7;
+}
+C
+        },
+        .{name = "function_name", code = 42, pipeline = true, handwritten = #string C
+static const char *get(void) { return __func__; }
+int main(void) {
+    const char *p = get();
+    const char *q = get();
+    const char *r = __func__;
+    const char *s = __func__;
+    return p == q && r == s && p != r && p[0] == 'g' && r[0] == 'm' && sizeof(__func__) == 5 ? 42 : 1;
+}
+C
+        },
+        .{name = "inline_linkage", code = 42, pipeline = true, handwritten = #string C
+extern inline int first(void) { return 5; }
+int before(void);
+inline int before(void) { return 7; }
+inline int after(void) { return 11; }
+int after(void);
+__attribute__((gnu_inline)) inline int gnu(void) { return 19; }
+int main(void) { int a = first(); int b = before(); int c = after(); int d = gnu(); return a + b + c + d; }
+C
+        },
+        .{name = "initialized_writes", code = 42, pipeline = true, handwritten = #string C
+static int choose(int pick) {
+    int value;
+    if (pick) { value = 40; } else { value = 41; }
+    return value;
+}
+int main(void) {
+    int value;
+    { value = 1; }
+    return choose(0) + value;
+}
+C
+        },
+        .{name = "backward_regions", code = 42, handwritten = #string C
+static int one(void) {
+    int i = 0;
+again: i++;
+    if (i == 1) goto again;
+    return i;
+}
+static int two(void) {
+    int i = 0, j = 0;
+again: i++, j++;
+    if (i == 1) goto again;
+    return i + j;
+}
+static int three(void) {
+    int i = 0, j = 0;
+again: for (j = 0; j < 5; j++) i++;
+    if (i < 15) goto again;
+    return i;
+}
+int main(void) {
+    int a = one();
+    int b = two();
+    int c = three();
+    return (a + b + c) * 2;
+}
+C
+        },
         .{name = "float_builtins", code = 42, handwritten = #string C
 int main(void) {
     double zero = -0.0;
@@ -566,8 +738,8 @@ int main(int argc, char **argv) {
 C
         },
         .{name = "values", fixpoint = true, directory = "examples", exact = true},
-        .{name = "structs", directory = "examples"},
-        .{name = "functions", directory = "examples"},
+        .{name = "structs", fixpoint = true, directory = "examples", retained = structs_roots[:]},
+        .{name = "functions", fixpoint = true, directory = "examples", retained = functions_roots[:]},
         .{name = "loops", directory = "examples"},
         .{name = "conditions", directory = "examples"},
         .{name = "fizzbuzz", fixpoint = true, directory = "examples", exact = true},

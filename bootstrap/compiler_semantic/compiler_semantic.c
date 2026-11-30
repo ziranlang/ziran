@@ -62,6 +62,7 @@ static ParserArray17_u8 semantic_SemanticId_hex = {.items = {48, 49, 50, 51, 52,
 void
 SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, uint8_t* result, uint8_t* id)
 {
+    (void)sizeof("ziran.c.export-root");
     Sha256 hash = {0};
     ParserArray32_u8 bytes = {0};
     ParserArray6__u8 value_0 = {0};
@@ -127,6 +128,7 @@ SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, 
 void
 FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id)
 {
+    (void)sizeof("ziran.c.export-root");
     ParserArray32_u8 normalized = {0};
     uint8_t* value_0 = (void *)0;
     if ((function->overload_name)[0] != 0) {

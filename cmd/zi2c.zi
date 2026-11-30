@@ -101,7 +101,7 @@ NoSpan :: () -> IR.ZirSourceSpan {
 
 Usage :: () {
     Diagnostic(NoSpan(), CStr("command.arguments"),
-        CStr("usage: zi2c [--no-main] [--prune-stale] [--checks] [--thorough|--quickest] [--entry module:function [--emit-main|--exe [--release]] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE]] [--diagnostics=text|json] [--module-path DIR] [--define NAME] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ...\n"))
+        CStr("usage: zi2c [--no-main] [--prune-stale] [--checks] [--thorough|--quickest] [--entry module:function [--retain module:function] [--emit-main|--exe [--release]] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE]] [--diagnostics=text|json] [--module-path DIR] [--define NAME] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ...\n"))
 }
 
 LockOutput :: (directory: *u8) -> s32 {
@@ -472,13 +472,17 @@ main :: (argc: s32, argv: **u8) -> s32 {
     define_count: s32 = 0
     bindings: [64]*u8
     binding_count: s32 = 0
+    retained := cast(**u8)calloc(cast(usize)argc, size_of(*u8))
+    if retained == null { DiagnosticOutOfMemory(); return 1 }
+    defer { free(cast(*void)retained) }
+    retained_count: s32 = 0
     host_modules: [16]*u8
     host_module_count: s32 = 0
     target_os: s32 = 0
 
     SetFormatArguments(argc, argv)
     CLI.CommandLowerPriority()
-    options: [17]CLI.CommandOption = .{
+    options: [18]CLI.CommandOption = .{
         .{name = CStr("--root"), value = *root},
         .{name = CStr("--module-path"), value = module_paths, count = *module_path_count, capacity = argc},
         .{name = CStr("--define"), value = cast(**u8)*defines, count = *define_count, capacity = 64,
@@ -487,6 +491,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         .{name = CStr("--target-cpu"), value = *target_cpu_name},
         .{name = CStr("-o"), value = *out_dir},
         .{name = CStr("--entry"), value = *entry},
+        .{name = CStr("--retain"), value = retained, count = *retained_count, capacity = argc},
         .{name = CStr("--bind"), value = cast(**u8)*bindings, count = *binding_count, capacity = 64},
         .{name = CStr("--bind-host"), value = cast(**u8)*host_modules, count = *host_module_count, capacity = 16},
         .{name = CStr("--prune-stale"), flag = *prune_stale},
@@ -503,6 +508,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if thorough != 0 { checks = 1 }
     if first_file < 0 {
         Usage()
+        return 1
+    }
+    if retained_count > 0 && entry == null {
+        Diagnostic(NoSpan(), CStr("zir_c.entry"), CStr("--retain needs --entry"))
         return 1
     }
     if release != 0 && exe == 0 {
@@ -568,6 +577,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         if CLI.CommandMergePrograms(*set, *merged, *entry_module[0], argc - first_file) == 0 { return result }
         merged_ptr := *merged
         if LinkImports(*merged_ptr, 1) == 0 { return result }
+        if CLI.CommandRetainFunctions(*merged, retained, retained_count, CStr("zir_c.entry")) == 0 { return result }
         b: s32 = 0
         while b < binding_count {
             if BindHostProvider(*merged, bindings[cast(usize)b]) == 0 { return result }

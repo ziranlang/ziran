@@ -4184,6 +4184,7 @@ compiler_c_emit_expr_SetConstantTables(ConstantTables* tables)
 void
 EmitConstantTablesBegin(uint8_t* prefix, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = EmitConstantTablesEnd();
     zir_foreign_compiler_c_emit_expr__free((void*)(value_0));
     void* value_1 = zir_foreign_compiler_c_emit_expr__calloc(1, sizeof(ConstantTables));
@@ -4222,6 +4223,7 @@ EmitConstantTablesBegin(uint8_t* prefix, ZirTarget target)
 uint8_t*
 EmitConstantTablesEnd(void)
 {
+    (void)sizeof("ziran.c.export-root");
     ConstantTables* tables = compiler_c_emit_expr_GetConstantTables();
     compiler_c_emit_expr_SetConstantTables((void *)0);
     if (tables == ((void *)0)) {
@@ -4460,6 +4462,7 @@ compiler_c_emit_expr_ConstantTableBase(Emitter* e, int32_t index, uint8_t* out, 
 int32_t
 zir_emit_emit_constant_array_read(Emitter* e, int32_t index, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirExpr* expr = &(e->fn->exprs[index]);
     bool value_0 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(12));
     bool value_1 = value_0;
@@ -4872,6 +4875,7 @@ compiler_c_emit_expr_LooseOperand(Emitter* e, int32_t child, uint8_t* op, uint8_
 size_t
 CStringLiteralBytes(uint8_t* literal)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t bytes = 0;
     uint8_t* value_0 = (void *)0;
     {
@@ -4906,6 +4910,7 @@ CStringLiteralBytes(uint8_t* literal)
 void
 WriteCStringArray(void* out, int32_t indent, uint8_t* declaration, uint8_t* literal)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)indent - 1u);
@@ -9592,6 +9597,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
 void
 zir_emit_emit_expr(Emitter* e, int32_t index, uint8_t* expected, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_c_emit_ScratchTake(&(expression_scratch), sizeof(EmitExprBuffers));
     EmitExprBuffers* buffers = (EmitExprBuffers*)(value_0);
     compiler_c_emit_expr_EmitExprWithBuffers(e, index, expected, out, size, buffers);

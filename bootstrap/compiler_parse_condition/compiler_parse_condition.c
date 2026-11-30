@@ -222,6 +222,7 @@ static uint8_t parse_compile_check_scratch = {0};
 ZirConsts
 private_parse_visible_compile_constants(ZirConsts* parsed, ZirConsts* future)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_condition__AllocateOrExit(sizeof(ZirConsts));
     ZirConsts* visible_storage_0 = (ZirConsts*)(value_0);
     zir_foreign_compiler_parse_condition__memset((void*)(visible_storage_0), 0, sizeof(ZirConsts));
@@ -389,6 +390,7 @@ compiler_parse_condition_add_visible_compile_defines(ZirModule* visible, ZirModu
 void
 private_parse_visible_compile_module(ZirModule* parsed, CompileParseContext* context, ZirConsts* constants, ZirModule* visible)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_parse_condition__memcpy((void*)(visible), (void*)(parsed), sizeof(ZirModule));
     zir_foreign_compiler_parse_condition__SymbolLookupsChanged();
     ZirUsings* value_0 = (void *)0;
@@ -509,6 +511,7 @@ private_parse_visible_compile_module(ZirModule* parsed, CompileParseContext* con
 void
 private_parse_free_visible_compile_module(ZirModule* visible)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_parse_condition__SymbolLookupsChanged();
     zir_foreign_compiler_parse_condition__CompilerFree((void*)(visible->usings));
     zir_foreign_compiler_parse_condition__CompilerFree((void*)(visible->defines));
@@ -521,6 +524,7 @@ private_parse_free_visible_compile_module(ZirModule* visible)
 int32_t
 private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uint8_t* source, ZirSourceSpan span, CompileParseContext* context, uint8_t* source_path, int32_t* deferred)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirModule* source_module = (void *)0;
     void* value_0 = zir_foreign_compiler_parse_condition__AllocateOrExit(sizeof(ParserArray4096_u8));
     ParserArray4096_u8* expanded_storage_0 = (ParserArray4096_u8*)(value_0);
@@ -754,6 +758,7 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
 uint8_t*
 private_parse_find_unquoted(uint8_t* source, uint8_t* needle, bool word)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = compiler_ir_CText(source);
     int64_t at = compiler_source_FindUnquoted(value_0, compiler_ir_CText(needle), word);
     uint8_t* value_1 = (void *)0;
@@ -1009,6 +1014,7 @@ compiler_parse_condition_lower_compile_ifx_value_with_buffers(uint8_t* value, si
 int32_t
 private_parse_lower_compile_ifx_value(uint8_t* value, size_t capacity, ZirModule* module, ZirConsts* consts, ZirSourceSpan span, int32_t allow_deferred)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(lower_compile_ifx_value_scratch), sizeof(LowerCompileIfxValueBuffers));
     LowerCompileIfxValueBuffers* buffers = (LowerCompileIfxValueBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_parse_condition_lower_compile_ifx_value_with_buffers(value, capacity, module, consts, span, allow_deferred, buffers);
@@ -1019,6 +1025,7 @@ private_parse_lower_compile_ifx_value(uint8_t* value, size_t capacity, ZirModule
 int32_t
 private_parse_lower_compile_ifx_function(ZirFunction* fn, ZirModule* module, ZirConsts* consts, int32_t allow_deferred)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t pass = 0;
         while (true) {
@@ -1247,6 +1254,7 @@ compiler_parse_condition_lower_size_of_value_with_buffers(uint8_t* value, size_t
 void
 private_parse_lower_size_of_value(uint8_t* value, size_t capacity, ZirModule* module, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(lower_size_of_value_scratch), sizeof(LowerSizeOfValueBuffers));
     LowerSizeOfValueBuffers* buffers = (LowerSizeOfValueBuffers*)(value_0);
     compiler_parse_condition_lower_size_of_value_with_buffers(value, capacity, module, span, buffers);
@@ -1256,6 +1264,7 @@ private_parse_lower_size_of_value(uint8_t* value, size_t capacity, ZirModule* mo
 int32_t
 LowerLinkedCompileExpressions(ZirModule* module, int32_t allow_deferred)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_parse_condition__AllocateOrExit(sizeof(ZirConsts));
     ZirConsts* constants_storage_0 = (ZirConsts*)(value_0);
     zir_foreign_compiler_parse_condition__memset((void*)(constants_storage_0), 0, sizeof(ZirConsts));
@@ -1526,6 +1535,7 @@ compiler_parse_condition_parse_compile_check_with_buffers(ZirModule* module, uin
 int32_t
 private_parse_parse_compile_check(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, ZirConsts* consts)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_parse_types_ParserScratchTake(&(parse_compile_check_scratch), sizeof(ParseCompileCheckBuffers));
     ParseCompileCheckBuffers* buffers = (ParseCompileCheckBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_parse_condition_parse_compile_check_with_buffers(module, path, line_no, line, consts, buffers);
@@ -1536,6 +1546,7 @@ private_parse_parse_compile_check(ZirModule* module, uint8_t* path, int32_t line
 int32_t
 private_parse_cond_top_step(uint8_t* line, ZirCondFrame* frames, int32_t* count, ZirModule* module, ZirConsts* consts, CompileParseContext* context, uint8_t* source_path, uint8_t* path, int32_t line_no, int32_t* deferred)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* cnd = (void *)0;
     int32_t value_0 = 0;
     if (count[0] == 0 || (frames[((int32_t)((uint32_t)(count[0]) - 1u))]).braces == 1) {
@@ -1646,6 +1657,7 @@ private_parse_cond_top_step(uint8_t* line, ZirCondFrame* frames, int32_t* count,
 void
 private_parse_cond_frame_settle(ZirCondFrame* frames, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     if (count > 0) {
         compiler_parse_types_ParserPost3(&((frames[((int32_t)((uint32_t)count - 1u))]).braces));
     }
@@ -1654,6 +1666,7 @@ private_parse_cond_frame_settle(ZirCondFrame* frames, int32_t count)
 void
 private_parse_strip_block_comments(uint8_t* s, int32_t* comment_depth)
 {
+    (void)sizeof("ziran.c.export-root");
     size_t length = zir_foreign_compiler_parse_condition__strlen(s);
     String value_0 = compiler_ir_CText(s);
     Slice value_1 = compiler_ir_CBuffer(s, length);

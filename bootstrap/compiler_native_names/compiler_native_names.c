@@ -91,6 +91,7 @@ compiler_native_names_BlocksHere(ZirTarget target)
 void*
 VectorTypeHereZiran(void* type, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     VectorSpelling* vector = compiler_type_FindVector(compiler_ir_CText((uint8_t*)(type)));
     bool value_0 = vector == ((void *)0);
     if (!value_0) {
@@ -111,6 +112,7 @@ VectorTypeHereZiran(void* type, ZirTarget target)
 void*
 TargetTypeZiran(void* type, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     String text = compiler_ir_CText((uint8_t*)(type));
     VectorSpelling* value_0 = compiler_type_FindVector(text);
     VectorSpelling* vector = compiler_type_VectorForBlocks(value_0, compiler_native_names_BlocksHere(target));
@@ -184,6 +186,7 @@ TargetTypeZiran(void* type, ZirTarget target)
 int32_t
 PrepareNativeNames(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_native_names__NativeNamesReset();
     {
         int32_t range_first_1 = 0;

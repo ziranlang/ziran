@@ -445,6 +445,7 @@ compiler_check_statement_record_declaration_error(ZirType* record, uint8_t* mess
 uint8_t*
 private_check_storage_type_error(ZirModule* module, uint8_t* source, RecordPath* path, int32_t indirect, ValidatedRecords* checked, uint8_t* detail, size_t detail_capacity)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* type_storage_0 = (CheckArray128_u8*)(value_0);
     zir_foreign_compiler_check_statement__memset((void*)(type_storage_0), 0, sizeof(CheckArray128_u8));
@@ -735,6 +736,7 @@ private_check_storage_type_error(ZirModule* module, uint8_t* source, RecordPath*
 uint8_t*
 private_check_local_storage_error(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     ValidatedRecords checked = {0};
     void* value_0 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* element_storage_0 = (CheckArray128_u8*)(value_0);
@@ -2756,6 +2758,7 @@ compiler_check_statement_check_type_declarations_with_buffers(ZirModule* module,
 int32_t
 private_check_check_type_declarations(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_check_type_declarations), sizeof(CheckTypeDeclarationsBuffers));
     CheckTypeDeclarationsBuffers* buffers = (CheckTypeDeclarationsBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_statement_check_type_declarations_with_buffers(module, buffers);
@@ -2875,6 +2878,7 @@ compiler_check_statement_normalize_record_arrays_with_buffers(ZirModule* module,
 int32_t
 private_check_normalize_record_arrays(ZirModule* module, int32_t templates_only)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_normalize_record_arrays), sizeof(NormalizeRecordArraysBuffers));
     NormalizeRecordArraysBuffers* buffers = (NormalizeRecordArraysBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_statement_normalize_record_arrays_with_buffers(module, templates_only, buffers);
@@ -2929,6 +2933,7 @@ compiler_check_statement_branch_returns(ZirFunction* fn, int32_t begin, int32_t 
 int32_t
 private_check_all_arms_return(ZirFunction* fn, int32_t begin, int32_t* last)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t arms = 0;
     int32_t index = begin;
     while (true) {
@@ -3068,6 +3073,7 @@ compiler_check_statement_while_diverges(ZirFunction* fn, int32_t begin, int32_t 
 int32_t
 private_check_sequence_returns(ZirFunction* fn, int32_t begin, int32_t end)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t i = begin;
         while (true) {
@@ -3109,6 +3115,7 @@ private_check_sequence_returns(ZirFunction* fn, int32_t begin, int32_t end)
 int32_t
 private_check_starts_word(uint8_t* source, uint8_t* word)
 {
+    (void)sizeof("ziran.c.export-root");
     uint64_t value_0 = compiler_check_types_CheckCStringLength(word);
     size_t length = (size_t)(value_0);
     bool value_1 = zir_foreign_compiler_check_statement__strncmp(source, word, length) == 0;
@@ -3155,6 +3162,7 @@ compiler_check_statement_if_case_generated(ZirStmt* statement, ZirStmtKind kind,
 void
 private_check_if_case_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* detail)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_check_types_CheckPost0(&(c->errors));
     int32_t* value_0 = &(c->failed);
     (*value_0) = 1;
@@ -3390,6 +3398,7 @@ compiler_check_statement_scalar_case_label(ZirStmt* statement, uint8_t* label, s
 int32_t
 private_check_scalar_case_type(uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = zir_foreign_compiler_check_statement__strcmp(type, compiler_check_types_CheckCString(StringLiteral("bool"))) != 0;
     bool value_1 = !value_0;
     if (!value_1) {
@@ -4205,6 +4214,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
 int32_t
 private_check_lower_if_case(Checker* c, int32_t index, uint8_t* checked_type)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = compiler_check_types_CheckScratchTake(&(ScratchKey_lower_if_case), sizeof(LowerIfCaseBuffers));
     LowerIfCaseBuffers* buffers = (LowerIfCaseBuffers*)(value_0);
     int32_t cleanup_return_0 = compiler_check_statement_lower_if_case_with_buffers(c, index, checked_type, buffers);
@@ -4215,6 +4225,7 @@ private_check_lower_if_case(Checker* c, int32_t index, uint8_t* checked_type)
 int32_t
 private_check_validate_loop_targets(Checker* c, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t depth = 0;
     int32_t ok = 1;
     void* value_0 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(fn->stmt_count) + (size_t)(1LL), (size_t)((uint64_t)(sizeof(int32_t))));
@@ -4431,6 +4442,7 @@ compiler_check_statement_call_must_use(Checker* c, ZirExpr* call)
 int32_t
 private_check_discarded_must_call(Checker* c, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0) {
         return -1;
     }
@@ -4492,6 +4504,7 @@ compiler_check_statement_conversion_matches(Checker* c, ZirFunction* conversion,
 int32_t
 private_check_instantiate_enum_names(Checker* c)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t r = 0;
         while (true) {
@@ -4701,6 +4714,7 @@ private_check_instantiate_enum_names(Checker* c)
 uint8_t*
 private_check_results_first_type(Checker* c, uint8_t* type, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirType* value_0 = (void *)0;
     if (type[0] != 0) {
         ZirType* value_1 = zir_foreign_compiler_check_statement__FindType(c->module, type, (void *)0);
@@ -4724,6 +4738,7 @@ private_check_results_first_type(Checker* c, uint8_t* type, uint8_t* out, size_t
 uint8_t*
 private_check_select_first_result(Checker* c, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* fn = c->fn;
     void* value_0 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* first_storage_0 = (CheckArray128_u8*)(value_0);
@@ -4968,6 +4983,7 @@ compiler_check_statement_vec_slice_call(Checker* c, int32_t index, int32_t place
 uint8_t*
 private_check_slice_vec_place(Checker* c, int32_t index, uint8_t* vector)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* fn = c->fn;
     void* value_0 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* element_storage_0 = (CheckArray128_u8*)(value_0);
@@ -5157,6 +5173,7 @@ compiler_check_statement_lend_text_as_string(Checker* c, int32_t index, uint8_t*
 uint8_t*
 private_check_widen_expression(Checker* c, int32_t index, uint8_t* to)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* fn = c->fn;
     void* value_0 = zir_foreign_compiler_check_statement__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* target_storage_0 = (CheckArray128_u8*)(value_0);
@@ -5222,6 +5239,7 @@ private_check_widen_expression(Checker* c, int32_t index, uint8_t* to)
 uint8_t*
 private_check_try_conversion(Checker* c, int32_t index, uint8_t* to, ZirSourceSpan span)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* from = (uint8_t*)(c->fn->exprs[index]).type;
     ZirFunction* conversion = (void *)0;
     ZirModule* owner = (void *)0;
@@ -5613,6 +5631,7 @@ compiler_check_statement_rebuild_postorder(ZirFunction* fn, int32_t index, ZirEx
 int32_t
 private_check_rebuild_conversion_layout(ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(fn->expr_count), (size_t)((uint64_t)(sizeof(ZirExpr))));
     ZirExpr* out = (ZirExpr*)(value_0);
     void* value_1 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(fn->expr_count), (size_t)((uint64_t)(sizeof(int32_t))));
@@ -5758,6 +5777,7 @@ compiler_check_statement_vec_primitive_name(uint8_t* name)
 void
 private_check_mark_expr_moves(Checker* c, int32_t index)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirExpr* e = (void *)0;
     int32_t primitive = 0;
     if (index < 0 || index >= c->fn->expr_count) {
@@ -5957,6 +5977,7 @@ private_check_mark_expr_moves(Checker* c, int32_t index)
 void
 private_check_check_vec_call_results(Checker* c, int32_t index, int32_t transferred, int32_t discarded)
 {
+    (void)sizeof("ziran.c.export-root");
     if (index < 0 || index >= c->fn->expr_count) {
         return;
     }

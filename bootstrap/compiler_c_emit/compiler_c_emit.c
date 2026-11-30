@@ -488,6 +488,7 @@ compiler_c_emit_ContextModuleIdentities(void)
 void
 NativeNamesReset(void)
 {
+    (void)sizeof("ziran.c.export-root");
     ModuleIdentities* identities = compiler_c_emit_ContextModuleIdentities();
     zir_foreign_compiler_c_emit__free((void*)(identities->slots));
     zir_foreign_compiler_c_emit__free((void*)(identities->globals));
@@ -599,12 +600,14 @@ compiler_c_emit_CTypeUsesSlices(uint8_t* type)
 int32_t
 TypeHasZeroArray(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     return compiler_c_emit_TypeHasZeroArrayDepth(module, type, 0);
 }
 
 int32_t
 ModuleUsesSlices(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(module->global_count) - 1u);
@@ -841,6 +844,7 @@ compiler_c_emit_MentionsVector(uint8_t* text)
 int32_t
 ModuleHeaderUsesVectors(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(module->global_count) - 1u);
@@ -958,6 +962,7 @@ ModuleHeaderUsesVectors(ZirModule* module)
 int32_t
 ModuleUsesVecOperations(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(module->function_count) - 1u);
@@ -1002,6 +1007,7 @@ ModuleUsesVecOperations(ZirModule* module)
 int32_t
 zir_emit_function_mentions(ZirFunction* fn, uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* value_0 = fn;
     uint8_t* value_1 = (void *)0;
     {
@@ -1285,6 +1291,7 @@ compiler_c_emit_IsCReservedName(ZirTarget target, uint8_t* name)
 int32_t
 NativeHeaderKeyword(uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     String s = compiler_ir_CText(name);
     bool value_0 = compiler_c_emit_IsCKeyword(s);
     bool value_1 = value_0 || compiler_c_emit_IsCppKeyword(s);
@@ -1300,6 +1307,7 @@ NativeHeaderKeyword(uint8_t* name)
 void
 TargetBindingName(ZirFunction* fn, ZirTarget target, uint8_t* name, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     String s = compiler_ir_CText(name);
     bool value_0 = false;
     if (target == ((ZirTarget)(1))) {
@@ -1388,6 +1396,7 @@ TargetBindingName(ZirFunction* fn, ZirTarget target, uint8_t* name, uint8_t* out
 void
 TargetFieldName(ZirType* record, ZirTarget target, uint8_t* name, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirTarget value_0 = (ZirTarget)(target);
     uint8_t* value_1 = name;
     bool value_2 = false;
@@ -1901,6 +1910,7 @@ compiler_c_emit_MarkNativeMacroCollisions(ZirProgram** programs, int32_t count)
 int32_t
 MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     NativeValueNames names[2] = {0};
     int32_t values = 0;
     int32_t ok = 1;
@@ -2191,6 +2201,7 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
 int32_t
 QualifyNativeTypeNames(ZirProgram** programs, int32_t count)
 {
+    (void)sizeof("ziran.c.export-root");
     NativeValueNames names = {0};
     int32_t total = 0;
     {
@@ -2621,6 +2632,7 @@ compiler_c_emit_NativeTopHash(ZirModule* module, ZirSourceSpan span, uint8_t* na
 void
 TargetGlobalName(ZirModule* module, ZirTarget target, uint8_t* name, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (module != ((void *)0)) {
         {
             int32_t range_first_1 = 0;
@@ -2657,6 +2669,7 @@ TargetGlobalName(ZirModule* module, ZirTarget target, uint8_t* name, uint8_t* ou
 void
 TargetDefineName(ZirModule* module, ZirTarget target, uint8_t* name, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (module != ((void *)0)) {
         {
             int32_t range_first_1 = 0;
@@ -2693,6 +2706,7 @@ TargetDefineName(ZirModule* module, ZirTarget target, uint8_t* name, uint8_t* ou
 void
 ArrayAbiName(ZirFunction* fn, int32_t parameter, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t serial = 0;
     while (true) {
         uint8_t* value_0 = (void *)0;
@@ -2738,6 +2752,7 @@ ArrayAbiName(ZirFunction* fn, int32_t parameter, uint8_t* out, size_t size)
 void
 ArrayAbiArgs(ZirFunction* fn, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirFunction* value_0 = fn;
     uint8_t* value_1 = (void *)0;
     {
@@ -2863,6 +2878,7 @@ ArrayAbiArgs(ZirFunction* fn, uint8_t* out, size_t size)
 uint8_t*
 zir_emit_canonical(uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* result = zir_foreign_compiler_c_emit__ScalarType(type);
     String value_0 = StringLiteral("integer");
     uint8_t* value_1 = (void *)0;
@@ -3046,6 +3062,7 @@ compiler_c_emit_NativeTypeIdentity(uint64_t hash, ZirModule* owner, ZirType* typ
 void
 NativeTypeName(ZirModule* owner, ZirType* type, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (type->native_name_mangled == 0) {
         zir_foreign_compiler_c_emit__copy_text(out, size, &(type->name[0]));
         return;
@@ -3118,6 +3135,7 @@ NativeTypeName(ZirModule* owner, ZirType* type, uint8_t* out, size_t size)
 int32_t
 NativeTypeAtUse(ZirModule* module, uint8_t* type, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirModule* owner = (void *)0;
     ZirType* declared = zir_foreign_compiler_c_emit__CFindType(module, type, &(owner));
     bool value_0 = declared == ((void *)0) || owner == ((void *)0) || (declared->is_extern != 0 && (declared->foreign_target)[0] == 0);
@@ -3154,6 +3172,7 @@ NativeTypeAtUse(ZirModule* module, uint8_t* type, uint8_t* out, size_t size)
 void
 zir_emit_resolve_type_at_use(void* context, uint8_t* source, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (NativeTypeAtUse((ZirModule*)(context), source, out, size) == 0) {
         zir_foreign_compiler_c_emit__copy_text(out, size, source);
     }
@@ -3162,6 +3181,7 @@ zir_emit_resolve_type_at_use(void* context, uint8_t* source, uint8_t* out, size_
 ZirModule*
 NativeConstantOwner(ZirModule* module, uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     for (int64_t pass = 0LL; pass <= 1LL; pass++) {
         int32_t value_0 = 0;
         if (pass == 0LL) {
@@ -3223,6 +3243,7 @@ NativeConstantOwner(ZirModule* module, uint8_t* name)
 int32_t
 NativeGoType(ZirModule* module, uint8_t* type, uint8_t* dst, size_t dst_size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t t[256] = {0};
     String value_0 = StringLiteral("%s");
     uint8_t* value_1 = (void *)0;
@@ -3433,6 +3454,7 @@ NativeGoType(ZirModule* module, uint8_t* type, uint8_t* dst, size_t dst_size)
 int32_t
 NativeEnumMemberName(ZirModule* owner, ZirType* type, uint8_t* member, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (type->is_enum == 0 || type->native_name_mangled == 0) {
         return 0;
     }
@@ -3451,6 +3473,7 @@ NativeEnumMemberName(ZirModule* owner, ZirType* type, uint8_t* member, uint8_t* 
 void
 NativeExportName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* value_0 = (void *)0;
     if ((fn->export_symbol)[0] != 0) {
         value_0 = &(fn->export_symbol[0]);
@@ -3613,6 +3636,7 @@ compiler_c_emit_ReadableFunctionName(ZirModule* module, ZirFunction* fn, uint8_t
 void
 NativeCFunctionName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     if (NativeProgramMain(module, fn) != 0) {
         uint64_t value_0 = 0;
         {
@@ -3771,6 +3795,7 @@ NativeCFunctionName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t siz
 void
 NativeCForeignName(ZirModule* module, ZirImport* foreign, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = (module->name)[0] != 0 && (foreign->name)[0] != 95;
     bool value_1 = value_0;
     if (value_1) {
@@ -3899,6 +3924,7 @@ compiler_c_emit_ReadableModuleName(uint8_t* name, uint8_t* out, size_t size, boo
 void
 NativeCModuleInitName(ZirModule* module, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[1024] = {0};
     compiler_c_emit_ReadableModuleName(&(module->name[0]), &(name[0]), 1024, false);
     uint8_t* value_0 = out;
@@ -4030,6 +4056,7 @@ compiler_c_emit_ModuleStartupDependenciesWalk(ZirModule* owner, ZirModule* modul
 ZirModule**
 ModuleStartupDependencies(ZirModule* module, int32_t* count)
 {
+    (void)sizeof("ziran.c.export-root");
     ModuleVisits visits = {0};
     ModuleVisits dependencies = {0};
     if (module != ((void *)0)) {
@@ -4055,6 +4082,7 @@ ModuleStartupDependencies(ZirModule* module, int32_t* count)
 int32_t
 ModuleNeedsStartup(ZirModule* module)
 {
+    (void)sizeof("ziran.c.export-root");
     ModuleVisits visits = {0};
     int32_t result = compiler_c_emit_ModuleNeedsStartupWalk(module, &(visits));
     zir_foreign_compiler_c_emit__free((void*)(visits.items));
@@ -4291,6 +4319,7 @@ compiler_c_emit_ResetModuleIdentities(ModuleIdentities* id, ZirProgram** program
 void
 NativeGoModuleIdentity(ZirProgram** programs, int32_t count, ZirModule* module, uint8_t* file_stem, size_t file_size, uint8_t* guard, size_t guard_size)
 {
+    (void)sizeof("ziran.c.export-root");
     ModuleIdentities* id = compiler_c_emit_ContextModuleIdentities();
     if (id->slots == ((void *)0) || id->programs != (size_t)(programs) || id->count != count || (id->used + 1) * 2 > id->capacity) {
         compiler_c_emit_ResetModuleIdentities(id, programs, count);
@@ -4311,6 +4340,7 @@ NativeGoModuleIdentity(ZirProgram** programs, int32_t count, ZirModule* module, 
 void
 NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t stem[1024] = {0};
     uint8_t guard[256] = {0};
     uint8_t name[256] = {0};
@@ -4374,6 +4404,7 @@ NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, Zi
 void
 NativeHeaderGuard(uint8_t* stem, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[1024] = {0};
     size_t used = 0;
     uint8_t* p = stem;
@@ -4455,6 +4486,7 @@ NativeHeaderGuard(uint8_t* stem, uint8_t* out, size_t size)
 void
 zir_emit_slot_native_type(uint8_t* source, ZirTarget target, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = target == ((ZirTarget)(0));
     if (value_0) {
         String value_1 = StringLiteral("");
@@ -4689,6 +4721,7 @@ compiler_c_emit_NamedCFunction(uint8_t* result, uint8_t* name, uint8_t* paramete
 void
 zir_emit_slot_type_at_use(uint8_t* source, ZirTarget target, ZirResolveTarget resolve_type, void* context, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* base = source;
     while (base[0] == 42 || base[0] == 91) {
         if (base[0] == 42) {
@@ -4735,6 +4768,7 @@ zir_emit_slot_type_at_use(uint8_t* source, ZirTarget target, ZirResolveTarget re
 void
 EmitSlotType(void* out, ZirType* slot, ZirTarget target, ZirResolveTarget resolve_type, void* context)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit__AllocateOrExit((size_t)(262144LL));
     uint8_t* parameters = (uint8_t*)(value_0);
     uint8_t name[256] = {0};
@@ -5017,6 +5051,7 @@ EmitSlotType(void* out, ZirType* slot, ZirTarget target, ZirResolveTarget resolv
 int32_t
 zir_emit_width(uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     if (type[0] == 115 || type[0] == 117) {
         uint8_t* value_0 = (void *)0;
         {
@@ -5032,6 +5067,7 @@ zir_emit_width(uint8_t* type)
 int32_t
 zir_emit_signed_type(uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
     if (type[0] == 115) {
         value_0 = 1;
@@ -5044,6 +5080,7 @@ zir_emit_signed_type(uint8_t* type)
 int32_t
 zir_emit_enum_type(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirType* declared = zir_foreign_compiler_c_emit__CFindType(module, type, (void *)0);
     int32_t value_0 = 0;
     if (declared != ((void *)0) && declared->is_enum != 0) {
@@ -5057,6 +5094,7 @@ zir_emit_enum_type(ZirModule* module, uint8_t* type)
 int32_t
 zir_emit_enum_flags_type(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirType* declared = zir_foreign_compiler_c_emit__CFindType(module, type, (void *)0);
     int32_t value_0 = 0;
     if (declared != ((void *)0) && declared->is_enum_flags != 0) {
@@ -5070,6 +5108,7 @@ zir_emit_enum_flags_type(ZirModule* module, uint8_t* type)
 int32_t
 zir_emit_record_type(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirType* declared = zir_foreign_compiler_c_emit__CFindType(module, type, (void *)0);
     int32_t value_0 = 0;
     if (declared != ((void *)0) && declared->is_enum == 0 && declared->is_procedure_type == 0) {
@@ -5083,6 +5122,7 @@ zir_emit_record_type(ZirModule* module, uint8_t* type)
 ZirType*
 zir_emit_field_record(ZirModule* module, uint8_t* type, ZirModule** owner)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t* base = zir_foreign_compiler_c_emit__skip_ws(type);
     while (base[0] == 42) {
         uint8_t* value_0 = (void *)0;
@@ -5099,6 +5139,7 @@ zir_emit_field_record(ZirModule* module, uint8_t* type, ZirModule** owner)
 int32_t
 zir_emit_spelled_pointer_field(ZirType* record, uint8_t* name, ZirTypeField* field)
 {
+    (void)sizeof("ziran.c.export-root");
     bool value_0 = record != ((void *)0);
     bool value_1 = value_0 && zir_foreign_compiler_c_emit__TypeFindField(record, name, field) == 1;
     int32_t value_2 = 0;
@@ -5113,6 +5154,7 @@ zir_emit_spelled_pointer_field(ZirType* record, uint8_t* name, ZirTypeField* fie
 void
 zir_emit_spelled_field_store(ZirTarget target, ZirType* record, uint8_t* name, uint8_t* value, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     ZirTypeField field = {0};
     if (target != ((ZirTarget)(0)) || zir_emit_spelled_pointer_field(record, name, &(field)) == 0) {
         return;
@@ -5185,6 +5227,7 @@ zir_emit_spelled_field_store(ZirTarget target, ZirType* record, uint8_t* name, u
 void
 zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type, uint8_t* path, int32_t read, uint8_t* base_expression, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit__AllocateOrExit(4096);
     uint8_t* result = (uint8_t*)(value_0);
     void* value_1 = zir_foreign_compiler_c_emit__AllocateOrExit(4096);
@@ -5426,6 +5469,7 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
 void
 EmitStringType(void* out)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("#include \"zir_string_types.h\"\n");
     uint8_t* value_1 = (void *)0;
     {
@@ -5438,6 +5482,7 @@ EmitStringType(void* out)
 uint8_t*
 zir_emit_zero_value(uint8_t* type, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     if (zir_foreign_compiler_c_emit__SliceElementType(type, (void *)0, 0) != 0) {
         uint8_t* value_0 = (void *)0;
         if (target == ((ZirTarget)(1))) {
@@ -5596,6 +5641,7 @@ zir_emit_zero_value(uint8_t* type, ZirTarget target)
 void
 zir_emit_number_prefix(ZirModule* module, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t name[1024] = {0};
     compiler_c_emit_ReadableModuleName(&(module->name[0]), &(name[0]), 1024, false);
     uint8_t* value_0 = out;
@@ -5613,6 +5659,7 @@ zir_emit_number_prefix(ZirModule* module, uint8_t* out, size_t size)
 void
 EmitNumbers(void* out, ZirModule* module, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     (void)module;
     if (target == ((ZirTarget)(0))) {
         String value_0 = StringLiteral("/* ziran numeric helpers */\n");
@@ -5628,6 +5675,7 @@ EmitNumbers(void* out, ZirModule* module, ZirTarget target)
 void
 EmitGoPrintSupport(void* out)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("func formatFloat(value float64, bits int) string {\n\tswitch {\n\tcase math.IsNaN(value):\n\t\treturn \"nan\"\n\tcase math.IsInf(value, 1):\n\t\treturn \"inf\"\n\tcase math.IsInf(value, -1):\n\t\treturn \"-inf\"\n\t}\n\treturn strconv.FormatFloat(value, 'f', -1, bits)\n}\n\n");
     uint8_t* value_1 = (void *)0;
     {
@@ -5640,6 +5688,7 @@ EmitGoPrintSupport(void* out)
 int32_t
 NativeProgramMain(ZirModule* module, ZirFunction* fn)
 {
+    (void)sizeof("ziran.c.export-root");
     if (fn->exported != 0) {
         uint8_t* value_0 = (void *)0;
         if ((fn->export_symbol)[0] != 0) {
@@ -5694,6 +5743,7 @@ NativeProgramMain(ZirModule* module, ZirFunction* fn)
 int32_t
 NativeExportsUnique(ZirProgram* program)
 {
+    (void)sizeof("ziran.c.export-root");
     {
         int32_t range_first_0 = 0;
         int32_t range_last_0 = (int32_t)((uint32_t)(program->module_count) - 1u);
@@ -5879,6 +5929,7 @@ compiler_c_emit_NativeExportSymbol(ZirFunction* fn)
 uint8_t*
 NativePackageStem(uint8_t* name)
 {
+    (void)sizeof("ziran.c.export-root");
     int32_t index = 0;
     while (name[index] != 0) {
         if (name[index] != 95) {
@@ -5937,6 +5988,7 @@ compiler_c_emit_NativeEntryError(ZirFunction* fn, uint8_t* target, uint8_t* reas
 int32_t
 CheckNativeEntry(ZirFunction* fn, uint8_t* target)
 {
+    (void)sizeof("ziran.c.export-root");
     Slice value_0 = {fn->return_type, 128};
     String ret = compiler_ir_BufferText(value_0);
     bool value_1 = compiler_scalar_Width(ret) != 0;
@@ -6031,6 +6083,7 @@ CheckNativeEntry(ZirFunction* fn, uint8_t* target)
 void
 EmitNativeMainDeclaration(void* out)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("#ifdef __cplusplus\n}\nextern \"C++\" {\n#endif\nint main(int argc, char **argv);\n#ifdef __cplusplus\n}\nextern \"C\" {\n#endif\n");
     uint8_t* value_1 = (void *)0;
     {
@@ -6043,6 +6096,7 @@ EmitNativeMainDeclaration(void* out)
 void
 EmitSymbolDeclaration(void* out, uint8_t* result, uint8_t* name, uint8_t* parameters, uint8_t* symbol)
 {
+    (void)sizeof("ziran.c.export-root");
     void* value_0 = zir_foreign_compiler_c_emit__AllocateOrExit(4096);
     uint8_t* declaration = (uint8_t*)(value_0);
     compiler_c_emit_NamedCFunction(result, name, parameters, declaration, 4096);
@@ -6068,6 +6122,7 @@ EmitSymbolDeclaration(void* out, uint8_t* result, uint8_t* name, uint8_t* parame
 void
 EmitNativeMain(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t body[256] = {0};
     NativeCFunctionName(module, fn, &(body[0]), 128 * 2);
     ZirFunction* value_0 = fn;
@@ -6568,12 +6623,14 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd)
 void
 CollectNativeSimdUses(uint8_t* text, void* simd)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_c_emit_NativeRuntimeIncludes(text, (void *)0, simd);
 }
 
 int32_t
 EmitNativeHelpers(void* file, uint8_t* text, void* simd)
 {
+    (void)sizeof("ziran.c.export-root");
     String value_0 = StringLiteral("/* ziran runtime includes */\n");
     uint8_t* value_1 = (void *)0;
     {
@@ -6812,6 +6869,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
 uint32_t
 GoNumberHelperMask(uint8_t* text)
 {
+    (void)sizeof("ziran.c.export-root");
     HelperEntry helpers[10];
     compiler_c_emit_GoNumberHelpers(helpers);
     uint32_t needed = 0;
@@ -6856,6 +6914,7 @@ GoNumberHelperMask(uint8_t* text)
 void
 EmitGoNumberHelpers(void* out, uint32_t needed)
 {
+    (void)sizeof("ziran.c.export-root");
     HelperEntry helpers[10];
     compiler_c_emit_GoNumberHelpers(helpers);
     {
@@ -6894,6 +6953,7 @@ EmitGoNumberHelpers(void* out, uint32_t needed)
 ZirType*
 zir_emit_owned_callable_record(ZirModule* module, uint8_t* type)
 {
+    (void)sizeof("ziran.c.export-root");
     if (module == ((void *)0) || type == ((void *)0) || type[0] == 0) {
         return (void *)0;
     }
@@ -6907,6 +6967,7 @@ zir_emit_owned_callable_record(ZirModule* module, uint8_t* type)
 int32_t
 zir_emit_emitter_type_contains_vec(ZirModule* module, uint8_t* type, int32_t depth)
 {
+    (void)sizeof("ziran.c.export-root");
     uint8_t element[128] = {0};
     ZirModule* owner = (void *)0;
     if (depth > 32 || module == ((void *)0) || type == ((void *)0) || type[0] == 0 || type[0] == 42) {

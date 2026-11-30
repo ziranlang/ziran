@@ -222,6 +222,7 @@ compiler_profile_Report(void)
 void
 ProfileReport(void)
 {
+    (void)sizeof("ziran.c.export-root");
     compiler_profile_Report();
 }
 
@@ -278,6 +279,7 @@ compiler_profile_Enabled(void)
 uint64_t
 ProfileStart(void)
 {
+    (void)sizeof("ziran.c.export-root");
     if (compiler_profile_Disabled()) {
         return 0ULL;
     }
@@ -321,6 +323,7 @@ compiler_profile_Sample(ProfileSample* items, size_t* count, uint8_t* name)
 void
 ProfileEnd(uint8_t* phase, uint64_t started)
 {
+    (void)sizeof("ziran.c.export-root");
     if (started == 0ULL || compiler_profile_Disabled()) {
         return;
     }
@@ -344,6 +347,7 @@ ProfileEnd(uint8_t* phase, uint64_t started)
 void
 ProfileAllocation(size_t bytes)
 {
+    (void)sizeof("ziran.c.export-root");
     if (compiler_profile_Disabled()) {
         return;
     }
@@ -358,6 +362,7 @@ ProfileAllocation(size_t bytes)
 void
 ProfileCount(uint8_t* counter)
 {
+    (void)sizeof("ziran.c.export-root");
     if (compiler_profile_Disabled()) {
         return;
     }

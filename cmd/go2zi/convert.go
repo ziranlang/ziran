@@ -24,6 +24,7 @@ type binding struct {
 }
 
 type module struct {
+	cLibraries     map[string]string
 	file           *ast.File
 	source, guard  string
 	generated      bool
@@ -45,6 +46,9 @@ type enumMember struct {
 }
 
 type converter struct {
+	cForeignCalls   map[types.Object]*cForeignBinding
+	cForeigns       map[*ast.FuncDecl]*cForeignBinding
+	cCallbacks      *cCallbackRecovery
 	fset            *token.FileSet
 	files           []*ast.File
 	pkg             *types.Package
@@ -302,6 +306,10 @@ func (c *converter) index(entryName string) error {
 	var wrapper *ast.FuncDecl
 	paths := make(map[string]bool)
 	for _, f := range c.files {
+		if c.cCallbacks != nil && c.cCallbacks.files[f] {
+			c.skipped[f] = true
+			continue
+		}
 		input := c.fset.Position(f.Pos()).Filename
 		origin := sourceOf(f)
 		if origin != "" && filepath.Base(input) == "ziran_entry.go" {
@@ -465,6 +473,10 @@ func (c *converter) index(entryName string) error {
 			c.indexMapOptions(f)
 			c.indexAdapters(m)
 		}
+	}
+	c.indexCForeigns()
+	if err := c.indexCCallbacks(); err != nil {
+		return err
 	}
 	return c.indexHostBridges()
 }

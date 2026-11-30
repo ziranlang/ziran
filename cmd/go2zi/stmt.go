@@ -39,6 +39,11 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					continue
 				}
 				name := c.ref(obj)
+				if typ := c.cCallbackType(obj); typ != "" {
+					line(name + " :: " + typ + ";")
+					line("")
+					continue
+				}
 				if elem := c.mapOptions[obj]; elem != nil {
 					c.active.stdlib["option"] = true
 					line(name + " :: Option(" + c.typename(elem, s) + ");")
@@ -200,6 +205,9 @@ func (c *converter) zeroValue(e ast.Expr, t types.Type) bool {
 }
 
 func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
+	if c.cForeignDeclaration(d, out) {
+		return
+	}
 	obj := c.object(d.Name)
 	sig := obj.Type().(*types.Signature)
 	if sig.Variadic() || sig.TypeParams().Len() != 0 || sig.Results().Len() > 1 || d.Body == nil || d.Name.Name == "init" {

@@ -671,6 +671,13 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	if yes == nil || no == nil {
 		return false
 	}
+	if basic, ok := obj.Type().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && basic.Kind() != types.Int64 {
+		_, yesLiteral := ast.Unparen(yes).(*ast.BasicLit)
+		_, noLiteral := ast.Unparen(no).(*ast.BasicLit)
+		if yesLiteral || noLiteral {
+			return false
+		}
+	}
 	for _, capture := range captures {
 		c.bindings[capture.object] = binding{name: c.exprAs(capture.value, capture.object.Type())}
 	}

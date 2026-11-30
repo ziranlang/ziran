@@ -1078,24 +1078,30 @@ RoundEight :: (value: s64) -> s64 {
 LowerCall :: (state: *LowerState, function: *MachineFunction, source: LirInstruction) -> bool {
     indirect := source.op == .CallIndirect
     if source.op != .Call && source.op != .HostCall && !indirect { return Fail(state, .Unsupported) }
-    // Platform services take raw addresses: a pointer argument is resolved
-    // for the byte count that follows it, or for its pointee.
-    resolved: [16]s32
-    for at: 0..15 { resolved[at] = MachineNoId }
-    if state.checks && !indirect && source.symbol >= 0 && source.symbol < state.owner.functions.count &&
-        state.owner.functions[source.symbol].calling == .Platform && source.operands.count <= 16 {
-        for at: cast(s64)0..source.operands.count - 1 {
-            token := GlobalVirtual(state, function, source.operands[at])
-            type := state.owner.types[state.owner.virtuals[token].type]
-            if type.kind != .Pointer { continue }
-            width: s64 = 0
-            width_value: s32 = MachineNoId
-            if at + 1 < source.operands.count &&
-                state.owner.types[state.owner.virtuals[GlobalVirtual(state, function, source.operands[at + 1])].type].kind == .Integer {
-                width_value = GlobalVirtual(state, function, source.operands[at + 1])
-            } else if type.element >= 0 { width = state.owner.types[type.element].size }
-            resolved[at] = LowerResolve(state, function, token, width, width_value, 2, source.origin)
-            if resolved[at] == MachineNoId { return false }
+    resolved: Vec(s32)
+    defer VecFree(resolved)
+    if state.checks && !indirect && source.symbol >= 0 && source.symbol < state.owner.functions.count {
+        platform := state.owner.functions[source.symbol].calling == .Platform
+        foreign := state.options.executable && state.lir.functions[source.symbol].external &&
+            state.lir.functions[source.symbol].calling == .C
+        if platform || foreign {
+            if !VecResizeBounded(resolved, source.operands.count, state.limits.bytes) { return Fail(state, .Allocation) }
+            for at: cast(s64)0..source.operands.count - 1 {
+                resolved[at] = MachineNoId
+                token := GlobalVirtual(state, function, source.operands[at])
+                type := state.owner.types[state.owner.virtuals[token].type]
+                if type.kind != .Pointer { continue }
+                width: s64 = 0
+                width_value: s32 = MachineNoId
+                if platform {
+                    if at + 1 < source.operands.count &&
+                        state.owner.types[state.owner.virtuals[GlobalVirtual(state, function, source.operands[at + 1])].type].kind == .Integer {
+                        width_value = GlobalVirtual(state, function, source.operands[at + 1])
+                    } else if type.element >= 0 { width = state.owner.types[type.element].size }
+                }
+                resolved[at] = LowerResolve(state, function, token, width, width_value, 2, source.origin)
+                if resolved[at] == MachineNoId { return false }
+            }
         }
     }
     instruction := BeginInstruction(state, ifx indirect then .CallIndirect else .CallDirect, source.origin)
@@ -1138,7 +1144,7 @@ LowerCall :: (state: *LowerState, function: *MachineFunction, source: LirInstruc
     for at: cast(s64)0..parameter_types.count - 1 {
         local := source.operands[at + cast(s64)argument_offset]
         value := GlobalVirtual(state, function, local)
-        if argument_offset == 0 && at < 16 && resolved[at] != MachineNoId { value = resolved[at] }
+        if argument_offset == 0 && at < resolved.count && resolved[at] != MachineNoId { value = resolved[at] }
         class := state.owner.virtuals[value].class
         ordinal := integer_ordinal
         if class == .Float { ordinal = float_ordinal; float_ordinal += 1 }

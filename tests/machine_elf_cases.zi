@@ -1,3 +1,8 @@
+#import "native_test"
+#import "check_support"
+#import "std/byte_text_linux"
+#import "std/file"
+#import "std/text_tools"
 using Elf :: #import "compiler_machine_elf"
 using Image :: #import "compiler_machine_image"
 using Lir :: #import "compiler_lowered_ir"
@@ -384,8 +389,111 @@ TransactionalView :: (owner: *Pipeline.MachineNativeOwner) -> bool {
         "late ELF size failure preserves the prior owner bytes and view")
 }
 
+CStringAt :: (bytes: []u8, offset: s64, expected: string) -> bool {
+    if offset < 0 || offset >= bytes.count || expected.count >= bytes.count - offset { return false }
+    for at: cast(s64)0..expected.count - 1 {
+        if bytes[offset + at] != cast(u8)expected[at] { return false }
+    }
+    return bytes[offset + expected.count] == 0
+}
+
+ForeignImport :: () -> bool {
+    modules: [1]string = .["machine_elf_c_import"]
+    types: [4]Lir.LirType = .[.{kind = .Void}, .{kind = .Bool, bits = 1},
+        .{kind = .Integer, bits = 32, is_signed = true}, .{kind = .Pointer, element = 2}]
+    constants: [1]Lir.LirConstant = .[.{type = 2, bits = 4294967254}]
+    values: [2]s32 = .[2, 2]
+    arguments: [1]s32 = .[0]
+    returned: [1]s32 = .[1]
+    instructions: [3]Lir.LirInstruction
+    instructions[0] = Instruction(.Constant, 0); instructions[0].symbol = 0
+    instructions[1] = Instruction(.HostCall, 1); instructions[1].symbol = 1
+    instructions[1].operands = arguments[:]; instructions[1].effect = 1
+    instructions[2] = Instruction(.Return); instructions[2].operands = returned[:]
+    blocks: [1]Lir.LirBlock = .[.{instructions = instructions[:]}]
+    parameters: [1]s32 = .[2]
+    functions: [2]Lir.LirFunction = .[.{module = 0, name = "main", result = 2,
+        values = values[:], blocks = blocks[:], entry = 0, origin = -1},
+        .{module = 0, name = "foreign_alias", result = 2, parameters = parameters[:],
+        calling = .C, external = true, foreign_library = "libc", foreign_symbol = "abs", entry = -1, origin = -1}]
+    libraries: [1]string = .["libc.so.6"]
+    providers: [2]s32 = .[-1, 0]
+    links := Pipeline.MachineHostLinks.{libraries = libraries[:], providers = providers[:]}
+    program := Lir.LirProgram.{version = Lir.LirVersion, modules = modules[:], types = types[:],
+        constants = constants[:], functions = functions[:], entry = 0}
+    owner: Pipeline.MachineNativeOwner
+    defer Pipeline.MachineNativeFree(*owner)
+    for checked: 0..1 {
+        program.checks = checked != 0
+        result := Pipeline.MachineNativeBuild(program, Target.TargetLinuxX64(),
+            Machine.MachineDefaultLimits(), *owner, Unbounded, links)
+        if !Check(result.problem == .None, "C import executable pipeline") { return false }
+        layout := Pipeline.MachineNativeElfLayout(program, *owner, links)
+        if !Check(layout.diagnostic.problem == .None && layout.dynamic_offset >= 0,
+            "C import dynamic ELF layout") { return false }
+        bytes := Pipeline.MachineNativeView(*owner)
+        strings: s64 = -1
+        symbols: s64 = -1
+        relocations: s64 = -1
+        needed: s64 = -1
+        at := layout.dynamic_offset
+        while at <= bytes.count - 16 {
+            tag := Little(bytes, at, 8)
+            value := Little(bytes, at + 8, 8)
+            if tag == 0 { break }
+            if tag == 1 { needed = cast(s64)value }
+            if tag == 5 { strings = cast(s64)value - 0x400000 }
+            if tag == 6 { symbols = cast(s64)value - 0x400000 }
+            if tag == 7 { relocations = cast(s64)value - 0x400000 }
+            at += 16
+        }
+        if !Check(strings >= 0 && symbols >= 0 && symbols <= bytes.count - 48 &&
+            relocations >= 0 && relocations <= bytes.count - 24,
+            "C import dynamic tables") { return false }
+        name := cast(s64)Little(bytes, symbols + 24, 4)
+        if !Check(CStringAt(bytes, strings + needed, "libc.so.6") &&
+            CStringAt(bytes, strings + name, "abs") && Little(bytes, relocations + 8, 8) == 0x100000006,
+            "C import preserves authored symbol with SONAME and GOT relocation") { return false }
+    }
+    functions[1].result = 3; values[1] = 3; returned[0] = 0
+    rejected := Pipeline.MachineNativeBuild(program, Target.TargetLinuxX64(),
+        Machine.MachineDefaultLimits(), *owner, Unbounded, links)
+    return Check(rejected.problem == .HostAbi && rejected.function == 1,
+        "checked C pointer result keeps a named ABI gap")
+}
+
+ForeignExecution :: (argc: s32, argv: **u8) -> bool {
+    test := NativeStart(argc, argv, "machine-elf-c-")
+    defer NativeCleanup(*test)
+    if test.failed || !NativeAssert(*test, argc >= 5, "pass zi2zx and zx2native") { return false }
+    zi2zx := TextFromCString(argv[3])
+    zx2native := TextFromCString(argv[4])
+    source := CheckPath(test.work, "foreign_calls.zi")
+    wire := CheckPath(test.work, "foreign_calls.zx")
+    executable := CheckPath(test.work, "foreign_calls")
+    text := "libc :: #system_library \"libc\";\nlibm :: #system_library \"libm\";\nAbsolute :: (value: s32) -> s32 #foreign libc \"abs\";\nPower :: (base: float64, exponent: float64) -> float64 #foreign libm \"pow\";\nFormat :: (output: *u8, count: u64, format: *u8, arguments: ..any) -> s32 #foreign libc \"snprintf\";\nPrint :: (format: *u8, arguments: ..any) -> s32 #foreign libc \"printf\";\nformat: [10]u8 = .[37, 48, 50, 100, 32, 37, 46, 49, 102];\nmain :: () -> s32 {\n    if Absolute(-42) != 42 || Power(2.0, 5.0) != 32.0 { return 1 }\n    output: [16]u8\n    count := Format(*output[0], 16, *format[0], cast(s32)7, cast(float64)1.5)\n    if count != 6 || output[0] != 48 || output[5] != 53 { return 2 }\n    unused Print(*format[0], cast(s32)7, cast(float64)1.5)\n    return 42\n}\n"
+    if !NativeAssert(*test, WriteEntireFile(source, text), "write C import source") { return false }
+    for checked: 0..1 {
+        arguments: Vec(string)
+        defer VecFree(arguments)
+        unused VecPush(arguments, zi2zx)
+        if checked != 0 { unused VecPush(arguments, "--checks") }
+        options := string.["--root", test.work, "--entry", "foreign_calls:main", "-o", wire, source]
+        for option: options { unused VecPush(arguments, option) }
+        unused NativeRun(*test, arguments[:])
+        if test.failed { return false }
+        build := string.[zx2native, "-o", executable, wire]
+        unused NativeRun(*test, build[:])
+        if test.failed { return false }
+        run := string.[executable]
+        result := NativeRun(*test, run[:], expected = 42)
+        if test.failed || !NativeAssert(*test, result.output == "07 1.5", "C variadic stdout flushes at executable exit") { return false }
+    }
+    return true
+}
+
 #program_export
-main :: () -> s32 {
+main :: (argc: s32, argv: **u8) -> s32 {
     owner: Pipeline.MachineNativeOwner
     diagnostic := Build(*owner)
     if !Check(diagnostic.problem == .None, "end-to-end pipeline") { return 1 }
@@ -408,6 +516,8 @@ main :: () -> s32 {
     if !TransactionalView(*owner) { Pipeline.MachineNativeFree(*owner); return 7 }
     if !StartupInitializers() { Pipeline.MachineNativeFree(*owner); return 8 }
     if !PlatformImage() { Pipeline.MachineNativeFree(*owner); return 9 }
+    if !ForeignImport() { Pipeline.MachineNativeFree(*owner); return 10 }
+    if !ForeignExecution(argc, argv) { Pipeline.MachineNativeFree(*owner); return 11 }
     Pipeline.MachineNativeFree(*owner)
     return 0
 }

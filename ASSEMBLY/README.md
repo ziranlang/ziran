@@ -92,6 +92,15 @@ assembler, C compiler, or system linker to produce this executable.
   Every execution receives fresh zero-default or explicitly initialized storage.
   Native active-frame descriptors preserve aliases through calls and recursion;
   stale, wrong-type, forged, and exhausted-generation tokens trap with status 125.
+- Linux x86-64 ELF executables link ordinary C imports using their authored
+  symbols, shared-library dependencies and GOT relocations. Scalar, floating
+  and variadic calls use the native C ABI, and normal termination flushes C
+  stdio. Library declarations may name a target SONAME or absolute path;
+  shorthand names resolve against the compiler process's loaded libraries.
+  Under `--checks`, pointer arguments resolve live checked storage before the
+  call. C code remains responsible for its own accesses. Callbacks, checked
+  pointer results, checked pointer-bearing aggregates or pointees, checked
+  `free`, and PE C imports remain named ABI gaps.
 - `#foreign host_api` calls lower to bodiless `Host` functions and explicit
   `host.call` instructions from source and saved IR. A host value is a bool,
   integer, float, pointer, which crosses as an opaque handle, or a record,

@@ -190,10 +190,20 @@ SharedCount :: (hosts: MachineElfHosts) -> s64 {
 
 Dynamic :: (layout: Layout) -> bool { return layout.image.hosts.count > 0 }
 
+CImports :: (hosts: MachineElfHosts) -> bool {
+    for host: hosts.imports { if host.symbol.count > 0 { return true } }
+    return false
+}
+
 // A host capability's symbol: its function's name.
 SymbolName :: (program: MachineProgram, function: s32) -> []u8 {
     record := program.functions[function]
     return program.text[record.name_offset:record.name_offset + record.name_length]
+}
+
+ImportName :: (program: MachineProgram, host: MachineX64HostImport) -> []u8 {
+    if host.symbol.count > 0 { return host.symbol }
+    return SymbolName(program, host.function)
 }
 
 // A name the string table can hold: not empty and without a NUL.
@@ -203,9 +213,8 @@ Named :: (text: []u8) -> bool {
     return true
 }
 
-// An absolute path the string table can hold.
-AbsolutePath :: (path: string) -> bool {
-    if path.count == 0 || path.count > 4096 || path[0] != #char "/" { return false }
+LibraryName :: (path: string) -> bool {
+    if path.count == 0 || path.count > 4096 { return false }
     for index: cast(s64)0..path.count - 1 { if cast(u8)path[index] == 0 { return false } }
     return true
 }
@@ -221,14 +230,14 @@ DynamicLayout :: (program: MachineProgram, hosts: MachineElfHosts, layout: *Layo
     for index: cast(s64)0..hosts.libraries.count - 1 {
         if ArchiveAt(hosts, index) { continue }
         path := hosts.libraries[index]
-        if !AbsolutePath(path) {
+        if !LibraryName(path) {
             diagnostic.problem = .Unsupported
             return diagnostic
         }
         strings += path.count + 1
     }
     for host: hosts.imports {
-        name := SymbolName(program, host.function)
+        name := ImportName(program, host)
         if host.library < 0 || cast(s64)host.library >= hosts.libraries.count || !Named(name) {
             diagnostic.problem = .Unsupported
             diagnostic.function = host.function
@@ -236,7 +245,8 @@ DynamicLayout :: (program: MachineProgram, hosts: MachineElfHosts, layout: *Layo
         }
         strings += name.count + 1
     }
-    count := hosts.imports.count
+    count := hosts.imports.count + ifx CImports(hosts) then cast(s64)1 else cast(s64)0
+    if CImports(hosts) { strings += 5 }
     at := Align(layout.read_end, 8)
     layout.interpreter = at
     at += MachineElfInterpreter.count + 1
@@ -262,6 +272,7 @@ ElfLayout :: (program: MachineProgram, encoded: MachineX64Image, hosts: MachineE
     image := *layout.image
     image.os = .Linux
     image.hosts = hosts.imports
+    image.c_exit = CImports(hosts)
     image.builtins = hosts.builtins
     image.statics = hosts.statics
     image.objects = hosts.objects
@@ -334,10 +345,11 @@ WriteDynamic :: (program: MachineProgram, hosts: MachineElfHosts, layout: Layout
         PutText(output, at, path)
         at += path.count + 1
     }
-    count := hosts.imports.count
+    count := hosts.imports.count + ifx CImports(hosts) then cast(s64)1 else cast(s64)0
     image := layout.image
+    exit_name: [4]u8 = .[101, 120, 105, 116]
     for index: cast(s64)0..count - 1 {
-        name := SymbolName(program, hosts.imports[index].function)
+        name := ifx index < hosts.imports.count then ImportName(program, hosts.imports[index]) else exit_name[:]
         symbol := layout.symbols + (index + 1) * SymbolSize
         PutLittle(output, symbol, cast(u64)(at - layout.strings), 4)
         output[symbol + 4] = GlobalFunction

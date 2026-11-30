@@ -15,7 +15,7 @@ mkdir "$work/no-hosts"
 export ZIRAN_HOST_PATH="$work/no-hosts"
 
 "$ziran" run --target=c --root "$repo/tests" --module-path "$repo/cmd" \
-    "$repo/tests/machine_elf_cases.zi"
+    "$repo/tests/machine_elf_cases.zi" -- "$ziran" "$work/c-imports" "$zi2zx" "$zx2native"
 "$ziran" run --target=c --root "$repo/tests" --module-path "$repo/cmd" \
     "$repo/tests/native_services_cases.zi"
 

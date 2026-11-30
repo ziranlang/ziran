@@ -33,6 +33,7 @@ using Win64 :: #import "compiler_x86_win64"
 MachineX64HostImport :: struct {
     function: s32
     library: s32
+    symbol: []u8
     parameters: []s32
     result: s32
     veneer: s64

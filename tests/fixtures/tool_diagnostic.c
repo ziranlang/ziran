@@ -8,6 +8,8 @@ int DocumentOffset(const ZirDocument *doc, int line, int column, size_t *offset)
 static int prohibit_allocation;
 void *AllocateOrExit(size_t size) { assert(!prohibit_allocation); return malloc(size); }
 void FrontendCacheDiagnostic(void) {}
+struct CompilerMessage;
+void CompilerEmitMessage(struct CompilerMessage *message) { assert(message); }
 const char *SpanPath(ZirSourceSpan span) { (void)span; return ""; }
 int main(int argc, char **argv) {
     SetDiagnosticFormat("json");

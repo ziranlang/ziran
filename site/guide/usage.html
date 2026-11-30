@@ -174,8 +174,11 @@ store through read-only bytes and an index out of range trap with a named
 diagnostic, and generated C and Go abort with one. The <code>.zx</code> header records a
 <code>--checks</code> build. <code>#checks</code> keeps the bounds checks of the index and slice
 accesses it covers in a build without <code>--checks</code>; pointer lifetime checks
-need the whole build, because they change what a pointer is. The portable
-instruction engine always checks. Go's own bounds checks stay unless its
+need the whole build, because they change what a pointer is. <code>--checks</code> or a
+module's top-level <code>#checks</code> also proves at compile time that every view and
+<code>Scoped</code> callable stays within its owner's lifetime (<code>check.slice_lifetime</code>,
+<code>check.capture_lifetime</code>); without them the program manages those lifetimes
+itself. The portable instruction engine always checks. Go's own bounds checks stay unless its
 build uses <code>-gcflags=-B</code>.</p>
 <p><code>--thorough</code> builds the most checked program: <code>--checks</code> plus every optional
 compile-time verification. <code>--quickest</code> builds the fastest program: it skips

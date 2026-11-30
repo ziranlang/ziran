@@ -3551,9 +3551,21 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
     return cast(s32)(!((check_storage_0[0]).failed != 0))
 }
 
+#scope_file
+checks_requested :: (programs: **IR.ZirProgram, count: s32) -> bool {
+    for p: cast(s32)0..count - 1 {
+        program := programs[p]
+        for m: cast(s32)0..program.module_count - 1 {
+            if program.modules[m].checks != 0 { return true }
+        }
+    }
+    return false
+}
+
 #scope_export
 #program_export "CheckSliceLifetimes"
 CheckSliceLifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
+    if !checks_requested(programs, count) { return 1 }
     started: u64 = ProfileStart()
     passed: s32 = check_slice_lifetimes(programs, count)
     ProfileEnd(CheckCString("check.slice_lifetimes"), started)

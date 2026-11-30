@@ -64,7 +64,7 @@ reject() {
     name=$1
     message=$2
     cat > "$work/$name.zi"
-    if "$ziran" check --root "$work" --module-path "$repo/std" \
+    if "$ziran" check --checks --root "$work" --module-path "$repo/std" \
         "$work/$name.zi" 2> "$work/$name.err"; then
         echo "$name was accepted" >&2
         exit 1

@@ -212,7 +212,7 @@ Bad :: () -> u8 { Text.Hold(); Raw.Mutate(); return Text.Read() }
 ZI
 
 for name in direct field nested pointer_direct pointer_alias call_alias call_second_alias conditional_alias record_literal_alias record_return enclosing_record imported_record_names; do
-    if "$ziran" check --diagnostics=json --root "$work" \
+    if "$ziran" check --checks --diagnostics=json --root "$work" \
         "$work/$name.zi" > "$work/$name.out" 2> "$work/$name.err"; then
         echo "$name accepted mutation of live text backing storage" >&2
         exit 1
@@ -222,7 +222,7 @@ for name in direct field nested pointer_direct pointer_alias call_alias call_sec
 done
 
 for target in c go; do
-    if "$ziran" build "--target=$target" --root "$work" \
+    if "$ziran" build --checks "--target=$target" --root "$work" \
         -o "$work/direct-$target" "$work/direct.zi" \
         > "$work/direct-$target.out" 2> "$work/direct-$target.err"; then
         echo "$target accepted mutation of live text backing storage" >&2

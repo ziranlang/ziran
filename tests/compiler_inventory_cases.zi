@@ -123,7 +123,7 @@ InventoryFeatures :: (test: *NativeTest) -> bool {
                 if test.failed { return false }
             }
         }
-        negative := string.[test.ziran, "check", "--diagnostics=json", "--root", test.work, "--module-path", CheckPath(test.repo, "std"), rejected_source]
+        negative := string.[test.ziran, "check", "--checks", "--diagnostics=json", "--root", test.work, "--module-path", CheckPath(test.repo, "std"), rejected_source]
         failure := NativeInvoke(test, negative[:])
         if !NativeAssert(test, failure.code > 0 && failure.code < 124 && failure.error != "", CheckConcat("feature rejection example was accepted: ", id)) { return false }
     }

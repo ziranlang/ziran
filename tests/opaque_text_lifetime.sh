@@ -39,7 +39,7 @@ Bad :: () {
 }
 ZI
 for fixture in opaque alias readonly_call readonly_slice; do
-    if "$ziran" check --diagnostics=json --root "$work" "$work/$fixture.zi" \
+    if "$ziran" check --checks --diagnostics=json --root "$work" "$work/$fixture.zi" \
         > "$work/stdout" 2> "$work/diagnostics.jsonl"; then
         echo "unsafe $fixture text access was accepted" >&2
         exit 1

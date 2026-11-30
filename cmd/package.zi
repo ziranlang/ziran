@@ -973,10 +973,10 @@ PkgUsage :: (command: string) -> string {
     if command == "tool" { return "usage: ziran tool PACKAGE COMMAND [ARGS]\n" }
     if command == "install" { return "usage: ziran install [--prefix DIR] [--locked] [--offline]\n" }
     if command == "check" {
-        return "usage: ziran check [--project [--current-toolchain]] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran check [--project [--current-toolchain]] [--checks] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "ir" {
-        return "usage: ziran ir [--project [--current-toolchain]] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran ir [--project [--current-toolchain]] [--checks] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "build" {
         return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--project [--current-toolchain]] [--root DIR] [--module-path DIR] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n"

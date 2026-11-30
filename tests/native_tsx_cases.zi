@@ -464,7 +464,7 @@ TsxTargets :: (test: *NativeTest, source: string, root: string, label: string) -
 TsxReject :: (test: *NativeTest, root: string, name: string, body: string, diagnostic: string) -> bool {
     path := CheckPath(root, CheckConcat(name, ".tsx"))
     if !NativeWrite(test, path, body) { return false }
-    command := string.[test.ziran, "check", "--root", root, path]
+    command := string.[test.ziran, "check", "--checks", "--root", root, path]
     result := NativeInvoke(test, command[:])
     return NativeAssert(test, result.code > 0 && result.code < 124 &&
         TextContains(result.error, diagnostic) && TextContains(result.error, CheckConcat(name, ".tsx:")),
@@ -611,7 +611,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "closing", "interface Props { children: string[]; } function Item(props: Props): s32 { return s32(0); } export function main(): s32 { return <Item>text</Other>; }", "closing component does not match") { return 1 }
     foreign_source := CheckPath(root, "foreign_scoped.zi")
     if !NativeWrite(*test, foreign_source, "using C :: #import \"std/callable\";\nAction :: #type () -> float64;\nlib :: #system_library \"c\";\nForeign :: (action: Scoped(Action)) -> float64 #foreign lib \"foreign_scoped\";\n") { return 1 }
-    foreign_check := string.[test.ziran, "check", "--root", root, foreign_source]
+    foreign_check := string.[test.ziran, "check", "--checks", "--root", root, foreign_source]
     foreign_result := NativeInvoke(*test, foreign_check[:])
     if !NativeAssert(*test, foreign_result.code > 0 && foreign_result.code < 124 &&
         TextContains(foreign_result.error, "Scoped parameters require a checked nonescaping procedure body") &&

@@ -108,7 +108,7 @@ mkdir "$work/bad"
 reject() {
     name=$1 expected=$2
     cat > "$work/bad/$name.zi"
-    if "$ziran" check --root "$work/bad" --module-path "$repo" "$work/bad/$name.zi" 2> "$work/bad/$name.err"; then
+    if "$ziran" check --checks --root "$work/bad" --module-path "$repo" "$work/bad/$name.zi" 2> "$work/bad/$name.err"; then
         echo "$name was accepted" >&2
         exit 1
     fi

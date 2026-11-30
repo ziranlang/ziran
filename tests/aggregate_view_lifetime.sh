@@ -83,7 +83,7 @@ Answer :: () -> s32 {
 ZI
 
 for name in literal nested array field call pointer_escape; do
-    if "$ziran" check --diagnostics=json --root "$work" \
+    if "$ziran" check --checks --diagnostics=json --root "$work" \
         "$work/$name.zi" > "$work/$name.out" 2> "$work/$name.err"; then
         echo "$name returned a view of local storage" >&2
         exit 1

@@ -219,7 +219,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	if adapter.export != "" {
 		writeLine(out, 0, "#program_export "+quote(adapter.export))
-	} else if c.active.generated && c.entry != nil {
+	} else if c.active.generated && c.entry != nil && !c.filePrivateDeclaration(d) {
 		// The Go input already exposes this definition. Retain it even when
 		// the recovered executable entry does not call it.
 		writeLine(out, 0, "#program_export")
@@ -1037,15 +1037,19 @@ func (c *converter) rangeStatement(s *ast.RangeStmt, out io.Writer, depth int) {
 		c.fail(s, "range needs supported array or slice value bindings")
 		return
 	}
+	source := c.expr(s.X)
 	if isArray && !c.active.generated {
-		c.fail(s, "Go array range needs its value snapshot preserved")
-		return
+		// Go copies an array operand once before iteration. Ziran collection
+		// loops read their operand's storage, so give them the copied value.
+		snapshot := c.fresh("go_range_snapshot_")
+		writeLine(out, depth, snapshot+" := "+source)
+		source = snapshot
 	}
 	name := c.expr(s.Value)
 	if key := ident(s.Key); key != nil && key.Name != "_" {
 		name += ", " + c.expr(key)
 	}
-	writeLine(out, depth, c.loopPrefix(s.For)+"for "+name+": "+c.expr(s.X)+" {")
+	writeLine(out, depth, c.loopPrefix(s.For)+"for "+name+": "+source+" {")
 	c.block(s.Body.List, out, depth+1, nil)
 	writeLine(out, depth, "}")
 }

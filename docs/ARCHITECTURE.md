@@ -58,3 +58,11 @@ checker for one package, recognizes selected `zi2go` lowering patterns, and
 emits editable Ziran modules and an entry and source inventory. It publishes
 the output after `ziran check` succeeds. Keeping this path outside the compiler
 frontend lets Ziran's C bootstrap build without a Go toolchain.
+
+The Go exporter attaches `// #scope_file` to private procedures and globals.
+The inverse restores that declaration's scope and then restores exported scope,
+so a Go roundtrip retains native C internal linkage and header visibility.
+Authored Go array ranges copy their operand once before entering a Ziran
+collection loop. Array `len`/`cap` use Go's checked constant-evaluation rules;
+nonconstant operands are evaluated once through a typed helper. Slice and
+string lengths use their native counted views.

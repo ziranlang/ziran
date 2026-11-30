@@ -1955,6 +1955,7 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
     copy_text(*buffers.fname[0], 512, go_function_name(ctx, m, fn))
     {
         parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
+        if fn.is_file_private != 0 { fputs(CStr("// #scope_file\n"), f) }
         if ((fn).inlining == 2) {
             fputs(CStr("//go:noinline\n"), f)
         }
@@ -4417,6 +4418,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             g: *IR.ZirGlobal = *(((m).globals)[i])
                             gname: [256]u8
                             gt: [256]u8
+                            if g.is_file_private != 0 { fputs(CStr("// #scope_file\n"), f) }
                             TargetGlobalName(m, cast(s32)(Native.ZirTarget.ZIR_GO), *((g).name)[0], *(gname)[0], size_of([256]u8))
                             require_go_type(ctx, *((g).type)[0], *(gt)[0], size_of([256]u8), (g).span)
                             if ((strlen((g).init) >= cast(usize)((8192 / 4))) && !((strcmp(*((g).type)[0], CStr("string")) != 0))) {

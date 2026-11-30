@@ -289,6 +289,12 @@ main :: (argc: s32, argv: **u8) -> s32 {
     base64_sources := string.[CheckPath(spec, "std_base64.zi")]
     RoundtripCase(*test, spec, base64_sources[:], "std_base64", "main", "std_base64:SelfTest")
     if test.failed { return 1 }
+    reserve_sources := string.[CheckPath(spec, "zx_lowered_reserve.zi")]
+    RoundtripCase(*test, spec, reserve_sources[:], "vector_reserve", "main", "zx_lowered_reserve:main")
+    if test.failed { return 1 }
+    resize_sources := string.[CheckPath(spec, "zx_lowered_resize.zi")]
+    RoundtripCase(*test, spec, resize_sources[:], "vector_resize", "main", "zx_lowered_resize:main")
+    if test.failed { return 1 }
     sqrt_sources := string.[CheckPath(spec, "std_math_sqrt.zi")]
     RoundtripCase(*test, spec, sqrt_sources[:], "generic_result_math_sqrt", "main", "std_math_sqrt:main")
     if test.failed { return 1 }

@@ -76,6 +76,10 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 			i += count - 1
 			continue
 		}
+		if count := c.vectorReserveTemporary(body[i:]); count > 0 {
+			i += count - 1
+			continue
+		}
 		if count := c.vectorTemporary(body[i:]); count > 0 {
 			i += count - 1
 			continue

@@ -63,6 +63,11 @@ named arrays, nested arrays, package globals and zero-length fixed arrays.
 Checked vector pushes through stable local and parameter pointers preserve
 receiver identity and pushed-value evaluation order. The Base64 source and
 saved-IR spec retains exact Go output and behavior through these operations.
+Generated reserve, resize and bounded resize closures recover their checked
+vector operation only when the recovery, size bounds, growth, copy, owned-drop
+and count-commit steps all match. Pushes through indexed vector receivers are
+recovered when the pushed value is effect-free and cannot panic. Native `New`
+is recovered for scalars and module-local plain records.
 
 C export orders record definitions through fixed-array element dependencies.
 Fixed arrays of slices retain their native slice-record layout in fields, locals

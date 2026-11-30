@@ -353,6 +353,10 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				i += count - 1
 				continue
 			}
+			if count := c.vectorReserveTemporary(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if count := c.vectorTemporary(stmts[i:]); count > 0 {
 				i += count - 1
 				continue

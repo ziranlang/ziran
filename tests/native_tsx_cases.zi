@@ -360,6 +360,7 @@ export function main(): s32 {
     if (borrowedModel.value !== snapshot.value + 3) { return s32(43); }
     if (Domain.WithDefaults(s32(2)) !== s32(9) || Domain.WithDefaults(s32(2), s32(3)) !== s32(5)) { return s32(26); }
     if (GenericProps.Read({model: snapshot, props: snapshot}) !== snapshot.value * 2) { return s32(27); }
+    if ((<GenericProps.Read model={snapshot} props={{value: 1}}/>) !== snapshot.value + 1) { return s32(50); }
     let genericBox: Domain.Box<number> = Domain.Wrapped();
     if (Domain.InspectBox(genericBox) !== 6) { return s32(28); }
     const recordDelta: s64 = s64(8);

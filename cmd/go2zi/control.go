@@ -76,6 +76,10 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 			i += count - 1
 			continue
 		}
+		if count := c.builderTemporary(body[i:]); count > 0 {
+			i += count - 1
+			continue
+		}
 		if count := c.vectorReserveTemporary(body[i:]); count > 0 {
 			i += count - 1
 			continue
@@ -152,6 +156,8 @@ func (c *converter) firstStatementRead(obj types.Object, stmt ast.Stmt) bool {
 		if len(s.Lhs) == 1 && len(s.Rhs) == 1 && ident(s.Lhs[0]) != nil {
 			next = s.Rhs[0]
 		}
+	case *ast.ExprStmt:
+		next = s.X
 	}
 	return c.firstRead(obj, next)
 }
@@ -185,6 +191,9 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 		}
 	case *ast.CallExpr:
 		if c.info.Types[e.Fun].IsType() && len(e.Args) == 1 {
+			return c.firstRead(obj, e.Args[0])
+		}
+		if fn := ident(e.Fun); fn != nil && len(e.Args) == 1 && (c.object(fn) == types.Universe.Lookup("len") || c.object(fn) == types.Universe.Lookup("cap")) {
 			return c.firstRead(obj, e.Args[0])
 		}
 		return c.firstRead(obj, e.Fun)
@@ -388,35 +397,38 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 		values = append(values, value)
 		initial[c.object(value)] = exp
 	}
-	if len(values) < 2 || len(values) == len(stmts) {
-		return 0
-	}
-	var result ast.Expr
-	switch s := stmts[len(values)].(type) {
-	case *ast.IfStmt:
-		if s.Init == nil {
-			result = s.Cond
+	// A later generated declaration can itself consume the leading captures.
+	for count := len(values); count >= 2; count-- {
+		if count == len(stmts) {
+			continue
 		}
-	case *ast.ReturnStmt:
-		if len(s.Results) == 1 {
-			result = s.Results[0]
+		var result ast.Expr
+		switch s := stmts[count].(type) {
+		case *ast.IfStmt:
+			if s.Init == nil {
+				result = s.Cond
+			}
+		case *ast.ReturnStmt:
+			if len(s.Results) == 1 {
+				result = s.Results[0]
+			}
+		case *ast.AssignStmt:
+			if len(s.Lhs) == 1 && ident(s.Lhs[0]) != nil && len(s.Rhs) == 1 {
+				result = s.Rhs[0]
+			}
+		case *ast.DeclStmt:
+			_, result = generatedValue(s)
 		}
-	case *ast.AssignStmt:
-		if len(s.Lhs) == 1 && ident(s.Lhs[0]) != nil && len(s.Rhs) == 1 {
-			result = s.Rhs[0]
+		if result == nil || !c.sameCaptureOrder(values[:count], initial, nil, result) {
+			continue
 		}
+		for _, value := range values[:count] {
+			obj := c.object(value)
+			c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
+		}
+		return count
 	}
-	if result == nil {
-		return 0
-	}
-	if !c.sameCaptureOrder(values, initial, nil, result) {
-		return 0
-	}
-	for _, value := range values {
-		obj := c.object(value)
-		c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
-	}
-	return len(values)
+	return 0
 }
 
 // Compare evaluation traces before publishing substitutions. TextView emits
@@ -469,7 +481,10 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 					emit(event{node: e})
 				}
 			case *ast.UnaryExpr:
-				if e.Op == token.AND || e.Op == token.ARROW || !visit(e.X) {
+				if e.Op == token.AND {
+					return c.localAddress(e.X)
+				}
+				if e.Op == token.ARROW || !visit(e.X) {
 					return false
 				}
 			case *ast.BinaryExpr:
@@ -666,4 +681,17 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	a, b := valueText(yes), valueText(no)
 	c.bindings[obj] = binding{name: "(ifx " + condition + " then " + a + " else " + b + ")"}
 	return true
+}
+
+// The address of a local variable or of its direct fields reads no state.
+func (c *converter) localAddress(exp ast.Expr) bool {
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.Ident:
+		obj, ok := c.object(e).(*types.Var)
+		return ok && !obj.IsField() && obj.Parent() != nil && obj.Parent() != c.pkg.Scope()
+	case *ast.SelectorExpr:
+		selection := c.info.Selections[e]
+		return selection != nil && selection.Kind() == types.FieldVal && !selection.Indirect() && c.localAddress(e.X)
+	}
+	return false
 }

@@ -1,0 +1,191 @@
+using Vectors :: #import "std/vec"
+IR :: #import "compiler_ir"
+
+#scope_file
+compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
+CompilerFree :: (value: *void) #foreign compiler "CompilerFree";
+CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
+CompilerPathIsRegular :: (path: *u8) -> s32 #foreign compiler "CompilerPathIsRegular";
+PathIsAbsolute :: (path: *u8) -> s32 #foreign compiler "PathIsAbsolute";
+Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
+strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
+strrchr :: (path: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
+memcpy :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memcpy";
+
+#scope_export
+Entry :: struct {
+    authored: *u8
+    generated: *u8
+    first_import: s64
+    import_count: s64
+}
+
+ImportPosition :: struct {
+    generated_line: s32
+    authored_line: s32
+    authored_column: s32
+}
+
+SourceMap :: struct {
+    entries: Vec(Entry)
+    imports: Vec(ImportPosition)
+    root: *u8
+}
+
+Find :: (sources: *SourceMap, path: *u8) -> *Entry {
+    for index: 0..sources.entries.count - 1 {
+        entry := *sources.entries[index]
+        if strcmp(path, entry.authored) == 0 || strcmp(path, entry.generated) == 0 {
+            return entry
+        }
+    }
+    return null
+}
+
+RestoreImports :: (sources: *SourceMap, entry: *Entry, program: *IR.ZirProgram) {
+    for number: 0..program.module_count - 1 {
+        module := *program.modules[number]
+        for index: 0..module.import_count - 1 {
+            item := *module.imports[index]
+            for mapped: entry.first_import..entry.first_import + entry.import_count - 1 {
+                coordinate := sources.imports[mapped]
+                if item.span.line == coordinate.generated_line {
+                    item.span = Span(entry.authored, coordinate.authored_line, coordinate.authored_column)
+                    break
+                }
+            }
+        }
+    }
+}
+
+Free :: (sources: *SourceMap) {
+    for entry: sources.entries {
+        CompilerFree(cast(*void)entry.authored)
+        CompilerFree(cast(*void)entry.generated)
+    }
+    VecFree(sources.entries)
+    VecFree(sources.imports)
+    CompilerFree(cast(*void)sources.root)
+    sources.root = null
+}
+
+#scope_file
+CString :: (text: string, prefix: string = "") -> *u8 {
+    bytes := cast(*u8)CompilerMalloc(cast(usize)(prefix.count + text.count + 1))
+    if bytes == null { return null }
+    if prefix.count > 0 {
+        unused memcpy(cast(*void)bytes, cast(*void)*prefix[0], cast(usize)prefix.count)
+    }
+    if text.count > 0 {
+        unused memcpy(cast(*void)cast(*u8)(cast(usize)bytes + cast(usize)prefix.count), cast(*void)*text[0], cast(usize)text.count)
+    }
+    bytes[prefix.count + text.count] = 0
+    return bytes
+}
+
+HexDigit :: (byte: u8) -> s32 {
+    if byte >= #char "0" && byte <= #char "9" { return cast(s32)byte - #char "0" }
+    if byte >= #char "a" && byte <= #char "f" { return cast(s32)byte - #char "a" + 10 }
+    return -1
+}
+
+DecodePath :: (text: string, position: *s64, prefix: string = "") -> *u8 {
+    start := <<position
+    while <<position < text.count && text[<<position] != #char "\n" { <<position += 1 }
+    length := <<position - start
+    if <<position >= text.count || length == 0 || length % 2 != 0 { return null }
+    <<position += 1
+    buffer := cast(*u8)CompilerMalloc(cast(usize)(prefix.count + length / 2 + 1))
+    if buffer == null { return null }
+    for byte, index: prefix { buffer[index] = byte }
+    for index: 0..length / 2 - 1 {
+        high := HexDigit(text[start + 2 * index])
+        low := HexDigit(text[start + 2 * index + 1])
+        if high < 0 || low < 0 || high + low == 0 {
+            CompilerFree(cast(*void)buffer)
+            return null
+        }
+        buffer[prefix.count + index] = cast(u8)(high * 16 + low)
+    }
+    buffer[prefix.count + length / 2] = 0
+    return buffer
+}
+
+Coordinate :: (text: string, position: *s64) -> s32 {
+    value: s64 = 0
+    while <<position < text.count {
+        byte := text[<<position]
+        if byte < #char "0" || byte > #char "9" { break }
+        value = value * 10 + cast(s64)byte - #char "0"
+        if value > 2147483647 { return 0 }
+        <<position += 1
+    }
+    return cast(s32)value
+}
+
+ReadImports :: (sources: *SourceMap, text: string, position: *s64) -> bool {
+    previous: s32 = 0
+    while <<position < text.count && text[<<position] != #char "\n" {
+        generated := Coordinate(text, position)
+        if generated <= previous || <<position >= text.count || text[<<position] != #char " " { return false }
+        <<position += 1
+        line := Coordinate(text, position)
+        if line <= 0 || <<position >= text.count || text[<<position] != #char " " { return false }
+        <<position += 1
+        column := Coordinate(text, position)
+        if column <= 0 || <<position >= text.count || !VecPush(sources.imports, .{generated, line, column}) { return false }
+        previous = generated
+        if text[<<position] == #char "\n" { break }
+        if text[<<position] != #char " " { return false }
+        <<position += 1
+    }
+    if <<position >= text.count { return false }
+    <<position += 1
+    return true
+}
+
+#scope_export
+Read :: (sources: *SourceMap, map_path: *u8, contents: *u8) -> bool {
+    text := IR.CText(contents)
+    header := "ts2zi-sources-v2\n"
+    if text.count <= header.count || text[:header.count] != header { return false }
+    absolute := CanonicalPath(map_path)
+    if absolute == null { return false }
+    defer CompilerFree(cast(*void)absolute)
+    slash := strrchr(absolute, #char "/")
+    if slash == null { return false }
+    separator := cast(s64)(cast(usize)slash - cast(usize)absolute)
+    prefix := IR.CText(absolute)[:separator + 1]
+    sources.root = CString(IR.CText(absolute)[:separator])
+    if sources.root == null { return false }
+    position := header.count
+    while position < text.count {
+        authored_path := DecodePath(text, *position)
+        generated_path := DecodePath(text, *position, prefix)
+        if authored_path == null || generated_path == null {
+            CompilerFree(cast(*void)authored_path)
+            CompilerFree(cast(*void)generated_path)
+            return false
+        }
+        absolute_source := PathIsAbsolute(authored_path) != 0
+        authored := ifx absolute_source then CanonicalPath(authored_path) else null
+        generated := CanonicalPath(generated_path)
+        CompilerFree(cast(*void)authored_path)
+        CompilerFree(cast(*void)generated_path)
+        generated_text := ifx generated != null then IR.CText(generated) else ""
+        valid := authored != null && generated_text.count > prefix.count + 3 && generated_text[:prefix.count] == prefix &&
+            generated_text[generated_text.count - 3:] == ".zi" &&
+            CompilerPathIsRegular(generated) != 0 && strcmp(authored, generated) != 0 &&
+            Find(sources, authored) == null && Find(sources, generated) == null
+        first_import := sources.imports.count
+        if !valid || !ReadImports(sources, text, *position) ||
+            !VecPush(sources.entries, .{authored, generated, first_import, sources.imports.count - first_import}) {
+            CompilerFree(cast(*void)authored)
+            CompilerFree(cast(*void)generated)
+            return false
+        }
+    }
+    return sources.entries.count > 0
+}

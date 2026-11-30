@@ -192,7 +192,7 @@ ImportedForeignCalls :: (test: *NativeTest) -> bool {
         "imported host source and saved bundles differ") { return false }
     check := string.[test.ziran, "check", "--root", root, guest]
     failures := string.["Native.Read(\"wrong\")", "Native.Hidden()", "Native.Read(s32(6))"]
-    errors := string.["argument type mismatch", "unresolved function: Native.Hidden", "#must return value is ignored"]
+    errors := string.["TS2345", "TS2339", "#must return value is ignored"]
     for call, index: failures {
         text := CheckConcat("import * as Native from \"facade\";\nexport function Answer(): s32 { ",
             CheckConcat(call, "; return s32(0); }\n"))

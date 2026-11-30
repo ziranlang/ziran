@@ -2,7 +2,9 @@
 #ifndef ZIRAN_COMPILER_CLI_H
 #define ZIRAN_COMPILER_CLI_H
 
+#include <stdbool.h>
 #include "zir_string_types.h"
+#include "zir_slice.h"
 #ifndef ZIRAN_TYPE_FORWARD_StaticText
 #define ZIRAN_TYPE_FORWARD_StaticText
 typedef struct StaticText StaticText;
@@ -24,6 +26,7 @@ typedef int32_t (*OptionValid)(uint8_t*);
 #ifdef __cplusplus
 extern "C" {
 #endif
+#define CliTargetWasm 2
 #define CliTargetZX 3
 #define CliOSWeb 5
 #define CliCPUWasm32 3
@@ -86,6 +89,11 @@ void* zir_foreign_compiler_cli__fopen(uint8_t* path, uint8_t* mode) __asm__("fop
 int32_t zir_foreign_compiler_cli__fclose(void* stream) __asm__("_fclose");
 #else
 int32_t zir_foreign_compiler_cli__fclose(void* stream) __asm__("fclose");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_cli__fputs(uint8_t* text, void* stream) __asm__("_fputs");
+#else
+int32_t zir_foreign_compiler_cli__fputs(uint8_t* text, void* stream) __asm__("fputs");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_cli__fseek(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
@@ -163,6 +171,21 @@ void zir_foreign_compiler_cli__DiagnosticOutOfMemory(void) __asm__("_DiagnosticO
 void zir_foreign_compiler_cli__DiagnosticOutOfMemory(void) __asm__("DiagnosticOutOfMemory");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_cli__DiagnosticErrorCount(void) __asm__("_DiagnosticErrorCount");
+#else
+int32_t zir_foreign_compiler_cli__DiagnosticErrorCount(void) __asm__("DiagnosticErrorCount");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_cli__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEnabled");
+#else
+int32_t zir_foreign_compiler_cli__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
+#endif
+#ifdef __APPLE__
+void* zir_foreign_compiler_cli__StandardError(void) __asm__("_CompilerStandardError");
+#else
+void* zir_foreign_compiler_cli__StandardError(void) __asm__("CompilerStandardError");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
@@ -223,6 +246,8 @@ void zir_foreign_compiler_cli__CommandPriorityIo(int32_t value) __asm__("_ZiranC
 void zir_foreign_compiler_cli__CommandPriorityIo(int32_t value) __asm__("ZiranCommandPriorityIo");
 #endif
 uint8_t* compiler_cli_CStr(String s);
+void compiler_cli_CommandNoteStopped(void);
+bool compiler_cli_CommandEnablePosixThreads(Slice defines, int32_t* count);
 void compiler_cli_CommandModulePathsRelease(void);
 void compiler_cli_CommandLowerPriority(void);
 uint8_t** compiler_cli_CommandModulePaths(int32_t argc);

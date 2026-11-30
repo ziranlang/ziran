@@ -15,6 +15,11 @@ Builtin :: struct { name: *u8; parameters: *u8; result: *u8; summary: *u8; stand
 
 #scope_file
 compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+GetEnv :: (name: *u8) -> *u8 #foreign libc "getenv";
+PackageMapLoad :: (path: *u8) -> *void #foreign compiler "PackageMapLoad";
+PackageMapFree :: (map: *void) #foreign compiler "PackageMapFree";
+PackageOwner :: (map: *void, source: *u8) -> *u8 #foreign compiler "PackageOwner";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
@@ -50,6 +55,7 @@ State :: struct {
     span: IR.ZirSourceSpan
     failed: bool
     viewer: *IR.ZirModule
+    requesters: Vec(*IR.ZirModule)
     projections: Vec(Projection)
     used: Vec(TypeUse)
     builtins: []Builtin
@@ -886,7 +892,76 @@ AuthoredPath :: (state: *State, path: string) -> string {
     }
     return Fail(state, "cannot resolve authored source; provide its --root or --module-path:", path)
 }
-Manifest :: (state: *State) -> string {
+ProjectionPath :: (state: *State, module: *IR.ZirModule) -> string {
+    for index: 0..state.programs.count - 1 {
+        program := state.programs.programs[index]
+        for member: 0..program.module_count - 1 {
+            if *program.modules[member] == module { return IR.CText(state.programs.paths[index]) }
+        }
+    }
+    return ""
+}
+RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, views_path: *u8) {
+    if views_path == null { return }
+    data, okay := ReadEntireFile(IR.CText(views_path))
+    request: JsonDocument
+    if !okay || !JsonRead(*request, data) || JsonKindOf(*request, request.root) != .Object {
+        unused Fail(state, "invalid TypeScript declaration view request")
+        return
+    }
+    package_path := GetEnv(Services.Keep("ZIRAN_PACKAGE_MAP"))
+    packages := ifx package_path != null && package_path[0] != 0 then PackageMapLoad(package_path) else null
+    if package_path != null && package_path[0] != 0 && packages == null {
+        unused Fail(state, "cannot load declaration requester package map")
+        return
+    }
+    defer { if packages != null { PackageMapFree(packages) } }
+    source := JsonFirst(*request, request.root)
+    while source >= 0 && !state.failed {
+        source_key := JsonKey(*request, source)
+        path := TextView(source_key)
+        owner := ifx packages != null then PackageOwner(packages, Services.Keep(path)) else null
+        if packages != null && owner == null { unused Fail(state, "declaration requester is outside its package map:", path); break }
+        package_name := ifx owner == null then "" else IR.CText(owner)
+        viewer: *IR.ZirModule
+        for known: state.requesters {
+            if IR.CText(*known.package[0]) == package_name { viewer = known; break }
+        }
+        if viewer == null {
+            viewer = cast(*IR.ZirModule)Allocate(size_of(IR.ZirModule))
+            viewer[0] = .{}
+            IR.CopyText(viewer.package[:], package_name)
+            unused VecPush(state.requesters, viewer)
+        }
+        state.viewer = viewer
+        row := JsonNewObject(document)
+        entries := JsonNewObject(document)
+        unused JsonSet(document, row, "source", JsonNewString(document, path))
+        unused JsonSet(document, row, "imports", entries)
+        unused JsonAppend(document, resolutions, row)
+        edge := JsonFirst(*request, source)
+        while edge >= 0 && !state.failed {
+            specifier := JsonKey(*request, edge)
+            target := JsonString(*request, edge)
+            spelling := TextView(specifier)
+            target_path := TextView(target)
+            module: *IR.ZirModule
+            for index: 0..state.programs.count - 1 {
+                if IR.CText(state.programs.paths[index]) == target_path && state.programs.programs[index].module_count == 1 {
+                    module = *state.programs.programs[index].modules[0]
+                    break
+                }
+            }
+            if module == null { unused Fail(state, "declaration target is absent from the checked graph:", target_path); break }
+            number := ProjectionIndex(state, module)
+            if number < 0 { break }
+            unused JsonSet(document, entries, spelling, JsonNewString(document, ModuleFile(number)))
+            edge = JsonNext(*request, edge)
+        }
+        source = JsonNext(*request, source)
+    }
+}
+Manifest :: (state: *State, views_path: *u8) -> string {
     document: JsonDocument; root := JsonNewObject(*document)
     unused JsonSet(*document, root, "schema_version", JsonNewInteger(*document, 1))
     globals := JsonNewArray(*document); unused JsonAppend(*document, globals, JsonNewString(*document, "native.d.ts"))
@@ -900,7 +975,8 @@ Manifest :: (state: *State) -> string {
             authored := DocumentForSpan(module, item.span)
             path := IR.CText(SpanPath(item.span))
             if authored != null { path = DocumentPath(authored) }
-            if !TextHasSuffix(path, ".ts") && !TextHasSuffix(path, ".tsx") { continue }
+            if !TextHasSuffix(path, ".ts") && !TextHasSuffix(path, ".tsx") &&
+                !TextHasSuffix(path, ".mts") && !TextHasSuffix(path, ".cts") { continue }
             state.span = item.span; path = AuthoredPath(state, path)
             if state.failed { break }
             source, ok := ReadEntireFile(path)
@@ -926,7 +1002,17 @@ Manifest :: (state: *State) -> string {
         }
         index += 1
     }
+    RequestedViews(state, *document, resolutions, views_path)
     unused JsonSet(*document, root, "resolutions", resolutions)
+    declarations := JsonNewArray(*document)
+    for projection, number: state.projections {
+        row := JsonNewObject(*document)
+        unused JsonSet(*document, row, "module", JsonNewString(*document, IR.CText(*projection.module.name[0])))
+        unused JsonSet(*document, row, "source", JsonNewString(*document, ProjectionPath(state, projection.module)))
+        unused JsonSet(*document, row, "declaration", JsonNewString(*document, ModuleFile(cast(s32)number)))
+        unused JsonAppend(*document, declarations, row)
+    }
+    unused JsonSet(*document, root, "declarations", declarations)
     return JsonWrite(*document, root, JsonCompactStyle(false))
 }
 Directories :: (path: string) -> bool {
@@ -962,6 +1048,7 @@ Invalidate :: (directory: *u8) -> s32 {
 
 #scope_file
 ReleaseScopes :: (state: *State) {
+    for viewer: state.requesters { CompilerFree(cast(*void)viewer) }
     for projection: state.projections {
         if projection.scope != null {
             CompilerFree(cast(*void)projection.scope.imports)
@@ -971,7 +1058,7 @@ ReleaseScopes :: (state: *State) {
 }
 #scope_export
 
-Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, builtins: []Builtin, root: *u8, module_paths: **u8, module_path_count: s32) -> s32 {
+Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, builtins: []Builtin, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8) -> s32 {
     state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = builtins, source_root = root, module_paths = module_paths, module_path_count = module_path_count}; output := IR.CText(directory)
     manifest_path := Join(output, "/manifest.json")
     if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
@@ -980,7 +1067,7 @@ Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, d
     // imports and every transitive reference add requester-package variants.
     index: s32 = 0
     while index < module_count { unused ProjectionIndex(*state, modules[index]); index += 1 }
-    manifest := Manifest(*state); state.viewer = null; globals := Globals(*state)
+    manifest := Manifest(*state, views_path); state.viewer = null; globals := Globals(*state)
     module_position: s64 = 0; type_position: s64 = 0
     while !state.failed && (module_position < state.projections.count || type_position < state.used.count) {
         if module_position < state.projections.count {

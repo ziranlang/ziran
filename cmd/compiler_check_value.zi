@@ -9,7 +9,9 @@ using Vectors :: #import "std/vec"
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
-select_children :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, callable: s32, expected: *u8) -> s32 #foreign compiler "private_tsx_select_children";
+#if #defined(ZIRAN_BROWSER_TSX) {
+    select_children :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, callable: s32, expected: *u8) -> s32 #foreign compiler "private_tsx_select_children";
+}
 order_using_expressions :: (function: *IR.ZirFunction) -> s32 #foreign compiler "private_check_order_using_expressions";
 FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign compiler "FunctionAddStmt";
 expression_type :: (c: *Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
@@ -2059,9 +2061,11 @@ contextual_slot :: (c: *Checker, index: s32, expected: *u8) {
     if index >= 0 && c.fn.exprs[index].kind == .OWNED_LAMBDA { infer_literal_captures(c, index) }
     slot_owner: *IR.ZirModule = null
     slot: *IR.ZirType = FindType((c).module, expected, *(slot_owner))
-    if index >= 0 && c.fn.exprs[index].kind == .JSX_CHILDREN {
-        callable := cast(s32)(slot != null && (slot.is_owned_callable != 0 || slot.is_scoped_callable != 0))
-        if select_children(c.module, c.fn, index, callable, expected) != 0 { c.aggregate_rewritten = 1 }
+    #if #defined(ZIRAN_BROWSER_TSX) {
+        if index >= 0 && c.fn.exprs[index].kind == .JSX_CHILDREN {
+            callable := cast(s32)(slot != null && (slot.is_owned_callable != 0 || slot.is_scoped_callable != 0))
+            if select_children(c.module, c.fn, index, callable, expected) != 0 { c.aggregate_rewritten = 1 }
+        }
     }
     if index >= 0 && slot != null && (slot.is_owned_callable != 0 || slot.is_scoped_callable != 0) {
         contextual_owned_closure(c, index, expected, slot, slot_owner)

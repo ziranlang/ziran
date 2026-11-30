@@ -30,7 +30,6 @@ typedef struct BakeGeneric BakeGeneric;
 #endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
-#include "compiler_tsx.h"
 #include "compiler_modify.h"
 #include "compiler_scan.h"
 #include "compiler_source.h"

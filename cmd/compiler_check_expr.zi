@@ -2046,7 +2046,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         if c.fn.exprs[index].kind == .IDENT { return expression_type(c, index) }
         e = *c.fn.exprs[index]
     }
-    needs_callable_context := e.kind == .OWNED_LAMBDA || e.kind == .JSX_CHILDREN
+    needs_callable_context := e.kind == .OWNED_LAMBDA
+    #if #defined(ZIRAN_BROWSER_TSX) {
+        needs_callable_context = needs_callable_context || e.kind == .JSX_CHILDREN
+    }
     if e.kind == .IDENT && e.is_function_value == 0 {
         slot := FindType(c.module, *c.expected_type.items[0], null)
         needs_callable_context = slot != null && (slot.is_owned_callable != 0 || slot.is_scoped_callable != 0)
@@ -2054,8 +2057,14 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
     if needs_callable_context {
         contextual_slot(c, index, *c.expected_type.items[0])
         e = *c.fn.exprs[index]
-        if e.kind == .OWNED_LAMBDA || e.kind == .JSX_CHILDREN {
-            error(c, e.span, CheckCString("capturing procedure literal requires an Owned(Signature) context or Scoped(Signature); JSX children need a concrete props slot"), e.name)
+        #if #defined(ZIRAN_BROWSER_TSX) {
+            if e.kind == .JSX_CHILDREN {
+                error(c, e.span, CheckCString("JSX children need a concrete props slot"), e.name)
+                return CheckCString("")
+            }
+        }
+        if e.kind == .OWNED_LAMBDA {
+            error(c, e.span, CheckCString("capturing procedure literal requires an Owned(Signature) context or Scoped(Signature)"), e.name)
             return CheckCString("")
         }
     }

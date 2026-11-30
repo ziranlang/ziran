@@ -52,11 +52,6 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_value__select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable, uint8_t* expected) __asm__("_private_tsx_select_children");
-#else
-int32_t zir_foreign_compiler_check_value__select_children(ZirModule* module, ZirFunction* fn, int32_t index, int32_t callable, uint8_t* expected) __asm__("private_tsx_select_children");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_check_value__order_using_expressions(ZirFunction* function) __asm__("_private_check_order_using_expressions");
 #else
 int32_t zir_foreign_compiler_check_value__order_using_expressions(ZirFunction* function) __asm__("private_check_order_using_expressions");
@@ -4896,17 +4891,6 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
     }
     ZirModule* slot_owner = (void *)0;
     ZirType* slot = zir_foreign_compiler_check_value__FindType(c->module, expected, &(slot_owner));
-    if (index >= 0 && ((ZirExprKind)((c->fn->exprs[index]).kind)) == ((ZirExprKind)(21))) {
-        int32_t value_0 = 0;
-        if (slot != ((void *)0) && (slot->is_owned_callable != 0 || slot->is_scoped_callable != 0)) {
-            value_0 = 1;
-        }
-        int32_t callable = value_0;
-        if (zir_foreign_compiler_check_value__select_children(c->module, c->fn, index, callable, expected) != 0) {
-            int32_t* value_1 = &(c->aggregate_rewritten);
-            (*value_1) = 1;
-        }
-    }
     if (index >= 0 && slot != ((void *)0) && (slot->is_owned_callable != 0 || slot->is_scoped_callable != 0)) {
         compiler_check_value_contextual_owned_closure(c, index, expected, slot, slot_owner);
         return;
@@ -4920,29 +4904,29 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
         private_check_contextual_slot(c, value->third, expected);
         return;
     }
-    bool value_2 = (int32_t)(((ZirExprKind)(value->kind))) != 1;
-    bool value_3 = value_2;
-    if (!value_3) {
-        bool value_4 = !(value->is_this != 0);
-        bool value_5 = value_4;
-        if (value_5) {
-            uint8_t* value_6 = private_check_lookup(c, (uint8_t*)value->name);
-            value_5 = (value_6[0] != 0);
+    bool value_0 = (int32_t)(((ZirExprKind)(value->kind))) != 1;
+    bool value_1 = value_0;
+    if (!value_1) {
+        bool value_2 = !(value->is_this != 0);
+        bool value_3 = value_2;
+        if (value_3) {
+            uint8_t* value_4 = private_check_lookup(c, (uint8_t*)value->name);
+            value_3 = (value_4[0] != 0);
         }
-        value_3 = value_5;
+        value_1 = value_3;
     }
-    if (value_3) {
+    if (value_1) {
         return;
     }
     ZirModule* owner = (void *)0;
     ZirFunction* declaration = (void *)0;
     int32_t resolved = zir_foreign_compiler_check_value__ResolveFunction(c->module, (uint8_t*)value->name, &(owner), &(declaration));
-    bool value_7 = resolved == 1 && (declaration->is_extern == 0 || (slot->is_c_call != 0 && ((ZirExternKind)(declaration->extern_kind)) == ((ZirExternKind)(3))));
-    int32_t value_8 = 0;
-    if (value_7) {
-        value_8 = 1;
+    bool value_5 = resolved == 1 && (declaration->is_extern == 0 || (slot->is_c_call != 0 && ((ZirExternKind)(declaration->extern_kind)) == ((ZirExternKind)(3))));
+    int32_t value_6 = 0;
+    if (value_5) {
+        value_6 = 1;
     }
-    int32_t matches = value_8;
+    int32_t matches = value_6;
     uint8_t* actual_arguments = compiler_check_types_CheckCString(StringLiteral(""));
     uint8_t* actual_return = compiler_check_types_CheckCString(StringLiteral(""));
     if (matches != 0) {
@@ -4950,9 +4934,9 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
         actual_return = &(declaration->return_type[0]);
     } else if (resolved == 0 && slot->is_c_call != 0) {
         ZirImport* imported = (void *)0;
-        ZirModule* value_9 = c->module;
-        uint8_t* value_10 = (uint8_t*)value->name;
-        int32_t found = zir_foreign_compiler_check_value__ResolveForeignImportAt(value_9, value_10, zir_foreign_compiler_check_value__SpanPath(value->span), &(owner), &(imported));
+        ZirModule* value_7 = c->module;
+        uint8_t* value_8 = (uint8_t*)value->name;
+        int32_t found = zir_foreign_compiler_check_value__ResolveForeignImportAt(value_7, value_8, zir_foreign_compiler_check_value__SpanPath(value->span), &(owner), &(imported));
         if (found == 1 && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(3)) && imported->is_varargs == 0) {
             actual_arguments = &(imported->args[0]);
             actual_return = &(imported->return_type[0]);
@@ -4963,30 +4947,30 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
         uint8_t* actual_scalar = zir_foreign_compiler_check_value__ScalarType(actual_return);
         uint8_t* wanted_scalar = zir_foreign_compiler_check_value__ScalarType((uint8_t*)(&(slot->procedure_return_type)));
         if (actual_scalar[0] != 0 || wanted_scalar[0] != 0) {
-            bool value_11 = zir_foreign_compiler_check_value__strcmp(actual_scalar, wanted_scalar) != 0;
-            int32_t value_12 = 0;
-            if (!value_11) {
-                value_12 = 1;
+            bool value_9 = zir_foreign_compiler_check_value__strcmp(actual_scalar, wanted_scalar) != 0;
+            int32_t value_10 = 0;
+            if (!value_9) {
+                value_10 = 1;
             }
-            matches = value_12;
+            matches = value_10;
         } else {
             matches = private_check_callback_type_equal(owner, actual_return, slot_owner, (uint8_t*)(&(slot->procedure_return_type)), 0);
         }
     }
-    uint8_t* value_13 = (void *)0;
+    uint8_t* value_11 = (void *)0;
     if (matches != 0) {
-        value_13 = actual_arguments;
+        value_11 = actual_arguments;
     } else {
-        uint8_t* value_14 = compiler_check_types_CheckCString(StringLiteral(""));
-        value_13 = value_14;
+        uint8_t* value_12 = compiler_check_types_CheckCString(StringLiteral(""));
+        value_11 = value_12;
     }
-    ZirParameters* actual = zir_foreign_compiler_check_value__ParametersOf(value_13);
+    ZirParameters* actual = zir_foreign_compiler_check_value__ParametersOf(value_11);
     ZirParameters* wanted = zir_foreign_compiler_check_value__ParametersOf((uint8_t*)(&(slot->body)));
-    int32_t value_15 = 0;
+    int32_t value_13 = 0;
     if (actual->count == wanted->count) {
-        value_15 = 1;
+        value_13 = 1;
     }
-    matches = (int32_t)((uint32_t)matches & (uint32_t)value_15);
+    matches = (int32_t)((uint32_t)matches & (uint32_t)value_13);
     {
         int32_t i = 0;
         while (true) {
@@ -5004,12 +4988,12 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
                 uint8_t* actual_scalar = zir_foreign_compiler_check_value__ScalarType(actual_type);
                 uint8_t* wanted_scalar = zir_foreign_compiler_check_value__ScalarType(wanted_type);
                 if (actual_scalar[0] != 0 || wanted_scalar[0] != 0) {
-                    bool value_16 = zir_foreign_compiler_check_value__strcmp(actual_scalar, wanted_scalar) != 0;
-                    int32_t value_17 = 0;
-                    if (!value_16) {
-                        value_17 = 1;
+                    bool value_14 = zir_foreign_compiler_check_value__strcmp(actual_scalar, wanted_scalar) != 0;
+                    int32_t value_15 = 0;
+                    if (!value_14) {
+                        value_15 = 1;
                     }
-                    matches = value_17;
+                    matches = value_15;
                 } else {
                     matches = private_check_callback_type_equal(owner, actual_type, slot_owner, wanted_type, 0);
                 }
@@ -5020,20 +5004,20 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
         zir_loop_break_1: ;
     }
     if (!(matches != 0)) {
-        ZirSourceSpan value_18 = value->span;
-        uint8_t* value_19 = compiler_check_types_CheckCString(StringLiteral("check.slot_signature"));
-        uint8_t* value_20 = compiler_check_types_CheckCString(StringLiteral("function does not match slot signature %s: %s"));
-        zir_foreign_compiler_check_value__Diagnostic(value_18, value_19, value_20, expected, (uint8_t*)value->name);
+        ZirSourceSpan value_16 = value->span;
+        uint8_t* value_17 = compiler_check_types_CheckCString(StringLiteral("check.slot_signature"));
+        uint8_t* value_18 = compiler_check_types_CheckCString(StringLiteral("function does not match slot signature %s: %s"));
+        zir_foreign_compiler_check_value__Diagnostic(value_16, value_17, value_18, expected, (uint8_t*)value->name);
         compiler_check_types_CheckPost0(&(c->errors));
-        int32_t* value_21 = &(c->failed);
-        (*value_21) = 1;
+        int32_t* value_19 = &(c->failed);
+        (*value_19) = 1;
         return;
     }
-    int32_t* value_22 = &(value->is_function_value);
-    (*value_22) = 1;
-    const char ** value_23 = &(value->type);
-    uint8_t* value_24 = zir_foreign_compiler_check_value__KeepName(expected);
-    (*value_23) = (const char *)(value_24);
+    int32_t* value_20 = &(value->is_function_value);
+    (*value_20) = 1;
+    const char ** value_21 = &(value->type);
+    uint8_t* value_22 = zir_foreign_compiler_check_value__KeepName(expected);
+    (*value_21) = (const char *)(value_22);
 }
 
 int32_t

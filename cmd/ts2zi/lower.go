@@ -1,0 +1,506 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/astnav"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+)
+
+type moduleOutput struct {
+	Source  string       `json:"source"`
+	Path    string       `json:"path"`
+	Lines   []sourceSpan `json:"lines"`
+	text    string
+	imports []importPosition
+}
+
+type importPosition struct {
+	generatedLine int
+	authoredLine  int
+	authoredCol   int
+}
+
+type lowerer struct {
+	aliases        []emittedAlias
+	bodies         [][]emittedLine
+	body           *[]emittedLine
+	steps          []loopStep
+	rewrites       sourceRewrites
+	file           *ast.SourceFile
+	check          *checker.Checker
+	program        *compiler.Program
+	outputs        map[tspath.RootedFilePath]string
+	imports        map[*ast.Symbol]string
+	bindings       map[*ast.Symbol]string
+	used           map[string]bool
+	globals        string
+	optionalFields bool
+	output         *moduleOutput
+	text           strings.Builder
+	err            error
+}
+
+type emittedLine struct {
+	span sourceSpan
+	text string
+}
+
+type emittedAlias struct {
+	line   emittedLine
+	public bool
+}
+
+func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites) ([]moduleOutput, error) {
+	var files []*ast.SourceFile
+	paths := make(map[tspath.RootedFilePath]string)
+	used := make(map[string]tspath.RootedFilePath)
+	root := program.GetCurrentDirectory().AsString()
+	for _, file := range program.GetSourceFiles() {
+		if file.IsDeclarationFile {
+			continue
+		}
+		for {
+			path, err := filepath.Rel(root, file.FileName().AsString())
+			if err != nil {
+				return nil, frontendError{nodeSpan(file, file.AsNode()), "ts2zi.module.root", err.Error()}
+			}
+			if filepath.IsLocal(path) {
+				break
+			}
+			parent := filepath.Dir(root)
+			if parent == root {
+				return nil, frontendError{nodeSpan(file, file.AsNode()), "ts2zi.module.root", "no common source root for checked modules"}
+			}
+			root = parent
+		}
+	}
+	for _, file := range program.GetSourceFiles() {
+		if file.IsDeclarationFile {
+			continue
+		}
+		path, err := filepath.Rel(root, file.FileName().AsString())
+		if err != nil || !filepath.IsLocal(path) {
+			return nil, frontendError{nodeSpan(file, file.AsNode()), "ts2zi.module.root", "module is outside the tsconfig directory"}
+		}
+		ext := filepath.Ext(path)
+		if ext != ".ts" && ext != ".tsx" && ext != ".mts" && ext != ".cts" {
+			return nil, frontendError{nodeSpan(file, file.AsNode()), "ts2zi.module.source", "source extension has no native lowering: " + ext}
+		}
+		path = filepath.ToSlash(strings.TrimSuffix(path, ext) + ".zi")
+		if previous := used[path]; previous != "" {
+			return nil, frontendError{nodeSpan(file, file.AsNode()), "ts2zi.module.collision", "output also belongs to " + previous.AsString()}
+		}
+		used[path] = file.FileName()
+		paths[file.FileName()] = path
+		files = append(files, file)
+	}
+	slices.SortFunc(files, func(a, b *ast.SourceFile) int { return a.FileName().Compare(b.FileName()) })
+	outputs := make([]moduleOutput, 0, len(files))
+	for _, file := range files {
+		output, err := lowerModule(ctx, program, file, paths, globals, nativeModules, rewrites)
+		if err != nil {
+			return nil, err
+		}
+		outputs = append(outputs, output)
+	}
+	return outputs, nil
+}
+
+func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeModules map[string]string, rewrites sourceRewrites) (moduleOutput, error) {
+	output := moduleOutput{Source: file.FileName().AsString(), Path: paths[file.FileName()]}
+	c, done := program.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	l := lowerer{
+		rewrites: rewrites, file: file, check: c, program: program, outputs: paths,
+		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
+		globals: globals, output: &output,
+	}
+	for _, node := range file.Statements.Nodes {
+		if node.Kind == ast.KindImportDeclaration {
+			l.lowerImport(node, nativeModules)
+		}
+	}
+	for _, node := range file.Statements.Nodes {
+		if node.Kind == ast.KindImportDeclaration {
+			continue
+		}
+		scope := "#scope_file"
+		if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
+			scope = "#scope_export"
+		}
+		l.line(node, scope)
+		l.declaration(node)
+	}
+	if len(l.aliases) > 0 || l.optionalFields {
+		var prefix strings.Builder
+		lines := make([]sourceSpan, 0, 2+2*len(l.aliases)+len(output.Lines))
+		if l.optionalFields {
+			prefix.WriteString("#scope_module\n__ts_optional :: #import \"std/option\";\n")
+			span := l.span(file.AsNode())
+			lines = append(lines, span, span)
+		}
+		for _, alias := range l.aliases {
+			scope := "#scope_file"
+			if alias.public {
+				scope = "#scope_export"
+			}
+			prefix.WriteString(scope + "\n" + alias.line.text + "\n")
+			lines = append(lines, alias.line.span, alias.line.span)
+		}
+		for index := range output.imports {
+			output.imports[index].generatedLine += len(lines)
+		}
+		output.Lines = append(lines, output.Lines...)
+		output.text = prefix.String() + l.text.String()
+	} else {
+		output.text = l.text.String()
+	}
+	return output, l.err
+}
+
+func (l *lowerer) span(node *ast.Node) sourceSpan {
+	return l.rewrites.span(l.file, astnav.GetStartOfNode(node, l.file, false), node.End())
+}
+
+func (l *lowerer) fail(node *ast.Node, code, message string) string {
+	if l.err == nil {
+		l.err = frontendError{l.span(node), "ts2zi." + code, message}
+	}
+	return ""
+}
+
+func (l *lowerer) unsupported(node *ast.Node, category string) string {
+	return l.fail(node, "lower."+category, "native lowering for "+node.KindString()+" is pending")
+}
+
+func (l *lowerer) line(node *ast.Node, text string) {
+	if l.err != nil {
+		return
+	}
+	line := emittedLine{l.span(node), text}
+	if l.body != nil {
+		*l.body = append(*l.body, line)
+		return
+	}
+	l.writeLine(line)
+}
+
+func (l *lowerer) writeLine(line emittedLine) {
+	l.output.Lines = append(l.output.Lines, line.span)
+	for {
+		open := strings.IndexByte(line.text, 0)
+		if open < 0 {
+			l.text.WriteString(line.text)
+			l.text.WriteByte('\n')
+			return
+		}
+		l.text.WriteString(line.text[:open])
+		id, tail, _ := strings.Cut(line.text[open+1:], "\x00")
+		index, _ := strconv.Atoi(id)
+		l.text.WriteByte('\n')
+		for _, inner := range l.bodies[index] {
+			l.writeLine(inner)
+		}
+		l.output.Lines = append(l.output.Lines, line.span)
+		line.text = tail
+	}
+}
+
+func (l *lowerer) synthetic(node *ast.Node) bool {
+	r := l.rewrites[l.file.FileName()]
+	return r != nil && r.synthetic(astnav.GetStartOfNode(node, l.file, false))
+}
+
+func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
+	decl := node.AsImportDeclaration()
+	resolved := l.program.GetResolvedModuleFromModuleSpecifier(l.file, decl.ModuleSpecifier)
+	if !resolved.IsResolved() {
+		l.fail(node, "module.unresolved", "tsgo could not resolve "+decl.ModuleSpecifier.Text())
+		return
+	}
+	if len(l.output.imports) == 0 {
+		l.line(node, "#scope_module")
+	}
+	alias := fmt.Sprintf("__ts_import_%d", len(l.output.Lines))
+	spelling := decl.ModuleSpecifier.Text()
+	relative := strings.HasPrefix(spelling, "./") || strings.HasPrefix(spelling, "../")
+	if resolved.IsCustomResolution && !relative && !filepath.IsAbs(spelling) {
+		l.line(node, fmt.Sprintf("%s :: #import %s;", alias, quoteZiran(spelling)))
+	} else if native := nativeModules[resolved.ResolvedFileName.AsString()]; native != "" {
+		if relative && resolved.IsCustomResolution {
+			l.line(node, fmt.Sprintf("%s :: #import, file %s;", alias, quoteZiran(spelling)))
+		} else {
+			l.line(node, fmt.Sprintf("%s :: #import %s;", alias, quoteZiran(native)))
+		}
+	} else {
+		if l.outputs[resolved.ResolvedFileName] == "" {
+			l.fail(node, "module.native_contract", "no checked implementation for "+decl.ModuleSpecifier.Text())
+			return
+		}
+		path, err := filepath.Rel(filepath.Dir(l.file.FileName().AsString()), resolved.ResolvedFileName.AsString())
+		if err != nil {
+			l.fail(node, "module.path", err.Error())
+			return
+		}
+		l.line(node, fmt.Sprintf("%s :: #import, file %s;", alias, quoteZiran(filepath.ToSlash(path))))
+	}
+	span := l.span(decl.ModuleSpecifier)
+	l.output.imports = append(l.output.imports, importPosition{len(l.output.Lines), span.Line, span.Column})
+	if decl.ImportClause == nil {
+		return
+	}
+	clause := decl.ImportClause.AsImportClause()
+	if clause.Name() != nil {
+		l.unsupported(clause.Name(), "default_import")
+		return
+	}
+	bindings := clause.NamedBindings
+	if bindings == nil {
+		return
+	}
+	if bindings.Kind == ast.KindNamespaceImport {
+		l.imports[l.check.GetSymbolAtLocation(bindings.Name())] = alias
+		return
+	}
+	for _, entry := range bindings.Elements() {
+		l.imports[l.check.GetSymbolAtLocation(entry.Name())] = alias + "." + l.name(entry.PropertyNameOrName())
+	}
+}
+
+func (l *lowerer) name(node *ast.Node) string {
+	if node.Kind != ast.KindIdentifier {
+		return l.unsupported(node, "identifier")
+	}
+	name := node.Text()
+	for _, ch := range name {
+		if ch != '_' && (ch < '0' || ch > '9') && (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') {
+			return l.fail(node, "lower.identifier", "identifier requires a native name encoding: "+name)
+		}
+	}
+	if strings.HasPrefix(name, "__ts_") || strings.HasPrefix(name, "__tsx_") {
+		return l.fail(node, "lower.identifier", "name uses the generated identifier prefix: "+name)
+	}
+	return name
+}
+
+func (l *lowerer) reference(node *ast.Node) string {
+	if node.Kind == ast.KindQualifiedName {
+		n := node.AsQualifiedName()
+		return l.reference(n.Left) + "." + l.name(n.Right)
+	}
+	symbol := l.check.GetSymbolAtLocation(node)
+	if ref := l.imports[symbol]; ref != "" {
+		return ref
+	}
+	if ref := l.bindings[symbol]; ref != "" {
+		return ref
+	}
+	return l.name(node)
+}
+
+func (l *lowerer) binding(node *ast.Node) string {
+	name := l.declaredName(node)
+	symbol := l.check.GetSymbolAtLocation(node)
+	if symbol == nil {
+		return l.unsupported(node, "binding_symbol")
+	}
+	if l.used[name] {
+		name = fmt.Sprintf("__ts_%s_%d", name, len(l.bindings))
+	}
+	l.used[name] = true
+	l.bindings[symbol] = name
+	return name
+}
+
+func (l *lowerer) declaredName(node *ast.Node) string {
+	name := l.name(node)
+	if l.globals != "" {
+		switch name {
+		case "NativeRef", "NativeSlice", "nativeInit", "nativeRef", "nativeDeref", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation":
+			return l.fail(node, "native.reserved_binding", "this identifier is reserved for a native TypeScript intrinsic")
+		}
+	}
+	return name
+}
+
+func (l *lowerer) isNative(node *ast.Node) bool {
+	if l.globals == "" || node.Kind != ast.KindIdentifier {
+		return false
+	}
+	symbol := l.check.GetSymbolAtLocation(node)
+	if symbol == nil {
+		return false
+	}
+	for _, declaration := range symbol.Declarations() {
+		if ast.GetSourceFileOfNode(declaration).FileName().AsString() == l.globals {
+			return true
+		}
+	}
+	return false
+}
+
+func nativeScalar(name string) bool {
+	switch name {
+	case "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "isize", "usize", "float32", "float64":
+		return true
+	default:
+		return false
+	}
+}
+
+func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
+	flags := t.Flags()
+	switch {
+	case l.globals != "" && flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0:
+		return l.fail(node, "native.dynamic_type", l.check.TypeToString(t)+" has no native checked representation")
+	case flags&checker.TypeFlagsEnumLike != 0:
+		return l.fail(node, "lower.enum", "enum values require an explicit native type")
+	case flags&checker.TypeFlagsNumberLike != 0:
+		return "float64"
+	case flags&checker.TypeFlagsBooleanLike != 0:
+		return "bool"
+	case flags&checker.TypeFlagsStringLike != 0:
+		return "string"
+	case flags&checker.TypeFlagsVoid != 0:
+		return "void"
+	default:
+		return l.fail(node, "lower.type", "native lowering for resolved type "+l.check.TypeToString(t)+" is pending")
+	}
+}
+
+func (l *lowerer) typeNode(node *ast.Node) string {
+	switch node.Kind {
+	case ast.KindAnyKeyword, ast.KindUnknownKeyword, ast.KindUndefinedKeyword:
+		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
+	case ast.KindLiteralType:
+		if node.AsLiteralTypeNode().Literal.Kind == ast.KindNullKeyword {
+			return l.resolvedType(node, l.check.GetTypeAtLocation(node))
+		}
+		return l.unsupported(node, "literal_type")
+	case ast.KindNumberKeyword, ast.KindBooleanKeyword, ast.KindStringKeyword, ast.KindVoidKeyword:
+		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
+	case ast.KindTypeReference:
+		ref := node.AsTypeReferenceNode()
+		name := l.reference(ref.TypeName)
+		args := node.TypeArguments()
+		if len(args) == 0 {
+			return name
+		}
+		if len(args) == 1 && l.isNative(ref.TypeName) {
+			switch name {
+			case "NativeRef":
+				return "*" + l.typeNode(args[0])
+			case "NativeSlice":
+				return "[]" + l.typeNode(args[0])
+			}
+		}
+		types := make([]string, len(args))
+		for i, arg := range args {
+			types[i] = l.typeNode(arg)
+		}
+		return name + "(" + strings.Join(types, ", ") + ")"
+	case ast.KindParenthesizedType:
+		return l.typeNode(node.Type())
+	case ast.KindFunctionType:
+		signature := l.procedureType(node)
+		alias := fmt.Sprintf("__ts_signature_%d", len(l.aliases))
+		l.aliases = append(l.aliases, emittedAlias{emittedLine{l.span(node), alias + " :: " + signature + ";"}, publicSignature(node)})
+		return alias
+	case ast.KindArrayType:
+		if l.globals != "" {
+			return "[]" + l.typeNode(node.AsArrayTypeNode().ElementType)
+		}
+		return l.unsupported(node, "array_type")
+	case ast.KindTupleType:
+		elems := node.AsTupleTypeNode().Elements.Nodes
+		if l.globals == "" || len(elems) == 0 {
+			return l.unsupported(node, "tuple_type")
+		}
+		typeName := l.typeNode(elems[0])
+		for _, elem := range elems[1:] {
+			if l.typeNode(elem) != typeName || l.check.GetTypeAtLocation(elem) != l.check.GetTypeAtLocation(elems[0]) {
+				return l.unsupported(elem, "heterogeneous_tuple_type")
+			}
+		}
+		return fmt.Sprintf("[%d]%s", len(elems), typeName)
+	default:
+		return l.unsupported(node, "type")
+	}
+}
+
+func publicSignature(node *ast.Node) bool {
+	for child := node; child.Parent != nil; child = child.Parent {
+		switch child.Parent.Kind {
+		case ast.KindBlock:
+			return false
+		case ast.KindSourceFile:
+			return ast.GetCombinedModifierFlags(child)&ast.ModifierFlagsExport != 0
+		}
+	}
+	return false
+}
+
+func (l *lowerer) declaration(node *ast.Node) {
+	switch node.Kind {
+	case ast.KindFunctionDeclaration:
+		l.function(node)
+	case ast.KindVariableStatement:
+		l.variables(node, true)
+	case ast.KindInterfaceDeclaration:
+		l.record(node)
+	case ast.KindTypeAliasDeclaration:
+		typ := node.Type()
+		if typ.Kind == ast.KindFunctionType {
+			l.line(node, l.declaredName(node.Name())+" :: "+l.procedureType(typ)+";")
+		} else {
+			l.line(node, l.declaredName(node.Name())+" :: "+l.typeNode(typ)+";")
+		}
+	case ast.KindEmptyStatement:
+	default:
+		l.unsupported(node, "declaration")
+	}
+}
+
+func (l *lowerer) record(node *ast.Node) {
+	decl := node.AsInterfaceDeclaration()
+	if decl.HeritageClauses != nil {
+		l.unsupported(node, "interface_heritage")
+		return
+	}
+	generic := ""
+	if decl.TypeParameters != nil {
+		var parameters []string
+		for _, parameter := range decl.TypeParameters.Nodes {
+			typ := parameter.AsTypeParameterDeclaration()
+			if typ.Constraint != nil || typ.DefaultType != nil {
+				l.unsupported(parameter, "type_parameter")
+				return
+			}
+			parameters = append(parameters, "$"+l.name(parameter.Name())+": Type")
+		}
+		generic = "(" + strings.Join(parameters, ", ") + ")"
+	}
+	l.line(node, l.declaredName(node.Name())+" :: struct"+generic+" {")
+	for _, member := range decl.Members.Nodes {
+		if member.Kind != ast.KindPropertySignature {
+			l.unsupported(member, "record_member")
+			return
+		}
+		fieldType := l.typeNode(member.Type())
+		if member.AsPropertySignatureDeclaration().PostfixToken != nil {
+			l.optionalFields = true
+			fieldType = "__ts_optional.Option(" + fieldType + ")"
+		}
+		l.line(member, l.name(member.Name())+": "+fieldType)
+	}
+	l.line(node, "}")
+}

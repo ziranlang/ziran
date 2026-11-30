@@ -1,0 +1,110 @@
+#import "std/file"
+#import "std/c_string"
+#import "std/byte_text_linux"
+#import "std/text_tools"
+
+Join :: (left: string, right: string) -> string {
+    parts := string.[left, right]
+    return TextDetach(TextJoin(parts[:], ""))
+}
+
+#if #defined(_WIN32) {
+    kernel32 :: #system_library "kernel32";
+    WideFromUtf8 :: (page: u32, flags: u32, input: *u8, length: s32, output: *u16, room: s32) -> s32 #foreign kernel32 "MultiByteToWideChar";
+    Inherit :: (handle: *void, mask: u32, flags: u32) -> s32 #foreign kernel32 "SetHandleInformation";
+    CreateProcess :: (path: *u16, command: *u16, process_attributes: *void, thread_attributes: *void,
+        inherit: s32, flags: u32, environment: *void, directory: *u16,
+        startup: *StartupInfo, process: *ProcessInfo) -> s32 #foreign kernel32 "CreateProcessW";
+    Wait :: (process: *void, milliseconds: u32) -> u32 #foreign kernel32 "WaitForSingleObject";
+    ExitCode :: (process: *void, code: *u32) -> s32 #foreign kernel32 "GetExitCodeProcess";
+    Terminate :: (process: *void, code: u32) -> s32 #foreign kernel32 "TerminateProcess";
+    CloseProcess :: (process: *void) -> s32 #foreign kernel32 "CloseHandle";
+
+    StartupInfo :: struct {
+        size: u32
+        reserved: *u16
+        desktop: *u16
+        title: *u16
+        x: u32; y: u32; width: u32; height: u32
+        columns: u32; rows: u32; fill: u32; flags: u32
+        show: u16; reserved_count: u16
+        reserved_bytes: *u8
+        input: *void; output: *void; error: *void
+    }
+    ProcessInfo :: struct { process: *void; thread: *void; process_id: u32; thread_id: u32 }
+
+    Run :: (name: string) -> (code: u32, ok: bool) {
+        path: [512]u8
+        if !CopyCString(Join("./", name), path[:]) { return 0, false }
+        output := OpenReplace(Join(name, ".actual"))
+        if !output.valid { return 0, false }
+        defer { unused CloseFile(output) }
+        errors := OpenReplace(Join(name, ".errors"))
+        if !errors.valid { return 0, false }
+        defer { unused CloseFile(errors) }
+        application: [512]u16
+        if WideFromUtf8(65001, 8, *path[0], -1, *application[0], 512) <= 0 { return 0, false }
+        startup: StartupInfo
+        startup.size = cast(u32)size_of(StartupInfo)
+        startup.flags = 256
+        startup.output = cast(*void)cast(isize)output.fd
+        startup.error = cast(*void)cast(isize)errors.fd
+        if Inherit(startup.output, 1, 1) == 0 || Inherit(startup.error, 1, 1) == 0 { return 0, false }
+        process: ProcessInfo
+        if CreateProcess(*application[0], null, null, null, 1, 0, null, null, *startup, *process) == 0 { return 0, false }
+        unused CloseProcess(process.thread)
+        handle := process.process
+        defer { unused CloseProcess(handle) }
+        if Wait(handle, 180000) != 0 {
+            unused Terminate(handle, 124)
+            unused Wait(handle, 10000)
+            return 0, false
+        }
+        code: u32
+        read := ExitCode(handle, *code) != 0
+        return code, read
+    }
+}
+
+#program_export
+main :: () -> s32 {
+    #if !#defined(_WIN32) {
+        print("native Windows parity requires a Windows host\n")
+        return 1
+    } else {
+        count_text, count_read := ReadEntireFile("expected-count")
+        expected_count, count_valid := TextInteger(count_text)
+        if !count_read || !count_valid || expected_count < 1 { return 1 }
+        directory := OpenDirectory(".")
+        if !directory.valid { return 1 }
+        defer { unused CloseDirectory(*directory) }
+        count: s32
+        while true {
+            entry := NextDirectoryEntry(*directory)
+            if !entry.valid { break }
+            name := TextFromBytes(entry.name[0:entry.name_count])
+            if !TextHasSuffix(name, ".exe.status") { continue }
+            exe := name[0:name.count - 7]
+            expected_text, status_read := ReadEntireFile(name)
+            expected, status_valid := TextInteger(expected_text)
+            output, output_read := ReadEntireFile(Join(exe, ".stdout"))
+            if !status_read || !status_valid || expected < 0 || expected > 4294967295 || !output_read { return 1 }
+            code, ran := Run(exe)
+            actual, actual_read := ReadEntireFile(Join(exe, ".actual"))
+            if !ran || !actual_read || cast(u64)code != cast(u64)expected || actual != output {
+                print("FAIL %: Windows status %, expected %, output bytes %/%\n", exe, code, expected, actual.count, output.count)
+                errors, found := ReadEntireFile(Join(exe, ".errors"))
+                if found { print("%", errors) }
+                return 1
+            }
+            count += 1
+            print("PASS %\n", exe)
+        }
+        if directory.failed || cast(s64)count != expected_count {
+            print("Windows parity ran % cases, expected %\n", count, expected_count)
+            return 1
+        }
+        print("Native Windows parity: % PE executables matched output and status\n", count)
+        return 0
+    }
+}

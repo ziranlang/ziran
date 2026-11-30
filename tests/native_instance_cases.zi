@@ -20,6 +20,7 @@ AddressLimit :: struct { current: usize; maximum: usize }
 SetAddressLimit :: (resource: s32, limit: *AddressLimit) -> s32 #foreign libc "setrlimit";
 MapAnonymous :: (address: *void, length: usize, protection: s32, flags: s32, fd: s32, offset: s64) -> *void #foreign libc "mmap64";
 Unmap :: (address: *void, length: usize) -> s32 #foreign libc "munmap";
+LookupSymbol :: (handle: *void, name: *u8) -> *void #foreign libc "dlsym";
 
 // Public ziran_host.h ABI. Keep the callback and its assertions in Ziran.
 HostValue :: struct {
@@ -79,11 +80,19 @@ CanReserve :: (bytes: usize) -> bool {
     return Unmap(memory, bytes) == 0
 }
 
+// A sanitizer runtime reserves its shadow far beyond any address limit this
+// file could enforce, so only plain builds constrain the address space.
+Sanitized :: () -> bool {
+    name: [16]u8
+    if !CopyCString("__asan_init", name[:]) { return false }
+    return LookupSymbol(cast(*void)null, *name[0]) != null
+}
+
 ReentrantInstances :: (path: *u8) -> s32 {
     // Even a single preferred 256 MiB reservation cannot fit. The callback
     // chain needs distinct live arenas for A and B under this limit.
     limit := AddressLimit.{current = 234881024, maximum = 234881024}
-    if SetAddressLimit(9, *limit) != 0 { return 2 }
+    if !Sanitized() && SetAddressLimit(9, *limit) != 0 { return 2 }
     bundle := OpenBundle(path)
     if bundle == null { return 10 }
     defer CloseBundle(bundle)
@@ -131,7 +140,7 @@ CloseInstances :: (instances: []*void) {
 IdleInstances :: (path: *u8) -> s32 {
     bytes: usize = ifx size_of(usize) == 8 then cast(usize)3221225472 else cast(usize)805306368
     limit := AddressLimit.{current = bytes, maximum = bytes}
-    if SetAddressLimit(9, *limit) != 0 { return 2 }
+    if !Sanitized() && SetAddressLimit(9, *limit) != 0 { return 2 }
     bundle := OpenBundle(path)
     if bundle == null { return 3 }
     defer CloseBundle(bundle)
@@ -155,7 +164,7 @@ FragmentedArena :: (path: *u8, backend: s32) -> s32 {
     // Native execution reserves its active frame arena in address space.
     bytes := cast(usize)(ifx backend == 1 then 33554432 else 805306368)
     limit := AddressLimit.{current = bytes, maximum = bytes}
-    if SetAddressLimit(9, *limit) != 0 { return 2 }
+    if !Sanitized() && SetAddressLimit(9, *limit) != 0 { return 2 }
     bundle := OpenBundle(path)
     if bundle == null { return 3 }
     defer CloseBundle(bundle)

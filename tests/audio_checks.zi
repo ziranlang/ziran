@@ -36,6 +36,7 @@ Compile :: (test: *NativeTest, source: string, name: string, fake: bool, sdl: bo
     compile: Vec(string)
     flags := string.[NativeCompiler(), "-std=c11", "-O1", CheckConcat("-I", generated)]
     for flag: flags { VecPush(compile, flag) }
+    if !NativeAssert(test, NativeWords(EnvironmentText("VM_CFLAGS"), *compile), "parse native compiler flags") { return client }
     files := NativeFiles(generated, ".c", true)
     for file: files { VecPush(compile, file) }
     if fake { VecPush(compile, "-Wl,--export-dynamic"); VecPush(compile, "-Wl,--wrap=dlopen") }

@@ -173,6 +173,7 @@ CheckArguments :: (name: string, bin: string, repo: string) -> Vec(string) {
             VecPush(result, "env")
             libraries := CheckConcat(EnvironmentText("LDLIBS"), " ")
             libraries = CheckConcat(libraries, CheckPath(PathParent(bin), "libziran.a"))
+            libraries = CheckConcat(CheckConcat(libraries, " "), EnvironmentText("VM_CFLAGS"))
             VecPush(result, CheckConcat("LDLIBS=", libraries))
         }
         prefix := string.[ziran, "run", "--target=c", "--root", tests]

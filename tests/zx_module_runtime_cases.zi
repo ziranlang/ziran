@@ -612,7 +612,9 @@ CancellationCases :: (test: *NativeTest, compiler: string, std: string) -> bool 
     defer { unused Mutex.Close(*state.gate) }
     binding := Host.HostBinding.{HostedBytes("cancel_guest"), HostedBytes("Ready"),
         CancellationReady, cast(*void)*state}
-    root := HostedBytes(test.work)
+    root_storage: [4096]u8
+    if !NativeAssert(test, CopyCString(test.work, root_storage[:]), "copy the cancellation root path") { return false }
+    root := *root_storage[0]
     config := LoaderConfig.{roots = *root, root_count = 1, options = .{1, 0, 0},
         library_bindings = *binding, library_binding_count = 1}
     loader := OpenLoader(*config)

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep the lowered operation source alive while a parse error is reported, so
+  diagnostic recovery no longer reads freed memory, and fetch package
+  dependencies with a single-commit shallow fetch instead of full clones.
 - Supply process argument counts and UTF-8 arguments to native Linux ELF and
   Windows PE executables, including checked argument string lifetimes.
 - Elide repeated checked heap-pointer resolution within a block after

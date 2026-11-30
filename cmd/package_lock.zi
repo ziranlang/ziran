@@ -781,10 +781,10 @@ PkgRemoveTemporary :: (path: string) {
     unused PkgCapture(args[:], "")
 }
 
-// Concurrent commands share one cache. A fresh entry is cloned into a private
+// Concurrent commands share one cache. A fresh entry is fetched into a private
 // "<id>.tmp-" sibling and published with a rename that never replaces, so a
-// half-written clone is never at the entry path. "<id>.lock" serializes
-// cloning, validation, repair and fetching of one entry. Only the exact
+// half-written fetch is never at the entry path. "<id>.lock" serializes
+// fetching, validation and repair of one entry. Only the exact
 // entry name is ever read, so a crashed run's temporary sibling or lock file
 // is never mistaken for an entry.
 PkgCheckout :: (url: string, commit: string, offline: bool) -> string {
@@ -825,22 +825,17 @@ PkgUseEntry :: (destination: string, url: string, commit: string, offline: bool)
     // missing payload offline; network access is needed only for an absent
     // target commit. Never fetch into an arbitrary or modified checkout.
     if !offline && head != commit && PkgCheckoutAt(destination, head) {
-        fetch: [5]string
-        fetch[0] = "git"
-        fetch[1] = "-C"
-        fetch[2] = destination
-        fetch[3] = "fetch"
-        fetch[4] = url
-        if PkgRemoteCapture(fetch[:], 4).code == 0 &&
+        fetch := string.["git", "-C", destination, "fetch", "--quiet", "--no-tags", "--depth", "1", url, commit]
+        if PkgRemoteCapture(fetch[:], 8).code == 0 &&
             PkgCheckoutAt(destination, commit) { return destination }
     }
     PkgDropCheckout(destination)
     return ""
 }
 
-// Clones into a private sibling, checks it out and publishes it. A failed
-// attempt removes only its own temporary directory. When another process
-// published first, its entry is validated like any existing one.
+// Fetches only the commit into a private sibling, checks it out and publishes
+// it. A failed attempt removes only its own temporary directory. When another
+// process published first, its entry is validated like any existing one.
 PkgPublishEntry :: (sources: string, id: string, destination: string, url: string,
     commit: string) -> string {
     temporary: string = PkgTemporaryEntry(sources, id)
@@ -848,14 +843,11 @@ PkgPublishEntry :: (sources: string, id: string, destination: string, url: strin
         unused PkgFail(PkgJoin("cannot create a temporary package checkout in ", sources))
         return ""
     }
-    args: [6]string
-    args[0] = "git"
-    args[1] = "clone"
-    args[2] = "--quiet"
-    args[3] = "--no-checkout"
-    args[4] = url
-    args[5] = temporary
-    if PkgRemoteCapture(args[:], 4).code != 0 || !PkgCheckoutAt(temporary, commit) {
+    init := string.["git", "init", "--quiet", temporary]
+    origin := string.["git", "-C", temporary, "remote", "add", "origin", url]
+    fetch := string.["git", "-C", temporary, "fetch", "--quiet", "--no-tags", "--depth", "1", url, commit]
+    if PkgCapture(init[:], "").code != 0 || PkgCapture(origin[:], "").code != 0 ||
+        PkgRemoteCapture(fetch[:], 8).code != 0 || !PkgCheckoutAt(temporary, commit) {
         PkgRemoveTemporary(temporary)
         unused PkgFail(PkgJoin3("cannot check out ", url, PkgJoin(" at ", commit)))
         return ""

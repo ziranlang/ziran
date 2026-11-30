@@ -2609,6 +2609,6 @@ ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCom
     callback: ZirCompileImportResolver = cast(ZirCompileImportResolver)null
     if resolver != cast(ZirCompileImportResolver)null { callback = resolve_imports_outside_operation }
     program := parse_source(path, root, lowered, callback, cast(*void)*imports, defines, define_count, site)
-    CompilerFree(cast(*void)lowered)
+    if program != null { CompilerFree(cast(*void)lowered) }
     return program
 }

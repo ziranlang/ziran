@@ -91,7 +91,7 @@ SiteLibraryInputs :: (test: *NativeTest, document: *JsonDocument,
     tool_revision := FixtureGit(test, test.repo, tool_args[:])
     parts := string.["[package]\nname = \"SiteLibraryInputs\"\nmodule_roots = [\"tests\"]\n",
         "[toolchain]\ngit = \"https://git.waozi.xyz/ziranlang/ziran.git\"\nref = ", FixtureQuote(tool_revision),
-        "\n[dependencies.kryon]\ngit = \"https://git.waozi.xyz/kryonlabs/kryon.git\"\nref = ", FixtureQuote(revision), "\n"]
+        "\n[dependencies.kryon]\ngit = ", FixtureQuote(CheckField(document, document.root, "repository")), "\nref = ", FixtureQuote(revision), "\n"]
     if !NativeWrite(test, CheckPath(fixture, "ziran.toml"), TextDetach(TextJoin(parts[:], ""))) { return "" }
     aliases := string.["ziran"]
     paths := string.[test.repo]

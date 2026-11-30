@@ -32,7 +32,7 @@ check: zx-tools
 # relinked for a new checkout path (a prebuilt tree) recompiles nothing.
 $(ASSEMBLY_C)/.ran: assembly.mk $(ASSEMBLY_SOURCES) $(GEN_ZI2C)
 	rm -rf $(BUILD_DIR)/compiler-assembly.next
-	env -u DISPLAY -u WAYLAND_DISPLAY $(GEN_ZI2C) --no-main --root cmd -o $(BUILD_DIR)/compiler-assembly.next \
+	env -u DISPLAY -u WAYLAND_DISPLAY $(GEN_ZI2C) --no-main $(ZIRAN_DEFINES) --root cmd -o $(BUILD_DIR)/compiler-assembly.next \
 	    cmd/compiler_lowered_verify.zi cmd/compiler_zir_lower.zi cmd/compiler_exec_serial.zi cmd/compiler_exec_link.zi cmd/compiler_exec.zi cmd/compiler_opt.zi \
 	    cmd/compiler_machine_pipeline.zi cmd/compiler_native_cache.zi cmd/compiler_zx_run.zi
 	@mkdir -p $(ASSEMBLY_C); changed=; \
@@ -87,7 +87,7 @@ $(BUILD_DIR)/obj/native-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(ENGINE_NA
 ZX2NATIVE_C := $(BUILD_DIR)/zx2native-c
 $(ZX2NATIVE_C)/.generated: cmd/zx2native.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
     $(BUILD_DIR)/compiler-assembly/.generated $(BIN_DIR)/zi2c
-	$(BIN_DIR)/zi2c --entry zx2native:main --root cmd --module-path std -o $(ZX2NATIVE_C) cmd/zx2native.zi
+	$(BIN_DIR)/zi2c --entry zx2native:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZX2NATIVE_C) cmd/zx2native.zi
 	touch $@
 $(ZX2NATIVE_C)/%.c: $(ZX2NATIVE_C)/.generated
 	@test -f $@

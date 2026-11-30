@@ -1796,19 +1796,38 @@ compiler_zx_link_RewriteRecordBody(FieldUse* use, uint8_t* body, size_t size)
             }
             uint8_t* prefix = value_1;
             uint8_t* value_8 = (void *)0;
+            if ((field.note)[0] != 0) {
+                String value_9 = StringLiteral(" #note ");
+                uint8_t* value_10 = (void *)0;
+                {
+                    String s = value_9;
+                    value_10 = ((StaticText*)(&(s)))->data;
+                }
+                value_8 = value_10;
+            } else {
+                String value_12 = StringLiteral("");
+                uint8_t* value_13 = (void *)0;
+                {
+                    String s = value_12;
+                    value_13 = ((StaticText*)(&(s)))->data;
+                }
+                value_8 = value_13;
+            }
+            uint8_t* note = value_8;
+            uint8_t* value_15 = (void *)0;
             {
                 uint8_t* p = body;
                 size_t n = length;
-                value_8 = (uint8_t*)(((size_t)(p) + n));
+                value_15 = (uint8_t*)(((size_t)(p) + n));
             }
-            size_t value_10 = size - length;
-            String value_11 = StringLiteral("%s%s: %s\n");
-            uint8_t* value_12 = (void *)0;
+            size_t value_17 = size - length;
+            String value_18 = StringLiteral("%s%s: %s%s%s\n");
+            uint8_t* value_19 = (void *)0;
             {
-                String s = value_11;
-                value_12 = ((StaticText*)(&(s)))->data;
+                String s = value_18;
+                value_19 = ((StaticText*)(&(s)))->data;
             }
-            int32_t written = zir_foreign_compiler_zx_link__snprintf(value_8, value_10, value_12, prefix, &(field.name[0]), &(field.type[0]));
+            int32_t written = zir_foreign_compiler_zx_link__snprintf(value_15, value_17, value_19, prefix, &(field.name[0]), &(field.type[0]), note, &(field.note[0]));
             if (written < 0 || (size_t)(written) >= size - length) {
                 return false;
             }
@@ -1817,14 +1836,14 @@ compiler_zx_link_RewriteRecordBody(FieldUse* use, uint8_t* body, size_t size)
         index = (int32_t)((uint32_t)index + 1u);
     }
     if (length == 0) {
-        uint8_t* value_14 = body;
-        String value_15 = StringLiteral("_unused: u8\n");
-        uint8_t* value_16 = (void *)0;
+        uint8_t* value_21 = body;
+        String value_22 = StringLiteral("_unused: u8\n");
+        uint8_t* value_23 = (void *)0;
         {
-            String s = value_15;
-            value_16 = ((StaticText*)(&(s)))->data;
+            String s = value_22;
+            value_23 = ((StaticText*)(&(s)))->data;
         }
-        zir_foreign_compiler_zx_link__strcpy(value_14, value_16);
+        zir_foreign_compiler_zx_link__strcpy(value_21, value_23);
     }
     zir_foreign_compiler_zx_link__strcpy(&(use->type->body[0]), body);
     return true;

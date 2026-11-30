@@ -12,6 +12,7 @@ ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s3
 BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
 BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
 CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
+CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
 CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
@@ -353,7 +354,7 @@ check_go_callback :: (module: *IR.ZirModule, binding: *IR.ZirImport, parameters:
     if (!(callback_type_equal(owner, cast(*u8)(*((slot).procedure_return_type)), module, cast(*u8)(*((binding).return_type)), 0) != 0) || (go_getter_contains_owned(owner, cast(*u8)(*((slot).procedure_return_type)), 0) != 0)) {
         return 0
     }
-    arguments: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+    arguments: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
     if !(arguments != null) {
         return 0
     }
@@ -394,8 +395,8 @@ check_go_bind :: (module: *IR.ZirModule, binding: *IR.ZirImport, parameters: *Ch
     if (!(callback_type_equal(input_owner, cast(*u8)(*((input).procedure_return_type)), output_owner, cast(*u8)(*((output).procedure_return_type)), 0) != 0) || (go_getter_contains_owned(input_owner, cast(*u8)(*((input).procedure_return_type)), 0) != 0)) {
         return 0
     }
-    input_args: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
-    output_args: *CheckArray4096_u8 = cast(*CheckArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray4096_u8))))
+    input_args: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
+    output_args: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(64), size_of(CheckArray4096_u8))
     if (!(input_args != null) || !(output_args != null)) {
         CompilerFree(cast(*void)(input_args))
         CompilerFree(cast(*void)(output_args))
@@ -2563,4 +2564,16 @@ check_vec_call_results :: (c: *Checker, index: s32, transferred: s32, discarded:
 #scope_file
 FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
     return (ifx ((fn).args_text != null) then (fn).args_text else CheckCString(""))
+}
+
+#scope_file
+scratch_parts :: (count: usize, size: usize) -> *u8 {
+    parts := cast(*u8)CompilerMalloc(count * size)
+    if parts == null { return null }
+    i: usize = 0
+    while i < count {
+        parts[i * size] = 0
+        i += 1
+    }
+    return parts
 }

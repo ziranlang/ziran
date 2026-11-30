@@ -744,7 +744,7 @@ resolve_function_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8
                     f: s32 = 0
                     while check_loop_6 := (f < (target).function_count) {
                         candidate: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)((target).functions) + cast(usize)(f) * size_of(IR.ZirFunction))
-                        if ((IR.PackageVisible(module, target, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) && !(strcmp(cast(*u8)(*((candidate).name)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8))) != 0)) {
+                        if ((IR.PackageVisible(module, target, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) && name_equal(cast(*u8)(*((candidate).name)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)))) {
                             if (((function)[0] != cast(*IR.ZirFunction)((null))) && ((function)[0] != candidate)) {
                                 ParserSet5(owner, null)
                                 ParserSet6(function, null)
@@ -778,7 +778,7 @@ resolve_function_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8
                 f: s32 = 0
                     while check_loop_7 := ((target != cast(*IR.ZirModule)((null))) && (f < (target).function_count)) {
                         candidate: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)((target).functions) + cast(usize)(f) * size_of(IR.ZirFunction))
-                        if ((IR.PackageVisible(module, target, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) && !(strcmp(cast(*u8)(*((candidate).name)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8))) != 0)) {
+                        if ((IR.PackageVisible(module, target, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) && name_equal(cast(*u8)(*((candidate).name)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)))) {
                         ParserSet5(owner, target)
                         ParserSet6(function, candidate)
                         break check_loop_7
@@ -793,7 +793,7 @@ resolve_function_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8
         i: s32 = 0
         while check_loop_8 := (i < (module).function_count) {
             candidate: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)((module).functions) + cast(usize)(i) * size_of(IR.ZirFunction))
-            if ((strcmp(cast(*u8)(*((candidate).name)), name) != 0) || !(file_scope_visible_at(source_path, (candidate).is_file_private, (candidate).span) != 0)) {
+            if (!name_equal(cast(*u8)(*((candidate).name)), name) || !(file_scope_visible_at(source_path, (candidate).is_file_private, (candidate).span) != 0)) {
                 ParserPost2(*(i))
                 continue check_loop_8
             }
@@ -835,7 +835,7 @@ resolve_function_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8
                 f: s32 = 0
                 while check_loop_10 := (f < (imported).function_count) {
                     candidate: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)((imported).functions) + cast(usize)(f) * size_of(IR.ZirFunction))
-                    if ((!IR.PackageVisible(module, imported, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) || (strcmp(cast(*u8)(*((candidate).name)), name) != 0)) {
+                    if ((!IR.PackageVisible(module, imported, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) || !name_equal(cast(*u8)(*((candidate).name)), name)) {
                         ParserPost2(*(f))
                         continue check_loop_10
                     }
@@ -973,7 +973,7 @@ resolve_global_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8, 
             g: s32 = 0
             while check_loop_13 := (g < (module).global_count) {
                 candidate: *IR.ZirGlobal = cast(*IR.ZirGlobal)(cast(usize)((module).globals) + cast(usize)(g) * size_of(IR.ZirGlobal))
-                if ((strcmp(cast(*u8)(*((candidate).name)), name) != 0) || !(file_scope_visible_at(source_path, (candidate).is_file_private, (candidate).span) != 0)) {
+                if (!name_equal(cast(*u8)(*((candidate).name)), name) || !(file_scope_visible_at(source_path, (candidate).is_file_private, (candidate).span) != 0)) {
                     ParserPost2(*(g))
                     continue check_loop_13
                 }
@@ -1030,7 +1030,7 @@ resolve_global_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8, 
                 g: s32 = 0
                 while check_loop_15 := (g < (target).global_count) {
                     candidate: *IR.ZirGlobal = cast(*IR.ZirGlobal)(cast(usize)((target).globals) + cast(usize)(g) * size_of(IR.ZirGlobal))
-                    if ((((candidate).is_static != 0) || ((candidate).is_file_private != 0)) || (strcmp(cast(*u8)(*((candidate).name)), symbol) != 0)) {
+                    if ((((candidate).is_static != 0) || ((candidate).is_file_private != 0)) || !name_equal(cast(*u8)(*((candidate).name)), symbol)) {
                         ParserPost2(*(g))
                         continue check_loop_15
                     }
@@ -1309,7 +1309,7 @@ imported_type :: (module: *IR.ZirModule, name: *u8, alias: *u8, alias_length: us
                 i: s32 = 0
                 while check_loop_23 := (i < (scope).type_count) {
                     candidate: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((scope).types) + cast(usize)(i) * size_of(IR.ZirType))
-                    if (((candidate).is_file_private != 0) || (strcmp(cast(*u8)(*((candidate).name)), name) != 0)) {
+                    if (((candidate).is_file_private != 0) || !name_equal(cast(*u8)(*((candidate).name)), name)) {
                         ParserPost2(*(i))
                         continue check_loop_23
                     }
@@ -1392,7 +1392,7 @@ find_type :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.Zi
             i: s32 = 0
             while check_loop_25 := ((target != cast(*IR.ZirModule)((null))) && (i < (target).type_count)) {
                 candidate: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((target).types) + cast(usize)(i) * size_of(IR.ZirType))
-                if ((IR.PackageVisible(module, target, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) && !(strcmp(cast(*u8)(*((candidate).name)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8))) != 0)) {
+                if ((IR.PackageVisible(module, target, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) && name_equal(cast(*u8)(*((candidate).name)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)))) {
                     type = candidate
                     scope = target
                     break check_loop_25
@@ -1425,7 +1425,7 @@ exported_define_uncached :: (viewer: *IR.ZirModule, module: *IR.ZirModule, name:
         d: s32 = 0
         while check_loop_26 := (d < (module).define_count) {
             candidate: *IR.ZirDefine = cast(*IR.ZirDefine)(cast(usize)((module).defines) + cast(usize)(d) * size_of(IR.ZirDefine))
-            if ((!IR.PackageVisible(viewer, module, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) || (strcmp(cast(*u8)(*((candidate).name)), name) != 0)) {
+            if ((!IR.PackageVisible(viewer, module, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) || !name_equal(cast(*u8)(*((candidate).name)), name)) {
                 ParserPost2(*(d))
                 continue check_loop_26
             }
@@ -1525,7 +1525,7 @@ define_once :: (once: *DefineOnces, viewer: *IR.ZirModule, module: *IR.ZirModule
         d: s32 = 0
         while check_loop_30 := ((d < (module).define_count) && (status == 0)) {
             candidate: *IR.ZirDefine = cast(*IR.ZirDefine)(cast(usize)((module).defines) + cast(usize)(d) * size_of(IR.ZirDefine))
-            if ((!IR.PackageVisible(viewer, module, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) || (strcmp(cast(*u8)(*((candidate).name)), (once).name) != 0)) {
+            if ((!IR.PackageVisible(viewer, module, (candidate).is_public, (candidate).is_package_private, (candidate).is_file_private)) || !name_equal(cast(*u8)(*((candidate).name)), (once).name)) {
                 ParserPost2(*(d))
                 continue check_loop_30
             }
@@ -1665,7 +1665,7 @@ resolve_define_uncached :: (module: *IR.ZirModule, name: *u8, definition: **IR.Z
                             j: s32 = 0
                             while check_loop_35 := (j < (scope).define_count) {
                                 candidate: *IR.ZirDefine = cast(*IR.ZirDefine)(cast(usize)((scope).defines) + cast(usize)(j) * size_of(IR.ZirDefine))
-                                if (!(file_scope_visible(module, (candidate).is_file_private, (candidate).span) != 0) || (strcmp(cast(*u8)(*((candidate).name)), symbol) != 0)) {
+                                if (!(file_scope_visible(module, (candidate).is_file_private, (candidate).span) != 0) || !name_equal(cast(*u8)(*((candidate).name)), symbol)) {
                                     ParserPost2(*(j))
                                     continue check_loop_35
                                 }
@@ -3730,4 +3730,9 @@ EnumMemberValue :: (type: *IR.ZirType, wanted: *u8, value: *s64) -> s32 {
         }
     }
     return 0
+}
+
+#scope_file
+name_equal :: (left: *u8, right: *u8) -> bool {
+    return left[0] == right[0] && strcmp(left, right) == 0
 }

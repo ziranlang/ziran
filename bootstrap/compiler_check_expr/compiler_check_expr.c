@@ -725,6 +725,7 @@ static uint8_t* compiler_check_expr_FunctionDefaultArgs(ZirFunction* fn) ZIRAN_M
 static int32_t compiler_check_expr_CallerLocationLiteral(ZirModule* module, ZirSourceSpan span, uint8_t* output, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static void compiler_check_expr_LexerInit(ZirLexer* lexer, uint8_t* source, uint8_t* path) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_expr_ParseExprNoDefaults(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_check_expr_scratch_parts(size_t count, size_t size) ZIRAN_MAYBE_UNUSED;
 static uint8_t ScratchKey_expression_type = {0};
 static uint8_t ScratchKey_InferExpressionType = {0};
 
@@ -1050,9 +1051,9 @@ compiler_check_expr_bind_from_application(Checker* c, ZirModule* declaration_own
     int64_t value_9 = (int64_t)((uint64_t)((ZiDivS64((int64_t)((ptrdiff_t)(((size_t)(close) - (size_t)(open)))), sizeof(uint8_t), INT64_MIN))) - UINT64_C(1));
     uint8_t* value_10 = &(((inner_storage_0[0]).items)[value_9]);
     (*value_10) = 0;
-    void* value_11 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(16LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_11 = compiler_check_expr_scratch_parts((size_t)(16LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* names = (CheckArray4096_u8*)(value_11);
-    void* value_12 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(16LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_12 = compiler_check_expr_scratch_parts((size_t)(16LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* types = (CheckArray4096_u8*)(value_12);
     if (names != (CheckArray4096_u8*)(((void *)0)) && types != (CheckArray4096_u8*)(((void *)0))) {
         int32_t name_count = zir_foreign_compiler_check_expr__split_top_level((uint8_t*)(&((inner_storage_0[0]).items)), (uint8_t*)(&((names[0]).items)), 16, (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
@@ -1279,9 +1280,9 @@ compiler_check_expr_overload_score(Checker* c, ZirModule* owner, ZirFunction* fn
             if (!goto_done) {
                 break;
             }
-            void* value_1 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+            uint8_t* value_1 = compiler_check_expr_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
             parameters = (CheckArray4096_u8*)(value_1);
-            void* value_2 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+            uint8_t* value_2 = compiler_check_expr_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
             defaults = (CheckArray4096_u8*)(value_2);
             CheckArray64_s32* value_3 = &(filled_storage_0[0]);
             (*value_3) = (CheckArray64_s32){0};
@@ -1465,9 +1466,9 @@ compiler_check_expr_append_overload_defaults(Checker* c, int32_t index, ZirFunct
     if (!(value_0[0] != 0)) {
         return;
     }
-    void* value_1 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_1 = compiler_check_expr_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* parameters = (CheckArray4096_u8*)(value_1);
-    void* value_2 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_2 = compiler_check_expr_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* defaults = (CheckArray4096_u8*)(value_2);
     void* value_3 = zir_foreign_compiler_check_expr__AllocateOrExit(sizeof(CheckArray64_u8));
     CheckArray64_u8* used_storage_0 = (CheckArray64_u8*)(value_3);
@@ -7360,7 +7361,7 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                         zir_foreign_compiler_check_expr__CompilerFree((void*)(display_name_storage_17));
                         goto zir_loop_break_4;
                     }
-                    void* value_1015 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+                    uint8_t* value_1015 = compiler_check_expr_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
                     CheckArray4096_u8* parameters = (CheckArray4096_u8*)(value_1015);
                     if (parameters == (CheckArray4096_u8*)(((void *)0))) {
                         int32_t* value_1016 = &(c->failed);
@@ -7873,7 +7874,7 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                     callee_owner = slot_owner;
                 }
                 ZirImport* qualified_host = (void *)0;
-                void* value_1146 = zir_foreign_compiler_check_expr__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+                uint8_t* value_1146 = compiler_check_expr_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
                 CheckArray4096_u8* parts = (CheckArray4096_u8*)(value_1146);
                 int32_t actual = 0;
                 int32_t expected = 0;
@@ -9190,4 +9191,21 @@ static int32_t
 compiler_check_expr_ParseExprNoDefaults(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span)
 {
     return zir_foreign_compiler_check_expr__CompilerParseExprNoDefaults(fn, (ZirModule*)(module), (void*)(text), span);
+}
+
+static uint8_t*
+compiler_check_expr_scratch_parts(size_t count, size_t size)
+{
+    void* value_0 = zir_foreign_compiler_check_expr__CompilerMalloc(count * size);
+    uint8_t* parts = (uint8_t*)(value_0);
+    if (parts == ((void *)0)) {
+        return (void *)0;
+    }
+    size_t i = 0;
+    while (i < count) {
+        uint8_t* value_1 = &(parts[(i * size)]);
+        (*value_1) = 0;
+        i = i + 1;
+    }
+    return parts;
 }

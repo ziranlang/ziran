@@ -67,6 +67,13 @@ PointerIndex :: struct {
     count: usize
 }
 
+InternTable :: struct {
+    slots: **void
+    hashes: *u64
+    capacity: usize
+    count: usize
+}
+
 BorrowCheck :: struct {
     text_types: *TextTypeAnswer
     text_type_capacity: usize
@@ -96,6 +103,11 @@ BorrowCheck :: struct {
     branch: s32
     paths: *BorrowPath
     sources: *BorrowSource
+    single_bits: **u64
+    scratch_bits: *u64
+    bits_table: InternTable
+    path_table: InternTable
+    source_table: InternTable
     depth: s32
     changed: s32
     failed: s32

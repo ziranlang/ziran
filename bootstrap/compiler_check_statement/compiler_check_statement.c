@@ -40,6 +40,11 @@ void* zir_foreign_compiler_check_statement__CompilerCalloc(size_t count, size_t 
 void* zir_foreign_compiler_check_statement__CompilerCalloc(size_t count, size_t size) __asm__("CompilerCalloc");
 #endif
 #ifdef __APPLE__
+void* zir_foreign_compiler_check_statement__CompilerMalloc(size_t size) __asm__("_CompilerMalloc");
+#else
+void* zir_foreign_compiler_check_statement__CompilerMalloc(size_t size) __asm__("CompilerMalloc");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_check_statement__CompilerFree(void* pointer) __asm__("_CompilerFree");
 #else
 void zir_foreign_compiler_check_statement__CompilerFree(void* pointer) __asm__("CompilerFree");
@@ -387,6 +392,7 @@ static uint8_t* compiler_check_statement_lend_text_as_string(Checker* c, int32_t
 static int32_t compiler_check_statement_rebuild_postorder(ZirFunction* fn, int32_t index, ZirExpr* out, int32_t* count, int32_t* remap) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_statement_vec_primitive_name(uint8_t* name) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_check_statement_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_check_statement_scratch_parts(size_t count, size_t size) ZIRAN_MAYBE_UNUSED;
 static uint8_t ScratchKey_declared_application_valid = {0};
 static uint8_t ScratchKey_check_type_declarations = {0};
 static uint8_t ScratchKey_normalize_record_arrays = {0};
@@ -981,7 +987,7 @@ compiler_check_statement_check_go_callback(ZirModule* module, ZirImport* binding
     if (!value_5 || compiler_check_statement_go_getter_contains_owned(owner, (uint8_t*)(&(slot->procedure_return_type)), 0) != 0) {
         return 0;
     }
-    void* value_6 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_6 = compiler_check_statement_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* arguments = (CheckArray4096_u8*)(value_6);
     if (!(arguments != ((void *)0))) {
         return 0;
@@ -1071,9 +1077,9 @@ compiler_check_statement_check_go_bind(ZirModule* module, ZirImport* binding, Ch
     if (!value_5 || compiler_check_statement_go_getter_contains_owned(input_owner, (uint8_t*)(&(input->procedure_return_type)), 0) != 0) {
         return 0;
     }
-    void* value_6 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_6 = compiler_check_statement_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* input_args = (CheckArray4096_u8*)(value_6);
-    void* value_7 = zir_foreign_compiler_check_statement__CompilerCalloc((size_t)(64LL), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
+    uint8_t* value_7 = compiler_check_statement_scratch_parts((size_t)(64LL), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* output_args = (CheckArray4096_u8*)(value_7);
     if (!(input_args != ((void *)0)) || !(output_args != ((void *)0))) {
         zir_foreign_compiler_check_statement__CompilerFree((void*)(input_args));
@@ -5976,4 +5982,21 @@ compiler_check_statement_FunctionArgs(ZirFunction* fn)
         value_0 = value_1;
     }
     return value_0;
+}
+
+static uint8_t*
+compiler_check_statement_scratch_parts(size_t count, size_t size)
+{
+    void* value_0 = zir_foreign_compiler_check_statement__CompilerMalloc(count * size);
+    uint8_t* parts = (uint8_t*)(value_0);
+    if (parts == ((void *)0)) {
+        return (void *)0;
+    }
+    size_t i = 0;
+    while (i < count) {
+        uint8_t* value_1 = &(parts[(i * size)]);
+        (*value_1) = 0;
+        i = i + 1;
+    }
+    return parts;
 }

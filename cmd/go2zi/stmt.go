@@ -137,6 +137,10 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 			}
 		}
 		name := c.ref(obj)
+		if c.active.generated && depth == 0 && kind == token.VAR && c.negativeZeroConstant(s) {
+			writeLine(out, depth, name+" :: -0.0;")
+			continue
+		}
 		if kind == token.CONST {
 			constObj := obj.(*types.Const)
 			value := constText(constObj.Val())
@@ -1231,14 +1235,14 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 		def, ok := stmts[at].(*ast.AssignStmt)
 		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || !sameExpr(c, def.Rhs[0], spec.Names[0]) {
 			if c.firstStatementRead(obj, stmts[at]) {
-				c.bindings[obj] = binding{name: c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]"}
+				c.bindings[obj] = binding{name: c.typename(a.Elem(), spec) + ".[" + strings.Join(c.argsAs(values, a.Elem()), ", ") + "]"}
 				return "", at
 			}
 			return "", 0
 		}
 		prefix = c.expr(def.Lhs[0]) + " := "
 	}
-	return prefix + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]", at + 1
+	return prefix + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.argsAs(values, a.Elem()), ", ") + "]", at + 1
 }
 
 // Record literals with array-valued fields are emitted through a fresh zeroed

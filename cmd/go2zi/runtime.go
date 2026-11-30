@@ -36,19 +36,112 @@ func (c *converter) constantTable(literal *ast.CompositeLit) bool {
 		if basic.Info()&types.IsFloat == 0 {
 			return false
 		}
-		call, ok := ast.Unparen(element).(*ast.CallExpr)
-		if ok && c.info.Types[call.Fun].IsType() && len(call.Args) == 1 {
-			call, ok = ast.Unparen(call.Args[0]).(*ast.CallExpr)
-		}
-		if !ok || len(call.Args) != 0 || call.Ellipsis.IsValid() {
-			return false
-		}
-		helper := c.callTarget(call)
-		if helper == nil || helper.Name() != "negativeZero" || !c.helpers[helper] {
+		if !c.constantFloat(element) {
 			return false
 		}
 	}
 	return true
+}
+
+func (c *converter) constantFloat(exp ast.Expr) bool {
+	if c.info.Types[exp].Value != nil {
+		return true
+	}
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.UnaryExpr:
+		return (e.Op == token.SUB || e.Op == token.ADD) && c.constantFloat(e.X)
+	case *ast.CallExpr:
+		if e.Ellipsis.IsValid() {
+			return false
+		}
+		if c.info.Types[e.Fun].IsType() && len(e.Args) == 1 {
+			return c.constantFloat(e.Args[0])
+		}
+		helper := c.callTarget(e)
+		if helper == nil || !c.helpers[helper] {
+			return false
+		}
+		if helper.Name() == "negativeZero" {
+			return len(e.Args) == 0
+		}
+		return (helper.Name() == "float32Value" || helper.Name() == "float64Value") && len(e.Args) == 1 && c.constantFloat(e.Args[0])
+	}
+	return false
+}
+
+func (c *converter) negativeZeroConstant(spec *ast.ValueSpec) bool {
+	if spec.Type != nil || len(spec.Names) != 1 || len(spec.Values) != 1 || c.uses[c.object(spec.Names[0])] != 0 {
+		return false
+	}
+	call, ok := spec.Values[0].(*ast.CallExpr)
+	if !ok || len(call.Args) != 0 || call.Ellipsis.IsValid() {
+		return false
+	}
+	helper := c.callTarget(call)
+	return helper != nil && helper.Name() == "negativeZero" && c.helpers[helper]
+}
+
+func (c *converter) indexNegativeZeroConstants() {
+	c.negativeZeros = make(map[*ast.CallExpr]types.Object)
+	for _, f := range c.files {
+		if m := c.modules[f]; m == nil || !m.generated {
+			continue
+		}
+		var constants []types.Object
+		for _, decl := range f.Decls {
+			if group, ok := decl.(*ast.GenDecl); ok && group.Tok == token.VAR {
+				for _, spec := range group.Specs {
+					value := spec.(*ast.ValueSpec)
+					if c.negativeZeroConstant(value) {
+						constants = append(constants, c.object(value.Names[0]))
+					}
+				}
+			}
+		}
+		if len(constants) == 0 {
+			continue
+		}
+		next := 0
+		ast.Inspect(f, func(node ast.Node) bool {
+			if value, ok := node.(*ast.ValueSpec); ok && c.negativeZeroConstant(value) {
+				return false
+			}
+			if call, ok := node.(*ast.CallExpr); ok && len(call.Args) == 0 && c.negativeZeroCall(call) != nil {
+				c.negativeZeros[call] = constants[next%len(constants)]
+				next++
+			}
+			return true
+		})
+	}
+}
+
+func (c *converter) negativeZeroReference(exp ast.Expr) string {
+	if obj := c.negativeZeros[c.negativeZeroCall(exp)]; obj != nil {
+		return c.ref(obj)
+	}
+	return "-0.0"
+}
+
+func (c *converter) negativeZeroCall(exp ast.Expr) *ast.CallExpr {
+	call, ok := ast.Unparen(exp).(*ast.CallExpr)
+	if !ok {
+		return nil
+	}
+	if c.info.Types[call.Fun].IsType() && len(call.Args) == 1 {
+		target := c.info.TypeOf(call.Fun)
+		if target != types.Typ[types.Float32] && target != types.Typ[types.Float64] {
+			return nil
+		}
+		call, ok = ast.Unparen(call.Args[0]).(*ast.CallExpr)
+	}
+	if !ok || len(call.Args) != 0 || call.Ellipsis.IsValid() {
+		return nil
+	}
+	helper := c.callTarget(call)
+	if helper != nil && helper.Name() == "negativeZero" && c.helpers[helper] {
+		return call
+	}
+	return nil
 }
 
 // Recover only the canonical checked conversion helper. A modified function
@@ -91,6 +184,10 @@ func (c *converter) numericHelper(fn *ast.FuncDecl) bool {
 	}
 	return uint64(x)
 }`
+	case "float32Value":
+		expected = `func float32Value(value float32) float32 { return value }`
+	case "float64Value":
+		expected = `func float64Value(value float64) float64 { return value }`
 	case "negativeZero":
 		expected = `func negativeZero() float64 {
 	zero := 0.0
@@ -107,6 +204,12 @@ func (c *converter) numericHelper(fn *ast.FuncDecl) bool {
 	result := types.Type(types.Typ[types.Uint64])
 	if fn.Name.Name == "floatToInt" {
 		parameters = []types.Type{types.Typ[types.Float64], types.Typ[types.Uint], types.Typ[types.Bool]}
+	} else if fn.Name.Name == "float32Value" || fn.Name.Name == "float64Value" {
+		result = types.Typ[types.Float64]
+		if fn.Name.Name == "float32Value" {
+			result = types.Typ[types.Float32]
+		}
+		parameters = []types.Type{result}
 	} else if fn.Name.Name == "negativeZero" {
 		parameters, result = nil, types.Typ[types.Float64]
 	}
@@ -190,6 +293,12 @@ func (c *converter) checkedIntegerCast(cast *ast.CallExpr) (string, bool) {
 }
 
 func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
+	if c.active.generated && len(call.Args) == 1 && !call.Ellipsis.IsValid() {
+		if helper := c.callTarget(call); helper != nil && c.helpers[helper] &&
+			(helper.Name() == "float32Value" || helper.Name() == "float64Value") {
+			return c.expr(call.Args[0]), true
+		}
+	}
 	if c.active.generated {
 		if obj := c.textViewObject(call); obj != nil && c.textViews[obj] != "" {
 			return c.textViews[obj], true
@@ -197,7 +306,7 @@ func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
 	}
 	if c.active.generated && len(call.Args) == 0 {
 		if helper := c.callTarget(call); helper != nil && helper.Name() == "negativeZero" && c.helpers[helper] {
-			return "-0.0", true
+			return c.negativeZeroReference(call), true
 		}
 	}
 	pkg, name := c.symbol(call.Fun)

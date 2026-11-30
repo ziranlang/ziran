@@ -7,6 +7,7 @@ using S12 :: #import "compiler_check_s12_types"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
+ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
@@ -565,7 +566,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                 if (cast(s32)((st).kind) == 16) {
                     enumeration: *IR.ZirType = FindType((c).module, type, null)
                     complete_case: s32 = starts_word(skip_ws(cast(*u8)(cast(usize)((st).text) + cast(usize)(2) * size_of(u8))), CheckCString("#complete"))
-                    if ((((((((fn).from_ir != 0) || ((c).errors != errors_before)) || !(starts_word((st).text, CheckCString("if")) != 0)) || (strstr((st).text, CheckCString("==")) == cast(*u8)((null)))) || ((enumeration == cast(*IR.ZirType)((null))) && !(scalar_case_type(type) != 0))) || ((enumeration != cast(*IR.ZirType)((null))) && !((enumeration).is_enum != 0))) || ((enumeration == cast(*IR.ZirType)((null))) && (complete_case != 0))) {
+                    if (((((((((fn).from_ir != 0) && ((fn).is_specialization == 0)) || ((c).errors != errors_before)) || !(starts_word((st).text, CheckCString("if")) != 0)) || (strstr((st).text, CheckCString("==")) == cast(*u8)((null)))) || ((enumeration == cast(*IR.ZirType)((null))) && !(scalar_case_type(type) != 0))) || ((enumeration != cast(*IR.ZirType)((null))) && !((enumeration).is_enum != 0))) || ((enumeration == cast(*IR.ZirType)((null))) && (complete_case != 0))) {
                         if_case_error(c, (st).span, CheckCString("if-case requires a checked enum or scalar value"), type)
                         return 0
                     }
@@ -911,6 +912,7 @@ check_template_declaration :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
         Diagnostic((fn).span, CheckCString("check.template"), CheckCString("polymorphic procedure requires a direct $Type parameter"))
         return 0
     }
+    if ProcedureHasInsert(fn) != 0 { return 1 }
     {
         i: s32 = 0
         while check_loop_25 := (i < (fn).stmt_count) {

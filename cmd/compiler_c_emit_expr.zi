@@ -1782,7 +1782,11 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                     Diagnostic(expr.span, CStr("emit.array_count"), CStr("fixed array count requires a resolved bound"))
                     exit(1)
                 }
-                CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%d"), capacity), IR.ZIR_TEXT_MAX)
+                if e.target == .ZIR_GO {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("int64(len(%s))"), *buffers.a[0]), IR.ZIR_TEXT_MAX)
+                } else {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%d"), capacity), IR.ZIR_TEXT_MAX)
+                }
                 pure = base_pure
             } else if strcmp(expr.name, CStr("data")) == 0 && ArrayElementType(base_type, null, 0, *capacity) != 0 {
                 if capacity == 0 {

@@ -64,6 +64,8 @@ void private_parse_parse_enum_backing(ZirType* type, uint8_t* header);
 int32_t SubstituteGenericType(uint8_t* source, uint8_t* output, size_t capacity, ParserArray128_u8* params, ParserArray128_u8* actual, int32_t count);
 int32_t CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, uint8_t* source, uint8_t* output, size_t capacity, ZirSourceSpan span);
 int32_t RecordHasInsert(ZirType* record);
+int32_t ProcedureHasInsert(ZirFunction* fn);
+int32_t ExpandProcedureInserts(ZirModule* module, ZirModule* user, ZirFunction* fn, uint8_t* parameters, uint8_t* arguments);
 int32_t ExpandRecordInserts(ZirModule* module, ZirType* record);
 int32_t InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user);
 ZirType* ReflectionRecordAt(ZirModule* module, uint8_t* type, ZirType* temporary, ZirModule** owner);

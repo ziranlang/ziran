@@ -500,10 +500,23 @@ identity; generator procedures and static fields keep their declaration scope.
 The ordinary `std/soa` module uses this mechanism for `SOA(Row)`: each row
 field becomes an owned `Vec` column with the same name and element type.
 Columns support normal vector operations and indexed access, including owned
-field types. Their lengths are independent; synchronized row operations are
-pending procedure-body insertion support. A compile-time procedure that builds
-this string can use ordinary range and collection
-loops, including reverse iteration, `break`, and `continue`. A module's leading
+field types. `SOAPush`, `SOAPop`, `SOAGet`, `SOASet`, and `SOALen` keep the
+columns in step: push and set consume the input row, pop moves a row out, and
+get deep-copies owned fields into an `Option(Row)`. Push and set return a
+success flag; allocation failure leaves the column lengths unchanged, though
+push may already have grown capacity. `SOALen` returns -1 when column lengths
+differ, and the row operations reject that state. A row record without fields
+keeps an explicit row count. A procedure body can also `#insert` a
+compile-time string expression, optionally prefixed by `#run`, to generate
+statements. Generic types are bound before the expression is evaluated, and
+the generated statements share the surrounding locals, control flow and
+cleanup under the ordinary checking and ownership rules. Generic bodies keep
+pending inserts in saved IR until specialization. Generated local procedure
+declarations are not accepted yet, and compile-time execution does not yet
+evaluate `if value == { case ... }` branches. `type_info(T).is_vec` reports
+whether a type is owned vector storage. A compile-time procedure that builds
+an inserted string can use ordinary range and collection loops, including
+reverse iteration, `break`, and `continue`. A module's leading
 `#module_parameters(NAME := value)` declares constants that each
 `#import "module"(NAME = value)` binds; one program binds a module once.
 `#import, file` loads `.zi` source only. C headers are outside the Ziran

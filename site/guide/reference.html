@@ -94,16 +94,16 @@ Generated :: struct($Body: string) { #insert Body; }
 </code></pre>
 <p>Generic procedures also run at compile time. Their bound types work in
 <code>type_info(T)</code>, <code>size_of(T)</code>, casts, literals, locals, and nested calls.
-Imported helpers preserve the caller's type identity.</p>
-<p><code>std/soa</code> provides <code>SOA(Row)</code>, an ordinary generic record with one owned
-<code>Vec(FieldType)</code> column per row field. Access and mutate columns directly;
-column lengths are independent. Row push/pop/get/set helpers are pending.</p>
+Imported helpers preserve the caller's type identity. Procedure bodies can
+<code>#insert</code> a compile-time string; <code>type_info(T).is_vec</code> marks owned vectors.</p>
+<p><code>std/soa</code> provides <code>SOA(Row)</code>, a generic record with one owned <code>Vec(FieldType)</code>
+column per row field. <code>SOAPush</code>/<code>SOASet</code> consume a row, <code>SOAPop</code>/<code>SOAGet</code> (a
+deep copy) return <code>Option(Row)</code>, and <code>SOALen</code> is -1 for unequal columns.</p>
 <pre><code class="language-zi">using Columns :: #import &quot;std/soa&quot;
 Particle :: struct { position: s32; speed: s32; }
 Fill :: () -&gt; s32 {
     particles: SOA(Particle)
-    if !VecPush(particles.position, 40) { return 1 }
-    if !VecPush(particles.speed, 2) { return 1 }
+    if !SOAPush(*particles, Particle.{position = 40, speed = 2}) { return 1 }
     return particles.position[0] + particles.speed[0]
 }
 </code></pre>
@@ -565,7 +565,7 @@ see <a href="native-typescript.html#roadmap-full-typescript-projects">native Typ
 </tr>
 <tr>
 <td><code>std/soa</code></td>
-<td><code>SOA(Row)</code> owns one <code>Vec(FieldType)</code> per field of <code>Row</code>; direct column access; column lengths are independent</td>
+<td><code>SOA(Row)</code>, <code>SOALen(*rows) -&gt; s64</code>, <code>SOAPush(*rows, value) -&gt; bool</code>, <code>SOASet(*rows, index, value) -&gt; bool</code>, <code>SOAGet(*rows, index)</code> / <code>SOAPop(*rows) -&gt; Option(Row)</code></td>
 </tr>
 <tr>
 <td><code>std/format</code></td>

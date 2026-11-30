@@ -118,19 +118,19 @@ Generated :: struct($Body: string) { #insert Body; }
 
 Generic procedures also run at compile time. Their bound types work in
 `type_info(T)`, `size_of(T)`, casts, literals, locals, and nested calls.
-Imported helpers preserve the caller's type identity.
+Imported helpers preserve the caller's type identity. Procedure bodies can
+`#insert` a compile-time string; `type_info(T).is_vec` marks owned vectors.
 
-`std/soa` provides `SOA(Row)`, an ordinary generic record with one owned
-`Vec(FieldType)` column per row field. Access and mutate columns directly;
-column lengths are independent. Row push/pop/get/set helpers are pending.
+`std/soa` provides `SOA(Row)`, a generic record with one owned `Vec(FieldType)`
+column per row field. `SOAPush`/`SOASet` consume a row, `SOAPop`/`SOAGet` (a
+deep copy) return `Option(Row)`, and `SOALen` is -1 for unequal columns.
 
 ```zi
 using Columns :: #import "std/soa"
 Particle :: struct { position: s32; speed: s32; }
 Fill :: () -> s32 {
     particles: SOA(Particle)
-    if !VecPush(particles.position, 40) { return 1 }
-    if !VecPush(particles.speed, 2) { return 1 }
+    if !SOAPush(*particles, Particle.{position = 40, speed = 2}) { return 1 }
     return particles.position[0] + particles.speed[0]
 }
 ```
@@ -543,7 +543,7 @@ see [native TypeScript](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
 | Import | Signatures |
 | --- | --- |
 | (none) | `print(format: string, ..)`, `Vec(T)`, `Text`, `TextCopy(s: string) -> Text`, `TextView(t: Text) -> string`, `TextDetach(t: Text) -> string`, `BuilderPrint(out: *Vec(u8), format, ..)`, `BuilderFinish(bytes: Vec(u8)) -> string`, `BuilderAppend(bytes: Vec(u8), s: string)` |
-| `std/soa` | `SOA(Row)` owns one `Vec(FieldType)` per field of `Row`; direct column access; column lengths are independent |
+| `std/soa` | `SOA(Row)`, `SOALen(*rows) -> s64`, `SOAPush(*rows, value) -> bool`, `SOASet(*rows, index, value) -> bool`, `SOAGet(*rows, index)` / `SOAPop(*rows) -> Option(Row)` |
 | `std/format` | `Append(out: *Vec(u8), value: string or s64 or u64 or bool or float64)` |
 | `std/option` | `Option(T)` with `has_value`, `value`; needed by `VecPop` |
 | `std/text_tools` | `TextFind(text, needle, from := 0) -> s64`, `TextSplit(text, sep) -> Vec(string)`, `TextLines(text) -> Vec(string)`, `TextTrim(text) -> string`, `TextHasPrefix(text, prefix) -> bool`, `TextReplace(text, old, new) -> Text`, `TextJoin(parts: []string, sep) -> Text`, `TextInteger(text) -> (value: s64, ok: bool)` |

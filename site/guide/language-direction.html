@@ -487,10 +487,23 @@ identity; generator procedures and static fields keep their declaration scope.
 The ordinary <code>std/soa</code> module uses this mechanism for <code>SOA(Row)</code>: each row
 field becomes an owned <code>Vec</code> column with the same name and element type.
 Columns support normal vector operations and indexed access, including owned
-field types. Their lengths are independent; synchronized row operations are
-pending procedure-body insertion support. A compile-time procedure that builds
-this string can use ordinary range and collection
-loops, including reverse iteration, <code>break</code>, and <code>continue</code>. A module's leading
+field types. <code>SOAPush</code>, <code>SOAPop</code>, <code>SOAGet</code>, <code>SOASet</code>, and <code>SOALen</code> keep the
+columns in step: push and set consume the input row, pop moves a row out, and
+get deep-copies owned fields into an <code>Option(Row)</code>. Push and set return a
+success flag; allocation failure leaves the column lengths unchanged, though
+push may already have grown capacity. <code>SOALen</code> returns -1 when column lengths
+differ, and the row operations reject that state. A row record without fields
+keeps an explicit row count. A procedure body can also <code>#insert</code> a
+compile-time string expression, optionally prefixed by <code>#run</code>, to generate
+statements. Generic types are bound before the expression is evaluated, and
+the generated statements share the surrounding locals, control flow and
+cleanup under the ordinary checking and ownership rules. Generic bodies keep
+pending inserts in saved IR until specialization. Generated local procedure
+declarations are not accepted yet, and compile-time execution does not yet
+evaluate <code>if value == { case ... }</code> branches. <code>type_info(T).is_vec</code> reports
+whether a type is owned vector storage. A compile-time procedure that builds
+an inserted string can use ordinary range and collection loops, including
+reverse iteration, <code>break</code>, and <code>continue</code>. A module's leading
 <code>#module_parameters(NAME := value)</code> declares constants that each
 <code>#import "module"(NAME = value)</code> binds; one program binds a module once.
 <code>#import, file</code> loads <code>.zi</code> source only. C headers are outside the Ziran

@@ -84,6 +84,7 @@ ModuleAddLaw :: (module: *IR.ZirModule, name: *u8, kind: *u8, payload: *u8, span
 ModuleAddLawWaiver :: (module: *IR.ZirModule, name: *u8, reason: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "ModuleAddLawWaiver";
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
 ModuleAddUsing :: (module: *IR.ZirModule, path: *u8, span: IR.ZirSourceSpan) -> *IR.ZirUsing #foreign compiler "ModuleAddUsing";
+ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
 NormalizeJaiBodies :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "NormalizeJaiBodies";
 ParseProofDeclaration :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "ParseProofDeclaration";
 ParserWithRecovery :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "private_parse_ParserWithRecovery";
@@ -370,7 +371,7 @@ ParseSourceTables :: struct {
     inserts: ZirInserts
 }
 
-parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
+parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
     normalizer := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*source_normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
     defer ParserScratchRelease(*source_normalize_scratch, cast(*void)normalizer)
     tables := cast(*ParseSourceTables)AllocateOrExit(size_of(ParseSourceTables))
@@ -1202,7 +1203,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                 unreachable
                                             }
                                             named: s32 = parse_symbol_before_colons(t, cast(*u8)(*((alias_storage_29[0]).items)), cast(usize)size_of(ParserArray128_u8))
-                                            fragment: *IR.ZirProgram = parse_source(cast(*u8)(*(((buffers).synthetic_path).items)), root, string_source, resolver, resolver_context, defines, define_count, null)
+                                            fragment: *IR.ZirProgram = parse_source(cast(*u8)(*(((buffers).synthetic_path).items)), root, string_source, resolver, resolver_context, defines, define_count, null, false)
                                             CompilerFree(cast(*void)(string_source))
                                             if (fragment == cast(*IR.ZirProgram)((null))) {
                                                 ProgramFree(program)
@@ -1865,8 +1866,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                                         depth += net_block_braces(t)
                                                                                                                                     } else {
                                                                                                                                         if (starts_word(t, ParserCString("#insert")) != 0) {
-                                                                                                                                            die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure bodies cannot #insert; #insert splices declarations at file scope"))
-                                                                                                                                            unreachable
+                                                                                                                                            FunctionAddStmt(fn, .EXPR, t, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
                                                                                                                                         } else {
                                                                                                                                             if (((((cast(s32)(cast(s8)((t)[0])) == 35) && (strcmp(t, ParserCString("#through")) != 0)) && (strcmp(t, ParserCString("#through;")) != 0)) && !(starts_word(t, ParserCString("#asm")) != 0)) && !(starts_word(t, ParserCString("#parallel")) != 0)) {
                                                                                                                                                 die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("unknown function-body directive: %s"), t)
@@ -2142,7 +2142,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
     }
     module = *program.modules[0]
     add_open_enum_defines(module, *tables.consts)
-    if !finish_module_bodies(program, path, root, resolver, resolver_context, *tables.consts) {
+    if !fragment && !finish_module_bodies(program, path, root, resolver, resolver_context, *tables.consts) {
         ProgramFree(program)
         CompilerFree(cast(*void)((tables.consts).items))
         CompilerFree(cast(*void)((tables.future_constants).items))
@@ -2892,6 +2892,7 @@ finish_module_bodies :: (program: *IR.ZirProgram, path: *u8, root: *u8, resolver
         for fi: 0..module.function_count - 1 {
             function := *module.functions[fi]
             copy_text(lookup_path, size_of(ParserArray1024_u8), SpanPath(function.span))
+            if ProcedureHasInsert(function) != 0 { continue }
             for si: 0..function.stmt_count - 1 {
                 if find_unquoted(function.stmts[si].text, ParserCString("#ifx"), false) != null {
                     lower_compile_ifx_function(function, module, constants, 1)
@@ -3071,14 +3072,14 @@ StructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
 }
 
 #scope_file
-parse_source :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram {
+parse_source :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool) -> *IR.ZirProgram {
     buffers := cast(*ParseSourceBuffers)AllocateOrExit(size_of(ParseSourceBuffers))
     buffers.pending = null
     buffers.logical = null
     buffers.pending_capacity = 0
     buffers.logical_capacity = 0
     started := ProfileStart()
-    returned := parse_source_with_buffers(path, root, source, resolver, resolver_context, defines, define_count, site, buffers)
+    returned := parse_source_with_buffers(path, root, source, resolver, resolver_context, defines, define_count, site, fragment, buffers)
     ProfileEnd(ParserCString("parse"), started)
     free_parse_source_buffers(cast(*void)buffers)
     return returned
@@ -3109,10 +3110,28 @@ ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCom
     imports := ImportResolver.{resolve = resolver, context = context}
     callback: ZirCompileImportResolver = cast(ZirCompileImportResolver)null
     if resolver != cast(ZirCompileImportResolver)null { callback = resolve_imports_outside_operation }
-    program := parse_source(path, root, lowered, callback, cast(*void)*imports, defines, define_count, site)
+    program := parse_source(path, root, lowered, callback, cast(*void)*imports, defines, define_count, site, false)
     if program != null { CompilerFree(cast(*void)lowered) }
     return program
 }
 
 #scope_file
 source_normalize_scratch: u8;
+
+#scope_export
+#program_export "ParseProcedureSource"
+ParseProcedureSource :: (source: *u8) -> *IR.ZirProgram {
+    path := ParserCString("inserted_body.zi")
+    lowered := lower_jai_multiline_strings(source, path)
+    defer CompilerFree(cast(*void)lowered)
+    return parse_source(path, ParserCString("."), lowered, cast(ZirCompileImportResolver)null, null, null, 0, null, true)
+}
+
+#program_export "FinishProcedureBody"
+FinishProcedureBody :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 {
+    constants: ZirConsts
+    lower_compile_ifx_function(fn, module, *constants, 1)
+    if NormalizeJaiBodies(fn) == 0 || BindJaiLoopControls(fn) == 0 || LowerCleanup(fn) == 0 || LowerJaiFor(fn, module) == 0 { return 0 }
+    StructureFunction(fn, module)
+    return 1
+}

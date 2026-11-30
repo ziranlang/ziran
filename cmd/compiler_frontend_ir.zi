@@ -3535,6 +3535,9 @@ TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
         return type_info_text(spelling, output, capacity)
     } else if key == "kind" {
         return type_info_text(type_info_kind(record, spelling), output, capacity)
+    } else if key == "is_vec" {
+        present := ifx record != null && record.is_owned_vec != 0 then "true" else "false"
+        return ifx IR.CopyText(IR.CBuffer(output, capacity), present) then .IDENT else .UNKNOWN
     } else {
         if record == null || record.is_enum != 0 || record.is_procedure_type != 0 ||
             record.is_extern != 0 || record.is_map != 0 { return .UNKNOWN }

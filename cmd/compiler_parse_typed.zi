@@ -11,6 +11,8 @@ Bytes :: #import "compiler_text"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
+ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
+ExpandProcedureInserts :: (module: *IR.ZirModule, user: *IR.ZirModule, fn: *IR.ZirFunction, parameters: *u8, arguments: *u8) -> s32 #foreign compiler "ExpandProcedureInserts";
 BindJaiLoopControls :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "BindJaiLoopControls";
 LowerJaiFor :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 #foreign compiler "LowerJaiFor";
 CompileS64Max :: 9223372036854775807
@@ -2849,6 +2851,8 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
     owner: *IR.ZirModule
     fn: *IR.ZirFunction
     lowered: IR.ZirFunction
+    inserted: bool
+    defer { if inserted { CompilerFree(cast(*void)lowered.exprs) } }
     defer CompilerFree(cast(*void)lowered.stmts)
     lowered_loops: s32
     bound_storage_0 := cast(*ParserArray16_s32)AllocateOrExit(size_of(ParserArray16_s32))
@@ -2877,9 +2881,12 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
         if ((((((((depth >= 32) || (module == cast(*IR.ZirModule)((null)))) || !((name)[0] != 0)) || (ResolveFunctionAt(module, name, SpanPath(call_span), *(owner), *(fn)) != 1)) || (fn == cast(*IR.ZirFunction)((null)))) || ((fn).is_extern != 0))) || ((fn).stmt_count == 0)) {
             return 0
         }
-        lowered_loops = compile_lower_loops(fn, owner, *lowered)
-        if lowered_loops < 0 { return 0 }
-        if lowered_loops != 0 { fn = *lowered }
+        inserted = ProcedureHasInsert(fn) != 0
+        if !inserted {
+            lowered_loops = compile_lower_loops(fn, owner, *lowered)
+            if lowered_loops < 0 { return 0 }
+            if lowered_loops != 0 { fn = *lowered }
+        }
         signature = typed_signature(fn)
         expected = (signature).count
         if ((expected < 0) || (argument_count > expected)) {
@@ -2929,6 +2936,20 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
         body_storage_2.module = owner
         body_storage_2.fn = fn
         if bind_compile_types(evaluation, body_storage_2, module, signature, *bound_storage_0.items[0], arguments) == 0 { return 0 }
+        if inserted {
+            lowered = fn[0]
+            lowered.stmts = cast(*IR.ZirStmt)CompilerMalloc(cast(usize)fn.stmt_count * size_of(IR.ZirStmt))
+            lowered.exprs = null
+            lowered.expr_count = 0
+            lowered.expr_cap = 0
+            if lowered.stmts == null { return 0 }
+            memcpy(cast(*void)lowered.stmts, cast(*void)fn.stmts, cast(usize)fn.stmt_count * size_of(IR.ZirStmt))
+            fn = *lowered
+            body_storage_2.fn = fn
+            parameters := ifx body_storage_2.type_count != 0 then *fn.template_param[0] else ParserCString("")
+            concrete := ifx body_storage_2.type_count != 0 then ParserCString(body_storage_2.generic.arguments) else ParserCString("")
+            if ExpandProcedureInserts(owner, ifx body_storage_2.generic.owner != null then body_storage_2.generic.owner else module, fn, parameters, concrete) == 0 { return 0 }
+        }
         (body_storage_2[0]).capacity = ((expected + (fn).stmt_count) + 1)
         ((body_storage_2[0]).names).items = cast(*ZirConst)(CompilerMalloc((cast(usize)((body_storage_2[0]).capacity) * cast(usize)size_of(ZirConst))))
         ((body_storage_2[0]).names).reads = cast(*void)(cast(*ZirBoundRead)(CompilerMalloc((cast(usize)((body_storage_2[0]).capacity) * cast(usize)size_of(ZirBoundRead)))))

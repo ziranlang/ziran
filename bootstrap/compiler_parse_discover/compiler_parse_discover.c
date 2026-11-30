@@ -5,6 +5,21 @@
 #include "compiler_parse_discover.h"
 #undef ZIRAN_COMPILER_PARSE_DISCOVER_H_PRIVATE
 #ifdef __APPLE__
+ZirProgram* zir_foreign_compiler_parse_discover__ParseProcedureSource(uint8_t* source) __asm__("_ParseProcedureSource");
+#else
+ZirProgram* zir_foreign_compiler_parse_discover__ParseProcedureSource(uint8_t* source) __asm__("ParseProcedureSource");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_discover__FinishProcedureBody(ZirFunction* fn, ZirModule* module) __asm__("_FinishProcedureBody");
+#else
+int32_t zir_foreign_compiler_parse_discover__FinishProcedureBody(ZirFunction* fn, ZirModule* module) __asm__("FinishProcedureBody");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_discover__ProgramFree(ZirProgram* program) __asm__("_ProgramFree");
+#else
+void zir_foreign_compiler_parse_discover__ProgramFree(ZirProgram* program) __asm__("ProgramFree");
+#endif
+#ifdef __APPLE__
 void* zir_foreign_compiler_parse_discover__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
 #else
 void* zir_foreign_compiler_parse_discover__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
@@ -537,6 +552,7 @@ static int32_t* compiler_parse_discover_record_expansion_depth(void) ZIRAN_MAYBE
 static void compiler_parse_discover_record_expansion_leave(int32_t* depth) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_parse_discover_record_insert_line_end(uint8_t* source) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_discover_expand_record_inserts(ZirModule* module, ZirModule* user, ZirType* record, ParserArray128_u8* params, ParserArray128_u8* actual, int32_t count) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_parse_discover_procedure_insert_text(ZirStmt* statement) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_parse_discover_read_lowered_source_with_buffers(uint8_t* path, ReadLoweredSourceBuffers* buffers, bool lower) ZIRAN_MAYBE_UNUSED;
 static void compiler_parse_discover_compile_value_clear(CompileValue* value) ZIRAN_MAYBE_UNUSED;
 static uint8_t discover_named_type_scratch = {0};
@@ -4783,6 +4799,191 @@ RecordHasInsert(ZirType* record)
 {
     (void)sizeof("ziran.c.export-root");
     return zir_foreign_compiler_parse_discover__contains_source_directive(&(record->body[0]), compiler_parse_types_ParserCString(StringLiteral("#insert")));
+}
+
+static uint8_t*
+compiler_parse_discover_procedure_insert_text(ZirStmt* statement)
+{
+    uint8_t* text = zir_foreign_compiler_parse_discover__skip_ws((uint8_t*)statement->text);
+    if (zir_foreign_compiler_parse_discover__starts_word(text, compiler_parse_types_ParserCString(StringLiteral("#insert"))) == 0) {
+        return (void *)0;
+    }
+    return zir_foreign_compiler_parse_discover__skip_ws((uint8_t*)(((size_t)(text) + 7)));
+}
+
+int32_t
+ProcedureHasInsert(ZirFunction* fn)
+{
+    (void)sizeof("ziran.c.export-root");
+    {
+        int32_t range_first_0 = 0;
+        int32_t range_last_0 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
+        int32_t i = range_first_0;
+        if (i <= range_last_0) for (;;) {
+            uint8_t* value_0 = compiler_parse_discover_procedure_insert_text(&(fn->stmts[i]));
+            if (value_0 != ((void *)0)) {
+                return 1;
+            }
+            if (i == range_last_0) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    return 0;
+}
+
+int32_t
+ExpandProcedureInserts(ZirModule* module, ZirModule* user, ZirFunction* fn, uint8_t* parameters, uint8_t* arguments)
+{
+    (void)sizeof("ziran.c.export-root");
+    if (ProcedureHasInsert(fn) == 0) {
+        return 1;
+    }
+    {
+        int32_t range_first_3 = 0;
+        int32_t range_last_3 = 31;
+        int32_t pass = range_first_3;
+        if (pass <= range_last_3) for (;;) {
+            bool found = false;
+            int32_t index = 0;
+            int32_t original_count = fn->stmt_count;
+            int32_t remaining = original_count;
+            while (remaining > 0) {
+                remaining = (int32_t)((uint32_t)remaining - 1u);
+                ZirStmt statement = fn->stmts[index];
+                uint8_t* expression = compiler_parse_discover_procedure_insert_text(&(statement));
+                if (expression == ((void *)0)) {
+                    index = (int32_t)((uint32_t)index + 1u);
+                    continue;
+                }
+                found = true;
+                uint8_t* source = zir_foreign_compiler_parse_discover__CompilerStrdup(expression);
+                if (source == ((void *)0)) {
+                    return 0;
+                }
+                zir_foreign_compiler_parse_discover__trim_in_place(source);
+                size_t count = zir_foreign_compiler_parse_discover__strlen(source);
+                if (count > 0 && source[(count - 1)] == 59) {
+                    uint8_t* value_0 = &(source[(count - 1)]);
+                    (*value_0) = 0;
+                }
+                expression = source;
+                uint8_t* value_1 = expression;
+                if (zir_foreign_compiler_parse_discover__starts_word(value_1, compiler_parse_types_ParserCString(StringLiteral("#run"))) != 0) {
+                    expression = zir_foreign_compiler_parse_discover__skip_ws((uint8_t*)(((size_t)(expression) + 4)));
+                }
+                CompileValue result = {0};
+                bool value_2 = zir_foreign_compiler_parse_discover__EvaluateRecordInsert(module, user, parameters, arguments, expression, statement.span, &(result)) == 0;
+                if (value_2 || result.kind != 3) {
+                    ZirSourceSpan value_3 = statement.span;
+                    zir_foreign_compiler_parse_discover__die_at(value_3, compiler_parse_types_ParserCString(StringLiteral("procedure #insert requires a compile-time string expression")));
+                    abort();
+                }
+                size_t byte_count = 0;
+                uint8_t* bytes = zir_foreign_compiler_parse_discover__compile_string_bytes(&(result), &(byte_count));
+                bool value_4 = bytes == ((void *)0);
+                bool value_5 = value_4;
+                if (!value_5) {
+                    void* value_6 = zir_foreign_compiler_parse_discover__memchr((void*)(bytes), 0, byte_count);
+                    value_5 = (value_6 != ((void *)0));
+                }
+                if (value_5) {
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(bytes));
+                    ZirSourceSpan value_7 = statement.span;
+                    zir_foreign_compiler_parse_discover__die_at(value_7, compiler_parse_types_ParserCString(StringLiteral("procedure #insert source holds a NUL byte")));
+                    abort();
+                }
+                uint8_t* value_8 = &(bytes[byte_count]);
+                (*value_8) = 0;
+                CompileText wrapper = {0};
+                zir_foreign_compiler_parse_discover__compile_text_put(&(wrapper), compiler_parse_types_ParserCString(StringLiteral("InsertedBody :: () {\n")));
+                zir_foreign_compiler_parse_discover__compile_text_add(&(wrapper), bytes, byte_count);
+                zir_foreign_compiler_parse_discover__compile_text_put(&(wrapper), compiler_parse_types_ParserCString(StringLiteral("\n}\n")));
+                if (wrapper.failed != 0) {
+                    int32_t cleanup_return_0 = 0;
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(wrapper.data));
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(bytes));
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(source));
+                    return cleanup_return_0;
+                }
+                ZirProgram* fragment = zir_foreign_compiler_parse_discover__ParseProcedureSource(wrapper.data);
+                if (fragment == ((void *)0)) {
+                    int32_t cleanup_return_1 = 0;
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(wrapper.data));
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(bytes));
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(source));
+                    return cleanup_return_1;
+                }
+                bool value_9 = fragment->module_count != 1 || (fragment->modules[0]).function_count != 1 || (fragment->modules[0]).type_count != 0;
+                bool value_10 = value_9 || (fragment->modules[0]).define_count != 0 || (fragment->modules[0]).global_count != 0;
+                if (value_10 || zir_foreign_compiler_parse_discover__strcmp(&(((((fragment->modules[0]).functions)[0]).name)[0]), compiler_parse_types_ParserCString(StringLiteral("InsertedBody"))) != 0) {
+                    ZirSourceSpan value_11 = statement.span;
+                    zir_foreign_compiler_parse_discover__die_at(value_11, compiler_parse_types_ParserCString(StringLiteral("procedure #insert requires procedure statements")));
+                    abort();
+                }
+                ZirFunction* generated = &(((fragment->modules[0]).functions)[0]);
+                int32_t statement_count = (int32_t)(((uint32_t)(fn->stmt_count) + (uint32_t)(generated->stmt_count)) - 1u);
+                void* value_12 = zir_foreign_compiler_parse_discover__CompilerMalloc((size_t)(((int32_t)((uint32_t)statement_count + 1u))) * sizeof(ZirStmt));
+                ZirStmt* grown = (ZirStmt*)(value_12);
+                if (grown == ((void *)0)) {
+                    int32_t cleanup_return_2 = 0;
+                    zir_foreign_compiler_parse_discover__ProgramFree(fragment);
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(wrapper.data));
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(bytes));
+                    zir_foreign_compiler_parse_discover__CompilerFree((void*)(source));
+                    return cleanup_return_2;
+                }
+                if (index > 0) {
+                    zir_foreign_compiler_parse_discover__memcpy((void*)(grown), (void*)(fn->stmts), (size_t)(index) * sizeof(ZirStmt));
+                }
+                {
+                    int32_t range_first_80 = 0;
+                    int32_t range_last_80 = (int32_t)((uint32_t)(generated->stmt_count) - 1u);
+                    int32_t s = range_first_80;
+                    if (s <= range_last_80) for (;;) {
+                        ZirStmt value = generated->stmts[s];
+                        ZirSourceSpan* value_13 = &(value.span);
+                        (*value_13) = statement.span;
+                        int32_t* value_14 = &(value.checks);
+                        (*value_14) = (int32_t)((uint32_t)((*value_14)) | (uint32_t)(statement.checks));
+                        ZirStmt* value_15 = &(grown[((int32_t)((uint32_t)index + (uint32_t)s))]);
+                        (*value_15) = value;
+                        if (s == range_last_80) {
+                            break;
+                        }
+                        s = (int32_t)((uint32_t)s + 1u);
+                    }
+                }
+                int32_t tail = (int32_t)(((uint32_t)(fn->stmt_count) - (uint32_t)index) - 1u);
+                if (tail > 0) {
+                    zir_foreign_compiler_parse_discover__memcpy((void*)(&(grown[((int32_t)((uint32_t)index + (uint32_t)(generated->stmt_count)))])), (void*)(&(fn->stmts[((int32_t)((uint32_t)index + 1u))])), (size_t)(tail) * sizeof(ZirStmt));
+                }
+                zir_foreign_compiler_parse_discover__CompilerFree((void*)(fn->stmts));
+                ZirStmt** value_16 = &(fn->stmts);
+                (*value_16) = grown;
+                int32_t* value_17 = &(fn->stmt_count);
+                (*value_17) = statement_count;
+                int32_t* value_18 = &(fn->stmt_cap);
+                (*value_18) = (int32_t)((uint32_t)statement_count + 1u);
+                index = (int32_t)((uint32_t)index + (uint32_t)(generated->stmt_count));
+                zir_foreign_compiler_parse_discover__ProgramFree(fragment);
+                zir_foreign_compiler_parse_discover__CompilerFree((void*)(wrapper.data));
+                zir_foreign_compiler_parse_discover__CompilerFree((void*)(bytes));
+                zir_foreign_compiler_parse_discover__CompilerFree((void*)(source));
+            }
+            if (!found) {
+                return zir_foreign_compiler_parse_discover__FinishProcedureBody(fn, module);
+            }
+            if (pass == range_last_3) {
+                break;
+            }
+            pass = (int32_t)((uint32_t)pass + 1u);
+        }
+    }
+    ZirSourceSpan value_19 = fn->span;
+    zir_foreign_compiler_parse_discover__die_at(value_19, compiler_parse_types_ParserCString(StringLiteral("procedure #insert is nested too deeply")));
+    abort();
 }
 
 int32_t

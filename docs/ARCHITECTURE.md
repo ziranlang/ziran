@@ -122,11 +122,12 @@ with TypeScript editor tooling and shipped as checked native code, including
 full-stack applications. Detail:
 [native TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
 
-`ts2zi` first reaches tsgo through a pinned Go bridge. Because tsgo is
-written in Go, complete `go2zi` then converts tsgo itself into Ziran, so the
-TypeScript frontend runs natively with no Go or JavaScript toolchain. Once
-`ts2zi` matches today's `.ts`/`.tsx` behavior, it replaces the hand-written
-frontend in `cmd/compiler_tsx.zi`.
+`ts2zi` reaches tsgo through a pinned Go bridge. Native builds and the
+browser playground both route the supported `.ts`/`.tsx` subset through it;
+the browser loads the same tsgo as Go WebAssembly on its first TypeScript
+build. The hand-written TSX frontend is gone. Because tsgo is written in Go,
+complete `go2zi` then converts tsgo itself into Ziran, so the TypeScript
+frontend runs natively with no Go or JavaScript toolchain.
 
 ### Complete Go through `go2zi`
 
@@ -167,7 +168,7 @@ output.
 | `zi2c`, `zi2go` | Shipped exporters from checked ZIR. | Unchanged. |
 | `go2zi` | Shipped for a [checked subset](IMPLEMENTATION_STATUS.md#go-source-conversion); passes the round-trip gate. | Complete Go, including the standard library; tsgo converts and passes its own tests. |
 | `c2zi`, `c2go`, `go2c` | Shipped for a checked C subset; part of it passes the round-trip gate. | Round-trip gate for the whole subset. |
-| `.ts`, `.tsx` | Native builds route the supported subset through `ts2zi`. Browser builds still use the built-in frontend. | Use `ts2zi` in the browser and remove `cmd/compiler_tsx.zi`. |
+| `.ts`, `.tsx` | Native and browser builds route the supported subset through `ts2zi`. | Full TypeScript semantics through the same path. |
 | `ts2zi` | Converts the supported native subset to Ziran source through a pinned tsgo bridge. | Complete TypeScript projects to Ziran source through tsgo converted by `go2zi`. |
 | `zi2ts` | Exports executable TypeScript and libraries from checked ZIR. `check-zi2ts` compares supported retained programs with the native C target. | Complete native parity and the round-trip gate across the retained corpus. |
 

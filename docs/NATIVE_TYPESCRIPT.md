@@ -1,19 +1,19 @@
 # Native TypeScript and TSX
 
-`.ts` and `.tsx` are source frontends of the Ziran toolchain. They construct
-structured expressions and declarations in the common IR. The common checker,
-borrow checker, saved `.zir` format and C, Go, portable ZX, native ZX and Wasm
-paths apply to them. There is no generated Ziran screen source, JavaScript
-engine, npm module resolver or React runtime. The experimental `tsx2zi`
-command has been removed.
+`.ts` and `.tsx` are source frontends of the Ziran toolchain. Native and
+browser builds route the supported subset through `ts2zi`, which parses and
+type-checks the project with Microsoft's pinned TypeScript Go compiler
+(tsgo) and lowers it to ordinary Ziran source. The common checker, borrow
+checker, saved `.zir` format and C, Go, portable ZX, native ZX and Wasm paths
+apply to that source. There is no JavaScript engine or React runtime. The
+experimental `tsx2zi` command has been removed.
 
 The Kryon migration is still in progress. Owned and scoped capturing callables
 use the common checked IR. The complete component authoring contract, keyed
 mounting integration and UI package migration remain open work.
 
-Everything up to the roadmap section describes the frontend that ships today.
-The target is whole TypeScript projects compiled to `.zx` and generated Ziran
-source through a tsgo-based `ts2zi`; see
+Everything up to the roadmap section describes the subset that ships today.
+The target is whole TypeScript projects with full TypeScript semantics; see
 [roadmap: full TypeScript projects](#roadmap-full-typescript-projects).
 
 ## Commands and imports
@@ -293,10 +293,12 @@ code belong under the normal build output.
 
 ## Roadmap: full TypeScript projects
 
-Native builds use `ts2zi` to convert the supported subset. The `zi2ts`
-exporter emits TypeScript from checked Ziran in the reverse direction.
-The remaining milestones cover full TypeScript projects, browser integration,
-and round-trip coverage.
+Native and browser builds use `ts2zi` with the same pinned tsgo to convert
+the supported subset. The browser's Web Worker loads tsgo as gzip-compressed
+Go WebAssembly on its first TypeScript build. The `zi2ts` exporter emits
+TypeScript from checked Ziran in the reverse direction. The remaining
+milestones cover full TypeScript semantics, typed native contracts and
+round-trip coverage.
 
 The goal is that a complete TypeScript project, with its `tsconfig.json`,
 many modules and packages, is a first-class Ziran input. You keep writing
@@ -311,8 +313,9 @@ tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran chec
 - **tsgo frontend.** `ts2zi` uses tsgo, Microsoft's native Go port of the
   TypeScript compiler, to parse the project, follow its module graph and
   resolve every type with full TypeScript semantics. It first reaches tsgo
-  through a pinned Go bridge built as an optional standalone tool, so the
-  compiler's C bootstrap needs no Go or JavaScript toolchain. Because tsgo is
+  through a pinned Go bridge built as an optional standalone tool with Go
+  1.27, so the compiler's C bootstrap needs no Go or JavaScript toolchain.
+  Because tsgo is
   written in Go, complete `go2zi` then converts tsgo itself into Ziran, and
   the frontend runs natively with no Go dependency.
 - **Ziran source as output.** `ts2zi` writes editable `.zi` modules and an
@@ -345,8 +348,5 @@ tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran chec
   and bit-identical IR across repeated runs. See
   [converter pairs](ARCHITECTURE.md#converter-pairs-and-the-round-trip-gate).
 
-When `ts2zi` matches the current frontend on its test programs, `ziran`
-routes `.ts` and `.tsx` through it and the hand-written frontend in
-`cmd/compiler_tsx.zi` is removed. The current commands, types and rules above
-stay the reference until then. Open steps are listed in
-[open work](../plans/open-work.md).
+The hand-written frontend in `cmd/compiler_tsx.zi` has been removed. Open
+steps are listed in [open work](../plans/open-work.md).

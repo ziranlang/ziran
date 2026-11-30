@@ -21,10 +21,11 @@ build/bin/ziran build examples/hello.zi
 `make install-user` installs the tools in `~/.local/bin`.
 The same `check`, `ir`, `build` and `run` workflow handles `.zi`, `.ts` and
 `.tsx` sources together; `ziran ir --project -o build/ir` saves their common
-checked IR. See the [native TypeScript subset](docs/NATIVE_TYPESCRIPT.md).
-Building whole TypeScript projects into `.zx` and generated Ziran source
-through a tsgo-based `ts2zi` is the roadmap's flagship milestone, not a
-shipped feature; see the [target architecture](docs/ARCHITECTURE.md#target-architecture-roadmap).
+checked IR. `ts2zi` checks TypeScript with Microsoft's pinned TypeScript Go
+compiler (tsgo) and lowers it to Ziran source; see the
+[native TypeScript subset](docs/NATIVE_TYPESCRIPT.md). Full TypeScript
+semantics through that path is the roadmap's flagship milestone; see the
+[target architecture](docs/ARCHITECTURE.md#target-architecture-roadmap).
 
 ```zi
 main :: () { print("Hello, World!\n") }
@@ -34,7 +35,7 @@ main :: () { print("Hello, World!\n") }
 
 Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7).
 WebAssembly lowers from verified ZX through `zx2wasm`; C and Go export from ZIR
-through `zi2c` and `zi2go`.
+through `zi2c` and `zi2go`, and TypeScript through `zi2ts`.
 
 | Command | Purpose |
 | --- | --- |

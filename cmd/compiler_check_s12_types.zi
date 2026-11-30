@@ -85,9 +85,9 @@ BindingShadow :: struct {
 }
 
 BorrowCheck :: struct {
-    text_types: *TextTypeAnswer
-    text_type_capacity: usize
-    text_type_count: usize
+    borrow_types: *BorrowTypeAnswer
+    borrow_type_capacity: usize
+    borrow_type_count: usize
     foreign_answers: *ForeignAnswer
     foreign_capacity: usize
     foreign_count: usize
@@ -353,10 +353,11 @@ SimdOperand :: struct {
     value: s64
 }
 
-TextTypeAnswer :: struct {
+BorrowTypeAnswer :: struct {
     module: *IR.ZirModule
-    type: S12Array128_u8
-    holds_text: s32
+    type: *u8
+    kind: s32
+    holds: s32
 }
 
 S12Array27__u8 :: struct {

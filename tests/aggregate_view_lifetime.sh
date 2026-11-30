@@ -73,9 +73,12 @@ Read :: (source: *Box) -> s32 {
 ZI
 cat > "$work/good.zi" <<'ZI'
 Box :: struct { text: string; }
+backing: Box;
+pointer: *Box = *backing;
 Echo :: (value: Box) -> Box { return value }
 #program_export
 Answer :: () -> s32 {
+    pointer.text = "stable"
     value: Box = Box.{text = "stable"}
     copy: Box = Echo(value)
     return cast(s32)copy.text[0]
@@ -100,3 +103,4 @@ done
     -o "$work/saved.zx" "$work/ir/good.zir"
 cmp "$work/source.zx" "$work/saved.zx"
 test "$("$ziran" run "$work/source.zx")" = 115
+"$ziran" build --checks --target=c --root "$work" --entry good:Answer -o "$work/good-c" "$work/good.zi"

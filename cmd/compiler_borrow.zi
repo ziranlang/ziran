@@ -25,7 +25,7 @@ ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fun
 ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
 SimdOpChecked :: (name: *u8) -> *SimdOp #foreign compiler "SimdOpChecked";
 SliceElementType :: (type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "SliceElementType";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+TypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
 contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "private_check_contains_vec";
 reference_owned_field :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32) -> s32 #foreign compiler "private_check_reference_owned_field";
@@ -1475,31 +1475,26 @@ contains_borrow_type :: (module: *IR.ZirModule, type: *u8, kind: BorrowTypeKind,
     }
     current := BorrowTypePath.{record, path}
     offset: usize = 0
-    field: IR.ZirTypeField
-    while TypeNextField(record, *offset, *field) == 1 {
+    field: *IR.ZirTypeField
+    while TypeNextFieldShared(record, *offset, *field) == 1 {
         if contains_borrow_type(ifx owner != null then owner else module, *field.type[0], kind, *current) { return true }
     }
     return false
 }
 
 #scope_file
-contains_scoped :: (module: *IR.ZirModule, type: *u8) -> bool {
-    return contains_borrow_type(module, type, .SCOPED, null)
+contains_scoped :: (check: *BorrowCheck, module: *IR.ZirModule, type: *u8) -> bool {
+    return cached_borrow_type(check, module, type, .SCOPED) != 0
 }
 
 #scope_file
-contains_view :: (module: *IR.ZirModule, type: *u8) -> s32 {
-    return ifx contains_borrow_type(module, type, .VIEW, null) then 1 else 0
+contains_view :: (check: *BorrowCheck, module: *IR.ZirModule, type: *u8) -> s32 {
+    return cached_borrow_type(check, module, type, .VIEW)
 }
 
 #scope_file
 view_type :: (check: *BorrowCheck, type: *u8) -> s32 {
-    return contains_view(((check).current).module, type)
-}
-
-#scope_file
-contains_text :: (module: *IR.ZirModule, type: *u8) -> s32 {
-    return ifx contains_borrow_type(module, type, .TEXT, null) then 1 else 0
+    return contains_view(check, check.current.module, type)
 }
 
 #scope_file
@@ -1516,59 +1511,62 @@ text_type_hash :: (module: *IR.ZirModule, type: *u8) -> u64 {
 }
 
 #scope_file
+borrow_type_hash :: (module: *IR.ZirModule, type: *u8, kind: s32) -> u64 {
+    hash := text_hash(type) ^ pointer_hash(cast(*void)module, null) ^ (cast(u64)kind * 11400714819323198485)
+    return hash ^ (hash >> 29)
+}
+
+#scope_file
+cached_borrow_type :: (check: *BorrowCheck, module: *IR.ZirModule, type: *u8, kind: BorrowTypeKind) -> s32 {
+    if type == null { return 0 }
+    if (check.borrow_type_count + 1) * 4 > check.borrow_type_capacity * 3 {
+        capacity := ifx check.borrow_type_capacity != 0 then check.borrow_type_capacity * 2 else cast(usize)1024
+        grown := cast(*BorrowTypeAnswer)CompilerCalloc(capacity, size_of(BorrowTypeAnswer))
+        if grown == null {
+            reject(check, ifx check.current != null then check.current.fn.span else IR.ZirSourceSpan.{}, CheckCString("out of memory checking borrowed type storage"))
+            return 0
+        }
+        i: usize = 0
+        while i < check.borrow_type_capacity {
+            old := *check.borrow_types[i]
+            i += 1
+            if old.type == null { continue }
+            slot := cast(usize)(borrow_type_hash(old.module, old.type, old.kind) & cast(u64)(capacity - 1))
+            while grown[slot].type != null { slot = (slot + 1) & (capacity - 1) }
+            grown[slot] = old[0]
+        }
+        CompilerFree(cast(*void)check.borrow_types)
+        check.borrow_types = grown
+        check.borrow_type_capacity = capacity
+    }
+    mask := check.borrow_type_capacity - 1
+    slot := cast(usize)(borrow_type_hash(module, type, cast(s32)kind) & cast(u64)mask)
+    while check.borrow_types[slot].type != null {
+        answer := *check.borrow_types[slot]
+        if answer.module == module && answer.kind == cast(s32)kind && strcmp(answer.type, type) == 0 { return answer.holds }
+        slot = (slot + 1) & mask
+    }
+    bytes := strlen(type) + 1
+    spelling := cast(*u8)CompilerCalloc(bytes, 1)
+    if spelling == null {
+        reject(check, ifx check.current != null then check.current.fn.span else IR.ZirSourceSpan.{}, CheckCString("out of memory checking borrowed type storage"))
+        return 0
+    }
+    memcpy(cast(*void)spelling, cast(*void)type, bytes)
+    holds := cast(s32)contains_borrow_type(module, type, kind, null)
+    check.borrow_types[slot] = BorrowTypeAnswer.{module, spelling, cast(s32)kind, holds}
+    check.borrow_type_count += 1
+    return holds
+}
+
+#scope_file
 cached_contains_text :: (check: *BorrowCheck, module: *IR.ZirModule, type: *u8) -> s32 {
-    if ((module == cast(*IR.ZirModule)((null))) || (type == cast(*u8)((null)))) {
-        return contains_text(module, type)
-    }
-    if (cast(u64)(strlen(type)) >= cast(u64)(128)) {
-        return contains_text(module, type)
-    }
-    if (((((check).text_type_count + cast(usize)(1))) * cast(usize)(4)) > ((check).text_type_capacity * cast(usize)(3))) {
-        capacity: usize = (ifx ((check).text_type_capacity != 0) then ((check).text_type_capacity * cast(usize)(2)) else cast(usize)(1024))
-        grown: *TextTypeAnswer = cast(*TextTypeAnswer)(CompilerCalloc(capacity, cast(usize)(cast(u64)size_of(TextTypeAnswer))))
-        if (grown == cast(*TextTypeAnswer)((null))) {
-            return contains_text(module, type)
-        }
-        {
-            i: usize = cast(usize)(0)
-            while check_loop_219 := (i < (check).text_type_capacity) {
-                old: *TextTypeAnswer = cast(*TextTypeAnswer)(cast(usize)((check).text_types) + cast(usize)(i) * size_of(TextTypeAnswer))
-                if ((old).module == cast(*IR.ZirModule)((null))) {
-                    S12Post5(*(i))
-                    continue check_loop_219
-                }
-                slot: usize = cast(usize)((text_type_hash((old).module, cast(*u8)(*(((old).type).items))) & cast(u64)(((capacity - cast(usize)(1))))))
-                while check_loop_220 := (((grown)[slot]).module != cast(*IR.ZirModule)((null))) {
-                    slot = (((slot + cast(usize)(1))) & ((capacity - cast(usize)(1))))
-                }
-                (grown)[slot] = (old)[0]
-                S12Post5(*(i))
-            }
-        }
-        CompilerFree(cast(*void)((check).text_types))
-        (check).text_types = grown
-        (check).text_type_capacity = capacity
-    }
-    mask: usize = ((check).text_type_capacity - cast(usize)(1))
-    slot: usize = cast(usize)((text_type_hash(module, type) & cast(u64)(mask)))
-    while check_loop_221 := ((((check).text_types)[slot]).module != cast(*IR.ZirModule)((null))) {
-        answer: *TextTypeAnswer = cast(*TextTypeAnswer)(cast(usize)((check).text_types) + cast(usize)(slot) * size_of(TextTypeAnswer))
-        if (((answer).module == module) && !(strcmp(cast(*u8)(*(((answer).type).items)), type) != 0)) {
-            return (answer).holds_text
-        }
-        slot = (((slot + cast(usize)(1))) & mask)
-    }
-    answer: *TextTypeAnswer = cast(*TextTypeAnswer)(cast(usize)((check).text_types) + cast(usize)(slot) * size_of(TextTypeAnswer))
-    (answer).module = module
-    copy_text(cast(*u8)(*(((answer).type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), type)
-    (answer).holds_text = contains_text(module, type)
-    S12Post5(*((check).text_type_count))
-    return (answer).holds_text
+    return cached_borrow_type(check, module, type, .TEXT)
 }
 
 #scope_file
 text_view_type :: (check: *BorrowCheck, type: *u8) -> s32 {
-    return cached_contains_text(check, ((check).current).module, type)
+    return cached_borrow_type(check, check.current.module, type, .TEXT)
 }
 
 #scope_file
@@ -1705,9 +1703,9 @@ inline_address_type :: (module: *IR.ZirModule, root: *u8, path: *BorrowPath, res
     if path.index != 0 { return ArrayElementType(*base[0], result, 128, null) != 0 }
     record := FindType(module, *base[0], null)
     if record == null { return false }
-    field: IR.ZirTypeField
+    field: *IR.ZirTypeField
     cursor: usize
-    while TypeNextField(record, *cursor, *field) == 1 {
+    while TypeNextFieldShared(record, *cursor, *field) == 1 {
         if strcmp(*field.name[0], path.field) != 0 { continue }
         copy_text(result, 128, *field.type[0])
         return true
@@ -1785,11 +1783,11 @@ reference_parameter :: (check: *BorrowCheck, place: BorrowPlace) -> s32 {
                 copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((element_storage_2[0]).items)))
             } else {
                 record: *IR.ZirType = FindType(((check).current).module, cast(*u8)(*((type_storage_0[0]).items)), null)
-                field: IR.ZirTypeField
+                field: *IR.ZirTypeField
                 cursor: usize = cast(usize)(0)
                 found: s32 = 0
                 if (record != cast(*IR.ZirType)((null))) {
-                    while check_loop_225 := (TypeNextField(record, *(cursor), *(field)) == 1) {
+                    while check_loop_225 := (TypeNextFieldShared(record, *(cursor), *(field)) == 1) {
                         if !(strcmp(cast(*u8)(*((field).name)), (part).field) != 0) {
                             found = 1
                             break check_loop_225
@@ -2136,7 +2134,7 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
     if (((callee != cast(*IR.ZirFunction)((null))) && ((callee).is_extern != 0)) || (((callee == cast(*IR.ZirFunction)((null))) && (binding(check, name) == cast(*BorrowBinding)((null)))) && (foreign_call(check, ((check).current).module, name) != 0))) {
         argument := expression.first_child
         while argument >= 0 {
-            if contains_scoped(check.current.module, fn.exprs[argument].type) {
+            if contains_scoped(check, check.current.module, fn.exprs[argument].type) {
                 reject(check, fn.exprs[argument].span,
                     CheckCString("Scoped arguments require a checked nonescaping procedure body"))
             }
@@ -3020,7 +3018,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         reject(check, (expression).span, CheckCString("slice range requires live owned backing storage"))
     }
     if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("&")) && expression.right >= 0 &&
-    contains_scoped(check.current.module, check.current.fn.exprs[expression.right].type) {
+    contains_scoped(check, check.current.module, check.current.fn.exprs[expression.right].type) {
         allowed := false
         fn := check.current.fn
         for i: cast(s32)0..fn.expr_count - 1 {
@@ -3035,7 +3033,7 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         if !allowed { reject(check, expression.span, CheckCString("cannot take the address of Scoped callable storage")) }
     }
     if expression.kind == .MEMBER && text_is(expression.name, CheckCString("data")) && expression.left >= 0 &&
-    contains_scoped(check.current.module, check.current.fn.exprs[expression.left].type) {
+    contains_scoped(check, check.current.module, check.current.fn.exprs[expression.left].type) {
         reject(check, expression.span, CheckCString("cannot expose an address of Scoped callable storage"))
     }
     if expression.is_move != 0 {
@@ -3070,14 +3068,14 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
         while check_loop_243 := (child >= 0) {
             check_ranges(check, child)
             type: *u8 = (((((check).current).fn).exprs)[child]).type
-            if (((((cast(s32)((expression).kind) == 5) && (cast(s32)(cast(s8)((type)[0])) != 42)) && !(SliceElementType(type, null, cast(usize)(0)) != 0)) && !(VecElementType(((check).current).module, type, null, cast(usize)(0)) != 0)) && (text_view_type(check, type) != 0 || contains_scoped(check.current.module, type))) {
+            if (((((cast(s32)((expression).kind) == 5) && (cast(s32)(cast(s8)((type)[0])) != 42)) && !(SliceElementType(type, null, cast(usize)(0)) != 0)) && !(VecElementType(((check).current).module, type, null, cast(usize)(0)) != 0)) && (text_view_type(check, type) != 0 || contains_scoped(check, check.current.module, type))) {
                 add_active_text_borrows(check, text_view_backings(check, child), (check).depth)
             }
             child = (((((check).current).fn).exprs)[child]).next_sibling
         }
     }
     if expression.kind == .CALL && text_is(expression.name, CheckCString("VecPush")) && expression.first_child >= 0 &&
-    contains_scoped(check.current.module, check.current.fn.exprs[expression.first_child].type) {
+    contains_scoped(check, check.current.module, check.current.fn.exprs[expression.first_child].type) {
         reject(check, expression.span, CheckCString("Scoped callable cannot be retained in owned collection storage"))
     }
     if (cast(s32)((expression).kind) == 5) {
@@ -3375,7 +3373,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                 S12Post2(*(i))
                 continue check_loop_248
             }
-            if statement.kind == .RETURN && contains_scoped(function.module, *fn.return_type[0]) {
+            if statement.kind == .RETURN && contains_scoped(check, function.module, *fn.return_type[0]) {
                 reject(check, statement.span, CheckCString("a Scoped callable cannot be returned or retained"))
             }
             check_ranges(check, (statement).lhs_root)
@@ -3435,7 +3433,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                     declared.address_backing = root_place(declared)
                 }
                 if reference_fields { protect_owned_reference(check, declared, statement.span) }
-                if (text_view_type(check, (statement).type) != 0 || contains_scoped(check.current.module, statement.type)) {
+                if (text_view_type(check, (statement).type) != 0 || contains_scoped(check, check.current.module, statement.type)) {
                     add_active_text_borrows(check, (declared).text_backings, (check).depth)
                 }
                 add_active_vec_borrow(check, (statement).expr_root, (check).depth)
@@ -3443,7 +3441,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                 if ((cast(s32)((statement).kind) == 4) && ((statement).lhs_root >= 0)) {
                     destination: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)((statement).lhs_root) * size_of(IR.ZirExpr))
                     assignment_root: *IR.ZirExpr = destination_root(fn, (statement).lhs_root)
-                    if contains_scoped(function.module, destination.type) {
+                    if contains_scoped(check, function.module, destination.type) {
                         target := ifx assignment_root == null then null else binding(check, assignment_root.name)
                         if target == null || target.global_index >= 0 || target.captured != 0 ||
                         target.type.items[0] == #char "*" {
@@ -3527,7 +3525,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                                     backing_storage_7[0] = first_source(backings)
                                     accumulate(check, cast(*Origin)(cast(usize)((check).global_origins) + cast(usize)((target).global_index) * size_of(Origin)), source_storage_4[0])
                                     retain_global_loans(check, target, storage_place(check, statement.lhs_root, 0), source_storage_4[0])
-                                    (target).origin = ((check).global_origins)[(target).global_index]
+                                    (target).origin = merge(check, (target).origin, ((check).global_origins)[(target).global_index])
                                     if (((target).origin).globals != cast(*u64)((null))) {
                                         list_view_global(check, (target).global_index)
                                     }
@@ -3553,7 +3551,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                                 }
                             }
                         }
-                        if (text_view_type(check, destination.type) != 0 || contains_scoped(function.module, destination.type)) &&
+                        if (text_view_type(check, destination.type) != 0 || contains_scoped(check, function.module, destination.type)) &&
                         (static_storage == 0 || source_storage_4.globals != null) && target != null &&
                         !(target.captured != 0 && target.global_index < 0) {
                             first_loan := check.active_count
@@ -3664,7 +3662,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                         if foreign.kind != .EXTERN { continue }
                         parameters := ParametersOf(*foreign.args[0])
                         for parameter: cast(s32)0..parameters.count - 1 {
-                            if contains_scoped(module, parameters.items.items[parameter].type) {
+                            if contains_scoped(*(check_storage_0[0]), module, parameters.items.items[parameter].type) {
                                 Diagnostic(foreign.span, CheckCString("check.capture_lifetime"),
                                     CheckCString("Scoped parameters require a checked nonescaping procedure body"))
                                 check_storage_0.failed = 1
@@ -3679,7 +3677,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                             (item).global = cast(*IR.ZirGlobal)(cast(usize)((module).globals) + cast(usize)(g) * size_of(IR.ZirGlobal))
                             copy_text(cast(*u8)(*(((item).name).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((((module).globals)[g]).name)))
                             copy_text(cast(*u8)(*(((item).type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((((module).globals)[g]).type)))
-                            if contains_scoped(module, *module.globals[g].type[0]) {
+                            if contains_scoped(*(check_storage_0[0]), module, *module.globals[g].type[0]) {
                                 Diagnostic(module.globals[g].span, CheckCString("check.capture_lifetime"),
                                     CheckCString("Scoped callable storage cannot be global"))
                                 check_storage_0.failed = 1
@@ -3721,7 +3719,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                             if function.fn.is_extern != 0 {
                                 parameters := ParametersOf(FunctionArgs(function.fn))
                                 for parameter: cast(s32)0..parameters.count - 1 {
-                                    if contains_scoped(module, parameters.items.items[parameter].type) {
+                                    if contains_scoped(*(check_storage_0[0]), module, parameters.items.items[parameter].type) {
                                         Diagnostic(function.fn.span, CheckCString("check.capture_lifetime"),
                                             CheckCString("Scoped parameters require a checked nonescaping procedure body"))
                                         check_storage_0.failed = 1
@@ -3829,7 +3827,12 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
     CompilerFree(cast(*void)((check_storage_0[0]).functions))
     CompilerFree(cast(*void)((check_storage_0[0]).globals))
     CompilerFree(cast(*void)((check_storage_0[0]).global_origins))
-    CompilerFree(cast(*void)((check_storage_0[0]).text_types))
+    type_slot: usize = 0
+    while type_slot < check_storage_0.borrow_type_capacity {
+        CompilerFree(cast(*void)check_storage_0.borrow_types[type_slot].type)
+        type_slot += 1
+    }
+    CompilerFree(cast(*void)check_storage_0.borrow_types)
     CompilerFree(cast(*void)((check_storage_0[0]).foreign_answers))
     CompilerFree(cast(*void)(((check_storage_0[0]).function_index).slots))
     CompilerFree(cast(*void)(((check_storage_0[0]).global_index).slots))

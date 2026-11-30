@@ -180,7 +180,7 @@ TSX
     ir_args := string.[CheckPath(PathParent(test.ziran), "zi2zir"), "--target=c", "--root", client, "-o", ir, source]
     unused NativeRun(test, ir_args[:]); if test.failed { return false }
     NativeUnset(test, "ZIRAN_PACKAGE_MAP")
-    saved_args := string.[CheckPath(PathParent(test.ziran), "zi-api"), "--typescript", "--out", saved_output, "--target", "c", "--root", ir, CheckPath(ir, "main.zir")]
+    saved_args := string.[CheckPath(PathParent(test.ziran), "zi-api"), "--typescript", "--out", saved_output, "--target", "c", "--root", ir, "--module-path", client, "--module-path", provider, CheckPath(ir, "main.zir")]
     unused NativeRun(test, saved_args[:]); if test.failed { return false }
     NativeSet(test, "ZIRAN_PACKAGE_MAP", map)
     saved_internal_file := ApiImportFile(test, saved_output, wrapper, "domain")

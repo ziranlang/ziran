@@ -26,6 +26,7 @@ DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset:
 DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #foreign compiler "DocumentRecord";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
+PathIsAbsolute :: (path: *u8) -> s32 #foreign compiler "PathIsAbsolute";
 ParseExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
 ExpressionType :: (checker: *Check.Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
 Allocate :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
@@ -52,6 +53,9 @@ State :: struct {
     projections: Vec(Projection)
     used: Vec(TypeUse)
     builtins: []Builtin
+    source_root: *u8
+    module_paths: **u8
+    module_path_count: s32
     namespace_modules: Vec(NamespaceModule)
     namespaces: Vec(NamespaceUse)
 }
@@ -859,6 +863,29 @@ ImportSpelling :: (state: *State, item: *IR.ZirImport, document: *Check.ZirDocum
     }
     return Fail(state, "checked import has no authored module string")
 }
+AuthoredPath :: (state: *State, path: string) -> string {
+    if PathIsAbsolute(Services.Keep(path)) != 0 {
+        canonical := CanonicalPath(Services.Keep(path))
+        if canonical != null { return IR.CText(canonical) }
+    } else {
+        result := ""
+        index: s32 = -1
+        while index < state.module_path_count {
+            root := state.source_root
+            if index >= 0 { root = state.module_paths[index] }
+            index += 1
+            canonical := CanonicalPath(Services.Keep(Join(IR.CText(root), "/", path)))
+            if canonical == null { continue }
+            candidate := IR.CText(canonical)
+            if result.count > 0 && result != candidate {
+                return Fail(state, "ambiguous authored source in --root or --module-path:", path)
+            }
+            result = candidate
+        }
+        if result.count > 0 { return result }
+    }
+    return Fail(state, "cannot resolve authored source; provide its --root or --module-path:", path)
+}
 Manifest :: (state: *State) -> string {
     document: JsonDocument; root := JsonNewObject(*document)
     unused JsonSet(*document, root, "schema_version", JsonNewInteger(*document, 1))
@@ -874,14 +901,14 @@ Manifest :: (state: *State) -> string {
             path := IR.CText(SpanPath(item.span))
             if authored != null { path = DocumentPath(authored) }
             if !TextHasSuffix(path, ".ts") && !TextHasSuffix(path, ".tsx") { continue }
-            state.span = item.span; canonical := CanonicalPath(Services.Keep(path))
-            if canonical == null { unused Fail(state, "cannot resolve authored source:", path); break }
-            path = IR.CText(canonical); source, ok := ReadEntireFile(path)
+            state.span = item.span; path = AuthoredPath(state, path)
+            if state.failed { break }
+            source, ok := ReadEntireFile(path)
             if !ok { unused Fail(state, "cannot read authored import:", path); break }
             // Checked IR keeps authored spans and package identities, but raw
             // source documents are intentionally not serialized. Recreate only
             // the byte-offset index from the exact recorded source path.
-            if authored == null { authored = DocumentRecord(canonical, Services.Keep(source), cast(usize)source.count) }
+            if authored == null { authored = DocumentRecord(Services.Keep(path), Services.Keep(source), cast(usize)source.count) }
             spelling := ImportSpelling(state, item, authored, source); slot: s64 = -1
             for saved, position: paths { if saved == path { slot = position; break } }
             if slot < 0 {
@@ -944,8 +971,8 @@ ReleaseScopes :: (state: *State) {
 }
 #scope_export
 
-Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, builtins: []Builtin) -> s32 {
-    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = builtins}; output := IR.CText(directory)
+Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, builtins: []Builtin, root: *u8, module_paths: **u8, module_path_count: s32) -> s32 {
+    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = builtins, source_root = root, module_paths = module_paths, module_path_count = module_path_count}; output := IR.CText(directory)
     manifest_path := Join(output, "/manifest.json")
     if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
     defer ReleaseScopes(*state)

@@ -1427,7 +1427,7 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
         i += 1
     }
     qsort(cast(*u8)modules, cast(usize)module_count, size_of(*IR.ZirModule), ModuleOrder)
-    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, vec_builtins[:]) }
+    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, vec_builtins[:], root, module_paths, module_path_count) }
     // A name that selects nothing is a mistake, not an empty API.
     selected: s32 = 0
     i = 0

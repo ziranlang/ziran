@@ -1545,10 +1545,11 @@ Parse :: (path: *u8, root: *u8, source: *u8) -> *IR.ZirProgram {
     else if end >= 3 && path_text[end - 3:] == ".ts" { end -= 3 }
     name := path_text[at:end]
     if name.count == 0 || name.count >= IR.ZIR_NAME_MAX { ProgramFree(program); return null }
-    module := ProgramAddModule(program, Services.KeepName(name), RelativePath(root, path), Span(path, 1, 1))
+    span_path := RelativePath(root, path)
+    module := ProgramAddModule(program, Services.KeepName(name), span_path, Span(span_path, 1, 1))
     if module == null { ProgramFree(program); return null }
     if root != null { unused IR.CopyText(module.source_root[:], IR.CText(root)) }
-    p: Parser = .{source = IR.CText(source), path = path, module = module}
+    p: Parser = .{source = IR.CText(source), path = span_path, module = module}
     p.token.after_line = 1
     p.token.after_column = 1
     Advance(*p)

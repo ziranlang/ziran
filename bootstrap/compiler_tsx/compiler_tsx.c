@@ -12361,10 +12361,11 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
         zir_foreign_compiler_tsx__ProgramFree(program);
         return (void *)0;
     }
+    uint8_t* span_path = zir_foreign_compiler_tsx__RelativePath(root, path);
     ZirProgram* value_0 = program;
     uint8_t* value_1 = compiler_services_KeepName(name);
-    uint8_t* value_2 = zir_foreign_compiler_tsx__RelativePath(root, path);
-    ZirModule* module = zir_foreign_compiler_tsx__ProgramAddModule(value_0, value_1, value_2, zir_foreign_compiler_tsx__Span(path, 1, 1));
+    uint8_t* value_2 = span_path;
+    ZirModule* module = zir_foreign_compiler_tsx__ProgramAddModule(value_0, value_1, value_2, zir_foreign_compiler_tsx__Span(span_path, 1, 1));
     if (module == ((void *)0)) {
         zir_foreign_compiler_tsx__ProgramFree(program);
         return (void *)0;
@@ -12377,7 +12378,7 @@ ZiranParseTSX(uint8_t* path, uint8_t* root, uint8_t* source)
     Parser value_5 = {0};
     String value_6 = compiler_ir_CText(source);
     value_5.source = value_6;
-    value_5.path = path;
+    value_5.path = span_path;
     value_5.module = module;
     Parser p = value_5;
     int32_t* value_7 = &(p.token.after_line);

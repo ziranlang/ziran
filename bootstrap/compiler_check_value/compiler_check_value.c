@@ -385,6 +385,7 @@ static uint8_t* compiler_check_value_replace_checked_text(uint8_t* source, uint8
 static uint8_t* compiler_check_value_nearest_enum_member(ZirType* enumeration, uint8_t* name, uint8_t* out, size_t size) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_value_ParseExpr(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_check_value_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
+static uint8_t owned_path_scratch = {0};
 
 uint8_t*
 private_check_lookup_lexical(Checker* c, uint8_t* name)
@@ -847,20 +848,20 @@ private_check_check_moved_path_use(Checker* c, int32_t index)
 {
     (void)sizeof("ziran.c.export-root");
     ZirExpr* e = (void *)0;
-    void* value_0 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
+    void* value_0 = compiler_check_types_CheckScratchTake(&(owned_path_scratch), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_0);
     Binding* binding = (void *)0;
     if (index < 0 || index >= c->fn->expr_count) {
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return;
     }
     e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
     if (c->assign_destination != 0) {
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return;
     }
     if ((int32_t)(((ZirExprKind)(e->kind))) != 8) {
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return;
     }
     binding = compiler_check_value_owned_member_path(c, index, (uint8_t*)(&((path_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
@@ -869,7 +870,7 @@ private_check_check_moved_path_use(Checker* c, int32_t index)
         ZirSourceSpan value_2 = e->span;
         zir_foreign_compiler_check_value__error(c, value_2, compiler_check_types_CheckCString(StringLiteral("owned record field is used after moving")), (uint8_t*)(&((path_storage_0[0]).items)));
     }
-    zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+    compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
 }
 
 int32_t
@@ -877,12 +878,12 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
 {
     (void)sizeof("ziran.c.export-root");
     ZirExpr* e = (void *)0;
-    void* value_0 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
+    void* value_0 = compiler_check_types_CheckScratchTake(&(owned_path_scratch), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_0);
     Binding* binding = (void *)0;
     if (index < 0 || index >= c->fn->expr_count) {
         int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_0;
     }
     e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
@@ -894,13 +895,13 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
     }
     if (value_2) {
         int32_t cleanup_return_1 = 0;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_1;
     }
     binding = compiler_check_value_owned_member_path(c, index, (uint8_t*)(&((path_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
     if (binding == (Binding*)(((void *)0))) {
         int32_t cleanup_return_2 = 0;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_2;
     }
     if (compiler_check_value_moved_path_conflict(binding, (uint8_t*)(&((path_storage_0[0]).items)), 1) != 0) {
@@ -908,7 +909,7 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
         ZirSourceSpan value_5 = e->span;
         zir_foreign_compiler_check_value__error(value_4, value_5, compiler_check_types_CheckCString(StringLiteral("owned record field is used after moving")), (uint8_t*)(&((path_storage_0[0]).items)));
         int32_t cleanup_return_3 = 1;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_3;
     }
     if (binding->borrow_count > 0) {
@@ -916,7 +917,7 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
         ZirSourceSpan value_7 = e->span;
         zir_foreign_compiler_check_value__error(value_6, value_7, compiler_check_types_CheckCString(StringLiteral("cannot move a Vec with a live borrowed view")), (uint8_t*)(&(binding->name.items)));
         int32_t cleanup_return_4 = 1;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_4;
     }
     uint64_t value_8 = ZiDivU64((uint64_t)(sizeof(CheckArray32_CheckArray128_u8)), (uint64_t)(sizeof(CheckArray128_u8)));
@@ -925,7 +926,7 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
         ZirSourceSpan value_10 = e->span;
         zir_foreign_compiler_check_value__error(value_9, value_10, compiler_check_types_CheckCString(StringLiteral("too many moved fields in one aggregate")), (uint8_t*)(&(binding->name.items)));
         int32_t cleanup_return_5 = 1;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_5;
     }
     int32_t value_11 = compiler_check_types_CheckPost0(&(binding->moved_path_count));
@@ -933,7 +934,7 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
     int32_t* value_12 = &((c->fn->exprs[index]).is_move);
     (*value_12) = 1;
     int32_t cleanup_return_6 = 1;
-    zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+    compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
     return cleanup_return_6;
 }
 
@@ -978,19 +979,19 @@ void
 private_check_reown_member_path(Checker* c, int32_t index)
 {
     (void)sizeof("ziran.c.export-root");
-    void* value_0 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
+    void* value_0 = compiler_check_types_CheckScratchTake(&(owned_path_scratch), sizeof(CheckArray4096_u8));
     CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_0);
     Binding* binding = private_check_local_owned_place(c, index, (uint8_t*)(&((path_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
     int32_t kept = 0;
     if (binding == (Binding*)(((void *)0))) {
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return;
     }
     if (binding->moved != 0) {
         Checker* value_1 = c;
         ZirSourceSpan value_2 = (c->fn->exprs[index]).span;
         zir_foreign_compiler_check_value__error(value_1, value_2, compiler_check_types_CheckCString(StringLiteral("Vec binding is used after moving")), (uint8_t*)(&(binding->name.items)));
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return;
     }
     {
@@ -1011,7 +1012,7 @@ private_check_reown_member_path(Checker* c, int32_t index)
                     ZirSourceSpan value_4 = (c->fn->exprs[index]).span;
                     uint8_t* value_5 = compiler_check_types_CheckCString(StringLiteral("owned record field is used after moving"));
                     zir_foreign_compiler_check_value__error(value_3, value_4, value_5, moved);
-                    zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+                    compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
                     return;
                 }
                 if (kept != i) {
@@ -1026,7 +1027,7 @@ private_check_reown_member_path(Checker* c, int32_t index)
     }
     int32_t* value_6 = &(binding->moved_path_count);
     (*value_6) = kept;
-    zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+    compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
 }
 
 int32_t
@@ -1155,7 +1156,7 @@ compiler_check_value_owned_shape(Checker* c, int32_t index, int32_t globals)
     }
     bool value_2 = (int32_t)(((ZirExprKind)(e->kind))) == 8;
     if (value_2 && zir_foreign_compiler_check_value__contains_vec(c->module, (uint8_t*)e->type, 0) != 0) {
-        void* value_3 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
+        void* value_3 = compiler_check_types_CheckScratchTake(&(owned_path_scratch), sizeof(CheckArray4096_u8));
         CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_3);
         Binding* value_4 = compiler_check_value_owned_member_path(c, index, (uint8_t*)(&((path_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
         int32_t value_5 = 0;
@@ -1163,7 +1164,7 @@ compiler_check_value_owned_shape(Checker* c, int32_t index, int32_t globals)
             value_5 = 1;
         }
         int32_t cleanup_return_0 = value_5;
-        zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
+        compiler_check_types_CheckScratchRelease(&(owned_path_scratch), (void*)(path_storage_0));
         return cleanup_return_0;
     }
     if ((int32_t)(((ZirExprKind)(e->kind))) != 12) {

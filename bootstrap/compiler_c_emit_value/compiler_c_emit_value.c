@@ -317,6 +317,8 @@ static bool compiler_c_emit_value_AllOnesOperand(uint8_t* text) ZIRAN_MAYBE_UNUS
 static bool compiler_c_emit_value_SameNumberType(uint8_t* operand, uint8_t* type) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_value_CWideOperand(uint8_t* text, uint8_t* optype, uint8_t* type, uint8_t* native, uint8_t* wide, uint8_t* out, size_t size) ZIRAN_MAYBE_UNUSED;
 int32_t zir_minify_output = 0;
+static uint8_t destination_text_scratch = {0};
+static uint8_t destination_wrapped_scratch = {0};
 
 static uint8_t*
 compiler_c_emit_value_CStr(String s)
@@ -3944,13 +3946,13 @@ void
 zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
 {
     (void)sizeof("ziran.c.export-root");
-    void* value_0 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
+    void* value_0 = compiler_c_emit_ScratchTake(&(destination_text_scratch), 4096);
     uint8_t* pointer = (uint8_t*)(value_0);
-    void* value_1 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
+    void* value_1 = compiler_c_emit_ScratchTake(&(destination_text_scratch), 4096);
     uint8_t* base_buf = (uint8_t*)(value_1);
-    void* value_2 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096 + 2);
+    void* value_2 = compiler_c_emit_ScratchTake(&(destination_wrapped_scratch), 4096 + 2);
     uint8_t* wrapped = (uint8_t*)(value_2);
-    void* value_3 = zir_foreign_compiler_c_emit_value__AllocateOrExit(4096);
+    void* value_3 = compiler_c_emit_ScratchTake(&(destination_text_scratch), 4096);
     uint8_t* idx_buf = (uint8_t*)(value_3);
     ZirExpr* expr = &(e->fn->exprs[index]);
     bool value_4 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
@@ -3978,10 +3980,10 @@ zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
         int32_t value_15 = zir_foreign_compiler_c_emit_value__snprintf(value_10, value_11, value_13, pointer);
         compiler_c_emit_value_CheckFormat(value_15, size);
         {
-            zir_foreign_compiler_c_emit_value__free((void*)(pointer));
-            zir_foreign_compiler_c_emit_value__free((void*)(base_buf));
-            zir_foreign_compiler_c_emit_value__free((void*)(wrapped));
-            zir_foreign_compiler_c_emit_value__free((void*)(idx_buf));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(pointer));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(base_buf));
+            compiler_c_emit_ScratchRelease(&(destination_wrapped_scratch), (void*)(wrapped));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(idx_buf));
         }
         return;
     }
@@ -3990,10 +3992,10 @@ zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
         int32_t* value_16 = &(e->pure);
         (*value_16) = 1;
         {
-            zir_foreign_compiler_c_emit_value__free((void*)(pointer));
-            zir_foreign_compiler_c_emit_value__free((void*)(base_buf));
-            zir_foreign_compiler_c_emit_value__free((void*)(wrapped));
-            zir_foreign_compiler_c_emit_value__free((void*)(idx_buf));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(pointer));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(base_buf));
+            compiler_c_emit_ScratchRelease(&(destination_wrapped_scratch), (void*)(wrapped));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(idx_buf));
         }
         return;
     }
@@ -4008,10 +4010,10 @@ zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
         int32_t* value_18 = &(e->pure);
         (*value_18) = 1;
         {
-            zir_foreign_compiler_c_emit_value__free((void*)(pointer));
-            zir_foreign_compiler_c_emit_value__free((void*)(base_buf));
-            zir_foreign_compiler_c_emit_value__free((void*)(wrapped));
-            zir_foreign_compiler_c_emit_value__free((void*)(idx_buf));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(pointer));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(base_buf));
+            compiler_c_emit_ScratchRelease(&(destination_wrapped_scratch), (void*)(wrapped));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(idx_buf));
         }
         return;
     }
@@ -4138,10 +4140,10 @@ zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
             }
         }
         {
-            zir_foreign_compiler_c_emit_value__free((void*)(pointer));
-            zir_foreign_compiler_c_emit_value__free((void*)(base_buf));
-            zir_foreign_compiler_c_emit_value__free((void*)(wrapped));
-            zir_foreign_compiler_c_emit_value__free((void*)(idx_buf));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(pointer));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(base_buf));
+            compiler_c_emit_ScratchRelease(&(destination_wrapped_scratch), (void*)(wrapped));
+            compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(idx_buf));
         }
         return;
     }
@@ -4154,10 +4156,10 @@ zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size)
     }
     zir_emit_fatal(value_71, value_73);
     {
-        zir_foreign_compiler_c_emit_value__free((void*)(pointer));
-        zir_foreign_compiler_c_emit_value__free((void*)(base_buf));
-        zir_foreign_compiler_c_emit_value__free((void*)(wrapped));
-        zir_foreign_compiler_c_emit_value__free((void*)(idx_buf));
+        compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(pointer));
+        compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(base_buf));
+        compiler_c_emit_ScratchRelease(&(destination_wrapped_scratch), (void*)(wrapped));
+        compiler_c_emit_ScratchRelease(&(destination_text_scratch), (void*)(idx_buf));
     }
 }
 

@@ -331,6 +331,7 @@ static void compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, in
 static ZirFunction* status_returns = NULL;
 static uint8_t body_emitter_scratch = {0};
 static uint8_t body_parameters_scratch = {0};
+static uint8_t sequence_text_scratch = {0};
 
 static uint8_t*
 compiler_c_emit_statement_CStr(String s)
@@ -3853,15 +3854,15 @@ EmitStatusReturns(ZirFunction* fn)
 static void
 compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
 {
-    void* value_0 = zir_foreign_compiler_c_emit_statement__AllocateOrExit(4096);
+    void* value_0 = compiler_c_emit_ScratchTake(&(sequence_text_scratch), 4096);
     uint8_t* val_buf = (uint8_t*)(value_0);
-    void* value_1 = zir_foreign_compiler_c_emit_statement__AllocateOrExit(4096);
+    void* value_1 = compiler_c_emit_ScratchTake(&(sequence_text_scratch), 4096);
     uint8_t* lhs_buf = (uint8_t*)(value_1);
-    void* value_2 = zir_foreign_compiler_c_emit_statement__AllocateOrExit(4096);
+    void* value_2 = compiler_c_emit_ScratchTake(&(sequence_text_scratch), 4096);
     uint8_t* res_buf = (uint8_t*)(value_2);
-    void* value_3 = zir_foreign_compiler_c_emit_statement__AllocateOrExit(4096);
+    void* value_3 = compiler_c_emit_ScratchTake(&(sequence_text_scratch), 4096);
     uint8_t* old_buf = (uint8_t*)(value_3);
-    void* value_4 = zir_foreign_compiler_c_emit_statement__AllocateOrExit(4096);
+    void* value_4 = compiler_c_emit_ScratchTake(&(sequence_text_scratch), 4096);
     uint8_t* plain_buf = (uint8_t*)(value_4);
     int32_t saved = e->local_count;
     int32_t* value_5 = &(e->depth);
@@ -4269,11 +4270,11 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
                 int32_t* value_143 = &(e->sequence_terminated);
                 (*value_143) = 1;
                 {
-                    zir_foreign_compiler_c_emit_statement__free((void*)(val_buf));
-                    zir_foreign_compiler_c_emit_statement__free((void*)(lhs_buf));
-                    zir_foreign_compiler_c_emit_statement__free((void*)(res_buf));
-                    zir_foreign_compiler_c_emit_statement__free((void*)(old_buf));
-                    zir_foreign_compiler_c_emit_statement__free((void*)(plain_buf));
+                    compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(val_buf));
+                    compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(lhs_buf));
+                    compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(res_buf));
+                    compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(old_buf));
+                    compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(plain_buf));
                 }
                 return;
             }
@@ -4338,11 +4339,11 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
                     int32_t* value_166 = &(e->sequence_terminated);
                     (*value_166) = 1;
                     {
-                        zir_foreign_compiler_c_emit_statement__free((void*)(val_buf));
-                        zir_foreign_compiler_c_emit_statement__free((void*)(lhs_buf));
-                        zir_foreign_compiler_c_emit_statement__free((void*)(res_buf));
-                        zir_foreign_compiler_c_emit_statement__free((void*)(old_buf));
-                        zir_foreign_compiler_c_emit_statement__free((void*)(plain_buf));
+                        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(val_buf));
+                        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(lhs_buf));
+                        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(res_buf));
+                        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(old_buf));
+                        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(plain_buf));
                     }
                     return;
                 }
@@ -4444,11 +4445,11 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
             int32_t* value_201 = &(e->sequence_terminated);
             (*value_201) = 1;
             {
-                zir_foreign_compiler_c_emit_statement__free((void*)(val_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(lhs_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(res_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(old_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(plain_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(val_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(lhs_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(res_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(old_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(plain_buf));
             }
             return;
         } else if (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(15))) {
@@ -4477,11 +4478,11 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
             int32_t* value_210 = &(e->sequence_terminated);
             (*value_210) = 1;
             {
-                zir_foreign_compiler_c_emit_statement__free((void*)(val_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(lhs_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(res_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(old_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(plain_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(val_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(lhs_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(res_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(old_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(plain_buf));
             }
             return;
         } else if (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6))) {
@@ -4940,11 +4941,11 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
             int32_t* value_363 = &(e->sequence_terminated);
             (*value_363) = 1;
             {
-                zir_foreign_compiler_c_emit_statement__free((void*)(val_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(lhs_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(res_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(old_buf));
-                zir_foreign_compiler_c_emit_statement__free((void*)(plain_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(val_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(lhs_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(res_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(old_buf));
+                compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(plain_buf));
             }
             return;
         } else if (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(5)) || ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(14))) {
@@ -5030,11 +5031,11 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
     int32_t* value_388 = &(e->sequence_terminated);
     (*value_388) = 0;
     {
-        zir_foreign_compiler_c_emit_statement__free((void*)(val_buf));
-        zir_foreign_compiler_c_emit_statement__free((void*)(lhs_buf));
-        zir_foreign_compiler_c_emit_statement__free((void*)(res_buf));
-        zir_foreign_compiler_c_emit_statement__free((void*)(old_buf));
-        zir_foreign_compiler_c_emit_statement__free((void*)(plain_buf));
+        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(val_buf));
+        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(lhs_buf));
+        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(res_buf));
+        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(old_buf));
+        compiler_c_emit_ScratchRelease(&(sequence_text_scratch), (void*)(plain_buf));
     }
 }
 

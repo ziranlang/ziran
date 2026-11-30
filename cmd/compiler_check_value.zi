@@ -301,8 +301,8 @@ moved_path_conflict :: (binding: *Binding, path: *u8, owns_storage: s32) -> s32 
 #program_export "private_check_check_moved_path_use"
 check_moved_path_use :: (c: *Checker, index: s32) {
     e: *IR.ZirExpr
-    path_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)path_storage_0)
+    path_storage_0 := cast(*CheckArray4096_u8)CheckScratchTake(*owned_path_scratch, size_of(CheckArray4096_u8))
+    defer CheckScratchRelease(*owned_path_scratch, cast(*void)path_storage_0)
     binding: *Binding
     if ((index < 0) || (index >= ((c).fn).expr_count)) {
         return
@@ -324,8 +324,8 @@ check_moved_path_use :: (c: *Checker, index: s32) {
 #program_export "private_check_mark_moved_member_path"
 mark_moved_member_path :: (c: *Checker, index: s32) -> s32 {
     e: *IR.ZirExpr
-    path_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)path_storage_0)
+    path_storage_0 := cast(*CheckArray4096_u8)CheckScratchTake(*owned_path_scratch, size_of(CheckArray4096_u8))
+    defer CheckScratchRelease(*owned_path_scratch, cast(*void)path_storage_0)
     binding: *Binding
     if ((index < 0) || (index >= ((c).fn).expr_count)) {
         return 0
@@ -384,8 +384,8 @@ local_owned_place :: (c: *Checker, index: s32, path: *u8, capacity: usize) -> *B
 #scope_export
 #program_export "private_check_reown_member_path"
 reown_member_path :: (c: *Checker, index: s32) {
-    path_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)path_storage_0)
+    path_storage_0 := cast(*CheckArray4096_u8)CheckScratchTake(*owned_path_scratch, size_of(CheckArray4096_u8))
+    defer CheckScratchRelease(*owned_path_scratch, cast(*void)path_storage_0)
     binding: *Binding = local_owned_place(c, index, cast(*u8)(*((path_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
     kept: s32 = 0
     if (binding == cast(*Binding)((null))) {
@@ -487,8 +487,8 @@ owned_shape :: (c: *Checker, index: s32, globals: s32) -> s32 {
         return 1
     }
     if ((cast(s32)((e).kind) == 8) && (contains_vec((c).module, (e).type, 0) != 0)) {
-        path_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-        defer CompilerFree(cast(*void)path_storage_0)
+        path_storage_0 := cast(*CheckArray4096_u8)CheckScratchTake(*owned_path_scratch, size_of(CheckArray4096_u8))
+        defer CheckScratchRelease(*owned_path_scratch, cast(*void)path_storage_0)
             return cast(s32)(owned_member_path(c, index, cast(*u8)(*((path_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != cast(*Binding)((null)))
     }
     if (cast(s32)((e).kind) != 12) {
@@ -2454,3 +2454,6 @@ ParseExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.Zi
 FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
     return (ifx ((fn).args_text != null) then (fn).args_text else CheckCString(""))
 }
+
+#scope_file
+owned_path_scratch: u8;

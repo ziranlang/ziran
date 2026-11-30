@@ -1286,15 +1286,15 @@ GoPointerIndex :: (e: *Emitter, base: *u8, index: *u8, out: *u8, size: usize) {
 
 #program_export "zir_emit_emit_destination"
 EmitDestination :: (e: *Emitter, index: s32, out: *u8, size: usize) {
-    pointer := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    base_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
-    wrapped := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX + 2)
-    idx_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
+    pointer := cast(*u8)CEmit.ScratchTake(*destination_text_scratch, IR.ZIR_TEXT_MAX)
+    base_buf := cast(*u8)CEmit.ScratchTake(*destination_text_scratch, IR.ZIR_TEXT_MAX)
+    wrapped := cast(*u8)CEmit.ScratchTake(*destination_wrapped_scratch, IR.ZIR_TEXT_MAX + 2)
+    idx_buf := cast(*u8)CEmit.ScratchTake(*destination_text_scratch, IR.ZIR_TEXT_MAX)
     defer {
-        free(cast(*void)pointer)
-        free(cast(*void)base_buf)
-        free(cast(*void)wrapped)
-        free(cast(*void)idx_buf)
+        CEmit.ScratchRelease(*destination_text_scratch, cast(*void)pointer)
+        CEmit.ScratchRelease(*destination_text_scratch, cast(*void)base_buf)
+        CEmit.ScratchRelease(*destination_wrapped_scratch, cast(*void)wrapped)
+        CEmit.ScratchRelease(*destination_text_scratch, cast(*void)idx_buf)
     }
     expr := *e.fn.exprs[index]
     if expr.kind == .UNARY && strcmp(*expr.op[0], CStr("*")) == 0 {
@@ -1652,3 +1652,7 @@ ScalarLiteral :: (type_in: *u8, text: *u8, target: Native.ZirTarget, span: IR.Zi
     free(cast(*void)fn.exprs)
     return ok
 }
+
+#scope_file
+destination_text_scratch: u8;
+destination_wrapped_scratch: u8;

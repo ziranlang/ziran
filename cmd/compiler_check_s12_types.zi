@@ -155,6 +155,7 @@ BorrowFunction :: struct {
     mutation_roots: *MutationRoot
     mutation_root_capacity: usize
     mutation_root_count: usize
+    mutation_table: InternTable
     checked_at: u64
     callees: IndexList
     globals_read: IndexList

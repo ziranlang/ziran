@@ -513,11 +513,11 @@ statements. Generic types are bound before the expression is evaluated, and
 the generated statements share the surrounding locals, control flow and
 cleanup under the ordinary checking and ownership rules. Generic bodies keep
 pending inserts in saved IR until specialization. Generated local procedure
-declarations are not accepted yet, and compile-time execution does not yet
-evaluate <code>if value == { case ... }</code> branches. <code>type_info(T).is_vec</code> reports
-whether a type is owned vector storage. A compile-time procedure that builds
-an inserted string can use ordinary range and collection loops, including
-reverse iteration, <code>break</code>, and <code>continue</code>. A module's leading
+declarations are not accepted yet. <code>type_info(T).is_vec</code> reports whether a
+type is owned vector storage. A compile-time procedure that builds an inserted
+string can use ordinary range and collection loops, including reverse
+iteration, <code>break</code>, and <code>continue</code>, and <code>if value == { case ... }</code> branches,
+including <code>#through</code>. A module's leading
 <code>#module_parameters(NAME := value)</code> declares constants that each
 <code>#import "module"(NAME = value)</code> binds; one program binds a module once.
 <code>#import, file</code> loads <code>.zi</code> source only. C headers are outside the Ziran

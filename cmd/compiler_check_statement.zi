@@ -9,6 +9,7 @@ libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
+RecordHasInsert :: (record: *IR.ZirType) -> s32 #foreign compiler "RecordHasInsert";
 BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
 BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
 CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
@@ -709,6 +710,14 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                     parameter: s32 = 0
                     while check_loop_130 := (parameter < parameter_count) {
                         name: *u8 = cast(*u8)(cast(*u8)(*((((buffers).parameters).items[parameter]).items)))
+                        colon := strchr(name, #char ":")
+                        if colon != null {
+                            value_type := skip_ws(cast(*u8)(cast(usize)colon + 1))
+                            resolved: [128]u8
+                            if SubstituteGenericType(value_type, *resolved[0], size_of(type_of(resolved)), *buffers.parameters.items[0], *buffers.concrete.items[0], parameter) == 0 ||
+                                local_storage_error(module, *resolved[0]) != null || IR.CText(value_type) == "void" { return record_declaration_error(record, CheckCString("invalid generic value parameter type"), value_type) }
+                            colon[0] = 0
+                        }
                         if (!(isalpha(cast(s32)((name)[0])) != 0) && (cast(s32)((name)[0]) != 95)) {
                             return record_declaration_error(record, CheckCString("invalid generic type parameter"), cast(*u8)(*((((buffers).parameters).items[parameter]).items)))
                         }
@@ -733,6 +742,10 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                         copy_text(cast(*u8)(*((((buffers).concrete).items[parameter]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("s32"))
                         CheckPost0(*(parameter))
                     }
+                }
+                if RecordHasInsert(record) != 0 || strchr(*record.template_params[0], #char ":") != null {
+                    CheckPost0(*i)
+                    continue check_loop_128
                 }
                 members: s32 = 0
                 member_offset: usize = cast(usize)(0)
@@ -928,6 +941,10 @@ normalize_record_arrays_with_buffers :: (module: *IR.ZirModule, templates_only: 
             select_lookup_file(module, (record).span)
             if ((((record).is_procedure_type != 0) || ((record).is_enum != 0)) || ((templates_only != 0) && !((record).is_record_template != 0))) {
                 CheckPost0(*(i))
+                continue check_loop_143
+            }
+            if record.is_record_template != 0 && (RecordHasInsert(record) != 0 || strchr(*record.template_params[0], #char ":") != null) {
+                CheckPost0(*i)
                 continue check_loop_143
             }
             offset: usize = cast(usize)(0)

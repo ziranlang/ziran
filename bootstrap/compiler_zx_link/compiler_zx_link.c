@@ -6460,20 +6460,66 @@ compiler_zx_link_MarkTypeDependencies(LinkState* state, ZirModule* module, ZirTy
         }
     }
     if (type->is_record_template != 0) {
+        uint8_t parameters[16][128] = {0};
+        int32_t count = zir_foreign_compiler_zx_link__split_top_level(&(type->template_params[0]), &(parameters[0][0]), 16, 128);
+        if (count < 0 || count >= 16) {
+            return false;
+        }
+        {
+            int32_t range_first_23 = 0;
+            int32_t range_last_23 = (int32_t)((uint32_t)count - 1u);
+            int32_t i = range_first_23;
+            if (i <= range_last_23) for (;;) {
+                uint8_t* colon = zir_foreign_compiler_zx_link__strchr(&(parameters[i][0]), 58);
+                if (colon != ((void *)0)) {
+                    uint8_t* value_2 = (void *)0;
+                    {
+                        uint8_t* p = colon;
+                        size_t n = 1;
+                        value_2 = (uint8_t*)(((size_t)(p) + n));
+                    }
+                    uint8_t* value_type = value_2;
+                    while (true) {
+                        uint8_t value_4 = value_type[0];
+                        bool value_5 = false;
+                        {
+                            uint8_t c = value_4;
+                            value_5 = c == 32 || (c >= 9 && c <= 13);
+                        }
+                        if (!value_5) { break; }
+                        uint8_t* value_7 = (void *)0;
+                        {
+                            uint8_t* p = value_type;
+                            size_t n = 1;
+                            value_7 = (uint8_t*)(((size_t)(p) + n));
+                        }
+                        value_type = value_7;
+                    }
+                    bool value_9 = compiler_zx_link_MarkType(program, module, value_type, keep_types, changed);
+                    if (!value_9) {
+                        return false;
+                    }
+                }
+                if (i == range_last_23) {
+                    break;
+                }
+                i = (int32_t)((uint32_t)i + 1u);
+            }
+        }
         return true;
     }
     if (type->is_procedure_type != 0) {
-        bool value_2 = compiler_zx_link_MarkType(program, module, &(type->procedure_return_type[0]), keep_types, changed);
-        if (!value_2) {
+        bool value_10 = compiler_zx_link_MarkType(program, module, &(type->procedure_return_type[0]), keep_types, changed);
+        if (!value_10) {
             return false;
         }
         zir_foreign_compiler_zx_link__memset((uint8_t*)(state->signature), 0, sizeof(ZirFunction));
         if (zir_foreign_compiler_zx_link__strlen(&(type->body[0])) >= 4096) {
             return false;
         }
-        const char ** value_3 = &(state->signature->args_text);
-        uint8_t* value_4 = zir_foreign_compiler_zx_link__KeepParameters(&(type->body[0]));
-        (*value_3) = (const char *)(value_4);
+        const char ** value_11 = &(state->signature->args_text);
+        uint8_t* value_12 = zir_foreign_compiler_zx_link__KeepParameters(&(type->body[0]));
+        (*value_11) = (const char *)(value_12);
         return compiler_zx_link_MarkParameters(program, module, state->signature, keep_types, changed);
     }
     if (type->is_enum != 0) {
@@ -6487,8 +6533,8 @@ compiler_zx_link_MarkTypeDependencies(LinkState* state, ZirModule* module, ZirTy
         if (status != 1) {
             break;
         }
-        bool value_5 = compiler_zx_link_MarkType(program, module, &(field.type[0]), keep_types, changed);
-        if (!value_5) {
+        bool value_13 = compiler_zx_link_MarkType(program, module, &(field.type[0]), keep_types, changed);
+        if (!value_13) {
             return false;
         }
     }

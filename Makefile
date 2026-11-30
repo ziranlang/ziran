@@ -998,7 +998,7 @@ PARSE_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_parse_types.zi
 PARSE_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,parse_types)
 $(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler_ir.zi))
 $(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
-$(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_type.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
+$(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,check_types) $(call compiler-port-ready,parse_s14_types),$(PARSE_PORT_IMPORTS) cmd/compiler_type.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_services.zi cmd/compiler_check_types.zi cmd/compiler_parse_s14_types.zi))
 $(eval $(call compiler-port-rules,tsx,$(IR_READY) $(SCANNER_READY) $(SERVICES_READY),cmd/compiler_ir.zi cmd/compiler_scan.zi cmd/compiler_services.zi std/vec.zi))
 $(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
 $(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,tsx) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler_tsx.zi cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))

@@ -8,6 +8,24 @@ Source :: #import "compiler_source"
 Text :: #import "compiler_text"
 
 #scope_file
+record_body_close :: (opening: *u8) -> *u8 {
+    if opening == null { return null }
+    source := IR.CText(opening)
+    token := Scan.NextToken(source, 0, 1, 1)
+    depth: s32
+    while token.kind != .Eof {
+        text := source[token.begin:token.end]
+        if text == "{" { depth += 1 }
+        else if text == "}" {
+            depth -= 1
+            if depth == 0 { return cast(*u8)(cast(usize)opening + cast(usize)token.begin) }
+        }
+        token = Scan.NextToken(source, token.end, token.after_line, token.after_column)
+    }
+    return null
+}
+
+#scope_file
 procedure_type_modifiers :: (cursor: *u8) -> bool {
     seen_reads := false
     seen_c_call := false
@@ -1651,7 +1669,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                 unreachable
                                                                                                             }
                                                                                                             opening: *u8 = strchr(after, 123)
-                                                                                                            closing: *u8 = (ifx (opening != null) then find_unquoted(cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8)), ParserCString("}"), cast(bool)(0)) else null)
+                                                                                                            closing: *u8 = record_body_close(opening)
                                                                                                             if (closing != cast(*u8)((null))) {
                                                                                                                 body_length: usize = cast(usize)((((cast(isize)(cast(usize)(closing) - cast(usize)(opening)) / cast(isize)size_of(u8)) - cast(isize)(1))))
                                                                                                                 if ((ty).is_record_template != 0) {
@@ -1738,7 +1756,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                         }
                                                                                                                         (ty).is_abi_incomplete = 1
                                                                                                                     } else {
-                                                                                                                        if ((cast(s32)(cast(s8)((t)[0])) == 35) && !(contains_source_directive(t, ParserCString("#go_anonymous")) != 0)) {
+                                                                                                                        if ((cast(s32)(cast(s8)((t)[0])) == 35) && starts_word(t, ParserCString("#insert")) == 0 && !(contains_source_directive(t, ParserCString("#go_anonymous")) != 0)) {
                                                                                                                             die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("unknown type-body directive: %s"), t)
                                                                                                                             unreachable
                                                                                                                         } else {

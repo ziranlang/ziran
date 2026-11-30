@@ -32,6 +32,8 @@ CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "Com
 CompilerStrdup :: (text: *u8) -> *u8 #foreign compiler "CompilerStrdup";
 CompilerTargetFacts :: () -> ZirTargetFacts #foreign compiler "CompilerTargetFacts";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
+BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
+local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 JaiTypeSpelling :: (span: IR.ZirSourceSpan, type: *u8) -> s32 #foreign compiler "JaiTypeSpelling";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
@@ -1180,6 +1182,36 @@ compile_return_value :: (module: *IR.ZirModule, type: *u8, value: *CompileValue)
 }
 
 #scope_export
+#program_export "CheckRecordTypeArgument"
+CheckRecordTypeArgument :: (module: *IR.ZirModule, type: *u8) -> s32 {
+    if BuiltinTypeName(type) != 0 { return 1 }
+    record := FindType(module, type, null)
+    if record != null { return cast(s32)(record.is_record_template == 0) }
+    if strchr(type, #char "(") != null {
+        size: usize
+        alignment: usize
+        return TypeLayout(module, type, *size, *alignment)
+    }
+    if type[0] == #char "*" || type[0] == #char "[" { return cast(s32)(local_storage_error(module, type) == null) }
+    return 0
+}
+
+#scope_export
+#program_export "CheckRecordValueArgument"
+CheckRecordValueArgument :: (module: *IR.ZirModule, type: *u8, value: *CompileValue) -> s32 {
+    if IR.CText(type) == "bool" { return cast(s32)(value.kind == 1 && IR.CText(*value.type.items[0]) == "bool") }
+    if IR.CText(*value.type.items[0]) == "bool" { return 0 }
+    declared := FindType(module, type, null)
+    if declared != null && (declared.is_enum != 0 || value.kind == 4) {
+        made_in := ifx value.type_owner != null then value.type_owner else module
+        if FindType(made_in, *value.type.items[0], null) != declared { return 0 }
+        if declared.is_enum != 0 { return compile_type_value(*declared.enum_backing[0], value) }
+    } else if ScalarWidth(type) == 0 && IR.CText(type) != "bool" && IR.CText(type) != "float32" &&
+        IR.CText(type) != "float64" && IR.CText(type) != "string" { return 0 }
+    return compile_return_value(module, type, value)
+}
+
+#scope_export
 #program_export "private_parse_evaluate_typed_node_in_state"
 evaluate_typed_node_in_state :: (evaluation: *EvaluationState, probe: *IR.ZirFunction, index: s32, module: *IR.ZirModule, path: *u8, depth: s32, fuel: *s32, result: *CompileValue) -> s32 {
     buffers := cast(*EvaluateTypedNodeBuffers)ParserScratchTake(*scratch_evaluate_typed_node, size_of(EvaluateTypedNodeBuffers))
@@ -1404,6 +1436,15 @@ EvaluateModify :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.ZirFunct
     if evaluate_typed_expression_in_state(*evaluation, module, null, fn.modify_predicate, fn.span, 0, *fuel, *result) == 0 ||
        result.kind != 1 || IR.CText(*result.type.items[0]) != "bool" { return -1 }
     return cast(s32)(result.integer != 0)
+}
+
+#scope_export
+#program_export "EvaluateRecordInsert"
+EvaluateRecordInsert :: (module: *IR.ZirModule, owner: *IR.ZirModule, parameters: *u8, arguments: *u8, source: *u8, span: IR.ZirSourceSpan, result: *CompileValue) -> s32 {
+    binding: ModifyBinding = .{.owner = owner, .parameters = IR.CText(parameters), .arguments = IR.CText(arguments)}
+    evaluation: EvaluationState = .{.modify = *binding}
+    fuel: s32 = 8000000
+    return evaluate_typed_expression_in_state(*evaluation, module, null, source, span, 0, *fuel, result)
 }
 
 #scope_file
@@ -1768,6 +1809,26 @@ compile_literal_index_in_state :: (evaluation: *EvaluationState, compound: *Comp
 }
 
 #scope_file
+compile_builder_type :: (module: *IR.ZirModule, type: *u8) -> bool {
+    if IR.CText(type) == "Vec(u8)" { return true }
+    record := FindType(module, type, null)
+    if record == null { return false }
+    if record.is_type_instance != 0 || record.is_synthetic_application != 0 {
+        return IR.CText(*record.template_name[0]) == "Vec" && IR.CText(*record.template_args[0]) == "u8"
+    }
+    if record.is_owned_vec == 0 { return false }
+    offset: usize
+    field: IR.ZirTypeField
+    return TypeNextField(record, *offset, *field) == 1 && IR.CText(*field.type[0]) == "*u8"
+}
+
+#scope_file
+compile_type_value_at :: (module: *IR.ZirModule, type: *u8, value: *CompileValue) -> s32 {
+    if value.kind == 5 && compile_builder_type(module, type) { return 1 }
+    return compile_type_value(type, value)
+}
+
+#scope_file
 zero_value_literal_in_state :: (evaluation: *EvaluationState, module: *IR.ZirModule, type: *u8, out: *CompileText, depth: s32) -> s32 {
     element_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
     defer CompilerFree(cast(*void)element_storage_0)
@@ -1788,7 +1849,7 @@ zero_value_literal_in_state :: (evaluation: *EvaluationState, module: *IR.ZirMod
         compile_text_put(out, ParserCString("\"\""))
         return cast(s32)(!((out).failed != 0))
     }
-    if !(strcmp(type, ParserCString("Vec(u8)")) != 0) {
+    if compile_builder_type(module, type) {
         builder_storage_1 := cast(*CompileValue)AllocateOrExit(size_of(CompileValue))
         defer CompilerFree(cast(*void)builder_storage_1)
         memset(cast(*void)builder_storage_1, 0, size_of(CompileValue))
@@ -2281,7 +2342,7 @@ typed_body_statements_with_buffers_in_state :: (evaluation: *EvaluationState, bo
                         }
                     }
                     type: *u8 = (ifx ((colon)[0] != 0) then colon else (ifx (cast(u32)((value_storage_0[0]).kind) == cast(u32)(2)) then ParserCString("float64") else (ifx (cast(u32)((value_storage_0[0]).kind) == cast(u32)(3)) then ParserCString("string") else (ifx (((cast(u32)((value_storage_0[0]).kind) == cast(u32)(4)) || (cast(u32)((value_storage_0[0]).kind) == cast(u32)(6))) || (cast(u32)((value_storage_0[0]).kind) == cast(u32)(5))) then cast(*u8)(*(((value_storage_0[0]).type).items)) else ParserCString("s64")))))
-                    if ((equals != cast(*u8)((null))) && !(compile_type_value(type, *(value_storage_0[0])) != 0)) {
+                    if ((equals != cast(*u8)((null))) && !(compile_type_value_at(body.module, type, *(value_storage_0[0])) != 0)) {
                         break goto_failed
                     }
                     if (equals == cast(*u8)((null))) {
@@ -2299,7 +2360,7 @@ typed_body_statements_with_buffers_in_state :: (evaluation: *EvaluationState, bo
                             CompilerFree(cast(*void)((zero_storage_1[0]).data))
                             zero_storage_1[0] = CompileText.{}
                             if (zero_value_literal_in_state(evaluation, (body).module, type, *(zero_storage_1[0]), 0) != 0) {
-                                ok = cast(s32)((typed_body_expression_in_state(evaluation, body, (zero_storage_1[0]).data, *(value_storage_0[0])) != 0) && (compile_type_value(type, *(value_storage_0[0])) != 0))
+                                ok = cast(s32)((typed_body_expression_in_state(evaluation, body, (zero_storage_1[0]).data, *(value_storage_0[0])) != 0) && (compile_type_value_at(body.module, type, *(value_storage_0[0])) != 0))
                                 equals = cast(*u8)(ParserCString(""))
                             }
                         }
@@ -2758,7 +2819,7 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
                         }
                     }
                 }
-                if (!((parameter).is_identifier != 0) || !(compile_type_value((parameter).type, value) != 0)) {
+                if (!((parameter).is_identifier != 0) || !(compile_type_value_at(owner, (parameter).type, value) != 0)) {
                     break goto_done
                 }
                 binding: *ZirConst = cast(*ZirConst)(cast(usize)(((body_storage_2[0]).names).items) + cast(usize)(i) * size_of(ZirConst))

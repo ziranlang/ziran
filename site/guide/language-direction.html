@@ -134,7 +134,12 @@ no device substitute until a complete GPU backend exists.</p>
 <h2 id="jai-source-syntax">Jai source syntax</h2>
 <p>Ziran's source grammar targets Jai syntax. Polymorphic type declarations use
 <code>Box :: struct($T: Type) { value: T; }</code>, and named type values use
-<code>IntBox :: Box(s32)</code>. Bracketed declaration parameters and the <code>specialize</code>
+<code>IntBox :: Box(s32)</code>. Record templates can also bind compile-time values:
+<code>Fixed :: struct($T: Type, $N: s64) { items: [N]T; }</code> is used as
+<code>Fixed(s32, 4)</code>. Value arguments must be constant expressions of the declared
+type; equivalent folded arguments name the same specialization. Later value
+parameters may use earlier type parameters, such as <code>$Value: T</code>.
+Bracketed declaration parameters and the <code>specialize</code>
 keyword are no longer accepted. The compiler rejects Ziran-only <code>#enum</code> and <code>variant</code>
 declarations, <code>match</code> statements, postfix <code>?</code>, <code>guard</code>, C-style <code>switch</code> and
 <code>goto</code> with labels, <code>state</code> blocks, C-style locals, and raw C statements in
@@ -468,7 +473,14 @@ current module and may nest. <code>#import, string "...";</code> and a raw <code
 body compile embedded source as a module. The named form
 <code>Alias :: #import, string "...";</code> exposes declarations through <code>Alias.Name</code>.
 <code>#insert NAME;</code> splices a compile-time string constant into the current module
-instead, at file scope, checked like the rest of the file. A compile-time
+instead, at file scope, checked like the rest of the file. A record body can
+also use <code>#insert</code> with a compile-time string expression, optionally prefixed
+by <code>#run</code>, to generate ordinary fields. Each concrete record specialization
+expands the expression with its type and value arguments bound. Generated
+fields receive the same type, layout, ownership, and duplicate-name checks as
+written fields. Reflection on a bound type keeps the importing module's type
+identity; generator procedures and static fields keep their declaration scope.
+A compile-time
 procedure that builds this string can use ordinary range and collection
 loops, including reverse iteration, <code>break</code>, and <code>continue</code>. A module's leading
 <code>#module_parameters(NAME := value)</code> declares constants that each

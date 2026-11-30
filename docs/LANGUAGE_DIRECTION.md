@@ -140,7 +140,12 @@ no device substitute until a complete GPU backend exists.
 
 Ziran's source grammar targets Jai syntax. Polymorphic type declarations use
 `Box :: struct($T: Type) { value: T; }`, and named type values use
-`IntBox :: Box(s32)`. Bracketed declaration parameters and the `specialize`
+`IntBox :: Box(s32)`. Record templates can also bind compile-time values:
+`Fixed :: struct($T: Type, $N: s64) { items: [N]T; }` is used as
+`Fixed(s32, 4)`. Value arguments must be constant expressions of the declared
+type; equivalent folded arguments name the same specialization. Later value
+parameters may use earlier type parameters, such as `$Value: T`.
+Bracketed declaration parameters and the `specialize`
 keyword are no longer accepted. The compiler rejects Ziran-only `#enum` and `variant`
 declarations, `match` statements, postfix `?`, `guard`, C-style `switch` and
 `goto` with labels, `state` blocks, C-style locals, and raw C statements in
@@ -480,7 +485,14 @@ current module and may nest. `#import, string "...";` and a raw `#string`
 body compile embedded source as a module. The named form
 `Alias :: #import, string "...";` exposes declarations through `Alias.Name`.
 `#insert NAME;` splices a compile-time string constant into the current module
-instead, at file scope, checked like the rest of the file. A compile-time
+instead, at file scope, checked like the rest of the file. A record body can
+also use `#insert` with a compile-time string expression, optionally prefixed
+by `#run`, to generate ordinary fields. Each concrete record specialization
+expands the expression with its type and value arguments bound. Generated
+fields receive the same type, layout, ownership, and duplicate-name checks as
+written fields. Reflection on a bound type keeps the importing module's type
+identity; generator procedures and static fields keep their declaration scope.
+A compile-time
 procedure that builds this string can use ordinary range and collection
 loops, including reverse iteration, `break`, and `continue`. A module's leading
 `#module_parameters(NAME := value)` declares constants that each

@@ -24,12 +24,15 @@ extern "C" {
 #ifdef ZIRAN_COMPILER_PARSE_TYPED_H_PRIVATE
 #define CompileMarkerSeparator 31
 #endif
+int32_t CheckRecordTypeArgument(ZirModule* module, uint8_t* type);
+int32_t CheckRecordValueArgument(ZirModule* module, uint8_t* type, CompileValue* value);
 int32_t private_parse_evaluate_typed_node_in_state(EvaluationState* evaluation, ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_evaluate_typed_node(ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
 void private_parse_CachedParseDone(ZirFunction* probe, ZirFunction* scratch);
 int32_t private_parse_evaluate_typed_expression_in_state(EvaluationState* evaluation, ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_evaluate_typed_expression(ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t EvaluateModify(ZirModule* module, ZirModule* owner, ZirFunction* fn, uint8_t* concrete);
+int32_t EvaluateRecordInsert(ZirModule* module, ZirModule* owner, uint8_t* parameters, uint8_t* arguments, uint8_t* source, ZirSourceSpan span, CompileValue* result);
 int32_t private_parse_eval_typed_condition(uint8_t* source, ZirModule* module, ZirConsts* names, ZirSourceSpan span, int64_t* result);
 int32_t EvaluateCompileExpression(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, int64_t* value);
 int32_t EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* value);

@@ -20,6 +20,8 @@ Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 #foreign compiler "InstantiateGenericRecordAt";
+ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ExpandRecordInserts";
+CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generic: *IR.ZirType, source: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "CanonicalRecordArguments";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
@@ -383,6 +385,9 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                         Diagnostic(span, CheckCString("check.type_application"), CheckCString("type application arguments are too long: %s"), cast(*u8)(*((base_storage_0[0]).items)))
                         return 0
                     }
+                    generic = FindType(module, *base_storage_0[0].items[0], *generic_owner)
+                    if generic == null || CanonicalRecordArguments(module, generic_owner, generic, *buffers.canonical.items[0], *buffers.expanded.items[0], size_of(S12Array4096_u8), span) == 0 { return 0 }
+                    copy_text(*buffers.canonical.items[0], size_of(S12Array4096_u8), *buffers.expanded.items[0])
                     identity_storage := cast(*S12Array4096_u8)AllocateOrExit(size_of(S12Array4096_u8))
                     defer CompilerFree(cast(*void)identity_storage)
                     if !(type_application_identity(module, cast(*u8)(*(((buffers).canonical).items)), cast(*u8)(*((identity_storage[0]).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) != 0) {
@@ -581,6 +586,7 @@ normalize_type_applications_with_buffers :: (module: *IR.ZirModule, buffers: *No
                 }
                 copy_text(cast(*u8)(*((((module).types)[t]).template_args)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), cast(*u8)(*(((buffers).canonical).items)))
             } else {
+                if type.is_record_template == 0 && ExpandRecordInserts(module, type) == 0 { return 0 }
                 if ((!((type).is_record_template != 0) && !((type).is_enum != 0)) && (((type).body)[0] != 0)) {
                     copy_text(cast(*u8)(*(((buffers).body).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), cast(*u8)(*((type).body)))
                     if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).body).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (type).span, 0) != 0) {

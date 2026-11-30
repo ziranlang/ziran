@@ -1,7 +1,9 @@
 // Source normalization and discovery of forward declarations.
 using IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
+using S14 :: #import "compiler_parse_s14_types"
 Types :: #import "compiler_type"
+Scan :: #import "compiler_scan"
 State :: #import "compiler_check_types"
 Services :: #import "compiler_services"
 
@@ -92,6 +94,19 @@ trim :: (s: *u8) -> *u8 #foreign compiler "trim";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 visible_compile_constants :: (parsed: *ZirConsts, future: *ZirConsts) -> ZirConsts #foreign compiler "private_parse_visible_compile_constants";
 visible_compile_module :: (parsed: *IR.ZirModule, context: *CompileParseContext, constants: *ZirConsts, visible: *IR.ZirModule) #foreign compiler "private_parse_visible_compile_module";
+CompilerThreadStateAddress :: () -> *void #foreign compiler "CompilerThreadStateAddress";
+CompilerContextScratch :: (key: *void, destroy: ParserCallback0) -> *void #foreign compiler "CompilerContextScratch";
+CompilerScratchTake :: (scratch: *void) -> *void #foreign compiler "CompilerScratchTake";
+CompilerScratchPut :: (scratch: *void, value: *void) -> s32 #foreign compiler "CompilerScratchPut";
+compile_text_add :: (text: *CompileText, bytes: *u8, length: usize) #foreign compiler "compile_text_add";
+compile_text_put :: (text: *CompileText, piece: *u8) #foreign compiler "compile_text_put";
+compile_literal :: (value: *CompileValue) -> *u8 {
+    return ifx value.kept != null then value.kept else *value.spelling.items[0]
+}
+EvaluateRecordInsert :: (module: *IR.ZirModule, owner: *IR.ZirModule, parameters: *u8, arguments: *u8, source: *u8, span: IR.ZirSourceSpan, result: *CompileValue) -> s32 #foreign compiler "EvaluateRecordInsert";
+CheckRecordTypeArgument :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "CheckRecordTypeArgument";
+CheckRecordValueArgument :: (module: *IR.ZirModule, type: *u8, value: *CompileValue) -> s32 #foreign compiler "CheckRecordValueArgument";
+compile_type_value :: (type: *u8, value: *CompileValue) -> s32 #foreign compiler "private_parse_compile_type_value";
 discover_named_type_scratch: u8;
 discover_function_header_scratch: u8;
 discover_file_scope_scratch: u8;
@@ -2017,12 +2032,6 @@ qualify_generic_field_type :: (type: *u8, out: *u8, size: usize, params: *Parser
     return 1
 }
 
-#scope_export
-#program_export "InstantiateGenericRecord"
-InstantiateGenericRecord :: (instance: *IR.ZirType, generic: *IR.ZirType) -> s32 {
-    return InstantiateGenericRecordAt(instance, generic, null, null)
-}
-
 // Build the erased ABI from the checked signature. Erasure is compiler-owned;
 // applications only name Owned(Signature), and never construct the three fields.
 #scope_file
@@ -2110,6 +2119,241 @@ InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped:
     return 1
 }
 
+#scope_file
+record_substitute :: (source: *u8, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> *u8 {
+    text := IR.CText(source)
+    output: CompileText
+    defer CompilerFree(cast(*void)output.data)
+    at: s64
+    previous: string
+    while at < text.count {
+        token := Scan.NextToken(text, at, 1, 1)
+        compile_text_add(*output, cast(*u8)(cast(usize)source + cast(usize)at), cast(usize)(token.begin - at))
+        word := text[token.begin:token.end]
+        replacement: *u8
+        next := Scan.NextToken(text, token.end, token.after_line, token.after_column)
+        if token.kind != .String && token.kind != .Eof && previous != "." && text[next.begin:next.end] != ":" {
+            for i: cast(s32)0..count - 1 {
+                name := IR.CText(*params[i].items[0])
+                finish := token.begin + name.count
+                if name.count == 0 || finish > text.count || text[token.begin:finish] != name { continue }
+                if finish < text.count && (isalnum(cast(s32)text[finish]) != 0 || text[finish] == #char "_" || text[finish] == #char ".") { continue }
+                replacement = *actual[i].items[0]
+                token.end = finish
+                break
+            }
+        }
+        if replacement != null { compile_text_put(*output, replacement) }
+        else { compile_text_add(*output, cast(*u8)(cast(usize)source + cast(usize)token.begin), cast(usize)(token.end - token.begin)) }
+        if token.end <= at { break }
+        at = token.end
+        previous = word
+    }
+    if output.failed != 0 { return null }
+    return KeepText(ifx output.data == null then ParserCString("") else output.data)
+}
+
+#scope_export
+#program_export "CanonicalRecordArguments"
+CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generic: *IR.ZirType, source: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 {
+    parameters: [16]ParserArray128_u8
+    actual: [16]ParserArray128_u8
+    count := split_top_level(*generic.template_params[0], cast(*u8)*parameters[0], 16, size_of(ParserArray128_u8))
+    if count < 1 || split_top_level(source, cast(*u8)*actual[0], 16, size_of(ParserArray128_u8)) != count { return 0 }
+    used: usize
+    for i: cast(s32)0..count - 1 {
+        colon := strchr(*parameters[i].items[0], #char ":")
+        value := *actual[i].items[0]
+        if colon == null && (module == null || CheckRecordTypeArgument(module, value) == 0) {
+            die_at(span, ParserCString("invalid record type argument for %s: unknown stored type %s"), *parameters[i].items[0], value); unreachable
+        }
+        if colon != null {
+            parameter_type := skip_ws(cast(*u8)(cast(usize)colon + 1))
+            qualified: [IR.ZIR_NAME_MAX]u8
+            if owner != null && owner != module {
+                if qualify_generic_field_type(parameter_type, *qualified[0], size_of(type_of(qualified)), *parameters[0], i, owner, module) == 0 { return 0 }
+                parameter_type = *qualified[0]
+            }
+            expected := record_substitute(parameter_type, *parameters[0], *actual[0], i)
+            if expected == null { return 0 }
+            evaluated: CompileValue
+            fuel: s32 = 8000000
+            if module == null || evaluate_typed_expression(module, null, value, span, 0, *fuel, *evaluated) == 0 ||
+                CheckRecordValueArgument(module, expected, *evaluated) == 0 {
+                die_at(span, ParserCString("invalid compile-time record argument for %s: %s"), *parameters[i].items[0], value); unreachable
+            }
+            value = compile_literal(*evaluated)
+            if IR.CText(expected) == "bool" { value = ifx evaluated.integer != 0 then ParserCString("true") else ParserCString("false") }
+            declared := FindType(module, expected, null)
+            if declared != null && declared.is_enum != 0 {
+                literal: [IR.ZIR_TEXT_MAX]u8
+                written := snprintf(*literal[0], size_of(type_of(literal)), ParserCString("cast(%s)%s"), expected, value)
+                if written < 0 || cast(usize)written >= size_of(type_of(literal)) { return 0 }
+                value = KeepText(*literal[0])
+            }
+        }
+        written := snprintf(cast(*u8)(cast(usize)output + used), capacity - used, ParserCString("%s%s"), ifx i == 0 then ParserCString("") else ParserCString(","), value)
+        if written < 0 || cast(usize)written >= capacity - used { return 0 }
+        used += cast(usize)written
+        if colon != null {
+            if strlen(value) >= size_of(ParserArray128_u8) { return 0 }
+            colon[0] = 0
+            copy_text(*actual[i].items[0], size_of(ParserArray128_u8), value)
+        }
+    }
+    return 1
+}
+
+#scope_file
+rebind_insert_fields :: (module: *IR.ZirModule, source: *u8, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> *u8 {
+    if count == 0 || contains_source_directive(source, ParserCString("#insert")) != 0 { return source }
+    names: [16]ParserArray128_u8
+    for i: cast(s32)0..count - 1 {
+        if actual[i].items[0] != 0 {
+            copy_text(*names[i].items[0], size_of(ParserArray128_u8), *actual[i].items[0])
+        }
+    }
+    record := cast(*IR.ZirType)AllocateOrExit(size_of(IR.ZirType))
+    defer CompilerFree(cast(*void)record)
+    memset(cast(*void)record, 0, size_of(IR.ZirType))
+    record.span.context = module.context
+    if strlen(source) >= size_of(type_of(record.body)) { return null }
+    copy_text(*record.body[0], size_of(type_of(record.body)), source)
+    normalize_record_separators(*record.body[0], 0)
+    offset: usize
+    field: IR.ZirTypeField
+    output: CompileText
+    defer CompilerFree(cast(*void)output.data)
+    status: s32
+    while true {
+        status = TypeNextField(record, *offset, *field)
+        if status != 1 { break }
+        type := record_substitute(*field.type[0], *names[0], params, count)
+        if type == null { return null }
+        length := TypeFieldLine(*field, type, null, 0)
+        if length < 0 { return null }
+        line := cast(*u8)AllocateOrExit(cast(usize)length + 1)
+        defer CompilerFree(cast(*void)line)
+        if TypeFieldLine(*field, type, line, cast(usize)length + 1) != length { return null }
+        compile_text_add(*output, line, cast(usize)length)
+    }
+    if status < 0 || output.failed != 0 { return null }
+    return KeepText(ifx output.data != null then output.data else ParserCString(""))
+}
+
+#scope_file
+record_expansion_depth :: () -> *s32 {
+    pool := CompilerContextScratch(CompilerThreadStateAddress(), CompilerFree)
+    depth := cast(*s32)CompilerScratchTake(pool)
+    if depth == null {
+        depth = cast(*s32)AllocateOrExit(size_of(s32))
+        depth[0] = 0
+    }
+    if CompilerScratchPut(pool, cast(*void)depth) == 0 { die(ParserCString("cannot retain record expansion state")); unreachable }
+    return depth
+}
+
+record_expansion_leave :: (depth: *s32) { depth[0] -= 1 }
+
+record_insert_line_end :: (source: *u8) -> *u8 {
+    cursor := source
+    depth: s32
+    quote: u8
+    while cursor[0] != 0 {
+        byte := cursor[0]
+        if quote != 0 {
+            if byte == #char "\\" && cursor[1] != 0 { cursor = cast(*u8)(cast(usize)cursor + 2); continue }
+            if byte == quote { quote = 0 }
+        } else if byte == #char "\"" || byte == #char "'" { quote = byte }
+        else if byte == #char "(" || byte == #char "[" || byte == #char "{" { depth += 1 }
+        else if byte == #char ")" || byte == #char "]" || byte == #char "}" { depth -= 1 }
+        else if byte == #char "\n" && depth <= 0 { return cursor }
+        cursor = cast(*u8)(cast(usize)cursor + 1)
+    }
+    return null
+}
+
+#scope_file
+expand_record_inserts :: (module: *IR.ZirModule, user: *IR.ZirModule, record: *IR.ZirType, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> s32 {
+    if contains_source_directive(*record.body[0], ParserCString("#insert")) == 0 { return 1 }
+    if module == null || record.is_enum != 0 || record.is_procedure_type != 0 { return 0 }
+    depth := record_expansion_depth()
+    if depth[0] >= 32 { die_at(record.span, ParserCString("record #insert is nested too deeply")); unreachable }
+    depth[0] += 1
+    defer record_expansion_leave(depth)
+    bindings: CompileText
+    values: CompileText
+    defer CompilerFree(cast(*void)bindings.data)
+    defer CompilerFree(cast(*void)values.data)
+    for i: cast(s32)0..count - 1 {
+        if i != 0 { compile_text_put(*bindings, ParserCString(",")); compile_text_put(*values, ParserCString(",")) }
+        compile_text_put(*bindings, *params[i].items[0])
+        compile_text_put(*values, *actual[i].items[0])
+    }
+    if bindings.failed != 0 || values.failed != 0 { return 0 }
+    for pass: cast(s32)0..31 {
+        output: CompileText
+        defer CompilerFree(cast(*void)output.data)
+        source := CompilerStrdup(*record.body[0])
+        if source == null { die(ParserCString("out of memory expanding record source")); unreachable }
+        defer CompilerFree(cast(*void)source)
+        cursor := source
+        found := false
+        while cursor[0] != 0 {
+            newline := ifx starts_word(skip_ws(cursor), ParserCString("#insert")) != 0 then record_insert_line_end(cursor) else strchr(cursor, #char "\n")
+            if newline != null { newline[0] = 0 }
+            line := trim(cursor)
+            if starts_word(line, ParserCString("#insert")) != 0 {
+                found = true
+                expression := skip_ws(cast(*u8)(cast(usize)line + 7))
+                if starts_word(expression, ParserCString("#run")) != 0 { expression = skip_ws(cast(*u8)(cast(usize)expression + 4)) }
+                length := strlen(expression)
+                if length > 0 && expression[length - 1] == #char ";" { expression[length - 1] = 0 }
+                result: CompileValue
+                if expression == null || EvaluateRecordInsert(module, user, ifx bindings.data != null then bindings.data else ParserCString(""), ifx values.data != null then values.data else ParserCString(""), expression, record.span, *result) == 0 || result.kind != 3 {
+                    die_at(record.span, ParserCString("record #insert requires a compile-time string expression: %s"), expression); unreachable
+                }
+                bytes_count: usize
+                bytes := compile_string_bytes(*result, *bytes_count)
+                if bytes == null || memchr(cast(*void)bytes, 0, bytes_count) != null {
+                    CompilerFree(cast(*void)bytes)
+                    die_at(record.span, ParserCString("record #insert source holds a NUL byte")); unreachable
+                }
+                bytes[bytes_count] = 0
+                generated := rebind_insert_fields(user, bytes, params, actual, count)
+                if generated == null { die_at(record.span, ParserCString("invalid generated record fields")); unreachable }
+                compile_text_put(*output, generated)
+                CompilerFree(cast(*void)bytes)
+                compile_text_put(*output, ParserCString("\n"))
+            } else {
+                compile_text_put(*output, cursor)
+                compile_text_put(*output, ParserCString("\n"))
+            }
+            if newline == null { break }
+            cursor = cast(*u8)(cast(usize)newline + 1)
+        }
+        if output.failed != 0 || output.used >= size_of(type_of(record.body)) {
+            die_at(record.span, ParserCString("record #insert body exceeds size limit")); unreachable
+        }
+        copy_text(*record.body[0], size_of(type_of(record.body)), output.data)
+        normalize_record_separators(*record.body[0], 0)
+        if !found || contains_source_directive(*record.body[0], ParserCString("#insert")) == 0 { return 1 }
+    }
+    die_at(record.span, ParserCString("record #insert is nested too deeply")); unreachable
+}
+
+#scope_export
+#program_export "RecordHasInsert"
+RecordHasInsert :: (record: *IR.ZirType) -> s32 {
+    return contains_source_directive(*record.body[0], ParserCString("#insert"))
+}
+
+#scope_export
+#program_export "ExpandRecordInserts"
+ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 {
+    return expand_record_inserts(module, module, record, null, null, 0)
+}
+
 #scope_export
 #program_export "InstantiateGenericRecordAt"
 InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 {
@@ -2117,6 +2361,7 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
        (IR.CText(*generic.name[0]) == "Owned" || IR.CText(*generic.name[0]) == "Scoped") {
         return InstantiateOwnedCallable(instance, user, IR.CText(*generic.name[0]) == "Scoped")
     }
+    value_parameters: [16]ParserArray128_u8
     params_storage_0 := cast(*ParserArray16_ParserArray128_u8)AllocateOrExit(size_of(ParserArray16_ParserArray128_u8))
     defer CompilerFree(cast(*void)params_storage_0)
     memset(cast(*void)params_storage_0, 0, size_of(ParserArray16_ParserArray128_u8))
@@ -2128,6 +2373,9 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
     if (!((instance).is_type_instance != 0) || !((generic).is_record_template != 0)) {
         return 0
     }
+    canonical: [IR.ZIR_TEXT_MAX]u8
+    if CanonicalRecordArguments(user, owner, generic, *instance.template_args[0], *canonical[0], size_of(type_of(canonical)), instance.span) == 0 { return 0 }
+    copy_text(*instance.template_args[0], size_of(type_of(instance.template_args)), *canonical[0])
     parameter_count = split_top_level(cast(*u8)(*((generic).template_params)), cast(*u8)(*((params_storage_0[0]).items[0]).items[0]), 16, cast(usize)size_of(ParserArray128_u8))
     argument_count = split_top_level(cast(*u8)(*((instance).template_args)), cast(*u8)(*((actual_storage_1[0]).items[0]).items[0]), 16, cast(usize)size_of(ParserArray128_u8))
     if ((parameter_count < 1) || (parameter_count != argument_count)) {
@@ -2136,6 +2384,8 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
     {
         i: s32 = 0
         while loop_84 := (i < parameter_count) {
+            parameter_type := strchr(*params_storage_0[0].items[i].items[0], #char ":")
+            if parameter_type != null { parameter_type[0] = 0; copy_text(*value_parameters[i].items[0], size_of(ParserArray128_u8), *params_storage_0[0].items[i].items[0]); trim_in_place(*params_storage_0[0].items[i].items[0]); }
             if (!(is_identifier_text(cast(*u8)(*((params_storage_0[0]).items[i]).items[0])) != 0) || !(((actual_storage_1[0]).items[i]).items[0] != 0)) {
                 return 0
             }
@@ -2151,12 +2401,19 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
             ParserPost0(*(i))
         }
     }
+    expanded_record := cast(*IR.ZirType)AllocateOrExit(size_of(IR.ZirType))
+    defer CompilerFree(cast(*void)expanded_record)
+    expanded_record[0] = generic[0]
+    inserted_body := record_substitute(*expanded_record.body[0], *value_parameters[0], *actual_storage_1[0].items[0], parameter_count)
+    if inserted_body == null { return 0 }
+    copy_text(*expanded_record.body[0], size_of(type_of(expanded_record.body)), inserted_body)
+    if expand_record_inserts(ifx owner != null then owner else user, user, expanded_record, *params_storage_0[0].items[0], *actual_storage_1[0].items[0], parameter_count) == 0 { return 0 }
     offset: usize = cast(usize)(0)
     used: usize = cast(usize)(0)
     members: s32 = 0
     status: s32
     field: IR.ZirTypeField
-    while loop_86 := ((ParserSet1(*(status), TypeNextField(generic, *(offset), *(field)))) == 1) {
+    while loop_86 := ((ParserSet1(*(status), TypeNextField(expanded_record, *(offset), *(field)))) == 1) {
         type_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
         defer CompilerFree(cast(*void)type_storage_2)
         memset(cast(*void)type_storage_2, 0, size_of(ParserArray128_u8))
@@ -2207,6 +2464,49 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
         ((instance).template_args)[0] = cast(u8)(0)
     }
     return 1
+}
+
+#scope_export
+#program_export "ReflectionRecordAt"
+ReflectionRecordAt :: (module: *IR.ZirModule, type: *u8, temporary: *IR.ZirType, owner: **IR.ZirModule) -> *IR.ZirType {
+    found_owner: *IR.ZirModule
+    record := FindType(module, type, *found_owner)
+    context := ifx found_owner != null then found_owner else module
+    if record == null {
+        opening := strchr(type, #char "(")
+        if opening == null { return null }
+        closing := closing_parenthesis(opening)
+        if closing == null || skip_ws(cast(*u8)(cast(usize)closing + 1))[0] != 0 { return null }
+        base: [IR.ZIR_NAME_MAX]u8
+        length := cast(usize)(cast(usize)opening - cast(usize)type)
+        if length == 0 || length >= size_of(type_of(base)) { return null }
+        memcpy(cast(*void)*base[0], cast(*void)type, length)
+        base[length] = 0
+        trim_in_place(*base[0])
+        generic := FindType(module, *base[0], *found_owner)
+        if generic == null || generic.is_record_template == 0 { return null }
+        memset(cast(*void)temporary, 0, size_of(IR.ZirType))
+        temporary.span = generic.span
+        temporary.is_type_instance = 1
+        copy_text(*temporary.name[0], size_of(type_of(temporary.name)), type)
+        copy_text(*temporary.template_name[0], size_of(type_of(temporary.template_name)), *base[0])
+        length = cast(usize)closing - cast(usize)opening - 1
+        if length >= size_of(type_of(temporary.template_args)) { return null }
+        memcpy(cast(*void)*temporary.template_args[0], cast(*void)(cast(*u8)(cast(usize)opening + 1)), length)
+        temporary.template_args[length] = 0
+        if InstantiateGenericRecordAt(temporary, generic, found_owner, module) == 0 { return null }
+        record = temporary
+        context = module
+    } else if record.is_type_instance != 0 {
+        generic_owner: *IR.ZirModule
+        generic := FindType(context, *record.template_name[0], *generic_owner)
+        if generic == null || generic.is_record_template == 0 { return null }
+        temporary[0] = record[0]
+        if InstantiateGenericRecordAt(temporary, generic, generic_owner, context) == 0 { return null }
+        record = temporary
+    }
+    if owner != null { owner[0] = context }
+    return record
 }
 
 #scope_file

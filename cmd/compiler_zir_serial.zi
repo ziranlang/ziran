@@ -7,7 +7,7 @@ Check :: #import "compiler_check_types"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 74
+ZIR_FORMAT_VERSION :: 75
 
 compiler :: #system_library "ziran";
 CompilerEmitPhase :: (kind: Messages.CompilerMessageKind, status: s32, program_count: s32) #foreign compiler "CompilerEmitPhase";

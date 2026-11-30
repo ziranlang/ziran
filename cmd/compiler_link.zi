@@ -338,7 +338,7 @@ RewriteReferences :: (module: *IR.ZirModule, kind: Kind, path: string, original:
         edit.span = type.span
         // Enum bodies hold members, and a template parameter may shadow a type.
         if kind == .Constant || (type.is_enum == 0 && !Shadows(type, original)) { RewriteBuffer(*edit, type.body[:]) }
-        if kind == .Type { RewriteBuffer(*edit, type.template_name[:]) }
+        if kind == .Type { RewriteBuffer(*edit, type.template_name[:]); RewriteRecordParameters(*edit, type.template_params[:]) }
         RewriteBuffer(*edit, type.template_args[:])
         if kind == .Type { RewriteBuffer(*edit, type.procedure_return_type[:]) }
     }
@@ -379,11 +379,12 @@ RewriteReferences :: (module: *IR.ZirModule, kind: Kind, path: string, original:
 // A template parameter of TYPE named NAME, as in `$NAME: Type`.
 Shadows :: (type: *IR.ZirType, name: string) -> bool {
     source := IR.BufferText(type.template_params[:])
-    token := Scan.NextToken(source, 0, 1, 1)
-    while token.kind != Scan.TokenKind.Eof {
-        next := Scan.NextToken(source, token.end, token.after_line, token.after_column)
-        if token.kind == Scan.TokenKind.Ident && source[token.begin:token.end] == name && source[next.begin:next.end] == ":" { return true }
-        token = next
+    at: s64
+    while at >= 0 && at < source.count {
+        part := Bytes.NextSourcePart(source, at)
+        token := Scan.NextToken(source, part.begin, 1, 1)
+        if token.kind == .Ident && source[token.begin:token.end] == name { return true }
+        at = part.next
     }
     return false
 }
@@ -423,6 +424,33 @@ Rewrite :: (edit: *Edit, source: string, limit: s64) -> Text {
 RewriteBuffer :: (edit: *Edit, buffer: []u8) {
     text: Text = Rewrite(edit, IR.BufferText(buffer), buffer.count)
     if text.bytes.count > 0 { IR.CopyText(buffer, TextView(text)) }
+}
+
+RewriteRecordParameters :: (edit: *Edit, buffer: []u8) {
+    source := IR.BufferText(buffer)
+    output: Text
+    at: s64
+    while at >= 0 && at < source.count {
+        part := Bytes.NextSourcePart(source, at)
+        text := source[part.begin:part.end]
+        colon: s64 = -1
+        for i: 0..text.count - 1 { if text[i] == #char ":" { colon = i; break } }
+        if output.bytes.count > 0 && !BuilderAppend(output.bytes, ",") { edit.failed = true; return }
+        if colon < 0 {
+            if !BuilderAppend(output.bytes, text) { edit.failed = true; return }
+        } else {
+            if !BuilderAppend(output.bytes, text[:colon + 1]) { edit.failed = true; return }
+            value_type := text[colon + 1:]
+            replacement: Text = Rewrite(edit, value_type, buffer.count)
+            if replacement.bytes.count > 0 { value_type = TextView(replacement) }
+            if !BuilderAppend(output.bytes, value_type) { edit.failed = true; return }
+        }
+        at = part.next
+    }
+    if !edit.failed && !IR.CopyText(buffer, TextView(output)) {
+        edit.failed = true
+        Fail(edit.span, "check.file_scope", "file-private reference exceeds text limit: ", edit.original)
+    }
 }
 
 Kept :: enum s32 { Plain; Name; Parameters }

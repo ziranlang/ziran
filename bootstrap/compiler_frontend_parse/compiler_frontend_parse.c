@@ -1010,42 +1010,65 @@ private_parse_parse_type_parameters(uint8_t* after, uint8_t* keyword, uint8_t* n
                     value_18 = (uint8_t*)(((size_t)(text) + index));
                 }
                 uint8_t* value_20 = zir_foreign_compiler_frontend_parse__skip_ws(value_18);
-                bool value_21 = zir_foreign_compiler_frontend_parse__strcmp(value_20, compiler_parse_types_ParserCString(StringLiteral("Type"))) != 0;
-                value_17 = value_21;
+                value_17 = (value_20[0] == 0);
             }
             if (value_17) {
                 return 0;
             }
             uint8_t name[128] = {0};
             zir_foreign_compiler_frontend_parse__memcpy((void*)(&(name)), (void*)(part), part_length);
-            uint8_t* value_22 = &(name[part_length]);
-            (*value_22) = 0;
-            size_t value_23 = 0;
+            uint8_t* value_21 = &(name[part_length]);
+            (*value_21) = 0;
+            size_t value_22 = 0;
             if (i > 0) {
-                value_23 = (size_t)(1LL);
+                value_22 = (size_t)(1LL);
             } else {
-                value_23 = (size_t)(0LL);
+                value_22 = (size_t)(0LL);
             }
-            size_t separator = value_23;
-            bool value_24 = private_parse_is_identifier_text((uint8_t*)(&(name))) == 0;
-            if (value_24 || (used + part_length) + separator >= capacity) {
+            size_t separator = value_22;
+            bool value_23 = private_parse_is_identifier_text((uint8_t*)(&(name))) == 0;
+            if (value_23 || (used + part_length) + separator >= capacity) {
                 return 0;
             }
             if (i > 0) {
-                uint8_t* value_25 = &(names[used]);
-                (*value_25) = 44;
+                uint8_t* value_24 = &(names[used]);
+                (*value_24) = 44;
                 used = used + 1;
             }
-            uint8_t* value_26 = (void *)0;
+            uint8_t* value_25 = (void *)0;
             {
                 uint8_t* text = names;
                 size_t index = used;
-                value_26 = (uint8_t*)(((size_t)(text) + index));
+                value_25 = (uint8_t*)(((size_t)(text) + index));
             }
-            zir_foreign_compiler_frontend_parse__memcpy((void*)(value_26), (void*)(&(name)), part_length);
+            zir_foreign_compiler_frontend_parse__memcpy((void*)(value_25), (void*)(&(name)), part_length);
             used = used + part_length;
-            uint8_t* value_28 = &(names[used]);
-            (*value_28) = 0;
+            uint8_t* value_27 = (void *)0;
+            {
+                uint8_t* text = colon;
+                size_t index = 1;
+                value_27 = (uint8_t*)(((size_t)(text) + index));
+            }
+            uint8_t* value_type = zir_foreign_compiler_frontend_parse__skip_ws(value_27);
+            if (zir_foreign_compiler_frontend_parse__strcmp(value_type, compiler_parse_types_ParserCString(StringLiteral("Type"))) != 0) {
+                size_t type_length = zir_foreign_compiler_frontend_parse__strlen(value_type);
+                if ((used + type_length) + 1 >= capacity) {
+                    return 0;
+                }
+                uint8_t* value_29 = &(names[used]);
+                (*value_29) = 58;
+                used = used + 1;
+                uint8_t* value_30 = (void *)0;
+                {
+                    uint8_t* text = names;
+                    size_t index = used;
+                    value_30 = (uint8_t*)(((size_t)(text) + index));
+                }
+                zir_foreign_compiler_frontend_parse__memcpy((void*)(value_30), (void*)(value_type), type_length);
+                used = used + type_length;
+            }
+            uint8_t* value_32 = &(names[used]);
+            (*value_32) = 0;
             if (i == range_last_32) {
                 break;
             }

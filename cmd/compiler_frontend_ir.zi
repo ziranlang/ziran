@@ -35,6 +35,8 @@ KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
+ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ExpandRecordInserts";
+ReflectionRecordAt :: (module: *IR.ZirModule, type: *u8, temporary: *IR.ZirType, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "ReflectionRecordAt";
 TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
 local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
 record_field_type_at_use :: (module: *IR.ZirModule, record_owner: *IR.ZirModule, record_name: *u8, field_type: *u8, size: usize) -> s32 #foreign compiler "private_check_record_field_type_at_use";
@@ -3508,9 +3510,17 @@ TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
     output: *u8, capacity: usize) -> IR.ZirExprKind {
     spelling := IR.CText(type)
     if module == null || spelling.count == 0 { return .UNKNOWN }
+    temporary: *IR.ZirType
+    defer CompilerFree(cast(*void)temporary)
+    owner: *IR.ZirModule
     record := BuiltinType(type)
-    if record == null { record = FindType(module, type, null) }
+    if record == null { record = FindType(module, type, *owner) }
+    if (record == null && strchr(type, #char "(") != null) || (record != null && record.is_type_instance != 0) {
+        temporary = cast(*IR.ZirType)AllocateOrExit(size_of(IR.ZirType))
+        record = ReflectionRecordAt(module, type, temporary, *owner)
+    }
     if record != null && (record.is_record_template != 0 || record.is_type_instance != 0) { return .UNKNOWN }
+    if record != null && ExpandRecordInserts(ifx owner != null then owner else module, record) == 0 { return .UNKNOWN }
     if spelling[0] == #char "*" && local_storage_error(module, type) != null { return .UNKNOWN }
     size: usize
     alignment: usize

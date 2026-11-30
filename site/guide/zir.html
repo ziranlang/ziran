@@ -22,6 +22,10 @@ consumers substitute the bound type and fold each query during specialization.
 Concrete procedures contain ordinary literals or metadata-array indexing.
 The reader validates the query property and its optional field-index reference.
 These retained generic reflection expressions use format 74.
+Format 75 adds typed compile-time record parameters and unexpanded record
+insertion expressions in templates. Concrete records retain ordinary checked
+fields and canonical value arguments, so source and saved IR specialize with
+the same type identity and declaration scope.
 Owned callables retain their erased ABI, concrete environment construction,
 invoke and cleanup procedure values, and invocation-local borrow provenance.
 Consumers recheck capture types and provenance along with ordinary moves.</p>

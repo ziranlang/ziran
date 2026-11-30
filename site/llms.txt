@@ -117,6 +117,14 @@ UNIT :: #run type_info(Measurement).fields[0].note;
 #assert type_info(Measurement).fields[0].has_note;
 ```
 
+Record templates bind types and compile-time values; `#insert` generates checked fields per specialization.
+
+```zi
+Fixed :: struct($T: Type, $N: s64) { items: [N]T; }
+Generated :: struct($Body: string) { #insert Body; }
+#assert type_info(Fixed(s32, 2 + 2)).size == 16;
+```
+
 A non-void pointer supports an explicit bounded view, `data[lo:hi]` or
 `data[:hi]`. The upper bound is required; the result borrows the original
 storage without copying it. Native callers must supply a valid allocation

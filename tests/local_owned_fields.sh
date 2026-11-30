@@ -176,7 +176,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     return 6
 }
 ZI
-LDLIBS="$library" "$ziran" build --target=c --exe --entry run_refused:main --root "$work" \
+LDLIBS="${LDLIBS:-} $library ${VM_CFLAGS:-}" "$ziran" build --target=c --exe --entry run_refused:main --root "$work" \
     --module-path "$repo/cmd" --module-path "$repo/std" -o "$work/runner" "$work/run_refused.zi"
 for kind in source saved; do
     root=$work; module=$work/fields.zi

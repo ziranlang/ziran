@@ -9,7 +9,11 @@ using Vectors :: #import "vec"
 libc :: #system_library "libc";
 WriteRaw :: (fd: s32, input: *u8, count: usize) -> isize #foreign libc "write";
 ReadRaw :: (fd: s32, output: *u8, count: usize) -> isize #foreign libc "read";
-ErrnoRaw :: () -> *s32 #foreign libc "__errno_location";
+#if #defined(__APPLE__) {
+    ErrnoRaw :: () -> *s32 #foreign libc "__error";
+} else {
+    ErrnoRaw :: () -> *s32 #foreign libc "__errno_location";
+}
 
 Send :: (fd: s32, text: string) -> bool {
     chunk: [65536]u8

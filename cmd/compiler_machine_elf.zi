@@ -88,8 +88,6 @@ SectionHeaderSize :: 64
 SectionCount :: 10
 SectionText :: 1
 SectionStrings :: 6
-SectionDynamic :: 7
-SectionEhFrame :: 8
 SectionNames :: 9
 // The section name table: a leading NUL, then each name and its NUL.
 SectionNameBytes :: 71

@@ -230,11 +230,6 @@ void zir_foreign_compiler_c_emit_expr__CSlotTypeAtUse(uint8_t* source, ZirTarget
 void zir_foreign_compiler_c_emit_expr__CSlotTypeAtUse(uint8_t* source, ZirTarget target, ZirResolveTarget resolve_type, void* context, uint8_t* out, size_t size) __asm__("zir_emit_slot_type_at_use");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_c_emit_expr__CResolveTypeAtUse(void* context, uint8_t* source, uint8_t* out, size_t size) __asm__("_zir_emit_resolve_type_at_use");
-#else
-void zir_foreign_compiler_c_emit_expr__CResolveTypeAtUse(void* context, uint8_t* source, uint8_t* out, size_t size) __asm__("zir_emit_resolve_type_at_use");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_c_emit_expr__CWidth(uint8_t* type) __asm__("_zir_emit_width");
 #else
 int32_t zir_foreign_compiler_c_emit_expr__CWidth(uint8_t* type) __asm__("zir_emit_width");

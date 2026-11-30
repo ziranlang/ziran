@@ -103,11 +103,6 @@ serial_field :: (record: *void, member: *void, size: usize, kind: FieldKind) -> 
     return .{offset = cast(usize)member - cast(usize)record, size = size, kind = kind}
 }
 
-ParserAnonymous3 :: union {
-    name: *u8
-    assembly_text: *u8
-}
-
 ParserArray1024_u8 :: struct {
     items: [1024]u8
 }
@@ -185,10 +180,6 @@ ParserArray4_u8 :: struct {
     items: [4]u8
 }
 
-ParserArray8_u8 :: struct {
-    items: [8]u8
-}
-
 // Stack storage for one record's field descriptors. The largest schema so
 // far is the revision-71 function with 33 fields; every describe_*_fields
 // helper must stay at or below SerialFieldCapacity, so raise the capacity
@@ -196,10 +187,6 @@ ParserArray8_u8 :: struct {
 SerialFieldCapacity :: 64;
 SerialFields :: struct {
     items: [SerialFieldCapacity]Field
-}
-
-ParserArray12_u8 :: struct {
-    items: [12]u8
 }
 
 ParserArray16_u8 :: struct {

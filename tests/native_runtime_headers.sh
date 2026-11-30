@@ -140,6 +140,7 @@ sh "$repo/scripts/embed_headers.sh" "$repo/include/zir_string.h" \
     "$work/copy.c" "$repo/bootstrap/compiler_runtime_emit/compiler_runtime_emit.c" \
         "$repo/bootstrap/compiler_runtime_emit/file.c" \
         "$repo/bootstrap/compiler_runtime_emit/file_linux.c" \
+        "$repo/bootstrap/compiler_runtime_emit/utf8.c" \
         "$repo/bootstrap/compiler_runtime_emit/c_string.c" \
         "$repo/bootstrap/compiler_runtime_emit/vec.c" "$work/embedded.c" \
     "${ZIRAN_LIB:-$repo/build/libziran.a}" -lm -o "$work/copy"

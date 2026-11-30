@@ -93,23 +93,26 @@ header_OpsHeader(__type_131eebaaeb761e42* output)
         while (it_index < helpers.count) {
             Helper* helper = &(ZIRAN_VEC_INDEX((helpers).data, (helpers).count, it_index));
             if (StringEqual(((helper->branches).data[((int64_t)((uint64_t)(helper->branches.count) - UINT64_C(1)))]).body, StringLiteral(""))) {
-                printf("simd-header: no lane-array body for %.*s\n", (int)helper->name.length, helper->name.data);
-                bool value_3 = false;
-                for (int64_t value_4 = 0; value_4 < ((*value_2)).count; ++value_4) {
-                    free((((*value_2)).data[value_4]).parameters.data);
-                    (((*value_2)).data[value_4]).parameters.data = NULL;
-                    (((*value_2)).data[value_4]).parameters.capacity = 0;
-                    (((*value_2)).data[value_4]).parameters.count = 0;
-                    free((((*value_2)).data[value_4]).branches.data);
-                    (((*value_2)).data[value_4]).branches.data = NULL;
-                    (((*value_2)).data[value_4]).branches.capacity = 0;
-                    (((*value_2)).data[value_4]).branches.count = 0;
+                printf("simd-header: no lane-array body for ");
+                String value_3 = helper->name;
+                if (value_3.length != 0) { fwrite(value_3.data, 1, value_3.length, stdout); }
+                printf("\n");
+                bool value_4 = false;
+                for (int64_t value_5 = 0; value_5 < ((*value_2)).count; ++value_5) {
+                    free((((*value_2)).data[value_5]).parameters.data);
+                    (((*value_2)).data[value_5]).parameters.data = NULL;
+                    (((*value_2)).data[value_5]).parameters.capacity = 0;
+                    (((*value_2)).data[value_5]).parameters.count = 0;
+                    free((((*value_2)).data[value_5]).branches.data);
+                    (((*value_2)).data[value_5]).branches.data = NULL;
+                    (((*value_2)).data[value_5]).branches.capacity = 0;
+                    (((*value_2)).data[value_5]).branches.count = 0;
                 }
                 free((*value_2).data);
                 (*value_2).data = NULL;
                 (*value_2).capacity = 0;
                 (*value_2).count = 0;
-                return value_3;
+                return value_4;
             }
             it_index = (int64_t)((uint64_t)it_index + UINT64_C(1));
         }
@@ -127,8 +130,8 @@ header_OpsHeader(__type_131eebaaeb761e42* output)
     }
     emit_Marker(output, &(marker), StringLiteral(""));
     model_AppendLine(output, StringLiteral(""));
-    Slice value_5 = {(helpers).data, (helpers).count};
-    emit_SplitMacros(output, SliceRangeAt(value_5, 0LL, helpers.count, sizeof(*(helpers).data)), &(marker));
+    Slice value_6 = {(helpers).data, (helpers).count};
+    emit_SplitMacros(output, SliceRangeAt(value_6, 0LL, helpers.count, sizeof(*(helpers).data)), &(marker));
     model_AppendLine(output, StringLiteral(""));
     {
         int64_t it_index = 0LL;
@@ -141,24 +144,24 @@ header_OpsHeader(__type_131eebaaeb761e42* output)
     }
     emit_Marker(output, &(marker), StringLiteral(""));
     model_AppendLine(output, StringLiteral(""));
-    Slice value_6 = {(helpers).data, (helpers).count};
-    native_NativeSection(output, SliceRangeAt(value_6, 0LL, helpers.count, sizeof(*(helpers).data)), &(marker));
-    bool value_7 = true;
-    for (int64_t value_8 = 0; value_8 < ((*value_2)).count; ++value_8) {
-        free((((*value_2)).data[value_8]).parameters.data);
-        (((*value_2)).data[value_8]).parameters.data = NULL;
-        (((*value_2)).data[value_8]).parameters.capacity = 0;
-        (((*value_2)).data[value_8]).parameters.count = 0;
-        free((((*value_2)).data[value_8]).branches.data);
-        (((*value_2)).data[value_8]).branches.data = NULL;
-        (((*value_2)).data[value_8]).branches.capacity = 0;
-        (((*value_2)).data[value_8]).branches.count = 0;
+    Slice value_7 = {(helpers).data, (helpers).count};
+    native_NativeSection(output, SliceRangeAt(value_7, 0LL, helpers.count, sizeof(*(helpers).data)), &(marker));
+    bool value_8 = true;
+    for (int64_t value_9 = 0; value_9 < ((*value_2)).count; ++value_9) {
+        free((((*value_2)).data[value_9]).parameters.data);
+        (((*value_2)).data[value_9]).parameters.data = NULL;
+        (((*value_2)).data[value_9]).parameters.capacity = 0;
+        (((*value_2)).data[value_9]).parameters.count = 0;
+        free((((*value_2)).data[value_9]).branches.data);
+        (((*value_2)).data[value_9]).branches.data = NULL;
+        (((*value_2)).data[value_9]).branches.capacity = 0;
+        (((*value_2)).data[value_9]).branches.count = 0;
     }
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_7;
+    return value_8;
 }
 
 bool
@@ -215,8 +218,9 @@ zir_main_7db90aa6b11633cd(int32_t argc, uint8_t** argv)
     output.capacity = 0;
     output.count = 0;
     Text text_scope_1 = vec_TextFromBuilder(value_3);
-    printf("%.*s", (int)StringView((text_scope_1.bytes).count > 0 ? (const char *)(text_scope_1.bytes).data : "", (size_t)(text_scope_1.bytes).count).length, StringView((text_scope_1.bytes).count > 0 ? (const char *)(text_scope_1.bytes).data : "", (size_t)(text_scope_1.bytes).count).data);
-    int32_t value_4 = 0;
+    String value_4 = StringView((text_scope_1.bytes).count > 0 ? (const char *)(text_scope_1.bytes).data : "", (size_t)(text_scope_1.bytes).count);
+    if (value_4.length != 0) { fwrite(value_4.data, 1, value_4.length, stdout); }
+    int32_t value_5 = 0;
     free((text_scope_1).bytes.data);
     (text_scope_1).bytes.data = NULL;
     (text_scope_1).bytes.capacity = 0;
@@ -225,7 +229,7 @@ zir_main_7db90aa6b11633cd(int32_t argc, uint8_t** argv)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_4;
+    return value_5;
 }
 
 int

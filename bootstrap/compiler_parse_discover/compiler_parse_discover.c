@@ -1921,7 +1921,7 @@ compiler_parse_discover_discover_body_statement(ZirFunction* function, uint8_t* 
     }
     ZirStmtKind kind = (ZirStmtKind)(zir_foreign_compiler_parse_discover__classify_stmt(part));
     if (block_header != 0) {
-        if ((int32_t)(kind) != 6 && (int32_t)(kind) != 7 && (int32_t)(kind) != 1) {
+        if (kind != ((ZirStmtKind)(6)) && kind != ((ZirStmtKind)(7)) && kind != ((ZirStmtKind)(8)) && kind != ((ZirStmtKind)(1))) {
             return 0;
         }
     } else {
@@ -2032,22 +2032,23 @@ compiler_parse_discover_discover_compile_body(ZirFunction* function, uint8_t* bo
                                                     (*value_3) = 0;
                                                     uint8_t* header = zir_foreign_compiler_parse_discover__trim(statement);
                                                     ZirStmtKind kind = (ZirStmtKind)(zir_foreign_compiler_parse_discover__classify_stmt(header));
-                                                    int32_t value_4 = 0;
-                                                    if ((int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 1) {
-                                                        value_4 = 1;
+                                                    bool value_4 = kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(8)) || kind == ((ZirStmtKind)(1));
+                                                    int32_t value_5 = 0;
+                                                    if (value_4) {
+                                                        value_5 = 1;
                                                     }
-                                                    int32_t control = value_4;
-                                                    bool value_5 = control != 0;
-                                                    if (value_5) {
-                                                        bool value_6 = compiler_parse_discover_discover_body_statement(function, header, statement_line, 1, &(saw_return)) != 0;
-                                                        bool value_7 = !value_6 || compiler_parse_types_ParserPre7(&(blocks)) > 32;
-                                                        value_5 = value_7;
+                                                    int32_t control = value_5;
+                                                    bool value_6 = control != 0;
+                                                    if (value_6) {
+                                                        bool value_7 = compiler_parse_discover_discover_body_statement(function, header, statement_line, 1, &(saw_return)) != 0;
+                                                        bool value_8 = !value_7 || compiler_parse_types_ParserPre7(&(blocks)) > 32;
+                                                        value_6 = value_8;
                                                     }
-                                                    if (value_5) {
+                                                    if (value_6) {
                                                         goto zir_loop_break_1;
                                                     }
-                                                    uint8_t* value_8 = &(cursor[1]);
-                                                    (*value_8) = after;
+                                                    uint8_t* value_9 = &(cursor[1]);
+                                                    (*value_9) = after;
                                                     if (control != 0) {
                                                         statement = (uint8_t*)(((size_t)(cursor) + ((size_t)(1LL) * sizeof(uint8_t))));
                                                         statement_line = line;
@@ -2063,14 +2064,14 @@ compiler_parse_discover_discover_compile_body(ZirFunction* function, uint8_t* bo
                                                     } else {
                                                         if (blocks > 0) {
                                                             compiler_parse_types_ParserSet4(cursor, 0);
-                                                            bool value_9 = compiler_parse_discover_discover_body_statement(function, statement, statement_line, 0, &(saw_return)) != 0;
-                                                            if (!value_9) {
+                                                            bool value_10 = compiler_parse_discover_discover_body_statement(function, statement, statement_line, 0, &(saw_return)) != 0;
+                                                            if (!value_10) {
                                                                 goto zir_loop_break_1;
                                                             }
-                                                            uint8_t* value_10 = compiler_parse_types_ParserCString(StringLiteral("}"));
-                                                            uint8_t* value_11 = zir_foreign_compiler_parse_discover__SpanPath(function->span);
-                                                            ZirStmt* value_12 = zir_foreign_compiler_parse_discover__FunctionAddStmt(function, (ZirStmtKind)(2), value_10, zir_foreign_compiler_parse_discover__Span(value_11, line, 1));
-                                                            if (value_12 == (ZirStmt*)(((void *)0))) {
+                                                            uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral("}"));
+                                                            uint8_t* value_12 = zir_foreign_compiler_parse_discover__SpanPath(function->span);
+                                                            ZirStmt* value_13 = zir_foreign_compiler_parse_discover__FunctionAddStmt(function, (ZirStmtKind)(2), value_11, zir_foreign_compiler_parse_discover__Span(value_12, line, 1));
+                                                            if (value_13 == (ZirStmt*)(((void *)0))) {
                                                                 zir_foreign_compiler_parse_discover__die(compiler_parse_types_ParserCString(StringLiteral("out of memory discovering procedure body")));
                                                                 abort();
                                                             }
@@ -2092,16 +2093,16 @@ compiler_parse_discover_discover_compile_body(ZirFunction* function, uint8_t* bo
                         }
                         if ((int32_t)((int8_t)(byte)) == 0 || (((int32_t)((int8_t)(byte)) == 59 || (int32_t)((int8_t)(byte)) == 10) && quote == 0 && nesting == 0)) {
                             compiler_parse_types_ParserSet4(cursor, 0);
-                            bool value_13 = compiler_parse_discover_discover_body_statement(function, statement, statement_line, 0, &(saw_return)) != 0;
-                            if (!value_13) {
+                            bool value_14 = compiler_parse_discover_discover_body_statement(function, statement, statement_line, 0, &(saw_return)) != 0;
+                            if (!value_14) {
                                 goto zir_loop_break_1;
                             }
                             statement = (uint8_t*)(((size_t)(cursor) + ((size_t)(1LL) * sizeof(uint8_t))));
-                            int32_t value_14 = 0;
+                            int32_t value_15 = 0;
                             if ((int32_t)((int8_t)(byte)) == 10) {
-                                value_14 = 1;
+                                value_15 = 1;
                             }
-                            statement_line = (int32_t)((uint32_t)line + (uint32_t)value_14);
+                            statement_line = (int32_t)((uint32_t)line + (uint32_t)value_15);
                         }
                         if ((int32_t)((int8_t)(byte)) == 10) {
                             compiler_parse_types_ParserPost0(&(line));
@@ -2125,12 +2126,12 @@ compiler_parse_discover_discover_compile_body(ZirFunction* function, uint8_t* bo
     }
     zir_loop_break_1: ;
     zir_foreign_compiler_parse_discover__CompilerFree((void*)(function->stmts));
-    ZirStmt** value_15 = &(function->stmts);
-    (*value_15) = (void *)0;
-    int32_t* value_16 = &(function->stmt_count);
-    (*value_16) = 0;
-    int32_t* value_17 = &(function->stmt_cap);
+    ZirStmt** value_16 = &(function->stmts);
+    (*value_16) = (void *)0;
+    int32_t* value_17 = &(function->stmt_count);
     (*value_17) = 0;
+    int32_t* value_18 = &(function->stmt_cap);
+    (*value_18) = 0;
     zir_foreign_compiler_parse_discover__CompilerFree((void*)(text));
 }
 

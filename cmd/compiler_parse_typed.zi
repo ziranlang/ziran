@@ -10,6 +10,8 @@ Modify :: #import "compiler_modify"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
+BindJaiLoopControls :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "BindJaiLoopControls";
+LowerJaiFor :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 #foreign compiler "LowerJaiFor";
 CompileS64Max :: 9223372036854775807
 CompileS64Min :: (-9223372036854775807 - 1)
 CompileMarkerSeparator :: 31
@@ -703,6 +705,15 @@ evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, prob
     if expression.kind == .TYPE_INFO {
         binding := evaluation.modify
         if binding != null && (binding.probe != probe || evaluation.active_bodies != null) { binding = null }
+        if expression.right >= 0 {
+            ordinal: CompileValue
+            if evaluate_typed_node_in_state(evaluation, probe, expression.right, module, path, depth + 1, fuel, *ordinal) == 0 ||
+                ordinal.kind != 1 || ordinal.integer < 0 || IR.CText(*ordinal.type.items[0]) == "bool" { return 0 }
+            selected := expression[0]
+            written := snprintf(*selected.op[0], size_of(type_of(selected.op)), ParserCString("%c%lld"), cast(s32)expression.op[0], ordinal.integer)
+            if written < 0 || cast(usize)written >= size_of(type_of(selected.op)) { return 0 }
+            return evaluate_type_info(module, *selected, binding, result)
+        }
         return evaluate_type_info(module, expression, binding, result)
     }
     left_storage_0 := cast(*CompileValue)AllocateOrExit(size_of(CompileValue))
@@ -2321,6 +2332,9 @@ typed_body_statements_with_buffers_in_state :: (evaluation: *EvaluationState, bo
                     }
                     S14ParserSet3(S14ParserPost5(*(equals)), cast(u8)(0))
                     trim_in_place(text)
+                    trim_in_place(equals)
+                    length := strlen(equals)
+                    if length > 0 && equals[length - 1] == #char ";" { equals[length - 1] = 0; trim_in_place(equals); }
                     if ((strpbrk(text, ParserCString(".[")) != cast(*u8)((null))) || !(strncmp(text, ParserCString("<<"), cast(usize)(2)) != 0)) {
                         if !(typed_store_path_in_state(evaluation, body, text, op, equals) != 0) {
                             break goto_failed
@@ -2602,10 +2616,27 @@ keep_call :: (calls: *KeptCalls, hash: u64, fn: *IR.ZirFunction, bound: **u8, co
 }
 
 #scope_file
+compile_lower_loops :: (fn: *IR.ZirFunction, module: *IR.ZirModule, lowered: *IR.ZirFunction) -> s32 {
+    needed := false
+    for 0..fn.stmt_count - 1 { if fn.stmts[it].kind == .FOR { needed = true; break } }
+    if !needed { return 0 }
+    lowered[0] = fn[0]
+    lowered.stmts = cast(*IR.ZirStmt)CompilerMalloc(cast(usize)fn.stmt_count * size_of(IR.ZirStmt))
+    if lowered.stmts == null { return -1 }
+    lowered.stmt_cap = fn.stmt_count
+    memcpy(cast(*void)lowered.stmts, cast(*void)fn.stmts, cast(usize)fn.stmt_count * size_of(IR.ZirStmt))
+    if BindJaiLoopControls(lowered) == 0 || LowerJaiFor(lowered, module) == 0 { return -1 }
+    return 1
+}
+
+#scope_file
 evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, module: *IR.ZirModule, name: *u8, call_span: IR.ZirSourceSpan, arguments: *CompileValue, argument_names: *ParserArray128_u8, argument_count: s32, depth: s32, fuel: *s32, result: *CompileValue, buffers: *EvaluateTypedFunctionBuffers) -> s32 {
     law_evaluation := ZirLawEvaluationAddress()
     owner: *IR.ZirModule
     fn: *IR.ZirFunction
+    lowered: IR.ZirFunction
+    defer CompilerFree(cast(*void)lowered.stmts)
+    lowered_loops: s32
     bound_storage_0 := cast(*ParserArray16_s32)AllocateOrExit(size_of(ParserArray16_s32))
     defer CompilerFree(cast(*void)bound_storage_0)
     memset(cast(*void)bound_storage_0, 0, size_of(ParserArray16_s32))
@@ -2632,6 +2663,9 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
         if ((((((((depth >= 32) || (module == cast(*IR.ZirModule)((null)))) || !((name)[0] != 0)) || (ResolveFunctionAt(module, name, SpanPath(call_span), *(owner), *(fn)) != 1)) || (fn == cast(*IR.ZirFunction)((null)))) || ((fn).is_extern != 0)) || ((fn).is_template != 0)) || ((fn).stmt_count == 0)) {
             return 0
         }
+        lowered_loops = compile_lower_loops(fn, owner, *lowered)
+        if lowered_loops < 0 { return 0 }
+        if lowered_loops != 0 { fn = *lowered }
         signature = typed_signature(fn)
         expected = (signature).count
         if ((expected < 0) || (argument_count > expected)) {
@@ -2745,7 +2779,7 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
             }
         }
         (body_storage_2[0]).local_count = expected
-        calls = (ifx ((law_evaluation[0] != 0) && (compile_value_is_clear(result) != 0)) then evaluation.law_calls else null)
+        calls = (ifx ((law_evaluation[0] != 0) && (compile_value_is_clear(result) != 0) && lowered_loops == 0) then evaluation.law_calls else null)
         hash = cast(u64)(0)
         before = (fuel)[0]
         if (calls != cast(*KeptCalls)((null))) {

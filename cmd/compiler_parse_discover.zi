@@ -877,7 +877,7 @@ discover_body_statement :: (function: *IR.ZirFunction, source: *u8, line: s32, b
     }
     kind: IR.ZirStmtKind = classify_stmt(part)
     if (block_header != 0) {
-        if (((cast(s32)(kind) != 6) && (cast(s32)(kind) != 7)) && (cast(s32)(kind) != 1)) {
+        if kind != .IF && kind != .WHILE && kind != .FOR && kind != .BLOCK_OPEN {
             return 0
         }
     } else {
@@ -964,7 +964,7 @@ discover_compile_body :: (function: *IR.ZirFunction, body: *u8, start_line: s32)
                                             (cursor)[1] = cast(u8)(0)
                                             header: *u8 = trim(statement)
                                             kind: IR.ZirStmtKind = classify_stmt(header)
-                                            control: s32 = cast(s32)(((cast(s32)(kind) == 6) || (cast(s32)(kind) == 7)) || (cast(s32)(kind) == 1))
+                                            control: s32 = cast(s32)(kind == .IF || kind == .WHILE || kind == .FOR || kind == .BLOCK_OPEN)
                                             if ((control != 0) && (!(discover_body_statement(function, header, statement_line, 1, *(saw_return)) != 0) || (ParserPre7(*(blocks)) > 32))) {
                                                 break goto_unsupported
                                             }

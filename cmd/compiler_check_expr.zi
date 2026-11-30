@@ -72,6 +72,8 @@ bind_varargs_call :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8,
 bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 #foreign compiler "private_check_bound_compound_constant";
 bound_real_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 bound_string_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
+reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_reserve_compound_constants";
+bound_expression :: (module: *IR.ZirModule, expression: *IR.ZirFunction, index: s32, depth: s32, value: *s64) -> s32 #foreign compiler "private_check_bound_expression";
 check_moved_path_use :: (c: *Checker, index: s32) #foreign compiler "private_check_check_moved_path_use";
 check_simd_call :: (c: *Checker, index: s32, type: **u8) -> s32 #foreign compiler "private_check_check_simd_call";
 compatible_checked :: (c: *Checker, to: *u8, from: *u8) -> s32 #foreign compiler "private_check_compatible_checked";
@@ -1808,7 +1810,78 @@ BindForeignCall :: (c: *Checker, expression: *IR.ZirExpr, declaration: *IR.ZirIm
 }
 
 #scope_file
+fold_type_info_index :: (c: *Checker, index: s32) -> bool {
+    original := c.fn.exprs[index]
+    if integer_type(expression_type(c, original.right)) == 0 {
+        error(c, original.span, CheckCString("type_info field index requires an integer operand"), original.text)
+        return false
+    }
+    ordinal: s64
+    if bound_expression(c.module, c.fn, original.right, 0, *ordinal) == 1 {
+        if ordinal < 0 { error(c, original.span, CheckCString("type_info field index is negative"), original.text); return false }
+        written := snprintf(*c.fn.exprs[index].op[0], size_of(type_of(original.op)), CheckCString("%c%lld"), cast(s32)original.op[0], ordinal)
+        if written < 0 || cast(usize)written >= size_of(type_of(original.op)) {
+            error(c, original.span, CheckCString("type_info cannot resolve the selected property"), original.text)
+            return false
+        }
+        c.fn.exprs[index].right = -1
+        return true
+    }
+    count_text: [64]u8
+    if TypeInfoLiteral(c.module, original.name, CheckCString("count"), *count_text[0], size_of(type_of(count_text))) != .INT {
+        error(c, original.span, CheckCString("type_info cannot resolve the selected property"), original.text)
+        return false
+    }
+    count := atoi(*count_text[0])
+    if count <= 0 {
+        error(c, original.span, CheckCString("type_info cannot resolve the selected property"), original.text)
+        return false
+    }
+    selected := c.fn.exprs[original.right].text
+    capacity := cast(usize)count * 514 + cast(usize)CheckCStringLength(selected) + 64
+    text := cast(*u8)AllocateOrExit(capacity)
+    defer CompilerFree(cast(*void)text)
+    used := snprintf(text, capacity, CheckCString("%s.["), ifx original.op[0] == #char "h" then CheckCString("bool") else CheckCString("string"))
+    for field: cast(s32)0..count - 1 {
+        key: [32]u8
+        value: [512]u8
+        snprintf(*key[0], size_of(type_of(key)), CheckCString("%c%d"), cast(s32)original.op[0], field)
+        kind := TypeInfoLiteral(c.module, original.name, *key[0], *value[0], size_of(type_of(value)))
+        if kind == .UNKNOWN {
+            error(c, original.span, CheckCString("type_info cannot resolve the selected property"), original.text)
+            return false
+        }
+        written := snprintf(cast(*u8)(cast(usize)text + cast(usize)used), capacity - cast(usize)used,
+            CheckCString("%s%s"), ifx field == 0 then CheckCString("") else CheckCString(", "), *value[0])
+        if written < 0 || cast(usize)written >= capacity - cast(usize)used { return false }
+        used += written
+    }
+    snprintf(cast(*u8)(cast(usize)text + cast(usize)used), capacity - cast(usize)used, CheckCString("][%s]"), selected)
+    replacement := KeepText(text)
+    if rewrite_checked_text(c, *c.fn.exprs[index], replacement) == 0 { return false }
+    text[used] = #char "]"
+    text[used + 1] = 0
+    root := ParseExpr(c.fn, c.module, text, original.span)
+    if root < 0 { return false }
+    expr := *c.fn.exprs[index]
+    expr.kind = .INDEX
+    expr.left = root
+    expr.right = original.right
+    expr.name = CheckCString("")
+    expr.op[0] = 0
+    expr.text = replacement
+    c.aggregate_rewritten = 1
+    return true
+}
+
+#scope_file
 fold_type_info :: (c: *Checker, expr: *IR.ZirExpr) -> bool {
+    if expr.right >= 0 {
+        index := cast(s32)((cast(usize)expr - cast(usize)c.fn.exprs) / size_of(IR.ZirExpr))
+        if !fold_type_info_index(c, index) { return false }
+        expr = *c.fn.exprs[index]
+        if expr.kind != .TYPE_INFO { return true }
+    }
     if JaiTypeSpelling(expr.span, expr.name) == 0 {
         c.errors += 1
         return false
@@ -1844,6 +1917,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
     }
     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
     if e.kind == .TYPE_INFO && !fold_type_info(c, e) { return CheckCString("") }
+    e = *c.fn.exprs[index]
     if ((((e).is_this != 0) && (cast(s32)((e).kind) != 1)) && (cast(s32)((e).kind) != 5)) {
         error(c, (e).span, CheckCString("invalid #this expression"), (e).name)
         return CheckCString("")
@@ -3904,6 +3978,7 @@ InferExpressionType_with_buffers :: (module: *IR.ZirModule, expression: *u8, spa
     ((buffers).checker).module = *((buffers).lookup)
     ((buffers).checker).fn = *((buffers).probe)
     ((buffers).checker).inference_only = 1
+    if root >= 0 && reserve_compound_constants(*((buffers).lookup), *((buffers).probe)) == 0 { root = -1 }
     inferred = (ifx (root >= 0) then expression_type(*((buffers).checker), root) else CheckCString(""))
     if (strcmp(inferred, CheckCString("integer")) == 0) {
         inferred = CheckCString("s64")

@@ -10,6 +10,8 @@
 using Vectors :: #import "std/vec"
 
 INSERT_APP :: #string ZI
+#import "std/format";
+using Vectors :: #import "std/vec";
 LEVEL :: 3;
 // A compile-time procedure writes Square and, at LEVEL 3 or more, Cube.
 BuildPowers :: (cube: bool) -> string {
@@ -41,7 +43,74 @@ FIELD_NOTE :: #run type_info(Entry).fields[0].note;
 #assert type_info(Entry).kind == "struct";
 #assert type_info(Blank).fields[0].has_note;
 #assert type_info(Blank).fields[0].note == "";
+Particle :: struct {
+    position: s32;
+    speed: s32;
+}
+LargeMetadata :: struct {
+    field0: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field1: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field2: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field3: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field4: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field5: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field6: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field7: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field8: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+    field9: s32 #note "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn";
+}
+Schema :: (capacity: s64) -> string {
+    text: Vec(u8);
+    Append(*text, "Particles :: struct {\n");
+    for index: 0..type_info(Particle).field_count - 1 {
+        Append(*text, type_info(Particle).fields[index].name);
+        Append(*text, ": [");
+        Append(*text, capacity);
+        Append(*text, "]");
+        Append(*text, type_info(Particle).fields[index].type);
+        Append(*text, ";\n");
+    }
+    Append(*text, "}\n");
+    return BuilderFinish(text);
+}
+ARRAYS :: #run Schema(2);
+#insert ARRAYS;
+ReflectName :: (value: $T, index: s64) -> string { return type_info(T).fields[index].name; }
+NextIndex :: (calls: *s64) -> s64 { calls[0] += 1; return calls[0] - 1; }
+ReflectType :: (index: s64) -> string { return type_info(Particle).fields[index].type; }
+ReflectLargeNote :: (index: s64) -> string { return type_info(LargeMetadata).fields[index].note; }
+ReflectNote :: (index: s64) -> string { return type_info(Blank).fields[index].note; }
+ReflectHasNote :: (index: s64) -> bool { return type_info(Entry).fields[index].has_note; }
+ConstantField :: #run type_info(Particle).fields[1 - 1].name;
+LoopCode :: () -> string {
+    text: Vec(u8);
+    for < index: 0..1 {
+        if index == 1 { continue; }
+        Append(*text, "LoopValue :: ");
+        Append(*text, index + 42);
+        Append(*text, ";\n");
+        break;
+    }
+    total: s32;
+    for value: s32.[1, 2] { total += value; }
+    Append(*text, "CollectedValue :: ");
+    Append(*text, total);
+    Append(*text, ";\n");
+    return BuilderFinish(text);
+}
+LOOP :: #run LoopCode();
+#insert LOOP;
 main :: () -> s32 {
+    values: Particles;
+    values.position[0] = 40;
+    values.speed[0] = 2;
+    if values.position[0] + values.speed[0] != 42 || LoopValue != 42 { return 1; }
+    if ReflectName(Particle.{}, 1) != "speed" || ReflectType(0) != "s32" { return 1; }
+    if ReflectNote(0) != "" || !ReflectHasNote(0) || ReflectHasNote(1) { return 1; }
+    if ReflectLargeNote(9).count != 450 { return 1; }
+    calls: s64;
+    if type_info(Particle).fields[NextIndex(*calls)].name != "position" || calls != 1 { return 1; }
+    if ConstantField != "position" || CollectedValue != 3 { return 1; }
     print("insert % % % % %\n", Square(6), Cube(LEVEL), Twice(21), Level(), LATE)
     entry_name := type_info(Entry).name
     field_count := type_info(Entry).field_count
@@ -59,6 +128,12 @@ NOTE_CONSUMER :: #string ZI
 Checked :: #import "insert_app";
 #assert type_info(Checked.Entry).fields[0].note == "generated \"field\"";
 #assert !type_info(Checked.Entry).fields[1].has_note;
+Local :: struct { answer: s32; }
+#program_export
+Check :: () -> s32 {
+    if Checked.ReflectName(Local.{}, 0) != "answer" { return 1; }
+    return 0;
+}
 ZI
 
 InsertGoRun :: (directory: string) -> Vec(string) {
@@ -126,6 +201,12 @@ InsertRejections :: (test: *NativeTest, root: string) -> bool {
         "unknown_type", "Check :: () -> s64 { return type_info(Missing).size }", "type_info cannot resolve the selected property",
         "field_index", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[1].name }", "type_info cannot resolve the selected property",
         "absent_note", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[0].note }", "type_info cannot resolve the selected property",
+        "negative_index", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[-1].name }", "type_info field index is negative",
+        "bool_index", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[true].name }", "type_info field index requires an integer operand",
+        "float_index", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[0.0].name }", "type_info field index requires an integer operand",
+        "large_index", "Entry :: struct { value: s32; }\nCheck :: () -> string { return type_info(Entry).fields[10000000].name }", "type_info cannot resolve the selected property",
+        "empty_fields", "Entry :: struct {}\nCheck :: (index: s64) -> string { return type_info(Entry).fields[index].name }", "type_info cannot resolve the selected property",
+        "dynamic_absent_note", "Entry :: struct { value: s32; }\nCheck :: (index: s64) -> string { return type_info(Entry).fields[index].note }", "type_info cannot resolve the selected property",
     ]
     for index: 0..cases.count / 3 - 1 {
         if !InsertReject(test, root, CheckConcat("reject_", cases[index * 3]),
@@ -158,6 +239,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
         if !NativeWrite(*test, consumer, NOTE_CONSUMER) { return 1 }
         command := string.[test.ziran, "check", "--root", check_root, consumer]
         unused NativeRun(*test, command[:])
+        run := string.[test.ziran, "run", "--target=c", "--entry", "inspect_notes:Check", "--root", check_root, consumer]
+        unused NativeRun(*test, run[:])
         if test.failed { return 1 }
     }
     print("insert: source/saved C, Go, engine, native and Wasm agree; rejections passed\n")

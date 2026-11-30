@@ -395,16 +395,20 @@ condition to the C preprocessor.</p>
 <code>.name</code> and <code>.kind</code> return strings. <code>.size</code> and <code>.align</code> return the checked
 layout in bytes when a layout is defined. For structs and unions,
 <code>.field_count</code> counts the declared fields and <code>.fields[N]</code> selects a field
-in declaration order using a zero-based decimal index. Select <code>.name</code>,
+in declaration order using a zero-based integer expression. Select <code>.name</code>,
 <code>.type</code>, <code>.has_note</code>, or <code>.note</code> on that field. A field can have one
 <code>#note "text"</code> annotation after its declared type. The annotation stays
 with the field in checked <code>.zir</code>, including on generic record instances.
 Reading <code>.note</code> requires an annotation. <code>.has_note</code> also distinguishes an
 explicit empty note from an unannotated field.</p>
-<p>The frontend folds each selected property into an ordinary scalar or string
-literal. The query uses the current module's type visibility and works in
-<code>#run</code>, <code>#assert</code>, and checked procedure bodies. The type itself need only be
-emitted if a runtime declaration also uses it.</p>
+<p>The frontend folds a constant selection into an ordinary scalar or string
+literal. A runtime field index selects from a generated fixed array of the
+requested property; ordinary indexing checks apply. Runtime <code>.note</code> access
+requires every field to carry an annotation. The query uses the current
+module's type visibility and works in <code>#run</code>, <code>#assert</code>, and checked procedure
+bodies, including after generic type specialization. Saved <code>.zir</code> retains
+unbound generic queries and folds them when specialized. The type itself need
+only be emitted if a runtime declaration also uses it.</p>
 <p>A polymorphic procedure can use <code>#modify (predicate)</code> between its result
 list and body. After binding the type parameters, the checker evaluates the
 predicate using the same bounded evaluator as other compile-time expressions.
@@ -464,7 +468,9 @@ current module and may nest. <code>#import, string "...";</code> and a raw <code
 body compile embedded source as a module. The named form
 <code>Alias :: #import, string "...";</code> exposes declarations through <code>Alias.Name</code>.
 <code>#insert NAME;</code> splices a compile-time string constant into the current module
-instead, at file scope, checked like the rest of the file. A module's leading
+instead, at file scope, checked like the rest of the file. A compile-time
+procedure that builds this string can use ordinary range and collection
+loops, including reverse iteration, <code>break</code>, and <code>continue</code>. A module's leading
 <code>#module_parameters(NAME := value)</code> declares constants that each
 <code>#import "module"(NAME = value)</code> binds; one program binds a module once.
 <code>#import, file</code> loads <code>.zi</code> source only. C headers are outside the Ziran

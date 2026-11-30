@@ -14,6 +14,8 @@ order_using_expressions :: (function: *IR.ZirFunction) -> s32 #foreign compiler 
 FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign compiler "FunctionAddStmt";
 expression_type :: (c: *Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
 memmove :: (dest: *void, source: *void, count: usize) -> *void #foreign libc "memmove";
+TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8, output: *u8, capacity: usize) -> IR.ZirExprKind #foreign compiler "TypeInfoLiteral";
+atoi :: (text: *u8) -> s32 #foreign libc "atoi";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
@@ -2025,53 +2027,38 @@ find_unquoted_expression :: (source: *u8, needle: *u8) -> *u8 {
 }
 
 #scope_file
-replace_checked_text :: (source: *u8, capacity: usize, needle: *u8, replacement: *u8) -> s32 {
-    rewritten_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)rewritten_storage_0)
-    memset(cast(*void)rewritten_storage_0, 0, size_of(CheckArray4096_u8))
-    at: *u8 = find_unquoted_expression(source, needle)
-    written: s32
-    if (at == cast(*u8)((null))) {
-        return 0
-    }
-    written = snprintf(cast(*u8)(*((rewritten_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%.*s%s%s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(at) - cast(usize)(source))) / cast(s64)size_of(u8)))), source, replacement, cast(*u8)(cast(usize)(at) + cast(usize)(CheckCStringLength(needle)) * size_of(u8)))
-    if (((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(CheckArray4096_u8))) || (cast(usize)(written) >= capacity)) {
-        return 0
-    }
-    copy_text(source, capacity, cast(*u8)(*((rewritten_storage_0[0]).items)))
-    return 1
+replace_checked_text :: (source: *u8, needle: *u8, replacement: *u8) -> *u8 {
+    at := find_unquoted_expression(source, needle)
+    if at == null { return null }
+    length := cast(usize)CheckCStringLength(source)
+    removed := cast(usize)CheckCStringLength(needle)
+    added := cast(usize)CheckCStringLength(replacement)
+    if cast(u64)added >= 18446744073709551615 - cast(u64)length { return null }
+    capacity := length - removed + added + 1
+    text := cast(*u8)AllocateOrExit(capacity)
+    defer CompilerFree(cast(*void)text)
+    written := snprintf(text, capacity, CheckCString("%.*s%s%s"), cast(s32)(cast(usize)at - cast(usize)source), source, replacement, cast(*u8)(cast(usize)at + removed))
+    if written < 0 || cast(usize)written >= capacity { return null }
+    return KeepText(text)
 }
 
 #scope_export
 #program_export "private_check_rewrite_checked_text"
 rewrite_checked_text :: (c: *Checker, expr: *IR.ZirExpr, replacement: *u8) -> s32 {
-    needle_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)needle_storage_0)
-    memset(cast(*void)needle_storage_0, 0, size_of(CheckArray4096_u8))
-    text_storage_1 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)text_storage_1)
-    memset(cast(*void)text_storage_1, 0, size_of(CheckArray4096_u8))
-    if (((c).current_stmt == cast(*IR.ZirStmt)((null))) || (((c).fn).from_ir != 0)) {
-        return 1
-    }
-    copy_text(cast(*u8)(*((needle_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (expr).text)
-    copy_text(cast(*u8)(*((text_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), ((c).current_stmt).text)
-    if !(replace_checked_text(cast(*u8)(*((text_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), cast(*u8)(*((needle_storage_0[0]).items)), replacement) != 0) {
-        return 0
-    }
-    ((c).current_stmt).text = KeepText(cast(*u8)(*((text_storage_1[0]).items)))
-    {
-        i: s32 = 0
-        while check_loop_102 := (i < ((c).fn).expr_count) {
-            candidate: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(i) * size_of(IR.ZirExpr))
-            if (((((((((((candidate != expr) && (candidate.kind != .TYPE_INFO)) && (((candidate).span).line == ((expr).span).line)) && (cast(s32)((candidate).kind) != 4)) && (cast(s32)((candidate).kind) != 13)) && (cast(s32)((candidate).kind) != 1)) && (cast(s32)((candidate).kind) != 2)) && (cast(s32)((candidate).kind) != 3)) && (cast(s32)((candidate).kind) != 8)) && (cast(s32)((candidate).kind) != 9)) && (find_unquoted_expression((candidate).text, cast(*u8)(*((needle_storage_0[0]).items))) != cast(*u8)((null)))) {
-                copy_text(cast(*u8)(*((text_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (candidate).text)
-                if !(replace_checked_text(cast(*u8)(*((text_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), cast(*u8)(*((needle_storage_0[0]).items)), replacement) != 0) {
-                    return 0
-                }
-                (candidate).text = KeepText(cast(*u8)(*((text_storage_1[0]).items)))
-            }
-            CheckPost0(*(i))
+    if c.current_stmt == null || c.fn.from_ir != 0 { return 1 }
+    needle := expr.text
+    rewritten := replace_checked_text(c.current_stmt.text, needle, replacement)
+    if rewritten == null { return 0 }
+    c.current_stmt.text = rewritten
+    for i: cast(s32)0..c.fn.expr_count - 1 {
+        candidate := *c.fn.exprs[i]
+        if candidate != expr && candidate.kind != .TYPE_INFO && candidate.span.line == expr.span.line &&
+            candidate.kind != .STRING && candidate.kind != .SIZE_OF && candidate.kind != .IDENT &&
+            candidate.kind != .INT && candidate.kind != .FLOAT && candidate.kind != .MEMBER &&
+            candidate.kind != .POINTER_MEMBER && find_unquoted_expression(candidate.text, needle) != null {
+            rewritten = replace_checked_text(candidate.text, needle, replacement)
+            if rewritten == null { return 0 }
+            candidate.text = rewritten
         }
     }
     return 1
@@ -2305,6 +2292,15 @@ reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s3
         i: s32 = 0
         while check_loop_109 := (i < (fn).expr_count) {
             node: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)(i) * size_of(IR.ZirExpr))
+            if node.kind == .TYPE_INFO && node.right >= 0 {
+                count: [64]u8
+                if TypeInfoLiteral(module, node.name, CheckCString("count"), *count[0], size_of(type_of(count))) == .INT {
+                    needed += cast(usize)atoi(*count[0]) + 1
+                    if needed > 2147483647 { return 0 }
+                }
+                i += 1
+                continue check_loop_109
+            }
             name_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
             defer CompilerFree(cast(*void)name_storage_0)
             memset(cast(*void)name_storage_0, 0, size_of(CheckArray128_u8))

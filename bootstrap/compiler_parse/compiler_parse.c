@@ -3257,6 +3257,7 @@ compiler_parse_ParseTypeInfo(Parser* p, int64_t start)
         }
     }
     uint8_t selector[8] = {0};
+    int32_t field_index = -1;
     if (StringEqual(key, StringLiteral("field_count"))) {
         key = StringLiteral("count");
     } else if (StringEqual(key, StringLiteral("fields"))) {
@@ -3298,24 +3299,30 @@ compiler_parse_ParseTypeInfo(Parser* p, int64_t start)
             (*value_73) = true;
             return -1;
         }
+        bool literal = StringEqual(compiler_parse_Following(p, 1), StringLiteral("]"));
         for (int64_t it_index = 0LL; it_index < (int64_t)(number).length; it_index++) {
             uint8_t digit = (uint8_t)number.data[it_index];
             if (digit < 48 || digit > 57 || ordinal > 409LL) {
-                compiler_services_Fatal(compiler_parse_SpanAt(p, start), StringLiteral("parse.type_info"), StringLiteral("type_info fields require a decimal field index"));
+                literal = false;
+                break;
             }
             ordinal = (int64_t)(((uint64_t)ordinal * UINT64_C(10)) + (uint64_t)(((uint8_t)((uint32_t)digit - 48u))));
         }
-        Parser* value_74 = p;
-        {
-            Parser* p = value_74;
-            Scan* value_76 = &(p->token);
-            Scan value_77 = compiler_scan_NextToken(p->source, p->token.end, 1, 1);
-            (*value_76) = value_77;
-            int64_t value_78 = (int64_t)((uint64_t)(p->token.end) - (uint64_t)(p->token.begin));
-            if (value_78 >= 4096LL && ((TokenKind)(p->token.kind)) != ((TokenKind)(4))) {
-                bool* value_79 = &(p->failed);
-                (*value_79) = true;
+        if (literal) {
+            Parser* value_74 = p;
+            {
+                Parser* p = value_74;
+                Scan* value_76 = &(p->token);
+                Scan value_77 = compiler_scan_NextToken(p->source, p->token.end, 1, 1);
+                (*value_76) = value_77;
+                int64_t value_78 = (int64_t)((uint64_t)(p->token.end) - (uint64_t)(p->token.begin));
+                if (value_78 >= 4096LL && ((TokenKind)(p->token.kind)) != ((TokenKind)(4))) {
+                    bool* value_79 = &(p->failed);
+                    (*value_79) = true;
+                }
             }
+        } else {
+            field_index = compiler_parse_ParseBinary(p, 1);
         }
         Parser* value_80 = p;
         String value_81 = StringLiteral("]");
@@ -3400,19 +3407,26 @@ compiler_parse_ParseTypeInfo(Parser* p, int64_t start)
                 (*value_109) = true;
             }
         }
-        Slice value_110 = {selector, 8};
-        int64_t digits = compiler_parse_Decimal(SliceRangeAt(value_110, (int64_t)1LL, (int64_t)value_110.length, sizeof(uint8_t)), ordinal);
-        Slice value_111 = {selector, 8};
-        Slice value_112 = SliceRangeAt(value_111, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)digits + UINT64_C(1))), sizeof(uint8_t));
-        Slice value_113 = value_112;
-        key = StringView((const char *)(value_113).data, (size_t)(value_113).length);
+        int64_t value_110 = 0;
+        if (literal) {
+            Slice value_111 = {selector, 8};
+            int64_t value_112 = compiler_parse_Decimal(SliceRangeAt(value_111, (int64_t)1LL, (int64_t)value_111.length, sizeof(uint8_t)), ordinal);
+            value_110 = value_112;
+        } else {
+            value_110 = 0LL;
+        }
+        int64_t digits = value_110;
+        Slice value_113 = {selector, 8};
+        Slice value_114 = SliceRangeAt(value_113, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)digits + UINT64_C(1))), sizeof(uint8_t));
+        Slice value_115 = value_114;
+        key = StringView((const char *)(value_115).data, (size_t)(value_115).length);
     } else {
-        bool value_114 = !StringEqual(key, StringLiteral("name")) && !StringEqual(key, StringLiteral("kind")) && !StringEqual(key, StringLiteral("size"));
-        if (value_114 && !StringEqual(key, StringLiteral("align"))) {
+        bool value_116 = !StringEqual(key, StringLiteral("name")) && !StringEqual(key, StringLiteral("kind")) && !StringEqual(key, StringLiteral("size"));
+        if (value_116 && !StringEqual(key, StringLiteral("align"))) {
             compiler_services_Fatal(compiler_parse_SpanAt(p, start), StringLiteral("parse.type_info"), StringLiteral("unknown type_info property"));
         }
     }
-    return compiler_parse_Node(p, (ZirExprKind)(23), start, type, key, -1, -1);
+    return compiler_parse_Node(p, (ZirExprKind)(23), start, type, key, -1, field_index);
 }
 
 static int32_t

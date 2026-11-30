@@ -6,16 +6,6 @@
 #import "c_foreign"
 #import "std/text_tools"
 
-CIdentifier :: (name: string) -> bool {
-    if name.count == 0 { return false }
-    for i: 0..name.count - 1 {
-        byte := name[i]
-        if byte == #char "_" || (byte >= #char "A" && byte <= #char "Z") || (byte >= #char "a" && byte <= #char "z") { continue }
-        if i == 0 || byte < #char "0" || byte > #char "9" { return false }
-    }
-    return true
-}
-
 CBody :: (c: *CTranslation, node: s32) -> s32 {
     child := CChild(c, node)
     while child >= 0 {

@@ -77,6 +77,16 @@ CLocal :: struct { id: string; name: string }
 
 CHeaderDeclaration :: struct { node: s32; file: string; source: string }
 
+CIdentifier :: (name: string) -> bool {
+    if name.count == 0 { return false }
+    for i: 0..name.count - 1 {
+        byte := name[i]
+        if byte == #char "_" || (byte >= #char "A" && byte <= #char "Z") || (byte >= #char "a" && byte <= #char "z") { continue }
+        if i == 0 || byte < #char "0" || byte > #char "9" { return false }
+    }
+    return true
+}
+
 CMember :: (c: *CTranslation, node: s32, key: string) -> s32 {
     return Json.JsonMember(c.tree, node, key)
 }

@@ -4331,6 +4331,7 @@ CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, 
         if (i <= range_last_7) for (;;) {
             uint8_t* colon = zir_foreign_compiler_parse_discover__strchr(&(((parameters[i]).items)[0]), 58);
             uint8_t* value = &(((actual[i]).items)[0]);
+            CompileValue evaluated = {0};
             bool value_3 = colon == ((void *)0);
             bool value_4 = value_3;
             if (value_4) {
@@ -4357,7 +4358,6 @@ CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, 
                 if (expected == ((void *)0)) {
                     return 0;
                 }
-                CompileValue evaluated = {0};
                 int32_t fuel = 8000000;
                 bool value_9 = module == ((void *)0);
                 bool value_10 = value_9 || zir_foreign_compiler_parse_discover__evaluate_typed_expression(module, (void *)0, value, span, 0, &(fuel), &(evaluated)) == 0;

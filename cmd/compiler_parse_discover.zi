@@ -2172,6 +2172,7 @@ CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generi
     for i: cast(s32)0..count - 1 {
         colon := strchr(*parameters[i].items[0], #char ":")
         value := *actual[i].items[0]
+        evaluated: CompileValue
         if colon == null && (module == null || CheckRecordTypeArgument(module, value) == 0) {
             die_at(span, ParserCString("invalid record type argument for %s: unknown stored type %s"), *parameters[i].items[0], value); unreachable
         }
@@ -2184,7 +2185,6 @@ CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generi
             }
             expected := record_substitute(parameter_type, *parameters[0], *actual[0], i)
             if expected == null { return 0 }
-            evaluated: CompileValue
             fuel: s32 = 8000000
             if module == null || evaluate_typed_expression(module, null, value, span, 0, *fuel, *evaluated) == 0 ||
                 CheckRecordValueArgument(module, expected, *evaluated) == 0 {

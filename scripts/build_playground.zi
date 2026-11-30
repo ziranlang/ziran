@@ -45,8 +45,10 @@ Run :: (command: []string, repo: string, environment: []string) -> bool {
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     emcc := ""
+    zi2c := ""
     compiler_root := ""
     output_directory := ""
+    build_directory := "build/playground64"
     embeds: Vec(string)
     index: s32 = 1
     while index < argc {
@@ -54,8 +56,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
         if index + 1 >= argc { print("% needs a value\n", option); return 2 }
         value := TextFromCString(argv[index + 1])
         if option == "--emcc" { emcc = value }
+        else if option == "--zi2c" { zi2c = value }
         else if option == "--compiler-root" { compiler_root = value }
         else if option == "--output-dir" { output_directory = value }
+        else if option == "--build-dir" { build_directory = value }
         else if option == "--embed-file" { VecPush(embeds, value) }
         else { print("unknown argument: %\n", option); return 2 }
         index += 2
@@ -69,10 +73,13 @@ main :: (argc: s32, argv: **u8) -> s32 {
     repo := source
     if compiler_root != "" { repo = ResolvePath(compiler_root) }
     if repo == "" { print("cannot find compiler root\n"); return 2 }
+    if zi2c == "" { zi2c = JoinPath(repo, "build/bin/zi2c") }
+    zi2c = ResolvePath(zi2c)
+    if zi2c == "" { print("cannot find zi2c\n"); return 2 }
     if output_directory == "" { output_directory = JoinPath(repo, "site/assets") }
     if !CreateDirectories(output_directory) { print("%: cannot create\n", output_directory); return 1 }
     assets := ResolvePath(output_directory)
-    build := JoinPath(repo, "build/playground64")
+    build := ifx TextHasPrefix(build_directory, "/") then build_directory else JoinPath(repo, build_directory)
 
     environment: Vec(string)
     VecPush(environment, "EM_FROZEN_CACHE")
@@ -85,44 +92,60 @@ main :: (argc: s32, argv: **u8) -> s32 {
     // compiler declarations as the engine being linked. Its implementation
     // source can be outside an immutable package toolchain during development.
     bridge := JoinPath(build, "browser-bundle")
-    generate: [17]string = .[JoinPath(repo, "build/bin/zi2c"), "--no-main",
+    generate: [18]string = .[zi2c, "--no-main",
         "--define", "ZIRAN_EXEC_NATIVE_PLAN_INDEXES", "--define", "ZIRAN_EXEC_PACKED_INSTRUCTIONS",
         "--root", JoinPath(source, "web"),
         "--module-path", JoinPath(repo, "cmd"), "--module-path", JoinPath(repo, "std"),
-        "-o", bridge, "--target-os", "web", JoinPath(source, "web/bundle.zi")]
+        "-o", bridge, "--target-os", "web", JoinPath(source, "web/bundle.zi"), JoinPath(source, "web/typescript.zi")]
     if !Run(generate[:], repo, settings) { return 1 }
 
     // Keep C's 64-bit long, then lower addressing for wasm32 browsers.
-    make: [8]string = .["make", "BUILD_DIR=build/playground64",
+    make: [10]string = .["make", Concat("BUILD_DIR=", build_directory),
         Concat(Concat("CC=", Quote(emcc)), " -sMEMORY64=2"), Concat("AR=", Quote(emar)),
         "OBJCOPY=true", "CFLAGS=-O2",
-        "FRAMEFLAGS=-Wframe-larger-than=16384", "build/playground64/libziran.a"]
+        "FRAMEFLAGS=-Wframe-larger-than=16384", JoinPath(build_directory, "libziran.a"),
+        JoinPath(build_directory, "ts2zi.wasm.gz"), JoinPath(build_directory, "ts2zi-wasm-exec.js")]
     if !Run(make[:], repo, settings) { return 1 }
     // This public-header consumer needs the embedding API's opaque types.
     // Compile it separately: the runner's private header defines those types.
-    bridge_object := JoinPath(bridge, "bundle.o")
-    compile: [13]string = .[emcc, "-O2", "-std=c11", "-sMEMORY64=2", "-Iinclude",
-        "-include", "ziran_host.h", "-include", JoinPath(build, "compiler-runtime/engine_names.h"),
-        "-c", JoinPath(bridge, "bundle.c"), "-o", bridge_object]
-    if !Run(compile[:], repo, settings) { return 1 }
+    transports := string.["bundle", "typescript"]
+    for module: transports {
+        compile := string.[emcc, "-O2", "-std=c11", "-sMEMORY64=2", "-Iinclude",
+            "-include", "ziran_host.h", "-include", JoinPath(build, "compiler-runtime/engine_names.h"),
+            "-c", JoinPath(bridge, Concat(module, ".c")), "-o", JoinPath(bridge, Concat(module, ".o"))]
+        if !Run(compile[:], repo, settings) { return 1 }
+    }
     command: Vec(string)
     // The bridge's generated dependency graph contains current lowering,
     // runner and IR declarations. Bootstrap seeds may have older layouts.
     // The engine and optimizer retain the library's private names.
-    fixed: [28]string = .[emcc, "-O2", "-std=c11", "-D_GNU_SOURCE", "-Iinclude", "-Ibootstrap/runtime",
+    compiler := string.[emcc, "-O2", "-std=c11", "-D_GNU_SOURCE", "-Iinclude", "-Ibootstrap/runtime",
         "-include", JoinPath(build, "compiler-runtime/engine_names.h"),
         Concat("-I", bridge),
         "-Icmd/zi2zx", "-iquote", bridge,
-        "web/playground.c", bridge_object, JoinPath(bridge, "compiler_zir_lower.c"), JoinPath(bridge, "compiler_zx_run.c"),
+        JoinPath(source, "web/playground.c"), JoinPath(bridge, "bundle.o"), JoinPath(bridge, "typescript.o")]
+    for part: compiler { VecPush(command, part) }
+    modules := string.["compiler_zir_lower", "compiler_zx_run", "compiler_api_typescript",
+        "file", "file_linux", "c_string", "json_document", "json_bytes", "json_quote", "std_format",
+        "float_text", "number_text", "math", "text_tools", "text_buffer", "utf8", "binary", "vec"]
+    for module: modules { VecPush(command, JoinPath(bridge, Concat(module, ".c"))) }
+    fixed := string.[
         JoinPath(build, "libziran.a"), "-lm",
         "-sMEMORY64=2", "-sMODULARIZE=1", "-sEXPORT_NAME=createPlayground",
-        "-sEXPORTED_FUNCTIONS=_RunSource,_BuildBundle", "-sEXPORTED_RUNTIME_METHODS=FS,ccall",
+        "-sEXPORTED_FUNCTIONS=_RunSource,_RunConvertedSource,_BuildBundle,_BuildConvertedBundle,_BrowserTypeScriptInputs,_BrowserTypeScriptResolve,_BrowserTypeScriptGlobals,_BrowserTypeScriptProject", "-sEXPORTED_RUNTIME_METHODS=FS,ccall",
         "-sENVIRONMENT=worker,node", "-sALLOW_MEMORY_GROWTH=1", "-sMAXIMUM_MEMORY=536870912",
-        "-sSTACK_SIZE=8388608", "--embed-file"]
+        "-sSTACK_SIZE=8388608", "--post-js", JoinPath(source, "web/typescript.js"), "--embed-file"]
     for part: fixed { VecPush(command, part) }
     VecPush(command, "std@/std")
     for embed: VecSlice(embeds, 0, embeds.count) { VecPush(command, "--embed-file"); VecPush(command, embed) }
     VecPush(command, "-o"); VecPush(command, JoinPath(assets, "playground-runtime.js"))
     if !Run(VecSlice(command, 0, command.count), repo, settings) { return 1 }
+    files := string.["ts2zi.wasm.gz", "ts2zi-wasm-exec.js"]
+    for file: files {
+        if !CopyFile(JoinPath(build, file), JoinPath(assets, file)) {
+            print("% cannot publish %\n", assets, file)
+            return 1
+        }
+    }
     return 0
 }

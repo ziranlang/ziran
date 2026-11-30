@@ -9,6 +9,8 @@ compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 ProgramsLoad :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
                 inputs: **u8, input_count: s32) -> s32 #foreign compiler;
+ProgramsLoadConverted :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
+    inputs: **u8, input_count: s32, source_map: *u8) -> s32 #foreign compiler;
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler;
 CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler;
 LinkImports :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler;
@@ -30,6 +32,8 @@ remove :: (path: *u8) -> s32 #foreign libc;
 CText :: struct { data: *u8; count: usize }
 CString :: (text: string) -> *u8 { return (cast(*CText)(*text)).data }
 
+
+#scope_export
 Paths :: struct { items: **u8; count: s32; storage: *u8; valid: bool }
 ReadPaths :: (text: *u8) -> Paths {
     result: Paths
@@ -67,6 +71,18 @@ FreePaths :: (paths: Paths) { free(cast(*void)paths.items); free(cast(*void)path
 #program_export "BuildBundle"
 BuildBundle :: (root: *u8, search: *u8, inputs: *u8, entry_module: *u8,
                 entry_function: *u8, bindings: *u8, output: *u8) -> s32 {
+    return Build(root, search, inputs, entry_module, entry_function, bindings, output, null)
+}
+
+#program_export "BuildConvertedBundle"
+BuildConvertedBundle :: (root: *u8, search: *u8, inputs: *u8, entry_module: *u8,
+    entry_function: *u8, bindings: *u8, output: *u8, source_map: *u8) -> s32 {
+    return Build(root, search, inputs, entry_module, entry_function, bindings, output, source_map)
+}
+
+#scope_file
+Build :: (root: *u8, search: *u8, inputs: *u8, entry_module: *u8,
+    entry_function: *u8, bindings: *u8, output: *u8, source_map: *u8) -> s32 {
     if output == null { return 1 }
     unused remove(output)
     status: s32 = 1
@@ -76,11 +92,17 @@ BuildBundle :: (root: *u8, search: *u8, inputs: *u8, entry_module: *u8,
     sources := ReadPaths(inputs); defer FreePaths(sources)
     providers := ReadPaths(bindings); defer FreePaths(providers)
     if !paths.valid || !sources.valid || sources.count == 0 || !providers.valid { return 1 }
-    unused SetDiagnosticFormat(CString("text"))
+    unused SetDiagnosticFormat(CString(ifx source_map == null then "text" else "json"))
     CompilerConfigureTarget(3, 0, 0)
     set: IR.ProgramSet
     defer ProgramsFree(*set)
-    if ProgramsLoad(*set, root, paths.items, paths.count, sources.items, sources.count) == 0 ||
+    loaded: s32
+    if source_map == null {
+        loaded = ProgramsLoad(*set, root, paths.items, paths.count, sources.items, sources.count)
+    } else {
+        loaded = ProgramsLoadConverted(*set, root, paths.items, paths.count, sources.items, sources.count, source_map)
+    }
+    if loaded == 0 ||
         CheckCanonicalPrograms(set.programs, set.count, set.paths) == 0 { return 1 }
     merged: IR.ZirProgram
     merged.context = set.context

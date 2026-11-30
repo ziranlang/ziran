@@ -135,7 +135,6 @@ parse.modifier
 parse.procedure_name
 parse.syntax
 parse.this
-parse.tsx
 proof.claim
 proof.graph
 proof.identity
@@ -303,7 +302,6 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="compiler.internal", summary="A compiler consistency check failed.", action="Keep the source and command that reproduce the failure and report the compiler bug."},
         .{prefix="format.", summary="The formatter could not read or replace a file, or a check found formatting changes.", action="Check the named file and permissions; run ziran fmt without --check to apply formatting."},
         .{prefix="package.command", summary="The package command cannot complete with these arguments or inputs.", action="Use the command usage and reported input problem to correct the request before retrying."},
-        .{prefix="parse.tsx", summary="The native TypeScript or TSX frontend rejected syntax outside its supported subset.", action="Read docs/NATIVE_TYPESCRIPT.md and correct the authored .ts or .tsx span; generated Ziran source is not part of this frontend."},
         .{prefix="parse.", summary="The source parser rejected syntax or a directive.", action="Compare the exact span with current Jai-style Ziran syntax in ziran guide and the language reference; do not invent C-style syntax."},
         .{prefix="check.capture_lifetime", summary="A persistent callback would capture a borrowed value or pointer without a valid lifetime.", action="Capture stable IDs or move owned values into the callback; read borrowed model views only while their owner and invocation are live."},
         .{prefix="check.slice_lifetime", summary="A borrowed slice or text view has an invalid lifetime or mutable-backing conflict.", action="Keep the owner live and immutable for the whole view lifetime, or copy the bytes when independence is needed."},

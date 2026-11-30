@@ -23,9 +23,9 @@ static void report_stage(const char *stage) { (void)stage; }
  * zi2zx: the source becomes revision-28 ZX, which the embedding API runs.
  * The worker supplies one source file and embedded standard modules; no host
  * capabilities are installed. */
-int RunSource(void)
+static int run_source(const char *path, const char *source_map)
 {
-    const char *inputs[] = {"/playground.zi"};
+    const char *inputs[] = {path};
     const char *module_paths[] = {"/std"};
     ProgramSet set = {0};
     ZirProgram merged = {0};
@@ -38,9 +38,12 @@ int RunSource(void)
     long long value;
     int has_result, status = 1;
 
-    SetDiagnosticFormat("text");
+    SetDiagnosticFormat(source_map == NULL ? "text" : "json");
     report_stage("check");
-    if(!ProgramsLoad(&set, "/", module_paths, 1, inputs, 1) ||
+    int loaded = source_map == NULL
+        ? ProgramsLoad(&set, "/", module_paths, 1, inputs, 1)
+        : ProgramsLoadConverted(&set, "/", module_paths, 1, inputs, 1, source_map);
+    if(!loaded ||
        !CheckCanonicalPrograms(set.programs, set.count,
                                (const char *const *)set.paths))
         goto done;
@@ -75,8 +78,9 @@ int RunSource(void)
         }
     }
     if(entry == NULL) {
-        Diagnostic(Span("playground.zi", 1, 1), "playground.entry",
-                   "add a main :: () or Answer :: () entry procedure");
+        Diagnostic(Span(path, 1, 1), "playground.entry",
+                   source_map == NULL ? "add a main :: () or Answer :: () entry procedure"
+                                      : "export a main() or Answer() entry function");
         goto done;
     }
     report_stage("build");
@@ -106,4 +110,14 @@ done:
     free(merged.modules);
     ProgramsFree(&set);
     return status;
+}
+
+int RunSource(void)
+{
+    return run_source("/playground.zi", NULL);
+}
+
+int RunConvertedSource(const char *source_map)
+{
+    return run_source("/playground.tsx", source_map);
 }

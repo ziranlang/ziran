@@ -1,0 +1,89 @@
+IR :: #import "compiler_ir"
+Bundle :: #import "bundle"
+TypeScript :: #import "compiler_api_typescript"
+
+#scope_file
+compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
+    defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler;
+CheckProgramDeclarations :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler;
+ResolveTypeScriptImport :: (source: *u8, name: *u8, root: *u8, paths: **u8, path_count: s32,
+    output: *u8, capacity: usize) -> s32 #foreign compiler;
+ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler;
+SetDiagnosticFormat :: (format: *u8) -> s32 #foreign compiler;
+CompilerConfigureTarget :: (backend: s32, os: s32, cpu: s32) #foreign compiler;
+free :: (memory: *void) #foreign libc;
+fopen :: (path: *u8, mode: *u8) -> *void #foreign libc;
+fclose :: (file: *void) -> s32 #foreign libc;
+fputs :: (text: *u8, file: *void) -> s32 #foreign libc;
+fputc :: (byte: s32, file: *void) -> s32 #foreign libc;
+strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc;
+
+CText :: struct { data: *u8; count: usize }
+CString :: (text: string) -> *u8 { return (cast(*CText)(*text)).data }
+
+#scope_export
+#program_export "BrowserTypeScriptInputs"
+BrowserTypeScriptInputs :: (root: *u8, search: *u8, inputs: *u8, output: *u8) -> s32 {
+    paths := Bundle.ReadPaths(search); defer Bundle.FreePaths(paths)
+    sources := Bundle.ReadPaths(inputs); defer Bundle.FreePaths(sources)
+    if !paths.valid || !sources.valid || sources.count == 0 { return 1 }
+    unused SetDiagnosticFormat(CString("text"))
+    CompilerConfigureTarget(3, 0, 0)
+    set: IR.ProgramSet
+    defer ProgramsFree(*set)
+    if ProgramsLoadDeclarations(*set, root, paths.items, paths.count, null, 0, sources.items, sources.count) == 0 { return 1 }
+    file := fopen(output, CString("wb"))
+    if file == null { return 1 }
+    failed := false
+    for index: cast(s32)0..set.count - 1 {
+        path := set.paths[index]
+        text := IR.CText(path)
+        if text.count < 4 { continue }
+        suffix := text[text.count - 4:]
+        if text[text.count - 3:] != ".ts" && suffix != ".tsx" && suffix != ".mts" && suffix != ".cts" { continue }
+        if text.count >= 5 && text[text.count - 5:] == ".d.ts" { continue }
+        if text.count >= 6 && (text[text.count - 6:] == ".d.mts" || text[text.count - 6:] == ".d.cts") { continue }
+        if strchr(path, 10) != null || strchr(path, 13) != null || fputs(path, file) < 0 || fputc(10, file) < 0 {
+            failed = true
+            break
+        }
+    }
+    closed := fclose(file) == 0
+    return ifx !failed && closed then 0 else 1
+}
+
+#program_export "BrowserTypeScriptResolve"
+BrowserTypeScriptResolve :: (source: *u8, name: *u8, root: *u8, search: *u8, output: *u8) -> s32 {
+    paths := Bundle.ReadPaths(search); defer Bundle.FreePaths(paths)
+    if !paths.valid { return 1 }
+    result: [4096]u8
+    status := ResolveTypeScriptImport(source, name, root, paths.items, paths.count, *result[0], size_of([4096]u8))
+    if status != 1 { return ifx status == 0 then 3 else 1 }
+    file := fopen(output, CString("wb"))
+    if file == null { return 1 }
+    written := fputs(*result[0], file) >= 0
+    closed := fclose(file) == 0
+    return ifx written && closed then 0 else 1
+}
+
+#program_export "BrowserTypeScriptGlobals"
+BrowserTypeScriptGlobals :: (path: *u8) -> s32 { return TypeScript.EmitGlobals(path) }
+
+#program_export "BrowserTypeScriptProject"
+BrowserTypeScriptProject :: (root: *u8, search: *u8, inputs: *u8, views: *u8, output: *u8) -> s32 {
+    paths := Bundle.ReadPaths(search); defer Bundle.FreePaths(paths)
+    sources := Bundle.ReadPaths(inputs); defer Bundle.FreePaths(sources)
+    if !paths.valid || !sources.valid || sources.count == 0 { return 1 }
+    CompilerConfigureTarget(3, 0, 0)
+    set: IR.ProgramSet
+    defer ProgramsFree(*set)
+    if ProgramsLoadDeclarations(*set, root, paths.items, paths.count, null, 0, sources.items, sources.count) == 0 ||
+        CheckProgramDeclarations(set.programs, set.count) == 0 { return 1 }
+    count: s32 = 0
+    modules := TypeScript.CollectModules(*set, *count)
+    if modules == null { return 1 }
+    defer free(cast(*void)modules)
+    return TypeScript.Emit(*set, modules, count, output, root, paths.items, paths.count, views)
+}

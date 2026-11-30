@@ -533,12 +533,8 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         program = frontend_load(context_local, mapped.generated, context_local.converted.root, strlen(mapped.generated), mapped.generated)
         if program != null { Converted.RestoreImports(*context_local.converted, mapped, program) }
     } else if ts_end >= 0 {
-        #if #defined(ZIRAN_BROWSER_TSX) {
-            program = frontend_load(context_local, lexical, root, lexical_length, canonical)
-        } else {
-            Diagnostic(Span(canonical, 1, 1), ParserCString("ts2zi.conversion_required"), ParserCString("TypeScript source requires a checked ts2zi module"))
-            program = null
-        }
+        Diagnostic(Span(canonical, 1, 1), ParserCString("ts2zi.conversion_required"), ParserCString("TypeScript source requires a checked ts2zi module"))
+        program = null
     } else if lexical != null {
         program = frontend_load(context_local, lexical, root, lexical_length, canonical)
     }
@@ -1740,7 +1736,7 @@ ProgramsLoad :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path
 
 
 #scope_file
-ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool) -> s32 {
+ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool, source_map: *u8) -> s32 {
     profile_started: u64
     canonical_root: *u8
     canonical_paths: **u8
@@ -1790,7 +1786,6 @@ ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_pa
         (context_local).module_path_count = module_path_count
         (context_local).defines = defines
         (context_local).define_count = define_count
-        source_map := getenv(ParserCString("ZIRAN_CONVERTED_SOURCES"))
         if source_map != null && source_map[0] != 0 {
             bytes := cache_read_text(source_map, cast(usize)64 * 1024 * 1024)
             parsed := bytes != null && Converted.Read(*context_local.converted, source_map, bytes)
@@ -1876,17 +1871,30 @@ ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_pa
 
 #scope_export
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 {
-    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, false)
+    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, false, getenv(ParserCString("ZIRAN_CONVERTED_SOURCES")))
 }
 
 #scope_export
 #program_export "ProgramsLoadDeclarations"
 ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 {
-    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, true)
+    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, true, null)
+}
+
+#program_export "ProgramsLoadConverted"
+ProgramsLoadConverted :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
+    inputs: **u8, input_count: s32, source_map: *u8) -> s32 {
+    if LoadProgramGraph(set, root, module_paths, module_path_count, null, 0, inputs, input_count, false, source_map) == 0 { return 0 }
+    for index: cast(s32)0..set.count - 1 {
+        program := set.programs[index]
+        for module: cast(s32)0..program.module_count - 1 {
+            program.modules[module].checks = 1
+        }
+    }
+    return 1
 }
 
 #scope_file
-LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool) -> s32 {
+LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool, source_map: *u8) -> s32 {
     CompilerEmitPhase(.LoadStarted, 0, input_count)
     previous: *u8 = CompilerContextCurrent()
     owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
@@ -1896,7 +1904,7 @@ LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_
         return 0
     }
     CompilerContextSelect(owner)
-    result: s32 = ProgramsLoadWithDefines_in_context(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, declaration_graph)
+    result: s32 = ProgramsLoadWithDefines_in_context(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, declaration_graph, source_map)
     CompilerContextSelect(previous)
     if (result != 0) {
         set.context = owner
@@ -2816,12 +2824,6 @@ frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram) {
 // from the cache or is parsed and, when the parse was clean and
 // self-contained, stored for the next build.
 frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: usize, canonical: *u8) -> *IR.ZirProgram {
-    #if #defined(ZIRAN_BROWSER_TSX) {
-        if TypeScriptSourceEnd(IR.CText(lexical)) >= 0 {
-            return parse_module_with_imports(lexical, root, cast(ZirCompileImportResolver)early_resolve_imports,
-                cast(*void)context_local, context_local.defines, context_local.define_count, context_local.site)
-        }
-    }
     source_path := IR.CText(lexical)
     if source_path.count < 3 || source_path[source_path.count - 3:] != ".zi" {
         if Serial.PathIsIR(lexical) != 0 { return Serial.ProgramLoad(lexical, root) }

@@ -58,6 +58,24 @@ async function main() {
   assert.notEqual(bounded.status, 0);
   assert.match(bounded.diagnostics, /portable execution failed: stopped after 1000000 steps/);
   assert.equal(run('Answer :: () -> s32 { return 17; }').output, '17', 'A failed run must not poison the next run');
+  async function runTypeScript(source) {
+    output = []; diagnostics = []; stages = [];
+    runtime.FS.writeFile('/playground.tsx', source);
+    const status = await runtime.runTypeScript();
+    return {status, output: output.join('\n'), diagnostics: diagnostics.join('\n'), stages};
+  }
+  const tsx = 'interface Props { value: s32; }\n' +
+    'function Double(props: Props): s32 { return props.value + props.value; }\n' +
+    'export function Answer(): s32 { return <Double value={s32(21)} />; }\n';
+  const typed = await runTypeScript(tsx);
+  assert.equal(typed.status, 0, typed.diagnostics);
+  assert.equal(typed.output, '42');
+  assert.deepEqual(typed.stages, ['check', 'build', 'run']);
+  const badType = await runTypeScript(tsx.replace('s32(21)', '"21"'));
+  assert.notEqual(badType.status, 0);
+  assert.match(badType.diagnostics, /playground\.tsx:3:\d+: TS\d+/);
+  assert.equal((await runTypeScript(tsx.replace('s32(21)', 's32(12)'))).output, '24');
+  assert.equal(run('Answer :: () -> s32 { return 18; }').output, '18');
   console.log('Playground runtime: examples, imports, 64-bit integers, compile-time values, UTF-8, floats, diagnostics, execution limits, and recovery passed');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -11,9 +11,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
 )
 
 type nativeOptions struct {
@@ -47,7 +50,17 @@ func (options nativeOptions) arguments(arguments []string, check bool) []string 
 	return arguments
 }
 
+var browserMain func()
+
 func main() {
+	if runtime.GOOS == "js" {
+		browserMain()
+		return
+	}
+	cliMain()
+}
+
+func cliMain() {
 	project := flag.String("project", "", "TypeScript project configuration")
 	root := flag.String("root", "", "TypeScript source root for file arguments")
 	out := flag.String("out", "", "new output directory")
@@ -104,6 +117,7 @@ func main() {
 }
 
 func convert(ctx context.Context, project, root string, sources, checker []string, output, globals, nativeAPI, apiTool string, nativeModules map[string]string, native nativeOptions) error {
+	fs := osvfs.FS()
 	var imports nativeImportTable
 	if apiTool != "" && (nativeAPI != "" || len(nativeModules) != 0) {
 		return frontendError{code: "ts2zi.native.api", message: "use API discovery or supply native declarations"}
@@ -115,7 +129,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		}
 		defer os.RemoveAll(directory)
 		var projected string
-		projected, imports, sources, err = discoverNativeAPI(ctx, apiTool, project, root, sources, native, directory, nativeModules)
+		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, nativeModules, cliNativeDiscovery(ctx, apiTool, native))
 		if err != nil {
 			return err
 		}
@@ -128,7 +142,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 			return frontendError{code: "ts2zi.native.api", message: "use the declaration manifest or individual native declaration flags"}
 		}
 		var err error
-		globals, imports, _, err = readNativeAPI(nativeAPI, nativeModules)
+		globals, imports, _, err = readNativeAPI(fs, nativeAPI, nativeModules)
 		if err != nil {
 			return err
 		}
@@ -141,22 +155,9 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		}
 		globals = filepath.ToSlash(globals)
 	}
-	program, rewrites, err := openProject(ctx, project, root, sources, globals, imports)
+	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules)
 	if err != nil {
 		return err
-	}
-	if globals != "" {
-		declaration := program.GetSourceFile(tspath.ToRootedFilePath(globals, ""))
-		if declaration == nil || !declaration.IsDeclarationFile {
-			return frontendError{code: "ts2zi.native.globals", message: "include the native declaration file in the tsconfig project: " + globals}
-		}
-	}
-	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites)
-	if err != nil {
-		return err
-	}
-	if len(modules) == 0 {
-		return frontendError{code: "ts2zi.project.empty", message: "project has no TypeScript implementation files"}
 	}
 	if _, err := os.Lstat(output); err == nil || !os.IsNotExist(err) {
 		if err != nil {
@@ -204,6 +205,27 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		return err
 	}
 	return os.Rename(stage, output)
+}
+
+func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string) ([]moduleOutput, error) {
+	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports)
+	if err != nil {
+		return nil, err
+	}
+	if globals != "" {
+		declaration := program.GetSourceFile(tspath.ToRootedFilePath(globals, ""))
+		if declaration == nil || !declaration.IsDeclarationFile {
+			return nil, frontendError{code: "ts2zi.native.globals", message: "include the native declaration file in the tsconfig project: " + globals}
+		}
+	}
+	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites)
+	if err != nil {
+		return nil, err
+	}
+	if len(modules) == 0 {
+		return nil, frontendError{code: "ts2zi.project.empty", message: "project has no TypeScript implementation files"}
+	}
+	return modules, nil
 }
 
 func encodeSourceMap(modules []moduleOutput) string {

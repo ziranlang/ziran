@@ -129,27 +129,6 @@ FunctionText :: struct {
     spelled: [IR.ZIR_TEXT_MAX]u8
 }
 
-vec_builtins: [18]TypeScript.Builtin = .{
-    .{name = CStr("VecPush"), parameters = CStr("values: Vec($T), value: T"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("append one element; false when growth fails")},
-    .{name = CStr("VecPop"), parameters = CStr("values: Vec($T)"), result = CStr("Option(T)"), standard = CStr("vec"), summary = CStr("remove the last element (#import \"std/option\")")},
-    .{name = CStr("VecGet"), parameters = CStr("values: Vec($T), index: s64"), result = CStr("Option(T)"), standard = CStr("vec"), summary = CStr("copy one element when the index is in range")},
-    .{name = CStr("VecSlice"), parameters = CStr("values: Vec($T), low: s64, high: s64"), result = CStr("[]T"), standard = CStr("vec"), summary = CStr("borrow elements low..high-1 in place")},
-    .{name = CStr("VecClear"), parameters = CStr("values: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("drop every element and keep the capacity")},
-    .{name = CStr("VecFree"), parameters = CStr("values: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("drop every element and the storage")},
-    .{name = CStr("VecSwap"), parameters = CStr("left: Vec($T), right: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("exchange the storage of two Vecs")},
-    .{name = CStr("VecClone"), parameters = CStr("destination: Vec($T), source: Vec(T)"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("copy a Vec whose elements own nothing into a fresh or moved-from destination")},
-    .{name = CStr("VecReserve"), parameters = CStr("values: Vec($T), capacity: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("reserve total capacity without changing count")},
-    .{name = CStr("VecResize"), parameters = CStr("values: Vec($T), count: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("set count; new elements start at zero")},
-    .{name = CStr("VecResizeBounded"), parameters = CStr("values: Vec($T), count: s64, maximum_capacity: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("VecResize with a capacity ceiling")},
-    .{name = CStr("BuilderAppend"), parameters = CStr("bytes: Vec(u8), text: string"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("append text bytes")},
-    .{name = CStr("BuilderPrint"), parameters = CStr("bytes: *Vec(u8), format: string, .."), result = CStr("void"), standard = CStr("vec"), summary = CStr("append a format with one bare % per argument")},
-    .{name = CStr("BuilderFinish"), parameters = CStr("bytes: Vec(u8)"), result = CStr("string"), standard = CStr("vec"), summary = CStr("take the bytes as text")},
-    .{name = CStr("TextView"), parameters = CStr("value: string"), result = CStr("string"), summary = CStr("borrow an existing text view")},
-    .{name = CStr("TextView"), parameters = CStr("value: []u8"), result = CStr("string"), summary = CStr("borrow a byte slice as text")},
-    .{name = CStr("TextView"), parameters = CStr("value: Text"), result = CStr("string"), standard = CStr("vec"), summary = CStr("borrow owned Text in place")},
-    .{name = CStr("TextView"), parameters = CStr("value: *Text"), result = CStr("string"), standard = CStr("vec"), summary = CStr("borrow referenced owned Text in place")},
-};
-
 #scope_file
 api_output: *void;
 api_stream: *TextStream;
@@ -927,6 +906,7 @@ ListsVecBuiltins :: (module: *IR.ZirModule) -> s32 {
 ShowVecBuiltins :: (module: *IR.ZirModule, json: s32) {
     if ListsVecBuiltins(module) == 0 { return }
     i: usize = 0
+    vec_builtins := TypeScript.Procedures()
     while i < cast(usize)vec_builtins.count {
         builtin := vec_builtins[i]
         if json != 0 {
@@ -1219,14 +1199,6 @@ ShowModule :: (module: *IR.ZirModule, json: s32) {
     }
 }
 
-ModuleOrder :: (left: *void, right: *void) -> s32 {
-    a := cast(**IR.ZirModule)left
-    b := cast(**IR.ZirModule)right
-    name := strcmp(*(a[0].name[0]), *(b[0].name[0]))
-    if name != 0 { return name }
-    return strcmp(*(a[0].source_path[0]), *(b[0].source_path[0]))
-}
-
 StreamPosition :: (stream: *TextStream, position: *usize) -> s32 {
     if stream.file == null { return -1 }
     if ferror(stream.file) != 0 { return -1 }
@@ -1456,28 +1428,11 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
             CheckApiPrograms(*set, target) == 0 { return result }
     }
     module_count: s32 = 0
-    i: s32 = 0
-    while i < set.count {
-        module_count += set.programs[cast(usize)i].module_count
-        i += 1
-    }
-    modules := cast(**IR.ZirModule)calloc(cast(usize)module_count, size_of(*IR.ZirModule))
+    modules := TypeScript.CollectModules(*set, *module_count)
     if modules == null { DiagnosticOutOfMemory(); return result }
     defer free(cast(*void)modules)
-    index: s32 = 0
-    i = 0
-    while i < set.count {
-        program := set.programs[cast(usize)i]
-        m: s32 = 0
-        while m < program.module_count {
-            modules[cast(usize)index] = *(program.modules[cast(usize)m])
-            index += 1
-            m += 1
-        }
-        i += 1
-    }
-    qsort(cast(*u8)modules, cast(usize)module_count, size_of(*IR.ZirModule), ModuleOrder)
-    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, vec_builtins[:], root, module_paths, module_path_count, typescript_views) }
+    i: s32 = 0
+    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, root, module_paths, module_path_count, typescript_views) }
     // A name that selects nothing is a mistake, not an empty API.
     selected: s32 = 0
     i = 0

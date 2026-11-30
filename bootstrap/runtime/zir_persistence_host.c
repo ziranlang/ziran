@@ -14,7 +14,9 @@
 
 const char *CompilerBuiltinDirectory(int kind)
 {
-#ifdef __ANDROID__
+#ifdef __EMSCRIPTEN__
+    return kind == 0 ? "/std" : "";
+#elif defined(__ANDROID__)
     /* Build-host paths cannot locate modules on an Android device and make
      * independently built APKs differ. The loader still accepts explicit
      * ZIRAN_STD/ZIRAN_INCLUDE and directories beside the installed runner. */

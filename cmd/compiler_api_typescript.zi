@@ -43,6 +43,43 @@ ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, globa
 ResolveForeignImport :: (module: *IR.ZirModule, name: *u8, source: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 EvaluateConstant :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, result: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
 
+calloc :: (count: usize, size: usize) -> *void #foreign libc;
+strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc;
+ModuleComparator :: #type (left: *void, right: *void) -> s32 #c_call;
+qsort :: (base: *void, count: usize, size: usize, comparator: ModuleComparator) #foreign libc;
+
+ModuleOrder :: (left: *void, right: *void) -> s32 {
+    a := cast(**IR.ZirModule)left
+    b := cast(**IR.ZirModule)right
+    name := strcmp(*(a[0].name[0]), *(b[0].name[0]))
+    if name != 0 { return name }
+    return strcmp(*(a[0].source_path[0]), *(b[0].source_path[0]))
+}
+
+StaticText :: struct { data: *u8; count: usize }
+CStr :: (s: string) -> *u8 { return (cast(*StaticText)(*s)).data }
+
+vec_builtins: [18]Builtin = .{
+    .{name = CStr("VecPush"), parameters = CStr("values: Vec($T), value: T"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("append one element; false when growth fails")},
+    .{name = CStr("VecPop"), parameters = CStr("values: Vec($T)"), result = CStr("Option(T)"), standard = CStr("vec"), summary = CStr("remove the last element (#import \"std/option\")")},
+    .{name = CStr("VecGet"), parameters = CStr("values: Vec($T), index: s64"), result = CStr("Option(T)"), standard = CStr("vec"), summary = CStr("copy one element when the index is in range")},
+    .{name = CStr("VecSlice"), parameters = CStr("values: Vec($T), low: s64, high: s64"), result = CStr("[]T"), standard = CStr("vec"), summary = CStr("borrow elements low..high-1 in place")},
+    .{name = CStr("VecClear"), parameters = CStr("values: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("drop every element and keep the capacity")},
+    .{name = CStr("VecFree"), parameters = CStr("values: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("drop every element and the storage")},
+    .{name = CStr("VecSwap"), parameters = CStr("left: Vec($T), right: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("exchange the storage of two Vecs")},
+    .{name = CStr("VecClone"), parameters = CStr("destination: Vec($T), source: Vec(T)"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("copy a Vec whose elements own nothing into a fresh or moved-from destination")},
+    .{name = CStr("VecReserve"), parameters = CStr("values: Vec($T), capacity: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("reserve total capacity without changing count")},
+    .{name = CStr("VecResize"), parameters = CStr("values: Vec($T), count: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("set count; new elements start at zero")},
+    .{name = CStr("VecResizeBounded"), parameters = CStr("values: Vec($T), count: s64, maximum_capacity: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("VecResize with a capacity ceiling")},
+    .{name = CStr("BuilderAppend"), parameters = CStr("bytes: Vec(u8), text: string"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("append text bytes")},
+    .{name = CStr("BuilderPrint"), parameters = CStr("bytes: *Vec(u8), format: string, .."), result = CStr("void"), standard = CStr("vec"), summary = CStr("append a format with one bare % per argument")},
+    .{name = CStr("BuilderFinish"), parameters = CStr("bytes: Vec(u8)"), result = CStr("string"), standard = CStr("vec"), summary = CStr("take the bytes as text")},
+    .{name = CStr("TextView"), parameters = CStr("value: string"), result = CStr("string"), summary = CStr("borrow an existing text view")},
+    .{name = CStr("TextView"), parameters = CStr("value: []u8"), result = CStr("string"), summary = CStr("borrow a byte slice as text")},
+    .{name = CStr("TextView"), parameters = CStr("value: Text"), result = CStr("string"), standard = CStr("vec"), summary = CStr("borrow owned Text in place")},
+    .{name = CStr("TextView"), parameters = CStr("value: *Text"), result = CStr("string"), standard = CStr("vec"), summary = CStr("borrow referenced owned Text in place")},
+};
+
 TypeUse :: struct { projection: s32; record: *IR.ZirType; }
 Projection :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; scope: *IR.ZirModule; text: string; }
 NamespaceModule :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; }
@@ -1058,8 +1095,35 @@ ReleaseScopes :: (state: *State) {
 }
 #scope_export
 
-Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, builtins: []Builtin, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8) -> s32 {
-    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = builtins, source_root = root, module_paths = module_paths, module_path_count = module_path_count}; output := IR.CText(directory)
+Procedures :: () -> []Builtin { return vec_builtins[:] }
+
+CollectModules :: (set: *IR.ProgramSet, module_count: *s32) -> **IR.ZirModule {
+    count: s32 = 0
+    for index: cast(s32)0..set.count - 1 { count += set.programs[index].module_count }
+    modules := cast(**IR.ZirModule)calloc(cast(usize)count, size_of(*IR.ZirModule))
+    if modules == null { return null }
+    index: s32 = 0
+    for program_index: cast(s32)0..set.count - 1 {
+        program := set.programs[program_index]
+        for position: cast(s32)0..program.module_count - 1 {
+            modules[index] = *program.modules[position]
+            index += 1
+        }
+    }
+    qsort(cast(*void)modules, cast(usize)count, size_of(*IR.ZirModule), ModuleOrder)
+    module_count[0] = count
+    return modules
+}
+
+EmitGlobals :: (path: *u8) -> s32 {
+    state: State = .{builtins = Procedures()}
+    output := IR.CText(path)
+    if !WriteEntireFile(output, Globals(*state)) { unused Fail(*state, "cannot write native declarations:", output); return 1 }
+    return 0
+}
+
+Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8) -> s32 {
+    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = Procedures(), source_root = root, module_paths = module_paths, module_path_count = module_path_count}; output := IR.CText(directory)
     manifest_path := Join(output, "/manifest.json")
     if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
     defer ReleaseScopes(*state)

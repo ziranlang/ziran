@@ -105,9 +105,16 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1080, deviceScaleFactor: 1, mobile: false});
   await cdp('Page.navigate', {url});
   await waitFor(() => evaluate(`document.readyState === 'complete' && document.fonts.status === 'loaded'`), 'Page did not load');
-  assert.equal(await evaluate(`document.querySelectorAll('.code-editor').length`), 3);
+  assert.equal(await evaluate(`document.querySelectorAll('.code-editor').length`), 4);
   assert.equal(requests.some(request => request.includes('playground-runtime')), false, 'The runtime must load only when Run is pressed');
   assert.equal(await run(), '1', 'The default imported text program runs');
+  await evaluate(`document.getElementById('tab-tsx').click()`);
+  assert.equal(await evaluate(`document.querySelector('.hero-code .code-tag').textContent`), '.tsx');
+  assert.equal(await run(), '42');
+  await edit('export function Answer(): s32 { return "forty-two"; }');
+  assert.match(await run(), /playground\.tsx:1:\d+: TS\d+/);
+  await evaluate(`document.querySelector('.playground-reset').click()`);
+  assert.equal(await run(), '42');
   await evaluate(`document.getElementById('tab-hello').click()`);
   await edit('main :: () { print("Hello, edited Ziran!\\n"); }');
   await evaluate(`document.querySelector('#example-hello .code-editor').focus()`);
@@ -191,36 +198,29 @@ try {
   await waitFor(() => evaluate(`document.querySelector('.matrix-views')?.hidden === false && document.querySelector('#matrix-code')?.textContent.includes('Score ::')`), 'Target matrix did not initialize');
   assert.equal(await evaluate(`document.querySelectorAll('.matrix-cell').length`), 20);
   assert.equal(await evaluate(`document.querySelector('.target-matrix thead').querySelectorAll('th').length`), 5);
-  assert.equal(await evaluate(`document.querySelectorAll('.library-cell[href]').length`), 9);
-  assert.match(await evaluate(`document.querySelector('#widgets').textContent`), /excludes pixel rasterization and OS I\/O/);
+  assert.equal(await evaluate(`document.querySelectorAll('#widgets tbody a[download]').length`), 12);
+  assert.match(await evaluate(`document.querySelector('#widgets thead').textContent`), /µs per two-frame scenario/);
   assert.equal(await evaluate(`document.querySelectorAll('.matrix-cell[data-target="zir"]').length`), 0);
   assert.equal(await evaluate(`document.querySelectorAll('.matrix-state.is-limited').length`), 0);
-  for (const [target, content] of [['c', 'score_Answer'], ['go', '_Answer'], ['zx', 'function Answer'], ['wasm', 'zx_entry']]) {
+  for (const [target, content] of [['c', 'score_Answer'], ['go', '_Answer'], ['zx', 'name="Answer"'], ['wasm', 'zx_entry']]) {
     await evaluate(`document.querySelector('[data-example="score"][data-target="${target}"]').click()`);
     await waitFor(() => evaluate(`document.querySelector('#matrix-code').textContent.includes(${JSON.stringify(content)})`), 'Missing actual output: ' + target);
-    assert.equal(await evaluate(`document.querySelector('#matrix-verified').textContent`), target === 'zir' ? 'Checked' : '42');
+    const measured = await evaluate(`JSON.parse(document.getElementById('matrix-texts').textContent).cells.score.${target}.run`);
+    assert.equal(await evaluate(`document.querySelector('#matrix-execution').textContent`), measured + ' µs');
     assert.equal(await evaluate(`document.querySelector('.matrix-cell[aria-current="true"]').dataset.target`), target);
     assert.ok(await evaluate(`fetch(document.querySelector('#matrix-download').href).then(response => response.ok)`));
   }
   await evaluate(`document.querySelector('#matrix-run-wasm').click()`);
-  await waitFor(() => evaluate(`document.querySelector('#matrix-live-result').textContent.includes('Verified in your browser: 42')`), 'Direct WebAssembly artifact did not run');
+  await waitFor(() => evaluate(`document.querySelector('#matrix-live-result').textContent.includes('Browser result: 42')`), 'Direct WebAssembly artifact did not run');
   for (const example of ['text_demo', 'loops', 'arrays', 'enums']) {
     await evaluate(`document.querySelector('[data-example="${example}"][data-target="wasm"]').click()`);
     await waitFor(() => evaluate(`document.querySelector('#matrix-code').textContent.includes('zx_entry')`), 'Wasm view did not load');
     await evaluate(`document.querySelector('#matrix-run-wasm').click()`);
-    await waitFor(() => evaluate(`document.querySelector('#matrix-live-result').textContent.includes('Verified in your browser:')`), 'Wasm result mismatch: ' + example);
+    await waitFor(() => evaluate(`document.querySelector('#matrix-live-result').textContent.includes('Browser result:')`), 'Wasm result mismatch: ' + example);
   }
-  for (const platform of ['mobile', 'web', 'desktop']) {
-    await evaluate(`(() => { const choice = document.querySelector('#matrix-platform'); choice.value = '${platform}'; choice.dispatchEvent(new Event('change')); })()`);
-    assert.match(await evaluate(`document.querySelector('#matrix-provenance').textContent`), new RegExp(platform === 'mobile' ? 'moto e6 play' : platform === 'web' ? 'Chrome' : 'Linux'));
-    const expected = await evaluate(`fetch('generated/targets/matrix.json').then(response => response.json()).then(data => data.platforms.${platform}.examples.score.c.execution_ms)`);
-    const value = await evaluate(`document.querySelector('[data-example="score"][data-target="c"] .matrix-value').textContent`);
-    const formatted = expected < 0.001 ? (expected * 1000000).toFixed(1) + ' ns' : expected < 1 ? (expected * 1000).toFixed(2) + ' µs' : expected.toFixed(2) + ' ms';
-    assert.equal(value, formatted);
-  }
-  assert.match(await evaluate(`document.querySelector('#matrix-sample-range').textContent`), /5 measured batches/);
-  assert.match(await evaluate(`document.querySelector('#matrix-sample-range').textContent`), /outliers excluded \(1.5×IQR\)/);
-  assert.equal(await evaluate(`document.querySelector('#matrix-provenance a').getAttribute('href')`), 'generated/targets/matrix.json');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('#matrix-platform option')].map(option => option.value)`),
+    await evaluate(`fetch('generated/targets/matrix.json').then(response => response.json()).then(data => Object.keys(data.platforms))`));
+  assert.equal(await evaluate(`document.querySelector('#matrix-unit').textContent`), 'Median µs per call');
   await evaluate(`document.querySelector('[data-example="text_demo"][data-target="c"]').click()`);
   await waitFor(() => evaluate(`document.querySelector('#matrix-code').textContent !== 'Loading output…'`), 'Imported C output did not load');
   assert.ok(await evaluate(`document.querySelector('#matrix-file').options.length > 1`));
@@ -231,9 +231,11 @@ try {
   await evaluate(`(() => { const file = document.querySelector('#matrix-file'); file.selectedIndex = file.options.length - 1; file.dispatchEvent(new Event('change')); })()`);
   await waitFor(() => evaluate(`document.querySelector('#matrix-code').textContent.includes('module text from') && !document.querySelector('#matrix-code').textContent.includes('module text_demo')`), 'IR file selection did not change the inspected module');
   await evaluate(`(() => { const metric = document.querySelector('#matrix-metric'); metric.value = 'size'; metric.dispatchEvent(new Event('change')); })()`);
-  assert.match(await evaluate(`document.querySelector('.matrix-cell .matrix-value').textContent`), / B$/);
+  assert.equal(await evaluate(`document.querySelector('#matrix-unit').textContent`), 'bytes emitted');
+  assert.equal(await evaluate(`document.querySelector('[data-example="score"][data-target="c"] .matrix-value').textContent`),
+    await evaluate(`JSON.parse(document.getElementById('matrix-texts').textContent).cells.score.c.size`));
   await evaluate(`(() => { const metric = document.querySelector('#matrix-metric'); metric.value = 'emission'; metric.dispatchEvent(new Event('change')); })()`);
-  assert.match(await evaluate(`document.querySelector('#matrix-metric-note').textContent`), /Downstream/);
+  assert.equal(await evaluate(`document.querySelector('#matrix-unit').textContent`), 'Median ms to emit');
   await evaluate(`document.querySelector('#view-source').click(); document.querySelector('#view-source').focus()`);
   await cdp('Input.dispatchKeyEvent', {type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39});
   assert.equal(await evaluate(`document.activeElement.id`), 'view-c');
@@ -246,9 +248,8 @@ try {
   await screenshot(path.join(artifacts, 'targets-mobile.png'), true);
   await evaluate(`document.documentElement.dataset.theme = 'dark'`);
   await screenshot(path.join(artifacts, 'targets-dark.png'), true);
-  await cdp('Page.navigate', {url: url + 'targets.html?platform=mobile#loops/wasm'});
+  await cdp('Page.navigate', {url: url + 'targets.html#loops/wasm'});
   await waitFor(() => evaluate(`document.querySelector('.matrix-cell[aria-current="true"]')?.dataset.example === 'loops' && document.querySelector('#matrix-code').textContent.includes('zx_entry')`), 'Shared matrix link did not restore its cell');
-  assert.equal(await evaluate(`document.querySelector('#matrix-platform').value`), 'mobile');
   await cdp('Emulation.setScriptExecutionDisabled', {value: true});
   await cdp('Page.navigate', {url: url + 'targets.html'});
   await waitFor(() => evaluate(`document.readyState === 'complete'`), 'No-JavaScript matrix did not load');
@@ -260,7 +261,7 @@ try {
   assert.equal(await evaluate(`document.querySelector('#example-text').hidden`), false);
   assert.equal(await evaluate(`document.querySelectorAll('.code-editor').length`), 0);
   assert.deepEqual(exceptions, []);
-  console.log('Website browser local tests: edited programs, diagnostics, cancellation, live diagrams, all target commands, 20 matrix cells, actual output and IR inspection, five WebAssembly runs, three measured platforms, file and metric controls, keyboard navigation, shared links, six widths, eleven routes, both themes and no-JavaScript fallbacks passed');
+  console.log('Website browser local tests: edited programs, diagnostics, cancellation, live diagrams, all target commands, 20 matrix cells, actual output and IR inspection, five WebAssembly runs, file and metric controls, keyboard navigation, shared links, six widths, eleven routes, both themes and no-JavaScript fallbacks passed');
 } finally {
   if (socket && socket.readyState === WebSocket.OPEN) {
     try { await cdp('Browser.close'); } catch (_) {}

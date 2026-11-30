@@ -355,8 +355,22 @@ void ProgramsFree(ProgramSet* set);
 int32_t compiler_load_ProgramsLoad(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count);
 int32_t compiler_load_ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count);
 int32_t ProgramsLoadDeclarations(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count);
+int32_t ProgramsLoadConverted(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map);
 void FrontendCacheDiagnostic(void);
 int32_t ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* root, uint8_t** module_paths, int32_t path_count, uint8_t* output, size_t capacity);
+
+/* Small procedures other modules inline; compiler_load.c defines them. */
+#if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_LOAD_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
+#include <stdint.h>
+static inline int32_t compiler_load_ProgramsLoad_ziran_inline(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count);
+#define compiler_load_ProgramsLoad(...) compiler_load_ProgramsLoad_ziran_inline(__VA_ARGS__)
+
+static inline int32_t
+compiler_load_ProgramsLoad_ziran_inline(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count)
+{
+    return compiler_load_ProgramsLoadWithDefines(set, root, module_paths, module_path_count, (void *)0, 0, inputs, input_count);
+}
+#endif
 
 #ifdef __cplusplus
 }

@@ -3,13 +3,13 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/module"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
+	"github.com/microsoft/TypeScript/tsc/internal/vfs"
 )
 
 type nativeImportTable map[tspath.RootedFilePath]map[string]tspath.RootedFilePath
@@ -35,13 +35,17 @@ func resolvedImport(path tspath.RootedFilePath, caseSensitivity tspath.CaseSensi
 	}
 }
 
-func readNativeAPI(path string, modules map[string]string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
+func readNativeAPI(fs vfs.FS, path string, modules map[string]string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
 	fail := func(message string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
 		return "", nil, nil, frontendError{code: "ts2zi.native.api", message: message}
 	}
-	contents, err := os.ReadFile(path)
+	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return fail(err.Error())
+	}
+	contents, ok := fs.ReadFile(tspath.ToRootedFilePath(filepath.ToSlash(absolute), ""))
+	if !ok {
+		return fail("cannot read " + path)
 	}
 	var api struct {
 		Version      int      `json:"schema_version"`
@@ -56,7 +60,7 @@ func readNativeAPI(path string, modules map[string]string) (string, nativeImport
 			Imports map[string]string `json:"imports"`
 		} `json:"resolutions"`
 	}
-	if err := json.Unmarshal(contents, &api); err != nil {
+	if err := json.Unmarshal([]byte(contents), &api); err != nil {
 		return fail(err.Error())
 	}
 	if api.Version != 1 || len(api.Globals) != 1 || len(api.Declarations) == 0 {

@@ -16,7 +16,6 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
-	"github.com/microsoft/TypeScript/tsc/internal/vfs/osvfs"
 )
 
 type sourceSpan struct {
@@ -135,8 +134,8 @@ func sourceFiles(sources []string) ([]tspath.RootedFilePath, error) {
 	return files, nil
 }
 
-func openProject(ctx context.Context, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
-	fs := bundled.WrapFS(osvfs.FS())
+func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
+	fs := bundled.WrapFS(baseFS)
 	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
 	config, err := projectConfig(fs, configPath, root, sources)
 	if err != nil {

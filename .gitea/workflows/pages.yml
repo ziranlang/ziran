@@ -6,8 +6,7 @@ on:
     paths:
       - examples/**
       - site/**
-      - web/playground.c
-      - web/bundle.zi
+      - web/**
       - scripts/build_playground.zi
       - scripts/site_target*
       - scripts/site_library_targets.py

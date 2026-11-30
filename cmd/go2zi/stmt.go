@@ -1045,14 +1045,23 @@ func (c *converter) numericLoop(s *ast.ForStmt, out io.Writer, depth int, prefix
 		if !ok || !sameExpr(c, index.Index, counter) {
 			return false
 		}
-		if ident(index.X) == nil || !c.collectionBound(index.X, cond.Y) {
+		collection := index.X
+		vector := false
+		if owner := c.vectorData(collection); owner != nil {
+			count, ok := ast.Unparen(cond.Y).(*ast.SelectorExpr)
+			if ident(owner) == nil || !ok || count.Sel.Name != "Count" || !sameExpr(c, count.X, owner) {
+				return false
+			}
+			collection = owner
+			vector = true
+		} else if ident(collection) == nil || !c.collectionBound(collection, cond.Y) {
 			return false
 		}
 		item := c.expr(def.Lhs[0])
-		if c.uses[c.object(counter)] > 3 {
+		if c.uses[c.object(counter)] > 3 && !(vector && counter.Name == "it_index") {
 			item += ", " + c.expr(counter)
 		}
-		writeLine(out, depth, prefix+"for "+item+": "+c.expr(index.X)+" {")
+		writeLine(out, depth, prefix+"for "+item+": "+c.expr(collection)+" {")
 		c.block(s.Body.List[1:], out, depth+1, nil)
 		writeLine(out, depth, "}")
 		return true
@@ -1063,8 +1072,17 @@ func (c *converter) numericLoop(s *ast.ForStmt, out io.Writer, depth int, prefix
 	if _, ok := intValue(c, cond.Y); !ok {
 		return false
 	}
+	body := s.Body.List
+	if len(body) > 0 {
+		index, source := rangeDefinition(body[0])
+		zero, constant := intValue(c, start.Args[0])
+		if index != nil && index.Name == "it_index" && constant && zero == 0 && sameExpr(c, source, counter) {
+			c.bindings[c.object(index)] = binding{name: "it_index"}
+			body = body[1:]
+		}
+	}
 	writeLine(out, depth, prefix+"for "+c.expr(counter)+": "+c.expr(start.Args[0])+".."+c.expr(cond.Y)+" {")
-	c.block(s.Body.List, out, depth+1, nil)
+	c.block(body, out, depth+1, nil)
 	writeLine(out, depth, "}")
 	return true
 }

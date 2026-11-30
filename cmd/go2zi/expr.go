@@ -360,7 +360,7 @@ func (c *converter) call(e *ast.CallExpr) string {
 		}
 	}
 	if source := c.pointerCast(e); source != nil {
-		return "cast(" + c.typename(c.info.TypeOf(e), e) + ")(" + c.expr(source) + ")"
+		return "cast(" + c.typeExpr(e.Fun) + ")(" + c.expr(source) + ")"
 	}
 	if text, ok := c.intrinsicCall(e); ok {
 		return text

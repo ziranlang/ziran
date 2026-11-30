@@ -313,7 +313,7 @@ func (c *converter) vectorSwap(stmts []ast.Stmt) (string, int) {
 		return "", 0
 	}
 	capture, left := generatedValue(stmts[0])
-	if capture == nil || !c.vectorType(c.object(capture).Type()) || c.uses[c.object(capture)] != 1 || !c.vectorPushOwner(left) {
+	if capture == nil || !c.vectorType(c.object(capture).Type()) || c.uses[c.object(capture)] != 1 || !c.vectorSwapOwner(left) {
 		return "", 0
 	}
 	a, ok := stmts[1].(*ast.AssignStmt)
@@ -322,10 +322,31 @@ func (c *converter) vectorSwap(stmts []ast.Stmt) (string, int) {
 	}
 	right := a.Rhs[0]
 	b, ok := stmts[2].(*ast.AssignStmt)
-	if !ok || b.Tok != token.ASSIGN || len(b.Lhs) != 1 || len(b.Rhs) != 1 || !sameExpr(c, b.Lhs[0], right) || !sameExpr(c, b.Rhs[0], capture) || !c.vectorPushOwner(right) || !types.Identical(c.info.TypeOf(right), c.object(capture).Type()) {
+	if !ok || b.Tok != token.ASSIGN || len(b.Lhs) != 1 || len(b.Rhs) != 1 || !sameExpr(c, b.Lhs[0], right) || !sameExpr(c, b.Rhs[0], capture) || !c.vectorSwapOwner(right) || !types.Identical(c.info.TypeOf(right), c.object(capture).Type()) {
 		return "", 0
 	}
 	return "VecSwap(" + c.expr(left) + ", " + c.expr(right) + ")", 3
+}
+
+func (c *converter) vectorSwapOwner(exp ast.Expr) bool {
+	if c.vectorPushOwner(exp) {
+		return true
+	}
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.SelectorExpr:
+		selection := c.info.Selections[e]
+		return selection != nil && selection.Kind() == types.FieldVal && !selection.Indirect() && c.vectorSwapOwner(e.X)
+	case *ast.IndexExpr:
+		if !c.effectFree(e.Index) {
+			return false
+		}
+		if owner := c.vectorData(e.X); owner != nil {
+			return c.vectorPushOwner(owner)
+		}
+		_, array := c.info.TypeOf(e.X).Underlying().(*types.Array)
+		return array && c.vectorPushOwner(e.X)
+	}
+	return false
 }
 
 // Recover a complete captured destination, owned RHS, move-clear, drop and store.

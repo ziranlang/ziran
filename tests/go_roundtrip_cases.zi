@@ -338,7 +338,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     feature_host := "package main\nfunc main() { if ZxLoweredFeatures_Main() != 42 { panic(\"callback and float branches\") } }\n"
     RoundtripCase(*test, spec, feature_sources[:], "callback_conditions_and_float_context", "main", "", "", feature_host)
     if test.failed { return 1 }
-    staged_mains := string.["native_float_branches", "native_operand_order_test", "wide_compare_test"]
+    staged_mains := string.["native_float_branches", "native_operand_order_test", "wide_compare_test", "zx_lowered_size_scalars", "vm_leaf_eval_test", "native_heap_classes"]
     for name: staged_mains {
         sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
         RoundtripCase(*test, spec, sources[:], CheckConcat("strict_", name), "main", CheckConcat(name, ":main"), "", "", true)

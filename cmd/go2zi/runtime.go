@@ -293,6 +293,9 @@ func (c *converter) checkedIntegerCast(cast *ast.CallExpr) (string, bool) {
 }
 
 func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
+	if typ := c.sizeofType(call); typ != nil {
+		return "size_of(" + c.typeExpr(typ) + ")", true
+	}
 	if c.active.generated && len(call.Args) == 1 && !call.Ellipsis.IsValid() {
 		if helper := c.callTarget(call); helper != nil && c.helpers[helper] &&
 			(helper.Name() == "float32Value" || helper.Name() == "float64Value") {
@@ -314,4 +317,36 @@ func (c *converter) intrinsicCall(call *ast.CallExpr) (string, bool) {
 		return "sqrt(" + c.expr(call.Args[0]) + ")", true
 	}
 	return "", false
+}
+
+func (c *converter) sizeofType(call *ast.CallExpr) ast.Expr {
+	if !c.active.generated || len(call.Args) != 1 || call.Ellipsis.IsValid() || !c.info.Types[call.Fun].IsType() || c.info.TypeOf(call) != types.Typ[types.Int64] {
+		return nil
+	}
+	size, ok := ast.Unparen(call.Args[0]).(*ast.CallExpr)
+	if !ok || len(size.Args) != 1 || size.Ellipsis.IsValid() {
+		return nil
+	}
+	if pkg, name := c.symbol(size.Fun); pkg != "unsafe" || name != "Sizeof" {
+		return nil
+	}
+	if value, ok := ast.Unparen(size.Args[0]).(*ast.StarExpr); ok {
+		allocation, ok := ast.Unparen(value.X).(*ast.CallExpr)
+		if !ok || len(allocation.Args) != 1 || allocation.Ellipsis.IsValid() {
+			return nil
+		}
+		fn := ident(allocation.Fun)
+		if fn != nil && c.object(fn) == types.Universe.Lookup("new") && c.info.Types[allocation.Args[0]].IsType() {
+			return allocation.Args[0]
+		}
+	}
+	if zero, ok := ast.Unparen(size.Args[0]).(*ast.CallExpr); ok && len(zero.Args) == 1 && !zero.Ellipsis.IsValid() && c.info.Types[zero.Fun].IsType() {
+		if id := ident(zero.Args[0]); id != nil && c.object(id) == types.Universe.Lookup("nil") {
+			switch c.info.TypeOf(zero).Underlying().(type) {
+			case *types.Pointer, *types.Slice:
+				return zero.Fun
+			}
+		}
+	}
+	return nil
 }

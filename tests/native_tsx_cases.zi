@@ -258,7 +258,7 @@ import { Option as Maybe } from "std/option";
 import * as OptionNamespace from "std/option";
 import { Owned, Scoped } from "std/callable";
 import { Text, TextCopy } from "std/vec";
-interface Props { value: number; other: number; }
+interface Props { value: number; other?: number; }
 interface PartsProps { children: [string, string, string, string, string]; }
 interface EmptyProps {}
 interface DeferredProps { children: Scoped<() => void>; }
@@ -367,6 +367,7 @@ export function main(): s32 {
     Domain.InvokeRecord(recordAction, {id: s64(1)});
     if (OtherAlias.SeenRecord() !== recordDelta) { return s32(29); }
     let value: number = <Echo other={0} value={snapshot.value}/>;
+    if (<Echo value={snapshot.value}/> !== snapshot.value) { return s32(44); }
     let count: number = 0;
     while (count < 3) { count += 1; }
     if (count !== 3) { return s32(4); }

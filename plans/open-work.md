@@ -54,16 +54,17 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Closure expressions in `.zi` source: owned and scoped closures with typed
-  parameters and a block, valid as locals, returns, arguments and record
-  fields, lowered by the normal frontend to the existing `OWNED_LAMBDA` and
-  `SCOPED_CLOSURE` nodes with their capture and borrow checks. `ts2zi` needs
-  this to emit editable source. Test: the TSX closure cases in
-  `tests/native_tsx_cases.zi` behave the same when written as `.zi`, on C,
+- Procedure literals in file-scope initializers, record field defaults and
+  polymorphic procedure bodies (each rejected today). Test: add those
+  positions to the `.zi` closure module in `tests/native_tsx_cases.zi` on C,
   Go, the engine, native and Wasm from source and saved IR.
-- Metaprogramming gaps: generated local procedure declarations inside a
-  procedure-body `#insert`, and compile-time evaluation of
-  `if value == { case ... }` branches. Test: `tests/insert_source_cases.zi`.
+- Metaprogramming gaps: generated local procedure declarations and literals
+  inside a procedure-body `#insert` (index-based function handles through the
+  link, specialization and compile-time call paths, moving functions out of the
+  fragment program, deterministic renaming, per-specialization creation);
+  compile-time `using Enum;` inside `#run` procedures; `.Member` shorthand in
+  compile-time arguments and comparisons (`#run F(.Green)`, `color == .Green`).
+  Test: `tests/insert_source_cases.zi` and `tests/match.sh`.
 
 ## TypeScript projects and converter pairs (roadmap)
 
@@ -72,11 +73,13 @@ docs/NATIVE_TYPESCRIPT.md (Roadmap). Goal: complete Go and complete
 TypeScript, with tsgo converted to Ziran by `go2zi` so the TypeScript frontend
 runs natively.
 
-- **tsgo integration.** Pin microsoft/typescript-go at
-  `89d5d5b2849a0db0957065889ca58536fa6d2e4a`. Use a standalone bridge with
-  module path `github.com/microsoft/typescript-go/ziran-ts2zi` and an ordinary
-  versioned dependency on its parent module. Go's internal-import rule permits
-  that descendant path. Keep the fetched source and build under `work/ts2zi/`.
+- **tsgo integration.** Pin `microsoft/TypeScript` at
+  `ff58cae186b22de659bdf530156509475f73531a`. Its Go compiler lives in the
+  `tsc` submodule, `github.com/microsoft/TypeScript/tsc`, and needs Go 1.27.
+  Build the private descendant module
+  `github.com/microsoft/TypeScript/tsc/ziranbridge` against that pinned
+  subtree; the conversion path uses the same pin as go2zi. Go's
+  internal-import rule permits that descendant path. Keep the fetched source and build under `work/ts2zi/`.
   tsgo API mode offers a process protocol and a JavaScript client. Its
   experimental protocol and exposed queries are useful for editor tooling. The
   converter needs direct access to checker symbols, instantiated/contextual

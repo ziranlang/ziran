@@ -546,7 +546,9 @@ RewriteRecordBody :: (use: *FieldUse, body: *u8, size: usize) -> bool {
     while TypeNextField(use.type, *offset, *field) == 1 {
         if use.fields[index] != 0 {
             prefix := ifx field.is_using != 0 then CStr("using ") else CStr("")
-            written := snprintf(PtrAdd(body, length), size - length, CStr("%s%s: %s\n"), prefix, *field.name[0], *field.type[0])
+            note := ifx field.note[0] != 0 then CStr(" #note ") else CStr("")
+            written := snprintf(PtrAdd(body, length), size - length, CStr("%s%s: %s%s%s\n"),
+                prefix, *field.name[0], *field.type[0], note, *field.note[0])
             if written < 0 || cast(usize)written >= size - length { return false }
             length += cast(usize)written
         }

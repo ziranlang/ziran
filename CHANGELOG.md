@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+- Preserve field notes during entry linking, including optional TSX properties.
+
+- Write closures in `.zi` source as procedure literals: `(value: s64) -> s64
+  { return value + delta }` is an expression usable as an initializer, return
+  value, call argument or record field, on one line or several. Captures are
+  inferred from the enclosing locals the body reads, and the target type picks
+  the form: a plain procedure type accepts only capture-free literals,
+  `Owned(F)` keeps an immutable snapshot and `Scoped(F)` borrows the places for
+  the call. Literals lower to the same checked closure IR as native TypeScript
+  arrows, so source and saved IR behave alike on every target. File-scope
+  initializers, record field defaults and polymorphic procedures reject
+  literals for now.
+
+- Compile-time execution evaluates `if value == { case ... }`, including
+  `.Member` labels, the `case;` default and `#through`.
+
+- Fix nonterminating borrow analysis for global pointer and view assignments
+  by joining origins monotonically; share type-field iteration and cache
+  complete borrow-type queries to reduce checking allocation churn. Jungle's
+  `--checks` build now finishes at about 20 GB requested and a 770 MB peak.
+
+- Map Linux open flags that differ between x86 and ARM (`O_DIRECTORY`,
+  `O_NOFOLLOW`, `O_DIRECT`, `O_LARGEFILE`) to the target's values, selected by
+  `CPU == .ARM64` on AArch64 and by `__arm__` for Android ARMv7, so
+  directory-only opens reject regular files on ARM.
+
 - Check converter round trips at the IR level: `go_roundtrip` requires both
   Go conversions to save bit-identical checked IR, and `c_roundtrip` runs a
   second `c2zi` pass that must reproduce the Ziran source, checked IR and

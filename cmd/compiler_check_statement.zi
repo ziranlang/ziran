@@ -1590,7 +1590,12 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                     if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                         break goto_too_long
                     }
-                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(6), cast(*u8)(*(((buffers).line).items)), span)
+                    arm_kind := IR.ZirStmtKind.IF
+                    if arm == 0 && default_arm == 0 {
+                        length = snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(CheckArray4096_u8), CheckCString("{"))
+                        arm_kind = .BLOCK_OPEN
+                    }
+                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), arm_kind, cast(*u8)(*(((buffers).line).items)), span)
                     if ((has_through != 0) && ((default_arm >= 0) || (complete != 0))) {
                         length = snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s = true"), cast(*u8)(*((matched_name_storage_2[0]).items)))
                         if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {

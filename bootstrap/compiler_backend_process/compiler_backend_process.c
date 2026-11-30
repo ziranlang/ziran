@@ -1280,7 +1280,7 @@ compiler_backend_process_CompileExecutable(String out, String name, bool threads
         (*value_0).count = 0;
         return value_28;
     }
-    bool value_29 = compiler_backend_process_AddCArgument(&(base), StringLiteral("-I"), out);
+    bool value_29 = compiler_backend_process_AddCArgument(&(base), StringLiteral("-iquote"), out);
     if (!value_29) {
         compiler_backend_process_ReleaseBuildValues(&(base), &(tail), &(files), &(objects), &(log));
         bool value_30 = false;

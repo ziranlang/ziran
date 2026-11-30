@@ -14,12 +14,12 @@ CFormatInteger :: (c: *CTranslation, length: string, signed: bool, promoted: boo
     return ifx signed then "s32" else "u32"
 }
 
-CFormatArgument :: (c: *CTranslation, argument: *s32, expected: string, pointer: bool = false) -> bool {
+CFormatArgument :: (c: *CTranslation, argument: *s32, expected: string, pointer: bool = false, conversion: string = "argument") -> bool {
     if <<argument < 0 { CFail(c, c.declaration, "c2zi.format.arity", "format conversion has no argument"); return false }
     actual := CType(c, CTypeName(c, <<argument))
     if actual != expected && (!pointer || !TextHasPrefix(actual, "*")) {
         detail: Vec(u8)
-        BuilderPrint(*detail, "format requires %, received %", expected, CTypeName(c, <<argument))
+        BuilderPrint(*detail, "format % requires % after default argument promotions, received C type % (%); variadic type mismatch has undefined behavior", conversion, expected, CTypeName(c, <<argument), actual)
         CFail(c, <<argument, "c2zi.format.argument-type", TextView(detail[:]))
         return false
     }
@@ -32,11 +32,12 @@ CFormatCheck :: (c: *CTranslation, node: s32, bytes: []u8, first: s32) -> bool {
     at: s64 = 0
     while at < bytes.count && bytes[at] != 0 {
         if bytes[at] != #char "%" { at += 1; continue }
+        start := at
         at += 1
         if at < bytes.count && bytes[at] == #char "%" { at += 1; continue }
         while at < bytes.count && TextFind("-+ #0'", TextView(bytes[at:at + 1])) >= 0 { at += 1 }
         if at < bytes.count && bytes[at] == #char "*" {
-            if !CFormatArgument(c, *argument, "s32") { return false }
+            if !CFormatArgument(c, *argument, "s32", false, "field width *") { return false }
             at += 1
         } else {
             while at < bytes.count && bytes[at] >= #char "0" && bytes[at] <= #char "9" { at += 1 }
@@ -44,7 +45,7 @@ CFormatCheck :: (c: *CTranslation, node: s32, bytes: []u8, first: s32) -> bool {
         if at < bytes.count && bytes[at] == #char "." {
             at += 1
             if at < bytes.count && bytes[at] == #char "*" {
-                if !CFormatArgument(c, *argument, "s32") { return false }
+                if !CFormatArgument(c, *argument, "s32", false, "precision *") { return false }
                 at += 1
             } else {
                 while at < bytes.count && bytes[at] >= #char "0" && bytes[at] <= #char "9" { at += 1 }
@@ -74,7 +75,7 @@ CFormatCheck :: (c: *CTranslation, node: s32, bytes: []u8, first: s32) -> bool {
             expected = BuilderFinish(built)
         } else if TextFind("fFeEgGaA", TextView(bytes[at - 1:at])) >= 0 && (length == "" || length == "l") { expected = "float64" }
         if expected == "" { CFail(c, node, "c2zi.format.conversion", "unsupported format conversion or length modifier"); return false }
-        if !CFormatArgument(c, *argument, expected, pointer) { return false }
+        if !CFormatArgument(c, *argument, expected, pointer, TextView(bytes[start:at])) { return false }
     }
     return true
 }

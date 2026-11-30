@@ -23,6 +23,11 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     if name == "strcpy" || name == "strcat" { return "libc", "*s8(*s8,*s8)" }
     if name == "puts" { return "libc", "s32(*s8)" }
     if name == "putchar" { return "libc", "s32(s32)" }
+    if name == "getchar" { return "libc", "s32()" }
+    if name == "openlog" { return "libc", "void(*s8,s32,s32)" }
+    if name == "setlogmask" { return "libc", "s32(s32)" }
+    if name == "syslog" { return "libc", "void(s32,*s8,...)" }
+    if name == "closelog" { return "libc", "void()" }
     if name == "printf" { return "libc", "s32(*s8,...)" }
     if name == "sprintf" { return "libc", "s32(*s8,*s8,...)" }
     if name == "free" { return "libc", "void(*void)" }

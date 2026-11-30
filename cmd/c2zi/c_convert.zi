@@ -92,6 +92,14 @@ CRegisterFunction :: (c: *CTranslation, node: s32) {
 
 CRegisterRecord :: (c: *CTranslation, node: s32) {
     name := CField(c, node, "name")
+    if CField(c, node, "tagUsed") == "union" {
+        CFail(c, node, "c2zi.record.union-layout", "union storage requires overlapping members and C object-representation semantics")
+        return
+    }
+    if CField(c, node, "tagUsed") == "struct" && name == "" {
+        CFail(c, node, "c2zi.record.anonymous", "anonymous struct identity and typedef association are not supported")
+        return
+    }
     if CField(c, node, "tagUsed") != "struct" || !CIdentifier(name) {
         CUnsupported(c, node, "c2zi.record.kind")
         return

@@ -22,6 +22,7 @@ CTranslation :: struct {
     foreign_imports: Vec(CForeignImport)
     float_builtins: Vec(CFloatBuiltin)
     locals: Vec(CLocal)
+    expression_values: Vec(CExpressionValue)
     address_taken: Vec(string)
     slice_types: Vec(CSliceType)
     external_bindings: []CExternalBinding
@@ -72,6 +73,8 @@ CProcedureType :: struct {
 
 CForeignImport :: struct { symbol: string; library: string; name: string; declaration: string }
 CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
+
+CExpressionValue :: struct { node: s32; name: string; type_name: string }
 
 CLocal :: struct { id: string; name: string }
 

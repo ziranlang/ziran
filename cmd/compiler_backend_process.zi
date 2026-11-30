@@ -408,7 +408,7 @@ CompileExecutable :: (out: string, name: string, threads: bool, release: bool) -
         ReleaseBuildValues(*base, *tail, *files, *objects, *log)
         return false
     }
-    if !AddCArgument(*base, "-I", out) {
+    if !AddCArgument(*base, "-iquote", out) {
         ReleaseBuildValues(*base, *tail, *files, *objects, *log)
         return false
     }

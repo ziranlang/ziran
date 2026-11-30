@@ -69,7 +69,7 @@ ZI
 
 for fixture in return_array_field return_names_slice \
     return_local_through_call; do
-    if "$ziran" check --diagnostics=json --root "$work/unsafe" \
+    if "$ziran" check --checks --diagnostics=json --root "$work/unsafe" \
         "$work/unsafe/$fixture.zi" > "$work/stdout" 2> "$work/diagnostics.jsonl"; then
         echo "unsafe $fixture was accepted" >&2
         exit 1

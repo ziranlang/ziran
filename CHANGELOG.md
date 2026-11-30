@@ -19,10 +19,10 @@
   `type_info(Type)` queries, both retained in checked `.zir`.
 
 - Prove view and `Scoped` callable lifetimes (`check.slice_lifetime`,
-  `check.capture_lifetime`) only under `--checks` or a module's `#checks`.
-  Default builds manage those lifetimes manually and skip the whole-program
-  analysis: Jungle's web build drops from about 18 GB and 20 minutes to
-  790 MB and 16 seconds.
+  `check.capture_lifetime`) only under `--checks` or a module's `#checks`;
+  `ziran check` and `ziran ir` accept `--checks` too. Default builds manage
+  those lifetimes manually and skip the whole-program analysis: Jungle's web
+  build drops from about 18 GB and 20 minutes to 790 MB and 16 seconds.
 
 - Drop moved owned values when generated C or Go cannot grow a vector, and
   report recoverable Go growth failures as `false`. Track every possible

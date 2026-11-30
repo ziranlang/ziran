@@ -209,8 +209,11 @@ store through read-only bytes and an index out of range trap with a named
 diagnostic, and generated C and Go abort with one. The `.zx` header records a
 `--checks` build. `#checks` keeps the bounds checks of the index and slice
 accesses it covers in a build without `--checks`; pointer lifetime checks
-need the whole build, because they change what a pointer is. The portable
-instruction engine always checks. Go's own bounds checks stay unless its
+need the whole build, because they change what a pointer is. `--checks` or a
+module's top-level `#checks` also proves at compile time that every view and
+`Scoped` callable stays within its owner's lifetime (`check.slice_lifetime`,
+`check.capture_lifetime`); without them the program manages those lifetimes
+itself. The portable instruction engine always checks. Go's own bounds checks stay unless its
 build uses `-gcflags=-B`.
 
 `--thorough` builds the most checked program: `--checks` plus every optional

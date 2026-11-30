@@ -91,7 +91,7 @@ Bad :: (output: *Record) {
     output.* = Record.{text = TextView(bytes[:])}
 }
 ZI
-if "$ziran" check --root "$work" "$work/escape.zi" \
+if "$ziran" check --checks --root "$work" "$work/escape.zi" \
     > "$work/escape.log" 2>&1; then
     echo 'aggregate assignment let local backing storage escape' >&2
     exit 1

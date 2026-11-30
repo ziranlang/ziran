@@ -81,7 +81,7 @@ ZI
 # NAME PARAMETER-OR-MESSAGE: the check fails with check.slice_lifetime; a
 # pointer case names the parameter in the message and in a related note.
 expect_rejected() {
-    if "$ziran" check --diagnostics=json --root "$work/reject" \
+    if "$ziran" check --checks --diagnostics=json --root "$work/reject" \
         "$work/reject/$1.zi" > "$work/$1.out" 2> "$work/$1.err"; then
         echo "$1 returned a view that outlives its storage" >&2
         exit 1
@@ -120,7 +120,7 @@ Borrow :: () -> s64 {
     return view.count
 }
 ZI
-if "$ziran" check --root "$work/reject" --module-path "$repo" \
+if "$ziran" check --checks --root "$work/reject" --module-path "$repo" \
     "$work/reject/global_owned.zi" 2> "$work/global_owned.err"; then
     echo 'global_owned replaced a possible backing field with a live view' >&2
     exit 1
@@ -135,7 +135,7 @@ for command in "ir -o $work/direct-ir" "bundle --entry direct:main -o $work/dire
     "build --target=c --entry direct:main --exe -o $work/direct-c" \
     "build --target=go --pkg main --entry direct:main --exe -o $work/direct-go"; do
     # shellcheck disable=SC2086
-    if "$ziran" $command --root "$work/reject" "$work/reject/direct.zi" 2> "$work/target.err"; then
+    if "$ziran" $command --checks --root "$work/reject" "$work/reject/direct.zi" 2> "$work/target.err"; then
         echo "ziran $command accepted a borrowed pointer return" >&2
         exit 1
     fi

@@ -14,7 +14,7 @@ MutationTests :: (test: *NativeTest) -> bool {
     while item >= 0 {
         name := TextDetach(JsonKey(*fixtures, item)); source := CheckPath(test.work, CheckConcat(name, ".zi"))
         if !NativeWrite(test, source, CheckConcat(node, CheckConcat(JsonString(*fixtures, item), "\n"))) { return false }
-        command := string.[test.ziran, "check", "--diagnostics=json", "--root", test.work, source]; result := NativeInvoke(test, command[:], "", 30000); lines := TextLines(TextTrimEnd(result.error))
+        command := string.[test.ziran, "check", "--checks", "--diagnostics=json", "--root", test.work, source]; result := NativeInvoke(test, command[:], "", 30000); lines := TextLines(TextTrimEnd(result.error))
         if !NativeAssert(test, result.code > 0 && result.code < 124 && lines.count > 0, CheckConcat("unsafe text mutation was accepted or failed without diagnostics: ", name)) { return false }
         found := false
         for line: lines {

@@ -112,10 +112,11 @@ A non-void pointer supports an explicit bounded view, `data[lo:hi]` or
 `data[:hi]`. The upper bound is required; the result borrows the original
 storage without copying it. Native callers must supply a valid allocation
 covering that range. Portable pointer checks retain the allocation's actual
-extent, so an upper bound cannot enlarge it. Known backing lifetimes flow
-through pointer aliases and returned views; a view of expired local storage
-is rejected. A pointer obtained with `*text[index]` borrows read-only string
-bytes and cannot be used to mutate them through an alias or a slice.
+extent, so an upper bound cannot enlarge it. Under `--checks`, known backing
+lifetimes flow through pointer aliases and returned views; a view of expired
+local storage is rejected, and a pointer obtained with `*text[index]`
+borrows read-only string bytes that cannot be mutated through an alias or a
+slice.
 
 ## 3. Control flow and ranges
 
@@ -250,7 +251,8 @@ an error; pick a new name or assign with `=`.
 
 ## 7. Moves and views
 
-The rules that trip newcomers most. All are checked at compile time.
+The rules that trip newcomers most. Moves are always checked at compile
+time; view lifetimes (rules 3 and 6) are checked in `--checks` builds.
 
 1. **Owned values move.** `b := a` for a `Vec`/`Text` moves `a`; using `a`
    afterwards is "Vec binding is used after moving". Passing a Vec to a

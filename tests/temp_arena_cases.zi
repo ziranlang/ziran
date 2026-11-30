@@ -67,7 +67,7 @@ TempDeadPointers :: (test: *NativeTest, input: string, root: string, label: stri
 
 TempLiveResetRejected :: (test: *NativeTest, source_root: string) -> bool {
     source := CheckPath(source_root, "temp_arena_live_reset_reject.zi")
-    command := string.[test.ziran, "check", "--root", source_root, source]
+    command := string.[test.ziran, "check", "--checks", "--root", source_root, source]
     result := NativeInvoke(test, command[:])
     return NativeAssert(test, result.code != 0 &&
         TextContains(result.error, "mutating text backing storage while its view is live"),

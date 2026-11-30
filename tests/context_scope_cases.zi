@@ -50,7 +50,7 @@ ContextSuccess :: (test: *NativeTest, input: string, root: string, label: string
 
 ContextMoveRejected :: (test: *NativeTest, source_root: string) -> bool {
     source := CheckPath(source_root, "context_scope_move_reject.zi")
-    command := string.[test.ziran, "check", "--root", source_root, source]
+    command := string.[test.ziran, "check", "--checks", "--root", source_root, source]
     result := NativeInvoke(test, command[:])
     return NativeAssert(test, result.code != 0 &&
         TextContains(result.error, "moving owned storage while its text view is live"),

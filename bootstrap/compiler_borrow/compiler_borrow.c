@@ -281,6 +281,7 @@ static bool compiler_borrow_has_reference_owned_fields(BorrowCheck* check) ZIRAN
 static BorrowBranch* compiler_borrow_borrow_branches(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static void compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count) ZIRAN_MAYBE_UNUSED;
+static bool compiler_borrow_checks_requested(ZirProgram** programs, int32_t count) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_borrow_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 
 static uint64_t
@@ -8348,9 +8349,45 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
     return cleanup_return_2;
 }
 
+static bool
+compiler_borrow_checks_requested(ZirProgram** programs, int32_t count)
+{
+    {
+        int32_t range_first_0 = 0;
+        int32_t range_last_0 = (int32_t)((uint32_t)count - 1u);
+        int32_t p = range_first_0;
+        if (p <= range_last_0) for (;;) {
+            ZirProgram* program = programs[p];
+            {
+                int32_t range_first_2 = 0;
+                int32_t range_last_2 = (int32_t)((uint32_t)(program->module_count) - 1u);
+                int32_t m = range_first_2;
+                if (m <= range_last_2) for (;;) {
+                    if ((program->modules[m]).checks != 0) {
+                        return true;
+                    }
+                    if (m == range_last_2) {
+                        break;
+                    }
+                    m = (int32_t)((uint32_t)m + 1u);
+                }
+            }
+            if (p == range_last_0) {
+                break;
+            }
+            p = (int32_t)((uint32_t)p + 1u);
+        }
+    }
+    return false;
+}
+
 int32_t
 CheckSliceLifetimes(ZirProgram** programs, int32_t count)
 {
+    bool value_0 = compiler_borrow_checks_requested(programs, count);
+    if (!value_0) {
+        return 1;
+    }
     uint64_t started = zir_foreign_compiler_borrow__ProfileStart();
     int32_t passed = compiler_borrow_check_slice_lifetimes(programs, count);
     zir_foreign_compiler_borrow__ProfileEnd(compiler_check_types_CheckCString(StringLiteral("check.slice_lifetimes")), started);

@@ -471,7 +471,13 @@ CCondition :: (c: *CTranslation, node: s32) {
     literal := CBoolLiteral(c, value)
     if literal != "" { CPut(c, literal); return }
     kind := CNodeKind(c, value)
-    if kind == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" {
+    cast_kind := CField(c, value, "castKind")
+    if cast_kind == "NullToPointer" || (cast_kind == "BitCast" && TextHasPrefix(CNodeType(c, value), "*") &&
+        CField(c, CTransparent(c, CChild(c, value)), "castKind") == "NullToPointer") {
+        CPut(c, "false")
+        return
+    }
+    if kind == "ImplicitCastExpr" && cast_kind == "IntegralCast" {
         child := CChild(c, value)
         if CType(c, CTypeName(c, child)) == "bool" { CExpr(c, child); return }
     }
@@ -526,7 +532,10 @@ CWrappingArithmetic :: (c: *CTranslation, node: s32, sign: string) -> bool {
 
 CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     op := CField(c, node, "opcode")
-    if op == "," { CUnsupported(c, node, "c2zi.expression.comma-result"); return }
+    if op == "," {
+        CFail(c, node, "c2zi.expression.comma-result", "value-producing comma requires a sequence point between its left effects and right result")
+        return
+    }
     left := CChild(c, node)
     right := CChild(c, node, 1)
     logical := CLogical(op)
@@ -676,7 +685,7 @@ CCheckCallFormat :: (c: *CTranslation, node: s32) -> bool {
     name = CForeignSymbol(c, CRef(c, CTransparent(c, CChild(c, node))))
     index: s32 = 0
     if name == "printf" { index = 1 }
-    else if name == "sprintf" || name == "fprintf" { index = 2 }
+    else if name == "sprintf" || name == "fprintf" || name == "syslog" { index = 2 }
     else if name == "snprintf" { index = 3 }
     if index == 0 { return true }
     format := CChild(c, node, index)
@@ -939,6 +948,16 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
 CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: string = "") {
     if c.diagnostic.code != "" { return }
     value := CTransparent(c, node)
+    for staged: c.expression_values {
+        if staged.node != value { continue }
+        if boolean && staged.type_name != "bool" {
+            BuilderPrint(*c.output, "(% != ", staged.name)
+            if TextHasPrefix(staged.type_name, "*") { CPut(c, "null") }
+            else { CZero(c, staged.type_name) }
+            CPut(c, ")")
+        } else { CPut(c, staged.name) }
+        return
+    }
     kind := CNodeKind(c, value)
     child := CChild(c, value)
     op := CField(c, value, "opcode")
@@ -960,6 +979,10 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, literal)
         if kind == "FloatingLiteral" && TextFind(literal, ".") < 0 && TextFind(literal, "e") < 0 && TextFind(literal, "E") < 0 { CPut(c, ".0") }
         if needs_cast { CPut(c, ")") }
+    } else if kind == "CompoundAssignOperator" {
+        CFail(c, value, "c2zi.assignment.value", "value-producing compound assignment requires one lvalue evaluation, promotion, store and converted result")
+    } else if kind == "StmtExpr" {
+        CFail(c, value, "c2zi.expression.statement-block", "GNU statement-expression requires a scoped block with its final expression as the result")
     } else if kind == "CompoundLiteralExpr" {
         conversion := node
         while conversion >= 0 && conversion != value && CField(c, conversion, "castKind") != "LValueToRValue" {

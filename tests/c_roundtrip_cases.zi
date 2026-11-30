@@ -272,8 +272,13 @@ func sum(values [4]int32) int32 {
 func result() int32 {
     values := [4]int32{11, 7, 6, 18}
     result := sum(values)
-    if values[0] != 11 { return 1 }
-    return result
+    grid := [2][3]int32{{values[0], values[1], values[2]}, {result, values[2], values[3]}}
+    saved := grid
+    grid[0] = [3]int32{1, 2, 3}
+    grid[1][2] += 1
+    if values[0] != 11 || grid[0][2] != 3 || grid[1][2] != 19 { return 1 }
+    if saved[0][0] != 11 || saved[1][2] != 18 { return 1 }
+    return grid[1][0]
 }
 GO
     unused NativeWrite(test, source, program)
@@ -420,8 +425,10 @@ C
         .{name = "uninitialized_branch", source = "int main(void) { int value; if (1) value = 42; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
         .{name = "uninitialized_escape", source = "static void touch(int *p) { (void)p; } int main(void) { int value; touch(&value); value = 42; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
         .{name = "uninitialized_jump", source = "int main(void) { int value; { goto end; value = 42; end:; } return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
-        .{name = "backward_jump", source = "int main(void) { int value = 0; again: if (value++ < 1) goto again; return value; }\n",
-            code = "c2zi.expression.unary", line = 1},
+        .{name = "backward_jump", source = "int main(void) { int value = 0; again: if ((++*(&value)) < 1) goto again; return value; }\n",
+            code = "c2zi.assignment.value-target", line = 1},
+        .{name = "switch_shared_lifetime", source = "void f(int value) { switch (value) { case 0:; int local = 1; LABEL: (void)local; } }\n",
+            code = "c2zi.goto.variable-lifetime", line = 1},
         .{name = "backward_lifetime", source = "int main(void) { int value = 0; again: value++; int copy = value; if (copy < 2) goto again; return copy; }\n",
             code = "c2zi.goto.variable-lifetime", line = 1},
         .{name = "label_incoming", source = "int main(void) { int value = 0; goto again; value++; again: value++; return value; }\n",
@@ -502,7 +509,7 @@ static void jump(int mode) {
             case 2:
                 repeats = 0;
             BACK:
-                result += 1;
+                { int amount = 1; result += amount; }
                 repeats++;
                 if (repeats < 7) { goto BACK; }
                 break;
@@ -584,23 +591,48 @@ int main(void) { int a = first(); int b = before(); int c = after(); int d = gnu
 C
         },
         .{name = "initialized_writes", code = 42, pipeline = true, handwritten = #string C
+typedef struct Pair { int x, y; } Pair;
+static int total(Pair *pair) { return pair->x + pair->y; }
+static int selector(int *value) { *value += 1; return -1; }
+static int chain_calls = 0;
+static int chain_value(void) { chain_calls += 1; return 298; }
+static int early(int stop) {
+    int index, other;
+    if (stop) return 0;
+    for (index = 0; index < 2; index++) {}
+    for (other = 42; 0;) {}
+    return index + other;
+}
 static int choose(int pick) {
     int value;
-    if (pick) { value = 40; } else { value = 41; }
+    Pair pair;
+    if (pick) { pair.x = 40; pair.y = 0; } else { pair.x = 40; pair.y = 1; }
+    value = total(&pair);
     return value;
 }
 int main(void) {
     int value;
-    { value = 1; }
-    return choose(0) + value;
+    char partial[40];
+    partial[25] = 1;
+    { value = partial[25]; }
+    switch (value++) {}
+    switch (selector(&value)) { default: value += 2; }
+    if (value != 5) return 1;
+    int first, second, third;
+    first = second = third = chain_value();
+    if (first != 298 || second != 298 || third != 298 || chain_calls != 1) return 2;
+    unsigned char narrow;
+    first = narrow = 298;
+    if (first != 42 || narrow != 42 || early(0) != 44 || early(1) != 0) return 3;
+    int chosen = choose(0);
+    return chosen + value - 4;
 }
 C
         },
         .{name = "backward_regions", code = 42, handwritten = #string C
 static int one(void) {
     int i = 0;
-again: i++;
-    if (i == 1) goto again;
+again: if (i++ < 1) goto again;
     return i;
 }
 static int two(void) {
@@ -760,8 +792,19 @@ ZIRAN
         },
         .{name = "arrays", directory = "examples"},
         .{name = "array_slice", code = 42, ziran_source = #string ZIRAN
+Select :: (calls: *s32) -> s32 { <<calls += 1; return -1 }
+DefaultReturn :: () -> s32 {
+    if cast(s32)(0) == { case; return 2 }
+}
 main :: () -> s32 {
-    values: [3]s32 = .[2, 40, 0]
+    calls: s32 = 0
+    value: s32 = 0
+    if Select(*calls) == {
+        case;
+            if cast(s32)(0) == { case; value = 40 }
+    }
+    if calls != 1 { return 1 }
+    values: [3]s32 = .[DefaultReturn(), value, 0]
     view := values[:]
     return view[0] + view[1]
 }
@@ -878,8 +921,67 @@ int main(void) {
 }
 C
         },
-        .{name = "comma_loop", code = 42, pipeline = true, handwritten = #string C
+        .{name = "stdbool", code = 42, pipeline = true, handwritten = #string C
+#include <stdbool.h>
+bool f(bool input) { return input; }
 int main(void) {
+    bool flag = false;
+    if (flag++ || !f(flag)) return 1;
+    if (flag-- != 1) return 2;
+    if (flag) return 3;
+    return 42;
+}
+C
+        },
+        .{name = "comma_loop", code = 42, pipeline = true, handwritten = #string C
+#include <stdbool.h>
+static int loop_conditions(void) {
+    int i = 0, tests = 0, sum = 0, rhs = 0;
+    for (; (tests++, i++ < 5); sum += 100) {
+        if (i == 2) continue;
+        if (i == 4) break;
+        sum += i;
+    }
+    if (i != 4 || tests != 4 || sum != 304) return 1;
+    for (; (tests++, i++ < 0); sum++) {}
+    if (i != 5 || tests != 5 || sum != 304) return 2;
+    i = 0; tests = 0; sum = 0;
+    do {
+        i++;
+        if (i == 2) continue;
+        if (i == 4) break;
+        sum += i;
+    } while ((tests++, i < 10));
+    if (i != 4 || tests != 3 || sum != 4) return 3;
+    i = 0; tests = 0; sum = 0;
+    while ((tests++, i++ < 3) && (rhs++, 1)) {
+        if (i == 2) continue;
+        sum += i;
+    }
+    if (i != 4 || tests != 4 || rhs != 3 || sum != 4) return 4;
+    i = 0;
+    if (0 && i++) return 5;
+    if (!(1 || i++)) return 6;
+    if (i != 0) return 7;
+    if ((1 ? ++i : (i += 20)) != 1) return 8;
+    if ((0 ? (i += 20) : ++i) != 2) return 9;
+    if (((void)i++, i) != 3) return 10;
+    unsigned char narrow = 250;
+    if ((narrow += 10) != 4) return 11;
+    bool bit = false;
+    if (bit++) return 12;
+    if (++bit != 1) return 13;
+    if (bit-- != 1) return 14;
+    if (--bit != 1) return 15;
+    double real = 1.5;
+    if (real++ != 1.5) return 16;
+    if (++real != 3.5) return 17;
+    if ((void *)0) return 18;
+    if (!(void *)0) { i = 0; }
+    return 0;
+}
+int main(void) {
+    if (loop_conditions() != 0) return 99;
     int i = 8, j = 8, total = '\f';
     (void)((i = 0), j = 9);
     for ((i = i + 1), j = 9; i < j; (++i, --j)) {

@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+- Add `c2zi` to convert C sources into checked Ziran, and the `c2go` and
+  `go2c` pipelines that pair it with `zi2go` and `go2zi`. Fixed-size array
+  arguments and results keep their shape across C translation units, including
+  early returns. Generated C prints Ziran strings by length, so embedded NUL
+  bytes reach the output.
+
+- Add `#note "text"` annotations on record fields and compile-time
+  `type_info(Type)` queries, both retained in checked `.zir`.
+
+- Drop moved owned values when generated C or Go cannot grow a vector, and
+  report recoverable Go growth failures as `false`. Track every possible
+  checked backing field of owned values reached through global pointer aliases.
+
+- Prove sequence summation and reference sorting by induction for arbitrary
+  finite sequences, and route guarded bounds order proofs through the proof
+  kernel.
+
+- Register the site example builds and native, C, Go and Wasm desktop
+  measurements in `bench/bench.zi`, and validate the physical benchmark host in
+  Ziran without Harmony environment variables.
+
+- Build partial bootstrap updates from the complete seed tree. The `zstd_go`
+  interoperability check uses the installed Go and stops with a message naming
+  the fix when it is older than 1.25.
+
 - Run multi-file applications from one `.zx`: assets packaged under
   `ziran/files/` are written once to a cache folder named by the bundle's asset
   identity, and native Linux runs see their executable beside those files.

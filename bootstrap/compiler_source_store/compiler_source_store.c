@@ -224,7 +224,7 @@ static CompilerKeptText* compiler_source_store_kept_text_cache_slot(CompilerThre
 static uint8_t* compiler_source_store_kept_text_cached(CompilerThread* thread, uint8_t* text, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_store_remember_kept_text(CompilerThread* thread, uint8_t* input, uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
 static uint64_t compiler_source_store_text_hash(uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
-static size_t compiler_source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t length, uint64_t hash) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_store_kept_text_failed(void) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_source_store_keep_cut(CompilerThread* thread, uint8_t* text, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
@@ -434,6 +434,7 @@ compiler_source_store_free_kept_texts(void* value)
         zir_foreign_compiler_source_store__CompilerFree((void*)(block));
     }
     zir_foreign_compiler_source_store__CompilerFree((void*)(texts->texts));
+    zir_foreign_compiler_source_store__CompilerFree((void*)(texts->hashes));
 }
 
 static KeptTexts*
@@ -514,18 +515,23 @@ compiler_source_store_text_hash(uint8_t* text, size_t length)
 }
 
 static size_t
-compiler_source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t length)
+compiler_source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t length, uint64_t hash)
 {
-    uint64_t value_0 = compiler_source_store_text_hash(text, length);
-    size_t slot = (size_t)(value_0) & (texts->slot_count - (size_t)(1LL));
+    size_t slot = (size_t)(hash) & (texts->slot_count - (size_t)(1LL));
     while (true) {
-        bool value_1 = texts->texts[slot] != (uint8_t*)(((void *)0));
-        bool value_2 = value_1;
-        if (value_2) {
-            bool value_3 = zir_foreign_compiler_source_store__strncmp(texts->texts[slot], text, length) != 0;
-            value_2 = (value_3 || (int32_t)((int8_t)(texts->texts[slot][length])) != 0);
+        bool value_0 = texts->texts[slot] != (uint8_t*)(((void *)0));
+        bool value_1 = value_0;
+        if (value_1) {
+            uint64_t value_2 = texts->hashes[slot];
+            bool value_3 = value_2 != hash;
+            bool value_4 = value_3;
+            if (!value_4) {
+                bool value_5 = zir_foreign_compiler_source_store__strncmp(texts->texts[slot], text, length) != 0;
+                value_4 = (value_5 || (int32_t)((int8_t)(texts->texts[slot][length])) != 0);
+            }
+            value_1 = value_4;
         }
-        bool check_loop_33 = value_2;
+        bool check_loop_33 = value_1;
         if (!check_loop_33) {
             break;
         }
@@ -586,6 +592,7 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
     if (texts->count * (size_t)(2LL) >= texts->slot_count) {
         size_t old_count = texts->slot_count;
         uint8_t** old_texts = texts->texts;
+        uint64_t* old_hashes = texts->hashes;
         size_t* value_0 = &(texts->slot_count);
         size_t value_1 = 0;
         if (old_count != 0) {
@@ -600,6 +607,12 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
         if (texts->texts == (uint8_t**)(((void *)0))) {
             compiler_source_store_kept_text_failed();
         }
+        uint64_t** value_4 = &(texts->hashes);
+        void* value_5 = zir_foreign_compiler_source_store__CompilerCalloc(texts->slot_count, (size_t)(sizeof(uint64_t)));
+        (*value_4) = (uint64_t*)(value_5);
+        if (texts->hashes == (uint64_t*)(((void *)0))) {
+            compiler_source_store_kept_text_failed();
+        }
         {
             size_t i = (size_t)(0LL);
             while (true) {
@@ -608,18 +621,22 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
                     break;
                 }
                 if (old_texts[i] != (uint8_t*)(((void *)0))) {
-                    KeptTexts* value_4 = texts;
-                    uint8_t* value_5 = old_texts[i];
-                    size_t value_6 = compiler_source_store_kept_text_slot(value_4, value_5, zir_foreign_compiler_source_store__strlen(old_texts[i]));
-                    uint8_t** value_7 = &(texts->texts[value_6]);
+                    size_t rehash_length = zir_foreign_compiler_source_store__strlen(old_texts[i]);
+                    uint64_t rehash_hash = compiler_source_store_text_hash(old_texts[i], rehash_length);
+                    size_t rehash_slot = compiler_source_store_kept_text_slot(texts, old_texts[i], rehash_length, rehash_hash);
+                    uint64_t* value_6 = &(texts->hashes[rehash_slot]);
+                    (*value_6) = rehash_hash;
+                    uint8_t** value_7 = &(texts->texts[rehash_slot]);
                     (*value_7) = old_texts[i];
                 }
                 compiler_context_types_S15SupportPost4(&(i));
             }
         }
         zir_foreign_compiler_source_store__CompilerFree((void*)(old_texts));
+        zir_foreign_compiler_source_store__CompilerFree((void*)(old_hashes));
     }
-    size_t slot = compiler_source_store_kept_text_slot(texts, text, length);
+    uint64_t keep_hash = compiler_source_store_text_hash(text, length);
+    size_t slot = compiler_source_store_kept_text_slot(texts, text, length, keep_hash);
     if (texts->texts[slot] != (uint8_t*)(((void *)0))) {
         uint8_t* kept = texts->texts[slot];
         compiler_source_store_unlock_table(&(texts->lock));
@@ -657,6 +674,8 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
     (*value_16) = (*value_16) + (length + (size_t)(1LL));
     uint8_t** value_17 = &(texts->texts[slot]);
     (*value_17) = copy;
+    uint64_t* value_18 = &(texts->hashes[slot]);
+    (*value_18) = keep_hash;
     compiler_context_types_S15SupportPost4(&(texts->count));
     compiler_source_store_unlock_table(&(texts->lock));
     compiler_source_store_remember_kept_text(thread, text, copy, length);

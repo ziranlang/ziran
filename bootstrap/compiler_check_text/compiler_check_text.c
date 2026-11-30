@@ -4884,7 +4884,6 @@ compiler_check_text_check_reads_slots(TextScope* scope, ZirModule* module, ZirFu
                 ZirFunction* callee = (void *)0;
                 void* value_2 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray4096_u8));
                 CheckArray4096_u8* kept_storage_0 = (CheckArray4096_u8*)(value_2);
-                zir_foreign_compiler_check_text__memset((void*)(kept_storage_0), 0, sizeof(CheckArray4096_u8));
                 bool value_3 = slot == (ZirType*)(((void *)0));
                 bool value_4 = value_3 || zir_foreign_compiler_check_text__ResolveFunction(module, (uint8_t*)e->name, &(owner), &(callee)) != 1;
                 bool value_5 = value_4 || callee == (ZirFunction*)(((void *)0)) || owner == (ZirModule*)(((void *)0));
@@ -4991,7 +4990,6 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
         ZirFunction* callee = (void *)0;
         void* value_1 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray4096_u8));
         CheckArray4096_u8* kept_storage_1 = (CheckArray4096_u8*)(value_1);
-        zir_foreign_compiler_check_text__memset((void*)(kept_storage_1), 0, sizeof(CheckArray4096_u8));
         uint8_t* value_2 = (void *)0;
         if (((uint8_t*)e->text) != ((void *)0) && e->text[0] != 0) {
             value_2 = (uint8_t*)e->text;

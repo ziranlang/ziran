@@ -4,10 +4,24 @@
 #include "zir_string.h"
 #include "zir_vec.h"
 #include "compiler_zx_link.h"
+#ifndef ZIRAN_HELPER_ZiShl64
+#define ZIRAN_HELPER_ZiShl64
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__OPTIMIZE__)
+#define ZiShl64(a, s, w) __extension__ ({ uint64_t __zi_a = (a); uint64_t __zi_s = (s); if(__zi_s >= (uint64_t)(w)) abort(); (uint64_t)(__zi_a << __zi_s); })
+#else
+static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
+    if(s >= (uint64_t)w) abort();
+    return (uint64_t)(a << s);
+}
+#endif
+#endif
 #include "ziran_compiler.h"
 static void compiler_zx_link___global_init_0_0(void) ZIRAN_MAYBE_UNUSED;
 uint8_t* builtin_calls[18] = {0};
 uint64_t kept_generation = {0};
+MentionTable** mentions_tables = {0};
+int32_t mentions_table_count = {0};
+int32_t mentions_table_capacity = {0};
 
 int32_t
 compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
@@ -3994,8 +4008,550 @@ compiler_zx_link_KeptDeclarationsMention(ZirModule* module, uint8_t* keep_types,
     return false;
 }
 
+size_t
+compiler_zx_link_mentions_word_count(int32_t count)
+{
+    return (size_t)((((int32_t)((uint32_t)count + 63u)) / 64));
+}
+
+uint64_t*
+compiler_zx_link_mentions_bits(int32_t count)
+{
+    int32_t value_0 = count;
+    size_t value_1 = 0;
+    {
+        int32_t count = value_0;
+        value_1 = (size_t)((((int32_t)((uint32_t)count + 63u)) / 64));
+    }
+    size_t words = value_1;
+    if (words == 0) {
+        words = 1;
+    }
+    uint8_t* value_3 = zir_foreign_compiler_zx_link__AllocateOrExit(words * sizeof(uint64_t));
+    uint64_t* bits = (uint64_t*)(value_3);
+    zir_foreign_compiler_zx_link__memset((uint8_t*)(bits), 0, words * sizeof(uint64_t));
+    return bits;
+}
+
+uint64_t
+compiler_zx_link_mentions_hash(uint8_t* text, size_t length)
+{
+    uint64_t hash = 1469598103934665603ULL;
+    size_t i = 0;
+    while (i < length) {
+        hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(text[i])) * UINT64_C(1099511628211));
+        i = i + 1;
+    }
+    return hash;
+}
+
+size_t
+compiler_zx_link_mentions_probe(MentionTable* table, uint64_t hash, uint8_t* text, int32_t length)
+{
+    size_t mask = table->capacity - 1;
+    size_t slot = (size_t)(((uint64_t)((uint64_t)hash & (uint64_t)(mask))));
+    bool matched = false;
+    while (!matched) {
+        MentionEntry* entry = table->slots[slot];
+        if (entry == ((void *)0)) {
+            matched = true;
+        } else {
+            uint64_t value_0 = entry->hash;
+            bool value_1 = value_0 == hash && entry->length == length;
+            if (value_1 && zir_foreign_compiler_zx_link__strncmp(entry->text, text, (size_t)(length)) == 0) {
+                matched = true;
+            } else {
+                slot = (slot + 1) & mask;
+            }
+        }
+    }
+    return slot;
+}
+
+MentionEntry*
+compiler_zx_link_mentions_entry(MentionTable* table, uint8_t* text, size_t length)
+{
+    if (table->capacity == 0) {
+        size_t* value_0 = &(table->capacity);
+        (*value_0) = 256;
+        MentionEntry*** value_1 = &(table->slots);
+        uint8_t* value_2 = zir_foreign_compiler_zx_link__AllocateOrExit(table->capacity * sizeof(void *));
+        (*value_1) = (MentionEntry**)(value_2);
+        zir_foreign_compiler_zx_link__memset((uint8_t*)(table->slots), 0, table->capacity * sizeof(void *));
+    }
+    if ((table->count + 1) * 2 > table->capacity) {
+        size_t old_capacity = table->capacity;
+        MentionEntry** old_slots = table->slots;
+        size_t* value_3 = &(table->capacity);
+        (*value_3) = old_capacity * 2;
+        MentionEntry*** value_4 = &(table->slots);
+        uint8_t* value_5 = zir_foreign_compiler_zx_link__AllocateOrExit(table->capacity * sizeof(void *));
+        (*value_4) = (MentionEntry**)(value_5);
+        zir_foreign_compiler_zx_link__memset((uint8_t*)(table->slots), 0, table->capacity * sizeof(void *));
+        size_t* value_6 = &(table->count);
+        (*value_6) = 0;
+        {
+            int32_t range_first_12 = 0;
+            int32_t range_last_12 = (int32_t)((uint32_t)(old_capacity) - 1u);
+            int32_t s = range_first_12;
+            if (s <= range_last_12) for (;;) {
+                MentionEntry* entry = old_slots[s];
+                if (entry == ((void *)0)) {
+                    if (s == range_last_12) {
+                        break;
+                    }
+                    s = (int32_t)((uint32_t)s + 1u);
+                    continue;
+                }
+                size_t slot = compiler_zx_link_mentions_probe(table, entry->hash, entry->text, entry->length);
+                MentionEntry** value_7 = &(table->slots[slot]);
+                (*value_7) = entry;
+                size_t* value_8 = &(table->count);
+                (*value_8) = (*value_8) + 1;
+                if (s == range_last_12) {
+                    break;
+                }
+                s = (int32_t)((uint32_t)s + 1u);
+            }
+        }
+        zir_foreign_compiler_zx_link__free((uint8_t*)(old_slots));
+    }
+    uint64_t hash = compiler_zx_link_mentions_hash(text, length);
+    size_t slot = compiler_zx_link_mentions_probe(table, hash, text, (int32_t)(length));
+    MentionEntry* entry = table->slots[slot];
+    if (entry != ((void *)0)) {
+        return entry;
+    }
+    uint8_t* value_9 = zir_foreign_compiler_zx_link__AllocateOrExit(sizeof(MentionEntry));
+    entry = (MentionEntry*)(value_9);
+    zir_foreign_compiler_zx_link__memset((uint8_t*)(entry), 0, sizeof(MentionEntry));
+    uint64_t* value_10 = &(entry->hash);
+    (*value_10) = hash;
+    int32_t* value_11 = &(entry->length);
+    (*value_11) = (int32_t)(length);
+    uint8_t** value_12 = &(entry->text);
+    uint8_t* value_13 = zir_foreign_compiler_zx_link__AllocateOrExit(length + 1);
+    (*value_12) = (uint8_t*)(value_13);
+    zir_foreign_compiler_zx_link__memcpy(entry->text, text, length);
+    uint64_t** value_14 = &(entry->stmt_bits);
+    uint64_t* value_15 = compiler_zx_link_mentions_bits(table->functions);
+    (*value_14) = value_15;
+    uint64_t** value_16 = &(entry->expr_bits);
+    uint64_t* value_17 = compiler_zx_link_mentions_bits(table->functions);
+    (*value_16) = value_17;
+    uint64_t** value_18 = &(entry->type_bits);
+    uint64_t* value_19 = compiler_zx_link_mentions_bits(table->types);
+    (*value_18) = value_19;
+    uint64_t** value_20 = &(entry->define_bits);
+    uint64_t* value_21 = compiler_zx_link_mentions_bits(table->defines);
+    (*value_20) = value_21;
+    uint64_t** value_22 = &(entry->global_bits);
+    uint64_t* value_23 = compiler_zx_link_mentions_bits(table->globals);
+    (*value_22) = value_23;
+    MentionEntry** value_24 = &(table->slots[slot]);
+    (*value_24) = entry;
+    size_t* value_25 = &(table->count);
+    (*value_25) = (*value_25) + 1;
+    return entry;
+}
+
+void
+compiler_zx_link_mentions_mark(MentionEntry* entry, MentionTarget target)
+{
+    if (target.law) {
+        bool* value_0 = &(entry->law_hit);
+        (*value_0) = true;
+    }
+    if (target.function >= 0) {
+        size_t word = (size_t)((target.function / 64));
+        uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(target.function) % 64))), 64);
+        if (target.stmt) {
+            uint64_t* value_1 = &(entry->stmt_bits[word]);
+            (*value_1) = (uint64_t)((uint64_t)(entry->stmt_bits[word]) | (uint64_t)bit);
+        } else {
+            uint64_t* value_2 = &(entry->expr_bits[word]);
+            (*value_2) = (uint64_t)((uint64_t)(entry->expr_bits[word]) | (uint64_t)bit);
+        }
+    }
+    if (target.type_index >= 0) {
+        size_t word = (size_t)((target.type_index / 64));
+        uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(target.type_index) % 64))), 64);
+        uint64_t* value_3 = &(entry->type_bits[word]);
+        (*value_3) = (uint64_t)((uint64_t)(entry->type_bits[word]) | (uint64_t)bit);
+    }
+    if (target.define_index >= 0) {
+        size_t word = (size_t)((target.define_index / 64));
+        uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(target.define_index) % 64))), 64);
+        uint64_t* value_4 = &(entry->define_bits[word]);
+        (*value_4) = (uint64_t)((uint64_t)(entry->define_bits[word]) | (uint64_t)bit);
+    }
+    if (target.global_index >= 0) {
+        size_t word = (size_t)((target.global_index / 64));
+        uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(target.global_index) % 64))), 64);
+        uint64_t* value_5 = &(entry->global_bits[word]);
+        (*value_5) = (uint64_t)((uint64_t)(entry->global_bits[word]) | (uint64_t)bit);
+    }
+}
+
+void
+compiler_zx_link_mentions_scan(MentionTable* table, uint8_t* text, MentionTarget target)
+{
+    if (text == ((void *)0)) {
+        return;
+    }
+    size_t i = 0;
+    while (text[i] != 0) {
+        uint8_t value_0 = text[i];
+        bool value_1 = false;
+        {
+            uint8_t c = value_0;
+            uint8_t value_3 = c;
+            bool value_4 = false;
+            {
+                uint8_t c = value_3;
+                bool value_6 = compiler_zx_link_IsAlpha(c);
+                value_4 = value_6 || compiler_zx_link_IsDigit(c);
+            }
+            value_1 = value_4 || c == 95;
+        }
+        if (value_1) {
+            size_t start = i;
+            while (true) {
+                bool value_7 = text[i] != 0;
+                bool value_8 = value_7;
+                if (value_8) {
+                    uint8_t value_9 = text[i];
+                    bool value_10 = false;
+                    {
+                        uint8_t c = value_9;
+                        uint8_t value_12 = c;
+                        bool value_13 = false;
+                        {
+                            uint8_t c = value_12;
+                            bool value_15 = compiler_zx_link_IsAlpha(c);
+                            value_13 = value_15 || compiler_zx_link_IsDigit(c);
+                        }
+                        value_10 = value_13 || c == 95;
+                    }
+                    value_8 = value_10;
+                }
+                if (!value_8) { break; }
+                i = i + 1;
+            }
+            uint8_t* value_16 = (void *)0;
+            {
+                uint8_t* p = text;
+                size_t n = start;
+                value_16 = (uint8_t*)(((size_t)(p) + n));
+            }
+            compiler_zx_link_mentions_mark(compiler_zx_link_mentions_entry(table, value_16, i - start), target);
+        } else {
+            i = i + 1;
+        }
+    }
+}
+
+void
+compiler_zx_link_mentions_build(MentionTable* table, ZirModule* module)
+{
+    int32_t* value_0 = &(table->functions);
+    (*value_0) = module->function_count;
+    int32_t* value_1 = &(table->types);
+    (*value_1) = module->type_count;
+    int32_t* value_2 = &(table->defines);
+    (*value_2) = module->define_count;
+    int32_t* value_3 = &(table->globals);
+    (*value_3) = module->global_count;
+    int32_t* value_4 = &(table->laws);
+    (*value_4) = module->law_count;
+    MentionTarget target = {0};
+    bool* value_5 = &(target.law);
+    (*value_5) = true;
+    int32_t* value_6 = &(target.function);
+    (*value_6) = -1;
+    bool* value_7 = &(target.stmt);
+    (*value_7) = false;
+    int32_t* value_8 = &(target.type_index);
+    (*value_8) = -1;
+    int32_t* value_9 = &(target.define_index);
+    (*value_9) = -1;
+    int32_t* value_10 = &(target.global_index);
+    (*value_10) = -1;
+    {
+        int32_t range_first_12 = 0;
+        int32_t range_last_12 = (int32_t)((uint32_t)(module->law_count) - 1u);
+        int32_t l = range_first_12;
+        if (l <= range_last_12) for (;;) {
+            MentionTable* value_11 = table;
+            ZirModule* value_12 = module;
+            ZirLaw* value_13 = (void *)0;
+            {
+                ZirModule* module = value_12;
+                int32_t index = l;
+                value_13 = &(module->laws[index]);
+            }
+            compiler_zx_link_mentions_scan(value_11, &(value_13->payload[0]), target);
+            if (l == range_last_12) {
+                break;
+            }
+            l = (int32_t)((uint32_t)l + 1u);
+        }
+    }
+    bool* value_15 = &(target.law);
+    (*value_15) = false;
+    {
+        int32_t range_first_16 = 0;
+        int32_t range_last_16 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t f = range_first_16;
+        if (f <= range_last_16) for (;;) {
+            ZirModule* value_16 = module;
+            ZirFunction* value_17 = (void *)0;
+            {
+                ZirModule* module = value_16;
+                int32_t index = f;
+                value_17 = &(module->functions[index]);
+            }
+            ZirFunction* function = value_17;
+            int32_t* value_19 = &(target.function);
+            (*value_19) = f;
+            bool* value_20 = &(target.stmt);
+            (*value_20) = true;
+            {
+                int32_t range_first_20 = 0;
+                int32_t range_last_20 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
+                int32_t s = range_first_20;
+                if (s <= range_last_20) for (;;) {
+                    MentionTable* value_21 = table;
+                    ZirStmt* value_22 = (void *)0;
+                    {
+                        ZirFunction* fn = function;
+                        int32_t index = s;
+                        value_22 = &(fn->stmts[index]);
+                    }
+                    compiler_zx_link_mentions_scan(value_21, (uint8_t*)value_22->text, target);
+                    if (s == range_last_20) {
+                        break;
+                    }
+                    s = (int32_t)((uint32_t)s + 1u);
+                }
+            }
+            bool* value_24 = &(target.stmt);
+            (*value_24) = false;
+            {
+                int32_t range_first_24 = 0;
+                int32_t range_last_24 = (int32_t)((uint32_t)(function->expr_count) - 1u);
+                int32_t e = range_first_24;
+                if (e <= range_last_24) for (;;) {
+                    MentionTable* value_25 = table;
+                    ZirExpr* value_26 = (void *)0;
+                    {
+                        ZirFunction* fn = function;
+                        int32_t index = e;
+                        value_26 = &(fn->exprs[index]);
+                    }
+                    compiler_zx_link_mentions_scan(value_25, (uint8_t*)value_26->text, target);
+                    if (e == range_last_24) {
+                        break;
+                    }
+                    e = (int32_t)((uint32_t)e + 1u);
+                }
+            }
+            if (f == range_last_16) {
+                break;
+            }
+            f = (int32_t)((uint32_t)f + 1u);
+        }
+    }
+    int32_t* value_28 = &(target.function);
+    (*value_28) = -1;
+    {
+        int32_t range_first_29 = 0;
+        int32_t range_last_29 = (int32_t)((uint32_t)(module->type_count) - 1u);
+        int32_t t = range_first_29;
+        if (t <= range_last_29) for (;;) {
+            int32_t* value_29 = &(target.type_index);
+            (*value_29) = t;
+            MentionTable* value_30 = table;
+            ZirModule* value_31 = module;
+            ZirType* value_32 = (void *)0;
+            {
+                ZirModule* module = value_31;
+                int32_t index = t;
+                value_32 = &(module->types[index]);
+            }
+            compiler_zx_link_mentions_scan(value_30, &(value_32->body[0]), target);
+            if (t == range_last_29) {
+                break;
+            }
+            t = (int32_t)((uint32_t)t + 1u);
+        }
+    }
+    int32_t* value_34 = &(target.type_index);
+    (*value_34) = -1;
+    {
+        int32_t range_first_34 = 0;
+        int32_t range_last_34 = (int32_t)((uint32_t)(module->global_count) - 1u);
+        int32_t g = range_first_34;
+        if (g <= range_last_34) for (;;) {
+            int32_t* value_35 = &(target.global_index);
+            (*value_35) = g;
+            ZirModule* value_36 = module;
+            ZirGlobal* value_37 = (void *)0;
+            {
+                ZirModule* module = value_36;
+                int32_t index = g;
+                value_37 = &(module->globals[index]);
+            }
+            ZirGlobal* global = value_37;
+            compiler_zx_link_mentions_scan(table, &(global->type[0]), target);
+            compiler_zx_link_mentions_scan(table, (uint8_t*)global->init, target);
+            if (g == range_last_34) {
+                break;
+            }
+            g = (int32_t)((uint32_t)g + 1u);
+        }
+    }
+    int32_t* value_39 = &(target.global_index);
+    (*value_39) = -1;
+    {
+        int32_t range_first_41 = 0;
+        int32_t range_last_41 = (int32_t)((uint32_t)(module->define_count) - 1u);
+        int32_t d = range_first_41;
+        if (d <= range_last_41) for (;;) {
+            int32_t* value_40 = &(target.define_index);
+            (*value_40) = d;
+            MentionTable* value_41 = table;
+            ZirModule* value_42 = module;
+            ZirDefine* value_43 = (void *)0;
+            {
+                ZirModule* module = value_42;
+                int32_t index = d;
+                value_43 = &(module->defines[index]);
+            }
+            compiler_zx_link_mentions_scan(value_41, (uint8_t*)value_43->value, target);
+            if (d == range_last_41) {
+                break;
+            }
+            d = (int32_t)((uint32_t)d + 1u);
+        }
+    }
+}
+
+void
+compiler_zx_link_mentions_clear(MentionTable* table)
+{
+    {
+        int32_t range_first_0 = 0;
+        int32_t range_last_0 = (int32_t)((uint32_t)(table->capacity) - 1u);
+        int32_t s = range_first_0;
+        if (s <= range_last_0) for (;;) {
+            MentionEntry* entry = table->slots[s];
+            if (entry == ((void *)0)) {
+                if (s == range_last_0) {
+                    break;
+                }
+                s = (int32_t)((uint32_t)s + 1u);
+                continue;
+            }
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry->text));
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry->stmt_bits));
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry->expr_bits));
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry->type_bits));
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry->define_bits));
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry->global_bits));
+            zir_foreign_compiler_zx_link__free((uint8_t*)(entry));
+            if (s == range_last_0) {
+                break;
+            }
+            s = (int32_t)((uint32_t)s + 1u);
+        }
+    }
+    zir_foreign_compiler_zx_link__free((uint8_t*)(table->slots));
+    MentionEntry*** value_0 = &(table->slots);
+    (*value_0) = (void *)0;
+    size_t* value_1 = &(table->capacity);
+    (*value_1) = 0;
+    size_t* value_2 = &(table->count);
+    (*value_2) = 0;
+}
+
+void
+compiler_zx_link_mentions_free_all(void)
+{
+    {
+        int32_t range_first_0 = 0;
+        int32_t range_last_0 = (int32_t)((uint32_t)mentions_table_count - 1u);
+        int32_t t = range_first_0;
+        if (t <= range_last_0) for (;;) {
+            compiler_zx_link_mentions_clear(mentions_tables[t]);
+            zir_foreign_compiler_zx_link__free((uint8_t*)(mentions_tables[t]));
+            if (t == range_last_0) {
+                break;
+            }
+            t = (int32_t)((uint32_t)t + 1u);
+        }
+    }
+    zir_foreign_compiler_zx_link__free((uint8_t*)(mentions_tables));
+    mentions_tables = (void *)0;
+    mentions_table_count = 0;
+    mentions_table_capacity = 0;
+}
+
+MentionTable*
+compiler_zx_link_mentions_table(ZirModule* module)
+{
+    {
+        int32_t range_first_0 = 0;
+        int32_t range_last_0 = (int32_t)((uint32_t)mentions_table_count - 1u);
+        int32_t t = range_first_0;
+        if (t <= range_last_0) for (;;) {
+            MentionTable* table = mentions_tables[t];
+            if (table->module == module) {
+                bool value_0 = table->functions == module->function_count && table->types == module->type_count && table->defines == module->define_count;
+                if (value_0 && table->globals == module->global_count && table->laws == module->law_count) {
+                    return table;
+                }
+                compiler_zx_link_mentions_clear(table);
+                compiler_zx_link_mentions_build(table, module);
+                return table;
+            }
+            if (t == range_last_0) {
+                break;
+            }
+            t = (int32_t)((uint32_t)t + 1u);
+        }
+    }
+    uint8_t* value_1 = zir_foreign_compiler_zx_link__AllocateOrExit(sizeof(MentionTable));
+    MentionTable* table = (MentionTable*)(value_1);
+    zir_foreign_compiler_zx_link__memset((uint8_t*)(table), 0, sizeof(MentionTable));
+    ZirModule** value_2 = &(table->module);
+    (*value_2) = module;
+    if (mentions_table_count >= mentions_table_capacity) {
+        int32_t value_3 = 0;
+        if (mentions_table_capacity == 0) {
+            value_3 = 8;
+        } else {
+            value_3 = (int32_t)((uint32_t)mentions_table_capacity * 2u);
+        }
+        int32_t new_capacity = value_3;
+        uint8_t* value_4 = zir_foreign_compiler_zx_link__AllocateOrExit((size_t)(new_capacity) * sizeof(void *));
+        MentionTable** grown = (MentionTable**)(value_4);
+        if (mentions_table_count > 0) {
+            zir_foreign_compiler_zx_link__memcpy((uint8_t*)(grown), (uint8_t*)(mentions_tables), (size_t)(mentions_table_count) * sizeof(void *));
+        }
+        zir_foreign_compiler_zx_link__free((uint8_t*)(mentions_tables));
+        mentions_tables = grown;
+        mentions_table_capacity = new_capacity;
+    }
+    MentionTable** value_5 = &(mentions_tables[mentions_table_count]);
+    (*value_5) = table;
+    mentions_table_count = (int32_t)((uint32_t)mentions_table_count + 1u);
+    compiler_zx_link_mentions_build(table, module);
+    return table;
+}
+
 bool
-compiler_zx_link_UsesConstantName(ZirProgram* program, uint8_t** keep, GlobalUses* uses, ZirModule* module, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* name)
+compiler_zx_link_module_mentions_name_slow(GlobalUses* uses, ZirModule* module, uint8_t* keep, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* name, bool scan_exprs)
 {
     {
         int32_t range_first_0 = 0;
@@ -4018,92 +4574,92 @@ compiler_zx_link_UsesConstantName(ZirProgram* program, uint8_t** keep, GlobalUse
             l = (int32_t)((uint32_t)l + 1u);
         }
     }
-    int32_t value_3 = compiler_zx_link_ModuleIndex(program, module);
-    uint8_t* retained = keep[value_3];
     {
-        int32_t range_first_6 = 0;
-        int32_t range_last_6 = (int32_t)((uint32_t)(module->function_count) - 1u);
-        int32_t f = range_first_6;
-        if (f <= range_last_6) for (;;) {
-            if (retained[f] == 0) {
-                if (f == range_last_6) {
+        int32_t range_first_5 = 0;
+        int32_t range_last_5 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t f = range_first_5;
+        if (f <= range_last_5) for (;;) {
+            if (keep[f] == 0) {
+                if (f == range_last_5) {
                     break;
                 }
                 f = (int32_t)((uint32_t)f + 1u);
                 continue;
             }
-            ZirModule* value_4 = module;
-            ZirFunction* value_5 = (void *)0;
+            ZirModule* value_3 = module;
+            ZirFunction* value_4 = (void *)0;
             {
-                ZirModule* module = value_4;
+                ZirModule* module = value_3;
                 int32_t index = f;
-                value_5 = &(module->functions[index]);
+                value_4 = &(module->functions[index]);
             }
-            ZirFunction* function = value_5;
+            ZirFunction* function = value_4;
             {
-                int32_t range_first_11 = 0;
-                int32_t range_last_11 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
-                int32_t s = range_first_11;
-                if (s <= range_last_11) for (;;) {
-                    ZirStmt* value_7 = (void *)0;
+                int32_t range_first_10 = 0;
+                int32_t range_last_10 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
+                int32_t s = range_first_10;
+                if (s <= range_last_10) for (;;) {
+                    ZirStmt* value_6 = (void *)0;
                     {
                         ZirFunction* fn = function;
                         int32_t index = s;
-                        value_7 = &(fn->stmts[index]);
+                        value_6 = &(fn->stmts[index]);
                     }
-                    if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_7->text, name)) {
+                    if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_6->text, name)) {
                         return true;
                     }
-                    if (s == range_last_11) {
+                    if (s == range_last_10) {
                         break;
                     }
                     s = (int32_t)((uint32_t)s + 1u);
                 }
             }
-            {
-                int32_t range_first_16 = 0;
-                int32_t range_last_16 = (int32_t)((uint32_t)(function->expr_count) - 1u);
-                int32_t e = range_first_16;
-                if (e <= range_last_16) for (;;) {
-                    ZirExpr* value_9 = (void *)0;
-                    {
-                        ZirFunction* fn = function;
-                        int32_t index = e;
-                        value_9 = &(fn->exprs[index]);
+            if (scan_exprs) {
+                {
+                    int32_t range_first_16 = 0;
+                    int32_t range_last_16 = (int32_t)((uint32_t)(function->expr_count) - 1u);
+                    int32_t e = range_first_16;
+                    if (e <= range_last_16) for (;;) {
+                        ZirExpr* value_8 = (void *)0;
+                        {
+                            ZirFunction* fn = function;
+                            int32_t index = e;
+                            value_8 = &(fn->exprs[index]);
+                        }
+                        if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_8->text, name)) {
+                            return true;
+                        }
+                        if (e == range_last_16) {
+                            break;
+                        }
+                        e = (int32_t)((uint32_t)e + 1u);
                     }
-                    if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_9->text, name)) {
-                        return true;
-                    }
-                    if (e == range_last_16) {
-                        break;
-                    }
-                    e = (int32_t)((uint32_t)e + 1u);
                 }
             }
-            if (f == range_last_6) {
+            if (f == range_last_5) {
                 break;
             }
             f = (int32_t)((uint32_t)f + 1u);
         }
     }
     {
-        int32_t range_first_22 = 0;
-        int32_t range_last_22 = (int32_t)((uint32_t)(module->type_count) - 1u);
-        int32_t t = range_first_22;
-        if (t <= range_last_22) for (;;) {
-            ZirModule* value_11 = module;
-            ZirType* value_12 = (void *)0;
+        int32_t range_first_23 = 0;
+        int32_t range_last_23 = (int32_t)((uint32_t)(module->type_count) - 1u);
+        int32_t t = range_first_23;
+        if (t <= range_last_23) for (;;) {
+            ZirModule* value_10 = module;
+            ZirType* value_11 = (void *)0;
             {
-                ZirModule* module = value_11;
+                ZirModule* module = value_10;
                 int32_t index = t;
-                value_12 = &(module->types[index]);
+                value_11 = &(module->types[index]);
             }
-            ZirType* type = value_12;
-            bool value_14 = keep_types[t] != 0;
-            if (value_14 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
+            ZirType* type = value_11;
+            bool value_13 = keep_types[t] != 0;
+            if (value_13 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
                 return true;
             }
-            if (t == range_last_22) {
+            if (t == range_last_23) {
                 break;
             }
             t = (int32_t)((uint32_t)t + 1u);
@@ -4113,29 +4669,204 @@ compiler_zx_link_UsesConstantName(ZirProgram* program, uint8_t** keep, GlobalUse
         return true;
     }
     {
-        int32_t range_first_31 = 0;
-        int32_t range_last_31 = (int32_t)((uint32_t)(module->define_count) - 1u);
-        int32_t d = range_first_31;
-        if (d <= range_last_31) for (;;) {
-            ZirModule* value_15 = module;
-            ZirDefine* value_16 = (void *)0;
+        int32_t range_first_32 = 0;
+        int32_t range_last_32 = (int32_t)((uint32_t)(module->define_count) - 1u);
+        int32_t d = range_first_32;
+        if (d <= range_last_32) for (;;) {
+            ZirModule* value_14 = module;
+            ZirDefine* value_15 = (void *)0;
             {
-                ZirModule* module = value_15;
+                ZirModule* module = value_14;
                 int32_t index = d;
-                value_16 = &(module->defines[index]);
+                value_15 = &(module->defines[index]);
             }
-            ZirDefine* constant = value_16;
-            bool value_18 = keep_defines[d] != 0;
-            if (value_18 && compiler_zx_link_MentionsIdentifier((uint8_t*)constant->value, name)) {
+            ZirDefine* constant = value_15;
+            bool value_17 = keep_defines[d] != 0;
+            if (value_17 && compiler_zx_link_MentionsIdentifier((uint8_t*)constant->value, name)) {
                 return true;
             }
-            if (d == range_last_31) {
+            if (d == range_last_32) {
                 break;
             }
             d = (int32_t)((uint32_t)d + 1u);
         }
     }
     return false;
+}
+
+bool
+compiler_zx_link_module_mentions_name(GlobalUses* uses, ZirModule* module, uint8_t* keep, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* name, bool scan_exprs)
+{
+    size_t length = zir_foreign_compiler_zx_link__strlen(name);
+    bool simple = length != 0;
+    if (simple) {
+        size_t i = 0;
+        while (i < length) {
+            uint8_t value_0 = name[i];
+            bool value_1 = false;
+            {
+                uint8_t c = value_0;
+                uint8_t value_3 = c;
+                bool value_4 = false;
+                {
+                    uint8_t c = value_3;
+                    bool value_6 = compiler_zx_link_IsAlpha(c);
+                    value_4 = value_6 || compiler_zx_link_IsDigit(c);
+                }
+                value_1 = value_4 || c == 95;
+            }
+            if (!value_1) {
+                simple = false;
+                i = length;
+            } else {
+                i = i + 1;
+            }
+        }
+    }
+    if (!simple) {
+        return compiler_zx_link_module_mentions_name_slow(uses, module, keep, keep_types, keep_defines, name, scan_exprs);
+    }
+    MentionTable* table = compiler_zx_link_mentions_table(module);
+    MentionEntry* entry = compiler_zx_link_mentions_entry(table, name, length);
+    if (entry->law_hit) {
+        return true;
+    }
+    {
+        int32_t range_first_22 = 0;
+        int32_t range_last_22 = (int32_t)((uint32_t)(table->functions) - 1u);
+        int32_t f = range_first_22;
+        if (f <= range_last_22) for (;;) {
+            if (keep[f] == 0) {
+                if (f == range_last_22) {
+                    break;
+                }
+                f = (int32_t)((uint32_t)f + 1u);
+                continue;
+            }
+            size_t word = (size_t)((f / 64));
+            uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(f) % 64))), 64);
+            uint64_t value_7 = (uint64_t)((uint64_t)(entry->stmt_bits[word]) & (uint64_t)bit);
+            if (value_7 != 0ULL) {
+                return true;
+            }
+            bool value_8 = scan_exprs;
+            if (value_8) {
+                uint64_t value_9 = (uint64_t)((uint64_t)(entry->expr_bits[word]) & (uint64_t)bit);
+                value_8 = (value_9 != 0ULL);
+            }
+            if (value_8) {
+                return true;
+            }
+            if (f == range_last_22) {
+                break;
+            }
+            f = (int32_t)((uint32_t)f + 1u);
+        }
+    }
+    {
+        int32_t range_first_35 = 0;
+        int32_t range_last_35 = (int32_t)((uint32_t)(table->types) - 1u);
+        int32_t t = range_first_35;
+        if (t <= range_last_35) for (;;) {
+            if (keep_types[t] == 0) {
+                if (t == range_last_35) {
+                    break;
+                }
+                t = (int32_t)((uint32_t)t + 1u);
+                continue;
+            }
+            size_t word = (size_t)((t / 64));
+            uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(t) % 64))), 64);
+            uint64_t value_10 = (uint64_t)((uint64_t)(entry->type_bits[word]) & (uint64_t)bit);
+            if (value_10 != 0ULL) {
+                return true;
+            }
+            if (t == range_last_35) {
+                break;
+            }
+            t = (int32_t)((uint32_t)t + 1u);
+        }
+    }
+    {
+        int32_t range_first_45 = 0;
+        int32_t range_last_45 = (int32_t)((uint32_t)(table->globals) - 1u);
+        int32_t g = range_first_45;
+        if (g <= range_last_45) for (;;) {
+            size_t word = (size_t)((g / 64));
+            uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(g) % 64))), 64);
+            uint64_t value_11 = (uint64_t)((uint64_t)(entry->global_bits[word]) & (uint64_t)bit);
+            bool value_12 = value_11 != 0ULL;
+            bool value_13 = value_12;
+            if (value_13) {
+                GlobalUses* value_14 = uses;
+                ZirModule* value_15 = module;
+                ZirModule* value_16 = module;
+                ZirGlobal* value_17 = (void *)0;
+                {
+                    ZirModule* module = value_16;
+                    int32_t index = g;
+                    value_17 = &(module->globals[index]);
+                }
+                bool value_19 = false;
+                {
+                    GlobalUses* uses = value_14;
+                    ZirModule* owner = value_15;
+                    ZirGlobal* global = value_17;
+                    compiler_zx_link_GlobalUsesRead(uses);
+                    int32_t m = 0;
+                    int32_t g = 0;
+                    bool value_21 = compiler_zx_link_GlobalIndexIn(uses->program, owner, global, &(m), &(g));
+                    if (!value_21) {
+                        value_19 = false;
+                        goto value_20;
+                    }
+                    value_19 = uses->used[m][g] != 0;
+                value_20: ;
+                }
+                value_13 = value_19;
+            }
+            if (value_13) {
+                return true;
+            }
+            if (g == range_last_45) {
+                break;
+            }
+            g = (int32_t)((uint32_t)g + 1u);
+        }
+    }
+    {
+        int32_t range_first_52 = 0;
+        int32_t range_last_52 = (int32_t)((uint32_t)(table->defines) - 1u);
+        int32_t d = range_first_52;
+        if (d <= range_last_52) for (;;) {
+            if (keep_defines[d] == 0) {
+                if (d == range_last_52) {
+                    break;
+                }
+                d = (int32_t)((uint32_t)d + 1u);
+                continue;
+            }
+            size_t word = (size_t)((d / 64));
+            uint64_t bit = ZiShl64(1ULL, (uint64_t)((uint64_t)(((size_t)(d) % 64))), 64);
+            uint64_t value_22 = (uint64_t)((uint64_t)(entry->define_bits[word]) & (uint64_t)bit);
+            if (value_22 != 0ULL) {
+                return true;
+            }
+            if (d == range_last_52) {
+                break;
+            }
+            d = (int32_t)((uint32_t)d + 1u);
+        }
+    }
+    return false;
+}
+
+bool
+compiler_zx_link_UsesConstantName(ZirProgram* program, uint8_t** keep, GlobalUses* uses, ZirModule* module, uint8_t* keep_types, uint8_t* keep_defines, uint8_t* name)
+{
+    int32_t value_0 = compiler_zx_link_ModuleIndex(program, module);
+    uint8_t* retained = keep[value_0];
+    return compiler_zx_link_module_mentions_name(uses, module, retained, keep_types, keep_defines, name, true);
 }
 
 bool
@@ -4161,121 +4892,8 @@ compiler_zx_link_UsesImportedConstant(GlobalUses* uses, ZirModule* module, uint8
                 continue;
             }
             uint8_t* name = &(constant->name[0]);
-            {
-                int32_t range_first_6 = 0;
-                int32_t range_last_6 = (int32_t)((uint32_t)(module->law_count) - 1u);
-                int32_t l = range_first_6;
-                if (l <= range_last_6) for (;;) {
-                    ZirModule* value_2 = module;
-                    ZirLaw* value_3 = (void *)0;
-                    {
-                        ZirModule* module = value_2;
-                        int32_t index = l;
-                        value_3 = &(module->laws[index]);
-                    }
-                    if (compiler_zx_link_MentionsIdentifier(&(value_3->payload[0]), name)) {
-                        return true;
-                    }
-                    if (l == range_last_6) {
-                        break;
-                    }
-                    l = (int32_t)((uint32_t)l + 1u);
-                }
-            }
-            {
-                int32_t range_first_11 = 0;
-                int32_t range_last_11 = (int32_t)((uint32_t)(module->function_count) - 1u);
-                int32_t f = range_first_11;
-                if (f <= range_last_11) for (;;) {
-                    if (keep[f] == 0) {
-                        if (f == range_last_11) {
-                            break;
-                        }
-                        f = (int32_t)((uint32_t)f + 1u);
-                        continue;
-                    }
-                    ZirModule* value_5 = module;
-                    ZirFunction* value_6 = (void *)0;
-                    {
-                        ZirModule* module = value_5;
-                        int32_t index = f;
-                        value_6 = &(module->functions[index]);
-                    }
-                    ZirFunction* function = value_6;
-                    {
-                        int32_t range_first_16 = 0;
-                        int32_t range_last_16 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
-                        int32_t s = range_first_16;
-                        if (s <= range_last_16) for (;;) {
-                            ZirStmt* value_8 = (void *)0;
-                            {
-                                ZirFunction* fn = function;
-                                int32_t index = s;
-                                value_8 = &(fn->stmts[index]);
-                            }
-                            if (compiler_zx_link_MentionsIdentifier((uint8_t*)value_8->text, name)) {
-                                return true;
-                            }
-                            if (s == range_last_16) {
-                                break;
-                            }
-                            s = (int32_t)((uint32_t)s + 1u);
-                        }
-                    }
-                    if (f == range_last_11) {
-                        break;
-                    }
-                    f = (int32_t)((uint32_t)f + 1u);
-                }
-            }
-            {
-                int32_t range_first_22 = 0;
-                int32_t range_last_22 = (int32_t)((uint32_t)(module->type_count) - 1u);
-                int32_t t = range_first_22;
-                if (t <= range_last_22) for (;;) {
-                    ZirModule* value_10 = module;
-                    ZirType* value_11 = (void *)0;
-                    {
-                        ZirModule* module = value_10;
-                        int32_t index = t;
-                        value_11 = &(module->types[index]);
-                    }
-                    ZirType* type = value_11;
-                    bool value_13 = keep_types[t] != 0;
-                    if (value_13 && compiler_zx_link_MentionsIdentifier(&(type->body[0]), name)) {
-                        return true;
-                    }
-                    if (t == range_last_22) {
-                        break;
-                    }
-                    t = (int32_t)((uint32_t)t + 1u);
-                }
-            }
-            if (compiler_zx_link_UsedGlobalMentions(uses, module, name)) {
+            if (compiler_zx_link_module_mentions_name(uses, module, keep, keep_types, keep_defines, name, false)) {
                 return true;
-            }
-            {
-                int32_t range_first_31 = 0;
-                int32_t range_last_31 = (int32_t)((uint32_t)(module->define_count) - 1u);
-                int32_t local = range_first_31;
-                if (local <= range_last_31) for (;;) {
-                    ZirModule* value_14 = module;
-                    ZirDefine* value_15 = (void *)0;
-                    {
-                        ZirModule* module = value_14;
-                        int32_t index = local;
-                        value_15 = &(module->defines[index]);
-                    }
-                    ZirDefine* kept = value_15;
-                    bool value_17 = keep_defines[local] != 0;
-                    if (value_17 && compiler_zx_link_MentionsIdentifier((uint8_t*)kept->value, name)) {
-                        return true;
-                    }
-                    if (local == range_last_31) {
-                        break;
-                    }
-                    local = (int32_t)((uint32_t)local + 1u);
-                }
             }
             if (d == range_last_0) {
                 break;
@@ -4786,6 +5404,7 @@ compiler_zx_link_LinkStateFree(LinkState* state)
     zir_foreign_compiler_zx_link__free(state->keep_modules);
     zir_foreign_compiler_zx_link__free(state->startup_path);
     compiler_zx_link_GlobalUsesFree(&(state->uses));
+    compiler_zx_link_mentions_free_all();
     zir_foreign_compiler_zx_link__free((uint8_t*)(state->signature));
 }
 
@@ -6293,7 +6912,26 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                                     }
                                 }
                                 if (visible) {
-                                    used = compiler_zx_link_UsesConstantName(program, state->keep, &(state->uses), consumer, state->keep_types[m], state->keep_defines[m], &(constant->name[0]));
+                                    ZirProgram* value_10 = program;
+                                    uint8_t** value_11 = state->keep;
+                                    GlobalUses* value_12 = &(state->uses);
+                                    uint8_t* value_13 = state->keep_types[m];
+                                    uint8_t* value_14 = state->keep_defines[m];
+                                    uint8_t* value_15 = &(constant->name[0]);
+                                    bool value_16 = false;
+                                    {
+                                        ZirProgram* program = value_10;
+                                        uint8_t** keep = value_11;
+                                        GlobalUses* uses = value_12;
+                                        ZirModule* module = consumer;
+                                        uint8_t* keep_types = value_13;
+                                        uint8_t* keep_defines = value_14;
+                                        uint8_t* name = value_15;
+                                        int32_t value_18 = compiler_zx_link_ModuleIndex(program, module);
+                                        uint8_t* retained = keep[value_18];
+                                        value_16 = compiler_zx_link_module_mentions_name(uses, module, retained, keep_types, keep_defines, name, true);
+                                    }
+                                    used = value_16;
                                 }
                                 if (m == range_last_12) {
                                     break;
@@ -6302,8 +6940,8 @@ compiler_zx_link_KeepUsedConstants(LinkState* state)
                             }
                         }
                         if (used) {
-                            uint8_t* value_10 = &(state->keep_defines[d][value]);
-                            (*value_10) = 1;
+                            uint8_t* value_19 = &(state->keep_defines[d][value]);
+                            (*value_19) = 1;
                             changed = true;
                         }
                         if (value == range_last_6) {

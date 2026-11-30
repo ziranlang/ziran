@@ -831,7 +831,6 @@ private_check_check_moved_path_use(Checker* c, int32_t index)
     ZirExpr* e = (void *)0;
     void* value_0 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
     CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_0);
-    zir_foreign_compiler_check_value__memset((void*)(path_storage_0), 0, sizeof(CheckArray4096_u8));
     Binding* binding = (void *)0;
     if (index < 0 || index >= c->fn->expr_count) {
         zir_foreign_compiler_check_value__CompilerFree((void*)(path_storage_0));
@@ -861,7 +860,6 @@ private_check_mark_moved_member_path(Checker* c, int32_t index)
     ZirExpr* e = (void *)0;
     void* value_0 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
     CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_0);
-    zir_foreign_compiler_check_value__memset((void*)(path_storage_0), 0, sizeof(CheckArray4096_u8));
     Binding* binding = (void *)0;
     if (index < 0 || index >= c->fn->expr_count) {
         int32_t cleanup_return_0 = 0;
@@ -961,7 +959,6 @@ private_check_reown_member_path(Checker* c, int32_t index)
 {
     void* value_0 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
     CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_0);
-    zir_foreign_compiler_check_value__memset((void*)(path_storage_0), 0, sizeof(CheckArray4096_u8));
     Binding* binding = private_check_local_owned_place(c, index, (uint8_t*)(&((path_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
     int32_t kept = 0;
     if (binding == (Binding*)(((void *)0))) {
@@ -1137,7 +1134,6 @@ compiler_check_value_owned_shape(Checker* c, int32_t index, int32_t globals)
     if (value_2 && zir_foreign_compiler_check_value__contains_vec(c->module, (uint8_t*)e->type, 0) != 0) {
         void* value_3 = zir_foreign_compiler_check_value__AllocateOrExit(sizeof(CheckArray4096_u8));
         CheckArray4096_u8* path_storage_0 = (CheckArray4096_u8*)(value_3);
-        zir_foreign_compiler_check_value__memset((void*)(path_storage_0), 0, sizeof(CheckArray4096_u8));
         Binding* value_4 = compiler_check_value_owned_member_path(c, index, (uint8_t*)(&((path_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
         int32_t value_5 = 0;
         if (value_4 != (Binding*)(((void *)0))) {

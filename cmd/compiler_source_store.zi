@@ -167,6 +167,7 @@ free_kept_texts :: (value: *void) {
         CompilerFree(cast(*void)(block))
     }
     CompilerFree(cast(*void)((texts).texts))
+    CompilerFree(cast(*void)((texts).hashes))
 }
 
 #scope_file
@@ -236,9 +237,9 @@ text_hash :: (text: *u8, length: usize) -> u64 {
 }
 
 #scope_file
-kept_text_slot :: (texts: *KeptTexts, text: *u8, length: usize) -> usize {
-    slot: usize = (cast(usize)(text_hash(text, length)) & (((texts).slot_count - cast(usize)(1))))
-    while check_loop_33 := ((((texts).texts)[slot] != cast(*u8)((null))) && ((strncmp(((texts).texts)[slot], text, length) != 0) || (cast(s32)(cast(s8)((((texts).texts)[slot])[length])) != 0))) {
+kept_text_slot :: (texts: *KeptTexts, text: *u8, length: usize, hash: u64) -> usize {
+    slot: usize = (cast(usize)(hash) & (((texts).slot_count - cast(usize)(1))))
+    while check_loop_33 := ((((texts).texts)[slot] != cast(*u8)((null))) && ((((texts).hashes)[slot] != hash) || ((strncmp(((texts).texts)[slot], text, length) != 0) || (cast(s32)(cast(s8)((((texts).texts)[slot])[length])) != 0)))) {
         slot = (((slot + cast(usize)(1))) & (((texts).slot_count - cast(usize)(1))))
     }
     return slot
@@ -294,23 +295,34 @@ keep_text :: (thread: *CompilerThread, text: *u8, length: usize) -> *u8 {
     if (((texts).count * cast(usize)(2)) >= (texts).slot_count) {
         old_count: usize = (texts).slot_count
         old_texts: **u8 = (texts).texts
+        old_hashes: *u64 = (texts).hashes
         (texts).slot_count = (ifx (old_count != 0) then (old_count * cast(usize)(2)) else cast(usize)(4096))
         (texts).texts = cast(**u8)(CompilerCalloc((texts).slot_count, cast(usize)size_of(*u8)))
         if ((texts).texts == cast(**u8)((null))) {
+            kept_text_failed()
+        }
+        (texts).hashes = cast(*u64)(CompilerCalloc((texts).slot_count, cast(usize)size_of(u64)))
+        if ((texts).hashes == cast(*u64)((null))) {
             kept_text_failed()
         }
         {
             i: usize = cast(usize)(0)
             while check_loop_34 := (i < old_count) {
                 if ((old_texts)[i] != cast(*u8)((null))) {
-                    ((texts).texts)[kept_text_slot(texts, (old_texts)[i], strlen((old_texts)[i]))] = (old_texts)[i]
+                    rehash_length: usize = strlen((old_texts)[i])
+                    rehash_hash: u64 = text_hash((old_texts)[i], rehash_length)
+                    rehash_slot: usize = kept_text_slot(texts, (old_texts)[i], rehash_length, rehash_hash)
+                    ((texts).hashes)[rehash_slot] = rehash_hash
+                    ((texts).texts)[rehash_slot] = (old_texts)[i]
                 }
                 S15SupportPost4(*(i))
             }
         }
         CompilerFree(cast(*void)(old_texts))
+        CompilerFree(cast(*void)(old_hashes))
     }
-    slot: usize = kept_text_slot(texts, text, length)
+    keep_hash: u64 = text_hash(text, length)
+    slot: usize = kept_text_slot(texts, text, length, keep_hash)
     if (((texts).texts)[slot] != cast(*u8)((null))) {
         kept: *u8 = ((texts).texts)[slot]
         unlock_table(*((texts).lock))
@@ -333,6 +345,7 @@ keep_text :: (thread: *CompilerThread, text: *u8, length: usize) -> *u8 {
     (copy)[length] = cast(u8)(0)
     (texts).block_used += (length + cast(usize)(1))
     ((texts).texts)[slot] = copy
+    ((texts).hashes)[slot] = keep_hash
     S15SupportPost4(*((texts).count))
     unlock_table(*((texts).lock))
     remember_kept_text(thread, text, copy, length)

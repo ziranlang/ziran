@@ -110,6 +110,7 @@ KeptBlock :: struct {
 
 KeptTexts :: struct {
     texts: **u8
+    hashes: *u64
     count: usize
     slot_count: usize
     blocks: *KeptBlock

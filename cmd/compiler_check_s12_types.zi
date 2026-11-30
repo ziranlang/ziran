@@ -74,6 +74,16 @@ InternTable :: struct {
     count: usize
 }
 
+BindingSlot :: struct {
+    hash: u64
+    binding: s32
+}
+
+BindingShadow :: struct {
+    slot: usize
+    prev: s32
+}
+
 BorrowCheck :: struct {
     text_types: *TextTypeAnswer
     text_type_capacity: usize
@@ -91,6 +101,12 @@ BorrowCheck :: struct {
     current: *BorrowFunction
     bindings: *BorrowBinding
     binding_count: s32
+    binding_slots: *BindingSlot
+    binding_slot_capacity: usize
+    binding_slot_used: s32
+    binding_shadow: *BindingShadow
+    binding_shadow_capacity: s32
+    binding_shadow_count: s32
     globals: *BorrowBinding
     global_count: s32
     global_words: usize

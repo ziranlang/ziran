@@ -1,0 +1,1323 @@
+IR :: #import "compiler_ir"
+LIR :: #import "compiler_lowered_ir"
+Verify :: #import "compiler_lowered_verify"
+Lowering :: #import "compiler_zir_lower"
+Runtime :: #import "compiler_ts_runtime"
+Regions :: #import "compiler_lir_regions"
+using Vectors :: #import "vec"
+
+#scope_file
+libc :: #system_library "libc";
+compiler :: #system_library "ziran";
+fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fprintf";
+fwrite :: (data: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
+memcpy :: (target: *void, source: *void, size: usize) -> *void #foreign libc "memcpy";
+Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
+Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
+
+TextParts :: struct { data: *u8; count: s64 }
+CString :: (text: string) -> *u8 { return (cast(*TextParts)*text).data }
+
+Emitter :: struct {
+    file: *void
+    program: *LIR.LirProgram
+    depth: s64
+    exports: []string
+    library: bool
+    direct: bool
+    managed: []bool
+    task_dispatch: []bool
+    host_result_views: []bool
+    yielding: bool
+    dispatch_start: s64
+    dispatch_end: s64
+    linear: bool
+    failed: bool
+}
+
+Put :: (out: *Emitter, text: string) {
+    unused fwrite(cast(*void)CString(text), 1, cast(usize)text.count, out.file)
+}
+
+Indent :: (out: *Emitter) {
+    for level: 1..out.depth { Put(out, "    ") }
+}
+
+Number :: (out: *Emitter, number: s64) {
+    unused fprintf(out.file, CString("%jd"), number)
+}
+
+Big :: (out: *Emitter, number: u64) {
+    unused fprintf(out.file, CString("%jun"), number)
+}
+
+Name :: (out: *Emitter, prefix: string, number: s64) {
+    Put(out, prefix)
+    Number(out, number)
+}
+
+Value :: (out: *Emitter, id: s32) { Name(out, "v", id) }
+
+PublicName :: (out: *Emitter, id: s64) -> string {
+    if !out.library { return "" }
+    return out.exports[id]
+}
+
+ExportDirect :: (out: *Emitter, id: s64) -> bool {
+    name := PublicName(out, id)
+    return out.direct && name.count > 0 && name[0] >= #char "A" && name[0] <= #char "Z"
+}
+
+Procedure :: (out: *Emitter, id: s64) {
+    if ExportDirect(out, id) { Put(out, PublicName(out, id)) }
+    else { Name(out, "ziFunction", id) }
+}
+
+TypeName :: (type: LIR.LirType) -> string {
+    if type.kind == .Void { return "void" }
+    if type.kind == .Bool { return "boolean" }
+    if type.kind == .Integer && type.bits < 64 || type.kind == .Float { return "number" }
+    if type.kind == .Array || type.kind == .Record { return "Uint8Array" }
+    return "bigint"
+}
+
+Size :: (out: *Emitter, type: s32) -> s64 { return LIR.LirTypeSize(<<out.program, type, 0) }
+Member :: (out: *Emitter, type: s32, index: s64) -> s64 { return LIR.LirMemberOffset(<<out.program, type, index) }
+
+SpanOf :: (out: *Emitter, id: s32) -> IR.ZirSourceSpan {
+    if id >= 0 && id < out.program.origins.count {
+        origin := out.program.origins[id]
+        if origin.file >= 0 && origin.file < out.program.sources.count {
+            return Span(CString(out.program.sources[origin.file]), origin.line, origin.column)
+        }
+    }
+    return Span(CString("<zi2ts>"), 1, 1)
+}
+
+BigValue :: (out: *Emitter, function: *LIR.LirFunction, id: s32) {
+    narrow := TypeName(out.program.types[function.values[id]]) != "bigint"
+    if narrow { Put(out, "BigInt(") }
+    Value(out, id)
+    if narrow { Put(out, ")") }
+}
+
+OpenInt :: (out: *Emitter, type: LIR.LirType) {
+    if type.bits < 64 { Put(out, "Number(") }
+    if type.is_signed { Put(out, "BigInt.asIntN(") } else { Put(out, "BigInt.asUintN(") }
+    Number(out, type.bits)
+    Put(out, ", ")
+}
+
+CloseInt :: (out: *Emitter, type: LIR.LirType) {
+    Put(out, ifx type.bits < 64 then "))" else ")")
+}
+
+ScalarAccessor :: (out: *Emitter, type: LIR.LirType) {
+    if type.kind == .Float {
+        Name(out, "Float", type.bits)
+    } else if type.kind == .Bool {
+        Put(out, "Uint8")
+    } else {
+        width := ifx type.bits == 0 then 64 else type.bits
+        if width == 64 { Put(out, "Big") }
+        signed := type.kind == .Integer && type.is_signed
+        Name(out, ifx signed then "Int" else "Uint", width)
+    }
+}
+
+PutRead :: (out: *Emitter, type: LIR.LirType) {
+    Put(out, ")")
+    if type.kind == .Array || type.kind == .Record {
+        Put(out, ".slice()")
+        return
+    }
+    Put(out, ").get")
+    ScalarAccessor(out, type)
+    Put(out, ifx type.bits == 8 || type.kind == .Bool then "(0)" else "(0, true)")
+    if type.kind == .Bool { Put(out, " !== 0") }
+}
+
+OpenRead :: (out: *Emitter, type: LIR.LirType) {
+    if type.kind != .Array && type.kind != .Record { Put(out, "ziView(") }
+}
+
+OpenStore :: (out: *Emitter, type: LIR.LirType) {
+    if type.kind != .Array && type.kind != .Record { Put(out, "ziView(") }
+}
+
+StorePrefix :: (out: *Emitter, type: LIR.LirType) {
+    Put(out, ")")
+    if type.kind == .Array || type.kind == .Record {
+        Put(out, ".set(")
+    } else {
+        Put(out, ").set")
+        ScalarAccessor(out, type)
+        Put(out, "(0, ")
+        if type.kind == .Bool { Put(out, "Number(") }
+    }
+}
+
+StoreSuffix :: (out: *Emitter, type: LIR.LirType) {
+    if type.kind == .Bool { Put(out, ")") }
+    if type.kind != .Array && type.kind != .Record && type.bits != 8 && type.kind != .Bool { Put(out, ", true") }
+    Put(out, ");\n")
+}
+
+StoreValue :: (out: *Emitter, type: LIR.LirType, id: s32) {
+    StorePrefix(out, type)
+    Value(out, id)
+    StoreSuffix(out, type)
+}
+
+StoreAt :: (out: *Emitter, slot: s32, part: s64, size: s64, type: LIR.LirType, id: s32) {
+    OpenStore(out, type)
+    Value(out, slot)
+    Put(out, ".subarray(")
+    Number(out, part)
+    Put(out, ", ")
+    Number(out, part + size)
+    StoreValue(out, type, id)
+}
+
+FiniteDouble :: (bits: u64) -> bool { return (bits & cast(u64)0x7ff0000000000000) != cast(u64)0x7ff0000000000000 }
+
+Constant :: (out: *Emitter, id: s32) {
+    constant := out.program.constants[id]
+    type := out.program.types[constant.type]
+    if type.kind == .Integer {
+        OpenInt(out, type)
+        Big(out, constant.bits)
+        CloseInt(out, type)
+    } else if type.kind == .Bool {
+        Put(out, ifx constant.bits != 0 then "true" else "false")
+    } else if type.kind == .Pointer || type.kind == .Function {
+        Big(out, constant.bits)
+    } else if type.kind == .Float && type.bits == 64 && FiniteDouble(constant.bits) {
+        value: float64
+        unused memcpy(cast(*void)*value, cast(*void)*constant.bits, 8)
+        unused fprintf(out.file, CString("%.17g"), value)
+    } else {
+        Put(out, "ziFloatFromBits(")
+        Big(out, constant.bits)
+        Put(out, ifx type.bits == 32 then ", true)" else ", false)")
+    }
+}
+
+BinaryOperator :: (op: LIR.LirOp) -> string {
+    if op == .Add { return " + " }
+    if op == .Subtract { return " - " }
+    if op == .Multiply { return " * " }
+    if op == .Divide { return " / " }
+    if op == .Remainder { return " % " }
+    if op == .BitAnd { return " & " }
+    if op == .BitOr { return " | " }
+    if op == .BitXor { return " ^ " }
+    if op == .Equal { return " === " }
+    if op == .NotEqual { return " !== " }
+    if op == .Less { return " < " }
+    if op == .LessEqual { return " <= " }
+    if op == .Greater { return " > " }
+    if op == .GreaterEqual { return " >= " }
+    return ""
+}
+
+Binary :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.LirInstruction, operator: string) {
+    type := out.program.types[function.values[instruction.result]]
+    first := instruction.operands[0]
+    second := instruction.operands[1]
+    if type.kind == .Integer {
+        OpenInt(out, type)
+        BigValue(out, function, first)
+        Put(out, operator)
+        BigValue(out, function, second)
+        CloseInt(out, type)
+    } else {
+        round := type.kind == .Float && type.bits == 32
+        if round { Put(out, "Math.fround(") }
+        if out.program.types[function.values[first]].kind == .Bool {
+            Put(out, "Boolean(")
+            Value(out, first)
+            Put(out, ")")
+            Put(out, operator)
+            Put(out, "Boolean(")
+            Value(out, second)
+            Put(out, ")")
+        } else {
+            Value(out, first)
+            Put(out, operator)
+            Value(out, second)
+        }
+        if round { Put(out, ")") }
+    }
+}
+
+Convert :: (out: *Emitter, function: *LIR.LirFunction, id: s32, result: LIR.LirType, bits: bool) {
+    source := out.program.types[function.values[id]]
+    if result.kind == .Integer {
+        OpenInt(out, result)
+        if source.kind == .Float {
+            Put(out, ifx bits then "ziFloatBits(" else "ziFloatToInt(")
+            Value(out, id)
+            if bits {
+                Put(out, ifx source.bits == 32 then ", true)" else ", false)")
+            } else {
+                Put(out, ", ")
+                Number(out, result.bits)
+                Put(out, ifx result.is_signed then ", true)" else ", false)")
+            }
+        } else {
+            BigValue(out, function, id)
+        }
+        CloseInt(out, result)
+    } else if result.kind == .Bool {
+        Put(out, "Boolean(")
+        Value(out, id)
+        Put(out, ")")
+    } else if result.kind == .Float {
+        if bits && source.kind == .Integer {
+            Put(out, "ziFloatFromBits(")
+            BigValue(out, function, id)
+            Put(out, ifx result.bits == 32 then ", true)" else ", false)")
+        } else if result.bits == 32 && source.kind == .Integer && source.bits == 64 {
+            Put(out, "ziIntToF32(")
+            Value(out, id)
+            Put(out, ")")
+        } else {
+            if result.bits == 32 { Put(out, "Math.fround(") }
+            Put(out, "Number(")
+            Value(out, id)
+            Put(out, ifx result.bits == 32 then "))" else ")")
+        }
+    } else {
+        Put(out, "BigInt.asUintN(64, ")
+        BigValue(out, function, id)
+        Put(out, ")")
+    }
+}
+
+AggregateMember :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.LirInstruction, type: s32, index: s64) {
+    if instruction.operands.count == index {
+        Number(out, Member(out, type, cast(s64)instruction.immediate))
+    } else {
+        array := out.program.types[type]
+        Put(out, "ziMember(")
+        BigValue(out, function, instruction.operands[index])
+        Put(out, ", ")
+        Big(out, cast(u64)array.count)
+        Put(out, ", ")
+        Number(out, Size(out, array.element))
+        Put(out, ")")
+    }
+}
+
+Edge :: (out: *Emitter, function: *LIR.LirFunction, edge: LIR.LirEdge, positions: []s64, at: s64) {
+    Indent(out)
+    parameters := function.blocks[edge.block].parameters
+    if parameters.count > 0 {
+        Put(out, "[")
+        for id: parameters { Value(out, id); Put(out, ", ") }
+        Put(out, "] = [")
+        for id: edge.arguments { Value(out, id); Put(out, ", ") }
+        Put(out, "]; ")
+    }
+    target := positions[edge.block]
+    if target >= out.dispatch_start && target <= out.dispatch_end {
+        Name(out, "regionBlock = ", target)
+        Name(out, "; continue region", out.dispatch_start)
+    } else {
+        Name(out, ifx target <= at then "continue loop" else "break block", target)
+    }
+    Put(out, ";\n")
+}
+
+Call :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.LirInstruction) {
+    indirect := instruction.op == .CallIndirect
+    task := ifx indirect then out.task_dispatch[function.values[instruction.operands[0]]] else out.managed[instruction.symbol]
+    if task { Put(out, ifx out.yielding then "(yield " else "ziExecute(") }
+    if indirect {
+        Name(out, "ziCall", function.values[instruction.operands[0]])
+    } else {
+        Procedure(out, instruction.symbol)
+    }
+    Put(out, "(")
+    for id, index: instruction.operands {
+        if index > 0 { Put(out, ", ") }
+        Value(out, id)
+    }
+    Put(out, ")")
+    if task {
+        Put(out, ")")
+        if out.yielding && instruction.result >= 0 {
+            Put(out, " as ")
+            Put(out, TypeName(out.program.types[function.values[instruction.result]]))
+        }
+    }
+}
+
+Instruction :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.LirInstruction, positions: []s64, at: s64) {
+    op := instruction.op
+    if op == .Fuel { return }
+    first: s32 = -1
+    first_type: s32 = -1
+    if instruction.operands.count > 0 {
+        first = instruction.operands[0]
+        first_type = function.values[first]
+    }
+    result: s32 = -1
+    if instruction.result >= 0 { result = function.values[instruction.result] }
+    if op == .Jump {
+        Edge(out, function, instruction.edges[0], positions, at)
+        return
+    }
+    Indent(out)
+    if op == .Branch {
+        Put(out, "if (")
+        Value(out, first)
+        Put(out, ") {\n")
+        out.depth += 1
+        Edge(out, function, instruction.edges[0], positions, at)
+        out.depth -= 1
+        Indent(out)
+        Put(out, "} else {\n")
+        out.depth += 1
+        Edge(out, function, instruction.edges[1], positions, at)
+        out.depth -= 1
+        Indent(out)
+        Put(out, "}\n")
+        return
+    }
+    if result >= 0 && op != .Aggregate && op != .Insert && op != .Extract && op != .Allocate {
+        if out.linear { Put(out, "const ") }
+        Value(out, instruction.result)
+        if out.linear { Put(out, ": "); Put(out, TypeName(out.program.types[result])) }
+        Put(out, " = ")
+    }
+    operator := BinaryOperator(op)
+    if operator != "" {
+        Binary(out, function, instruction, operator)
+    } else if op == .Constant {
+        Constant(out, instruction.symbol)
+    } else if op == .Null {
+        Put(out, "0n")
+    } else if op == .GlobalAddress {
+        Name(out, "ziGlobal", instruction.symbol)
+    } else if op == .FunctionAddress {
+        Big(out, cast(u64)instruction.symbol + 1)
+    } else if op == .Negate || op == .BitNot {
+        type := out.program.types[result]
+        if type.kind == .Integer {
+            OpenInt(out, type)
+            Put(out, ifx op == .Negate then "-" else "~")
+            BigValue(out, function, first)
+            CloseInt(out, type)
+        } else {
+            Put(out, "-")
+            Value(out, first)
+        }
+    } else if op == .ShiftLeft || op == .ShiftRight {
+        type := out.program.types[result]
+        OpenInt(out, type)
+        Put(out, "ziShift(")
+        BigValue(out, function, first)
+        Put(out, ", ")
+        BigValue(out, function, instruction.operands[1])
+        Put(out, ", ")
+        Big(out, cast(u64)type.bits)
+        Put(out, ifx op == .ShiftRight then ", true)" else ", false)")
+        CloseInt(out, type)
+    } else if op == .SquareRoot {
+        Put(out, "Math.sqrt(")
+        Value(out, first)
+        Put(out, ")")
+    } else if op == .Convert || op == .Bitcast {
+        Convert(out, function, first, out.program.types[result], op == .Bitcast)
+    } else if op == .Aggregate {
+        id := instruction.result
+        Value(out, id)
+        Put(out, " = new Uint8Array(")
+        Number(out, Size(out, result))
+        Put(out, ");\n")
+        for operand, index: instruction.operands {
+            type := function.values[operand]
+            Indent(out)
+            StoreAt(out, id, Member(out, result, index), Size(out, type), out.program.types[type], operand)
+        }
+        return
+    } else if op == .Extract || op == .Insert {
+        expected: s64 = ifx op == .Extract then 1 else 2
+        source := instruction.result
+        type_id := result
+        if op == .Insert {
+            type_id = function.values[instruction.operands[1]]
+            Value(out, source)
+            Put(out, " = ")
+            Value(out, first)
+            Put(out, ".slice();\n")
+            Indent(out)
+        } else {
+            source = first
+        }
+        Put(out, "{ const offset = ")
+        AggregateMember(out, function, instruction, first_type, expected)
+        Put(out, "; ")
+        if op == .Extract {
+            Value(out, instruction.result)
+            Put(out, " = ")
+            OpenRead(out, out.program.types[type_id])
+        } else {
+            OpenStore(out, out.program.types[type_id])
+        }
+        Value(out, source)
+        Put(out, ".subarray(offset, offset + ")
+        Number(out, Size(out, type_id))
+        if op == .Extract {
+            PutRead(out, out.program.types[type_id])
+            Put(out, "; }\n")
+        } else {
+            StoreValue(out, out.program.types[type_id], instruction.operands[1])
+            Indent(out)
+            Put(out, "}\n")
+        }
+        return
+    } else if op == .Allocate {
+        id := instruction.result
+        type := out.program.types[result].element
+        size := Size(out, type)
+        Value(out, id)
+        Put(out, " = ziLocal(frame, ")
+        Number(out, id)
+        Put(out, ", ")
+        Number(out, size)
+        Put(out, ");\n")
+        if first >= 0 {
+            Indent(out)
+            OpenStore(out, out.program.types[type])
+            Put(out, "ziBytes(")
+            Value(out, id)
+            Put(out, ", ")
+            Number(out, size)
+            Put(out, ", true")
+            StoreValue(out, out.program.types[type], first)
+        }
+        return
+    } else if op == .Load || op == .Store {
+        type := out.program.types[first_type].element
+        if op == .Load { OpenRead(out, out.program.types[type]) }
+        else { OpenStore(out, out.program.types[type]) }
+        Put(out, "ziBytes(")
+        Value(out, first)
+        Put(out, ", ")
+        Number(out, Size(out, type))
+        if op == .Store {
+            Put(out, ", true")
+            StoreValue(out, out.program.types[type], instruction.operands[1])
+            return
+        }
+        PutRead(out, out.program.types[type])
+    } else if op == .FieldAddress || op == .ElementAddress {
+        type := out.program.types[first_type].element
+        count := instruction.operands.count
+        Put(out, ifx count == 4 then "ziSlice(" else "ziAddress(")
+        Value(out, first)
+        Put(out, ", ")
+        if count == 1 {
+            Number(out, Member(out, type, cast(s64)instruction.immediate))
+        } else {
+            if count < 4 { Put(out, "ziMember(") }
+            BigValue(out, function, instruction.operands[1])
+            Put(out, ", ")
+            if count == 2 { Big(out, cast(u64)out.program.types[type].count) }
+            else { BigValue(out, function, instruction.operands[2]) }
+            if count == 4 {
+                Put(out, ", ")
+                BigValue(out, function, instruction.operands[3])
+            }
+            Put(out, ", ")
+            Number(out, Size(out, out.program.types[result].element))
+            if count < 4 { Put(out, ")") }
+        }
+        Put(out, ")")
+    } else if op == .Resize || op == .BytesEqual {
+        Put(out, ifx op == .Resize then "ziResize(" else "ziEqualBytes(")
+        for id, index: instruction.operands {
+            if index > 0 { Put(out, ", ") }
+            BigValue(out, function, id)
+        }
+        if op == .Resize {
+            Put(out, ", ")
+            Number(out, Size(out, out.program.types[result].element))
+        }
+        Put(out, ")")
+    } else if op == .Call || op == .CallIndirect || op == .HostCall {
+        Call(out, function, instruction)
+    } else if op == .Return {
+        Put(out, "return")
+        if first >= 0 { Put(out, " "); Value(out, first) }
+    } else if op == .Trap {
+        Put(out, "return ziTrap(\"checked trap ")
+        Number(out, cast(s64)instruction.immediate)
+        Put(out, "\")")
+    } else if op == .Unreachable {
+        Put(out, "return ziTrap(\"unreachable instruction\")")
+    } else {
+        Diagnostic(SpanOf(out, instruction.origin), CString("zir_ts.instruction"),
+            CString("TypeScript does not implement lowered opcode %d"), cast(s32)op)
+        out.failed = true
+    }
+    Put(out, ";\n")
+}
+
+Parameters :: (out: *Emitter, types: []s32, indirect: bool) {
+    if indirect { Put(out, "target: bigint") }
+    for type, index: types {
+        if indirect || index > 0 { Put(out, ", ") }
+        Name(out, "a", index)
+        Put(out, ": ")
+        Put(out, TypeName(out.program.types[type]))
+    }
+}
+
+HostBody :: (out: *Emitter, function: *LIR.LirFunction) -> string {
+    module := out.program.modules[function.module]
+    if function.calling != .Host || !function.external { return "" }
+    if module == "ziran.platform" {
+        if function.name == "ziran.platform.write_all" { return "ziWrite(Number(a0), ziBytes(a1, Number(a2)));" }
+        if function.name == "ziran.print.signed" || function.name == "ziran.print.unsigned" { return "ziPrint(a0.toString());" }
+        if function.name == "ziran.print.bool" { return "ziPrint(a0 ? \"true\" : \"false\");" }
+        if function.name == "ziran.print.float32" { return "ziPrintFloat(a0, true);" }
+        if function.name == "ziran.print.float64" { return "ziPrintFloat(a0, false);" }
+    }
+    if module == "std_guest_process" {
+        if function.name == "ArgumentCountHost" { return "return process.argv.length - 1;" }
+        if function.name == "ArgumentHost" { return "return ziArgument(a0);" }
+    }
+    return ""
+}
+
+NativeSize :: (out: *Emitter, index: s32) -> bool {
+    type := out.program.types[index]
+    return type.kind == .Integer && type.bits == 64 && !type.is_signed
+}
+
+NativeBody :: (out: *Emitter, function: *LIR.LirFunction) -> string {
+    if !function.external || function.calling != .C || function.foreign_library != "c" || function.variadic { return "" }
+    params := function.parameters
+    result := out.program.types[function.result].kind
+    if function.foreign_symbol == "calloc" && params.count == 2 && result == .Pointer &&
+        NativeSize(out, params[0]) && NativeSize(out, params[1]) {
+        return "return ziCalloc(a0, a1);"
+    }
+    if function.foreign_symbol == "free" && params.count == 1 && result == .Void && out.program.types[params[0]].kind == .Pointer {
+        return "ziFree(a0);"
+    }
+    if function.foreign_symbol == "memcpy" && params.count == 3 && result == .Pointer &&
+        out.program.types[params[0]].kind == .Pointer && out.program.types[params[1]].kind == .Pointer && NativeSize(out, params[2]) {
+        return "ziBytes(a0, Number(a2), true).set(ziBytes(a1, Number(a2))); return a0;"
+    }
+    return ""
+}
+
+CustomHost :: (out: *Emitter, function: *LIR.LirFunction) -> bool {
+    return function.external && function.calling == .Host && HostBody(out, function) == ""
+}
+
+SyntheticDispatch :: (out: *Emitter, function: *LIR.LirFunction) -> bool {
+    return out.library && out.program.modules[function.module] == "__zx_module_dispatch"
+}
+
+HostKeyPart :: (out: *Emitter, part: string) {
+    for index: 0..part.count - 1 {
+        byte := part[index]
+        if byte < 32 || byte == 34 || byte == 92 {
+            unused fprintf(out.file, CString("\\u%04x"), cast(u32)byte)
+        } else {
+            Put(out, part[index:index + 1])
+        }
+    }
+}
+
+HostKey :: (out: *Emitter, function: *LIR.LirFunction) {
+    Put(out, "\"")
+    HostKeyPart(out, out.program.modules[function.module])
+    Put(out, ":")
+    HostKeyPart(out, function.name)
+    Put(out, "\"")
+}
+
+MarkHostViews :: (out: *Emitter, type: s32, shapes: []u8) {
+    if shapes[type] < Verify.LirHostShapeViews || out.host_result_views[type] { return }
+    out.host_result_views[type] = true
+    value := out.program.types[type]
+    if Verify.LirHostView(<<out.program, type) {
+        MarkHostViews(out, out.program.types[value.fields[0]].element, shapes)
+    } else if value.kind == .Array {
+        MarkHostViews(out, value.element, shapes)
+    } else {
+        for field: value.fields { MarkHostViews(out, field, shapes) }
+    }
+}
+
+HostViewShapes :: (out: *Emitter) -> bool {
+    shapes: Vec(u8)
+    if !Verify.LirHostShapes(<<out.program, *shapes) { return false }
+    for index: 0..out.program.functions.count - 1 {
+        function := *out.program.functions[index]
+        if !SyntheticDispatch(out, function) && CustomHost(out, function) { MarkHostViews(out, function.result, shapes[:]) }
+    }
+    has_views := false
+    for copy: out.host_result_views { has_views = has_views || copy }
+    if !has_views { return true }
+    Put(out, Runtime.HostValueRuntime)
+    Put(out, "const ziHostShapes = new Map<number, ZiHostShape>([\n")
+    for copy, id: out.host_result_views {
+        if !copy { continue }
+        value := out.program.types[id]
+        Name(out, "    [", id)
+        if Verify.LirHostView(<<out.program, cast(s32)id) {
+            element := out.program.types[value.fields[0]].element
+            Name(out, ", { kind: \"view\", element: ", element)
+            Name(out, ", stride: ", Size(out, element))
+        } else if value.kind == .Array {
+            Name(out, ", { kind: \"array\", element: ", value.element)
+            Name(out, ", stride: ", Size(out, value.element))
+            Name(out, ", count: ", value.count)
+        } else {
+            Put(out, ", { kind: \"record\", fields: [")
+            for field, index: value.fields {
+                if !out.host_result_views[field] { continue }
+                Name(out, "[", Member(out, cast(s32)id, index))
+                Name(out, ", ", field)
+                Put(out, "], ")
+            }
+            Put(out, "]")
+        }
+        Put(out, " }],\n")
+    }
+    Put(out, "]);\n\n")
+    return true
+}
+
+HostDeclaration :: (out: *Emitter) {
+    Put(out, Runtime.HostRuntime)
+    Put(out, "\nexport type ZiHost = {\n")
+    for index: 0..out.program.functions.count - 1 {
+        function := *out.program.functions[index]
+        if SyntheticDispatch(out, function) || !CustomHost(out, function) { continue }
+        Put(out, "    ")
+        HostKey(out, function)
+        Put(out, ": (memory: ZiHostMemory")
+        if function.parameters.count > 0 { Put(out, ", ") }
+        Parameters(out, function.parameters, false)
+        Put(out, ") => ")
+        Put(out, TypeName(out.program.types[function.result]))
+        Put(out, ";\n")
+    }
+    Put(out, "};\nlet ziActiveHost: ZiHost | undefined;\n")
+    if !out.library && out.program.initializers.count > 0 { Put(out, "let ziInitialized = false;\nlet ziInitializing = false;\n") }
+}
+
+HostBridge :: (out: *Emitter, function: *LIR.LirFunction) {
+    type := out.program.types[function.result]
+    aggregate := type.kind == .Array || type.kind == .Record
+    views := out.host_result_views[function.result]
+    Put(out, "    const host = ziActiveHost;\n    if (host === undefined) return ziTrap(\"capabilities are unbound\");\n    ")
+    if type.kind != .Void { Put(out, "return ") }
+    if aggregate { Put(out, ifx views then "ziHostValue(" else "ziRecordValue(") }
+    if type.kind == .Integer {
+        OpenInt(out, type)
+        if type.bits < 64 { Put(out, "BigInt(") }
+    }
+    if type.kind == .Float && type.bits == 32 { Put(out, "Math.fround(") }
+    Put(out, "host[")
+    HostKey(out, function)
+    Put(out, "](ziHostMemory")
+    for argument, index: function.parameters {
+        Name(out, ", a", index)
+        arg := out.program.types[argument]
+        if arg.kind == .Array || arg.kind == .Record { Put(out, ".slice()") }
+    }
+    Put(out, ")")
+    if aggregate {
+        Name(out, ", ", Size(out, function.result))
+        if views { Name(out, ", ", function.result) }
+        Put(out, ")")
+    }
+    if type.kind == .Integer {
+        if type.bits < 64 { Put(out, ")") }
+        CloseInt(out, type)
+    }
+    if type.kind == .Float && type.bits == 32 { Put(out, ")") }
+    Put(out, ";\n")
+}
+
+RegionPlan :: struct {
+    order: []s64
+    positions: []s64
+    ends: []s64
+}
+
+MaxNodeBlockDepth :: 512
+
+RegionFits :: (plan: *RegionPlan, start: s64, last: s64, loop: bool, depth: s64) -> bool {
+    nesting := depth + 3
+    for at: start + 1..last {
+        if (loop || at > plan.ends[start]) && Regions.LocalLabel(plan.ends, start, at) { nesting += 1 }
+        if nesting > MaxNodeBlockDepth { return false }
+    }
+    return true
+}
+
+RegionDispatch :: (out: *Emitter, function: *LIR.LirFunction, plan: *RegionPlan, start: s64, last: s64) {
+    out.dispatch_start = start
+    out.dispatch_end = last
+    Indent(out)
+    Put(out, "{\n")
+    out.depth += 1
+    Indent(out)
+    Name(out, "let regionBlock: number = ", start)
+    Put(out, ";\n")
+    Indent(out)
+    Name(out, "region", start)
+    Put(out, ": while (true) {\n")
+    out.depth += 1
+    Indent(out)
+    Put(out, "switch (regionBlock) {\n")
+    out.depth += 1
+    for at: start..last {
+        Indent(out)
+        Name(out, "case ", at)
+        Put(out, ": {\n")
+        out.depth += 1
+        block := *function.blocks[plan.order[at]]
+        for index: 0..block.instructions.count - 1 {
+            Instruction(out, function, *block.instructions[index], plan.positions, at)
+        }
+        out.depth -= 1
+        Indent(out)
+        Put(out, "}\n")
+    }
+    Indent(out)
+    Put(out, "default: return ziTrap(\"invalid region block\");\n")
+    for closure: 1..3 {
+        out.depth -= 1
+        Indent(out)
+        Put(out, "}\n")
+    }
+    out.dispatch_end = -1
+}
+
+Region :: (out: *Emitter, function: *LIR.LirFunction, plan: *RegionPlan, start: s64, last: s64, loop: bool) {
+    if !RegionFits(plan, start, last, loop, out.depth) {
+        RegionDispatch(out, function, plan, start, last)
+        return
+    }
+    if loop {
+        Indent(out)
+        Name(out, "loop", start)
+        Put(out, ": while (true) {\n")
+        out.depth += 1
+    }
+    at := last
+    while at > start {
+        if (loop || at > plan.ends[start]) && Regions.LocalLabel(plan.ends, start, at) {
+            Indent(out)
+            Name(out, "block", at)
+            Put(out, ": {\n")
+            out.depth += 1
+        }
+        at -= 1
+    }
+    while at <= last {
+        if at > start {
+            out.depth -= 1
+            Indent(out)
+            Put(out, "}\n")
+            if plan.ends[at] >= 0 {
+                Region(out, function, plan, at, plan.ends[at], true)
+                at = plan.ends[at] + 1
+                continue
+            }
+        }
+        if at == start && !loop && plan.ends[at] >= 0 {
+            Region(out, function, plan, at, plan.ends[at], true)
+            at = plan.ends[at] + 1
+            continue
+        }
+        block := *function.blocks[plan.order[at]]
+        for index: 0..block.instructions.count - 1 {
+            Instruction(out, function, *block.instructions[index], plan.positions, at)
+        }
+        at += 1
+    }
+    if loop {
+        out.depth -= 1
+        Indent(out)
+        Put(out, "}\n")
+    }
+}
+
+ScalarFunction :: (out: *Emitter, function: *LIR.LirFunction) -> bool {
+    if function.external || function.blocks.count != 1 { return false }
+    for type: function.values {
+        item := out.program.types[type]
+        if item.kind != .Bool && !(item.kind == .Float && item.bits == 64) { return false }
+    }
+    for instruction: function.blocks[0].instructions {
+        op := instruction.op
+        if op == .Fuel || op == .Return || op == .Call || op == .Negate || op >= .Add && op <= .Remainder { continue }
+        if op == .Constant {
+            value := out.program.constants[instruction.symbol]
+            if out.program.types[value.type].kind == .Bool || FiniteDouble(value.bits) { continue }
+        }
+        if op >= .Equal && op <= .GreaterEqual &&
+            out.program.types[function.values[instruction.operands[0]]].kind == .Float { continue }
+        return false
+    }
+    return true
+}
+
+Function :: (out: *Emitter, function: *LIR.LirFunction, id: s64) -> bool {
+    out.yielding = out.managed[id]
+    Put(out, ifx ExportDirect(out, id) then "\nexport function " else ifx out.yielding then "\nfunction* " else "\nfunction ")
+    Procedure(out, id)
+    Put(out, "(")
+    out.linear = ScalarFunction(out, function)
+    if out.linear {
+        for type, index: function.parameters {
+            if index > 0 { Put(out, ", ") }
+            Value(out, function.blocks[0].parameters[index])
+            Put(out, ": ")
+            Put(out, TypeName(out.program.types[type]))
+        }
+    } else { Parameters(out, function.parameters, false) }
+    Put(out, "): ")
+    if out.yielding { Put(out, "Generator<ZiTask, ") }
+    Put(out, TypeName(out.program.types[function.result]))
+    if out.yielding { Put(out, ", ZiResult>") }
+    Put(out, " {\n")
+    if function.external {
+        if CustomHost(out, function) { HostBridge(out, function) }
+        else {
+            Put(out, "    ")
+            Put(out, ifx function.calling == .Host then HostBody(out, function) else NativeBody(out, function))
+            Put(out, "\n")
+        }
+        Put(out, "}\n")
+        return true
+    }
+    if out.linear {
+        out.depth = 1
+        block := *function.blocks[0]
+        positions: []s64
+        for index: 0..block.instructions.count - 1 {
+            Instruction(out, function, *block.instructions[index], positions, 0)
+        }
+        Put(out, "}\n")
+        return !out.failed
+    }
+    count := function.blocks.count
+    order: Vec(s64)
+    positions: Vec(s64)
+    ends: Vec(s64)
+    if !VecResize(order, count) || !VecResize(positions, count) || !VecResize(ends, count) {
+        Diagnostic(SpanOf(out, function.origin), CString("zir_ts.memory"), CString("cannot allocate TypeScript control-flow plan"))
+        return false
+    }
+    if !Regions.Plan(function, order[:], positions[:], ends[:]) {
+        Diagnostic(SpanOf(out, function.origin), CString("zir_ts.control"), CString("control flow cannot be represented with structured TypeScript blocks"))
+        return false
+    }
+    for type, index: function.values {
+        Name(out, "    let v", index)
+        Put(out, "!: ")
+        Put(out, TypeName(out.program.types[type]))
+        Put(out, ";\n")
+    }
+    for parameter, index: function.blocks[function.entry].parameters {
+        Name(out, "    v", parameter)
+        Name(out, " = a", index)
+        Put(out, ";\n")
+    }
+    Put(out, "    const frame = new Map<number, bigint>();\n    try {\n")
+    out.depth = 2
+    plan := RegionPlan.{order[:], positions[:], ends[:]}
+    Region(out, function, *plan, 0, count - 1, false)
+    Put(out, "        return ziTrap(\"invalid control flow\");\n    } finally {\n        ziRelease(frame);\n    }\n}\n")
+    return !out.failed
+}
+
+SignatureMatches :: (type: LIR.LirType, function: *LIR.LirFunction) -> bool {
+    if type.result != function.result || type.calling != function.calling || type.parameters.count != function.parameters.count { return false }
+    for param, index: type.parameters { if param != function.parameters[index] { return false } }
+    return true
+}
+
+CallTargets :: (program: *LIR.LirProgram, starts: []s64, targets: *Vec(s64)) -> bool {
+    for function, id: program.functions {
+        starts[id] = targets.count
+        for block: function.blocks {
+            for instruction: block.instructions {
+                if instruction.op == .Call {
+                    if !VecPush(<<targets, cast(s64)instruction.symbol) { return false }
+                } else if instruction.op == .CallIndirect {
+                    type := program.types[function.values[instruction.operands[0]]]
+                    for candidate: 0..program.functions.count - 1 {
+                        if SignatureMatches(type, *program.functions[candidate]) && !VecPush(<<targets, candidate) { return false }
+                    }
+                }
+            }
+        }
+    }
+    starts[program.functions.count] = targets.count
+    return true
+}
+
+CallCycles :: (program: *LIR.LirProgram, managed: []bool) -> bool {
+    count := program.functions.count
+    starts: Vec(s64)
+    targets: Vec(s64)
+    numbers: Vec(s64)
+    lows: Vec(s64)
+    active: Vec(s64)
+    frames: Vec(s64)
+    next: Vec(s64)
+    if !VecResize(starts, count + 1) || !VecResize(numbers, count) || !VecResize(lows, count) ||
+        !VecResize(active, count) || !VecResize(frames, count) || !VecResize(next, count) ||
+        !CallTargets(program, starts[:], *targets) { return false }
+    stamp: s64
+    top: s64
+    for root: 0..count - 1 {
+        if numbers[root] != 0 { continue }
+        depth := cast(s64)0
+        frames[depth] = root
+        while depth >= 0 {
+            id := frames[depth]
+            if numbers[id] == 0 {
+                stamp += 1
+                numbers[id] = stamp
+                lows[id] = stamp
+                next[id] = starts[id]
+                active[top] = id
+                top += 1
+            }
+            if next[id] < starts[id + 1] {
+                target := targets[next[id]]
+                next[id] += 1
+                if numbers[target] == 0 {
+                    depth += 1
+                    frames[depth] = target
+                } else if numbers[target] > 0 && numbers[target] < lows[id] {
+                    lows[id] = numbers[target]
+                }
+                if id == target { managed[id] = true }
+                continue
+            }
+            if lows[id] == numbers[id] {
+                recursive := active[top - 1] != id || managed[id]
+                while top > 0 {
+                    top -= 1
+                    member := active[top]
+                    numbers[member] = -1
+                    managed[member] = recursive
+                    if member == id { break }
+                }
+            }
+            depth -= 1
+            if depth >= 0 && numbers[id] > 0 && lows[id] < lows[frames[depth]] {
+                lows[frames[depth]] = lows[id]
+            }
+        }
+    }
+    return true
+}
+
+Dispatch :: (out: *Emitter, type: LIR.LirType, id: s64) {
+    task := out.task_dispatch[id]
+    Name(out, ifx task then "\nfunction* ziCall" else "\nfunction ziCall", id)
+    Put(out, "(")
+    Parameters(out, type.parameters, true)
+    Put(out, "): ")
+    if task { Put(out, "Generator<ZiTask, ") }
+    Put(out, TypeName(out.program.types[type.result]))
+    if task { Put(out, ", ZiResult>") }
+    Put(out, " {\n    switch (target) {\n")
+    for index: 0..out.program.functions.count - 1 {
+        function := *out.program.functions[index]
+        if SyntheticDispatch(out, function) || !SignatureMatches(type, function) { continue }
+        Put(out, "        case ")
+        Big(out, cast(u64)index + 1)
+        Put(out, ": return ")
+        if out.managed[index] { Put(out, "(yield ") }
+        Procedure(out, index)
+        Put(out, "(")
+        for unused_type, arg: type.parameters {
+            if arg > 0 { Put(out, ", ") }
+            Name(out, "a", arg)
+        }
+        Put(out, ")")
+        if out.managed[index] {
+            Put(out, ") as ")
+            Put(out, TypeName(out.program.types[type.result]))
+        }
+        Put(out, ";\n")
+    }
+    Put(out, "        default: return ziTrap(\"invalid procedure reference\");\n    }\n}\n")
+}
+
+Global :: (out: *Emitter, global: LIR.LirGlobal, id: s64) {
+    type := out.program.types[global.type]
+    Name(out, "\nconst ziGlobal", id)
+    Put(out, " = ziAllocate(")
+    if global.constant >= 0 && type.kind == .Array {
+        Put(out, "new Uint8Array([")
+        for byte: out.program.constants[global.constant].bytes { Number(out, byte); Put(out, ", ") }
+        Put(out, "])")
+    } else {
+        Put(out, "new Uint8Array(")
+        Number(out, Size(out, global.type))
+        Put(out, ")")
+    }
+    Put(out, ifx global.writable then ", true, null);\n" else ", false, null);\n")
+    if global.constant < 0 || type.kind == .Array { return }
+    OpenStore(out, type)
+    Name(out, "ziBytes(ziGlobal", id)
+    Put(out, ", ")
+    Number(out, Size(out, global.type))
+    Put(out, ", true")
+    StorePrefix(out, type)
+    Constant(out, global.constant)
+    StoreSuffix(out, type)
+}
+
+Preflight :: (out: *Emitter) -> bool {
+    valid := true
+    for i: 0..out.program.functions.count - 1 {
+        function := *out.program.functions[i]
+        if function.assembly_required {
+            Diagnostic(SpanOf(out, function.origin), CString("zir_ts.assembly"),
+                CString("procedure requires target-specific assembly: %.*s"),
+                cast(s32)function.name.count, CString(function.name))
+            valid = false
+        }
+        if function.external && function.calling != .Host && NativeBody(out, function) == "" {
+            Diagnostic(SpanOf(out, function.origin), CString("zir_ts.foreign"),
+                CString("TypeScript cannot call native import %.*s:%.*s"),
+                cast(s32)function.foreign_library.count, CString(function.foreign_library),
+                cast(s32)function.foreign_symbol.count, CString(function.foreign_symbol))
+            valid = false
+        }
+    }
+    for type, id: out.program.types {
+        if type.kind == .Void || type.kind == .Capability { continue }
+        bytes := Size(out, cast(s32)id)
+        if bytes >= 0 && bytes <= 4294967295 { continue }
+        Diagnostic(SpanOf(out, -1), CString("zir_ts.layout"), CString("TypeScript cannot represent lowered type %jd"), id)
+        valid = false
+    }
+    if out.library { return valid }
+    entry := out.program.functions[out.program.entry]
+    kind := out.program.types[entry.result].kind
+    if entry.parameters.count != 0 || kind != .Void && kind != .Bool && kind != .Integer {
+        Diagnostic(SpanOf(out, entry.origin), CString("zir_ts.entry"), CString("entry must take () or (s32, **u8) and return void, bool, or an integer"))
+        valid = false
+    }
+    return valid
+}
+
+Initializers :: (out: *Emitter) {
+    for initializer: out.program.initializers {
+        Indent(out)
+        if out.managed[initializer] { Put(out, "ziExecute(") }
+        Procedure(out, initializer)
+        Put(out, ifx out.managed[initializer] then "());\n" else "();\n")
+    }
+}
+
+CheckBindings :: (out: *Emitter) {
+    for index: 0..out.program.functions.count - 1 {
+        function := *out.program.functions[index]
+        if SyntheticDispatch(out, function) || !CustomHost(out, function) { continue }
+        Put(out, "    if (typeof host[")
+        HostKey(out, function)
+        Put(out, "] !== \"function\") return ziTrap(\"unbound capability \" + ")
+        HostKey(out, function)
+        Put(out, ");\n")
+    }
+}
+
+PublicArgument :: (out: *Emitter, type_id: s32, index: s64) {
+    type := out.program.types[type_id]
+    if type.kind == .Array || type.kind == .Record {
+        Put(out, "ziRecordValue(")
+        Name(out, "a", index)
+        Put(out, ", ")
+        Number(out, Size(out, type_id))
+        Put(out, ")")
+    } else if type.kind == .Integer {
+        OpenInt(out, type)
+        if type.bits < 64 { Put(out, "BigInt(") }
+        Name(out, "a", index)
+        if type.bits < 64 { Put(out, ")") }
+        CloseInt(out, type)
+    } else if type.kind == .Float && type.bits == 32 {
+        Name(out, "Math.fround(a", index)
+        Put(out, ")")
+    } else {
+        Name(out, "a", index)
+    }
+}
+
+LibraryExports :: (out: *Emitter, host: bool) {
+    out.depth = 0
+    if host {
+        Put(out, "\nexport function ziBindHost(host: ZiHost): void {\n")
+        Put(out, "    if (ziActiveHost !== undefined) return ziTrap(\"capabilities are already bound\");\n")
+        CheckBindings(out)
+        Put(out, "    ziActiveHost = host;\n    try {\n")
+        out.depth = 2
+        Initializers(out)
+        Put(out, "    } catch (error) {\n        ziActiveHost = undefined;\n        throw error;\n    }\n}\n")
+    } else { Initializers(out) }
+    for name, index: out.exports {
+        if name == "" || ExportDirect(out, index) { continue }
+        if !out.direct {
+            function := *out.program.functions[index]
+            Name(out, "function ziExport", index)
+            Put(out, "(")
+            Parameters(out, function.parameters, false)
+            Put(out, "): ")
+            Put(out, TypeName(out.program.types[function.result]))
+            Put(out, " {\n    return ")
+            if out.managed[index] { Put(out, "ziExecute(") }
+            Procedure(out, index)
+            Put(out, "(")
+            for type, arg: function.parameters {
+                if arg > 0 { Put(out, ", ") }
+                PublicArgument(out, type, arg)
+            }
+            Put(out, ifx out.managed[index] then "));\n}\n" else ");\n}\n")
+        }
+        Put(out, "export { ")
+        if out.direct { Procedure(out, index) } else { Name(out, "ziExport", index) }
+        Put(out, " as \"")
+        HostKeyPart(out, name)
+        Put(out, "\" };\n")
+    }
+}
+
+Entry :: (out: *Emitter, host: bool) {
+    program := out.program
+    Put(out, "\n")
+    if host {
+        Put(out, "export function ziRun(host: ZiHost): number {\n")
+        CheckBindings(out)
+        if program.initializers.count > 0 { Put(out, "    if (ziInitializing) return ziTrap(\"reentrant module initialization\");\n") }
+        Put(out, "    const previousHost = ziActiveHost;\n    ziActiveHost = host;\n    try {\n")
+        if program.initializers.count > 0 {
+            Put(out, "        if (!ziInitialized) {\n            ziInitializing = true;\n            try {\n")
+            out.depth = 4
+            Initializers(out)
+            Put(out, "                ziInitialized = true;\n            } finally {\n                ziInitializing = false;\n            }\n        }\n")
+        }
+        out.depth = 2
+    } else {
+        out.depth = 0
+        Initializers(out)
+    }
+    kind := program.types[program.functions[program.entry].result].kind
+    Indent(out)
+    if kind != .Void { Put(out, ifx host then "return Number(BigInt(" else "process.exitCode = Number(BigInt(") }
+    if out.managed[program.entry] { Put(out, "ziExecute(") }
+    Procedure(out, program.entry)
+    Put(out, ifx out.managed[program.entry] then "())" else "()")
+    if kind != .Void { Put(out, ") & 255n)") }
+    Put(out, ";\n")
+    if host {
+        if kind == .Void { Put(out, "        return 0;\n") }
+        Put(out, "    } finally {\n        ziActiveHost = previousHost;\n    }\n}\n")
+    }
+}
+
+SelectExports :: (out: *Emitter, exports: []Lowering.AssemblyExportRoot, names: []string) -> bool {
+    for root: exports {
+        name := IR.CText(*root.function.name[0])
+        module := IR.CText(*root.module.name[0])
+        for prior: names {
+            if prior != name { continue }
+            Diagnostic(root.function.span, CString("zir_ts.export"), CString("duplicate TypeScript export name: %s"), *root.function.name[0])
+            return false
+        }
+        found := false
+        for function, index: out.program.functions {
+            if function.name != name || out.program.modules[function.module] != module { continue }
+            names[index] = name
+            found = true
+            break
+        }
+        if !found {
+            Diagnostic(root.function.span, CString("zir_ts.export"), CString("TypeScript export is absent from lowered IR: %s"), *root.function.name[0])
+            return false
+        }
+    }
+    return true
+}
+
+#scope_export
+
+EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.AssemblyExportRoot) -> bool {
+    out := Emitter.{file = file, program = program, library = exports.count > 0, dispatch_end = -1}
+    if !Preflight(*out) { return false }
+    names: Vec(string)
+    if out.library {
+        if !VecResize(names, program.functions.count) {
+            Diagnostic(SpanOf(*out, -1), CString("zir_ts.memory"), CString("cannot allocate TypeScript export names"))
+            return false
+        }
+        out.exports = names[:]
+        if !SelectExports(*out, exports, out.exports) { return false }
+    }
+    managed: Vec(bool)
+    task_dispatch: Vec(bool)
+    if !VecResize(managed, program.functions.count) || !VecResize(task_dispatch, program.types.count) || !CallCycles(program, managed[:]) {
+        Diagnostic(SpanOf(*out, -1), CString("zir_ts.memory"), CString("cannot allocate TypeScript call graph"))
+        return false
+    }
+    out.managed = managed[:]
+    out.task_dispatch = task_dispatch[:]
+    recursive := false
+    for use_stack, index: out.managed {
+        if !use_stack { continue }
+        recursive = true
+        for type, type_id: program.types {
+            if type.kind == .Function && SignatureMatches(type, *program.functions[index]) { task_dispatch[type_id] = true }
+        }
+    }
+    out.direct = !recursive && out.library && program.globals.count == 0 && program.initializers.count == 0
+    host := false
+    for index: 0..program.functions.count - 1 {
+        function := *program.functions[index]
+        if SyntheticDispatch(*out, function) { continue }
+        if CustomHost(*out, function) { host = true }
+        if !ScalarFunction(*out, function) { out.direct = false }
+    }
+    if !out.direct { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }
+    if recursive { Put(*out, Runtime.CallRuntime) }
+    host_views: Vec(bool)
+    if host {
+        HostDeclaration(*out)
+        views_ok := VecResize(host_views, program.types.count)
+        if views_ok { out.host_result_views = host_views[:] }
+        if !views_ok || !HostViewShapes(*out) {
+            Diagnostic(SpanOf(*out, -1), CString("zir_ts.memory"), CString("cannot allocate TypeScript host value shapes"))
+            return false
+        }
+    }
+    for global, index: program.globals { Global(*out, global, index) }
+    for index: 0..program.functions.count - 1 {
+        if SyntheticDispatch(*out, *program.functions[index]) { continue }
+        if !Function(*out, *program.functions[index], index) { return false }
+    }
+    if !out.direct { for type, index: program.types { if type.kind == .Function { Dispatch(*out, type, index) } } }
+    if out.library { LibraryExports(*out, host) } else { Entry(*out, host) }
+    return true
+}

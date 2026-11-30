@@ -1,0 +1,162 @@
+IR :: #import "compiler_ir"
+CLI :: #import "compiler_cli"
+Zx :: #import "compiler_zx_run"
+Lowering :: #import "compiler_zir_lower"
+TS :: #import "compiler_ts_backend"
+
+#scope_file
+libc :: #system_library "libc";
+compiler :: #system_library "ziran";
+
+StaticText :: struct { data: *u8; count: usize }
+CString :: (s: string) -> *u8 { return (cast(*StaticText)*s).data }
+
+Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
+DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
+DiagnosticEnsureFailureReported :: (status: s32, command: *u8) -> s32 #foreign compiler "DiagnosticEnsureFailureReported";
+SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
+CompilerContextOpen :: () -> *void #foreign compiler "CompilerContextOpen";
+CompilerContextSelect :: (context: *void) -> *void #foreign compiler "CompilerContextSelect";
+CompilerContextClose :: (context: *void) -> s32 #foreign compiler "CompilerContextClose";
+CompilerConfigureTarget :: (target: s32, os: s32, cpu: s32) #foreign compiler "CompilerConfigureTarget";
+ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
+                            defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
+ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
+CheckCanonical :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";
+LinkImports :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "LinkImports";
+BindProvider :: (program: *IR.ZirProgram, binding: *u8) -> s32 #foreign compiler "BindHostProvider";
+BindModule :: (program: *IR.ZirProgram, module: *u8) -> s32 #foreign compiler "BindHostModule";
+GeneratedOutputOpen :: (path: *u8, temporary: *u8, size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
+GeneratedOutputReplace :: (temporary: *u8, path: *u8) -> s32 #foreign compiler "GeneratedOutputReplace";
+calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
+free :: (memory: *void) #foreign libc "free";
+fclose :: (stream: *void) -> s32 #foreign libc "fclose";
+ferror :: (stream: *void) -> s32 #foreign libc "ferror";
+unlink :: (path: *u8) -> s32 #foreign libc "unlink";
+
+TARGET_ZX :: 3
+
+Usage :: () -> s32 {
+    span: IR.ZirSourceSpan
+    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ...) -o FILE file.zi|file.zir ..."))
+    return 1
+}
+
+ExportRoot :: (program: *IR.ZirProgram, spec: *u8) -> Lowering.AssemblyExportRoot {
+    module_name: [IR.ZIR_NAME_MAX]u8
+    function_name: [IR.ZIR_NAME_MAX]u8
+    found: Lowering.AssemblyExportRoot
+    if CLI.SplitEntry(spec, *module_name[0], *function_name[0]) == 0 { return found }
+    for index: 0..program.module_count - 1 {
+        module := *program.modules[index]
+        if IR.CText(*module.name[0]) != IR.CText(*module_name[0]) { continue }
+        if found.module != null { return .{} }
+        found.module = module
+        for procedure: 0..module.function_count - 1 {
+            function := *module.functions[procedure]
+            if IR.CText(*function.name[0]) != IR.CText(*function_name[0]) { continue }
+            if found.function != null || function.checked == 0 || function.is_extern != 0 ||
+                function.is_template != 0 || function.is_global_initializer != 0 { return .{} }
+            found.function = function
+        }
+    }
+    return found
+}
+
+Output :: (owner: *Zx.ZxLowerOwner, path: *u8, exports: []Lowering.AssemblyExportRoot) -> s32 {
+    temporary: [4096]u8
+    file := GeneratedOutputOpen(path, *temporary[0], cast(usize)temporary.count)
+    if file == null { return 1 }
+    emitted := TS.EmitTypeScript(file, Zx.LowerView(owner), exports)
+    failed := ferror(file) != 0
+    closed := fclose(file)
+    if emitted && !failed && closed == 0 && GeneratedOutputReplace(*temporary[0], path) == 0 { return 0 }
+    unused unlink(*temporary[0])
+    return 1
+}
+
+#scope_export
+#program_export
+main :: (argc: s32, argv: **u8) -> s32 {
+    SetFormatArguments(argc, argv)
+    CLI.CommandLowerPriority()
+    root: *u8 = null
+    output: *u8 = null
+    entry: *u8 = null
+    checks: s32
+    define_count: s32
+    binding_count: s32
+    host_module_count: s32
+    export_count: s32
+    module_count: s32
+    entry_module: [IR.ZIR_NAME_MAX]u8
+    entry_function: [IR.ZIR_NAME_MAX]u8
+    module_paths := CLI.CommandModulePaths(argc)
+    option_storage := cast(**u8)calloc(cast(usize)argc * 4, size_of(*u8))
+    if module_paths == null || option_storage == null {
+        free(cast(*void)option_storage)
+        DiagnosticOutOfMemory()
+        return 1
+    }
+    defer free(cast(*void)option_storage)
+    defines := option_storage
+    bindings := *option_storage[argc]
+    host_modules := *option_storage[argc * 2]
+    exports := *option_storage[argc * 3]
+    options: [9]CLI.CommandOption = .{
+        .{name = CString("--root"), value = *root},
+        .{name = CString("--module-path"), value = module_paths, count = *module_count, capacity = argc},
+        .{name = CString("--define"), value = defines, count = *define_count, capacity = argc, valid = CLI.ValidDefine},
+        .{name = CString("-o"), value = *output},
+        .{name = CString("--entry"), value = *entry},
+        .{name = CString("--export"), value = exports, count = *export_count, capacity = argc},
+        .{name = CString("--checks"), flag = *checks},
+        .{name = CString("--bind"), value = bindings, count = *binding_count, capacity = argc},
+        .{name = CString("--bind-host"), value = host_modules, count = *host_module_count, capacity = argc},
+    }
+    first := CLI.ReadCommandOptions(argc, argv, *options[0], cast(usize)options.count)
+    if first <= 0 || root == null || output == null || (entry == null) == (export_count == 0) ||
+       entry != null && CLI.SplitEntry(entry, *entry_module[0], *entry_function[0]) == 0 { return Usage() }
+    context := CompilerContextOpen()
+    if context == null { DiagnosticOutOfMemory(); return 1 }
+    previous := CompilerContextSelect(context)
+    defer {
+        unused CompilerContextSelect(previous)
+        unused CompilerContextClose(context)
+    }
+    CompilerConfigureTarget(TARGET_ZX, 0, 0)
+    set: IR.ProgramSet
+    defer ProgramsFree(*set)
+    if ProgramsLoadWithDefines(*set, root, module_paths, module_count, defines, define_count, *argv[first], argc - first) == 0 { return 1 }
+    if checks != 0 { CLI.CommandEnableChecks(*set) }
+    if CheckCanonical(set.programs, set.count, set.paths) == 0 { return 1 }
+    merged: IR.ZirProgram
+    defer free(cast(*void)merged.modules)
+    if CLI.CommandMergePrograms(*set, *merged, ifx entry == null then null else *entry_module[0], argc - first) == 0 { return 1 }
+    merged.checks = checks
+    linked := *merged
+    if LinkImports(*linked, 1) == 0 { return 1 }
+    for index: 0..binding_count - 1 { if BindProvider(*merged, bindings[index]) == 0 { return 1 } }
+    for index: 0..host_module_count - 1 { if BindModule(*merged, host_modules[index]) == 0 { return 1 } }
+    link: Zx.ZxModuleBuild
+    roots: []Lowering.AssemblyExportRoot
+    if export_count > 0 {
+        link.exports = cast(*Lowering.AssemblyExportRoot)calloc(cast(usize)export_count, size_of(Lowering.AssemblyExportRoot))
+        if link.exports == null { DiagnosticOutOfMemory(); return 1 }
+        link.export_count = export_count
+        roots = link.exports[0:export_count]
+    }
+    defer free(cast(*void)link.exports)
+    for index: 0..export_count - 1 {
+        roots[index] = ExportRoot(*merged, exports[index])
+        if roots[index].function == null {
+            span: IR.ZirSourceSpan
+            Diagnostic(span, CString("zir_ts.export"), CString("expected one concrete export root: %s"), exports[index])
+            return 1
+        }
+    }
+    lower: Zx.ZxLowerOwner
+    if Zx.LowerBuild(*merged, *entry_module[0], *entry_function[0], *link, 0, *lower) == 0 { return 1 }
+    defer Zx.LowerFree(*lower)
+    return DiagnosticEnsureFailureReported(Output(*lower, output, roots), CString("zi2ts"))
+}

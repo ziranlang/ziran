@@ -11,6 +11,7 @@
 #import "native_test"
 #import "zx_parity_list"
 #import "check_support"
+#import "std/byte_text_linux"
 #import "std/file"
 #import "std/text_tools"
 #import "std/file_tree_linux"
@@ -122,13 +123,260 @@ ParityRun :: (test: *NativeTest, tools: string, item: ParityCase, label: string,
         CheckConcat(item.entry, ": native ELF differs from the interpreter"))
 }
 
+TypeScriptCheck :: (test: *NativeTest, tools: string, tsgo: string, item: ParityCase, label: string) {
+    source := CheckPath(test.work, CheckConcat(label, ".ts"))
+    std := CheckPath(test.repo, "std")
+    tool := CheckPath(tools, "zi2ts")
+    export_command := string.[tool, "--root", item.root, "--module-path", std, "--entry", item.entry,
+        "-o", source, item.file]
+    exported := NativeInvoke(test, export_command[:])
+    if !NativeAssert(test, exported.code == 0, CheckConcat(item.entry, CheckConcat(": zi2ts export failed: ", exported.error))) { return }
+    strict := string.[tsgo, "--strict", "--noEmit", "--target", "es2022", "--module", "commonjs", source]
+    checked := NativeInvoke(test, strict[:])
+    if !NativeAssert(test, checked.code == 0,
+        CheckConcat(item.entry, CheckConcat(": strict TypeScript check failed: ", CheckConcat(checked.output, checked.error)))) { return }
+    native := string.[test.ziran, "run", "--target=c", "--root", item.root, "--module-path", std, "--entry", item.entry, item.file]
+    node := string.["node", source]
+    expected := NativeInvoke(test, native[:])
+    actual := NativeInvoke(test, node[:])
+    unused NativeAssert(test, !expected.timed_out && !actual.timed_out && !expected.interrupted && !actual.interrupted &&
+        expected.output == actual.output && expected.code == actual.code,
+        CheckConcat(item.entry, CheckConcat(": Node differs from the C target: ", CheckConcat(expected.error, actual.error))))
+}
+
+TypeScriptArguments :: (test: *NativeTest, tools: string, tsgo: string) {
+    root := CheckPath(test.work, "arguments")
+    source := CheckPath(root, "entry.zi")
+    unused NativeWrite(test, source, #string ZIRAN
+main :: (argc: s32, input_argv: **u8) -> s32 {
+    argv := cast(**s8)(input_argv)
+    if argc != 1 || argv == null || argv[0] == null || argv[1] != null { return 2 }
+    if argv[0][0] == 0 { return 3 }
+    print("%\n", argc)
+    return argc
+}
+ZIRAN
+    )
+    TypeScriptCheck(test, tools, tsgo, ParityCase.{root, "entry:main", source, false}, "arguments")
+}
+
+TypeScriptCapability :: (test: *NativeTest, tools: string, tsgo: string) {
+    spec := CheckPath(test.repo, "tests/spec")
+    tool := CheckPath(tools, "zi2ts")
+    std := CheckPath(test.repo, "std")
+    file := CheckPath(spec, "zx_wasm_host_views.zi")
+    output := CheckPath(test.work, "cycle.ts")
+    export_command := string.[tool, "--root", spec, "--module-path", std, "--entry", "zx_wasm_host_views:Cycle", "-o", output, file]
+    unused NativeRun(test, export_command[:])
+    lifetime := string.[tool, "--root", spec, "--module-path", std, "--entry", "native_lifetime:main", "-o",
+        CheckPath(test.work, "lifetime.ts"), CheckPath(spec, "native_lifetime.zi")]
+    unused NativeRun(test, lifetime[:])
+    if test.failed { return }
+    source := CheckPath(test.work, "host.ts")
+    unused NativeWrite(test, source, #string TYPESCRIPT
+import { ziRun } from './cycle';
+import { ziRun as runLifetime, type ZiHostMemory } from './lifetime';
+let calls = 0;
+const result = ziRun({
+    'zx_wasm_host_views:Grow': (memory, node) => {
+        calls++;
+        const root = new DataView(node.buffer, node.byteOffset, node.byteLength);
+        const address = root.getBigUint64(8, true);
+        const child = memory.read(address, 24);
+        const view = new DataView(child.buffer, child.byteOffset, child.byteLength);
+        if (root.getBigInt64(16, true) !== 1n || view.getBigUint64(8, true) !== address || view.getBigInt64(16, true) !== 1n) {
+            throw new Error('typed capability changed the recursive view');
+        }
+        root.setInt32(0, 42, true);
+        view.setInt32(0, 42, true);
+        memory.write(address, child);
+        return node;
+    },
+});
+if (result !== 42 || calls !== 1) throw new Error('typed capability changed the result or call count');
+
+function packetMarker(memory: ZiHostMemory, packet: Uint8Array): bigint {
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    const marker = view.getBigInt64(0, true);
+    if (view.getBigInt64(16, true) !== 96n) throw new Error('typed capability changed the packet length');
+    const data = memory.read(view.getBigUint64(8, true), 96);
+    if (data.some((byte, index) => byte !== Number(marker) + index)) throw new Error('typed capability changed the packet text');
+    return marker;
+}
+
+const inner = { 'native_lifetime:RoundTrip': (memory: ZiHostMemory, packet: Uint8Array) => {
+    if (packetMarker(memory, packet) !== 2n) throw new Error('nested host saw the wrong packet');
+    return packet;
+} };
+const outer = { 'native_lifetime:RoundTrip': (memory: ZiHostMemory, packet: Uint8Array) => {
+    const marker = packetMarker(memory, packet);
+    if (marker === 1n && runLifetime(inner) !== 42) throw new Error('nested capability execution failed');
+    if (packetMarker(memory, packet) !== marker) throw new Error('nested host changed the caller packet');
+    return packet;
+} };
+if (runLifetime(outer) !== 42 || runLifetime(outer) !== 42) throw new Error('host result did not retain its view');
+TYPESCRIPT
+    )
+    output_root := CheckPath(test.work, "host-js")
+    strict := string.[tsgo, "--strict", "--target", "es2022", "--module", "commonjs", "--outDir", output_root, source]
+    unused NativeRun(test, strict[:])
+    if test.failed { return }
+    node := string.["node", CheckPath(output_root, "host.js")]
+    unused NativeRun(test, node[:])
+}
+
+TypeScriptSaved :: (test: *NativeTest, tools: string, tsgo: string) {
+    examples := CheckPath(test.repo, "examples")
+    std := CheckPath(test.repo, "std")
+    input := CheckPath(examples, "hello.zi")
+    saved := CheckPath(test.work, "saved")
+    save := string.[test.ziran, "ir", "--root", examples, "--module-path", std, "--entry", "hello:main", "-o", saved, input]
+    unused NativeRun(test, save[:])
+    if test.failed { return }
+    file := CheckPath(saved, "hello.zir")
+    TypeScriptCheck(test, tools, tsgo, ParityCase.{saved, "hello:main", file, false}, "saved-hello")
+    if test.failed { return }
+    tool := CheckPath(tools, "zi2ts")
+    repeat := CheckPath(test.work, "saved-hello-again.ts")
+    export_command := string.[tool, "--root", saved, "--module-path", std, "--entry", "hello:main", "-o", repeat, file]
+    unused NativeRun(test, export_command[:])
+    same := string.["cmp", "-s", CheckPath(test.work, "saved-hello.ts"), repeat]
+    result := NativeInvoke(test, same[:])
+    unused NativeAssert(test, result.code == 0, "repeated export of saved ZIR differs")
+}
+
+TypeScriptPairArtifacts :: (test: *NativeTest, tools: string, root: string, saved: string, lowered: string) {
+    scalar := CheckPath(root, "scalar.zi")
+    std := CheckPath(test.repo, "std")
+    save := string.[test.ziran, "ir", "--root", root, "--module-path", std, "-o", saved, scalar]
+    unused NativeRun(test, save[:])
+    zx := CheckPath(tools, "zi2zx")
+    optimize := string.[zx, "--root", root, "--module-path", std, "--library", "scalar", "--export", "scalar:Calculate",
+        "--emit", "lir", "--opt", "-o", lowered, scalar]
+    unused NativeRun(test, optimize[:])
+}
+
+TypeScriptPairBehavior :: (test: *NativeTest, root: string) -> NativeCommand {
+    source := CheckPath(root, "app.zi")
+    unused NativeWrite(test, source, #string ZIRAN
+S :: #import "scalar"
+main :: () -> s32 {
+    print("% %\n", S.Calculate(6.0, -4.0), S.Calculate(-4.0, 3.0))
+    return 0
+}
+ZIRAN
+    )
+    std := CheckPath(test.repo, "std")
+    run := string.[test.ziran, "run", "--target=c", "--root", root, "--module-path", std, "--entry", "app:main", source]
+    return NativeInvoke(test, run[:])
+}
+
+TypeScriptPair :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
+    work := TextDetach(CreateTemporaryDirectory(test.work, "scalar-pair-"))
+    if !NativeAssert(test, work != "", "cannot create TypeScript pair directory") { return 1 }
+    defer { unused RemoveTree(work) }
+    original := CheckPath(work, "original")
+    first := CheckPath(work, "first")
+    second := CheckPath(work, "second")
+    repeated := CheckPath(work, "repeated")
+    ts := CheckPath(work, "scalar.ts")
+    config := CheckPath(work, "tsconfig.json")
+    std := CheckPath(test.repo, "std")
+    js := CheckPath(work, "js")
+    driver := CheckPath(work, "driver.cjs")
+    unused NativeWrite(test, CheckPath(original, "scalar.zi"),
+        "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n")
+    unused NativeWrite(test, config, "{\"compilerOptions\":{\"target\":\"es2022\",\"module\":\"commonjs\",\"strict\":true},\"files\":[\"scalar.ts\"]}\n")
+    unused NativeWrite(test, driver, "const {Calculate} = require('./js/scalar.js');\nconsole.log(Calculate(6,-4), Calculate(-4,3));\n")
+    tool := CheckPath(tools, "zi2ts")
+    exported := string.[tool, "--root", original, "--module-path", std, "--export", "scalar:Calculate", "-o", ts, CheckPath(original, "scalar.zi")]
+    converted := string.[ts2zi, "-project", config, "-out", first, "-ziran", test.ziran, "-module-path", std]
+    unused NativeRun(test, exported[:])
+    before := NativeRead(test, ts)
+    strict := string.[tsgo, "--project", config, "--outDir", js]
+    unused NativeRun(test, strict[:])
+    unused NativeRun(test, converted[:])
+    if test.failed { return 1 }
+    node := string.["node", driver]
+    observed := NativeInvoke(test, node[:])
+    expected := TypeScriptPairBehavior(test, original)
+    recovered := TypeScriptPairBehavior(test, first)
+    if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && observed.code == 0 &&
+        expected.output == recovered.output && expected.output == observed.output,
+        "scalar TypeScript pair changed the original behavior") { return 1 }
+    exported[2] = first
+    exported[9] = CheckPath(first, "scalar.zi")
+    unused NativeRun(test, exported[:])
+    if !NativeAssert(test, before != "" && before == NativeRead(test, ts), "second export changed the TypeScript source") { return 1 }
+    converted[4] = second
+    unused NativeRun(test, converted[:])
+    converted[4] = repeated
+    unused NativeRun(test, converted[:])
+    sources := string.[first, second, repeated]
+    zir_hash := ""
+    lir_hash := ""
+    original_source := NativeRead(test, CheckPath(first, "scalar.zi"))
+    for root, index: sources {
+        saved := CheckPath(work, CheckConcat("checked-", CheckNumber(index)))
+        optimized := CheckPath(work, CheckConcat("optimized-", CheckNumber(index)))
+        TypeScriptPairArtifacts(test, tools, root, saved, optimized)
+        if test.failed { return 1 }
+        checked := CheckHash(CheckPath(saved, "scalar.zir"))
+        lowered := CheckHash(optimized)
+        if index == 0 { zir_hash = checked; lir_hash = lowered }
+        if !NativeAssert(test, checked != "" && lowered != "" && checked == zir_hash && lowered == lir_hash &&
+            original_source == NativeRead(test, CheckPath(root, "scalar.zi")), "scalar pair source or IR differs across passes") { return 1 }
+    }
+    print("zi2ts and ts2zi scalar pair passed semantic equivalence, source and IR fixpoint, and deterministic checked and optimized IR\n")
+    return 0
+}
+
+TypeScriptParity :: (test: *NativeTest, tools: string, tsgo: string, cases: *Vec(ParityCase)) -> s32 {
+    example_root := CheckPath(test.repo, "examples")
+    for source: NativeFiles(example_root, ".zi") {
+        file := PathName(source)
+        name := file[:file.count - 3]
+        text := NativeRead(test, source)
+        entry := CheckConcat(name, ifx TextContains(text, "main ::") then ":main" else ":Answer")
+        TypeScriptCheck(test, tools, tsgo, ParityCase.{example_root, entry, source, false}, CheckConcat("example-", name))
+        if test.failed { return 1 }
+    }
+    extra := string.[
+        "assembly_hoist:Answer", "assembly_local_addresses:Answer", "assembly_local_addresses_aggregate_reject:Answer", "assembly_local_addresses_procedure_reject:Answer",
+        "assembly_runtime_globals:Answer", "assembly_scalar:Answer", "context_scope_spec:main", "native_bundle:Answer",
+        "native_operand_order_test:main", "std_base64:SelfTest", "std_math_sqrt:main", "std_utf8:main",
+        "audio_test:main", "json_document_cases:DocumentCases", "toml_document_test:SelfTest", "unicode_normalization_test:NativeMain",
+        "temp_arena_spec:main", "text_hex_decode:SelfTest", "zx_wasm_test:ConstructorViews"]
+    spec := CheckPath(test.repo, "tests/spec")
+    for entry: extra {
+        at := TextFind(entry, ":")
+        ParityAdd(cases, spec, entry, CheckPath(spec, CheckConcat(entry[:at], ".zi")))
+    }
+    count: s64
+    for index: cast(s64)0..cases.count - 1 {
+        item := (<<cases)[index]
+        if item.root != spec || item.traps { continue }
+        TypeScriptCheck(test, tools, tsgo, item, CheckConcat("retained-", CheckNumber(index)))
+        if test.failed { return 1 }
+        count += 1
+    }
+    TypeScriptArguments(test, tools, tsgo)
+    TypeScriptSaved(test, tools, tsgo)
+    TypeScriptCapability(test, tools, tsgo)
+    if test.failed { return 1 }
+    print("zi2ts parity: examples and % retained cases passed strict tsgo and Node parity with the C target. Saved ZIR, command arguments and host view lifetime checks also passed.\n", count)
+    return 0
+}
+
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "zx-lowered-parity-")
     if test.failed { return 1 }
     defer NativeCleanup(*test)
     tools := TextDetach(TextCopy(PathParent(test.ziran)))
+    if argc > 4 { return TypeScriptPair(*test, tools, TextFromCString(argv[3]), TextFromCString(argv[4])) }
     cases := ParityCases(test.repo)
+    if argc > 3 { return TypeScriptParity(*test, tools, TextFromCString(argv[3]), *cases) }
     wasm_modules: s64
     for index: cast(s64)0..cases.count - 1 {
         ParityRun(*test, tools, cases[index], CheckConcat("case-", CheckNumber(index)), *wasm_modules)

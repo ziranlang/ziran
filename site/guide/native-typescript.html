@@ -258,8 +258,10 @@ preserve the structured expression graph and rerun common checking, including
 when an imported Ziran declaration changes. Generated declarations and target
 code belong under the normal build output.</p>
 <h2 id="roadmap-full-typescript-projects">Roadmap: full TypeScript projects</h2>
-<p>This section is the target state, not shipped behavior. No <code>ts2zi</code> or <code>zi2ts</code>
-command exists yet; the sections above describe what works today.</p>
+<p>Native builds use <code>ts2zi</code> to convert the supported subset. The <code>zi2ts</code>
+exporter emits TypeScript from checked Ziran in the reverse direction.
+The remaining milestones cover full TypeScript projects, browser integration,
+and round-trip coverage.</p>
 <p>The goal is that a complete TypeScript project, with its <code>tsconfig.json</code>,
 many modules and packages, is a first-class Ziran input. You keep writing
 TypeScript with ordinary TypeScript editor tooling, and the toolchain gives
@@ -298,8 +300,8 @@ it generated along the way:</p>
   module expresses laws, <code>Owned</code> and <code>Scoped</code> callables, <code>#checks</code>, <code>#run</code>
   and <code>type_info</code>, <code>#modify</code>, <code>#c_call</code> and <code>#foreign</code> as typed declarations
   that tsgo checks and <code>ts2zi</code> lowers to the matching Ziran features.</li>
-<li><strong>Round trips with <code>zi2ts</code>.</strong> A <code>zi2ts</code> exporter writes TypeScript from
-  checked ZIR. <code>ts2zi</code> and <code>zi2ts</code> together must pass the same three-assertion
+<li><strong>Round trips with <code>zi2ts</code>.</strong> The exporter writes TypeScript from checked
+  ZIR. The converters must pass the same three-assertion
   round-trip gate as the Go and C converters: pass-1 semantic equivalence at
   the IR level, a pass-2 fixpoint that reproduces the source and IR exactly,
   and bit-identical IR across repeated runs. See

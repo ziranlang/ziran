@@ -7,6 +7,7 @@ using Proven :: #import "compiler_lowered_proven"
 using Types :: #import "compiler_zx_wasm_types"
 using Code :: #import "compiler_zx_wasm_fn"
 using Plan :: #import "compiler_zx_wasm_plan"
+Regions :: #import "compiler_lir_regions"
 using Lowering :: #import "compiler_zx_wasm_code"
 
 // Writes one function body: run-length locals after the parameters, then
@@ -182,8 +183,7 @@ LowerFunction :: (lower: *Lower, index: s64, output: *Buf) -> bool {
     fn.async = lower.suspendable && lower.suspends[index]
     if fn.async { fn.dispatch = true }
     else if fn.loops || function.entry != 0 {
-        OrderBlocks(*fn)
-        fn.dispatch = !PlanLoops(*fn)
+        fn.dispatch = !Regions.Plan(function, fn.order[:], fn.position[:], fn.loop_end[:])
     }
     if fn.dispatch {
         if !VecResize(fn.seg_first, fn.block_count + 1) { return OutOfMemory(lower) }

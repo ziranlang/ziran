@@ -10,7 +10,7 @@ Applications own product code; Kryon owns UI widgets and rendering.</p>
 headed, with whole TypeScript projects as the flagship milestone, is in
 <a href="#target-architecture-roadmap">target architecture</a>.</p>
 <h2 id="compiler-pipeline">Compiler pipeline</h2>
-<p>Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through <code>zx2wasm</code>. C and Go export from ZIR through <code>zi2c</code> and <code>zi2go</code>.</p>
+<p>Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through <code>zx2wasm</code>. C, Go and TypeScript export from checked ZIR through <code>zi2c</code>, <code>zi2go</code> and <code>zi2ts</code>.</p>
 <p>The frontend checks imports, types, expressions, laws and ownership rules before
 writing <code>.zir</code>. The linker includes reachable code, lowers to LIR, verifies and
 optimizes it, and writes verified ZX instructions. The native backend consumes
@@ -43,7 +43,7 @@ bindings implement them; CPU instruction lowering and ABI veneers implement
 the machine target. A missing binding or unsupported instruction is an error.
 Programs without graphical imports run without a graphical host.</p>
 <h2 id="shared-checked-representation">Shared checked representation</h2>
-<p>C and Go exporters consume the same checked <a href="zir.html">ZIR</a> model. All routes
+<p>The C, Go and TypeScript exporters consume the same checked <a href="zir.html">ZIR</a> model. All routes
 must preserve observable language behavior within their supported subset.
 Contexts own parsed declarations, interned text, source spans and scratch
 storage. Linked programs retain contexts whose data they borrow. See
@@ -161,18 +161,18 @@ output.</p>
 </tr>
 <tr>
 <td><code>.ts</code>, <code>.tsx</code></td>
-<td>Native subset, built directly into common IR.</td>
-<td>Replaced by <code>ts2zi</code>; <code>cmd/compiler_tsx.zi</code> removed.</td>
+<td>Native builds route the supported subset through <code>ts2zi</code>. Browser builds still use the built-in frontend.</td>
+<td>Use <code>ts2zi</code> in the browser and remove <code>cmd/compiler_tsx.zi</code>.</td>
 </tr>
 <tr>
 <td><code>ts2zi</code></td>
-<td>Not shipped; the tsgo bridge is in progress.</td>
-<td>Complete TypeScript projects to Ziran source, first through a tsgo bridge, then through tsgo converted by <code>go2zi</code>.</td>
+<td>Converts the supported native subset to Ziran source through a pinned tsgo bridge.</td>
+<td>Complete TypeScript projects to Ziran source through tsgo converted by <code>go2zi</code>.</td>
 </tr>
 <tr>
 <td><code>zi2ts</code></td>
-<td>Not implemented.</td>
-<td>TypeScript from checked ZIR.</td>
+<td>Exports executable TypeScript and libraries from checked ZIR. <code>check-zi2ts</code> compares supported retained programs with the native C target.</td>
+<td>Complete native parity and the round-trip gate across the retained corpus.</td>
 </tr>
 </tbody>
 </table></div>
@@ -182,6 +182,7 @@ converted programs on the same inputs and compare their output.
 matches, the second conversion reproduces the Ziran source, and both
 conversions save bit-identical checked IR. <code>c_roundtrip</code> applies the second
 conversion and the checked IR and optimized LIR comparisons to the fixtures
-marked <code>fixpoint</code>; the other C fixtures do not reach a fixpoint yet.</p></section>
+marked <code>fixpoint</code>; the other C fixtures do not reach a fixpoint yet.
+<code>check-zi2ts-pair</code> applies all three assertions to a scalar fixture.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

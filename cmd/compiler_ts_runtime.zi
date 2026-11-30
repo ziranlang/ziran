@@ -1,0 +1,332 @@
+CallRuntime :: #string TYPESCRIPT
+type ZiResult = number | bigint | boolean | Uint8Array | void;
+type ZiTask = Generator<ZiTask, ZiResult, ZiResult>;
+
+function ziExecute<T extends ZiResult>(entry: Generator<ZiTask, T, ZiResult>): T {
+    const stack: ZiTask[] = [entry];
+    let result: ZiResult = undefined;
+    try {
+        while (stack.length !== 0) {
+            const step = stack[stack.length - 1].next(result);
+            if (step.done) {
+                stack.pop();
+                result = step.value;
+            } else {
+                stack.push(step.value);
+                result = undefined;
+            }
+        }
+        return result as T;
+    } finally {
+        while (stack.length !== 0) stack.pop()!.return(undefined);
+    }
+}
+
+TYPESCRIPT
+
+Runtime :: #string TYPESCRIPT
+type ZiAllocation = { bytes: Uint8Array; writable: boolean; count: bigint | null };
+const ziMemory = new Map<bigint, ZiAllocation>();
+let ziNextAllocation = 1n;
+const ziOffsetMask = 0xffffffffn;
+
+function ziTrap(reason: string): never {
+    throw new Error(`zi2ts.runtime: ${reason}`);
+}
+
+function ziAllocate(bytes: Uint8Array, writable: boolean, count: bigint | null): bigint {
+    const identity = ziNextAllocation++;
+    if (identity > ziOffsetMask) ziTrap("address space exhausted");
+    ziMemory.set(identity, { bytes, writable, count });
+    return identity << 32n;
+}
+
+function ziLocal(frame: Map<number, bigint>, slot: number, size: number): bigint {
+    const previous = frame.get(slot);
+    if (previous !== undefined) {
+        ziBytes(previous, size, true).fill(0);
+        return previous;
+    }
+    const address = ziAllocate(new Uint8Array(size), true, null);
+    frame.set(slot, address);
+    return address;
+}
+
+function ziRelease(frame: Map<number, bigint>): void {
+    for (const address of frame.values()) ziMemory.delete(address >> 32n);
+}
+
+function ziBytes(address: bigint, size: number, writable = false): Uint8Array {
+    if (address === 0n && size === 0) return new Uint8Array(0);
+    const allocation = ziMemory.get(address >> 32n);
+    const offset = Number(address & ziOffsetMask);
+    if (allocation === undefined || (writable && !allocation.writable) ||
+        !Number.isSafeInteger(size) || size < 0 || size > allocation.bytes.length - offset) {
+        return ziTrap("invalid memory access");
+    }
+    return allocation.bytes.subarray(offset, offset + size);
+}
+
+function ziMember(index: bigint, count: bigint, size: number): number {
+    if (index < 0n || index >= count) return ziTrap("index out of bounds");
+    return Number(index * BigInt(size));
+}
+
+function ziAddress(base: bigint, offset: number): bigint {
+    const displacement = (base & ziOffsetMask) + BigInt(offset);
+    if (base === 0n || displacement > ziOffsetMask || displacement < 0n) return ziTrap("invalid address");
+    return (base & ~ziOffsetMask) | displacement;
+}
+
+function ziSlice(base: bigint, low: bigint, high: bigint, count: bigint, size: number): bigint {
+    if (low < 0n || high < low || count < high) return ziTrap("invalid slice bounds");
+    if (base === 0n && count === 0n) return 0n;
+    const address = ziAddress(base, Number(low * BigInt(size)));
+    ziBytes(address, Number((high - low) * BigInt(size)));
+    return address;
+}
+
+function ziResize(address: bigint, oldCount: bigint, newCount: bigint, size: number): bigint {
+    const identity = address >> 32n;
+    const previous = ziMemory.get(identity);
+    if (address === 0n ? oldCount !== 0n :
+        (address & ziOffsetMask) !== 0n || previous === undefined || previous.count !== oldCount) {
+        return ziTrap("invalid allocation resize");
+    }
+    if (newCount === 0n) {
+        ziMemory.delete(identity);
+        return 0n;
+    }
+    const bytes = newCount * BigInt(size);
+    if (newCount < 0n || bytes > ziOffsetMask) return 0n;
+    let next: Uint8Array;
+    try {
+        next = new Uint8Array(Number(bytes));
+    } catch (error) {
+        if (error instanceof RangeError) return 0n;
+        throw error;
+    }
+    if (previous !== undefined) {
+        next.set(previous.bytes.subarray(0, next.length));
+        ziMemory.delete(identity);
+    }
+    return ziAllocate(next, true, newCount);
+}
+
+function ziCalloc(count: bigint, size: bigint): bigint {
+    const bytes = count * size;
+    if (bytes > ziOffsetMask) return 0n;
+    let allocation: Uint8Array;
+    try {
+        allocation = new Uint8Array(Number(bytes));
+    } catch (error) {
+        if (error instanceof RangeError) return 0n;
+        throw error;
+    }
+    return ziAllocate(allocation, true, bytes);
+}
+
+function ziFree(address: bigint): void {
+    if (address === 0n) return;
+    const identity = address >> 32n;
+    const allocation = ziMemory.get(identity);
+    if ((address & ziOffsetMask) !== 0n || allocation === undefined || allocation.count === null) {
+        return ziTrap("invalid free");
+    }
+    ziMemory.delete(identity);
+}
+
+function ziRecordValue(value: Uint8Array, size: number): Uint8Array {
+    if (value.length !== size) return ziTrap("invalid record value size");
+    return value.slice();
+}
+
+function ziView(bytes: Uint8Array): DataView {
+    return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+function ziFloatFromBits(bits: bigint, single: boolean): number {
+    const data = new DataView(new ArrayBuffer(8));
+    data.setBigUint64(0, bits, true);
+    return single ? data.getFloat32(0, true) : data.getFloat64(0, true);
+}
+
+function ziFloatBits(value: number, single: boolean): bigint {
+    const data = new DataView(new ArrayBuffer(8));
+    if (single) data.setFloat32(0, value, true);
+    else data.setFloat64(0, value, true);
+    return data.getBigUint64(0, true);
+}
+
+function ziEqualBytes(left: bigint, leftSize: bigint, right: bigint, rightSize: bigint): boolean {
+    const a = ziBytes(left, Number(leftSize));
+    const b = ziBytes(right, Number(rightSize));
+    return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+function ziShift(value: bigint, count: bigint, width: bigint, right: boolean): bigint {
+    if (count < 0n || count >= width) return ziTrap("invalid shift count");
+    return right ? value >> count : value << count;
+}
+
+function ziFloatToInt(value: number, bits: number, signed: boolean): bigint {
+    const bound = 2 ** (signed ? bits - 1 : bits);
+    if (!Number.isFinite(value) || value < (signed ? -bound : 0) || value >= bound) {
+        return ziTrap("invalid float to integer conversion");
+    }
+    return BigInt(Math.trunc(value));
+}
+
+function ziIntToF32(value: bigint): number {
+    const magnitude = value < 0n ? -value : value;
+    const shift = magnitude.toString(2).length - 24;
+    if (shift <= 0) return Number(value);
+    const place = 1n << BigInt(shift);
+    const quotient = magnitude / place;
+    const remainder = magnitude % place;
+    const half = place >> 1n;
+    const roundUp = remainder > half || remainder === half && quotient % 2n !== 0n;
+    const rounded = (quotient + (roundUp ? 1n : 0n)) * place;
+    return Number(value < 0n ? -rounded : rounded);
+}
+TYPESCRIPT
+
+HostRuntime :: #string TYPESCRIPT
+export type ZiHostMemory = {
+    allocate(bytes: Uint8Array, writable: boolean): bigint;
+    offset(address: bigint, displacement: number): bigint;
+    read(address: bigint, size: number): Uint8Array;
+    write(address: bigint, bytes: Uint8Array): void;
+};
+
+const ziHostMemory: ZiHostMemory = Object.freeze({
+    allocate: (bytes: Uint8Array, writable: boolean) => ziAllocate(bytes.slice(), writable, null),
+    offset: ziAddress,
+    read: (address: bigint, size: number) => ziBytes(address, size).slice(),
+    write: (address: bigint, bytes: Uint8Array) => ziBytes(address, bytes.length, true).set(bytes),
+});
+TYPESCRIPT
+
+HostValueRuntime :: #string TYPESCRIPT
+type ZiHostShape =
+    | { kind: "view"; element: number; stride: number }
+    | { kind: "array"; element: number; stride: number; count: number }
+    | { kind: "record"; fields: readonly (readonly [number, number])[] };
+
+function ziHostValue(value: Uint8Array, size: number, type: number): Uint8Array {
+    const result = ziRecordValue(value, size);
+    const copies = new Map<bigint, bigint>();
+    const seen = new Set<string>();
+    const pending = [{ source: value, bytes: result, offset: 0, type }];
+    try {
+        while (pending.length !== 0) {
+            const item = pending.pop()!;
+            const shape = ziHostShapes.get(item.type);
+            if (shape === undefined) continue;
+            if (shape.kind === "record") {
+                for (const [offset, field] of shape.fields) {
+                    pending.push({ source: item.source, bytes: item.bytes, offset: item.offset + offset, type: field });
+                }
+                continue;
+            }
+            if (shape.kind === "array") {
+                for (let index = 0; index < shape.count; index++) {
+                    pending.push({ source: item.source, bytes: item.bytes, offset: item.offset + index * shape.stride, type: shape.element });
+                }
+                continue;
+            }
+            const input = ziView(item.source);
+            const view = ziView(item.bytes);
+            const address = input.getBigUint64(item.offset, true);
+            const count = input.getBigInt64(item.offset + 8, true);
+            if (count < 0n) return ziTrap("invalid capability view count");
+            if (count === 0n) {
+                view.setBigUint64(item.offset, 0n, true);
+                continue;
+            }
+            if (shape.stride === 0) return ziTrap("invalid capability view element size");
+            const width = Number(count * BigInt(shape.stride));
+            const original = ziBytes(address, width);
+            const identity = address >> 32n;
+            let copy = copies.get(identity);
+            if (copy === undefined) {
+                copy = ziAllocate(ziMemory.get(identity)!.bytes.slice(), true, null);
+                copies.set(identity, copy);
+            }
+            const offset = address & ziOffsetMask;
+            view.setBigUint64(item.offset, copy | offset, true);
+            if (!ziHostShapes.has(shape.element)) continue;
+            const span = `${item.type}:${address}:${count}`;
+            if (seen.has(span)) continue;
+            seen.add(span);
+            const associated = ziBytes(copy | offset, width);
+            for (let index = 0; index < Number(count); index++) {
+                pending.push({ source: original, bytes: associated, offset: index * shape.stride, type: shape.element });
+            }
+        }
+    } catch (error) {
+        for (const address of copies.values()) ziMemory.delete(address >> 32n);
+        throw error;
+    }
+    return result;
+}
+
+TYPESCRIPT
+
+NodeRuntime :: #string TYPESCRIPT
+declare const require: (name: "node:fs") => { writeSync(fd: number, data: Uint8Array): number };
+declare const process: { argv: string[]; exitCode: number };
+const ziWriteSync = require("node:fs").writeSync;
+const ziEncoder = new TextEncoder();
+
+function ziWrite(fd: number, bytes: Uint8Array): void {
+    let offset = 0;
+    while (offset < bytes.length) {
+        const written = ziWriteSync(fd, bytes.subarray(offset));
+        if (written <= 0) ziTrap("short write");
+        offset += written;
+    }
+}
+
+function ziPrint(value: string): void {
+    ziWrite(1, ziEncoder.encode(value));
+}
+
+function ziPrintFloat(value: number, single: boolean): void {
+    if (Number.isNaN(value)) return ziPrint("nan");
+    if (value === Infinity) return ziPrint("inf");
+    if (value === -Infinity) return ziPrint("-inf");
+    if (Object.is(value, -0)) return ziPrint("-0");
+    let text = value.toString();
+    if (single) {
+        for (let digits = 1; digits <= 9; digits++) {
+            const candidate = Number(value.toPrecision(digits));
+            if (Math.fround(candidate) === value) {
+                text = candidate.toString();
+                break;
+            }
+        }
+    }
+    const exponentAt = text.indexOf("e");
+    if (exponentAt < 0) return ziPrint(text);
+    const begin = text[0] === "-" ? 1 : 0;
+    const sign = text.slice(0, begin);
+    const decimal = text.indexOf(".");
+    const exponent = Number(text.slice(exponentAt + 1));
+    const digits = text.slice(begin, exponentAt).replace(".", "");
+    const point = (decimal < 0 ? exponentAt : decimal) - begin + exponent;
+    if (point <= 0) return ziPrint(sign + "0." + "0".repeat(-point) + digits);
+    if (point >= digits.length) return ziPrint(sign + digits + "0".repeat(point - digits.length));
+    ziPrint(sign + digits.slice(0, point) + "." + digits.slice(point));
+}
+
+function ziArgument(index: number): Uint8Array {
+    const argument = process.argv[index + 1];
+    const bytes = argument === undefined ? new Uint8Array() : ziEncoder.encode(argument);
+    const result = new Uint8Array(16);
+    const view = ziView(result);
+    view.setBigUint64(0, ziAllocate(bytes, false, null), true);
+    view.setBigInt64(8, BigInt(bytes.length), true);
+    return result;
+}
+TYPESCRIPT

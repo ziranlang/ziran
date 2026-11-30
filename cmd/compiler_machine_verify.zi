@@ -731,7 +731,7 @@ StepRoom :: (program: MachineProgram, definer: []s32, step: MachineInstruction, 
 // ArenaAllocate, or the token of the global BASE addresses. That root is live
 // for the whole frame and writable when WRITE. -1 otherwise.
 DirectRoom :: (state: *VerifyState, program: MachineProgram, definer: []s32, start: []s32,
-    steps: *Vec(s32), token: s32, base: s32, write: bool) -> s64 {
+    steps: *Vec(s32), token: s32, base: s32, write: bool, use_at: s32) -> s64 {
     if base < 0 || base >= definer.count || definer[base] < 0 { return -1 }
     base_instruction := program.instructions[definer[base]]
     if VirtualAt(program, base_instruction, 0, .Define) != base || !VecResize(<<steps, 0) { return -1 }
@@ -766,6 +766,27 @@ DirectRoom :: (state: *VerifyState, program: MachineProgram, definer: []s32, sta
                 created > 9223372036854775807 || definer[base] >= at || start[at] == MachineNoId ||
                 start[definer[base]] != start[at] { return -1 }
             room = cast(s64)created
+        } else if instruction.opcode == .Resize {
+            resolved: u64
+            flags: u64
+            count: u64
+            size := PointeeSize(program, program.virtuals[current].type)
+            if base_instruction.opcode != .PointerResolve || base_instruction.operand_count != 5 ||
+                VirtualAt(program, base_instruction, 1, .Use) != current ||
+                !ImmediateAt(program, base_instruction, 2, *resolved) || resolved != 0 ||
+                !ImmediateAt(program, base_instruction, 4, *flags) || flags > 1 ||
+                !ConstantOf(program, definer, VirtualAt(program, instruction, 3, .Use), *count) ||
+                size <= 0 || count == 0 || count > 9223372036854775807 / cast(u64)size ||
+                use_at < 0 || use_at >= start.count || start[at] == MachineNoId ||
+                start[at] != start[definer[base]] || start[at] != start[use_at] ||
+                definer[base] <= at || use_at <= definer[base] { return -1 }
+            for between: at + 1..use_at - 1 {
+                if !Spend(state, 1) { return -1 }
+                opcode := program.instructions[between].opcode
+                if opcode == .Resize || opcode == .CallDirect || opcode == .CallIndirect ||
+                    opcode == .Trap { return -1 }
+            }
+            room = cast(s64)count * size
         } else if instruction.opcode == .MoveImmediate {
             // A global's token: slot 1 + G, version 0, offset 0. Globals are
             // never retired or resized.
@@ -794,7 +815,7 @@ DirectRoom :: (state: *VerifyState, program: MachineProgram, definer: []s32, sta
 // Whether ADDRESS, operand LOCAL of INSTRUCTION, is checked or proven for
 // WIDTH bytes.
 CheckedAddress :: (state: *VerifyState, program: MachineProgram, definer: []s32, start: []s32,
-    steps: *Vec(s32), instruction: MachineInstruction, local: s32, width: s64, write: bool) -> bool {
+    steps: *Vec(s32), instruction: MachineInstruction, local: s32, width: s64, write: bool, use_at: s32) -> bool {
     address := VirtualAt(program, instruction, local, .Use)
     if address < 0 || width < 0 || definer[address] < 0 { return false }
     source := program.instructions[definer[address]]
@@ -816,7 +837,8 @@ CheckedAddress :: (state: *VerifyState, program: MachineProgram, definer: []s32,
         covered: u64
         flags: u64
         return source.operand_count == 5 && ImmediateAt(program, source, 3, *covered) &&
-            ImmediateAt(program, source, 4, *flags) && covered >= cast(u64)width && (!write || (flags & 1) != 0)
+            ImmediateAt(program, source, 4, *flags) && covered >= cast(u64)width && (!write || (flags & 1) != 0) &&
+            DirectProven(state, program, definer, start, steps, source, use_at)
     }
     return false
 }
@@ -825,7 +847,7 @@ CheckedAddress :: (state: *VerifyState, program: MachineProgram, definer: []s32,
 // claims: its token derives from the root its base starts, with that much
 // room.
 DirectProven :: (state: *VerifyState, program: MachineProgram, definer: []s32, start: []s32,
-    steps: *Vec(s32), direct: MachineInstruction) -> bool {
+    steps: *Vec(s32), direct: MachineInstruction, use_at: s32 = MachineNoId) -> bool {
     covered: u64
     flags: u64
     token := VirtualAt(program, direct, 1, .Use)
@@ -833,7 +855,8 @@ DirectProven :: (state: *VerifyState, program: MachineProgram, definer: []s32, s
     if direct.operand_count != 5 || VirtualAt(program, direct, 0, .Define) < 0 || token < 0 || base < 0 ||
         !ImmediateAt(program, direct, 3, *covered) || !ImmediateAt(program, direct, 4, *flags) ||
         covered > 9223372036854775807 || flags > 1 { return false }
-    room := DirectRoom(state, program, definer, start, steps, token, base, flags == 1)
+    if use_at == MachineNoId { use_at = definer[VirtualAt(program, direct, 0, .Define)] }
+    room := DirectRoom(state, program, definer, start, steps, token, base, flags == 1, use_at)
     return room >= 0 && cast(s64)covered <= room
 }
 
@@ -865,11 +888,11 @@ CheckedMemory :: (state: *VerifyState, program: MachineProgram, limits: MachineL
             value := VirtualAt(program, instruction, 1 - address,
                 ifx instruction.opcode == .Load then MachineOperandRole.Define else .Use)
             checked = value >= 0 && CheckedAddress(state, program, definer[:], start[:], *steps, instruction, address,
-                program.types[program.virtuals[value].type].size, instruction.opcode == .Store)
+                program.types[program.virtuals[value].type].size, instruction.opcode == .Store, instruction_id)
         } else if instruction.opcode == .Zero {
             address := VirtualAt(program, instruction, 0, .Use)
             checked = instruction.operand_count == 1 && address >= 0 && CheckedAddress(state, program, definer[:],
-                start[:], *steps, instruction, 0, PointeeSize(program, program.virtuals[address].type), true)
+                start[:], *steps, instruction, 0, PointeeSize(program, program.virtuals[address].type), true, instruction_id)
         } else if instruction.opcode == .BytesEqual {
             checked = ResolvedView(program, definer[:], instruction, 1) && ResolvedView(program, definer[:], instruction, 3)
         } else if instruction.opcode == .PointerDirect {

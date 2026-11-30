@@ -16,8 +16,9 @@ line when the work lands. Keep detail in the referenced plan.
   each capability's veneer calling its member directly.
 - M6 inspection and cutover: the owner's full before/after ZX comparison on
   Alpha's physical host. Linux `.eh_frame`, the debug attachment and the
-  bounded perf map landed (M6a, ASSEMBLY/10-inspection-performance-and-cutover.md);
-  the loader's JITDUMP publication is an uncommitted in-flight slice.
+  bounded perf map and loader JITDUMP publication landed (M6a,
+  ASSEMBLY/10-inspection-performance-and-cutover.md). Live perf injection
+  validation on Alpha remains pending.
 - Native code quality: warm native ZX remains slower than the M0 TinyCC tier
   and the engine on some kernels. Landed: Vec growth storage reuse (Alpha
   receipt `bench/results/native-resize-alpha-matched.json`, Vectors checksum
@@ -50,20 +51,10 @@ line when the work lands. Keep detail in the referenced plan.
   prove the stage-0 to stage-2 fixed point; gate every step with
   `make check-bootstrap`. Detail: plans/2026-11-14-self-hosting.md (active
   lane).
-- Borrowed call arguments for the machine-native call form (aggregate
-  arguments and results stay named gaps, ASSEMBLY/README.md); then measure
+- Borrowed call arguments for supported internal machine-native calls
+  (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Proof-carried bounds elision under `--checks`: let native code consume
-  the heap roots that `LirProvenCovers` only reports in
-  `cmd/compiler_lowered_proven.zi`. A count-bounded loop
-  (`for i: 0..v.count - 1 { v[i] }`) still keeps its check: the offset edge
-  `count - 1 < count` needs a finite count interval, which a Vec count, a
-  global or a loop-carried value lacks; only an explicit `if i < count`
-  guard proves such a read, and no wasm-tier kernel has one, so the Alpha
-  timing of the elision is still unmeasured. Test with
-  `tests/proven_pointer_cases.zi`, `tests/guarded_index_ranges.sh`,
-  `tests/trust_boundary_cases.zi`.
 - Metaprogramming, unblocked now that self-hosting is past S5: `#modify`,
   the compiler message loop, build-as-a-Ziran-program,
   `#bake_arguments` and SOA layout. Do these last.

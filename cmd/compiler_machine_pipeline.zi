@@ -278,6 +278,7 @@ MachineChecks :: struct {
     resolves: s64
     direct_global: s64
     direct_frame: s64
+    direct_heap: s64
     index_checks: s64
     index_proven: s64
 }
@@ -290,9 +291,9 @@ MachineCheckCount :: (program: MachineProgram) -> MachineChecks {
     if !VecResizeBounded(globals, program.virtuals.count, program.virtuals.count) { return counts }
     for at: cast(s64)0..globals.count - 1 { globals[at] = 0 }
     for instruction: program.instructions {
-        if instruction.opcode != .GlobalAddress || instruction.operand_count < 1 { continue }
+        if (instruction.opcode != .GlobalAddress && instruction.opcode != .PointerResolve) || instruction.operand_count < 1 { continue }
         value := ValueOf(program.operands[instruction.operand_begin])
-        if value >= 0 && value < globals.count { globals[value] = 1 }
+        if value >= 0 && value < globals.count { globals[value] = ifx instruction.opcode == .GlobalAddress then cast(u8)1 else cast(u8)2 }
     }
     for instruction: program.instructions {
         if instruction.opcode == .PointerResolve { counts.resolves += 1 }
@@ -303,7 +304,8 @@ MachineCheckCount :: (program: MachineProgram) -> MachineChecks {
         }
         if instruction.opcode != .PointerDirect || instruction.operand_count < 3 { continue }
         base := ValueOf(program.operands[instruction.operand_begin + 2])
-        if base >= 0 && base < globals.count && globals[base] != 0 { counts.direct_global += 1 }
+        if base >= 0 && base < globals.count && globals[base] == 1 { counts.direct_global += 1 }
+        else if base >= 0 && base < globals.count && globals[base] == 2 { counts.direct_heap += 1 }
         else { counts.direct_frame += 1 }
     }
     return counts

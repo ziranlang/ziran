@@ -815,6 +815,15 @@ DirectBase :: (state: *LowerState, function: *MachineFunction, local: s32, width
     if state.target.arch != .X86_64 { return MachineNoId }
     fact := LirProvenPointerOf(state.proven, function.lir_function, local)
     if !LirProvenCovers(fact, width, write) { return MachineNoId }
+    if fact.root == .Heap {
+        if fact.symbol < 0 || fact.symbol >= state.frame_raw.count { return MachineNoId }
+        raw := (<<state.frame_raw)[fact.symbol]
+        if raw == MachineNoId {
+            raw = LowerResolve(state, function, GlobalVirtual(state, function, fact.symbol), 0, MachineNoId, 0, origin)
+            (<<state.frame_raw)[fact.symbol] = raw
+        }
+        return raw
+    }
     if fact.root == .Frame {
         if fact.symbol < 0 || fact.symbol >= state.frame_raw.count { return MachineNoId }
         return (<<state.frame_raw)[fact.symbol]

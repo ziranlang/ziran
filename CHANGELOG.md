@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Supply process argument counts and UTF-8 arguments to native Linux ELF and
+  Windows PE executables, including checked argument string lifetimes.
+- Elide repeated checked heap-pointer resolution within a block after
+  independently verifying allocation size, lifetime and access bounds.
+- Publish native JITDUMP code records in the Linux perf format, with an
+  executable mmap marker retained for the instance lifetime.
+
 - Add `c2zi` to convert C sources into checked Ziran, and the `c2go` and
   `go2c` pipelines that pair it with `zi2go` and `go2zi`. Fixed-size array
   arguments and results keep their shape across C translation units, including
@@ -10,6 +17,12 @@
 
 - Add `#note "text"` annotations on record fields and compile-time
   `type_info(Type)` queries, both retained in checked `.zir`.
+
+- Prove view and `Scoped` callable lifetimes (`check.slice_lifetime`,
+  `check.capture_lifetime`) only under `--checks` or a module's `#checks`.
+  Default builds manage those lifetimes manually and skip the whole-program
+  analysis: Jungle's web build drops from about 18 GB and 20 minutes to
+  790 MB and 16 seconds.
 
 - Drop moved owned values when generated C or Go cannot grow a vector, and
   report recoverable Go growth failures as `false`. Track every possible

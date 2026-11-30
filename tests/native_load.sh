@@ -52,7 +52,7 @@ expect_status 0 "$zi2zx" run --backend native "$work/Long.zx"
 printf '20\n' | cmp - "$work/out"
 
 # A run with ZIRAN_JIT_DUMP set publishes the loaded code as a JITDUMP file
-# before it runs, so `perf record --jit` can attribute samples to the
+# before it runs, so perf can attribute samples to the
 # program's functions; a run without it writes nothing.
 mkdir "$work/jit"
 set +e
@@ -62,24 +62,29 @@ set -e
 test "$jit_status" -eq 0
 python3 - "$work/jit" <<'PY'
 import glob, struct, sys
-files = sorted(glob.glob(sys.argv[1] + "/jit-*.dump"))
+files = sorted(glob.glob(sys.argv[1] + "/ziran-*/jit-*.dump"))
 assert len(files) == 1, files
 data = open(files[0], "rb").read()
 magic, version, total, machine, pad, pid, timestamp, flags = struct.unpack_from("<IIIIIIQQ", data, 0)
 assert magic == 0x4A695444 and version == 1, (hex(magic), version)
-assert total == len(data), (total, len(data))
+assert total == 40, (total, len(data))
 assert machine == 62, machine
 assert pid > 0 and timestamp > 0
-at = 40
+at = total
 names = []
+indices = []
 while at < len(data):
-    rid, size, stamp, code_size, rpad, address, index = struct.unpack_from("<IIQIIQQ", data, at)
-    assert size >= 48 and at + size <= len(data), (at, size)
-    name = data[at + 40:at + size].split(b"\0", 1)[0]
+    rid, size, stamp, record_pid, tid, vma, address, code_size, index = struct.unpack_from("<IIQIIQQQQ", data, at)
+    assert rid == 0 and size >= 57 and at + size <= len(data), (rid, at, size)
+    assert record_pid == pid and tid > 0 and vma == address and stamp >= timestamp
+    name = data[at + 56:at + size].split(b"\0", 1)[0]
+    assert size == 56 + len(name) + 1 + code_size, (size, name, code_size)
+    indices.append(index)
     assert code_size > 0 and address > 0 and name, (rid, code_size, address, name)
     names.append(name)
     at += size
 assert at == len(data)
+assert indices == sorted(set(indices)) and all(index > 0 for index in indices)
 assert any(name == b"Answer" for name in names), names[:10]
 PY
 

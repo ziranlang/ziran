@@ -19,8 +19,9 @@ MachineWin64Import :: enum s32 {
     DeleteFileW; MoveFileExW; CreateDirectoryW
     FindFirstFileW; FindNextFileW; FindClose
     QueryPerformanceCounter; QueryPerformanceFrequency; GetSystemTimeAsFileTime
+    GetCommandLineW; LoadLibraryW; GetProcAddress
 }
-MachineWin64ImportCount :: 21
+MachineWin64ImportCount :: 24
 
 // The image's IAT slot for each import, as a runtime position; a slot the
 // image does not import is never called.
@@ -52,7 +53,10 @@ MachineWin64ImportName :: (entry: MachineWin64Import) -> string {
     if entry == .FindClose { return "FindClose" }
     if entry == .QueryPerformanceCounter { return "QueryPerformanceCounter" }
     if entry == .QueryPerformanceFrequency { return "QueryPerformanceFrequency" }
-    return "GetSystemTimeAsFileTime"
+    if entry == .GetSystemTimeAsFileTime { return "GetSystemTimeAsFileTime" }
+    if entry == .GetCommandLineW { return "GetCommandLineW" }
+    if entry == .LoadLibraryW { return "LoadLibraryW" }
+    return "GetProcAddress"
 }
 
 // An aligned call frame: push rbp; mov rbp, rsp; and rsp, -16; sub rsp,

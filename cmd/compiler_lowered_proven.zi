@@ -17,9 +17,7 @@
 // Heap facts. A `resize` to a constant count roots its result at the heap
 // block it returns, with that many elements of room, while every use of that
 // root lies in the resize's own block after it and before any resize, call
-// or trap there. Such a root is only reported: the machine verifier
-// re-derives a direct access from a global or frame root alone, so
-// LirProvenCovers refuses a heap root.
+// or trap there.
 //
 // Index facts. An `element.address` into a fixed array or a view, or a
 // dynamic `extract` or `insert`, whose index an interval analysis proves
@@ -1571,10 +1569,8 @@ LirProvenIndex :: (owner: *LirProvenOwner, function: s64, value: s32) -> bool {
 }
 
 // Whether FACT covers an access of WIDTH bytes (a write when WRITE): its
-// root is live and the bytes lie inside it. Only a global or frame root
-// qualifies: the machine verifier re-derives those alone, so a heap root
-// is reported but never relied on.
+// root is live and the bytes lie inside it.
 LirProvenCovers :: (fact: LirProvenPointer, width: s64, write: bool) -> bool {
-    return fact.root != .Unknown && fact.root != .Heap && width >= 0 && width <= fact.room &&
+    return fact.root != .Unknown && width >= 0 && width <= fact.room &&
         (!write || fact.writable)
 }

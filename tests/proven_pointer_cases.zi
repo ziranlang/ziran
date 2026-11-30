@@ -331,20 +331,18 @@ main :: (argc: s32, argv: **u8) -> s32 {
     // A heap block from a constant resize roots the pointer and its derived
     // addresses while every use of each stays in the resize's own block
     // before any resize, call or trap there; the pointer itself, once freed
-    // in another block, loses its root. Neither gives a direct access: the
-    // verifier re-derives global and frame roots alone, so heap reads keep
-    // their resolves.
+    // in another block, loses its root.
     heap := Bundle(*test, tools, test.work, "heap",
         "Cells :: struct { cells: [12]s64 }\n#program_export\nmain :: () -> s64 {\n    boxed := New(Cells)\n    boxed.cells[11] = 5\n    return boxed.cells[11]\n}\n")
     if test.failed || !Counts(*test, heap, *counts) { return 1 }
-    if !NativeAssert(*test, last.heaps == 4 && counts.resolves == 2,
-        "a heap block scoped to its block is not rooted, or lost its resolves") ||
+    if !NativeAssert(*test, last.heaps == 4 && counts.resolves == 1 && counts.direct_heap == 2,
+        "a rooted heap block did not share its root resolve") ||
         !Runs(*test, tools, heap, "5\n") || !WasmRuns(*test, tools, heap, "5\n") { return 1 }
     freed := Bundle(*test, tools, test.work, "freed",
         "Cells :: struct { cells: [12]s64 }\n#program_export\nmain :: () -> s64 {\n    boxed := New(Cells)\n    boxed.cells[11] = 5\n    total := boxed.cells[11]\n    free(boxed)\n    return total\n}\n")
     if test.failed || !Counts(*test, freed, *counts) { return 1 }
-    if !NativeAssert(*test, last.heaps == 3 && counts.resolves == 2,
-        "the freed heap pointer kept its root, or its reads lost their resolves") ||
+    if !NativeAssert(*test, last.heaps == 3 && counts.resolves == 1 && counts.direct_heap == 2,
+        "the freed heap pointer kept its root, or its scoped accesses did not share their resolve") ||
         !Runs(*test, tools, freed, "5\n") { return 1 }
 
     print("proven checks: direct global and frame accesses and proven indices run natively and as Wasm, guard-proven view reads drop their Wasm check, heap roots stay scoped to their block, the verifier refuses broken direct proofs, and runtime indices, resized blocks and stale aliases still trap\n")

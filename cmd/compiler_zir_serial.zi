@@ -10,6 +10,7 @@ Messages :: #import "compiler_context_types"
 ZIR_FORMAT_VERSION :: 75
 
 compiler :: #system_library "ziran";
+ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
 CompilerEmitPhase :: (kind: Messages.CompilerMessageKind, status: s32, program_count: s32) #foreign compiler "CompilerEmitPhase";
 libc :: #system_library "libc";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
@@ -1947,7 +1948,7 @@ saved_type_info_valid :: (function: *IR.ZirFunction, expression: *IR.ZirExpr) ->
     if function.is_template == 0 || expression.name[0] == 0 ||
        expression.left != -1 || expression.third != -1 || expression.first_child != -1 { return false }
     key := IR.CText(*expression.op[0])
-    if key == "name" || key == "kind" || key == "size" || key == "align" || key == "count" {
+    if key == "name" || key == "kind" || key == "size" || key == "align" || key == "count" || key == "is_vec" {
         return expression.right == -1
     }
     if key.count == 0 || (key[0] != #char "n" && key[0] != #char "t" &&
@@ -2070,10 +2071,11 @@ validate_program :: (program: *IR.ZirProgram) -> s32 {
                         if function.capture_environment[0] != 0 &&
                            (!IR.CaptureEnvironmentBinding(function) ||
                             FindType(module, *function.capture_environment[0], null) == null) { return 0 }
+                        pending_body := function.is_template != 0 && function.expr_count == 0 && ProcedureHasInsert(function) != 0
                         s: s32 = 0
                         while check_loop_51 := (s < (function).stmt_count) {
                             statement: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((function).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-                            if ((((((((((((((((((cast(s32)((statement).kind) <= cast(s32)(0)) || (cast(s32)((statement).kind) > cast(s32)(16))) || (cast(s32)((statement).kind) == cast(s32)(16))) || (((statement).is_else != 0) && ((statement).is_else != 1))) || (((statement).is_using != 0) && ((statement).is_using != 1))) || (((statement).is_using != 0) && ((!((function).is_template != 0) || ((cast(s32)((statement).kind) != cast(s32)(3)) && (cast(s32)((statement).kind) != cast(s32)(5)))) || !(using_path_valid(((statement).names).name, cast(s32)(cast(s32)((statement).kind) == cast(s32)(5))) != 0)))) || (((statement).is_else != 0) && (cast(s32)((statement).kind) != cast(s32)(6)))) || ((statement).loop_id < 0)) || ((statement).target_id < 0)) || (((statement).loop_id != 0) && (cast(s32)((statement).kind) != cast(s32)(7)))) || ((statement).for_form < 0)) || ((statement).for_form > 2)) || (((statement).for_form != 0) && !((statement).loop_id != 0))) || ((statement).for_step < 0)) || (((statement).for_step != 0) && (cast(s32)((statement).kind) != cast(s32)(4)))) || ((((statement).target_id != 0) && (cast(s32)((statement).kind) != cast(s32)(11))) && (cast(s32)((statement).kind) != cast(s32)(12)))) || !(reference_valid((statement).expr_root, (function).expr_count) != 0)) || !(reference_valid((statement).lhs_root, (function).expr_count) != 0)) {
+                            if ((((((((((((((((((cast(s32)((statement).kind) <= cast(s32)(0)) || (cast(s32)((statement).kind) > cast(s32)(16))) || ((cast(s32)((statement).kind) == cast(s32)(16)) && !pending_body)) || (((statement).is_else != 0) && ((statement).is_else != 1))) || (((statement).is_using != 0) && ((statement).is_using != 1))) || (((statement).is_using != 0) && ((!((function).is_template != 0) || ((cast(s32)((statement).kind) != cast(s32)(3)) && (cast(s32)((statement).kind) != cast(s32)(5)))) || !(using_path_valid(((statement).names).name, cast(s32)(cast(s32)((statement).kind) == cast(s32)(5))) != 0)))) || (((statement).is_else != 0) && (cast(s32)((statement).kind) != cast(s32)(6)))) || ((statement).loop_id < 0)) || ((statement).target_id < 0)) || (((statement).loop_id != 0) && (cast(s32)((statement).kind) != cast(s32)(7)))) || ((statement).for_form < 0)) || ((statement).for_form > 2)) || (((statement).for_form != 0) && !((statement).loop_id != 0))) || ((statement).for_step < 0)) || (((statement).for_step != 0) && (cast(s32)((statement).kind) != cast(s32)(4)))) || ((((statement).target_id != 0) && (cast(s32)((statement).kind) != cast(s32)(11))) && (cast(s32)((statement).kind) != cast(s32)(12)))) || !(reference_valid((statement).expr_root, (function).expr_count) != 0)) || !(reference_valid((statement).lhs_root, (function).expr_count) != 0)) {
                                 return 0
                             }
                             PersistencePost3(*(s))

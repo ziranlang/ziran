@@ -99,6 +99,8 @@ ZirProgram* parse_module_with_imports(uint8_t* path, uint8_t* root, ZirCompileIm
 ZirProgram* parse_file(uint8_t* path, uint8_t* root);
 ZirProgram* parse_source_text(uint8_t* path, uint8_t* source);
 ZirProgram* private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* source, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count, ZirImport* site);
+ZirProgram* ParseProcedureSource(uint8_t* source);
+int32_t FinishProcedureBody(ZirFunction* fn, ZirModule* module);
 
 #ifdef __cplusplus
 }

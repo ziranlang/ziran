@@ -1,9 +1,11 @@
 using Vectors :: #import "vec"
 using Format :: #import "format"
+using Options :: #import "option"
 
 #scope_file
 ColumnFields :: (value: $T) -> string {
     result: Vec(u8)
+    if type_info(T).field_count == 0 { return "__soa_count: s64;" }
     for field: 0..type_info(T).field_count - 1 {
         Append(*result, type_info(T).fields[field].name)
         Append(*result, ": Vec(")
@@ -13,5 +15,151 @@ ColumnFields :: (value: $T) -> string {
     return BuilderFinish(result)
 }
 
+CloneBody :: (value: $T) -> string {
+    result: Vec(u8)
+    if type_info(T).is_vec {
+        return "if !VecResize(destination[0], source.count) { return false; }\nfor index: 0..source.count - 1 {\nif !CloneField(*destination[0][index], *source[0][index]) { return false; }\n}\nreturn true;"
+    }
+    for field: 0..type_info(T).field_count - 1 {
+        Append(*result, "if !CloneField(*destination.")
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, ", *source.")
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, ") { return false; }\n")
+    }
+    Append(*result, "return true;")
+    return BuilderFinish(result)
+}
+
+CloneField :: (destination: *$T, source: *T) -> bool {
+    #insert #run (ifx type_info(T).kind == "struct" then CloneBody(T.{}) else ifx type_info(T).kind == "array" then "for index: 0..source[0].count - 1 { if !CloneField(*destination[0][index], *source[0][index]) { return false; } } return true;" else "destination[0] = source[0]; return true;");
+}
+
+SwapBody :: (value: $T) -> string {
+    result: Vec(u8)
+    if type_info(T).is_vec { return "VecSwap(destination[0], source[0]); return true;" }
+    for field: 0..type_info(T).field_count - 1 {
+        Append(*result, "if !SwapField(*destination.")
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, ", *source.")
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, ") { return false; }\n")
+    }
+    Append(*result, "return true;")
+    return BuilderFinish(result)
+}
+
+SwapField :: (destination: *$T, source: *T) -> bool {
+    #insert #run (ifx type_info(T).kind == "struct" then SwapBody(T.{}) else ifx type_info(T).kind == "array" then "for index: 0..source[0].count - 1 { if !SwapField(*destination[0][index], *source[0][index]) { return false; } } return true;" else "temporary := destination[0]; destination[0] = source[0]; source[0] = temporary; return true;");
+}
+
+RowBody :: (value: $T, operation: s32) -> string {
+    result: Vec(u8)
+    fields := type_info(T).field_count
+    if operation == 0 {
+        if fields == 0 { return "return rows.__soa_count;" }
+        Append(*result, "count := rows.")
+        Append(*result, type_info(T).fields[0].name)
+        Append(*result, ".count;\n")
+        for field: 1..fields - 1 {
+            Append(*result, "if rows.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ".count != count { return -1; }\n")
+        }
+        Append(*result, "return count;")
+        return BuilderFinish(result)
+    }
+    if operation == 5 {
+        for field: 0..fields - 1 {
+            Append(*result, "if !VecResize(rows.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ", count) { unreachable; }\n")
+        }
+        return BuilderFinish(result)
+    }
+    Append(*result, "count := SOALen(rows);\n")
+    if operation == 1 {
+        Append(*result, "if count < 0 || count == 9223372036854775807 { return false; }\n")
+        for field: 0..fields - 1 {
+            Append(*result, "if !VecReserve(rows.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ", count + 1) { return false; }\n")
+        }
+        for field: 0..fields - 1 {
+            Append(*result, "if !VecPush(rows.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ", value.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ") { RollbackRows(rows, count); return false; }\n")
+        }
+        if fields == 0 { Append(*result, "rows.__soa_count += 1;\n") }
+        Append(*result, "return true;")
+        return BuilderFinish(result)
+    }
+    if operation == 2 {
+        Append(*result, "if count <= 0 { return .{}; }\nresult: Option(T);\n")
+        for field: 0..fields - 1 {
+            Append(*result, "item")
+            Append(*result, field)
+            Append(*result, " := VecPop(rows.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ");\nresult.value.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, " = item")
+            Append(*result, field)
+            Append(*result, ".value;\n")
+        }
+        if fields == 0 { Append(*result, "rows.__soa_count -= 1;\n") }
+        Append(*result, "result.has_value = true; return result;")
+        return BuilderFinish(result)
+    }
+    if operation == 3 {
+        Append(*result, "if index < 0 || index >= count { return .{}; }\nresult: Option(T);\n")
+        for field: 0..fields - 1 {
+            Append(*result, "if !CloneField(*result.value.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, ", *rows.")
+            Append(*result, type_info(T).fields[field].name)
+            Append(*result, "[index]) { return .{}; }\n")
+        }
+        Append(*result, "result.has_value = true; return result;")
+        return BuilderFinish(result)
+    }
+    Append(*result, "if index < 0 || index >= count { return false; }\n")
+    for field: 0..fields - 1 {
+        Append(*result, "if !SwapField(*rows.")
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, "[index], *value.")
+        Append(*result, type_info(T).fields[field].name)
+        Append(*result, ") { unreachable; }\n")
+    }
+    Append(*result, "return true;")
+    return BuilderFinish(result)
+}
+
+RollbackRows :: (rows: *SOA($T), count: s64) {
+    #insert #run RowBody(T.{}, 5);
+}
+
 #scope_export
 SOA :: struct($T: Type) { #insert #run ColumnFields(T.{}); }
+
+SOALen :: (rows: *SOA($T)) -> s64 {
+    #insert #run RowBody(T.{}, 0);
+}
+
+SOAPush :: (rows: *SOA($T), value: T) -> bool {
+    #insert #run RowBody(T.{}, 1);
+}
+
+SOAPop :: (rows: *SOA($T)) -> Option(T) {
+    #insert #run RowBody(T.{}, 2);
+}
+
+SOAGet :: (rows: *SOA($T), index: s64) -> Option(T) {
+    #insert #run RowBody(T.{}, 3);
+}
+
+SOASet :: (rows: *SOA($T), index: s64, value: T) -> bool {
+    #insert #run RowBody(T.{}, 4);
+}

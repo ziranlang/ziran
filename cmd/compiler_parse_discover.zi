@@ -10,6 +10,9 @@ Services :: #import "compiler_services"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
+ParseProcedureSource :: (source: *u8) -> *IR.ZirProgram #foreign compiler "ParseProcedureSource";
+FinishProcedureBody :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 #foreign compiler "FinishProcedureBody";
+ProgramFree :: (program: *IR.ZirProgram) #foreign compiler "ProgramFree";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
@@ -2354,6 +2357,95 @@ expand_record_inserts :: (module: *IR.ZirModule, user: *IR.ZirModule, record: *I
 #program_export "RecordHasInsert"
 RecordHasInsert :: (record: *IR.ZirType) -> s32 {
     return contains_source_directive(*record.body[0], ParserCString("#insert"))
+}
+
+#scope_file
+procedure_insert_text :: (statement: *IR.ZirStmt) -> *u8 {
+    text := skip_ws(statement.text)
+    if starts_word(text, ParserCString("#insert")) == 0 { return null }
+    return skip_ws(cast(*u8)(cast(usize)text + 7))
+}
+
+#scope_export
+#program_export "ProcedureHasInsert"
+ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 {
+    for i: cast(s32)0..fn.stmt_count - 1 {
+        if procedure_insert_text(*fn.stmts[i]) != null { return 1 }
+    }
+    return 0
+}
+
+#scope_export
+#program_export "ExpandProcedureInserts"
+ExpandProcedureInserts :: (module: *IR.ZirModule, user: *IR.ZirModule, fn: *IR.ZirFunction, parameters: *u8, arguments: *u8) -> s32 {
+    if ProcedureHasInsert(fn) == 0 { return 1 }
+    for pass: cast(s32)0..31 {
+        found := false
+        index: s32
+        original_count := fn.stmt_count
+        remaining := original_count
+        while remaining > 0 {
+            remaining -= 1
+            statement := fn.stmts[index]
+            expression := procedure_insert_text(*statement)
+            if expression == null { index += 1; continue }
+            found = true
+            source := CompilerStrdup(expression)
+            if source == null { return 0 }
+            defer CompilerFree(cast(*void)source)
+            trim_in_place(source)
+            count := strlen(source)
+            if count > 0 && source[count - 1] == #char ";" { source[count - 1] = 0 }
+            expression = source
+            if starts_word(expression, ParserCString("#run")) != 0 { expression = skip_ws(cast(*u8)(cast(usize)expression + 4)) }
+            result: CompileValue
+            if EvaluateRecordInsert(module, user, parameters, arguments, expression, statement.span, *result) == 0 || result.kind != 3 {
+                die_at(statement.span, ParserCString("procedure #insert requires a compile-time string expression")); unreachable
+            }
+            byte_count: usize
+            bytes := compile_string_bytes(*result, *byte_count)
+            if bytes == null || memchr(cast(*void)bytes, 0, byte_count) != null {
+                CompilerFree(cast(*void)bytes)
+                die_at(statement.span, ParserCString("procedure #insert source holds a NUL byte")); unreachable
+            }
+            defer CompilerFree(cast(*void)bytes)
+            bytes[byte_count] = 0
+            wrapper: CompileText
+            defer CompilerFree(cast(*void)wrapper.data)
+            compile_text_put(*wrapper, ParserCString("InsertedBody :: () {\n"))
+            compile_text_add(*wrapper, bytes, byte_count)
+            compile_text_put(*wrapper, ParserCString("\n}\n"))
+            if wrapper.failed != 0 { return 0 }
+            fragment := ParseProcedureSource(wrapper.data)
+            if fragment == null { return 0 }
+            defer ProgramFree(fragment)
+            if fragment.module_count != 1 || fragment.modules[0].function_count != 1 ||
+                fragment.modules[0].type_count != 0 || fragment.modules[0].define_count != 0 ||
+                fragment.modules[0].global_count != 0 || strcmp(*fragment.modules[0].functions[0].name[0], ParserCString("InsertedBody")) != 0 {
+                die_at(statement.span, ParserCString("procedure #insert requires procedure statements")); unreachable
+            }
+            generated := *fragment.modules[0].functions[0]
+            statement_count := fn.stmt_count + generated.stmt_count - 1
+            grown := cast(*IR.ZirStmt)CompilerMalloc(cast(usize)(statement_count + 1) * size_of(IR.ZirStmt))
+            if grown == null { return 0 }
+            if index > 0 { memcpy(cast(*void)grown, cast(*void)fn.stmts, cast(usize)index * size_of(IR.ZirStmt)) }
+            for s: cast(s32)0..generated.stmt_count - 1 {
+                value := generated.stmts[s]
+                value.span = statement.span
+                value.checks |= statement.checks
+                grown[index + s] = value
+            }
+            tail := fn.stmt_count - index - 1
+            if tail > 0 { memcpy(cast(*void)*grown[index + generated.stmt_count], cast(*void)*fn.stmts[index + 1], cast(usize)tail * size_of(IR.ZirStmt)) }
+            CompilerFree(cast(*void)fn.stmts)
+            fn.stmts = grown
+            fn.stmt_count = statement_count
+            fn.stmt_cap = statement_count + 1
+            index += generated.stmt_count
+        }
+        if !found { return FinishProcedureBody(fn, module) }
+    }
+    die_at(fn.span, ParserCString("procedure #insert is nested too deeply")); unreachable
 }
 
 #scope_export

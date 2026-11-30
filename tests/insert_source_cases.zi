@@ -1,7 +1,6 @@
 // #insert splices a compile-time string constant into the module as checked
 // source. Every backend sees ordinary declarations, the same from source and
-// from saved IR; strings known only at run time, procedure bodies and spliced
-// duplicates are rejected.
+// from saved IR; strings known only at run time and spliced duplicates are rejected.
 #import "native_test"
 #import "check_support"
 #import "std/file_tree_linux"
@@ -135,7 +134,8 @@ OneLineInserted :: struct { #insert #run RecordFrom(Particle.{}); }
 #assert type_info(Inserted).size == 4;
 CompileIdentity :: (value: $T) -> T { return Generic.Identity(value); }
 Local :: struct { answer: s32; }
-ColumnRow :: struct { number: s32; detail: Local; text: Text; items: Vec(s32); }
+FixedTexts :: struct { values: [2]Text; }
+ColumnRow :: struct { number: s32; detail: Local; text: Text; items: Vec(s32); fixed: FixedTexts; }
 COPY :: #run Generic.Identity(Local.{answer = 42});
 ZERO :: #run Generic.Zero(Local.{answer = 42});
 NAME :: #run Generic.Nested(Local.{});
@@ -148,7 +148,65 @@ BOX_FIELD :: #run Records.Unbox(Records.Box(Local).{value = Local.{answer = 42}}
 #assert ZERO.answer == 0;
 #assert NAME == "Local";
 #assert WIDTH == 4;
+
+EmptyRow :: struct {}
+GeneratedCase :: (value: $T) -> T {
+    for index: 0..0 {
+        if cast(s32)0 == {
+            case 0;
+                #insert "return value;";
+            case;
+                return value;
+        }
+    }
+    return value;
+}
+GeneratedIdentity :: (value: $T) -> T { for index: 0..0 { #insert "return value;"; } return value; }
+GeneratedConstant :: () -> s32 { #insert "return 42;"; }
+BODY_RETURN :: "return 42;";
+GeneratedNested :: () -> s32 { #insert "#insert BODY_RETURN;"; }
+BODY_NESTED :: #run GeneratedNested();
+#assert BODY_NESTED == 42;
+BODY_CONSTANT :: #run GeneratedConstant();
+BODY_GENERIC :: #run GeneratedIdentity(cast(s32)42);
+#assert BODY_CONSTANT == 42;
+#assert BODY_GENERIC == 42;
+RowHelpers :: () -> bool {
+    total: s32;
+    for index: 0..5 {
+        defer total += 1;
+        #insert "if index == 2 { break; }";
+        #insert "for inner: 0..1 { total += cast(s32)inner; }";
+    }
+    if total != 5 || GeneratedIdentity(cast(s32)42) != 42 || GeneratedCase(cast(s32)42) != 42 { return false; }
+    data: SOA(ColumnRow);
+    nested: Vec(s32);
+    if !VecPush(nested, 7) { return false; }
+    if !SOAPush(*data, ColumnRow.{number = 40, detail = Local.{answer = 2}, text = TextCopy("owned"), items = nested, fixed = FixedTexts.{values = Text.[TextCopy("left"), TextCopy("right")]}}) { return false; }
+    if SOALen(*data) != 1 { return false; }
+    got := SOAGet(*data, 0);
+    if !got.has_value || got.value.number + got.value.detail.answer != 42 || TextView(got.value.text) != "owned" || got.value.items[0] != 7 || TextView(got.value.fixed.values[1]) != "right" { return false; }
+    got.value.items[0] = 9;
+    BuilderAppend(got.value.fixed.values[0].bytes, "-clone");
+    before := SOAGet(*data, -1);
+    after := SOAGet(*data, 1);
+    if data.items[0][0] != 7 || TextView(data.fixed[0].values[0]) != "left" || before.has_value || after.has_value { return false; }
+    replacement: ColumnRow = .{number = 9, text = TextCopy("new")};
+    if !SOASet(*data, 0, replacement) || SOASet(*data, 1, ColumnRow.{}) { return false; }
+    popped := SOAPop(*data);
+    exhausted := SOAPop(*data);
+    if !popped.has_value || popped.value.number != 9 || TextView(popped.value.text) != "new" || SOALen(*data) != 0 || exhausted.has_value { return false; }
+    if !VecPush(data.number, 1) || SOALen(*data) != -1 { return false; }
+    invalid_pop := SOAPop(*data);
+    invalid_get := SOAGet(*data, 0);
+    if SOAPush(*data, ColumnRow.{}) || invalid_pop.has_value || invalid_get.has_value || SOASet(*data, 0, ColumnRow.{}) { return false; }
+    empty: SOA(EmptyRow);
+    if SOALen(*empty) != 0 || !SOAPush(*empty, EmptyRow.{}) || SOALen(*empty) != 1 { return false; }
+    if !SOAGet(*empty, 0).has_value || !SOASet(*empty, 0, EmptyRow.{}) || !SOAPop(*empty).has_value || SOALen(*empty) != 0 { return false; }
+    return true;
+}
 main :: () -> s32 {
+    if !RowHelpers() { return 1; }
     if PrivateRecordValue() != 42 { return 1; }
     fixed: Fixed(s32, 2 + 2);
     same: Fixed(s32, 4);
@@ -244,8 +302,13 @@ COPY :: #run Checked.CompileIdentity(Local.{answer = 42});
 #program_export
 Check :: () -> s32 {
     columns: SOA(Local);
-    if !VecPush(columns.answer, 42) { return 1; }
-    if columns.answer[0] != 42 { return 1; }
+    if !SOAPush(*columns, Local.{answer = 42}) || SOALen(*columns) != 1 { return 1; }
+    copy := SOAGet(*columns, 0);
+    if !copy.has_value || copy.value.answer != 42 { return 1; }
+    if !SOASet(*columns, 0, Local.{answer = 40}) { return 1; }
+    popped := SOAPop(*columns);
+    if !popped.has_value || popped.value.answer != 40 || SOALen(*columns) != 0 { return 1; }
+    if Checked.GeneratedIdentity(Local.{answer = 42}).answer != 42 || Checked.GeneratedCase(Local.{answer = 42}).answer != 42 { return 1; }
     if Checked.ReflectName(Local.{}, 0) != "answer" { return 1; }
     selected: Checked.Selected(Checked.Mode.Second);
     selected.value = 42;
@@ -267,13 +330,12 @@ InsertGoRun :: (directory: string) -> Vec(string) {
 }
 
 // The program gives EXPECTED on C, Go, the engine, native code and Wasm.
-InsertTargets :: (test: *NativeTest, input: string, root: string, label: string, expected: string) -> bool {
-    entry := "insert_app:main"
+InsertTargets :: (test: *NativeTest, input: string, root: string, entry: string, label: string, expected: string) -> bool {
     c_output := CheckPath(test.work, CheckConcat(label, "-c"))
     c_build := string.[test.ziran, "build", "--target=c", "--exe", "--entry", entry,
         "--root", root, "-o", c_output, input]
     unused NativeRun(test, c_build[:])
-    c_run := string.[CheckPath(c_output, "insert_app")]
+    c_run := string.[CheckPath(c_output, entry[:TextFind(entry, ":")])]
     if test.failed || !NativeExpect(test, c_run[:], expected) { return false }
 
     go_output := CheckPath(test.work, CheckConcat(label, "-go"))
@@ -314,6 +376,7 @@ InsertRejections :: (test: *NativeTest, root: string) -> bool {
         "generic_modify", "Limited :: (value: $T) -> T #modify(type_info(T).kind == \"struct\") { return value; }\nVALUE :: #run Limited(cast(s32)1);", "#run expression is not a constant",
         "soa_move", "using Rows :: #import \"soa\";\nRow :: struct { value: s32; }\nF :: () -> s64 { a: SOA(Row); b := a; return a.value.count; }", "used after moving",
         "soa_borrow", "using Rows :: #import \"soa\";\nRow :: struct { value: s32; }\nF :: () -> s32 { a: SOA(Row); VecPush(a.value, 1); view := a.value[:]; VecPush(a.value, 2); return view[0]; }", "cannot mutate a Vec with a live borrowed view",
+        "soa_row_borrow", "using Rows :: #import \"soa\";\nRow :: struct { value: s32; }\nF :: () -> s32 { a: SOA(Row); SOAPush(*a, Row.{value=1}); view := a.value[:]; SOAPush(*a, Row.{value=2}); return view[0]; }", "cannot mutate a Vec with a live borrowed view",
         "record_bool", "Fixed :: struct($N: bool) { value: s32; }\nmain :: () -> s32 { data: Fixed(1); return 0; }", "invalid compile-time record argument",
         "record_unused_type", "Unused :: struct($T: Type) { value: s32; }\nmain :: () -> s32 { data: Unused(42); return 0; }", "invalid record type argument",
         "record_value", "Fixed :: struct($N: u8) { value: s32; }\nmain :: () -> s32 { data: Fixed(300); return 0; }", "invalid compile-time record argument",
@@ -324,7 +387,10 @@ InsertRejections :: (test: *NativeTest, root: string) -> bool {
         "runtime", "text: string = \"Value :: 1\";\n#insert text;", "#insert needs a compile-time string constant",
         "number", "COUNT :: 3;\n#insert COUNT;", "#insert needs a compile-time string constant",
         "missing", "#insert MISSING;", "#insert needs a compile-time string constant",
-        "body", "CODE :: \"Value :: 1\";\nUse :: () -> s32 {\n    #insert CODE;\n    return 0\n}", "procedure bodies cannot #insert",
+        "body", "Use :: () -> s32 { #insert 42; return 0; }", "procedure #insert requires a compile-time string expression",
+        "body_runtime", "Use :: (code: string) { #insert code; }", "procedure #insert requires a compile-time string expression",
+        "body_syntax", "Use :: () { #insert \"value := (;\"; }", "unterminated source declaration or expression",
+        "body_depth", "CODE :: \"#insert CODE;\";\nUse :: () { #insert CODE; }", "procedure #insert is nested too deeply",
         "duplicate", "Answer2 :: () -> s32 { return 1 }\nCODE :: \"Answer2 :: () -> s32 { return 2 }\";\n#insert CODE;", "reject_duplicate.zi:3:",
         "nested", "INNER :: \"Value :: 1\";\nOUTER :: \"#insert INNER;\";\n#insert OUTER;", "inserted source cannot #insert",
         "conditional", "CODE :: \"Value :: 1\";\n#if true {\n#insert CODE;\n}", "#insert splices at file scope outside #if",
@@ -368,17 +434,21 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !NativeWrite(*test, CheckPath(root, "generic_records.zi"), GENERIC_RECORDS) { return 1 }
     if !NativeWrite(*test, CheckPath(root, "record_shadow.zi"), shadow) || !NativeWrite(*test, source, INSERT_APP) { return 1 }
     unused NativeRun(*test, save[:])
-    if test.failed || !InsertTargets(*test, source, root, "source", expected) ||
-        !InsertTargets(*test, CheckPath(saved_root, "insert_app.zir"), saved_root, "saved", expected) ||
+    if test.failed || !InsertTargets(*test, source, root, "insert_app:main", "source", expected) ||
+        !InsertTargets(*test, CheckPath(saved_root, "insert_app.zir"), saved_root, "insert_app:main", "saved", expected) ||
         !InsertRejections(*test, root) { return 1 }
     for check_root: string.[root, saved_root] {
         consumer := CheckPath(check_root, "inspect_notes.zi")
         if !NativeWrite(*test, consumer, NOTE_CONSUMER) { return 1 }
         command := string.[test.ziran, "check", "--root", check_root, consumer]
         unused NativeRun(*test, command[:])
-        run := string.[test.ziran, "run", "--target=c", "--entry", "inspect_notes:Check", "--root", check_root, consumer]
-        unused NativeRun(*test, run[:])
-        if test.failed { return 1 }
+        label := ifx check_root == root then "consumer-source" else "consumer-library";
+        if !InsertTargets(*test, consumer, check_root, "inspect_notes:Check", label, "") { return 1 }
+        consumer_saved := CheckPath(test.work, CheckConcat(label, "-ir"));
+        ir := string.[test.ziran, "ir", "--root", check_root, "-o", consumer_saved, consumer];
+        unused NativeRun(*test, ir[:]);
+        if test.failed || !InsertTargets(*test, CheckPath(consumer_saved, "inspect_notes.zir"), consumer_saved,
+            "inspect_notes:Check", CheckConcat(label, "-saved"), "") { return 1 }
     }
     print("insert: source/saved C, Go, engine, native and Wasm agree; rejections passed\n")
     return 0

@@ -29,6 +29,11 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_check_function__ProcedureHasInsert(ZirFunction* fn) __asm__("_ProcedureHasInsert");
+#else
+int32_t zir_foreign_compiler_check_function__ProcedureHasInsert(ZirFunction* fn) __asm__("ProcedureHasInsert");
+#endif
+#ifdef __APPLE__
 void* zir_foreign_compiler_check_function__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
 #else
 void* zir_foreign_compiler_check_function__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
@@ -1404,7 +1409,7 @@ compiler_check_function_check_function_with_buffers(Checker* c, ZirFunction* fn,
                             ZirType* enumeration = zir_foreign_compiler_check_function__FindType(c->module, type, (void *)0);
                             uint8_t* value_98 = zir_foreign_compiler_check_function__skip_ws((uint8_t*)(((size_t)(((uint8_t*)st->text)) + ((size_t)(2LL) * sizeof(uint8_t)))));
                             int32_t complete_case = zir_foreign_compiler_check_function__starts_word(value_98, compiler_check_types_CheckCString(StringLiteral("#complete")));
-                            bool value_99 = fn->from_ir != 0 || c->errors != errors_before;
+                            bool value_99 = (fn->from_ir != 0 && fn->is_specialization == 0) || c->errors != errors_before;
                             bool value_100 = value_99;
                             if (!value_100) {
                                 uint8_t* value_101 = (uint8_t*)st->text;
@@ -2233,6 +2238,9 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
         uint8_t* value_24 = compiler_check_types_CheckCString(StringLiteral("check.template"));
         zir_foreign_compiler_check_function__Diagnostic(value_23, value_24, compiler_check_types_CheckCString(StringLiteral("polymorphic procedure requires a direct $Type parameter")));
         return 0;
+    }
+    if (zir_foreign_compiler_check_function__ProcedureHasInsert(fn) != 0) {
+        return 1;
     }
     {
         int32_t i = 0;

@@ -117,6 +117,14 @@ ExprSavedOffset :: (cursor: *ExprStatementCursor, text: *void,
 ExprStructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
     ExprFree(cast(*void)fn.exprs)
     fn.exprs = null; fn.expr_count = 0; fn.expr_cap = 0
+    pending := false
+    for i: cast(s32)0..fn.stmt_count - 1 {
+        text := IR.CText(fn.stmts[i].text)
+        if HasPrefix(text, "#insert") && (text.count == 7 || !Text.IdentifierByte(text[7])) { pending = true }
+        fn.stmts[i].expr_root = -1
+        fn.stmts[i].lhs_root = -1
+    }
+    if pending { return }
     for i: cast(s32)0..fn.stmt_count - 1 {
         statement := *fn.stmts[i]
         statement.expr_root = -1; statement.lhs_root = -1

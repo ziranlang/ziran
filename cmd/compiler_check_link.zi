@@ -7,6 +7,7 @@ using S12 :: #import "compiler_check_s12_types"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
+ExpandProcedureInserts :: (module: *IR.ZirModule, user: *IR.ZirModule, fn: *IR.ZirFunction, parameters: *u8, arguments: *u8) -> s32 #foreign compiler "ExpandProcedureInserts";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
@@ -472,6 +473,7 @@ rewrite_type_applications :: (module: *IR.ZirModule, source: *u8, output: *u8, c
 
 #scope_file
 rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFunction, buffers: *RewriteFunctionTypeApplicationsBuffers) -> s32 {
+    if fn.is_template == 0 && ExpandProcedureInserts(module, module, fn, CheckCString(""), CheckCString("")) == 0 { return 0 }
     if !(rewrite_type_applications(module, FunctionArgs(fn), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (fn).span, 0) != 0) {
         return 0
     }
@@ -1135,6 +1137,7 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             if (!(canonical_parameters(owner, cast(**u8)(cast(*void)*((instance).args_text)), (instance).span) != 0) || !(canonical_field(owner, cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (instance).span) != 0)) {
                 return 0
             }
+            if ExpandProcedureInserts(template_owner, owner, instance, parameter, concrete) == 0 { return 0 }
             {
                 s: s32 = 0
                 while check_loop_180 := (s < (instance).stmt_count) {

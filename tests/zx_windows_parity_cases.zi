@@ -253,6 +253,14 @@ Executables :: (test: *NativeTest, tools: string, zx: string, elf: string, exe: 
 
 Excerpt :: (text: string) -> string { return text[0:ifx text.count > 300 then 300 else text.count] }
 
+KeepWindowsCase :: (test: *NativeTest, name: string, exe: string, output: string, code: s32) -> bool {
+    if test.temporary { return true }
+    destination := CheckPath(CheckPath(test.work, "native-host"), CheckConcat(name, ".exe"))
+    return NativeWrite(test, destination, NativeRead(test, exe)) &&
+        NativeWrite(test, CheckConcat(destination, ".stdout"), output) &&
+        NativeWrite(test, CheckConcat(destination, ".status"), CheckNumber(code))
+}
+
 // Runs EXE under Wine and ELF natively; they must print and exit alike.
 Agrees :: (test: *NativeTest, wine: string, label: string, elf: string, exe: string) -> NativeCommand {
     native := string.[elf]
@@ -263,6 +271,8 @@ Agrees :: (test: *NativeTest, wine: string, label: string, elf: string, exe: str
         "), output ", Excerpt(actual.output), ", errors ", Excerpt(actual.error)]
     unused NativeAssert(test, actual.output == reference.output && actual.code == reference.code,
         TextDetach(TextJoin(parts[:], "")))
+    name := exe[PathParent(exe).count + 1:exe.count - 4]
+    unused KeepWindowsCase(test, name, exe, reference.output, reference.code)
     return reference
 }
 
@@ -361,6 +371,7 @@ FilesClock :: (test: *NativeTest, tools: string, wine: string) -> bool {
         else { run = NativeInvoke(test, emulated[:], test.work) }
         parts := string.["files and clock under ", label, ": status ", CheckNumber(run.code), ", output ", Excerpt(run.output)]
         if !NativeAssert(test, run.code == 42 && run.output == "", TextDetach(TextJoin(parts[:], ""))) { return false }
+        if index == 0 && !KeepWindowsCase(test, "files", exe, run.output, run.code) { return false }
         left: Vec(string)
         if !NativeAssert(test, IsDirectory(folder) && ListDirectory(folder, *left) && left.count == 0,
             CheckConcat("files and clock under ", CheckConcat(label, ": the program left files behind"))) { return false }
@@ -388,6 +399,11 @@ WindowsHosts :: (test: *NativeTest, tools: string, wine: string) -> bool {
     compile2 := string.[cc, "-shared", "-O2", second, "-o", dll2]
     unused NativeRun(test, compile2[:])
     if test.failed { return false }
+    if !test.temporary {
+        destination := CheckPath(test.work, "native-host")
+        if !NativeWrite(test, CheckPath(destination, "host.dll"), NativeRead(test, dll)) ||
+            !NativeWrite(test, CheckPath(destination, "second.dll"), NativeRead(test, dll2)) { return false }
+    }
     registrations := CheckPath(test.work, "hosts")
     unused NativeWrite(test, CheckPath(registrations, "a.library"), CheckConcat(dll, "\n"))
     unused NativeWrite(test, CheckPath(registrations, "b.library"), CheckConcat(dll2, "\n"))
@@ -409,6 +425,7 @@ WindowsHosts :: (test: *NativeTest, tools: string, wine: string) -> bool {
     execute := string.["env", "-u", "TMPDIR", wine, exe]
     unused NativeExpect(test, execute[:], "Windows host DLL imports passed\n")
     if test.failed { return false }
+    if !KeepWindowsCase(test, "hosted-scalars", exe, "Windows host DLL imports passed\n", 0) { return false }
     // Exact DLL groups and terminating descriptor; import symbols must use
     // names rather than ordinals, and every IAT slot starts as its name RVA.
     bytes := NativeRead(test, exe)
@@ -450,6 +467,7 @@ WindowsHosts :: (test: *NativeTest, tools: string, wine: string) -> bool {
     unused NativeRun(test, lower[:])
     unused NativeRun(test, build[:])
     unused NativeExpect(test, execute[:], "Windows host records passed\n")
+    if !KeepWindowsCase(test, "hosted-records", exe, "Windows host records passed\n", 0) { return false }
     unused NativeRun(test, repeat[:])
     if test.failed { return false }
     unused NativeWrite(test, app, "api :: #system_library \"host_api\";\nHuge :: struct { a: [512]s64 }\nBad :: () -> Huge #foreign api;\nmain :: () -> s32 { value := Bad(); return cast(s32)value.a[0] }\n")
@@ -531,6 +549,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         unused NativeInvoke(*test, stop[:])
     }
     if test.failed { return 1 }
+    if !test.temporary && !NativeWrite(*test, CheckPath(test.work, "native-host/expected-count"), CheckNumber(cases.count + 5)) { return 1 }
     print("Windows console line mode: the first line reaches a terminal while the program works, on Linux and Windows\n")
     print("Windows named DLL hosts: two providers, Win64 scalar/record/float arguments, IAT/map/determinism and explicit gaps passed\n")
     print("Windows built-in files and clock: every service under Wine as on Linux, exact kernel32 imports, nothing left behind\n")

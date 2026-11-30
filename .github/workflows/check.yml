@@ -31,7 +31,7 @@ jobs:
         run: cd "$RUNNER_TEMP" && go mod download github.com/klauspost/compress@v1.20.3
       - name: Install ripgrep, MinGW, Wine, Vorbis, ARMv7 tools and the private display for the test scripts
         timeout-minutes: 5
-        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip gcc-mingw-w64-x86-64 wine wine64 xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user clang-18 lld-18
+        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip desktop-file-utils libxml2-utils gcc-mingw-w64-x86-64 wine wine64 xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user clang-18 lld-18
       # The emcc checks use the Emscripten the playground and the site use;
       # Ubuntu's emscripten package is 3.1.6, and its emcc is a symlink to a
       # wrapper that cannot run under its resolved name.
@@ -47,6 +47,21 @@ jobs:
         run: make
       - name: Run the language, backend, and portable runtime checks
         run: env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=4
+      - name: Prepare the Windows host parity executables
+        run: |
+          env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 \
+            build/bin/ziran run --target=c --root tests tests/zx_windows_parity_cases.zi -- \
+            "$GITHUB_WORKSPACE/build/bin/ziran" "$GITHUB_WORKSPACE/build/windows-parity"
+          build/bin/ziran build --target=c --target-os windows --target-cpu x64 --define _WIN32 \
+            --root tests -o build/windows-parity/runner-c tests/windows_parity_runner.zi
+          x86_64-w64-mingw32-gcc -std=c11 -O2 -Ibuild/windows-parity/runner-c \
+            build/windows-parity/runner-c/*.c -lm -o build/windows-parity/native-host/runner.exe
+      - name: Keep the Windows host parity executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-parity
+          path: build/windows-parity/native-host/
+          if-no-files-found: error
       - name: Show how much the compile cache saved
         if: always()
         run: ccache --show-stats || true
@@ -56,6 +71,21 @@ jobs:
         with:
           name: check-logs
           path: build/check-logs/
+  windows:
+    runs-on: windows-latest
+    needs: check
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-native-parity
+      - name: Run PE parity on Windows
+        shell: pwsh
+        run: |
+          [System.Runtime.InteropServices.RuntimeInformation]::OSDescription
+          [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+          & .\runner.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   macos:
     runs-on: macos-latest
     timeout-minutes: 20
@@ -94,7 +124,7 @@ jobs:
         run: cd "$RUNNER_TEMP" && go mod download github.com/klauspost/compress@v1.20.3
       - name: Install ripgrep and Vorbis for the test scripts
         timeout-minutes: 5
-        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown
+        run: sh scripts/ci_packages.sh ccache ripgrep zip unzip desktop-file-utils libxml2-utils xvfb xauth libsdl2-dev ffmpeg libvorbis-dev python3-markdown
       # The emcc checks use the Emscripten the playground and the site use;
       # Ubuntu's emscripten package is 3.1.6, and its emcc is a symlink to a
       # wrapper that cannot run under its resolved name.
@@ -106,6 +136,8 @@ jobs:
         uses: ./.github/actions/compile-cache
         with:
           key: sanitize
+      - name: Build the default toolchain that copied launchers delegate to
+        run: make
       - name: Run the checks under AddressSanitizer and UBSan
         run: env -u DISPLAY -u WAYLAND_DISPLAY make sanitize CHECK_JOBS=4
       - name: Show how much the compile cache saved

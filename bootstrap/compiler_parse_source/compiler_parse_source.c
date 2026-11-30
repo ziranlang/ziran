@@ -5813,6 +5813,8 @@ private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* so
         callback = compiler_parse_source_resolve_imports_outside_operation;
     }
     ZirProgram* program = compiler_parse_source_parse_source(path, root, lowered, callback, (void*)(&(imports)), defines, define_count, site);
-    zir_foreign_compiler_parse_source__CompilerFree((void*)(lowered));
+    if (program != ((void *)0)) {
+        zir_foreign_compiler_parse_source__CompilerFree((void*)(lowered));
+    }
     return program;
 }

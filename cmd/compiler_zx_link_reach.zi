@@ -1175,7 +1175,20 @@ MarkTypeDependencies :: (state: *LinkState, module: *IR.ZirModule, type: *IR.Zir
             if !MarkType(program, module, *arguments[i][0], keep_types, changed) { return false }
         }
     }
-    if type.is_record_template != 0 { return true }
+    if type.is_record_template != 0 {
+        parameters: [16][128]u8
+        count := split_top_level(*type.template_params[0], *parameters[0][0], 16, 128)
+        if count < 0 || count >= 16 { return false }
+        for i: 0..count - 1 {
+            colon := strchr(*parameters[i][0], #char ":")
+            if colon != null {
+                value_type := PtrAdd(colon, 1)
+                while IsSpace(value_type[0]) { value_type = PtrAdd(value_type, 1) }
+                if !MarkType(program, module, value_type, keep_types, changed) { return false }
+            }
+        }
+        return true
+    }
     if type.is_procedure_type != 0 {
         // A retained callback may never be invoked. Its result still belongs
         // to the linked signature, even when no reachable expression

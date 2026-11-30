@@ -30,6 +30,7 @@ static bool compiler_link_RewriteReferences(ZirModule* module, Kind kind, String
 static bool compiler_link_Shadows(ZirType* type, String name) ZIRAN_MAYBE_UNUSED;
 static Text compiler_link_Rewrite(Edit* edit, String source, int64_t limit) ZIRAN_MAYBE_UNUSED;
 static void compiler_link_RewriteBuffer(Edit* edit, Slice buffer) ZIRAN_MAYBE_UNUSED;
+static void compiler_link_RewriteRecordParameters(Edit* edit, Slice buffer) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_link_RewriteKept(Edit* edit, uint8_t* source, Kept kept) ZIRAN_MAYBE_UNUSED;
 
 bool
@@ -1185,12 +1186,14 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
             if (kind == Kind_Type) {
                 Slice value_31 = {type->template_name, 128};
                 compiler_link_RewriteBuffer(&(edit), value_31);
+                Slice value_32 = {type->template_params, 128};
+                compiler_link_RewriteRecordParameters(&(edit), value_32);
             }
-            Slice value_32 = {type->template_args, 4096};
-            compiler_link_RewriteBuffer(&(edit), value_32);
+            Slice value_33 = {type->template_args, 4096};
+            compiler_link_RewriteBuffer(&(edit), value_33);
             if (kind == Kind_Type) {
-                Slice value_33 = {type->procedure_return_type, 128};
-                compiler_link_RewriteBuffer(&(edit), value_33);
+                Slice value_34 = {type->procedure_return_type, 128};
+                compiler_link_RewriteBuffer(&(edit), value_34);
             }
             if (t == range_last_35) {
                 break;
@@ -1202,108 +1205,108 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
         return !edit.failed;
     }
     {
-        int32_t range_first_55 = 0;
-        int32_t range_last_55 = (int32_t)((uint32_t)(module->import_count) - 1u);
-        int32_t i = range_first_55;
-        if (i <= range_last_55) for (;;) {
+        int32_t range_first_56 = 0;
+        int32_t range_last_56 = (int32_t)((uint32_t)(module->import_count) - 1u);
+        int32_t i = range_first_56;
+        if (i <= range_last_56) for (;;) {
             ZirImport* import = &(module->imports[i]);
-            ZirSourceSpan value_34 = import->span;
-            String value_35 = StringView(NULL, 0);
+            ZirSourceSpan value_35 = import->span;
+            String value_36 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_34;
-                value_35 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan span = value_35;
+                value_36 = compiler_ir_CText(compiler_services_SpanPath(span));
             }
-            if (!StringEqual(value_35, path)) {
-                if (i == range_last_55) {
+            if (!StringEqual(value_36, path)) {
+                if (i == range_last_56) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            ZirSourceSpan* value_37 = &(edit.span);
-            (*value_37) = import->span;
-            Slice value_38 = {import->signature, 4096};
-            compiler_link_RewriteBuffer(&(edit), value_38);
-            Slice value_39 = {import->args, 4096};
+            ZirSourceSpan* value_38 = &(edit.span);
+            (*value_38) = import->span;
+            Slice value_39 = {import->signature, 4096};
             compiler_link_RewriteBuffer(&(edit), value_39);
-            Slice value_40 = {import->return_type, 128};
+            Slice value_40 = {import->args, 4096};
             compiler_link_RewriteBuffer(&(edit), value_40);
-            if (i == range_last_55) {
+            Slice value_41 = {import->return_type, 128};
+            compiler_link_RewriteBuffer(&(edit), value_41);
+            if (i == range_last_56) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     {
-        int32_t range_first_65 = 0;
-        int32_t range_last_65 = (int32_t)((uint32_t)(module->function_count) - 1u);
-        int32_t f = range_first_65;
-        if (f <= range_last_65) for (;;) {
+        int32_t range_first_66 = 0;
+        int32_t range_last_66 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t f = range_first_66;
+        if (f <= range_last_66) for (;;) {
             ZirFunction* function = &(module->functions[f]);
-            ZirSourceSpan value_41 = function->span;
-            String value_42 = StringView(NULL, 0);
+            ZirSourceSpan value_42 = function->span;
+            String value_43 = StringView(NULL, 0);
             {
-                ZirSourceSpan span = value_41;
-                value_42 = compiler_ir_CText(compiler_services_SpanPath(span));
+                ZirSourceSpan span = value_42;
+                value_43 = compiler_ir_CText(compiler_services_SpanPath(span));
             }
-            if (!StringEqual(value_42, path)) {
-                if (f == range_last_65) {
+            if (!StringEqual(value_43, path)) {
+                if (f == range_last_66) {
                     break;
                 }
                 f = (int32_t)((uint32_t)f + 1u);
                 continue;
             }
-            ZirSourceSpan* value_44 = &(edit.span);
-            (*value_44) = function->span;
-            const char ** value_45 = &(function->args_text);
-            uint8_t* value_46 = compiler_link_RewriteKept(&(edit), (uint8_t*)function->args_text, Kept_Parameters);
-            (*value_45) = (const char *)(value_46);
-            Slice value_47 = {function->return_type, 128};
-            compiler_link_RewriteBuffer(&(edit), value_47);
+            ZirSourceSpan* value_45 = &(edit.span);
+            (*value_45) = function->span;
+            const char ** value_46 = &(function->args_text);
+            uint8_t* value_47 = compiler_link_RewriteKept(&(edit), (uint8_t*)function->args_text, Kept_Parameters);
+            (*value_46) = (const char *)(value_47);
+            Slice value_48 = {function->return_type, 128};
+            compiler_link_RewriteBuffer(&(edit), value_48);
             {
-                int32_t range_first_73 = 0;
-                int32_t range_last_73 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
-                int32_t s = range_first_73;
-                if (s <= range_last_73) for (;;) {
+                int32_t range_first_74 = 0;
+                int32_t range_last_74 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
+                int32_t s = range_first_74;
+                if (s <= range_last_74) for (;;) {
                     ZirStmt* statement = &(function->stmts[s]);
-                    ZirSourceSpan* value_48 = &(edit.span);
-                    (*value_48) = statement->span;
-                    const char ** value_49 = &(statement->type);
-                    uint8_t* value_50 = compiler_link_RewriteKept(&(edit), (uint8_t*)statement->type, Kept_Name);
-                    (*value_49) = (const char *)(value_50);
-                    if (s == range_last_73) {
+                    ZirSourceSpan* value_49 = &(edit.span);
+                    (*value_49) = statement->span;
+                    const char ** value_50 = &(statement->type);
+                    uint8_t* value_51 = compiler_link_RewriteKept(&(edit), (uint8_t*)statement->type, Kept_Name);
+                    (*value_50) = (const char *)(value_51);
+                    if (s == range_last_74) {
                         break;
                     }
                     s = (int32_t)((uint32_t)s + 1u);
                 }
             }
             {
-                int32_t range_first_78 = 0;
-                int32_t range_last_78 = (int32_t)((uint32_t)(function->expr_count) - 1u);
-                int32_t x = range_first_78;
-                if (x <= range_last_78) for (;;) {
+                int32_t range_first_79 = 0;
+                int32_t range_last_79 = (int32_t)((uint32_t)(function->expr_count) - 1u);
+                int32_t x = range_first_79;
+                if (x <= range_last_79) for (;;) {
                     ZirExpr* expression = &(function->exprs[x]);
-                    ZirSourceSpan* value_51 = &(edit.span);
-                    (*value_51) = expression->span;
-                    const char ** value_52 = &(expression->type);
-                    uint8_t* value_53 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->type, Kept_Name);
-                    (*value_52) = (const char *)(value_53);
-                    const char ** value_54 = &(expression->slot_type);
-                    uint8_t* value_55 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->slot_type, Kept_Name);
-                    (*value_54) = (const char *)(value_55);
-                    bool value_56 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-                    if (value_56 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && template)) {
-                        const char ** value_57 = &(expression->name);
-                        uint8_t* value_58 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->name, Kept_Name);
-                        (*value_57) = (const char *)(value_58);
+                    ZirSourceSpan* value_52 = &(edit.span);
+                    (*value_52) = expression->span;
+                    const char ** value_53 = &(expression->type);
+                    uint8_t* value_54 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->type, Kept_Name);
+                    (*value_53) = (const char *)(value_54);
+                    const char ** value_55 = &(expression->slot_type);
+                    uint8_t* value_56 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->slot_type, Kept_Name);
+                    (*value_55) = (const char *)(value_56);
+                    bool value_57 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
+                    if (value_57 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && template)) {
+                        const char ** value_58 = &(expression->name);
+                        uint8_t* value_59 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->name, Kept_Name);
+                        (*value_58) = (const char *)(value_59);
                     }
-                    if (x == range_last_78) {
+                    if (x == range_last_79) {
                         break;
                     }
                     x = (int32_t)((uint32_t)x + 1u);
                 }
             }
-            if (f == range_last_65) {
+            if (f == range_last_66) {
                 break;
             }
             f = (int32_t)((uint32_t)f + 1u);
@@ -1317,14 +1320,14 @@ compiler_link_Shadows(ZirType* type, String name)
 {
     Slice value_0 = {type->template_params, 128};
     String source = compiler_ir_BufferText(value_0);
-    Scan token = compiler_scan_NextToken(source, 0LL, 1, 1);
-    while (((TokenKind)(token.kind)) != ((TokenKind)(0))) {
-        Scan next = compiler_scan_NextToken(source, token.end, token.after_line, token.after_column);
-        bool value_1 = ((TokenKind)(token.kind)) == ((TokenKind)(1)) && StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), name);
-        if (value_1 && StringEqual(StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end), StringLiteral(":"))) {
+    int64_t at = 0;
+    while (at >= 0LL && at < (int64_t)(source).length) {
+        SourcePart part = compiler_text_NextSourcePart(source, at);
+        Scan token = compiler_scan_NextToken(source, part.begin, 1, 1);
+        if (((TokenKind)(token.kind)) == ((TokenKind)(1)) && StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), name)) {
             return true;
         }
-        token = next;
+        at = part.next;
     }
     return false;
 }
@@ -1438,6 +1441,154 @@ compiler_link_RewriteBuffer(Edit* edit, Slice buffer)
     (text).bytes.data = NULL;
     (text).bytes.capacity = 0;
     (text).bytes.count = 0;
+}
+
+static void
+compiler_link_RewriteRecordParameters(Edit* edit, Slice buffer)
+{
+    String source = compiler_ir_BufferText(buffer);
+    Text output = {0};
+    int64_t at = 0;
+    while (at >= 0LL && at < (int64_t)(source).length) {
+        SourcePart part = compiler_text_NextSourcePart(source, at);
+        String text = StringRangeAt(source, (int64_t)part.begin, (int64_t)part.end);
+        int64_t colon = -1LL;
+        {
+            int64_t range_first_7 = 0LL;
+            int64_t range_last_7 = (int64_t)((uint64_t)((int64_t)(text).length) - UINT64_C(1));
+            int64_t i = range_first_7;
+            if (i <= range_last_7) for (;;) {
+                if ((uint8_t)text.data[i] == 58) {
+                    colon = i;
+                    break;
+                }
+                if (i == range_last_7) {
+                    break;
+                }
+                i = (int64_t)((uint64_t)i + UINT64_C(1));
+            }
+        }
+        bool value_0 = output.bytes.count > 0LL;
+        if (value_0) {
+            bool value_1 = false;
+            if ((StringLiteral(",")).length == 0) {
+                value_1 = true;
+            } else {
+                void *value_2 = ZirVecReserve((void *)(output.bytes).data, &(output.bytes).capacity, (output.bytes).count, (int64_t)(StringLiteral(",")).length, sizeof(*(output.bytes).data));
+                if (value_2 != NULL) {
+                    (output.bytes).data = (uint8_t *)value_2;
+                    memcpy((output.bytes).data + (output.bytes).count, (StringLiteral(",")).data, (size_t)(StringLiteral(",")).length);
+                    (output.bytes).count += (int64_t)(StringLiteral(",")).length;
+                    value_1 = true;
+                }
+            }
+            value_0 = !value_1;
+        }
+        if (value_0) {
+            bool* value_3 = &(edit->failed);
+            (*value_3) = true;
+            free((output).bytes.data);
+            (output).bytes.data = NULL;
+            (output).bytes.capacity = 0;
+            (output).bytes.count = 0;
+            return;
+        }
+        if (colon < 0LL) {
+            bool value_4 = false;
+            if ((text).length == 0) {
+                value_4 = true;
+            } else {
+                void *value_5 = ZirVecReserve((void *)(output.bytes).data, &(output.bytes).capacity, (output.bytes).count, (int64_t)(text).length, sizeof(*(output.bytes).data));
+                if (value_5 != NULL) {
+                    (output.bytes).data = (uint8_t *)value_5;
+                    memcpy((output.bytes).data + (output.bytes).count, (text).data, (size_t)(text).length);
+                    (output.bytes).count += (int64_t)(text).length;
+                    value_4 = true;
+                }
+            }
+            if (!value_4) {
+                bool* value_6 = &(edit->failed);
+                (*value_6) = true;
+                free((output).bytes.data);
+                (output).bytes.data = NULL;
+                (output).bytes.capacity = 0;
+                (output).bytes.count = 0;
+                return;
+            }
+        } else {
+            bool value_7 = false;
+            if ((StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))))).length == 0) {
+                value_7 = true;
+            } else {
+                void *value_8 = ZirVecReserve((void *)(output.bytes).data, &(output.bytes).capacity, (output.bytes).count, (int64_t)(StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))))).length, sizeof(*(output.bytes).data));
+                if (value_8 != NULL) {
+                    (output.bytes).data = (uint8_t *)value_8;
+                    memcpy((output.bytes).data + (output.bytes).count, (StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))))).data, (size_t)(StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))))).length);
+                    (output.bytes).count += (int64_t)(StringRangeAt(text, (int64_t)0, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))))).length;
+                    value_7 = true;
+                }
+            }
+            if (!value_7) {
+                bool* value_9 = &(edit->failed);
+                (*value_9) = true;
+                free((output).bytes.data);
+                (output).bytes.data = NULL;
+                (output).bytes.capacity = 0;
+                (output).bytes.count = 0;
+                return;
+            }
+            String value_type = StringRangeAt(text, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)text.length);
+            Text replacement = compiler_link_Rewrite(edit, value_type, (int64_t)(buffer).length);
+            if (replacement.bytes.count > 0LL) {
+                value_type = StringView((replacement.bytes).count > 0 ? (const char *)(replacement.bytes).data : "", (size_t)(replacement.bytes).count);
+            }
+            bool value_10 = false;
+            if ((value_type).length == 0) {
+                value_10 = true;
+            } else {
+                void *value_11 = ZirVecReserve((void *)(output.bytes).data, &(output.bytes).capacity, (output.bytes).count, (int64_t)(value_type).length, sizeof(*(output.bytes).data));
+                if (value_11 != NULL) {
+                    (output.bytes).data = (uint8_t *)value_11;
+                    memcpy((output.bytes).data + (output.bytes).count, (value_type).data, (size_t)(value_type).length);
+                    (output.bytes).count += (int64_t)(value_type).length;
+                    value_10 = true;
+                }
+            }
+            if (!value_10) {
+                bool* value_12 = &(edit->failed);
+                (*value_12) = true;
+                free((replacement).bytes.data);
+                (replacement).bytes.data = NULL;
+                (replacement).bytes.capacity = 0;
+                (replacement).bytes.count = 0;
+                free((output).bytes.data);
+                (output).bytes.data = NULL;
+                (output).bytes.capacity = 0;
+                (output).bytes.count = 0;
+                return;
+            }
+            free((replacement).bytes.data);
+            (replacement).bytes.data = NULL;
+            (replacement).bytes.capacity = 0;
+            (replacement).bytes.count = 0;
+        }
+        at = part.next;
+    }
+    bool value_13 = !edit->failed;
+    bool value_14 = value_13;
+    if (value_14) {
+        bool value_15 = compiler_ir_CopyText(buffer, StringView((output.bytes).count > 0 ? (const char *)(output.bytes).data : "", (size_t)(output.bytes).count));
+        value_14 = !value_15;
+    }
+    if (value_14) {
+        bool* value_16 = &(edit->failed);
+        (*value_16) = true;
+        compiler_link_Fail(edit->span, StringLiteral("check.file_scope"), StringLiteral("file-private reference exceeds text limit: "), edit->original, StringLiteral(""));
+    }
+    free((output).bytes.data);
+    (output).bytes.data = NULL;
+    (output).bytes.capacity = 0;
+    (output).bytes.count = 0;
 }
 
 static uint8_t*

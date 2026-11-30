@@ -132,9 +132,9 @@ ZirType* zir_foreign_compiler_check_value__FindType(ZirModule* module, uint8_t* 
 ZirType* zir_foreign_compiler_check_value__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_value__InstantiateGenericRecord(ZirType* instance, ZirType* generic) __asm__("_InstantiateGenericRecord");
+int32_t zir_foreign_compiler_check_value__InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user) __asm__("_InstantiateGenericRecordAt");
 #else
-int32_t zir_foreign_compiler_check_value__InstantiateGenericRecord(ZirType* instance, ZirType* generic) __asm__("InstantiateGenericRecord");
+int32_t zir_foreign_compiler_check_value__InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user) __asm__("InstantiateGenericRecordAt");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_check_value__KeepName(uint8_t* text) __asm__("_KeepName");
@@ -4854,7 +4854,7 @@ private_check_vec_option_result_type(Checker* c, uint8_t* element, ZirSourceSpan
     (*value_43) = 1;
     zir_foreign_compiler_check_value__copy_text((uint8_t*)(&(instance->template_name)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), &(option_name[0]));
     zir_foreign_compiler_check_value__copy_text((uint8_t*)(&(instance->template_args)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), (uint8_t*)(&((canonical_storage_0[0]).items)));
-    generic = zir_foreign_compiler_check_value__FindType(c->module, &(option_name[0]), (void *)0);
+    generic = zir_foreign_compiler_check_value__FindType(c->module, &(option_name[0]), &(generic_owner));
     instance = (void *)0;
     {
         int32_t t = 0;
@@ -4877,7 +4877,7 @@ private_check_vec_option_result_type(Checker* c, uint8_t* element, ZirSourceSpan
     bool value_44 = instance == (ZirType*)(((void *)0)) || generic == (ZirType*)(((void *)0));
     bool value_45 = value_44;
     if (!value_45) {
-        bool value_46 = zir_foreign_compiler_check_value__InstantiateGenericRecord(instance, generic) != 0;
+        bool value_46 = zir_foreign_compiler_check_value__InstantiateGenericRecordAt(instance, generic, generic_owner, c->module) != 0;
         value_45 = !value_46;
     }
     if (value_45) {

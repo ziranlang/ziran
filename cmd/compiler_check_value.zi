@@ -25,7 +25,7 @@ CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "Com
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-InstantiateGenericRecord :: (instance: *IR.ZirType, generic: *IR.ZirType) -> s32 #foreign compiler "InstantiateGenericRecord";
+InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 #foreign compiler "InstantiateGenericRecordAt";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 MapTypeParts :: (module: *IR.ZirModule, name: *u8, key: *u8, key_size: usize, value: *u8, value_size: usize) -> s32 #foreign compiler "MapTypeParts";
@@ -2243,7 +2243,7 @@ vec_option_result_type :: (c: *Checker, element: *u8, span: IR.ZirSourceSpan, ou
     (instance).is_synthetic_application = 1
     copy_text(cast(*u8)(*((instance).template_name)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), *option_name[0])
     copy_text(cast(*u8)(*((instance).template_args)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), cast(*u8)(*((canonical_storage_0[0]).items)))
-    generic = FindType((c).module, *option_name[0], null)
+    generic = FindType((c).module, *option_name[0], *generic_owner)
     instance = null
     {
         t: s32 = 0
@@ -2255,7 +2255,7 @@ vec_option_result_type :: (c: *Checker, element: *u8, span: IR.ZirSourceSpan, ou
             CheckPost0(*(t))
         }
     }
-    if (((instance == cast(*IR.ZirType)((null))) || (generic == cast(*IR.ZirType)((null)))) || !(InstantiateGenericRecord(instance, generic) != 0)) {
+    if (((instance == cast(*IR.ZirType)((null))) || (generic == cast(*IR.ZirType)((null)))) || !(InstantiateGenericRecordAt(instance, generic, generic_owner, c.module) != 0)) {
         error(c, span, CheckCString("cannot instantiate Vec result record"), cast(*u8)(*((name_storage_1[0]).items)))
         return 0
     }

@@ -26,7 +26,8 @@ EvaluateModify :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.ZirFunct
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 FunctionAddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirExpr #foreign compiler "FunctionAddExpr";
 FunctionSemanticId :: (module: *IR.ZirModule, function: *IR.ZirFunction, id: *u8) #foreign compiler "FunctionSemanticId";
-InstantiateGenericRecord :: (instance: *IR.ZirType, generic: *IR.ZirType) -> s32 #foreign compiler "InstantiateGenericRecord";
+InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 #foreign compiler "InstantiateGenericRecordAt";
+ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ExpandRecordInserts";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 LexerNext :: (lx: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNext";
@@ -685,27 +686,31 @@ layout_type_with_buffers :: (module: *IR.ZirModule, source: *u8, depth: s32, siz
                     memcpy(cast(*void)(cast(*u8)(*(((buffers).instance).template_args))), cast(*void)(cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8))), cast(usize)((((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1)))))
                     (((buffers).instance).template_args)[((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1))] = cast(u8)(0)
                     ((buffers).instance).is_type_instance = 1
-                    if !(InstantiateGenericRecord(*((buffers).instance), generic) != 0) {
+                    if !(InstantiateGenericRecordAt(*((buffers).instance), generic, owner, module) != 0) {
                         return 0
                     }
                     record = *((buffers).instance)
+                    owner = module
                 }
             }
         }
     } else {
         if ((record).is_type_instance != 0) {
-            generic: *IR.ZirType = FindType((ifx (owner != null) then owner else module), cast(*u8)(*((record).template_name)), null)
+            instance_owner := ifx owner != null then owner else module
+            generic: *IR.ZirType = FindType(instance_owner, cast(*u8)(*((record).template_name)), *owner)
             if ((generic == cast(*IR.ZirType)((null))) || !((generic).is_record_template != 0)) {
                 return 0
             }
             (buffers).instance = (record)[0]
             (((buffers).instance).body)[0] = cast(u8)(0)
-            if !(InstantiateGenericRecord(*((buffers).instance), generic) != 0) {
+            if !(InstantiateGenericRecordAt(*((buffers).instance), generic, owner, instance_owner) != 0) {
                 return 0
             }
             record = *((buffers).instance)
+            owner = instance_owner
         }
     }
+    if record != null && ExpandRecordInserts(ifx owner != null then owner else module, record) == 0 { return 0 }
     if (record == cast(*IR.ZirType)((null))) {
         definition: *IR.ZirDefine = null
         definition_owner: *IR.ZirModule = null

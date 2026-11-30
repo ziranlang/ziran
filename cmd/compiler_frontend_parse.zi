@@ -419,7 +419,7 @@ parse_type_parameters :: (after: *u8, keyword: *u8, names: *u8, capacity: usize)
         part_length := distance(part, colon)
         while part_length > 0 && space_byte(part[part_length - 1]) { part_length -= 1 }
         if part_length == 0 || part_length >= IR.ZIR_NAME_MAX ||
-            strcmp(skip_ws(byte_at(colon, 1)), ParserCString("Type")) != 0 { return 0 }
+            skip_ws(byte_at(colon, 1))[0] == 0 { return 0 }
         name: [IR.ZIR_NAME_MAX]u8
         memcpy(cast(*void)*name, cast(*void)part, part_length)
         name[part_length] = 0
@@ -428,6 +428,15 @@ parse_type_parameters :: (after: *u8, keyword: *u8, names: *u8, capacity: usize)
         if i > 0 { names[used] = #char ","; used += 1 }
         memcpy(cast(*void)byte_at(names, used), cast(*void)*name, part_length)
         used += part_length
+        value_type := skip_ws(byte_at(colon, 1))
+        if strcmp(value_type, ParserCString("Type")) != 0 {
+            type_length := strlen(value_type)
+            if used + type_length + 1 >= capacity { return 0 }
+            names[used] = #char ":"
+            used += 1
+            memcpy(cast(*void)byte_at(names, used), cast(*void)value_type, type_length)
+            used += type_length
+        }
         names[used] = 0
     }
     return 1

@@ -16,7 +16,9 @@ typedef struct OwnedCallableBuffers OwnedCallableBuffers;
 #endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
+#include "compiler_parse_s14_types.h"
 #include "compiler_type.h"
+#include "compiler_scan.h"
 #include "compiler_check_types.h"
 #include "compiler_services.h"
 
@@ -59,8 +61,11 @@ void private_parse_discover_conditional_types(ZirDeferredTypes* deferred, ZirMod
 void private_parse_lower_enum_values(ZirType* type);
 void private_parse_parse_enum_backing(ZirType* type, uint8_t* header);
 int32_t SubstituteGenericType(uint8_t* source, uint8_t* output, size_t capacity, ParserArray128_u8* params, ParserArray128_u8* actual, int32_t count);
-int32_t InstantiateGenericRecord(ZirType* instance, ZirType* generic);
+int32_t CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, uint8_t* source, uint8_t* output, size_t capacity, ZirSourceSpan span);
+int32_t RecordHasInsert(ZirType* record);
+int32_t ExpandRecordInserts(ZirModule* module, ZirType* record);
 int32_t InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user);
+ZirType* ReflectionRecordAt(ZirModule* module, uint8_t* type, ZirType* temporary, ZirModule** owner);
 uint8_t* private_parse_read_lowered_source(uint8_t* path);
 uint8_t* private_parse_import_string_source(uint8_t* line, ZirSourceSpan span);
 uint8_t* private_parse_read_authored_source(uint8_t* path);

@@ -11,6 +11,7 @@ using Vectors :: #import "std/vec"
 
 INSERT_APP :: #string ZI
 #import "std/format";
+#load "record_shadow.zi";
 using Vectors :: #import "std/vec";
 LEVEL :: 3;
 // A compile-time procedure writes Square and, at LEVEL 3 or more, Cube.
@@ -100,7 +101,59 @@ LoopCode :: () -> string {
 }
 LOOP :: #run LoopCode();
 #insert LOOP;
+RecordFields :: (element: string, capacity: s64) -> string {
+    text: Vec(u8);
+    Append(*text, "items: [");
+    Append(*text, capacity);
+    Append(*text, "]");
+    Append(*text, element);
+    Append(*text, ";\n");
+    return BuilderFinish(text);
+}
+Fixed :: struct($T: Type, $N: s64) {
+    #insert #run RecordFields(
+        type_info(T).name,
+        N);
+}
+Direct :: struct($T: Type, $N: s64) { N: s32; items: [N]T; }
+SourceRecord :: struct($Body: string) { #insert Body; }
+TypedValue :: struct($T: Type, $Value: T) { value: T; }
+Mode :: enum { First; Second; }
+Selected :: struct($Mode: Mode) { value: s32; }
+#assert type_info(Fixed(s32, 2 + 2)).field_count == 1;
+#assert type_info(Fixed(s32, 4)).fields[0].type == "[4]s32";
+#assert type_info(Fixed(s32, 4)).size == 16;
+BODY :: "answer: s32;";
+Inserted :: struct { #insert BODY; }
+RecordFrom :: (value: Particle) -> string { return "answer: s32; other: s32;"; }
+OneLineInserted :: struct { #insert #run RecordFrom(Particle.{}); }
+#assert type_info(OneLineInserted).size == 8;
+#assert type_info(Inserted).field_count == 1;
+#assert type_info(Inserted).size == 4;
 main :: () -> s32 {
+    if PrivateRecordValue() != 42 { return 1; }
+    fixed: Fixed(s32, 2 + 2);
+    same: Fixed(s32, 4);
+    fixed.items[3] = 40;
+    same = fixed;
+    plain: Inserted;
+    plain.answer = 2;
+    direct: Direct(s32, 2);
+    direct.N = 2;
+    direct.items[1] = same.items[3] + plain.answer;
+    if direct.items[1] != 42 || same.items.count != 4 { return 1; }
+    from_string: SourceRecord("answer: s32;");
+    from_string.answer = 42;
+    typed: TypedValue(s64, 3 + 4);
+    typed.value = 7;
+    point: TypedValue(Particle, Particle.{position = 1, speed = 2});
+    point.value.position = 40;
+    point.value.speed = 2;
+    if point.value.position + point.value.speed != 42 { return 1; }
+    selected: Selected(Mode.Second);
+    selected.value = 42;
+    if selected.value != 42 { return 1; }
+    if from_string.answer != 42 || typed.value != 7 { return 1; }
     values: Particles;
     values.position[0] = 40;
     values.speed[0] = 2;
@@ -129,9 +182,17 @@ Checked :: #import "insert_app";
 #assert type_info(Checked.Entry).fields[0].note == "generated \"field\"";
 #assert !type_info(Checked.Entry).fields[1].has_note;
 Local :: struct { answer: s32; }
+#assert type_info(Checked.Fixed(Local, 2)).size == 8;
+#assert type_info(Checked.Fixed(Local, 2)).fields[0].type == "[2]Local";
 #program_export
 Check :: () -> s32 {
     if Checked.ReflectName(Local.{}, 0) != "answer" { return 1; }
+    selected: Checked.Selected(Checked.Mode.Second);
+    selected.value = 42;
+    if selected.value != 42 { return 1; }
+    data: Checked.Fixed(Local, 1 + 1);
+    data.items[1].answer = 42;
+    if data.items[1].answer != 42 { return 1; }
     return 0;
 }
 ZI
@@ -189,6 +250,13 @@ InsertReject :: (test: *NativeTest, root: string, name: string, source: string, 
 InsertRejections :: (test: *NativeTest, root: string) -> bool {
     answer := "\n#program_export\nAnswer :: () -> s32 { return 0 }\n"
     cases := string.[
+        "record_bool", "Fixed :: struct($N: bool) { value: s32; }\nmain :: () -> s32 { data: Fixed(1); return 0; }", "invalid compile-time record argument",
+        "record_unused_type", "Unused :: struct($T: Type) { value: s32; }\nmain :: () -> s32 { data: Unused(42); return 0; }", "invalid record type argument",
+        "record_value", "Fixed :: struct($N: u8) { value: s32; }\nmain :: () -> s32 { data: Fixed(300); return 0; }", "invalid compile-time record argument",
+        "record_type", "Fixed :: struct($N: s64) { value: s32; }\nmain :: () -> s32 { data: Fixed(\"wrong\"); return 0; }", "invalid compile-time record argument",
+        "record_string", "Fixed :: struct($T: Type) { #insert 42; }\nmain :: () -> s32 { data: Fixed(s32); return 0; }", "record #insert requires a compile-time string expression",
+        "record_fields", "Fixed :: struct($T: Type) { #insert \"broken\"; }\nmain :: () -> s32 { data: Fixed(s32); return 0; }", "invalid generated record fields",
+        "record_cycle", "Cycle :: struct { #insert type_info(Cycle).name; }", "record #insert is nested too deeply",
         "runtime", "text: string = \"Value :: 1\";\n#insert text;", "#insert needs a compile-time string constant",
         "number", "COUNT :: 3;\n#insert COUNT;", "#insert needs a compile-time string constant",
         "missing", "#insert MISSING;", "#insert needs a compile-time string constant",
@@ -229,7 +297,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     saved_root := CheckPath(test.work, "ir")
     save := string.[test.ziran, "ir", "--root", root, "-o", saved_root, source]
     expected := "insert 36 27 42 3 10\ntype_info Entry 2 count s32 generated \"field\"\n"
-    if !NativeWrite(*test, source, INSERT_APP) { return 1 }
+    shadow := "#scope_file\nMode :: enum { First; Second; }\nShadowed :: struct($Mode: Mode) { value: s32; }\n#scope_export\nPrivateRecordValue :: () -> s32 { data: Shadowed(Mode.Second); data.value = 42; return data.value; }\n"
+    if !NativeWrite(*test, CheckPath(root, "record_shadow.zi"), shadow) || !NativeWrite(*test, source, INSERT_APP) { return 1 }
     unused NativeRun(*test, save[:])
     if test.failed || !InsertTargets(*test, source, root, "source", expected) ||
         !InsertTargets(*test, CheckPath(saved_root, "insert_app.zir"), saved_root, "saved", expected) ||

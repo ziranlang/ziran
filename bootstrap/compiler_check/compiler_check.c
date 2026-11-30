@@ -138,9 +138,14 @@ void zir_foreign_compiler_check__FunctionSemanticId(ZirModule* module, ZirFuncti
 void zir_foreign_compiler_check__FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id) __asm__("FunctionSemanticId");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check__InstantiateGenericRecord(ZirType* instance, ZirType* generic) __asm__("_InstantiateGenericRecord");
+int32_t zir_foreign_compiler_check__InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user) __asm__("_InstantiateGenericRecordAt");
 #else
-int32_t zir_foreign_compiler_check__InstantiateGenericRecord(ZirType* instance, ZirType* generic) __asm__("InstantiateGenericRecord");
+int32_t zir_foreign_compiler_check__InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner, ZirModule* user) __asm__("InstantiateGenericRecordAt");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_check__ExpandRecordInserts(ZirModule* module, ZirType* record) __asm__("_ExpandRecordInserts");
+#else
+int32_t zir_foreign_compiler_check__ExpandRecordInserts(ZirModule* module, ZirType* record) __asm__("ExpandRecordInserts");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_check__KeepName(uint8_t* text) __asm__("_KeepName");
@@ -1733,7 +1738,7 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
                     (*value_85) = 0;
                     int32_t* value_86 = &(buffers->instance.is_type_instance);
                     (*value_86) = 1;
-                    bool value_87 = zir_foreign_compiler_check__InstantiateGenericRecord(&(buffers->instance), generic) != 0;
+                    bool value_87 = zir_foreign_compiler_check__InstantiateGenericRecordAt(&(buffers->instance), generic, owner, module) != 0;
                     if (!value_87) {
                         int32_t cleanup_return_17 = 0;
                         zir_foreign_compiler_check__CompilerFree((void*)(base_storage_4));
@@ -1743,6 +1748,7 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
                         return cleanup_return_17;
                     }
                     record = &(buffers->instance);
+                    owner = module;
                 }
             }
             zir_foreign_compiler_check__CompilerFree((void*)(base_storage_4));
@@ -1755,7 +1761,8 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
             } else {
                 value_88 = module;
             }
-            ZirType* generic = zir_foreign_compiler_check__FindType(value_88, (uint8_t*)(&(record->template_name)), (void *)0);
+            ZirModule* instance_owner = value_88;
+            ZirType* generic = zir_foreign_compiler_check__FindType(instance_owner, (uint8_t*)(&(record->template_name)), &(owner));
             if (generic == (ZirType*)(((void *)0)) || !(generic->is_record_template != 0)) {
                 int32_t cleanup_return_18 = 0;
                 zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
@@ -1767,7 +1774,7 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
             (*value_89) = record[0];
             uint8_t* value_90 = &(buffers->instance.body[0]);
             (*value_90) = 0;
-            bool value_91 = zir_foreign_compiler_check__InstantiateGenericRecord(&(buffers->instance), generic) != 0;
+            bool value_91 = zir_foreign_compiler_check__InstantiateGenericRecordAt(&(buffers->instance), generic, owner, instance_owner) != 0;
             if (!value_91) {
                 int32_t cleanup_return_19 = 0;
                 zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
@@ -1776,57 +1783,77 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
                 return cleanup_return_19;
             }
             record = &(buffers->instance);
+            owner = instance_owner;
         }
     }
-    if (record == (ZirType*)(((void *)0))) {
-        ZirDefine* definition = (void *)0;
-        ZirModule* definition_owner = (void *)0;
-        if (zir_foreign_compiler_check__ResolveDefine(module, (uint8_t*)(&((type_storage_0[0]).items)), &(definition), &(definition_owner), (void *)0) == 1) {
-            int32_t cleanup_return_20 = private_check_layout_type(definition_owner, (uint8_t*)definition->value, (int32_t)((uint32_t)depth + 1u), size, alignment);
-            zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
-            zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
-            zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-            return cleanup_return_20;
-        }
-    }
-    if (record != (ZirType*)(((void *)0)) && record->is_procedure_type != 0 && record->is_c_call != 0) {
-        size_t* value_92 = size;
-        compiler_check_types_CheckSet3(value_92, compiler_check_types_CheckSet3(alignment, (size_t)(8LL)));
-        int32_t cleanup_return_21 = 1;
-        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
-        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
-        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-        return cleanup_return_21;
-    }
-    if (record != (ZirType*)(((void *)0)) && record->is_procedure_type != 0) {
-        compiler_check_types_CheckSet3(size, (size_t)(16LL));
-        compiler_check_types_CheckSet3(alignment, (size_t)(8LL));
-        int32_t cleanup_return_22 = 1;
-        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
-        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
-        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-        return cleanup_return_22;
-    }
-    bool value_93 = record == (ZirType*)(((void *)0)) || record->is_procedure_type != 0 || record->is_extern != 0 || record->is_map != 0;
-    if (value_93 || record->is_record_template != 0 || record->is_type_instance != 0) {
-        int32_t cleanup_return_23 = 0;
-        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
-        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
-        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-        return cleanup_return_23;
-    }
-    if (record->is_enum != 0) {
+    bool value_92 = record != ((void *)0);
+    bool value_93 = value_92;
+    if (value_93) {
         ZirModule* value_94 = (void *)0;
         if (owner != ((void *)0)) {
             value_94 = owner;
         } else {
             value_94 = module;
         }
-        int32_t cleanup_return_24 = private_check_layout_type(value_94, (uint8_t*)(&(record->enum_backing)), (int32_t)((uint32_t)depth + 1u), size, alignment);
+        bool value_95 = zir_foreign_compiler_check__ExpandRecordInserts(value_94, record) == 0;
+        value_93 = value_95;
+    }
+    if (value_93) {
+        int32_t cleanup_return_20 = 0;
+        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
+        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
+        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
+        return cleanup_return_20;
+    }
+    if (record == (ZirType*)(((void *)0))) {
+        ZirDefine* definition = (void *)0;
+        ZirModule* definition_owner = (void *)0;
+        if (zir_foreign_compiler_check__ResolveDefine(module, (uint8_t*)(&((type_storage_0[0]).items)), &(definition), &(definition_owner), (void *)0) == 1) {
+            int32_t cleanup_return_21 = private_check_layout_type(definition_owner, (uint8_t*)definition->value, (int32_t)((uint32_t)depth + 1u), size, alignment);
+            zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
+            zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
+            zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
+            return cleanup_return_21;
+        }
+    }
+    if (record != (ZirType*)(((void *)0)) && record->is_procedure_type != 0 && record->is_c_call != 0) {
+        size_t* value_96 = size;
+        compiler_check_types_CheckSet3(value_96, compiler_check_types_CheckSet3(alignment, (size_t)(8LL)));
+        int32_t cleanup_return_22 = 1;
+        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
+        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
+        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
+        return cleanup_return_22;
+    }
+    if (record != (ZirType*)(((void *)0)) && record->is_procedure_type != 0) {
+        compiler_check_types_CheckSet3(size, (size_t)(16LL));
+        compiler_check_types_CheckSet3(alignment, (size_t)(8LL));
+        int32_t cleanup_return_23 = 1;
+        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
+        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
+        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
+        return cleanup_return_23;
+    }
+    bool value_97 = record == (ZirType*)(((void *)0)) || record->is_procedure_type != 0 || record->is_extern != 0 || record->is_map != 0;
+    if (value_97 || record->is_record_template != 0 || record->is_type_instance != 0) {
+        int32_t cleanup_return_24 = 0;
         zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
         zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
         zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
         return cleanup_return_24;
+    }
+    if (record->is_enum != 0) {
+        ZirModule* value_98 = (void *)0;
+        if (owner != ((void *)0)) {
+            value_98 = owner;
+        } else {
+            value_98 = module;
+        }
+        int32_t cleanup_return_25 = private_check_layout_type(value_98, (uint8_t*)(&(record->enum_backing)), (int32_t)((uint32_t)depth + 1u), size, alignment);
+        zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
+        zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
+        zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
+        return cleanup_return_25;
     }
     size_t offset = (size_t)(0LL);
     size_t maximum_alignment = (size_t)(1LL);
@@ -1841,35 +1868,35 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
         }
         size_t field_size = 0;
         size_t field_alignment = 0;
-        ZirModule* value_95 = (void *)0;
+        ZirModule* value_99 = (void *)0;
         if (owner != ((void *)0)) {
-            value_95 = owner;
+            value_99 = owner;
         } else {
-            value_95 = module;
+            value_99 = module;
         }
-        bool value_96 = private_check_layout_type(value_95, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u), &(field_size), &(field_alignment)) != 0;
-        bool value_97 = !value_96;
-        if (!value_97) {
-            bool value_98 = !(record->is_union != 0);
-            bool value_99 = value_98;
-            if (value_99) {
-                bool value_100 = compiler_check_align_size(offset, field_alignment, &(offset)) != 0;
-                bool value_101 = !value_100;
-                if (!value_101) {
-                    uint64_t value_102 = (uint64_t)(offset);
-                    uint64_t value_103 = (uint64_t)(UINT64_C(18446744073709551615) - (uint64_t)(field_size));
-                    value_101 = (value_102 > value_103);
+        bool value_100 = private_check_layout_type(value_99, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u), &(field_size), &(field_alignment)) != 0;
+        bool value_101 = !value_100;
+        if (!value_101) {
+            bool value_102 = !(record->is_union != 0);
+            bool value_103 = value_102;
+            if (value_103) {
+                bool value_104 = compiler_check_align_size(offset, field_alignment, &(offset)) != 0;
+                bool value_105 = !value_104;
+                if (!value_105) {
+                    uint64_t value_106 = (uint64_t)(offset);
+                    uint64_t value_107 = (uint64_t)(UINT64_C(18446744073709551615) - (uint64_t)(field_size));
+                    value_105 = (value_106 > value_107);
                 }
-                value_99 = value_101;
+                value_103 = value_105;
             }
-            value_97 = value_99;
+            value_101 = value_103;
         }
-        if (value_97) {
-            int32_t cleanup_return_25 = 0;
+        if (value_101) {
+            int32_t cleanup_return_26 = 0;
             zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
             zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
             zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-            return cleanup_return_25;
+            return cleanup_return_26;
         }
         if (record->is_union != 0) {
             if (field_size > offset) {
@@ -1883,25 +1910,25 @@ compiler_check_layout_type_with_buffers(ZirModule* module, uint8_t* source, int3
             maximum_alignment = field_alignment;
         }
     }
-    bool value_104 = result < 0 || field_count == 0;
-    bool value_105 = value_104;
-    if (!value_105) {
-        bool value_106 = compiler_check_align_size(offset, maximum_alignment, size) != 0;
-        value_105 = !value_106;
+    bool value_108 = result < 0 || field_count == 0;
+    bool value_109 = value_108;
+    if (!value_109) {
+        bool value_110 = compiler_check_align_size(offset, maximum_alignment, size) != 0;
+        value_109 = !value_110;
     }
-    if (value_105) {
-        int32_t cleanup_return_26 = 0;
+    if (value_109) {
+        int32_t cleanup_return_27 = 0;
         zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
         zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
         zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-        return cleanup_return_26;
+        return cleanup_return_27;
     }
     compiler_check_types_CheckSet3(alignment, maximum_alignment);
-    int32_t cleanup_return_27 = 1;
+    int32_t cleanup_return_28 = 1;
     zir_foreign_compiler_check__CompilerFree((void*)(vector_storage_2));
     zir_foreign_compiler_check__CompilerFree((void*)(element_storage_1));
     zir_foreign_compiler_check__CompilerFree((void*)(type_storage_0));
-    return cleanup_return_27;
+    return cleanup_return_28;
 }
 
 int32_t

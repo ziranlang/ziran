@@ -95,6 +95,29 @@ runtime, and file managers open `.zx` files with it ([ZX Runner](ZX.md#zx-runner
 (`build/android-zx/zx-runner.apk`) with [`packaging/android`](../packaging/android);
 it registers the `.zx` type for `VIEW` and `SEND`.
 
+## Build programs
+
+`ziran build --script build.zi` runs a Ziran program whose `main` returns an
+`s32` process status from 0 to 255. Use `--backend native` to execute it with
+the native backend; the default is `engine`. A saved `.zir` program works too.
+
+Import `std/compiler_build` to run compiler commands through the active
+toolchain. `Run` takes a `BuildCommand` (`Check`, `SaveIR`, `Build` or `Bundle`)
+and a slice of command-line arguments, and returns that command's status.
+For example, a build program can check an application's entry and imports:
+
+```zi
+Build :: #import "std/compiler_build"
+
+main :: () -> s32 {
+    arguments := string.["--root", "src", "src/main.zi"]
+    return Build.Run(.Check, arguments[:])
+}
+```
+
+Paths in those arguments are relative to the directory where `ziran build`
+runs. Return a failed command's status to stop the build program with it.
+
 ## Integer literals
 
 Integer literals are decimal, `0x` hex or `0b` binary, with `_` between

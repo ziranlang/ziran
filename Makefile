@@ -865,6 +865,18 @@ $(BIN_DIR)/go2zi: $(wildcard cmd/go2zi/*.go) | $(BIN_DIR)
 install-go2zi: go2zi
 	install -D -m 755 $(BIN_DIR)/go2zi $(USER_BIN)/go2zi
 
+C_SOURCE_CONVERTERS := c2zi c2go go2c
+C_SOURCE_CONVERTER_TARGETS := $(addprefix $(BIN_DIR)/,$(C_SOURCE_CONVERTERS))
+.PHONY: $(C_SOURCE_CONVERTERS) $(addprefix install-,$(C_SOURCE_CONVERTERS))
+$(C_SOURCE_CONVERTERS): %: $(BIN_DIR)/%
+
+$(C_SOURCE_CONVERTER_TARGETS): $(BIN_DIR)/%: $(wildcard cmd/c2zi/*.zi) $(wildcard std/*.zi) $(BIN_DIR)/zi2c | $(BIN_DIR)
+	$(BIN_DIR)/zi2c --root cmd/c2zi --module-path std --entry $*:main --exe -o $(BUILD_DIR)/$*-c cmd/c2zi/$*.zi
+	install -D -m 755 $(BUILD_DIR)/$*-c/$* $@
+
+$(addprefix install-,$(C_SOURCE_CONVERTERS)): install-%: %
+	install -D -m 755 $(BIN_DIR)/$* $(USER_BIN)/$*
+
 # zi2zx runs verified executable ZX with the portable engine or native code.
 # Its driver is Ziran; the generated copy uses the assembly set's own headers
 # (no engine defines), matching assembly-core.o's unprefixed entry points.
@@ -1269,7 +1281,7 @@ $(BIN_DIR)/check-runner: $(CHECK_RUNNER_SOURCES) $(wildcard std/*.zi) $(BIN_DIR)
 	    -o $(CHECK_RUNNER_C) tests/run_check.zi
 	$(NICE) $(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(CHECK_RUNNER_C) -o $@ $(CHECK_RUNNER_C)/*.c -lm
 
-check: all $(BIN_DIR)/go2zi $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
+check: all $(BIN_DIR)/go2zi $(C_SOURCE_CONVERTER_TARGETS) $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/startup-graph-test
 	env VM_CFLAGS="$(VM_CFLAGS) -I$(abspath $(IR_C))" \
 	    $(BIN_DIR)/check-runner --bin-dir $(BIN_DIR) $(if $(CHECK_JOBS),--jobs $(CHECK_JOBS)) \

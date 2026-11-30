@@ -46,7 +46,7 @@ jobs:
       - name: Build the toolchain
         run: make
       - name: Run the language, backend, and portable runtime checks
-        run: env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 make check CHECK_JOBS=4
+        run: env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=4
       - name: Show how much the compile cache saved
         if: always()
         run: ccache --show-stats || true

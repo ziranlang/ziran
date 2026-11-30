@@ -1176,6 +1176,14 @@ EmitPrint :: (e: *Emitter, expr: *IR.ZirExpr) {
         if e.target != .ZIR_GO && (strcmp(type, CStr("float32")) == 0 || strcmp(type, CStr("float64")) == 0) {
             one_statement = false
         }
+        if e.target != .ZIR_GO && strcmp(type, CStr("string")) == 0 {
+            length: usize = 0
+            if e.fn.exprs[child].kind != .STRING ||
+               DecodeStringLiteral(e.fn.exprs[child].text, bytes_buf, IR.ZIR_TEXT_MAX, *length) == 0 ||
+               memchr(cast(*void)bytes_buf, 0, length) != null {
+                one_statement = false
+            }
+        }
         child = e.fn.exprs[child].next_sibling
     }
     types: [PRINT_PIECES_MAX]*u8
@@ -1261,8 +1269,15 @@ EmitPrint :: (e: *Emitter, expr: *IR.ZirExpr) {
             fmt := ifx strcmp(type, CStr("float32")) == 0 then CStr("print_float((double)%s, 1);\n") else CStr("print_float(%s, 0);\n")
             fprintf(e.out, fmt, name)
         } else if strcmp(type, CStr("string")) == 0 {
-            CheckFormat(snprintf(text_buf, IR.ZIR_TEXT_MAX, CStr("(int)%s.length, %s.data"), operand_buf, operand_buf), IR.ZIR_TEXT_MAX)
-            PrintRunValue(run, CStr("%.*s"), text_buf)
+            PrintRunFlush(e, run, first)
+            value := name
+            if PlainIdentifier(value) == 0 {
+                Fresh(e, text_buf)
+                Declare(e, text_buf, type, name)
+                value = text_buf
+            }
+            EmitIndent(e)
+            fprintf(e.out, CStr("if (%s.length != 0) { fwrite(%s.data, 1, %s.length, stdout); }\n"), value, value, value)
         } else if strcmp(type, CStr("bool")) == 0 {
             CheckFormat(snprintf(text_buf, IR.ZIR_TEXT_MAX, CStr("%s ? \"true\" : \"false\""), operand_buf), IR.ZIR_TEXT_MAX)
             PrintRunValue(run, CStr("%s"), text_buf)

@@ -359,11 +359,20 @@ main :: (argc: s32, argv: **u8) -> s32 {
     for config: configs { unused VecPush(test.environment, config) }
     fixtures := CCase.[
         .{name = "hello", directory = "examples", exact = true, pipeline = true},
+        .{name = "nul_print", exact = true, expected_stdout = "[a\x00b]\n", pipeline = true,
+            ziran_source = "main :: () {\n    payload: string = \"a\\x00b\"\n    print(\"[%]\\n\", payload)\n}\n"},
         .{name = "values", directory = "examples", exact = true},
         .{name = "structs", directory = "examples"},
+        .{name = "functions", directory = "examples"},
+        .{name = "loops", directory = "examples"},
+        .{name = "conditions", directory = "examples"},
         .{name = "fizzbuzz", directory = "examples", exact = true},
         .{name = "enums", directory = "examples"},
         .{name = "primes", directory = "examples"},
+        .{name = "defer", directory = "examples", exact = true},
+        .{name = "greet", directory = "examples"},
+        .{name = "text_basics", directory = "examples"},
+        .{name = "variables", directory = "examples"},
         .{name = "arrays", directory = "examples"},
         .{name = "array_result", code = 42, public_symbol = "Values", ziran_source = #string ZIRAN
 #program_export "Values"

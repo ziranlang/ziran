@@ -1658,6 +1658,49 @@ escaping closures, direct channel operations, labels, Go generics, cgo and assem
 conversion gaps. See [implementation status](IMPLEMENTATION_STATUS.md#go-source-conversion)
 for the tested scope and target contracts.
 
+## Convert C source and translate between C and Go
+
+Build the converters with `make c2zi c2go go2c`. The matching install targets
+are `install-c2zi`, `install-c2go` and `install-go2c`. Install `go2zi` as well
+for `go2c` and keep the compiler and exporters on `PATH`.
+
+`c2zi` uses Clang 18 or newer to parse and check C for the frontend's host data
+model. It invokes `clang` from `PATH` by default. Set `ZIRAN_C2ZI_CLANG` or pass
+`--clang PATH` to select a particular executable. Pass one directory of `.c`
+files or an explicit list of `.c` files with distinct basenames. Select C99 with
+`--c-standard c99`. The default is C11. Declarations from directly included
+sibling headers can supply types. The new output directory contains a checked
+`.zi` module per translation unit and a `c2zi.json` manifest with the source
+inventory, package name and executable entry when present.
+
+`c2go` runs `c2zi` and then `zi2go`. `go2c` runs `go2zi` and then `zi2c`. Both
+use the intermediate manifest to select the package or entry. `go2c` accepts
+`--entry FUNCTION`, `--goos`, `--goarch` and `--tags`. Pick new output paths for
+each step.
+
+```sh
+export PATH="$PWD/build/bin:$PATH"
+zi2c --root examples --entry hello:main --emit-main -o /tmp/hello-c examples/hello.zi
+c2zi --std std -o /tmp/hello-zi /tmp/hello-c
+c2go --std std -o /tmp/hello-go /tmp/hello-c
+go2c --std std -o /tmp/hello-c-again /tmp/hello-go
+```
+
+The checked C subset includes scalar arithmetic, fixed arrays, records,
+direct calls and linked globals, structured loops and switches, selected
+forward jumps and literal-format decimal output. The converter recognizes
+generated string and slice operations, fixed-array inputs and results,
+checked arithmetic and casts, and byte-exact string output. Source metadata
+eliminated by `zi2c`, such as generic templates and compile-time declarations,
+cannot be recovered.
+
+Unsupported constructs produce named diagnostics. `--diagnostics=json`
+includes a code and source location where available. Examples include
+variable-length arrays, indirect calls, C argument orders with conflicting
+side effects and calls into external C libraries. A pipeline also requires
+that the recovered program can be exported to the selected target. A
+failed conversion leaves the requested output directory unpublished.
+
 ## Generate C and Go binaries
 
 `ziran build FILE.zi` defaults to a direct native binary named after the source

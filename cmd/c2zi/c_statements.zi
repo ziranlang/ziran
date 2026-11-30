@@ -31,7 +31,10 @@ CZeroInitializer :: (c: *CTranslation, node: s32) -> bool {
     value := CTransparent(c, node)
     kind := CNodeKind(c, value)
     if kind == "ImplicitValueInitExpr" { return true }
-    if kind == "IntegerLiteral" || kind == "CharacterLiteral" { return CField(c, value, "value") == "0" }
+    if kind == "IntegerLiteral" || kind == "CharacterLiteral" {
+        number, valid := CIntegerValue(c, value)
+        return valid && number == 0
+    }
     if kind == "ImplicitCastExpr" {
         mode := CField(c, value, "castKind")
         if mode == "NullToPointer" { return true }
@@ -403,7 +406,23 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
         right_type := CNodeType(c, right)
         computed := CType(c, CField(c, CMember(c, node, "computeResultType"), "qualType"))
         if left_type != computed || left_type != right_type || TextHasPrefix(left_type, "*") {
-            CFail(c, node, "c2zi.assignment.promotion", op)
+            lhs := CType(c, CField(c, CMember(c, node, "computeLHSType"), "qualType"))
+            if CNodeKind(c, CTransparent(c, left)) != "DeclRefExpr" ||
+                !CIsInteger(left_type) || !CIsInteger(computed) || lhs != computed || right_type != computed {
+                CFail(c, node, "c2zi.assignment.promotion", op)
+                return true
+            }
+            CIndent(c)
+            CExpr(c, left)
+            CPut(c, " = ")
+            CCastOpen(c, left_type)
+            CCastOpen(c, computed)
+            CExpr(c, left)
+            CPut(c, ") ")
+            CPut(c, op[:op.count - 1])
+            CPut(c, " ")
+            CExpr(c, right)
+            CPut(c, ")\n")
             return true
         }
     }
@@ -668,15 +687,11 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             CVariable(c, child, false, CGeneratedArrayInitialization(c, node, child))
             child = CNext(c, child)
         }
-    } else if kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid" {
-        operand := CTransparent(c, first)
-        if CTypeName(c, operand) == "void" { CStatement(c, operand, loop_context) }
-        else if !CAssignment(c, operand) {
-            CIndent(c)
-            CPut(c, "unused ")
-            CExpr(c, operand)
-            CPut(c, "\n")
-        }
+    } else if kind == "ParenExpr" || (kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid") {
+        CStatement(c, first, loop_context)
+    } else if kind == "BinaryOperator" && CField(c, node, "opcode") == "," {
+        CStatement(c, first, loop_context)
+        CStatement(c, second, loop_context)
     } else if kind == "ReturnStmt" {
         if c.array_return_type != "" { CUnsupported(c, node, "c2zi.array.result-epilogue"); return }
         CIndent(c)
@@ -784,6 +799,11 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             if CTypeName(c, node) != "void" { CPut(c, "unused ") }
             CExpr(c, node)
         }
+        CPut(c, "\n")
+    } else if CTypeName(c, node) != "" {
+        CIndent(c)
+        CPut(c, "unused ")
+        CExpr(c, node)
         CPut(c, "\n")
     } else { CUnsupported(c, node, "c2zi.statement") }
 }

@@ -1085,6 +1085,62 @@ Pointers :: () -> bool {
     return result.problem == .None && result.value.bits == 1
 }
 
+RetypedPointerReads :: () -> bool {
+    for record: bool.[false, true] {
+        for null_pointer: bool.[false, true] {
+            fields: [1]s32 = .[4]
+            types: [9]LirType = .[
+                .{.kind = .Void}, .{.kind = .Integer, .bits = 8, .is_signed = true}, .{.kind = .Integer, .bits = 8},
+                .{.kind = .Pointer, .element = 2}, .{.kind = .Pointer, .element = 1},
+                .{.kind = .Pointer, .element = 3}, .{.kind = .Pointer, .element = 4},
+                .{.kind = .Record, .fields = fields[:]}, .{.kind = .Pointer, .element = 7}]
+            constants: [1]LirConstant = .[.{.type = 2, .bits = 214}]
+            empty: [0]s32
+            byte_value: [1]s32 = .[0]
+            byte_pointer: [1]s32 = .[1]
+            pointer_slot: [1]s32 = .[2]
+            typed_slot: [1]s32 = .[3]
+            loaded: [1]s32 = .[4]
+            pointer: [1]s32 = .[ifx record then 5 else 4]
+            returned: [1]s32 = .[ifx record then 6 else 5]
+            values: [7]s32 = .[2, 3, 5, ifx record then 8 else 6, ifx record then 7 else 4, ifx record then 4 else 1, 1]
+            instructions: [8]LirInstruction
+            instructions[0] = Instruction(.Constant, 0, empty[:], 0)
+            instructions[1] = ifx null_pointer then Instruction(.Null, 1, empty[:]) else Instruction(.Allocate, 1, byte_value[:])
+            instructions[2] = Instruction(.Allocate, 2, byte_pointer[:])
+            instructions[3] = Instruction(.Bitcast, 3, pointer_slot[:])
+            instructions[4] = Instruction(.Load, 4, typed_slot[:])
+            at: s64 = 5
+            if record {
+                instructions[at] = Instruction(.Extract, 5, loaded[:])
+                at += 1
+            }
+            instructions[at] = Instruction(.Load, returned[0], pointer[:])
+            instructions[at + 1] = Instruction(.Return, -1, returned[:])
+            if !null_pointer { instructions[1].effect = 1 }
+            instructions[2].effect = ifx null_pointer then 1 else 2
+            instructions[4].effect = instructions[2].effect + 1
+            instructions[at].effect = instructions[4].effect + 1
+            blocks: [1]LirBlock = .[.{.instructions = instructions[:at + 2]}]
+            functions: [1]LirFunction = .[.{.module = 0, .name = "read", .result = 1,
+                .values = values[:returned[0] + 1], .blocks = blocks[:], .origin = -1}]
+            modules: [1]string = .["retyped-pointers"]
+            program := LirProgram.{.version = LirVersion, .modules = modules[:], .types = types[:],
+                .constants = constants[:], .functions = functions[:], .entry = 0}
+            plan: LirExecPlan
+            defer LirExecPlanFree(*plan)
+            if LirExecPlanBuild(program, LirDefaultLimits(), *plan).problem != .None { return false }
+            limits := LirExecDefaultLimits()
+            result := RunOnce(*plan, limits, 1, false)
+            if null_pointer {
+                if result.problem != .Pointer || result.instruction != cast(s32)at { return false }
+            } else if result.problem != .None || result.value.bits != 214 { return false }
+            if !SameAsReference(*plan, limits, 1) { return false }
+        }
+    }
+    return true
+}
+
 ElementPointers :: () -> bool {
     for mode: 0..9 {
         types: [9]LirType = .[
@@ -1860,6 +1916,7 @@ UnalignedScalarMemory :: () -> bool {
 }
 
 Answer :: () -> s32 {
+    if !RetypedPointerReads() { return 41 }
     if !UnalignedScalarMemory() { return 40 }
     if !ScalarCases() { return 1 }
     if !Flow() { return 2 }

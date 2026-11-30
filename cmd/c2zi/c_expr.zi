@@ -171,9 +171,32 @@ CIntegerValue :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
     if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" {
         value = CTransparent(c, CChild(c, value))
     }
+    if CNodeKind(c, value) == "CharacterLiteral" {
+        number, valid := Json.JsonInteger(c.tree, CMember(c, value, "value"))
+        return (ifx CType(c, CTypeName(c, value)) == "s32" then cast(s64)cast(s32)number else number), valid
+    }
     if CNodeKind(c, value) != "IntegerLiteral" { return 0, false }
     integer, valid := TextInteger(CField(c, value, "value"))
     return integer, valid
+}
+
+CFloatText :: (c: *CTranslation, node: s32, type_name: string, value: string) -> string {
+    if value.count == 0 || value[0] < #char "0" || value[0] > #char "9" {
+        CFail(c, node, "c2zi.literal.nonfinite-float", value)
+        return ""
+    }
+    if !c.generated || type_name != "float64" || CTypeName(c, node) != "double" { return value }
+    begin := CMember(c, CMember(c, node, "range"), "begin")
+    if CMember(c, begin, "expansionLoc") >= 0 || CMember(c, begin, "includedFrom") >= 0 { return value }
+    offset := COffset(c, begin)
+    length, valid := Json.JsonInteger(c.tree, CMember(c, begin, "tokLen"))
+    if !valid || offset < 0 || offset >= c.source.count || length < 1 || length > c.source.count - offset { return value }
+    token := c.source[offset:offset + length]
+    for byte: token {
+        if byte >= #char "0" && byte <= #char "9" { continue }
+        if byte != #char "." && byte != #char "e" && byte != #char "E" && byte != #char "+" && byte != #char "-" { return value }
+    }
+    return token
 }
 
 CCheckedFloatCast :: (c: *CTranslation, node: s32, type_name: string) -> bool {
@@ -397,6 +420,10 @@ CCondition :: (c: *CTranslation, node: s32) {
     literal := CBoolLiteral(c, value)
     if literal != "" { CPut(c, literal); return }
     kind := CNodeKind(c, value)
+    if kind == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" {
+        child := CChild(c, value)
+        if CType(c, CTypeName(c, child)) == "bool" { CExpr(c, child); return }
+    }
     op := CField(c, value, "opcode")
     if (kind == "BinaryOperator" && (CComparison(op) || CLogical(op))) || (kind == "UnaryOperator" && op == "!") {
         CExpr(c, value, true)
@@ -448,6 +475,7 @@ CWrappingArithmetic :: (c: *CTranslation, node: s32, sign: string) -> bool {
 
 CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     op := CField(c, node, "opcode")
+    if op == "," { CUnsupported(c, node, "c2zi.expression.comma-result"); return }
     left := CChild(c, node)
     right := CChild(c, node, 1)
     logical := CLogical(op)
@@ -753,10 +781,14 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
     if TextHasPrefix(type_name, "[]") && CSliceSpelling(c, CTypeName(c, node)) {
         array := CSliceArray(c, node)
         if array < 0 { CUnsupported(c, node, "c2zi.slice.initializer"); return }
+        length_node := CChild(c, node, 1)
+        array_type := CType(c, CTypeName(c, array))
+        count, fixed := TextInteger(array_type[1:TextFind(array_type, "]")])
+        length, literal := CIntegerValue(c, length_node)
         CPut(c, "(")
         CExpr(c, array)
         CPut(c, ")[:")
-        CExpr(c, CChild(c, node, 1))
+        if !literal || !fixed || length != count { CExpr(c, length_node) }
         CPut(c, "]")
         return
     }
@@ -834,6 +866,15 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         type_name := literal_type
         if type_name == "" { type_name = CNodeType(c, value) }
         literal := CField(c, value, "value")
+        if kind == "CharacterLiteral" {
+            number, valid := CIntegerValue(c, value)
+            if !valid { CUnsupported(c, value, "c2zi.literal.character-value"); return }
+            digits: Vec(u8)
+            BuilderPrint(*digits, "%", number)
+            literal = BuilderFinish(digits)
+        } else if kind == "FloatingLiteral" {
+            literal = CFloatText(c, value, type_name, literal)
+        }
         needs_cast := !c.generated || kind != "FloatingLiteral" || type_name != "float64"
         if needs_cast { CCastOpen(c, type_name) }
         CPut(c, literal)
@@ -901,8 +942,9 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
     } else if kind == "ImplicitCastExpr" || kind == "CStyleCastExpr" {
         cast_kind := CField(c, value, "castKind")
         if cast_kind == "NullToPointer" { CPut(c, "null"); return }
-        if cast_kind == "BitCast" && TextHasPrefix(CType(c, CTypeName(c, value)), "*") &&
-            CField(c, CTransparent(c, child), "castKind") == "NullToPointer" { CPut(c, "null"); return }
+        pointer_cast := cast_kind == "BitCast" && TextHasPrefix(CType(c, CTypeName(c, value)), "*") &&
+            TextHasPrefix(CType(c, CTypeName(c, child)), "*")
+        if pointer_cast && CField(c, CTransparent(c, child), "castKind") == "NullToPointer" { CPut(c, "null"); return }
         if cast_kind == "ArrayToPointerDecay" {
             if !c.generated && TextHasPrefix(CType(c, CTypeName(c, child)), "[") && CNodeKind(c, CTransparent(c, child)) != "StringLiteral" {
                 CPut(c, "(*(")
@@ -929,7 +971,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             CPut(c, ifx type_name == "s64" then ")" else "))")
             return
         }
-        if cast_kind != "IntegralCast" && cast_kind != "IntegralToFloating" &&
+        if !pointer_cast && cast_kind != "IntegralCast" && cast_kind != "IntegralToFloating" &&
             cast_kind != "FloatingCast" && cast_kind != "NoOp" && cast_kind != "LValueToRValue" {
             CFail(c, value, "c2zi.cast", cast_kind)
             return
@@ -1011,12 +1053,22 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 return
             }
         }
-        if CField(c, base, "castKind") != "ArrayToPointerDecay" {
-            CUnsupported(c, value, "c2zi.pointer.subscript")
-            return
+        decayed := CField(c, base, "castKind") == "ArrayToPointerDecay"
+        if !decayed {
+            pointer := CType(c, CTypeName(c, base))
+            if !TextHasPrefix(pointer, "*") || pointer == "*void" {
+                CUnsupported(c, value, "c2zi.pointer.subscript")
+                return
+            }
+            number, literal := CIntegerValue(c, index)
+            index_type := CType(c, CTypeName(c, index))
+            if !(literal && number >= 0) && !(CIsInteger(index_type) && index_type[0] == #char "u") {
+                CUnsupported(c, index, "c2zi.pointer.subscript-sign")
+                return
+            }
         }
         CPut(c, "(")
-        CExpr(c, CChild(c, base))
+        CExpr(c, ifx decayed then CChild(c, base) else base)
         CPut(c, ")[")
         CExpr(c, index)
         CPut(c, "]")

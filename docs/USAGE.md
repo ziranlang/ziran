@@ -1690,12 +1690,18 @@ go2c --std std -o /tmp/hello-c-again /tmp/hello-go
 ```
 
 The checked C subset includes scalar arithmetic, fixed arrays, records,
-direct calls and linked globals, structured loops and switches, selected
-forward jumps and literal-format decimal output. The converter recognizes
-generated string and slice operations, fixed-array inputs and results,
-checked arithmetic and casts, and byte-exact string output. Source metadata
-eliminated by `zi2c`, such as generic templates and compile-time declarations,
-cannot be recovered.
+direct calls, file-local functions and globals, linked globals, structured
+loops and switches, selected forward jumps, and literal-format decimal
+output. It preserves integer promotions in compound assignments to named
+variables and evaluates comma expressions whose result is discarded in
+order. It supports casts between data pointers and typed pointer subscripts
+with nonnegative literals or unsigned indices. C executables can receive
+arguments through `int main(int argc, char **argv)`.
+
+The converter recognizes generated string and slice operations, fixed-array
+inputs and results, checked arithmetic and casts, and byte-exact string
+output. Source metadata eliminated by `zi2c`, such as generic templates and
+compile-time declarations, cannot be recovered.
 
 Unsupported constructs produce named diagnostics. `--diagnostics=json`
 includes a code and source location where available. Examples include

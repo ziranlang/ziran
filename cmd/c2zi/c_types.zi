@@ -1,4 +1,5 @@
 #import "c_ast"
+#import "c_enums"
 #import "std/text_tools"
 
 CReadOnlyType :: (spelling: string) -> bool {
@@ -36,6 +37,8 @@ CType :: (c: *CTranslation, spelling: string) -> string {
     if name == "ptrdiff_t" || name == "intptr_t" { return ifx c.pointer_size == 8 then "s64" else "s32" }
     if name == "size_t" || name == "uintptr_t" { return ifx c.pointer_size == 8 then "u64" else "u32" }
     if c.generated && (name == "String" || name == "struct String") { return "string" }
+    enumeration := CEnumIntegerType(c, name)
+    if enumeration != "" { return CType(c, enumeration) }
     for index: 0..c.bindings.count - 1 {
         binding := c.bindings[index]
         if binding.kind == "RecordDecl" && TextHasPrefix(name, "struct ") && name[7:] == binding.c_name { return binding.name }

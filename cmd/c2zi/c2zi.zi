@@ -1,5 +1,6 @@
 #import "c_ast"
 #import "c_convert"
+#import "c_enums"
 #import "std/byte_text_linux"
 #import "std/environment_linux"
 #import "std/file"
@@ -150,7 +151,7 @@ CNormalizeAstPaths :: (options: COptions, tree: *Json.JsonDocument) -> s32 {
     return 0
 }
 
-CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 {
+CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument, overlay: string = "") -> s32 {
     ast: Text = JoinPath(stage, "ast.json")
     errors: Text = JoinPath(stage, "clang.err")
     standard_bytes: Vec(u8)
@@ -163,6 +164,7 @@ CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 
         unused VecPush(args, "-D")
         unused VecPush(args, definition)
     }
+    if overlay != "" { unused VecPush(args, "-ivfsoverlay"); unused VecPush(args, overlay) }
     unused VecPush(args, "--")
     unused VecPush(args, options.input)
     result: ProcessRun
@@ -172,7 +174,7 @@ CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 
     if !started || result.code != 0 {
         detail, _ := ReadEntireFile(error_path)
         if detail == "" { detail = options.frontend }
-        code := ifx started then "c2zi.c-check" else "c2zi.frontend"
+        code := ifx overlay != "" then "c2zi.enum.probe" else ifx started then "c2zi.c-check" else "c2zi.frontend"
         return CError(options, code, TextTrim(detail))
     }
     text, ok := ReadEntireFile(ast_path)
@@ -181,6 +183,38 @@ CReadAst :: (options: COptions, stage: string, tree: *Json.JsonDocument) -> s32 
     normalized := CNormalizeAstPaths(options, tree)
     if normalized != 0 { return normalized }
     if !NativeFile.RemoveFile(ast_path) || !NativeFile.RemoveFile(error_path) { return CError(options, "c2zi.output", "cannot remove intermediate frontend files") }
+    return 0
+}
+
+CResolveEnumTypes :: (options: COptions, stage: string, c: *CTranslation) -> s32 {
+    probes: Vec(CEnumProbe)
+    source: Vec(u8)
+    unused BuilderAppend(source, c.source)
+    CPrepareEnumProbes(c, *probes, *source)
+    if probes.count == 0 { return 0 }
+    input: Text = JoinPath(stage, "enum-probe.c")
+    overlay: Text = JoinPath(stage, "enum-overlay.json")
+    if !WriteEntireFile(TextView(input), TextView(source[:])) { return CError(options, "c2zi.enum.probe-write", options.input) }
+    defer { unused NativeFile.RemoveFile(TextView(input)) }
+    mapping: Json.JsonDocument
+    root := Json.JsonNewObject(*mapping)
+    roots := Json.JsonNewArray(*mapping)
+    file := Json.JsonNewObject(*mapping)
+    valid := Json.JsonSet(*mapping, root, "version", Json.JsonNewInteger(*mapping, 0)) &&
+        Json.JsonSet(*mapping, root, "roots", roots) &&
+        Json.JsonAppend(*mapping, roots, file) &&
+        Json.JsonSet(*mapping, file, "type", Json.JsonNewString(*mapping, "file")) &&
+        Json.JsonSet(*mapping, file, "name", Json.JsonNewString(*mapping, options.input)) &&
+        Json.JsonSet(*mapping, file, "external-contents", Json.JsonNewString(*mapping, TextView(input))) &&
+        Json.JsonSet(*mapping, file, "use-external-name", Json.JsonNewBool(*mapping, false))
+    encoded: Text = Json.JsonWrite(*mapping, root, Json.JsonPythonStyle(0))
+    if !valid || !WriteEntireFile(TextView(overlay), TextView(encoded)) { return CError(options, "c2zi.enum.probe-write", options.input) }
+    defer { unused NativeFile.RemoveFile(TextView(overlay)) }
+    tree: Json.JsonDocument
+    result := CReadAst(options, stage, *tree, TextView(overlay))
+    if result != 0 { return result }
+    checked: CTranslation = .{tree = *tree}
+    CApplyEnumProbes(c, *checked, probes[:])
     return 0
 }
 
@@ -294,6 +328,9 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
         unused BuilderAppend(header_name, ".h")
         header: Text = JoinPath(PathParent(unit.path), TextView(header_name[:]))
         CReadHeaderDeclarations(*c, TextView(header))
+        enums := CResolveEnumTypes(each, stage, *c)
+        if enums != 0 { return enums }
+        if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
         CConvert(*c)
         if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
         written := CWriteUnit(each, stage, unit.file, *c)

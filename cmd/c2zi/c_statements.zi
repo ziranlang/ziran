@@ -730,8 +730,22 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
     } else if kind == "BinaryOperator" && CField(c, node, "opcode") == "," {
         CStatement(c, first, loop_context)
         CStatement(c, second, loop_context)
+    } else if kind == "ConditionalOperator" {
+        CIndent(c)
+        CPut(c, "if ")
+        CCondition(c, first)
+        CPut(c, " {\n")
+        CStatementBody(c, second, loop_context)
+        CLine(c, "} else {")
+        CStatementBody(c, CChild(c, node, 2), loop_context)
+        CLine(c, "}")
     } else if kind == "ReturnStmt" {
         if c.array_return_type != "" { CUnsupported(c, node, "c2zi.array.result-epilogue"); return }
+        if first >= 0 && CTypeName(c, first) == "void" {
+            CStatement(c, first, loop_context)
+            CLine(c, "return")
+            return
+        }
         CIndent(c)
         CPut(c, "return")
         if first >= 0 { CPut(c, " "); CExpr(c, first) }

@@ -462,6 +462,36 @@ int main(void) {
 }
 C
         },
+        .{name = "enum_types", code = 42, pipeline = true, handwritten = #string C
+typedef enum { A, B = 2 } Alias;
+enum Positive { PZero, POne };
+typedef enum Positive Positive;
+enum Negative { NMinus = -1, NZero };
+int main(void) {
+    Positive p = (Positive)-1;
+    enum Negative n = NMinus;
+    Alias a = B;
+    return p > 0 && n < 0 && a == 2 && sizeof(p) == sizeof(unsigned int) ? 42 : 1;
+}
+#define Positive Negative
+#define Alias int
+#define unsigned signed
+#define _Generic(...)
+C
+        },
+        .{name = "discarded_void", code = 42, pipeline = true, handwritten = #string C
+int calls;
+static int tick(int n) { calls = calls * 10 + n; return n; }
+static void done(void) { return (void)tick(3); }
+int main(void) {
+    (void)tick(1);
+    1 ? (void)tick(2) : (void)tick(8);
+    done();
+    (void)(0 ? (void)tick(9) : (void)0);
+    return calls == 123 ? 42 : 1;
+}
+C
+        },
         .{name = "libc_abs", code = 42, cgo = true, pipeline = true, engine_import = "libc:abs", handwritten = "#include <stdlib.h>\nint main(void) { return abs(-42); }\n"},
         .{name = "libm_pow", code = 42, cgo = true, pipeline = true, engine_import = "m:pow", expected_stdout = "42\n", handwritten = #string C
 #include <math.h>

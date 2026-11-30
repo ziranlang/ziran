@@ -1,0 +1,152 @@
+Json :: #import "std/json_document"
+#import "c_ast"
+#import "std/text_tools"
+
+CEnumProbe :: struct {
+    node: s32
+    ordinal: s32
+    type_name: string
+    name: string
+    signature: string
+}
+
+CEnumReference :: (c: *CTranslation, node: s32, id: string) -> bool {
+    if CNodeKind(c, node) == "EnumType" && CField(c, CMember(c, node, "decl"), "id") == id { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CEnumReference(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CEnumSpelling :: (c: *CTranslation, node: s32) -> string {
+    name := CField(c, node, "name")
+    if CIdentifier(name) {
+        result: Vec(u8)
+        BuilderPrint(*result, "enum %", name)
+        return BuilderFinish(result)
+    }
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "TypedefDecl" && COwnTypeDeclaration(c, declaration) &&
+            CEnumReference(c, declaration, CField(c, node, "id")) { return CField(c, declaration, "name") }
+        declaration = CNext(c, declaration)
+    }
+    return ""
+}
+
+CEnumSignature :: (c: *CTranslation, node: s32) -> string {
+    result: Vec(u8)
+    BuilderPrint(*result, "%:%:", CField(c, node, "name"), COffset(c, CMember(c, node, "loc")))
+    member := CChild(c, node)
+    while member >= 0 {
+        BuilderPrint(*result, "%:%:%:%;", CNodeKind(c, member), CField(c, member, "name"),
+            CTypeName(c, member), CField(c, CChild(c, member), "value"))
+        member = CNext(c, member)
+    }
+    return BuilderFinish(result)
+}
+
+CPrepareEnumProbes :: (c: *CTranslation, probes: *Vec(CEnumProbe), source: *Vec(u8)) {
+    declaration := CChild(c, c.tree.root)
+    ordinal: s32 = 0
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "EnumDecl" {
+            if COwnTypeDeclaration(c, declaration) && CChild(c, declaration) >= 0 {
+                type_name := CEnumSpelling(c, declaration)
+                if type_name != "" {
+                    if probes.count == 0 {
+                        keywords := string.["_Generic", "__typeof__", "static", "enum", "char", "signed", "unsigned", "short", "int", "long"]
+                        for keyword: keywords { BuilderPrint(source, "\n#undef %\n", keyword) }
+                    }
+                    identifier := CField(c, declaration, "name")
+                    if identifier == "" { identifier = type_name }
+                    BuilderPrint(source, "\n#undef %\n", identifier)
+                    buffer: Vec(u8)
+                    BuilderPrint(*buffer, "c2zi_enum_probe_%", declaration)
+                    name := BuilderFinish(buffer)
+                    sibling := CChild(c, c.tree.root)
+                    while sibling >= 0 {
+                        if CField(c, sibling, "name") == name {
+                            unique: Vec(u8)
+                            BuilderPrint(*unique, "%_", name)
+                            name = BuilderFinish(unique)
+                            sibling = CChild(c, c.tree.root)
+                        } else { sibling = CNext(c, sibling) }
+                    }
+                    unused VecPush(<<probes, .{node = declaration, ordinal = ordinal, type_name = type_name,
+                        name = name, signature = CEnumSignature(c, declaration)})
+                    BuilderPrint(source, "\n\n#undef %\nstatic __typeof__(_Generic((%)0, ", name, type_name)
+                    types := string.["char", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int",
+                        "long", "unsigned long", "long long", "unsigned long long"]
+                    for index: 0..types.count - 1 {
+                        if index > 0 { unused BuilderAppend(<<source, ", ") }
+                        BuilderPrint(source, "%: (%)0", types[index], types[index])
+                    }
+                    BuilderPrint(source, ")) %;\n", name)
+                }
+            }
+            ordinal += 1
+        }
+        declaration = CNext(c, declaration)
+    }
+}
+
+CApplyEnumProbes :: (c: *CTranslation, checked: *CTranslation, probes: []CEnumProbe) {
+    for probe: probes {
+        declaration := CChild(checked, checked.tree.root)
+        ordinal: s32 = 0
+        enumeration: s32 = -1
+        variable: s32 = -1
+        while declaration >= 0 {
+            kind := CNodeKind(checked, declaration)
+            if kind == "EnumDecl" {
+                if ordinal == probe.ordinal { enumeration = declaration }
+                ordinal += 1
+            }
+            if kind == "VarDecl" && CField(checked, declaration, "name") == probe.name { variable = declaration }
+            declaration = CNext(checked, declaration)
+        }
+        if enumeration < 0 || CEnumSignature(checked, enumeration) != probe.signature {
+            CFail(c, probe.node, "c2zi.enum.probe-source", probe.type_name)
+            return
+        }
+        primitive := CTypeName(checked, variable)
+        if variable < 0 || primitive == "" {
+            CFail(c, probe.node, "c2zi.enum.integer-type", probe.type_name)
+            return
+        }
+        value := Json.JsonNewStringCopy(c.tree, primitive)
+        if value < 0 || !Json.JsonSet(c.tree, probe.node, "c2zi_integer_type", value) {
+            CFail(c, probe.node, "c2zi.enum.integer-type", probe.type_name)
+            return
+        }
+    }
+}
+
+CEnumIntegerType :: (c: *CTranslation, spelling: string) -> string {
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "EnumDecl" && COwnTypeDeclaration(c, declaration) {
+            name := CField(c, declaration, "name")
+            primitive := CField(c, declaration, "c2zi_integer_type")
+            if primitive == "" { declaration = CNext(c, declaration); continue }
+            if name != "" && TextHasPrefix(spelling, "enum ") && spelling[5:] == name {
+                return primitive
+            }
+            if name == "" {
+                alias := CChild(c, c.tree.root)
+                while alias >= 0 {
+                    if CNodeKind(c, alias) == "TypedefDecl" && CField(c, alias, "name") == spelling &&
+                        CEnumReference(c, alias, CField(c, declaration, "id")) {
+                        return primitive
+                    }
+                    alias = CNext(c, alias)
+                }
+            }
+        }
+        declaration = CNext(c, declaration)
+    }
+    return ""
+}

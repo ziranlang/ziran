@@ -353,7 +353,7 @@ SplitArrayType :: (type: *u8, base: *u8, base_size: usize, suffix: *u8, suffix_s
         suffix[0] = 0
         return
     }
-    while p[0] == #char "[" {
+    while p[0] == #char "[" && p[1] != #char "]" {
         close := strchr(p, #char "]")
         if close == null { break }
         len := cast(usize)close - cast(usize)p + 1
@@ -365,7 +365,7 @@ SplitArrayType :: (type: *u8, base: *u8, base_size: usize, suffix: *u8, suffix_s
         p = PtrAdd(close, 1)
         while p[0] == #char " " || p[0] == #char "\t" { p = PtrAdd(p, 1) }
     }
-    snprintf(base, base_size, CStr("%s"), p)
+    snprintf(base, base_size, CStr("%s"), ifx SliceElementType(p, null, 0) != 0 then CStr("Slice") else p)
 }
 
 RewriteSelfPointerType :: (owner: *u8, base: *u8, base_size: usize) {
@@ -2330,6 +2330,63 @@ WriteModuleFile :: (m: *IR.ZirModule, out_dir: *u8, path: *u8, text: *u8,
     return true
 }
 
+// Fixed arrays contain their element values, so their record definitions must
+// precede the containing definition just as direct by-value fields do. Keep
+// the checked IR's type inventory unchanged and order only C definitions.
+HeaderDefinitionWalk :: struct {
+    order: *s32
+    state: *u8
+    count: s32
+}
+
+HeaderDefinitionVisit :: (m: *IR.ZirModule, index: s32, walk: *HeaderDefinitionWalk) {
+    if walk.state[index] == 2 { return }
+    type := *m.types[index]
+    if walk.state[index] == 1 {
+        Diagnostic(type.span, CStr("check.type_order"), CStr("record values contain a cyclic type dependency"))
+        exit(1)
+    }
+    walk.state[index] = 1
+    if type.is_enum == 0 && type.is_extern == 0 && type.is_record_template == 0 && type.is_procedure_type == 0 {
+        offset: usize = 0
+        field: IR.ZirTypeField
+        while TypeNextField(type, *offset, *field) == 1 {
+            base: [IR.ZIR_NAME_MAX]u8
+            element: [IR.ZIR_NAME_MAX]u8
+            copy_text(*base[0], IR.ZIR_NAME_MAX, *field.type[0])
+            while ArrayElementType(*base[0], *element[0], IR.ZIR_NAME_MAX, null) != 0 {
+                copy_text(*base[0], IR.ZIR_NAME_MAX, *element[0])
+            }
+            // Pointers and slices need the forward name, not a full pointee.
+            if base[0] == #char "*" || SliceElementType(*base[0], null, 0) != 0 { continue }
+            owner: *IR.ZirModule = null
+            dependency := CFindType(m, *base[0], *owner)
+            if dependency == null || (owner != null && owner != m) { continue }
+            start := cast(usize)m.types
+            address := cast(usize)dependency
+            end := start + cast(usize)m.type_count * size_of(IR.ZirType)
+            if address >= start && address < end {
+                needed := cast(s32)((address - start) / size_of(IR.ZirType))
+                HeaderDefinitionVisit(m, needed, walk)
+            }
+        }
+    }
+    walk.state[index] = 2
+    walk.order[walk.count] = index
+    walk.count += 1
+}
+
+HeaderDefinitionOrder :: (m: *IR.ZirModule) -> *s32 {
+    if m.type_count == 0 { return null }
+    walk: HeaderDefinitionWalk
+    walk.order = cast(*s32)AllocateOrExit(cast(usize)m.type_count * size_of(s32))
+    walk.state = cast(*u8)calloc(cast(usize)m.type_count, 1)
+    if walk.state == null { DiagnosticOutOfMemory(); exit(1) }
+    for i: cast(s32)0..m.type_count - 1 { HeaderDefinitionVisit(m, i, *walk) }
+    free(cast(*void)walk.state)
+    return walk.order
+}
+
 LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                            out_dir: *u8, buffers: *LowerModuleBuffers) -> s32 {
     needs_startup := ModuleNeedsStartup(m)
@@ -2433,7 +2490,9 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
         fprintf(h, CStr("#define %s %s\n"), *name[0], *buffers.value[0])
         HeaderDeclarationClose(h, d.is_public == 0 && d.is_package_private == 0)
     }
-    for i: cast(s32)0..m.type_count - 1 {
+    definition_order := HeaderDefinitionOrder(m)
+    for position: cast(s32)0..m.type_count - 1 {
+        i := definition_order[position]
         ty := *m.types[i]
         native: [LOWER_NAME_MAX * 2]u8
         NativeTypeName(m, ty, *native[0], LOWER_NAME_MAX * 2)
@@ -2492,6 +2551,7 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
         if ty.is_synthetic_application != 0 { fputs(CStr("#endif\n"), h) }
         HeaderDeclarationClose(h, visible[i] == 0)
     }
+    free(cast(*void)definition_order)
     free(cast(*void)visible)
 
     for i: cast(s32)0..m.global_count - 1 {

@@ -56,6 +56,18 @@ so a Go roundtrip retains native C internal linkage and header visibility.
 Authored Go array ranges copy their operand once before entering a Ziran
 collection loop. Array <code>len</code>/<code>cap</code> use Go's checked constant-evaluation rules;
 nonconstant operands are evaluated once through a typed helper. Slice and
-string lengths use their native counted views.</p></section>
+string lengths use their native counted views.</p>
+<p>Complete generated typed-pointer conversions recover their native casts.
+Pointer indexing recognizes the exporter's staged <code>unsafe.Slice</code> bounds, and
+constant index staging stays within its block and short-circuit boundary.
+Sparse or keyed authored array literals pass their explicit values, in source
+order, to a typed helper that places them in a zero-initialized fixed array.
+Checked vector pushes also recover an explicit dereference of a stable local
+or parameter pointer. Object-based assignment and address-use analysis excludes
+reassigned pointers, closure writes, escaped pointer identities and fields.</p>
+<p>The C exporter orders record definitions by their by-value dependencies,
+including fixed-array elements, while retaining the checked IR's type inventory.
+Fixed arrays of slices use native slice records as their element type in fields,
+local storage and globals.</p></section>
 </div></div></main>
 <footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

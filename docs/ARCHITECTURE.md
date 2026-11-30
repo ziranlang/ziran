@@ -66,3 +66,17 @@ Authored Go array ranges copy their operand once before entering a Ziran
 collection loop. Array `len`/`cap` use Go's checked constant-evaluation rules;
 nonconstant operands are evaluated once through a typed helper. Slice and
 string lengths use their native counted views.
+
+Complete generated typed-pointer conversions recover their native casts.
+Pointer indexing recognizes the exporter's staged `unsafe.Slice` bounds, and
+constant index staging stays within its block and short-circuit boundary.
+Sparse or keyed authored array literals pass their explicit values, in source
+order, to a typed helper that places them in a zero-initialized fixed array.
+Checked vector pushes also recover an explicit dereference of a stable local
+or parameter pointer. Object-based assignment and address-use analysis excludes
+reassigned pointers, closure writes, escaped pointer identities and fields.
+
+The C exporter orders record definitions by their by-value dependencies,
+including fixed-array elements, while retaining the checked IR's type inventory.
+Fixed arrays of slices use native slice records as their element type in fields,
+local storage and globals.

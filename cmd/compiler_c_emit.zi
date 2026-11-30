@@ -229,6 +229,10 @@ TypeHasZeroArrayDepth :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
     return 0
 }
 
+CTypeUsesSlices :: (type: *u8) -> bool {
+    return type != null && strstr(type, CStr("[]")) != null
+}
+
 #scope_export
 
 #program_export
@@ -239,13 +243,13 @@ TypeHasZeroArray :: (module: *IR.ZirModule, type: *u8) -> s32 {
 #program_export
 ModuleUsesSlices :: (module: *IR.ZirModule) -> s32 {
     for i: cast(s32)0..module.global_count - 1 {
-        if SliceElementType(*module.globals[i].type[0], null, 0) != 0 { return 1 }
+        if CTypeUsesSlices(*module.globals[i].type[0]) { return 1 }
     }
     for i: cast(s32)0..module.type_count - 1 {
         record := *module.types[i]
         if record.is_enum != 0 { continue }
         if record.is_procedure_type != 0 {
-            if SliceElementType(*record.procedure_return_type[0], null, 0) != 0 ||
+            if CTypeUsesSlices(*record.procedure_return_type[0]) ||
                strstr(*record.body[0], CStr("[]")) != null {
                 return 1
             }
@@ -254,29 +258,29 @@ ModuleUsesSlices :: (module: *IR.ZirModule) -> s32 {
         offset: usize = 0
         field: IR.ZirTypeField
         while CTypeNextField(record, *offset, *field) > 0 {
-            if SliceElementType(*field.type[0], null, 0) != 0 { return 1 }
+            if CTypeUsesSlices(*field.type[0]) { return 1 }
         }
     }
     for i: cast(s32)0..module.import_count - 1 {
         imp := *module.imports[i]
         if imp.kind == .EXTERN &&
-           (SliceElementType(*imp.return_type[0], null, 0) != 0 ||
+           (CTypeUsesSlices(*imp.return_type[0]) ||
             strstr(*imp.args[0], CStr("[]")) != null) {
             return 1
         }
     }
     for i: cast(s32)0..module.function_count - 1 {
         fn := *module.functions[i]
-        if SliceElementType(*fn.return_type[0], null, 0) != 0 ||
+        if CTypeUsesSlices(*fn.return_type[0]) ||
            strstr(FunctionArgs(fn), CStr("[]")) != null {
             return 1
         }
         for j: cast(s32)0..fn.stmt_count - 1 {
-            if SliceElementType(fn.stmts[j].type, null, 0) != 0 { return 1 }
+            if CTypeUsesSlices(fn.stmts[j].type) { return 1 }
         }
         for j: cast(s32)0..fn.expr_count - 1 {
-            if SliceElementType(fn.exprs[j].type, null, 0) != 0 ||
-               (fn.exprs[j].kind == .SIZE_OF && SliceElementType(fn.exprs[j].name, null, 0) != 0) {
+            if CTypeUsesSlices(fn.exprs[j].type) ||
+               (fn.exprs[j].kind == .SIZE_OF && CTypeUsesSlices(fn.exprs[j].name)) {
                 return 1
             }
         }
@@ -1681,6 +1685,7 @@ PointerArrayDeclaration :: (source: *u8, name: *u8, resolve_type: ZirResolveTarg
     p := skip_ws(source)
     pointer := false
     indirect_array := false
+    fixed_array := false
     while true {
         if p[0] == #char "*" {
             CheckFormat(snprintf(*work[0], IR.ZIR_NAME_MAX * 4, CStr("*%s"), *declarator[0]), IR.ZIR_NAME_MAX * 4)
@@ -1693,12 +1698,13 @@ PointerArrayDeclaration :: (source: *u8, name: *u8, resolve_type: ZirResolveTarg
             fmt := ifx pointer then CStr("(%s)%.*s") else CStr("%s%.*s")
             CheckFormat(snprintf(*work[0], IR.ZIR_NAME_MAX * 4, fmt, *declarator[0], length, p), IR.ZIR_NAME_MAX * 4)
             indirect_array = indirect_array || pointer
+            fixed_array = true
             p = skip_ws(PtrAdd(close, 1))
             pointer = false
         } else { break }
         copy_text(*declarator[0], IR.ZIR_NAME_MAX * 4, *work[0])
     }
-    if !indirect_array { return false }
+    if !indirect_array && !(fixed_array && SliceElementType(p, null, 0) != 0) { return false }
     element: [IR.ZIR_NAME_MAX * 2]u8
     scalar := cast(*u8)Native.TargetType(cast(*void)p, .ZIR_C)
     if SliceElementType(p, null, 0) != 0 { scalar = CStr("Slice") }

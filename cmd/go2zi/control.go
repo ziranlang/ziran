@@ -68,6 +68,10 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	previousViews := maps.Clone(c.emptyViews)
 	previousTextViews := maps.Clone(c.textViews)
 	for i := 0; i+1 < len(body); i++ {
+		if count := c.pointerIndexTemporaries(body[i:]); count > 0 {
+			i += count - 1
+			continue
+		}
 		if count := c.textViewTemporaries(body[i:]); count > 0 {
 			i += count - 1
 			continue

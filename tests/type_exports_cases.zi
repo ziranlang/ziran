@@ -5,6 +5,53 @@
 #import "std/text_tools"
 using Vectors :: #import "std/vec"
 
+// By-value fixed-array elements need complete C record definitions, including
+// checked generic applications declared after the containing source record.
+TypeArrayDefinitions :: (test: *NativeTest) {
+    root := CheckPath(test.work, "array-definitions")
+    source := CheckPath(root, "array_types.zi")
+    unused NativeWrite(test, source, #string ZI
+#import "std/vec"
+Row :: struct { cells: [2]Vec(s32) }
+SliceBox :: struct { values: [2][]Inner; nested: [2][3]Inner }
+Inner :: struct { value: s32 }
+shared: [2][]Inner;
+main :: () -> s32 {
+    values: Vec(Row)
+    defer VecFree(values)
+    row: Row
+    box: SliceBox
+    items := Inner.[.{.value=42}]
+    local: [2][]Inner
+    local[0] = items[:]
+    shared[1] = local[0]
+    box.values[0] = shared[1]
+    box.nested[1][2].value = box.values[0][0].value
+    if box.nested[1][2].value != 42 { return 3 }
+    if !VecPush(row.cells[0], 42) { return 1 }
+    if !VecPush(values, row) { return 2 }
+    return values[0].cells[0][0]
+}
+ZI)
+    saved := CheckPath(root, "ir")
+    save := string.[test.ziran, "ir", "--root", root, "--module-path", CheckPath(test.repo, "std"), "-o", saved, source]
+    unused NativeRun(test, save[:])
+    if test.failed { return }
+    forms := string.["source", "saved"]
+    for form: forms {
+        input_root := ifx form == "source" then root else saved
+        input := ifx form == "source" then source else CheckPath(saved, "array_types.zir")
+        output := CheckPath(root, CheckConcat(form, "-c"))
+        compiler := CheckPath(PathParent(test.ziran), "zi2c")
+        build := string.[compiler, "--exe", "--entry", "array_types:main", "--root", input_root, "--module-path", CheckPath(test.repo, "std"), "-o", output, input]
+        unused NativeRun(test, build[:])
+        if test.failed { return }
+        execute := string.[CheckPath(output, "array_types")]
+        result := NativeInvoke(test, execute[:])
+        if !NativeAssert(test, !result.timed_out && !result.interrupted && result.code == 42, CheckConcat("fixed-array C type definitions: ", form)) { return }
+    }
+}
+
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "type-exports-")
@@ -95,6 +142,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     unused NativeRun(*test, facade_bundle[:])
     facade_run := string.[test.ziran, "run", CheckPath(facade, "app.zx")]
     unused NativeExpect(*test, facade_run[:], "42\n")
+    if test.failed { return 1 }
+    TypeArrayDefinitions(*test)
     if test.failed { return 1 }
     print("Public re-exports preserve source/saved VM/C/Go values, private boundaries, nested ambiguity and facade alias identity\n")
     return 0

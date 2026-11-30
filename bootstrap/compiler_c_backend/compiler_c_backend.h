@@ -92,6 +92,12 @@ typedef struct LowerModuleBuffers LowerModuleBuffers;
 typedef struct HeaderPrelude HeaderPrelude;
 #endif
 #endif
+#ifdef ZIRAN_COMPILER_C_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_HeaderDefinitionWalk
+#define ZIRAN_TYPE_FORWARD_HeaderDefinitionWalk
+typedef struct HeaderDefinitionWalk HeaderDefinitionWalk;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_native_names.h"
 #include "compiler_c_emit.h"
@@ -332,6 +338,14 @@ struct LowerModuleBuffers {
 
 struct HeaderPrelude {
     ZirType** types;
+    int32_t count;
+};
+#endif
+#ifdef ZIRAN_COMPILER_C_BACKEND_H_PRIVATE
+
+struct HeaderDefinitionWalk {
+    int32_t* order;
+    uint8_t* state;
     int32_t count;
 };
 #endif

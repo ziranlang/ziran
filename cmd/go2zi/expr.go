@@ -97,6 +97,9 @@ func (c *converter) expr(exp ast.Expr) string {
 	case *ast.StarExpr:
 		return "(" + c.expr(e.X) + ").*"
 	case *ast.IndexExpr:
+		if pointer, index := c.pointerIndex(e); pointer != nil {
+			return "(" + c.expr(pointer) + ")[" + c.expr(index) + "]"
+		}
 		if owner := c.vectorData(e.X); owner != nil {
 			return c.expr(owner) + "[" + c.expr(e.Index) + "]"
 		}
@@ -259,6 +262,11 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 	t := c.info.TypeOf(e)
 	switch u := t.Underlying().(type) {
 	case *types.Array:
+		if !c.active.generated {
+			if text, ok := c.placedArrayLiteral(e, t, u); ok {
+				return text
+			}
+		}
 		if int64(len(e.Elts)) != u.Len() {
 			return c.fail(e, "sparse array literal requires explicit placement")
 		}
@@ -327,6 +335,9 @@ func (c *converter) call(e *ast.CallExpr) string {
 				return c.ref(c.object(selector.Sel)) + "(" + strings.Join(c.hostArgs(e, c.object(selector.Sel).Type().(*types.Signature)), ", ") + ")"
 			}
 		}
+	}
+	if source := c.pointerCast(e); source != nil {
+		return "cast(" + c.typename(c.info.TypeOf(e), e) + ")(" + c.expr(source) + ")"
 	}
 	if text, ok := c.intrinsicCall(e); ok {
 		return text

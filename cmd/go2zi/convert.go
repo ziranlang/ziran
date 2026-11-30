@@ -43,41 +43,42 @@ type enumMember struct {
 }
 
 type converter struct {
-	fset          *token.FileSet
-	files         []*ast.File
-	pkg           *types.Package
-	info          *types.Info
-	modules       map[*ast.File]*module
-	bindings      map[types.Object]binding
-	usedNames     map[string]int
-	uses          map[types.Object]int
-	tables        map[types.Object]*ast.CompositeLit
-	emptyViews    map[types.Object]string
-	textViews     map[types.Object]string
-	autoUnused    map[*ast.AssignStmt]bool
-	hostCalls     map[types.Object]*hostBridge
-	vectors       map[types.Object]vectorRecord
-	vectorOptions map[types.Object]vectorOption
-	vectorSkipped map[ast.Stmt]bool
-	startups      map[types.Object]ast.Expr
-	skipped       map[ast.Node]bool
-	enums         map[types.Object][]enumMember
-	enumFlags     map[types.Object]bool
-	fields        map[*types.Var]string
-	folded        map[*ast.BasicLit]types.Object
-	helpers       map[types.Object]bool
-	mapOptions    map[types.Object]types.Type
-	results       map[types.Object]resultRecord
-	labels        map[types.Object]string
-	ranges        map[types.Object]checkedRange
-	loopRange     *checkedRange
-	adapters      map[types.Object]adapters
-	active        *module
-	entry         types.Object
-	err           error
-	native        bool
-	resultType    types.Type
-	sizes         types.Sizes
+	fset            *token.FileSet
+	files           []*ast.File
+	pkg             *types.Package
+	info            *types.Info
+	modules         map[*ast.File]*module
+	bindings        map[types.Object]binding
+	usedNames       map[string]int
+	uses            map[types.Object]int
+	mutablePointers map[types.Object]bool
+	tables          map[types.Object]*ast.CompositeLit
+	emptyViews      map[types.Object]string
+	textViews       map[types.Object]string
+	autoUnused      map[*ast.AssignStmt]bool
+	hostCalls       map[types.Object]*hostBridge
+	vectors         map[types.Object]vectorRecord
+	vectorOptions   map[types.Object]vectorOption
+	vectorSkipped   map[ast.Stmt]bool
+	startups        map[types.Object]ast.Expr
+	skipped         map[ast.Node]bool
+	enums           map[types.Object][]enumMember
+	enumFlags       map[types.Object]bool
+	fields          map[*types.Var]string
+	folded          map[*ast.BasicLit]types.Object
+	helpers         map[types.Object]bool
+	mapOptions      map[types.Object]types.Type
+	results         map[types.Object]resultRecord
+	labels          map[types.Object]string
+	ranges          map[types.Object]checkedRange
+	loopRange       *checkedRange
+	adapters        map[types.Object]adapters
+	active          *module
+	entry           types.Object
+	err             error
+	native          bool
+	resultType      types.Type
+	sizes           types.Sizes
 }
 
 func (c *converter) unsupported(n ast.Node, message string) error {

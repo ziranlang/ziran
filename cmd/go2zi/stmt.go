@@ -305,6 +305,10 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 	}
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if count := c.pointerIndexTemporaries(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
 			if count := c.conditionalConditionTemporary(stmts[i:]); count > 0 {
 				i += count - 1
 				continue
@@ -1137,8 +1141,25 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 		return "", 0
 	}
 	values := make([]ast.Expr, a.Len())
+	at := 1
 	for i := range values {
-		assign, ok := stmts[i+1].(*ast.AssignStmt)
+		if at >= len(stmts) {
+			return "", 0
+		}
+		// Nested array elements may have an effectful initializer staged
+		// immediately before their store. Keep the whole construction so
+		// those initializers stay in element order and run exactly once.
+		staged, initial := generatedValue(stmts[at])
+		if staged != nil {
+			if c.uses[c.object(staged)] != 1 || !types.Identical(c.object(staged).Type(), a.Elem()) {
+				return "", 0
+			}
+			at++
+			if at >= len(stmts) {
+				return "", 0
+			}
+		}
+		assign, ok := stmts[at].(*ast.AssignStmt)
 		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
 			return "", 0
 		}
@@ -1151,22 +1172,32 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 			return "", 0
 		}
 		values[i] = assign.Rhs[0]
+		if staged != nil {
+			if !sameExpr(c, assign.Rhs[0], staged) {
+				return "", 0
+			}
+			values[i] = initial
+		}
+		at++
+	}
+	if at >= len(stmts) {
+		return "", 0
 	}
 	prefix := ""
-	if ret, ok := stmts[len(values)+1].(*ast.ReturnStmt); ok && len(ret.Results) == 1 && sameExpr(c, ret.Results[0], spec.Names[0]) {
+	if ret, ok := stmts[at].(*ast.ReturnStmt); ok && len(ret.Results) == 1 && sameExpr(c, ret.Results[0], spec.Names[0]) {
 		prefix = "return "
 	} else {
-		def, ok := stmts[len(values)+1].(*ast.AssignStmt)
+		def, ok := stmts[at].(*ast.AssignStmt)
 		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || !sameExpr(c, def.Rhs[0], spec.Names[0]) {
-			if c.firstStatementRead(obj, stmts[len(values)+1]) {
+			if c.firstStatementRead(obj, stmts[at]) {
 				c.bindings[obj] = binding{name: c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]"}
-				return "", len(values) + 1
+				return "", at
 			}
 			return "", 0
 		}
 		prefix = c.expr(def.Lhs[0]) + " := "
 	}
-	return prefix + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]", len(values) + 2
+	return prefix + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.args(values), ", ") + "]", at + 1
 }
 
 // Record literals with array-valued fields are emitted through a fresh zeroed

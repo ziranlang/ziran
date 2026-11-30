@@ -35,6 +35,9 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 				if _, recovered := c.results[obj]; recovered {
 					continue
 				}
+				if _, recovered := c.multipleResults[obj]; recovered {
+					continue
+				}
 				name := c.ref(obj)
 				if elem := c.mapOptions[obj]; elem != nil {
 					c.active.stdlib["option"] = true
@@ -57,6 +60,12 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					line(name + " :: " + kind + " " + base + " {")
 					for _, member := range members {
 						writeLine(out, depth+1, member.name+" :: "+member.value+";")
+					}
+					line("}")
+				} else if union := c.unions[obj]; union != nil {
+					line(name + " :: union {")
+					for _, field := range union.fields {
+						writeLine(out, depth+1, field.name+": "+c.typename(field.typ, s)+";")
 					}
 					line("}")
 				} else if record, ok := s.Type.(*ast.StructType); ok {
@@ -146,7 +155,9 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 			return
 		}
 		var typ string
-		if s.Type != nil {
+		if len(s.Values) > i && c.simdResult(s.Values[i]) != "" {
+			typ = c.simdResult(s.Values[i])
+		} else if s.Type != nil {
 			typ = c.typeExpr(s.Type)
 		} else {
 			typ = c.typename(obj.Type(), id)
@@ -221,12 +232,19 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		writeLine(out, 0, "#program_export "+quote(adapter.export))
 	} else if c.active.generated && c.entry != nil && !c.filePrivateDeclaration(d) {
 		// The Go input already exposes this definition. Retain it even when
-		// the recovered executable entry does not call it.
+		// the recovered executable entry does not call it. Native targets
+		// keep module-qualified names instead of claiming a C linker symbol.
+		writeLine(out, 0, "#if TARGET == .GO {")
 		writeLine(out, 0, "#program_export")
+		writeLine(out, 0, "}")
 	}
 	start := c.ref(obj) + " :: (" + strings.Join(params, ", ") + ")"
 	if sig.Results().Len() == 1 {
-		start += " -> " + c.typeExpr(d.Type.Results.List[0].Type)
+		if fields := c.resultsRecord(sig.Results().At(0).Type()); fields != nil {
+			start += " -> " + c.resultsSignature(fields, d)
+		} else {
+			start += " -> " + c.typeExpr(d.Type.Results.List[0].Type)
+		}
 	}
 	if adapter.method != "" {
 		start += " #go_method " + quote(adapter.method)
@@ -314,6 +332,11 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				continue
 			}
 			if count := c.textViewTemporaries(stmts[i:]); count > 0 {
+				i += count - 1
+				continue
+			}
+			if text, count := c.resultsBinding(stmts[i:]); count > 0 {
+				writeLine(out, depth, text+";")
 				i += count - 1
 				continue
 			}
@@ -617,10 +640,10 @@ func (c *converter) inlineValueTemporary(first, second ast.Stmt) bool {
 	if value == nil || c.uses[c.object(value)] != 1 {
 		return false
 	}
-	if _, array := c.object(value).Type().Underlying().(*types.Array); array {
+	if _, array := c.object(value).Type().Underlying().(*types.Array); array && c.simdResult(init) == "" {
 		return false
 	}
-	if !c.firstStatementRead(c.object(value), second) && !c.constantArgumentRead(c.object(value), second) {
+	if !c.firstStatementRead(c.object(value), second) && !c.constantArgumentRead(c.object(value), second) && !c.inertArgumentRead(c.object(value), second) {
 		// A plain scalar read can cross arguments that cannot write anything.
 		// An effectful initializer still has to be the very first evaluation.
 		if ident(init) == nil || !c.argumentRead(c.object(value), second) {
@@ -704,6 +727,16 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		c.declaration(s.Decl, out, depth)
 	case *ast.ExprStmt:
 		if call := oneCall(s); call != nil {
+			// This is the exporter's checked unreachable statement, including
+			// the guard it adds after a non-void procedure's infinite loop.
+			if fn := ident(call.Fun); c.active.generated && fn != nil && c.object(fn) == types.Universe.Lookup("panic") && len(call.Args) == 1 && !call.Ellipsis.IsValid() {
+				if literal, ok := call.Args[0].(*ast.BasicLit); ok && literal.Kind == token.STRING {
+					if text, err := strconv.Unquote(literal.Value); err == nil && text == "unreachable" {
+						line("unreachable;")
+						return
+					}
+				}
+			}
 			if text, ok := c.printCall(call); ok {
 				line(text + ";")
 				return
@@ -721,6 +754,10 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		}
 		line(text + ";")
 	case *ast.ReturnStmt:
+		if text, ok := c.resultsReturn(s); ok {
+			line(text + ";")
+			return
+		}
 		if len(s.Results) > 1 {
 			c.fail(s, "multiple result return needs a checked result record")
 			return

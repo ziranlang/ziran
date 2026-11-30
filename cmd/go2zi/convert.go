@@ -35,6 +35,8 @@ type module struct {
 	moduleImports  []string
 	startupImports []*module
 	host           *hostBridge
+	simd           bool
+	retained       []*module
 	body           bytes.Buffer
 }
 
@@ -51,7 +53,6 @@ type converter struct {
 	bindings        map[types.Object]binding
 	usedNames       map[string]int
 	uses            map[types.Object]int
-	mutablePointers map[types.Object]bool
 	tables          map[types.Object]*ast.CompositeLit
 	emptyViews      map[types.Object]string
 	textViews       map[types.Object]string
@@ -69,6 +70,10 @@ type converter struct {
 	helpers         map[types.Object]bool
 	mapOptions      map[types.Object]types.Type
 	results         map[types.Object]resultRecord
+	unions          map[types.Object]*unionRecord
+	simdHelpers     map[types.Object]simdHelper
+	retainSimd      bool
+	multipleResults map[types.Object][]types.Type
 	labels          map[types.Object]string
 	ranges          map[types.Object]checkedRange
 	loopRange       *checkedRange
@@ -159,7 +164,7 @@ func (c *converter) fresh(prefix string) string {
 
 func reservedName(name string) bool {
 	switch name {
-	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "string", "integer", "real", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64":
+	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "string", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64":
 		return true
 	}
 	return false
@@ -182,6 +187,9 @@ func (c *converter) localName(obj types.Object) string {
 		return b.name
 	}
 	name := c.safeName(obj.Name())
+	if c.active != nil && c.active.generated && len(c.multipleResults) != 0 && resultsBinding.MatchString(name) && c.resultsRecord(obj.Type()) == nil {
+		name = c.fresh("go_results_capture_")
+	}
 	c.bindings[obj] = binding{name: name}
 	return name
 }
@@ -325,6 +333,12 @@ func (c *converter) index(entryName string) error {
 			c.skipped[f] = true
 			continue
 		}
+		if origin == "std/simd" && filepath.Base(input) == "ziran_simd.go" {
+			if err := c.indexSimdFile(f); err != nil {
+				return err
+			}
+			continue
+		}
 		name := sourceName(input, origin)
 		if paths[name] {
 			return c.unsupported(f, "ambiguous Ziran module path "+name)
@@ -335,6 +349,17 @@ func (c *converter) index(entryName string) error {
 			nativeTypes: make(map[string]types.Object), stdlib: make(map[string]bool)}
 		if origin != "" {
 			c.modules[f].moduleImports = importComments(f)
+		}
+	}
+	// An empty exported simd module must remain the standard module: emitting
+	// a local simd.zi would shadow its compiler-provided operations.
+	if len(c.simdHelpers) != 0 {
+		for f, m := range c.modules {
+			if m.generated && m.source == "simd.zi" && len(f.Decls) == 0 {
+				delete(c.modules, f)
+				c.skipped[f] = true
+				c.retainSimd = true
+			}
 		}
 	}
 	if wrapper != nil {
@@ -424,7 +449,9 @@ func (c *converter) index(entryName string) error {
 	}
 	c.findEnumOperations()
 	c.recoverRecordNames()
+	c.indexUnions()
 	c.indexResults()
+	c.indexMultipleResults()
 	c.indexVectors()
 	c.indexTextOwnership()
 	c.indexVectorOptions()
@@ -728,6 +755,7 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 	c.restoreMapTemplates()
 	c.restoreResultTemplate()
 	c.restoreVectorTemplates()
+	c.retainEmptyModules()
 	files := make(map[string][]byte)
 	for _, file := range c.files {
 		m := c.modules[file]
@@ -751,6 +779,9 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		}
 		for _, name := range m.moduleImports {
 			out.WriteString("#import " + quote(name) + "\n")
+		}
+		for _, other := range m.retained {
+			imports = append(imports, "using "+c.fresh("GoModule_")+" :: #import "+quote(strings.TrimSuffix(other.source, ".zi"))+";")
 		}
 		for other, alias := range m.imports {
 			if alias == "" {
@@ -776,6 +807,13 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		}
 		if m.host != nil {
 			imports = append(imports, m.host.library+" :: #system_library \"host_api\";")
+		}
+		if m.simd {
+			prefix := ""
+			if c.retainSimd {
+				prefix = "using "
+			}
+			imports = append(imports, prefix+c.simdAlias()+" :: #import \"simd\";")
 		}
 		slices.Sort(imports)
 		if len(imports) > 0 {
@@ -982,4 +1020,47 @@ func (c *converter) opaque(pkg, symbol string) string {
 	name := c.fresh("GoType_")
 	c.active.externs = append(c.active.externs, name+key)
 	return name
+}
+
+// An exported module with no reached declarations still owns its Go file.
+// Only a using import keeps such a module without leaving a Go import note,
+// so retain it through one from the entry module.
+func (c *converter) retainEmptyModules() {
+	imported := make(map[*module]bool)
+	var holder *module
+	if c.entry != nil {
+		holder = c.bindings[c.entry].module
+	}
+	var ordered []*module
+	for _, f := range c.files {
+		m := c.modules[f]
+		if m == nil {
+			continue
+		}
+		ordered = append(ordered, m)
+		for other := range m.imports {
+			imported[other] = true
+		}
+		for _, other := range m.startupImports {
+			imported[other] = true
+		}
+	}
+	for _, m := range ordered {
+		for _, name := range m.moduleImports {
+			for _, other := range ordered {
+				if strings.TrimSuffix(other.source, ".zi") == name {
+					imported[other] = true
+				}
+			}
+		}
+	}
+	if holder == nil && len(ordered) > 0 {
+		holder = ordered[0]
+	}
+	for _, m := range ordered {
+		if m == holder || !m.generated || imported[m] || strings.TrimSpace(m.body.String()) != "" || len(m.stdlib) != 0 || len(m.imports) != 0 || len(m.moduleImports) != 0 {
+			continue
+		}
+		holder.retained = append(holder.retained, m)
+	}
 }

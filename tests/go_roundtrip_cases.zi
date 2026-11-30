@@ -434,6 +434,27 @@ GO
         RoundtripCase(*test, spec, sources[:], CheckConcat("pointer_owner_", name), "main", CheckConcat(name, ":main"), "", "", true)
         if test.failed { return 1 }
     }
+    union_answers := string.["vm_inline_records_test", "vm_scalar_plans_test"]
+    for name: union_answers {
+        sources := string.[CheckPath(spec, CheckConcat(name, ".zi"))]
+        RoundtripCase(*test, spec, sources[:], CheckConcat("union_", name), "main", CheckConcat(name, ":Answer"))
+        if test.failed { return 1 }
+    }
+    union_sources := string.[CheckPath(spec, "vm_storage_reads_test.zi")]
+    RoundtripCase(*test, spec, union_sources[:], "union_vm_storage_reads_test", "main", "vm_storage_reads_test:main", "", "", true)
+    if test.failed { return 1 }
+    simd_sources := string.[CheckPath(spec, "zx_lowered_simd.zi")]
+    RoundtripCase(*test, spec, simd_sources[:], "simd_lane_operations", "main", "zx_lowered_simd:main")
+    if test.failed { return 1 }
+    simd_scan_sources := string.[CheckPath(spec, "json_string_scan_test.zi")]
+    RoundtripCase(*test, spec, simd_scan_sources[:], "simd_string_scan", "main", "json_string_scan_test:SelfTest")
+    if test.failed { return 1 }
+    results_sources := string.[CheckPath(spec, "std_number_text.zi")]
+    RoundtripCase(*test, spec, results_sources[:], "multiple_results_number_text", "main", "std_number_text:SelfTest")
+    if test.failed { return 1 }
+    table_sources := string.[CheckPath(spec, "zx_lowered_tables.zi")]
+    RoundtripCase(*test, spec, table_sources[:], "staged_print_arguments", "main", "zx_lowered_tables:main")
+    if test.failed { return 1 }
     hex_sources := string.[CheckPath(spec, "text_hex_decode.zi")]
     RoundtripCase(*test, spec, hex_sources[:], "builder_text_view_hex", "main", "text_hex_decode:SelfTest")
     if test.failed { return 1 }

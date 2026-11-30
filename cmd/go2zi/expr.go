@@ -74,7 +74,7 @@ func (c *converter) expr(exp ast.Expr) string {
 			return text
 		}
 	case *ast.BinaryExpr:
-		left, right := c.expr(e.X), c.expr(c.checkedShift(e))
+		left, right := c.binaryOperand(e.X, e.Op), c.binaryOperand(c.checkedShift(e), e.Op)
 		if e.Op == token.AND_NOT {
 			return "(" + left + " & ~(" + right + "))"
 		}
@@ -95,6 +95,9 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return op + "(" + c.expr(e.X) + ")"
 	case *ast.StarExpr:
+		if obj, t, owner := c.unionAccess(e); obj != nil {
+			return c.expr(owner) + "." + c.unionField(obj, t)
+		}
 		return "(" + c.expr(e.X) + ").*"
 	case *ast.IndexExpr:
 		if pointer, index := c.pointerIndex(e); pointer != nil {
@@ -329,6 +332,9 @@ func (c *converter) args(values []ast.Expr) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if helper, ok := c.simdCallHelper(e); ok {
+		return c.simdCall(e, helper)
+	}
 	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok {
 		if bridge := c.hostCalls[c.object(selector.Sel)]; bridge != nil {
 			if receiver := ident(selector.X); receiver != nil && c.object(receiver) == bridge.variable && !e.Ellipsis.IsValid() {
@@ -731,4 +737,51 @@ func (c *converter) printCall(call *ast.CallExpr) (string, bool) {
 		return "", false
 	}
 	return "print(" + strings.Join(append([]string{quote(chars.String())}, args...), ", ") + ")", true
+}
+
+// zi2go drops the parentheses of a nested binary operand when its rank alone
+// keeps the grouping. Retained parentheses there come from a same-type cast.
+func exportRank(op token.Token) int {
+	switch op {
+	case token.LOR:
+		return 1
+	case token.LAND:
+		return 2
+	case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+		return 3
+	case token.ADD, token.SUB, token.MUL, token.QUO, token.REM, token.SHL, token.SHR:
+		return 4
+	}
+	return 0
+}
+
+func exportStripsParentheses(parent, inner token.Token) bool {
+	p, i := exportRank(parent), exportRank(inner)
+	if i == 0 || p == 0 || i < p || i == p && p != 1 && p != 2 {
+		return false
+	}
+	return p != 1 || i != 2
+}
+
+func (c *converter) binaryOperand(exp ast.Expr, op token.Token) string {
+	// Division and remainder wrap a minimum-s64 literal in the Go spelling
+	// (-9223372036854775807 - 1). Recover it only in this operand context;
+	// other constant expressions retain their original staging.
+	if paren, ok := exp.(*ast.ParenExpr); ok && c.active.generated && (op == token.QUO || op == token.REM) {
+		if subtraction, ok := paren.X.(*ast.BinaryExpr); ok && subtraction.Op == token.SUB {
+			left, leftOK := intValue(c, subtraction.X)
+			right, rightOK := intValue(c, subtraction.Y)
+			if leftOK && rightOK && left == -9223372036854775807 && right == 1 {
+				return "-9223372036854775808"
+			}
+		}
+	}
+	if paren, ok := exp.(*ast.ParenExpr); ok && c.active.generated && c.info.Types[paren].Value == nil {
+		if inner, ok := paren.X.(*ast.BinaryExpr); ok && exportStripsParentheses(op, inner.Op) {
+			if basic, ok := c.info.TypeOf(paren).(*types.Basic); ok && basic.Info()&types.IsUntyped == 0 {
+				return "cast(" + c.typename(basic, paren) + ")" + c.expr(inner)
+			}
+		}
+	}
+	return c.expr(exp)
 }

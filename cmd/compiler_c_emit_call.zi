@@ -31,6 +31,16 @@ strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
 snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
+ZirTextStreamOpen :: (stream: *TextStream, text: **u8, size: *usize) -> *void #foreign compiler "ZirTextStreamOpen";
+ZirTextStreamClose :: (stream: *TextStream) -> s32 #foreign compiler "ZirTextStreamClose";
+
+TextStream :: struct {
+    file: *void
+    data: *u8
+    length: usize
+    text: **u8
+    size: *usize
+}
 CTypeHasZeroArray :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "TypeHasZeroArray";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CWidth :: (type: *u8) -> s32 #foreign compiler "zir_emit_width";
@@ -683,12 +693,16 @@ CallCanChange :: (e: *Emitter, index: s32) -> s32 {
 EmitCall :: (e: *Emitter, expr: *IR.ZirExpr, array_result: *u8, out: *u8, size: usize) {
     text_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     arguments := cast(*u8)calloc(64, IR.ZIR_NAME_MAX)
+    argument_types: *u8 = null
+    pending: [64]s32
+    pending_count: s32 = 0
     source_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     arg_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     plain_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     resolved_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     defer {
         free(cast(*void)text_buf); free(cast(*void)arguments); free(cast(*void)source_buf)
+        free(cast(*void)argument_types)
         free(cast(*void)arg_buf); free(cast(*void)plain_buf); free(cast(*void)resolved_buf)
     }
     count: s32 = 0
@@ -793,15 +807,55 @@ EmitCall :: (e: *Emitter, expr: *IR.ZirExpr, array_result: *u8, out: *u8, size: 
         e.array_operand = ifx e.call_in_place != 0 && ArrayArgumentCopiedByCallee(e, expr, ordinal, child) then 1 else 0
         e.braced_initializer = ifx e.target == .ZIR_GO && e.fn.exprs[child].kind == .COMPOUND &&
                                    ArrayValueType(CCanonical(*argument_type[0])) != 0 then 1 else 0
+        // A later argument can emit statements, even when its final call stays
+        // inline (for example a long nested expression captured into value_N).
+        // Capture earlier deferred evaluations before publishing that prelude.
+        saved_out := e.out
+        argument_output: *void = null
+        argument_stream: TextStream
+        staged_text: *u8 = null
+        staged_size: usize = 0
+        if e.target == .ZIR_GO && pending_count > 0 {
+            argument_output = ZirTextStreamOpen(*argument_stream, *staged_text, *staged_size)
+            if argument_output == null { Val.Fatal(expr, CStr("cannot buffer Go call argument")) }
+            e.out = argument_output
+        }
         emit_expr(e, child, *argument_type[0], arg_buf, IR.ZIR_TEXT_MAX)
+        argument_captured := false
         if (later_calls != 0 && CallCanChange(e, child) != 0) ||
            (PlainIdentifier(arg_buf) == 0 && ((has_named && ExpressionCalls(e.fn, child) != 0) || strlen(arg_buf) >= IR.ZIR_NAME_MAX)) {
             captured: [IR.ZIR_NAME_MAX]u8
             Fresh(e, *captured[0])
             Declare(e, *captured[0], *argument_type[0], arg_buf)
             copy_text(arg_buf, IR.ZIR_TEXT_MAX, *captured[0])
+            argument_captured = true
+        }
+        if argument_output != null {
+            e.out = saved_out
+            if ZirTextStreamClose(*argument_stream) != 0 { Val.Fatal(expr, CStr("cannot finish Go call argument")) }
+            if staged_size != 0 {
+                for previous: cast(s32)0..pending_count - 1 {
+                    previous_ordinal := pending[previous]
+                    previous_value := PtrAdd(arguments, cast(usize)previous_ordinal * IR.ZIR_NAME_MAX)
+                    previous_type := PtrAdd(argument_types, cast(usize)previous_ordinal * IR.ZIR_NAME_MAX)
+                    captured: [IR.ZIR_NAME_MAX]u8
+                    Fresh(e, *captured[0])
+                    Declare(e, *captured[0], previous_type, previous_value)
+                    copy_text(previous_value, IR.ZIR_NAME_MAX, *captured[0])
+                }
+                pending_count = 0
+                fputs(staged_text, e.out)
+            }
+            free(cast(*void)staged_text)
         }
         copy_text(arg_slot, IR.ZIR_NAME_MAX, Bare(arg_buf, plain_buf, IR.ZIR_TEXT_MAX))
+        if e.target == .ZIR_GO && !argument_captured &&
+           (ExpressionCalls(e.fn, child) != 0 || CallCanChange(e, child) != 0) {
+            if argument_types == null { argument_types = cast(*u8)AllocateOrExit(64 * IR.ZIR_NAME_MAX) }
+            copy_text(PtrAdd(argument_types, cast(usize)ordinal * IR.ZIR_NAME_MAX), IR.ZIR_NAME_MAX, *argument_type[0])
+            pending[pending_count] = ordinal
+            pending_count += 1
+        }
         argument_count += 1
         child = e.fn.exprs[child].next_sibling
     }

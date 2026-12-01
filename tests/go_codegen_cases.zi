@@ -1,9 +1,46 @@
 // Go target code generation: native assembly companions and the direct
-// assembly target, run as two parallel cases of one check.
+// assembly target, plus argument staging, run as cases of one check.
 #import "go_case_support"
+#import "check_support"
+#import "std/text_tools"
 #import "go_assembly_cases"
 #import "go_direct_assembly_cases"
 #import "std/byte_text_linux"
+
+GoArgumentOrder :: (go: *GoCase) {
+    argument := "Third()"
+    for index: 0..15 {
+        argument = CheckConcat("KeepArgumentEvaluationOrderUnchanged(", CheckConcat(argument, ")"))
+    }
+    source := #string ZI
+Record :: struct { value: s64 }
+trace: s64 = 0;
+First :: () -> Record { trace=trace*10+1;return Record.{value=1} }
+Second :: () -> Record { trace=trace*10+2;return Record.{value=2} }
+Third :: () -> Record { trace=trace*10+3;return Record.{value=3} }
+KeepArgumentEvaluationOrderUnchanged :: (value: Record) -> Record {return value}
+Observe :: (first: Record, second: Record, third: Record) -> s64 {
+    if first.value!=1 || second.value!=2 || third.value!=3 {return 99}
+    return trace
+}
+main :: () -> s32 {
+    result:=Observe(First(),Second(),ARGUMENT)
+    print("%\n", result)
+    return ifx result==123 then 0 else 1
+}
+ZI
+    GoWrite(go, "$work/order.zi", TextReplace(source, "ARGUMENT", argument))
+    GoRun(go, "$ziran ir --root $work -o $work/ir $work/order.zi")
+    for form: go_forms {
+        GoForm(go, form, "order")
+        GoPrints(go, "$ziran run --target=c --root $root --entry order:main $file", "123")
+        GoRun(go, "$ziran build --target=go --exe --pkg main --root $root --entry order:main -o $out $file")
+        GoRun(go, "CGO_ENABLED=1 GO111MODULE=off go build -p 2 -o $work/program .", "$out")
+        GoPrints(go, "$work/program", "123")
+    }
+    GoSame(go, "order.go")
+    GoPassed(go, "Go argument staging preserves left-to-right record calls: passed")
+}
 
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
@@ -11,10 +48,14 @@ main :: (argc: s32, argv: **u8) -> s32 {
         name := TextFromCString(argv[3])
         if name == "assembly" { return GoAssemblyMain(3, argv) }
         if name == "direct_assembly" { return GoDirectAssemblyMain(3, argv) }
+        if name == "argument_order" {
+            cases := GoCaseEntry.[.{"argument_order", GoArgumentOrder}]
+            return GoGroup(argc, argv, "go-codegen-", cases[:])
+        }
         print("unknown Go case: %\n", name)
         return 2
     }
     // The heavier case launches first.
-    names := string.["assembly", "direct_assembly"]
+    names := string.["assembly", "direct_assembly", "argument_order"]
     return GoChildren(argc, argv, "go-codegen-", names[:])
 }

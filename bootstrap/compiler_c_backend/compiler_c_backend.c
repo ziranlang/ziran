@@ -206,14 +206,14 @@ void* zir_foreign_compiler_c_backend__CompilerContextSelect(void* ctx) __asm__("
 void* zir_foreign_compiler_c_backend__CompilerContextSelect(void* ctx) __asm__("CompilerContextSelect");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_c_backend__ZirTextStreamOpen(TextStream* stream, uint8_t** text, size_t* size) __asm__("_ZirTextStreamOpen");
+void* zir_foreign_compiler_c_backend__ZirTextStreamOpen(compiler_c_backend_TextStream* stream, uint8_t** text, size_t* size) __asm__("_ZirTextStreamOpen");
 #else
-void* zir_foreign_compiler_c_backend__ZirTextStreamOpen(TextStream* stream, uint8_t** text, size_t* size) __asm__("ZirTextStreamOpen");
+void* zir_foreign_compiler_c_backend__ZirTextStreamOpen(compiler_c_backend_TextStream* stream, uint8_t** text, size_t* size) __asm__("ZirTextStreamOpen");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_c_backend__ZirTextStreamClose(TextStream* stream) __asm__("_ZirTextStreamClose");
+int32_t zir_foreign_compiler_c_backend__ZirTextStreamClose(compiler_c_backend_TextStream* stream) __asm__("_ZirTextStreamClose");
 #else
-int32_t zir_foreign_compiler_c_backend__ZirTextStreamClose(TextStream* stream) __asm__("ZirTextStreamClose");
+int32_t zir_foreign_compiler_c_backend__ZirTextStreamClose(compiler_c_backend_TextStream* stream) __asm__("ZirTextStreamClose");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_c_backend__CTargetType(uint8_t* type, ZirTarget target) __asm__("_TargetTypeZiran");
@@ -620,8 +620,8 @@ static void compiler_c_backend_InlineCycleNames(InlineNames* names, ZirModule* m
 static bool compiler_c_backend_InlineTextOk(uint8_t* text, InlineNames* names, bool forced) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_backend_EmitInliningAttributes(void* out, ZirModule* m) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_c_backend_InliningPrefix(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
-static void* compiler_c_backend_InlineStreamOpen(TextStream* stream, uint8_t** text, size_t* size) ZIRAN_MAYBE_UNUSED;
-static uint8_t* compiler_c_backend_InlineStreamClose(TextStream* stream, uint8_t** text) ZIRAN_MAYBE_UNUSED;
+static void* compiler_c_backend_InlineStreamOpen(compiler_c_backend_TextStream* stream, uint8_t** text, size_t* size) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_c_backend_InlineStreamClose(compiler_c_backend_TextStream* stream, uint8_t** text) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_c_backend_EmitHeaderInlines(void* h, ZirModule* m, ZirCModuleSyms* restab, int32_t restab_count, LowerModuleBuffers* buffers) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_backend_HeaderFields(void* h, ZirModule* m, ZirType* ty, LowerModuleBuffers* buffers, uint8_t* indent, int32_t nested) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_backend_HeaderPreludeSeen(HeaderPrelude* prelude, ZirType* type) ZIRAN_MAYBE_UNUSED;
@@ -1364,7 +1364,7 @@ uint8_t*
 PruneInlineText(uint8_t* stem, uint8_t* guard, int32_t vector_operations, uint8_t* declarations, uint8_t* bodies, ZirSimdUses* simd)
 {
     (void)sizeof("ziran.c.export-root");
-    TextStream stream = {0};
+    compiler_c_backend_TextStream stream = {0};
     uint8_t* text = (void *)0;
     size_t size = 0;
     void* out = zir_foreign_compiler_c_backend__ZirTextStreamOpen(&(stream), &(text), &(size));
@@ -3331,7 +3331,7 @@ compiler_c_backend_BodyText(ZirModule* module, ZirCModuleSyms* symbols, int32_t 
     uint8_t** value_3 = &(ctx.source_path);
     uint8_t* value_4 = zir_foreign_compiler_c_backend__SpanPath(function->span);
     (*value_3) = value_4;
-    TextStream stream = {0};
+    compiler_c_backend_TextStream stream = {0};
     uint8_t* text = (void *)0;
     size_t size = 0;
     void* body = zir_foreign_compiler_c_backend__ZirTextStreamOpen(&(stream), &(text), &(size));
@@ -7163,7 +7163,7 @@ compiler_c_backend_InliningPrefix(ZirFunction* fn)
 }
 
 static void*
-compiler_c_backend_InlineStreamOpen(TextStream* stream, uint8_t** text, size_t* size)
+compiler_c_backend_InlineStreamOpen(compiler_c_backend_TextStream* stream, uint8_t** text, size_t* size)
 {
     void* file = zir_foreign_compiler_c_backend__ZirTextStreamOpen(stream, text, size);
     if (file == ((void *)0)) {
@@ -7180,7 +7180,7 @@ compiler_c_backend_InlineStreamOpen(TextStream* stream, uint8_t** text, size_t* 
 }
 
 static uint8_t*
-compiler_c_backend_InlineStreamClose(TextStream* stream, uint8_t** text)
+compiler_c_backend_InlineStreamClose(compiler_c_backend_TextStream* stream, uint8_t** text)
 {
     if (zir_foreign_compiler_c_backend__ZirTextStreamClose(stream) != 0) {
         String value_0 = StringLiteral("inline header text");
@@ -7199,8 +7199,8 @@ static int32_t
 compiler_c_backend_EmitHeaderInlines(void* h, ZirModule* m, ZirCModuleSyms* restab, int32_t restab_count, LowerModuleBuffers* buffers)
 {
     InlineNames names = {0};
-    TextStream declarations = {0};
-    TextStream bodies = {0};
+    compiler_c_backend_TextStream declarations = {0};
+    compiler_c_backend_TextStream bodies = {0};
     uint8_t* declaration_text = (void *)0;
     uint8_t* body_text_buf = (void *)0;
     size_t declaration_size = 0;
@@ -7267,7 +7267,7 @@ compiler_c_backend_EmitHeaderInlines(void* h, ZirModule* m, ZirCModuleSyms* rest
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            TextStream scratch = {0};
+            compiler_c_backend_TextStream scratch = {0};
             uint8_t* scratch_text = (void *)0;
             size_t scratch_size = 0;
             void* out = compiler_c_backend_InlineStreamOpen(&(scratch), &(scratch_text), &(scratch_size));
@@ -7292,7 +7292,7 @@ compiler_c_backend_EmitHeaderInlines(void* h, ZirModule* m, ZirCModuleSyms* rest
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            TextStream body = {0};
+            compiler_c_backend_TextStream body = {0};
             uint8_t* text = (void *)0;
             size_t text_size = 0;
             out = compiler_c_backend_InlineStreamOpen(&(body), &(text), &(text_size));
@@ -8143,7 +8143,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     }
     zir_encoded_foreign_1cb71d775ded3189____ziran_foreign_100(&(buffers->cpath[0]), 1024, value_5, out_dir, &(buffers->stem[0]));
     compiler_c_backend_MkdirParent(&(buffers->hpath[0]));
-    TextStream header_stream = {0};
+    compiler_c_backend_TextStream header_stream = {0};
     uint8_t* header_text = (void *)0;
     size_t header_size = 0;
     void* h = zir_foreign_compiler_c_backend__ZirTextStreamOpen(&(header_stream), &(header_text), &(header_size));
@@ -9036,7 +9036,7 @@ compiler_c_backend_LowerModuleWithBuffers(ZirModule* m, ZirCModuleSyms* restab, 
     if (m->function_count == 0 && m->global_count == 0 && m->assert_count == 0 && needs_startup == 0) {
         return 1;
     }
-    TextStream stream = {0};
+    compiler_c_backend_TextStream stream = {0};
     uint8_t* source_text = (void *)0;
     size_t source_size = 0;
     void* c = zir_foreign_compiler_c_backend__ZirTextStreamOpen(&(stream), &(source_text), &(source_size));

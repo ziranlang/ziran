@@ -29,6 +29,7 @@ type cForeignBinding struct {
 	variadic                      bool
 	data                          bool
 	base                          *cForeignBinding
+	records                       map[int]ast.Expr
 }
 
 func cABIType(typ string, goSyntax bool) string {
@@ -57,6 +58,42 @@ func cABIGoType(typ string) string {
 		return ""
 	}
 	return strings.Repeat("*", depth) + scalar
+}
+
+func cRecordPointer(typ string, expr ast.Expr, structs map[string]bool) bool {
+	star, ok := expr.(*ast.StarExpr)
+	if typ != "void*" || !ok {
+		return false
+	}
+	name, ok := star.X.(*ast.Ident)
+	return ok && structs[name.Name]
+}
+
+func cPackageStructs(files []*ast.File) map[string]bool {
+	structs := make(map[string]bool)
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				if typeSpec, ok := spec.(*ast.TypeSpec); ok {
+					if _, ok := typeSpec.Type.(*ast.StructType); ok {
+						structs[typeSpec.Name.Name] = true
+					}
+				}
+			}
+		}
+	}
+	return structs
+}
+
+func (f *cForeignBinding) abiType(c *converter, index int, typ string) string {
+	if record := f.records[index]; record != nil {
+		return c.typeExpr(record)
+	}
+	return c.cForeignABIType(typ, false)
 }
 
 func (c *converter) cForeignCallback(typ string) *cCallback {
@@ -108,7 +145,7 @@ func (f *cForeignBinding) goText(c *converter) string {
 		name := fmt.Sprintf("a%d", i)
 		value := name
 		if strings.HasSuffix(typ, "*") {
-			if typ != "void*" {
+			if typ != "void*" || f.records[i] != nil {
 
 				goType := sourceNode(c.fset, f.fn.Type.Params.List[i].Type)
 				if !strings.HasPrefix(goType, "*") {
@@ -139,6 +176,7 @@ func (f *cForeignBinding) goText(c *converter) string {
 }
 func (c *converter) prepareCForeigns(files []*ast.File) error {
 	c.cForeigns = make(map[*ast.FuncDecl]*cForeignBinding)
+	structs := cPackageStructs(files)
 	for _, file := range files {
 		if c.cCallbacks != nil && c.cCallbacks.files[file] {
 			continue
@@ -280,7 +318,11 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 			if fn.Type.Results != nil {
 				results = len(fn.Type.Results.List)
 			}
-			if binding.result == "void" && results != 0 || binding.result != "void" && (results != 1 || len(fn.Type.Results.List[0].Names) != 0 || sourceNode(c.fset, fn.Type.Results.List[0].Type) != c.cForeignGoType(binding.result)) {
+			binding.records = make(map[int]ast.Expr)
+			if results == 1 && len(fn.Type.Results.List[0].Names) == 0 && cRecordPointer(binding.result, fn.Type.Results.List[0].Type, structs) {
+				binding.records[-1] = fn.Type.Results.List[0].Type
+			}
+			if binding.result == "void" && results != 0 || binding.result != "void" && (results != 1 || len(fn.Type.Results.List[0].Names) != 0 || binding.records[-1] == nil && sourceNode(c.fset, fn.Type.Results.List[0].Type) != c.cForeignGoType(binding.result)) {
 				return c.unsupported(fn, "C ABI result shape differs from Go adapter")
 			}
 			cparams := strings.Split(match[3], ", ")
@@ -296,7 +338,9 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				if !ok || c.cForeignABIType(typ, false) == "" || len(fn.Type.Params.List[i].Names) != 1 || fn.Type.Params.List[i].Names[0].Name != fmt.Sprintf("a%d", i) {
 					return c.unsupported(fn, "unsupported exported C ABI parameter")
 				}
-				if sourceNode(c.fset, fn.Type.Params.List[i].Type) != c.cForeignGoType(typ) {
+				if cRecordPointer(typ, fn.Type.Params.List[i].Type, structs) {
+					binding.records[i] = fn.Type.Params.List[i].Type
+				} else if sourceNode(c.fset, fn.Type.Params.List[i].Type) != c.cForeignGoType(typ) {
 					return c.unsupported(fn, "C ABI parameter type differs from Go adapter")
 				}
 				binding.params = append(binding.params, typ)
@@ -456,14 +500,14 @@ func (c *converter) cForeignDeclaration(fn *ast.FuncDecl, out io.Writer) bool {
 	}
 	var params []string
 	for i, typ := range binding.params {
-		params = append(params, fmt.Sprintf("a%d: %s", i, c.cForeignABIType(typ, false)))
+		params = append(params, fmt.Sprintf("a%d: %s", i, binding.abiType(c, i, typ)))
 	}
 	if binding.variadic {
 		params = append(params, "arguments: ..any")
 	}
 	text := c.ref(c.object(fn.Name)) + " :: (" + strings.Join(params, ", ") + ")"
 	if binding.result != "void" {
-		text += " -> " + c.cForeignABIType(binding.result, false)
+		text += " -> " + binding.abiType(c, -1, binding.result)
 	}
 	writeLine(out, 0, text+" #foreign "+library+" "+quote(binding.symbol)+";\n")
 	return true

@@ -108,6 +108,13 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     else if name == "snprintf" { BuilderPrint(*signature, "s32(*s8,%,*s8,...)", size) }
     else if name == "time" { BuilderPrint(*signature, "%(*%)", long, long) }
     else if name == "ctime" { BuilderPrint(*signature, "*s8(*%)", long) }
+    else if name == "gmtime" || name == "localtime" || name == "mktime" || name == "asctime" {
+        record := CType(c, ifx c.generated then "struct c2zi_record_tm" else "struct tm")
+        if record == "" { return "libc", "" }
+        if name == "mktime" { BuilderPrint(*signature, "%(*%)", long, record) }
+        else if name == "asctime" { BuilderPrint(*signature, "*s8(*%)", record) }
+        else { BuilderPrint(*signature, "*%(*%)", record, long) }
+    }
     else if name == "strchr" || name == "strrchr" { unused BuilderAppend(signature, "*s8(*s8,s32)") }
     else if name == "strstr" { unused BuilderAppend(signature, "*s8(*s8,*s8)") }
     else if name == "qsort" {

@@ -699,6 +699,28 @@ int main(void) {
 }
 C
         },
+        .{name = "time_record", code = 42, cgo = true, pipeline = true, engine_import = "libc:gmtime", handwritten = #string C
+#include <string.h>
+#include <time.h>
+int main(void) {
+    time_t rawtime = 80000;
+    struct tm *info = gmtime(&rawtime);
+    if (info == NULL || info->tm_hour != 22 || info->tm_min != 13 || info->tm_year != 70) { return 1; }
+    char *text = asctime(info);
+    if (strncmp(text, "Thu Jan  1 22:13:20 1970\n", 25) != 0) { return 2; }
+    struct tm when;
+    memset(&when, 0, sizeof(struct tm));
+    when.tm_year = 100;
+    when.tm_mon = 4;
+    when.tm_mday = 20;
+    when.tm_hour = 12;
+    when.tm_isdst = -1;
+    time_t stamp = mktime(&when);
+    if (stamp == (time_t)-1 || when.tm_wday != 6) { return 3; }
+    return 42;
+}
+C
+        },
         .{name = "time_text", code = 42, cgo = true, pipeline = true, engine_import = "libc:ctime", handwritten = #string C
 #include <string.h>
 #include <time.h>

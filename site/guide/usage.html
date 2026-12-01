@@ -1814,6 +1814,9 @@ A <code>FILE *</code> converts to an opaque <code>*void</code> handle for the C 
 and other <code>extern</code> variables from system headers with a scalar or pointer type
 become read-only foreign data declarations; other types keep <code>c2zi.reference</code>,
 and writes fail with <code>c2zi.foreign.data-write</code>. <code>ctime</code> converts as a C call.
+A complete <code>struct</code> from a system header that the unit names, such as
+<code>struct tm</code>, converts to a <code>c2zi_record_</code> record with the header's fields, and
+<code>gmtime</code>, <code>localtime</code>, <code>mktime</code> and <code>asctime</code> convert as C calls on it.
 A <code>memcpy</code>, <code>memmove</code> or <code>memset</code> whose constant length covers a whole local,
 or a whole field of a record local, initializes it. Record locals are tracked
 per field: element writes to array fields, reads of a union through another

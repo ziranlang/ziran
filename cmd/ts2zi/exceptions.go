@@ -79,7 +79,6 @@ type exceptionRegion struct {
 }
 
 type exceptionFunction struct {
-	module     bool
 	parent     *exceptionFunction
 	throws     bool
 	result     string
@@ -329,13 +328,7 @@ func (l *lowerer) beginHandler(node *ast.Node, signature string) {
 }
 
 func (l *lowerer) beginModuleHandler(node *ast.Node) {
-	l.handler = &exceptionFunction{
-		module: true,
-		staged: make(map[*ast.Node]string),
-		outer:  l.body,
-		parent: l.handler,
-	}
-	l.body = &l.handler.lines
+	l.beginEntryHandler(node, "<<__ts_output", "return 1", "", nil, nil)
 }
 
 func (l *lowerer) beginEntryHandler(node *ast.Node, completion, exit, slot string, slotValue func(*ast.Node) string, returns []string) {
@@ -441,6 +434,7 @@ func (l *lowerer) entryAdapter(node *ast.Node, name, signature string) {
 	l.line(node, "}")
 	l.line(node, "#scope_export")
 	l.line(node, name+" :: "+signature+" {")
+	l.guardModuleEntry(node, "__ts_execution")
 	l.line(node, "__ts_output: "+l.scalarOperation("Completion"))
 	if result != "" {
 		l.line(node, "__ts_result := "+call)
@@ -529,10 +523,6 @@ func (l *lowerer) abruptReturn() string {
 
 func (l *lowerer) routeThrow(source *ast.Node, value, site string) {
 	if l.route(source, pendingThrow, value, site) {
-		return
-	}
-	if l.handler.module {
-		l.fail(source, "lower.exceptions.module_initialization", "an exception escaping module initialization requires the module-state table")
 		return
 	}
 	if !l.handler.throws {

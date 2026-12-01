@@ -643,3 +643,28 @@ compiler_cli_SplitEntry(uint8_t* text, uint8_t* module, uint8_t* function)
     zir_encoded_foreign_60100a8252c73c55____ziran_foreign_32(function, (uint8_t*)(((size_t)(separator) + 1)));
     return 1;
 }
+
+bool
+compiler_cli_CommandProcessFailureImport(ZirModule* module, ZirImport* imported)
+{
+    bool value_0 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3)) || ((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(1));
+    if (value_0 || imported->is_data != 0) {
+        return false;
+    }
+    bool value_1 = !StringEqual(compiler_ir_CText(&(imported->target[0])), StringLiteral("FailHost"));
+    if (value_1 || !StringEqual(compiler_ir_CText(&(imported->args[0])), StringLiteral("message: string, status: s32"))) {
+        return false;
+    }
+    String result = compiler_ir_CText(&(imported->return_type[0]));
+    if (!StringEqual(result, StringLiteral("")) && !StringEqual(result, StringLiteral("void"))) {
+        return false;
+    }
+    uint8_t* value_2 = (void *)0;
+    if ((imported->declaration_module)[0] != 0) {
+        value_2 = &(imported->declaration_module[0]);
+    } else {
+        value_2 = &(module->name[0]);
+    }
+    String owner = compiler_ir_CText(value_2);
+    return StringEqual(owner, StringLiteral("guest_process")) || StringEqual(owner, StringLiteral("std_guest_process"));
+}

@@ -416,6 +416,7 @@ struct compiler_go_backend_StaticText {
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
 
 struct GoLowerState {
+    ZirModule* process_failure;
     uint8_t conv_arg_buffer[8192];
     int32_t g_enum_count;
     ZirGoEnum* g_enums;
@@ -448,7 +449,7 @@ struct GlobalRewrite {
 };
 #endif
 int32_t go_lower_in_context(ZirProgram** programs, int32_t count, uint8_t* root, uint8_t* output, uint8_t* package, int32_t no_main);
-int32_t go_lower(ZirProgram** programs, int32_t count, uint8_t* root, uint8_t* output, uint8_t* package, int32_t no_main);
+int32_t go_lower(ZirProgram** programs, int32_t count, uint8_t* root, uint8_t* output, uint8_t* package, int32_t no_main, ZirModule* process_failure);
 
 #ifdef __cplusplus
 }

@@ -165,6 +165,7 @@ uint8_t* compiler_cli_CommandReadBounded(uint8_t* path, int64_t limit, size_t* s
 void compiler_cli_CommandEnableChecks(ProgramSet* set);
 int32_t compiler_cli_ValidDefine(uint8_t* name);
 int32_t compiler_cli_SplitEntry(uint8_t* text, uint8_t* module, uint8_t* function);
+bool compiler_cli_CommandProcessFailureImport(ZirModule* module, ZirImport* imported);
 
 /* Small procedures other modules inline; compiler_cli.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_CLI_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)

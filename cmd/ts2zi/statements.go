@@ -77,6 +77,9 @@ func (l *lowerer) function(node *ast.Node) {
 		}
 	}
 	l.beginHandler(node, signature)
+	if !entry && !l.adaptedEntry(node) {
+		l.guardModuleEntry(node, "__ts_execution")
+	}
 	for _, statement := range statements {
 		l.statement(statement)
 	}

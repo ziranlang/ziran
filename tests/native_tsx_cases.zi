@@ -1381,6 +1381,118 @@ TsxFacade :: (test: *NativeTest) -> bool {
     return TsxReject(test, root, "private_ts_export", "import { Hidden } from \"./outer.zi\";\nexport function Value(): s32 { return Hidden(); }\n", "TS2305")
 }
 
+TsxModuleStatus :: (test: *NativeTest, command: []string, failure: bool) -> bool {
+    result := NativeRun(test, command, expected = ifx failure then 1 else 0)
+    return !test.failed && (!failure || NativeAssert(test,
+        TextContains(result.error, "dep.ts:1:28: ts2zi.module.initialization: uncaught throw"),
+        CheckConcat("missing module initializer diagnostic: ", result.error)))
+}
+
+TsxModuleBackends :: (test: *NativeTest, root: string, source: string, failure: bool) -> bool {
+    targets := string.["c", "go"]
+    for target: targets {
+        output := CheckPath(root, target)
+        arguments := string.[test.ziran, "build", CheckConcat("--target=", target), "--exe",
+            "--entry", "main:main", "--root", root, "-o", output]
+        build: Vec(string)
+        for argument: arguments { VecPush(build, argument) }
+        program := CheckPath(output, "main")
+        if target == "go" {
+            VecPush(build, "--pkg"); VecPush(build, "main")
+            program = CheckPath(output, "program")
+        }
+        VecPush(build, source)
+        unused NativeRun(test, build[:])
+        if target == "go" {
+            compile := string.["go", "build", "-p", "1", "-o", program, "."]
+            unused NativeRun(test, compile[:], output)
+        }
+        run := string.[program]
+        if !TsxModuleStatus(test, run[:], failure) { return false }
+    }
+    bundle := CheckPath(root, "main.zx")
+    build := string.[test.ziran, "bundle", "--entry", "main:main", "--root", root, "-o", bundle, source]
+    unused NativeRun(test, build[:])
+    tools := PathParent(test.ziran)
+    backends := string.["engine", "native"]
+    for backend: backends {
+        run := string.[CheckPath(tools, "zi2zx"), "run", "--backend", backend, bundle]
+        if !TsxModuleStatus(test, run[:], failure) { return false }
+    }
+    wasm := CheckPath(root, "main.wasm")
+    lower := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, bundle]
+    unused NativeRun(test, lower[:])
+    run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm, "--output"]
+    return TsxModuleStatus(test, run[:], failure)
+}
+
+TsxModuleInitialization :: (test: *NativeTest) -> bool {
+    ok := CheckPath(test.work, "module-initialization")
+    main := CheckPath(ok, "main.ts")
+    if !NativeWrite(test, main, #string TS
+import type { TypeOnly } from "./types";
+import { old } from "./left";
+import { recent } from "./right";
+import { visits } from "./base";
+let trace: number = old, first: number = trace + recent, second: number = first + 3;
+let maybe: number | undefined = 5;
+let missing: number | undefined;
+function readType(row: TypeOnly): number { return row.value; }
+let passed: boolean = false;
+if ((maybe ?? 0) === 5 && (missing ?? 7) === 7 && old === 2 && recent === 2 && visits === 1 && first === 4 && second === 7 && trace === 2) {
+    try { throw 4; } catch { passed = true; }
+}
+if (!passed) { throw 5; }
+export function main(): void {}
+TS
+    ) || !NativeWrite(test, CheckPath(ok, "base.ts"), #string TS
+export let visits: number = 0;
+visits += 1;
+export function next(): number { return 2; }
+TS
+    ) || !NativeWrite(test, CheckPath(ok, "left.ts"), #string TS
+import { next } from "./base";
+export const old: number = next();
+TS
+    ) || !NativeWrite(test, CheckPath(ok, "right.ts"), #string TS
+import { next } from "./base";
+export const recent: number = next();
+TS
+    ) || !NativeWrite(test, CheckPath(ok, "types.ts"), #string TS
+export interface TypeOnly { value: number }
+throw 8;
+TS
+    ) || !TsxModuleBackends(test, ok, main, false) { return false }
+    fails := CheckPath(test.work, "module-initialization-failure")
+    failing := CheckPath(fails, "main.ts")
+    if !NativeWrite(test, failing, #string TS
+import "./dep";
+export function main(): void { throw 9; }
+TS
+    ) || !NativeWrite(test, CheckPath(fails, "dep.ts"), #string TS
+function abort(): number { throw 7; }
+abort();
+TS
+    ) { return false }
+    saved := CheckPath(fails, "saved")
+    save := string.[test.ziran, "ir", "--entry", "main:main", "--root", fails, "-o", saved, failing]
+    unused NativeRun(test, save[:])
+    if test.failed || !TsxModuleBackends(test, saved, CheckPath(saved, "main.zir"), true) { return false }
+    closure := #string TS
+export function main(): boolean { const values = [1, 2]; return values[0] === 1; }
+throw 7;
+TS
+    tdz := #string TS
+export type ZiranRoundTrip = "native-values";
+function Read(): number { return later; }
+const early = Read(), later = 5;
+if (early === 1) {}
+export function main(): number { return early; }
+TS
+    return TsxReject(test, ok, "module_closure", closure, "ts2zi.closure.module_initialization") &&
+        TsxReject(test, ok, "module_tdz", tdz, "ts2zi.lower.module_tdz")
+}
+
 // Exercise ordinary project discovery/self exports and dependency invalidation.
 // The fixture uses the normal development override for this in-flight toolchain;
 // released clean-project pins are verified separately by the migration campaign.
@@ -1540,7 +1652,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
        !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxClosureImports(*test) ||
        !TsxManagedClasses(*test) || !TsxManagedNumericArrays(*test) ||
-       !TsxAwaitConditions(*test) || !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
+       !TsxAwaitConditions(*test) || !TsxWorkshopPasses(*test) || !TsxModuleInitialization(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0
 }

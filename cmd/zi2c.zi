@@ -137,24 +137,42 @@ InPlaceMain :: (program: *IR.ZirProgram, entry_owner: *IR.ZirModule,
 // exported main nor written as C's main itself. The entry takes nothing or
 // (argc, argv) and returns nothing or an integer.
 WriteEntryMain :: (module: *IR.ZirModule, function: *IR.ZirFunction, path: *u8,
-                   syms: *Backend.ZirCModuleSyms, symbol_count: s32) -> s32 {
-    if NativeProgramMain(module, function) != 0 { return 1 }
-    stem: [IR.ZIR_PATH_MAX]u8
-    Backend.ModuleFileStem(module, syms, symbol_count, *stem[0], cast(usize)stem.count)
+                   syms: *Backend.ZirCModuleSyms, symbol_count: s32, entry: bool, process_failure: bool) -> s32 {
     out := fopen(path, CStr("w"))
     if out == null {
         Diagnostic(function.span, CStr("zir.output"), CStr("cannot write %s: %s"), path, ErrorText(LastError()))
         return 0
     }
-    unused fprintf(out, CStr("/* zi2c: runs %s:%s as the program. */\n"),
-                   cast(*u8)*module.name, cast(*u8)*function.name)
-    unused fprintf(out, CStr("#include \"%s.h\"\n"), *stem[0])
-    EmitNativeMain(out, module, function, 0)
+    if entry {
+        stem: [IR.ZIR_PATH_MAX]u8
+        Backend.ModuleFileStem(module, syms, symbol_count, *stem[0], cast(usize)stem.count)
+        unused fprintf(out, CStr("#include \"%s.h\"\n"), *stem[0])
+        EmitNativeMain(out, module, function, 0)
+    }
+    if process_failure {
+        unused fprintf(out, CStr("#include <stdio.h>\n#include <stdlib.h>\n#include \"zir_string_types.h\"\n"))
+        unused fprintf(out, CStr("void ziran_standalone_process_fail(String message, int32_t status) {\n    if (message.length) fwrite(message.data, 1, message.length, stderr);\n    fputc('\\n', stderr);\n    exit(status);\n}\n"))
+    }
     if fclose(out) != 0 {
         Diagnostic(function.span, CStr("zir.output"), CStr("cannot finish %s: %s"), path, ErrorText(LastError()))
         return 0
     }
     return 1
+}
+
+BindProcessFailure :: (program: *IR.ZirProgram) -> bool {
+    found := false
+    for index: 0..program.module_count - 1 {
+        module := *program.modules[index]
+        for slot: 0..module.import_count - 1 {
+            imported := *module.imports[slot]
+            if CLI.CommandProcessFailureImport(module, imported) {
+                unused snprintf(*imported.extern_symbol[0], IR.ZIR_NAME_MAX, CStr("ziran_standalone_process_fail"))
+                found = true
+            }
+        }
+    }
+    return found
 }
 
 // Record the newline-separated paths one emission worker wrote.
@@ -639,6 +657,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         if closed != 0 && no_main == 0 { main_fn = InPlaceMain(linked, entry_owner, entry_fn, emit_main) }
         entry_argument: *IR.ZirFunction = null
         if closed != 0 { entry_argument = entry_fn }
+        process_failure := emit_main != 0 && BindProcessFailure(linked)
         if c_lower(linked, root, out_dir, syms, linked.module_count,
                    entry_argument, main_fn) == 0 {
             return result
@@ -646,8 +665,9 @@ main :: (argc: s32, argv: **u8) -> s32 {
         wrapper: [IR.ZIR_PATH_MAX]u8
         unused snprintf(*wrapper[0], cast(usize)wrapper.count, CStr("%s/ziran_exe_main.c"), out_dir)
         unused remove(*wrapper[0])
-        if emit_main != 0 && entry_fn != main_fn &&
-           WriteEntryMain(entry_owner, entry_fn, *wrapper[0], syms, syms_count) == 0 {
+        needs_wrapper := emit_main != 0 && entry_fn != main_fn && NativeProgramMain(entry_owner, entry_fn) == 0
+        if (needs_wrapper || process_failure) &&
+           WriteEntryMain(entry_owner, entry_fn, *wrapper[0], syms, syms_count, needs_wrapper, process_failure) == 0 {
             return result
         }
         result = 0

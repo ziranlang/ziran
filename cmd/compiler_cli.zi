@@ -302,3 +302,13 @@ SplitEntry :: (text: *u8, module: *u8, function: *u8) -> s32 {
     unused strcpy(function, cast(*u8)(cast(usize)separator + 1))
     return 1
 }
+
+CommandProcessFailureImport :: (module: *IR.ZirModule, imported: *IR.ZirImport) -> bool {
+    if imported.kind != .EXTERN || imported.extern_kind != .HOST || imported.is_data != 0 { return false }
+    if IR.CText(*imported.target[0]) != "FailHost" ||
+       IR.CText(*imported.args[0]) != "message: string, status: s32" { return false }
+    result := IR.CText(*imported.return_type[0])
+    if result != "" && result != "void" { return false }
+    owner := IR.CText(ifx imported.declaration_module[0] != 0 then *imported.declaration_module[0] else *module.name[0])
+    return owner == "guest_process" || owner == "std_guest_process"
+}

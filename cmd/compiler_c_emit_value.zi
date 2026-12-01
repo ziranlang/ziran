@@ -59,6 +59,9 @@ Emitter :: struct {
     inline_tail: s32
     inline_jumps: s32
     inline_depth: s32
+    value_names_module: *IR.ZirModule
+    value_names_counts: [5]s32
+    value_names_module_mentions: bool
 }
 
 zir_minify_output: s32 = 0;
@@ -247,7 +250,36 @@ Fatal :: (expr: *IR.ZirExpr, message: *u8) {
 
 #scope_file
 
-MentionsValueNames :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
+ModuleMentionsValueNames :: (e: *Emitter, module: *IR.ZirModule) -> bool {
+    counts := s32.[module.global_count, module.define_count, module.function_count, module.type_count, module.import_count]
+    if e.value_names_module == module {
+        same := true
+        for count, index: counts { if count != e.value_names_counts[index] { same = false } }
+        if same { return e.value_names_module_mentions }
+    }
+    mentions := false
+    for i: cast(s32)0..module.global_count - 1 {
+        if strncmp(*module.globals[i].name[0], CStr("value_"), 6) == 0 { mentions = true }
+    }
+    for i: cast(s32)0..module.define_count - 1 {
+        if strncmp(*module.defines[i].name[0], CStr("value_"), 6) == 0 { mentions = true }
+    }
+    for i: cast(s32)0..module.function_count - 1 {
+        if strncmp(*module.functions[i].name[0], CStr("value_"), 6) == 0 { mentions = true }
+    }
+    for i: cast(s32)0..module.type_count - 1 {
+        if strncmp(*module.types[i].name[0], CStr("value_"), 6) == 0 { mentions = true }
+    }
+    for i: cast(s32)0..module.import_count - 1 {
+        if strncmp(*module.imports[i].name[0], CStr("value_"), 6) == 0 { mentions = true }
+    }
+    e.value_names_module = module
+    for count, index: counts { e.value_names_counts[index] = count }
+    e.value_names_module_mentions = mentions
+    return mentions
+}
+
+MentionsValueNames :: (e: *Emitter, fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
     if strstr(FunctionArgs(fn), CStr("value_")) != null ||
        strstr(*fn.return_type[0], CStr("value_")) != null { return true }
     for i: cast(s32)0..fn.stmt_count - 1 {
@@ -256,30 +288,15 @@ MentionsValueNames :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
     for i: cast(s32)0..fn.expr_count - 1 {
         if fn.exprs[i].name != null && strncmp(fn.exprs[i].name, CStr("value_"), 6) == 0 { return true }
     }
-    for i: cast(s32)0..module.global_count - 1 {
-        if strncmp(*module.globals[i].name[0], CStr("value_"), 6) == 0 { return true }
-    }
-    for i: cast(s32)0..module.define_count - 1 {
-        if strncmp(*module.defines[i].name[0], CStr("value_"), 6) == 0 { return true }
-    }
-    for i: cast(s32)0..module.function_count - 1 {
-        if strncmp(*module.functions[i].name[0], CStr("value_"), 6) == 0 { return true }
-    }
-    for i: cast(s32)0..module.type_count - 1 {
-        if strncmp(*module.types[i].name[0], CStr("value_"), 6) == 0 { return true }
-    }
-    for i: cast(s32)0..module.import_count - 1 {
-        if strncmp(*module.imports[i].name[0], CStr("value_"), 6) == 0 { return true }
-    }
-    return false
+    return ModuleMentionsValueNames(e, module)
 }
 
 #scope_export
 
 #program_export "zir_emit_fresh"
 Fresh :: (e: *Emitter, name: *u8) {
-    if !MentionsValueNames(e.fn, e.module) &&
-       (e.root_fn == null || e.root_fn == e.fn || !MentionsValueNames(e.root_fn, e.module)) {
+    if !MentionsValueNames(e, e.fn, e.module) &&
+       (e.root_fn == null || e.root_fn == e.fn || !MentionsValueNames(e, e.root_fn, e.module)) {
         CheckFormat(snprintf(name, IR.ZIR_NAME_MAX, CStr("value_%d"), e.serial), IR.ZIR_NAME_MAX)
         e.serial += 1
         return

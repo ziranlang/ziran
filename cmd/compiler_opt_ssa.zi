@@ -137,10 +137,5 @@ LirSsaSerialize :: (storage: *LirReadOwner, program: LirProgram, limits: LirLimi
     measured := LirWriteUnverified(program, empty)
     if measured.problem != .None { return measured }
     if !LirSsaReserve(budget, measured.size, 1) { return .{} }
-    encoded: Vec(u8)
-    defer VecFree(encoded)
-    if !VecResizeBounded(encoded, measured.size, measured.size) { budget.problem = .Allocation; return .{} }
-    written := LirWriteUnverified(program, encoded[:])
-    if written.problem != .None { return written }
-    return LirReadUnverified(storage, TextView(encoded[:]), limits)
+    return LirCopyUnverified(storage, program, limits)
 }

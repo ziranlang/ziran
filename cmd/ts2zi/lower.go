@@ -79,7 +79,7 @@ type emittedAlias struct {
 	public bool
 }
 
-func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites, entry string) ([]moduleOutput, error) {
+func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites, entries []string) ([]moduleOutput, error) {
 	var files []*ast.SourceFile
 	paths := make(map[tspath.RootedFilePath]string)
 	used := make(map[string]tspath.RootedFilePath)
@@ -129,7 +129,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	var managed *managedProject
 	if !nativeText {
 		stringUnits = projectStringUnits(files)
-		managed = discoverManaged(ctx, program, files, paths, entry)
+		managed = discoverManaged(ctx, program, files, paths, entries)
 	}
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)

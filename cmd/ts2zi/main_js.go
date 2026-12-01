@@ -31,7 +31,7 @@ func browserConvert(this js.Value, args []js.Value) any {
 		Project string
 		Output  string
 		Globals string
-		Entry   string
+		Entries []string
 		Sources []string
 	}
 	if err := json.Unmarshal([]byte(args[1].String()), &request); err != nil {
@@ -64,7 +64,7 @@ func browserConvert(this js.Value, args []js.Value) any {
 	if globals == "" {
 		globals = request.Globals
 	}
-	modules, err := convertModules(ctx, filesystem, request.Project, request.Root, sources, globals, imports, nativeModules, request.Entry)
+	modules, err := convertModules(ctx, filesystem, request.Project, request.Root, sources, globals, imports, nativeModules, request.Entries...)
 	if err != nil {
 		return map[string]any{"error": err.Error()}
 	}

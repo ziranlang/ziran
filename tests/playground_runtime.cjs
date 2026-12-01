@@ -71,6 +71,24 @@ async function main() {
   assert.equal(typed.status, 0, typed.diagnostics);
   assert.equal(typed.output, '42');
   assert.deepEqual(typed.stages, ['check', 'build', 'run']);
+  const managed = `interface Cell { count: number }
+export function Answer(): boolean {
+  const cell: Cell = {count: 41};
+  const alias: Cell = cell;
+  alias.count = 42;
+  return cell.count === 42;
+}`;
+  const managedAnswer = await runTypeScript(managed);
+  assert.equal(managedAnswer.status, 0, managedAnswer.diagnostics);
+  assert.equal(managedAnswer.output, '1');
+  assert.deepEqual(managedAnswer.stages, ['check', 'build', 'run']);
+  const main = await runTypeScript(managed + '\nexport function main(): boolean { return !Answer(); }');
+  assert.equal(main.status, 0, main.diagnostics);
+  assert.equal(main.output, '0');
+  diagnostics = [];
+  assert.equal(await runtime.buildBundle('/', '/std', '/playground.tsx', 'playground', 'Answer', '', '/managed.zx'),
+    0, diagnostics.join('\n'));
+  assert.ok(runtime.FS.stat('/managed.zx').size > 100);
   const badType = await runTypeScript(tsx.replace('21n', '21'));
   assert.notEqual(badType.status, 0);
   assert.match(badType.diagnostics, /playground\.tsx:3:\d+: TS\d+/);

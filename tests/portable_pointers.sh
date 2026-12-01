@@ -77,7 +77,7 @@ ReadPastEnd :: () -> s8 {
 #program_export
 ReadNegativeIndex :: () -> s8 {
     bytes: [2]s8 = s8.[11, 22];
-    return ReadByte(*bytes[1], -1);
+    return ReadByte(*bytes[1], -2);
 }
 
 #program_export

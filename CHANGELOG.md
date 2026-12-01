@@ -9,6 +9,11 @@
   symlink, fails with `module.package_path`, naming both paths. Before, the
   package's names did not match and the export failed to link.
 
+- The ZX engine accepts a negative pointer subscript that stays inside the
+  array the pointer points into, such as `q[-1]` with `q := *a[3]`; one
+  before the array's first element still traps. Before, any negative
+  subscript failed with `problem=pointer`.
+
 ## [0.10.2] - 2026-12-01
 
 - Narrow optional native TypeScript and TSX record fields and procedure

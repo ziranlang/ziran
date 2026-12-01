@@ -260,6 +260,7 @@ LirExecAddress :: struct {
     generation: u64
     offset: s64
     extent: s64
+    before: s64
     type: s32
     owned: bool
     writable: bool
@@ -2201,7 +2202,8 @@ ExecAddressHash :: (address: LirExecAddress) -> u64 {
 ExecAddressSame :: (left: LirExecAddress, right: LirExecAddress) -> bool {
     return left.frame == right.frame && left.generation == right.generation &&
         left.global == right.global && left.offset == right.offset && left.extent == right.extent &&
-        left.type == right.type && left.owned == right.owned && left.root == right.root
+        left.type == right.type && left.owned == right.owned && left.root == right.root &&
+        left.before == right.before
 }
 
 // The table entry equal to `address`, or -1.
@@ -2573,6 +2575,7 @@ ExecFieldAddress :: (instance: *LirExecInstance, parent: s32, member: u64, targe
     offset := base.offset + member_offset
     parent_type := instance.plan.program.types[base.type]
     extent := ifx parent_type.kind == .Array then base.extent - member_offset else instance.plan.type_sizes[target_type]
+    before := ifx parent_type.kind == .Array then base.before + member_offset else 0
     if extent < instance.plan.type_sizes[target_type] { unused ExecFail(instance, .Pointer); return 0 }
     child_frame := cast(s64)-1
     child_generation: u64
@@ -2589,7 +2592,7 @@ ExecFieldAddress :: (instance: *LirExecInstance, parent: s32, member: u64, targe
         child_generation = base.generation
     }
     return ExecDeriveToken(instance, .{.global = child_global, .frame = child_frame,
-        .generation = child_generation, .offset = offset, .extent = extent, .type = target_type,
+        .generation = child_generation, .offset = offset, .extent = extent, .before = before, .type = target_type,
         .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}, usage)
 }
 
@@ -2597,6 +2600,18 @@ ExecElementAddress :: (instance: *LirExecInstance, parent: s32, index: u64,
     count: u64, target_type: s32, usage: LirExecAddressUse) -> u64 {
     base := instance.addresses[parent]
     size := instance.plan.type_sizes[target_type]
+    signed := cast(s64)index
+    if signed < 0 {
+        if base.type != target_type || size <= 0 || count != index + 1 || signed < -(base.before / size) {
+            unused ExecFail(instance, .Pointer)
+            return 0
+        }
+        back := -signed * size
+        return ExecDeriveToken(instance, .{.global = base.global, .frame = base.frame,
+            .generation = base.generation, .offset = base.offset - back, .extent = base.extent + back,
+            .before = base.before - back, .type = target_type, .owned = base.owned, .writable = base.writable,
+            .heap = base.heap, .root = base.root}, usage)
+    }
     if base.type != target_type || index >= count ||
         count > cast(u64)9223372036854775807 || size < 0 ||
         size != 0 && count > cast(u64)(base.extent / size) {
@@ -2607,7 +2622,8 @@ ExecElementAddress :: (instance: *LirExecInstance, parent: s32, index: u64,
     offset := base.offset + member_offset
     extent := base.extent - member_offset
     return ExecDeriveToken(instance, .{.global = base.global, .frame = base.frame,
-        .generation = base.generation, .offset = offset, .extent = extent, .type = target_type,
+        .generation = base.generation, .offset = offset, .extent = extent,
+        .before = base.before + member_offset, .type = target_type,
         .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}, usage)
 }
 
@@ -2993,6 +3009,7 @@ ExecBitcastAddress :: (instance: *LirExecInstance, bits: u64,
     entry.type = element
     entry.offset += displacement
     entry.extent -= displacement
+    entry.before += displacement
     entry.virtual_base = 0
     entry.scoped = false
     <<result = ExecDeriveToken(instance, entry, .{.lifetime = lifetime})
@@ -4856,17 +4873,20 @@ ExecFastAddress :: (instance: *LirExecInstance, words: []u64, code: *LirExecCode
             code.size != 0 && count > ExecFastPerElement(base.extent, code) { return false }
         offset := cast(s64)element * code.size
         <<derived = .{.global = base.global, .frame = base.frame, .generation = base.generation,
-            .offset = base.offset + offset, .extent = base.extent - offset, .type = code.target,
-            .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}
+            .offset = base.offset + offset, .extent = base.extent - offset, .before = base.before + offset,
+            .type = code.target, .owned = base.owned, .writable = base.writable, .heap = base.heap,
+            .root = base.root}
         return true
     }
     offset := code.x
     extent := code.size
+    before: s64 = 0
     if indexed {
         member := words[word_base + code.b]
         if (member & code.sign_b) != 0 || member >= code.extra { return false }
         offset = cast(s64)member * code.size
         extent = base.extent - offset
+        before = base.before + offset
         if extent < code.size { return false }
     }
     frame: s64 = -1
@@ -4880,7 +4900,7 @@ ExecFastAddress :: (instance: *LirExecInstance, words: []u64, code: *LirExecCode
         global = -1
     } else if base.heap != 0 { generation = base.generation }
     <<derived = .{.global = global, .frame = frame, .generation = generation,
-        .offset = base.offset + offset, .extent = extent, .type = code.target,
+        .offset = base.offset + offset, .extent = extent, .before = before, .type = code.target,
         .owned = base.owned, .writable = base.writable, .heap = base.heap, .root = base.root}
     return true
 }

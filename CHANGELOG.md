@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- The package source cache is trimmed to 8 GiB after the idle sweep, least
+  recently used checkout first; checkouts in use, with local changes or failing
+  validation are kept. Set `ZIRAN_SOURCE_CACHE_MAX_BYTES` in bytes to change that.
+- Native Go conversion supports direct `strings.Builder` methods through the
+  portable runtime, preserving receiver identity, traced buffers, string views,
+  byte counts, nil errors and copy/negative-count/nil-receiver panics.
+
 ## [0.10.7] - 2026-12-01
 
 - Native Go conversion binds `unicode/utf8.DecodeRuneInString` to the

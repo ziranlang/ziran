@@ -118,9 +118,13 @@ arrow functions and procedure type signatures are currently rejected.</p>
   An <code>interface Holder&lt;T&gt; { value: T; }</code> declares a native generic record.
   Nested type arguments are supported. Generic functions, constraints and
   defaults are not implemented in the TSX frontend yet.</li>
-<li><code>any</code>, <code>unknown</code>, <code>never</code>, <code>undefined</code> and <code>null</code> are rejected. Optional values,
-  errors and resources must have explicit native declarations. The frontend
-  does not invent a nullable or serialized representation for them.</li>
+<li>Native value slots require checked types. <code>any</code>, <code>unknown</code>, <code>never</code> and
+  <code>null</code> are rejected. Use <code>?</code> to declare an optional record field or
+  procedure parameter. An optional field or parameter accepts omission and
+  explicit <code>undefined</code>. Narrow with <code>=== undefined</code> or <code>!== undefined</code> before
+  reading the payload, or use <code>??</code> to supply a default. Empty strings, zero
+  and <code>false</code> are present values. The common checker applies native ownership
+  and borrow rules to the payload.</li>
 </ul>
 <p>Use <code>===</code> and <code>!==</code>. Equality is checked for compatible native operands, with
 native value comparison for supported operands and IEEE behavior for floats.
@@ -149,6 +153,11 @@ and <code>y</code> to zero. Declared required fields remain required, including 
 of TS interfaces. Unknown fields, wrong field types and unsafe ownership
 transfers are rejected by the common record checker. This operation uses
 ordinary native record storage and introduces no allocation or wrapper.</p>
+<p>A JSX prop can construct a full native record from a checked partial literal:</p>
+<pre><code class="language-tsx">&lt;Widget style={nativeInit&lt;Style&gt;({width: 100})} /&gt;
+</code></pre>
+<p>Omitted native fields receive their native defaults, and the component
+receives a complete <code>Style</code>.</p>
 <p><code>BuilderPrint(nativeRef(builder), "Count: %", count)</code> appends formatted values
 to a native <code>Vec&lt;u8&gt;</code> through the same formatting operations as Ziran. Each <code>%</code>
 takes one argument and <code>%%</code> writes a percent sign. The format must be a literal;

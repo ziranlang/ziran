@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+- Narrow optional native TypeScript and TSX record fields and procedure
+  parameters with `=== undefined` and `!== undefined`, or default them with
+  `??`. Omission and explicit `undefined` both give an empty native option.
+  Partial native records for JSX props go through `nativeInit<T>({...})`.
+
+- Fix a use-after-free when checking a record initializer whose field
+  initializers add types to the module. AddressSanitizer caught it on the
+  Workshop Passes example.
+
+- `zx2native` x86-64 Linux executables pass Ziran procedures to C functions
+  that call back, such as `qsort`'s comparator: a `#c_call` parameter whose
+  parameters and result are bools, integers, pointers or floats. Callbacks
+  with records, or with pointers under `--checks`, keep the named
+  `assembly.gap.machine-c-abi` diagnostic.
+
+- Several threads can run one instance's `--checks` code at the same time on
+  ARMv7 and AArch64: pointer slot updates take the same lock as on x86-64.
+  Before, concurrent runs corrupted the slot free list and trapped.
+
+- `make go2zi` rebuilds `go2zi` after a Go toolchain upgrade. Before, it kept
+  a binary built with the old Go, which failed with "export data version ...
+  is greater than maximum supported version".
+
 ## [0.10.1] - 2026-12-01
 
 - Native code on ARMv7 and AArch64, Android included, runs a bundle from any

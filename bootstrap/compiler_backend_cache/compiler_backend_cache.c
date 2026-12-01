@@ -2127,7 +2127,7 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
                     index = (int64_t)((uint64_t)index + UINT64_C(1));
                     continue;
                 }
-                if ((uint8_t)(*(lines)).data[index].data[((int64_t)((uint64_t)banner_at - UINT64_C(2)))] != 44 || (uint8_t)(*(lines)).data[index].data[((int64_t)((uint64_t)banner_at - UINT64_C(1)))] != 32) {
+                if ((uint8_t)((*(lines)).data[index]).data[((int64_t)((uint64_t)banner_at - UINT64_C(2)))] != 44 || (uint8_t)((*(lines)).data[index]).data[((int64_t)((uint64_t)banner_at - UINT64_C(1)))] != 32) {
                     if (index == range_last_5) {
                         break;
                     }
@@ -2147,7 +2147,7 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
                 int64_t after = 0LL;
                 while (true) {
                     int64_t value_1 = (int64_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).length;
-                    if (!(after < value_1 && (uint8_t)(*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))].data[after] != 13)) { break; }
+                    if (!(after < value_1 && (uint8_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).data[after] != 13)) { break; }
                     after = (int64_t)((uint64_t)after + UINT64_C(1));
                 }
                 if ((int64_t)((uint64_t)before + (uint64_t)after) != 32LL) {
@@ -2163,7 +2163,7 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
                     int64_t range_last_30 = (int64_t)((uint64_t)before - UINT64_C(1));
                     int64_t at = range_first_30;
                     if (at <= range_last_30) for (;;) {
-                        uint8_t byte = (uint8_t)(*(lines)).data[index].data[((int64_t)((uint64_t)((int64_t)(checksum_label).length) + (uint64_t)at))];
+                        uint8_t byte = (uint8_t)((*(lines)).data[index]).data[((int64_t)((uint64_t)((int64_t)(checksum_label).length) + (uint64_t)at))];
                         bool hex = (byte >= 48 && byte <= 57) || (byte >= 97 && byte <= 102);
                         if (!hex) {
                             digits = false;
@@ -2179,7 +2179,7 @@ compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines)
                     int64_t range_last_37 = (int64_t)((uint64_t)after - UINT64_C(1));
                     int64_t at = range_first_37;
                     if (at <= range_last_37) for (;;) {
-                        uint8_t next_byte = (uint8_t)(*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))].data[at];
+                        uint8_t next_byte = (uint8_t)((*(lines)).data[((int64_t)((uint64_t)index + UINT64_C(1)))]).data[at];
                         bool next_hex = (next_byte >= 48 && next_byte <= 57) || (next_byte >= 97 && next_byte <= 102);
                         if (!next_hex) {
                             digits = false;

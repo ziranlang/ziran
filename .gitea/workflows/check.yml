@@ -17,7 +17,7 @@ concurrency:
 jobs:
   check:
     name: check
-    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'alpha-native-ziran' || 'build-primary' }}
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'build-native-ziran' || 'build-primary' }}
     timeout-minutes: 90
     env:
       JOBS: 2
@@ -74,7 +74,7 @@ jobs:
         if: env.BUILD_NATIVE == 'false' || steps.native.outputs.current == 'true'
         run: |
           if [ "$BUILD_NATIVE" = true ]; then
-            gitea-native-build run env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check </dev/null
+            gitea-native-build run env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=2 </dev/null
           else
             env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=2 </dev/null
           fi

@@ -274,7 +274,7 @@ RoundtripGoSliceLiterals :: (test: *NativeTest) {
     probe := CheckPath(work, "probe_test.go")
     unused NativeWrite(test, original, #string GO
 package parity
-import "fmt"
+import ("fmt";"slices")
 type MappedPosition struct { Position int32; Label string; Pointer *int32 }
 type Positions []MappedPosition
 var trace int32
@@ -292,6 +292,12 @@ func Main() int32 {
  empty:=[]int32{};var absent []int32;if empty==nil || absent!=nil || nil==empty || nil!=absent || len(empty)!=0 {return 7}
  mapped:=plain();if len(mapped)!=1 || mapped[0].Position!=42 {return 8}
  kept:=retained();extra:=values();if kept.Position!=2 || *kept.Pointer!=2 || len(extra)!=4 {return 10}
+ ordered:=[]int32{-5,1,1,7};index,found:=slices.BinarySearch(ordered,int32(1));if index!=1 || !found {return 11}
+ index,found=slices.BinarySearch[[]int32,int32](ordered,6);if index!=3 || found {return 12}
+ var emptySearch []int32;index,found=slices.BinarySearch(emptySearch,int32(0));if index!=0 || found {return 13}
+ var zero float64;nan:=zero/zero;floats:=[]float64{nan,nan,-zero,zero,3};index,found=slices.BinarySearch(floats,nan);if index!=0 || !found {return 14}
+ index,found=slices.BinarySearch(floats,-zero);if index!=2 || !found {return 15}
+ words:=[]string{fmt.Sprintf("%s","a"),fmt.Sprintf("%s","b"),"b","z"};index,found=slices.BinarySearch(words,fmt.Sprintf("%s","b"));if index!=1 || !found {return 16}
  large:=[]int32{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69};if len(large)!=70 || large[69]!=69 {return 9}
  return 0
 }

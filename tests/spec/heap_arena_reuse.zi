@@ -106,7 +106,7 @@ TypedModelMemory :: () -> s32 {
 #program_export
 NegativeModelIndex :: () -> s32 {
     buffer: [4]s8
-    return cast(s32)ReadModelByte(*buffer[1], -1)
+    return cast(s32)ReadModelByte(*buffer[1], -2)
 }
 
 #program_export

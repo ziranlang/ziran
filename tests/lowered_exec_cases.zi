@@ -1187,33 +1187,52 @@ ElementPointers :: () -> bool {
 }
 
 DynamicElementExtent :: () -> bool {
-    types: [7]LirType = .[
-        .{.kind = .Void}, .{.kind = .Integer, .bits = 32, .is_signed = true},
-        .{.kind = .Integer, .bits = 64, .is_signed = true},
-        .{.kind = .Array, .element = 1, .count = 3},
-        .{.kind = .Pointer, .element = 3}, .{.kind = .Pointer, .element = 1},
-        .{.kind = .Bool, .bits = 1}]
-    constants: [3]LirConstant = .[.{.type = 2, .bits = 0}, .{.type = 2, .bits = 4},
-        .{.type = 2, .bits = 3}]
-    globals: [1]LirGlobal = .[
-        .{.module = 0, .name = "extent", .type = 3, .constant = -1, .writable = true}]
-    empty: [0]s32
-    root_index: [2]s32 = .[0, 1]
-    dynamic_slice: [4]s32 = .[2, 1, 3, 4]
-    returned: [1]s32 = .[5]
-    instructions: [7]LirInstruction = .[
-        Instruction(.GlobalAddress, 0, empty[:], 0), Instruction(.Constant, 1, empty[:], 0),
-        Instruction(.ElementAddress, 2, root_index[:]), Instruction(.Constant, 3, empty[:], 1),
-        Instruction(.Constant, 4, empty[:], 2), Instruction(.ElementAddress, 5, dynamic_slice[:]),
-        Instruction(.Return, -1, returned[:])]
-    values: [6]s32 = .[4, 2, 5, 2, 2, 5]
-    blocks: [1]LirBlock = .[.{.instructions = instructions[:]}]
-    modules: [1]string = .["dynamic-element-extent"]
-    functions: [1]LirFunction = .[.{.module = 0, .name = "forged-slice", .result = 5,
-        .values = values[:], .blocks = blocks[:], .origin = -1}]
-    program := LirProgram.{.version = LirVersion, .modules = modules[:], .types = types[:],
-        .constants = constants[:], .globals = globals[:], .functions = functions[:], .entry = 0}
-    return Execute(program).problem == .Pointer
+    for mode: 0..3 {
+        types: [8]LirType = .[
+            .{.kind = .Void}, .{.kind = .Integer, .bits = 32, .is_signed = true},
+            .{.kind = .Integer, .bits = 64, .is_signed = true},
+            .{.kind = .Array, .element = 1, .count = 3},
+            .{.kind = .Pointer, .element = 3}, .{.kind = .Pointer, .element = 1},
+            .{.kind = .Bool, .bits = 1}, .{.kind = .Integer, .bits = 64}]
+        constants: [8]LirConstant = .[.{.type = 2, .bits = 0}, .{.type = 2, .bits = 4},
+            .{.type = 2, .bits = 3}, .{.type = 2, .bits = 2}, .{.type = 7, .bits = 0xfffffffffffffffe},
+            .{.type = 7, .bits = 0xffffffffffffffff}, .{.type = 7, .bits = 0xfffffffffffffffd},
+            .{.type = 7, .bits = 3}]
+        globals: [1]LirGlobal = .[
+            .{.module = 0, .name = "extent", .type = 3, .constant = -1, .writable = true}]
+        index_constants: [4]s32 = .[1, 4, 6, 4]
+        count_constants: [4]s32 = .[2, 5, 4, 7]
+        empty: [0]s32
+        root_index: [2]s32 = .[0, 1]
+        dynamic_slice: [4]s32 = .[2, 1, 3, 4]
+        subscript: [3]s32 = .[2, 3, 4]
+        first: [2]s32 = .[0, 6]
+        compared: [2]s32 = .[5, 7]
+        loaded: [1]s32 = .[5]
+        returned: [1]s32 = .[ifx mode == 0 then 5 else 8]
+        instructions: [11]LirInstruction = .[
+            Instruction(.GlobalAddress, 0, empty[:], 0), Instruction(.Constant, 1, empty[:], ifx mode == 0 then 0 else 3),
+            Instruction(.ElementAddress, 2, root_index[:]), Instruction(.Constant, 3, empty[:], index_constants[mode]),
+            Instruction(.Constant, 4, empty[:], count_constants[mode]),
+            Instruction(.ElementAddress, 5, ifx mode == 0 then dynamic_slice[:] else subscript[:]),
+            Instruction(.Constant, 6, empty[:], 0), Instruction(.ElementAddress, 7, first[:]),
+            Instruction(.Equal, 8, compared[:]), Instruction(.Load, 9, loaded[:]),
+            Instruction(.Return, -1, returned[:])]
+        instructions[9].effect = 1
+        if mode == 0 { instructions[6] = instructions[10] }
+        values: [10]s32 = .[4, 2, 5, 2, 2, 5, 2, 5, 6, 1]
+        if mode != 0 { values[3] = 7; values[4] = 7 }
+        blocks: [1]LirBlock = .[.{.instructions = instructions[:ifx mode == 0 then 7 else 11]}]
+        modules: [1]string = .["dynamic-element-extent"]
+        functions: [1]LirFunction = .[.{.module = 0, .name = "forged-slice", .result = ifx mode == 0 then 5 else 6,
+            .values = values[:ifx mode == 0 then 6 else 10], .blocks = blocks[:], .origin = -1}]
+        program := LirProgram.{.version = LirVersion, .modules = modules[:], .types = types[:],
+            .constants = constants[:], .globals = globals[:], .functions = functions[:], .entry = 0}
+        result := Execute(program)
+        if mode == 1 { if result.problem != .None || result.value.bits != 1 { return false } }
+        else if result.problem != .Pointer || result.instruction != 5 { return false }
+    }
+    return true
 }
 
 // resize: allocate four s64, store 42 at index 2, grow to eight. Mode 0

@@ -26,6 +26,9 @@ CTranslation :: struct {
     expression_values: Vec(CExpressionValue)
     address_taken: Vec(string)
     record_aliases: Vec(CRecordAlias)
+    hoisted_statics: Vec(CHoistedStatic)
+    startup_skipped: Vec(string)
+    startup_inits: Vec(CStartupInit)
     slice_types: Vec(CSliceType)
     external_bindings: []CExternalBinding
     imports: Vec(s32)
@@ -78,6 +81,8 @@ CProcedureType :: struct {
 }
 
 CRecordAlias :: struct { key: string; base: string }
+CHoistedStatic :: struct { id: string; name: string; node: s32 }
+CStartupInit :: struct { global: string; value: s32; first_store: s32; count: s64 }
 CForeignImport :: struct { symbol: string; library: string; name: string; declaration: string }
 CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
 
@@ -672,6 +677,34 @@ CImportBinding :: (c: *CTranslation, index: s32) -> string {
 
 CProgramDefinesFunction :: (c: *CTranslation, name: string) -> bool {
     return CGlobalName(c, name) != "" || CExternalBindingIndex(c, name, "FunctionDecl") >= 0
+}
+
+CUnnamedKey :: (spelling: string) -> string {
+    forms := string.["(unnamed struct at ", "(unnamed union at "]
+    for form: forms {
+        at := TextFind(spelling, form)
+        if at >= 0 {
+            key: Vec(u8)
+            BuilderPrint(*key, "%(unnamed at %", spelling[:at], spelling[at + form.count:])
+            return BuilderFinish(key)
+        }
+    }
+    return spelling
+}
+
+CStartupSkipped :: (c: *CTranslation, id: string) -> bool {
+    for skipped: c.startup_skipped { if skipped == id { return true } }
+    return false
+}
+
+CStartupIndex :: (c: *CTranslation, global: string) -> s64 {
+    for index: 0..c.startup_inits.count - 1 { if c.startup_inits[index].global == global { return index } }
+    return -1
+}
+
+CHoistedName :: (c: *CTranslation, id: string) -> string {
+    for hoisted: c.hoisted_statics { if hoisted.id == id { return hoisted.name } }
+    return ""
 }
 
 CRecordBound :: (c: *CTranslation, node: s32) -> bool {

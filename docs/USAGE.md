@@ -1857,6 +1857,10 @@ bounds and bounds formed from numeric constants and operators use Clang's
 adjusted pointer type. Erased or effectful parameter bounds receive a named
 diagnostic. Externally linked C99 inline functions require a native external
 definition; `__func__` retains one immutable name object per function.
+Definite initialization follows partial writes to arrays of pointers, `sprintf`
+and `snprintf` with constant format arguments, the end pointer that `strtol`,
+`strtod` and their relatives store, and record fields written through a pointer
+taken just for that write, as zi2c emits them.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string

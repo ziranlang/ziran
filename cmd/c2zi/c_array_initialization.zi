@@ -15,7 +15,7 @@ CArrayInitialization :: struct {
     parent: *CArrayInitialization
 }
 
-CArrayShape :: (type_name: string) -> (count: s64, bytes: s64) {
+CArrayShape :: (c: *CTranslation, type_name: string) -> (count: s64, bytes: s64) {
     count: s64 = 1
     element := type_name
     while TextHasPrefix(element, "[") {
@@ -31,6 +31,7 @@ CArrayShape :: (type_name: string) -> (count: s64, bytes: s64) {
     else if element == "s16" || element == "u16" { bytes = 2 }
     else if element == "s32" || element == "u32" || element == "float32" { bytes = 4 }
     else if element == "s64" || element == "u64" || element == "float64" { bytes = 8 }
+    else if TextHasPrefix(element, "*") { bytes = c.pointer_size }
     if bytes == 0 || count > 9223372036854775807 / bytes { return 0, 0 }
     return count, bytes
 }
@@ -51,6 +52,10 @@ CArrayRelevant :: (c: *CTranslation, state: *CArrayInitialization, node: s32) ->
     return false
 }
 
+CArrayPointerElement :: (c: *CTranslation, node: s32) -> bool {
+    return CNodeKind(c, node) == "ArraySubscriptExpr" && TextHasPrefix(CType(c, CTypeName(c, node)), "*")
+}
+
 CArrayAddress :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> (offset: s64, known: bool) {
     value := CTransparent(c, node)
     kind := CNodeKind(c, value)
@@ -69,12 +74,13 @@ CArrayAddress :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> 
         op := CField(c, value, "opcode")
         operand := CTransparent(c, CChild(c, value))
         if op == "&" && CNodeKind(c, operand) == "DeclRefExpr" && CReferenceId(c, operand) != state.id { return 0, false }
+        if op == "*" && CArrayPointerElement(c, operand) { return 0, false }
         if op == "&" || op == "*" { return CArrayAddress(c, state, operand) }
     }
     if kind == "ArraySubscriptExpr" {
         start, base_known := CArrayAddress(c, state, CChild(c, value))
         index, index_known := CIntegerValue(c, CChild(c, value, 1))
-        count, bytes := CArrayShape(CType(c, CTypeName(c, value)))
+        count, bytes := CArrayShape(c, CType(c, CTypeName(c, value)))
         if !base_known || !index_known || index < 0 || bytes != state.bytes || count <= 0 ||
             index > state.cells.count / count || start < 0 || start > state.cells.count - index * count { return 0, false }
         return start + index * count, true
@@ -113,7 +119,7 @@ CArrayLiteral :: (c: *CTranslation, node: s32, bytes: *Vec(u8)) -> bool {
     if kind == "UnaryOperator" && CField(c, value, "opcode") == "&" {
         subscript := CTransparent(c, CChild(c, value))
         if CNodeKind(c, subscript) != "ArraySubscriptExpr" { return false }
-        count, width := CArrayShape(CType(c, CTypeName(c, subscript)))
+        count, width := CArrayShape(c, CType(c, CTypeName(c, subscript)))
         if count != 1 || width != 1 { return false }
         index, known := CIntegerValue(c, CChild(c, subscript, 1))
         if !known || index < 0 || !CArrayLiteral(c, CChild(c, subscript), bytes) || index > bytes.count { return false }
@@ -170,7 +176,7 @@ CArraySource :: (c: *CTranslation, state: *CArrayInitialization, node: s32, coun
     id := CReferenceId(c, source)
     local := CFindVariable(c, c.declaration, id)
     if local < 0 || !TextHasPrefix(CType(c, CTypeName(c, local)), "[") { return false }
-    total, bytes := CArrayShape(CType(c, CTypeName(c, local)))
+    total, bytes := CArrayShape(c, CType(c, CTypeName(c, local)))
     if bytes != state.bytes || count > total { return false }
     if CChild(c, local) < 0 && !CArrayInitializationProof(c, local, stop, state) { return false }
     for index: 0..count - 1 { unused VecPush(<<cells, .{initialized = true}) }
@@ -183,7 +189,7 @@ CArraySize :: (c: *CTranslation, node: s32) -> (count: s64, known: bool) {
     if CNodeKind(c, value) != "UnaryExprOrTypeTraitExpr" || CField(c, value, "name") != "sizeof" { count, known := CIntegerValue(c, value); return count, known }
     spelling := CTypeName(c, CChild(c, value))
     if spelling == "" { spelling = CTypeSpelling(c, CMember(c, value, "argType")) }
-    count, bytes := CArrayShape(CType(c, spelling))
+    count, bytes := CArrayShape(c, CType(c, spelling))
     return count * bytes, bytes > 0
 }
 
@@ -367,10 +373,10 @@ CArrayCall :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> boo
         if !CFormatCells(c, state, node, format[:], CChild(c, node, format_index + 1), *written) { return false }
         if name == "snprintf" {
             limit, known := CArraySize(c, CChild(c, node, 2))
-            if !known || limit < 0 || CChild(c, node, 4) >= 0 { return false }
+            if !known || limit < 0 { return false }
             if limit == 0 { return true }
             if written.count > limit - 1 { unused VecResize(written, limit - 1) }
-        } else if CChild(c, node, 3) >= 0 { return false }
+        }
         unused VecPush(written, .{initialized = true, zero = true})
         if !CArrayRange(state, destination, written.count) { return false }
         for index: 0..written.count - 1 { state.cells[destination + index] = written[index] }
@@ -452,14 +458,17 @@ CArrayValue :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> bo
         }
         return false
     }
+    if kind == "UnaryOperator" && CField(c, value, "opcode") == "*" && CArrayPointerElement(c, CTransparent(c, CChild(c, value))) {
+        return CArrayValue(c, state, CTransparent(c, CChild(c, value)))
+    }
     if kind == "ArraySubscriptExpr" || (kind == "UnaryOperator" && CField(c, value, "opcode") == "*") {
         offset, known := CArrayAddress(c, state, value)
-        count, bytes := CArrayShape(CType(c, CTypeName(c, value)))
+        count, bytes := CArrayShape(c, CType(c, CTypeName(c, value)))
         return known && bytes == state.bytes && CArrayRead(state, offset, count)
     }
     op := CField(c, value, "opcode")
-    if kind == "DeclRefExpr" || op == "&" || op == "++" || op == "--" ||
-        kind == "CompoundAssignOperator" || op == "=" { return false }
+    if op == "++" || op == "--" || kind == "CompoundAssignOperator" || op == "=" { return false }
+    if kind == "DeclRefExpr" || op == "&" { return !CArrayRelevant(c, state, value) }
     child := CChild(c, value)
     if child < 0 { return false }
     while child >= 0 {
@@ -553,7 +562,7 @@ CArrayStatement :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -
         if !CArrayValue(c, state, right) { return false }
         destination, own := CArrayAddress(c, state, left)
         if own {
-            count, bytes := CArrayShape(CType(c, CTypeName(c, left)))
+            count, bytes := CArrayShape(c, CType(c, CTypeName(c, left)))
             if bytes != state.bytes || count != 1 || !CArrayRange(state, destination, count) { return false }
             number, constant := CIntegerValue(c, right)
             state.cells[destination] = .{initialized = true, zero = constant && number == 0}
@@ -571,7 +580,7 @@ CArrayStatement :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -
 CArrayInitializationProof :: (c: *CTranslation, local: s32, stop: s32 = -1, parent: *CArrayInitialization = null) -> bool {
     type_name := CType(c, CTypeName(c, local))
     if !TextHasPrefix(type_name, "[") { return false }
-    count, bytes := CArrayShape(type_name)
+    count, bytes := CArrayShape(c, type_name)
     if count <= 0 { return false }
     state: CArrayInitialization = .{id = CField(c, local, "id"), bytes = bytes, parent = parent}
     defer { VecFree(state.cells); VecFree(state.pointers) }

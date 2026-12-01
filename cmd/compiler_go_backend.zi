@@ -3085,6 +3085,10 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                                 fprintf(out, CStr("%s(%s (*)())(void *)a%d"), ifx p != 0 then CStr(", ") else CStr(""), *callback_result[0], p)
                                 continue
                             }
+                            if binding.parameters.items[p].type[0] == #char "*" && binding.parameters.items[p].type[1] == #char "*" {
+                                fprintf(out, CStr("%s(void *)a%d"), ifx p != 0 then CStr(", ") else CStr(""), p)
+                                continue
+                            }
                         }
                         fprintf(out, CStr("%sa%d"), ifx p != 0 then CStr(", ") else CStr(""), p)
                         continue

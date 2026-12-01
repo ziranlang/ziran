@@ -191,7 +191,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	}
 	l.collectProgramExports()
 	for _, node := range file.Statements.Nodes {
-		if node.Kind == ast.KindImportDeclaration {
+		if node.Kind == ast.KindImportDeclaration || l.nativeText && roundTripDeclaration(node) {
 			continue
 		}
 		if node.Kind == ast.KindTypeAliasDeclaration && l.valueTagged(l.check.GetTypeAtLocation(node.Type())) {

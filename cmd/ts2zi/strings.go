@@ -13,6 +13,11 @@ import (
 )
 
 func usesNativeText(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, globals string, nativeModules map[string]string) bool {
+	if len(files) > 0 && !slices.ContainsFunc(files, func(file *ast.SourceFile) bool {
+		return !slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration)
+	}) {
+		return true
+	}
 	if globals == "" {
 		return false
 	}
@@ -22,6 +27,19 @@ func usesNativeText(ctx context.Context, program *compiler.Program, files []*ast
 		}
 	}
 	return false
+}
+
+func roundTripDeclaration(node *ast.Node) bool {
+	if node.Kind != ast.KindTypeAliasDeclaration || node.Name().Text() != "ZiranRoundTrip" ||
+		node.ModifierFlags()&ast.ModifierFlagsExport == 0 || len(node.TypeParameters()) != 0 {
+		return false
+	}
+	typ := node.Type()
+	if typ.Kind != ast.KindLiteralType {
+		return false
+	}
+	literal := typ.AsLiteralTypeNode().Literal
+	return literal.Kind == ast.KindStringLiteral && literal.Text() == "native-values"
 }
 
 func fileUsesNativeText(ctx context.Context, program *compiler.Program, file *ast.SourceFile, globals string, nativeModules map[string]string) bool {

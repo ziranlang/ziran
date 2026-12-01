@@ -865,6 +865,9 @@ $(BIN_DIR)/ts2zi: $(wildcard cmd/ts2zi/*.go) cmd/ts2zi/go.mod cmd/ts2zi/go.sum |
 	@command -v $(GO) >/dev/null || { echo 'ts2zi requires a local Go toolchain' >&2; exit 1; }
 	env GOTOOLCHAIN=local GO111MODULE=on CGO_ENABLED=0 $(GO) -C cmd/ts2zi build -p $(JOBS) -mod=readonly -trimpath -o $(abspath $@) .
 
+$(BIN_DIR)/tsgo: cmd/ts2zi/go.mod cmd/ts2zi/go.sum | $(BIN_DIR)
+	env GOTOOLCHAIN=local GO111MODULE=on CGO_ENABLED=0 $(GO) -C cmd/ts2zi build -p $(JOBS) -mod=readonly -trimpath -o $(abspath $@) github.com/microsoft/TypeScript/tsc/cmd/tsc
+
 $(BUILD_DIR)/ts2zi.wasm: $(wildcard cmd/ts2zi/*.go) cmd/ts2zi/go.mod cmd/ts2zi/go.sum
 	@mkdir -p $(dir $@)
 	env GOTOOLCHAIN=local GO111MODULE=on CGO_ENABLED=0 GOOS=js GOARCH=wasm $(GO) -C cmd/ts2zi build -p $(JOBS) -mod=readonly -trimpath -ldflags='-s -w' -o $(abspath $@) .
@@ -1328,7 +1331,7 @@ $(BIN_DIR)/check-runner: $(CHECK_RUNNER_SOURCES) $(wildcard std/*.zi) $(BIN_DIR)
 	    -o $(CHECK_RUNNER_C) tests/run_check.zi
 	$(NICE) $(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(CHECK_RUNNER_C) -o $@ $(CHECK_RUNNER_C)/*.c -lm
 
-check: all $(BIN_DIR)/go2zi $(C_SOURCE_CONVERTER_TARGETS) $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
+check: all $(BIN_DIR)/tsgo $(BIN_DIR)/go2zi $(C_SOURCE_CONVERTER_TARGETS) $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/startup-graph-test
 	env VM_CFLAGS="$(VM_CFLAGS) -I$(abspath $(IR_C))" \
 	    $(BIN_DIR)/check-runner --bin-dir $(BIN_DIR) $(if $(CHECK_JOBS),--jobs $(CHECK_JOBS)) \

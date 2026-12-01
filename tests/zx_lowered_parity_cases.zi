@@ -123,12 +123,14 @@ ParityRun :: (test: *NativeTest, tools: string, item: ParityCase, label: string,
         CheckConcat(item.entry, ": native ELF differs from the interpreter"))
 }
 
-TypeScriptCheck :: (test: *NativeTest, tools: string, tsgo: string, item: ParityCase, label: string) {
+TypeScriptCheck :: (test: *NativeTest, tools: string, tsgo: string, item: ParityCase, label: string, checked_file: string = "") {
     source := CheckPath(test.work, CheckConcat(label, ".ts"))
     std := CheckPath(test.repo, "std")
     tool := CheckPath(tools, "zi2ts")
-    export_command := string.[tool, "--root", item.root, "--module-path", std, "--entry", item.entry,
-        "-o", source, item.file]
+    export_root := ifx checked_file == "" then item.root else PathParent(checked_file)
+    input := ifx checked_file == "" then item.file else checked_file
+    export_command := string.[tool, "--root", export_root, "--module-path", std, "--entry", item.entry,
+        "-o", source, input]
     exported := NativeInvoke(test, export_command[:])
     if !NativeAssert(test, exported.code == 0, CheckConcat(item.entry, CheckConcat(": zi2ts export failed: ", exported.error))) { return }
     strict := string.[tsgo, "--strict", "--noEmit", "--target", "es2022", "--module", "commonjs", source]
@@ -415,6 +417,15 @@ TypeScriptParity :: (test: *NativeTest, tools: string, tsgo: string, cases: *Vec
         TypeScriptCheck(test, tools, tsgo, ParityCase.{example_root, entry, source, false}, CheckConcat("example-", name))
         if test.failed { return 1 }
     }
+    workshop := CheckPath(example_root, "workshop_passes")
+    app := CheckPath(workshop, "app.tsx")
+    saved := CheckPath(test.work, "workshop-zir")
+    std := CheckPath(test.repo, "std")
+    save := string.[test.ziran, "ir", "--root", workshop, "--module-path", std, "-o", saved, app]
+    unused NativeRun(test, save[:])
+    if test.failed { return 1 }
+    TypeScriptCheck(test, tools, tsgo, ParityCase.{workshop, "app:main", app, false}, "example-workshop", CheckPath(saved, "app.zir"))
+    if test.failed { return 1 }
     extra := string.[
         "assembly_hoist:Answer", "assembly_local_addresses:Answer", "assembly_local_addresses_aggregate_reject:Answer", "assembly_local_addresses_procedure_reject:Answer",
         "assembly_runtime_globals:Answer", "assembly_scalar:Answer", "context_scope_spec:main", "native_bundle:Answer",
@@ -458,5 +469,5 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if test.failed { return 1 }
     print("revision-28 ZX parity: % programs match the C target on the interpreter, as bundles and as native ELFs; % ran as wasm32 modules\n",
         cases.count, wasm_modules)
-    return 0
+    return TypeScriptPairGate(*test, tools, CheckPath(tools, "tsgo"), CheckPath(tools, "ts2zi"))
 }

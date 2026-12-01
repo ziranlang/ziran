@@ -1663,6 +1663,7 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
                 CString("export is outside the checked TypeScript round-trip subset: %s"), CString(reason))
             return false
         }
+        Put(*out, "export type ZiranRoundTrip = \"native-values\";\n")
     }
     if out.direct { DirectTypes(*out) }
     else { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }

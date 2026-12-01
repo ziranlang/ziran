@@ -6364,6 +6364,7 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
             (*value_1).count = 0;
             return value_121;
         }
+        compiler_ts_backend_Put(&(out), StringLiteral("export type ZiranRoundTrip = \"native-values\";\n"));
     }
     if (out.direct) {
         compiler_ts_backend_DirectTypes(&(out));
@@ -6838,22 +6839,22 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
     }
     {
         Slice value_146 = program->globals;
-        Slice loop_view_112 = value_146;
-        int64_t loop_count_112 = (int64_t)(loop_view_112).length;
-        int64_t loop_cursor_112 = 0LL;
-        while (loop_cursor_112 < loop_count_112) {
-            int64_t loop_index_112 = loop_cursor_112;
-            LirGlobal global = ((LirGlobal *)(loop_view_112).data)[loop_index_112];
-            int64_t index = loop_index_112;
+        Slice loop_view_113 = value_146;
+        int64_t loop_count_113 = (int64_t)(loop_view_113).length;
+        int64_t loop_cursor_113 = 0LL;
+        while (loop_cursor_113 < loop_count_113) {
+            int64_t loop_index_113 = loop_cursor_113;
+            LirGlobal global = ((LirGlobal *)(loop_view_113).data)[loop_index_113];
+            int64_t index = loop_index_113;
             compiler_ts_backend_Global(&(out), global, index);
-            loop_cursor_112 = (int64_t)((uint64_t)loop_cursor_112 + UINT64_C(1));
+            loop_cursor_113 = (int64_t)((uint64_t)loop_cursor_113 + UINT64_C(1));
         }
     }
     {
-        int64_t range_first_115 = 0LL;
-        int64_t range_last_115 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
-        int64_t index = range_first_115;
-        if (index <= range_last_115) for (;;) {
+        int64_t range_first_116 = 0LL;
+        int64_t range_last_116 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
+        int64_t index = range_first_116;
+        if (index <= range_last_116) for (;;) {
             Emitter* value_147 = &(out);
             LirFunction* value_148 = &(((LirFunction *)(program->functions).data)[index]);
             bool value_149 = false;
@@ -6863,7 +6864,7 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
                 value_149 = value_151->library && StringEqual(((String *)(value_151->program->modules).data)[value_152->module], StringLiteral("__zx_module_dispatch"));
             }
             if (value_149) {
-                if (index == range_last_115) {
+                if (index == range_last_116) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -6894,7 +6895,7 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
                 (*value_1).count = 0;
                 return value_154;
             }
-            if (index == range_last_115) {
+            if (index == range_last_116) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -6903,17 +6904,17 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
     if (!out.direct) {
         {
             Slice value_155 = program->types;
-            Slice loop_view_124 = value_155;
-            int64_t loop_count_124 = (int64_t)(loop_view_124).length;
-            int64_t loop_cursor_124 = 0LL;
-            while (loop_cursor_124 < loop_count_124) {
-                int64_t loop_index_124 = loop_cursor_124;
-                LirType type = ((LirType *)(loop_view_124).data)[loop_index_124];
-                int64_t index = loop_index_124;
+            Slice loop_view_125 = value_155;
+            int64_t loop_count_125 = (int64_t)(loop_view_125).length;
+            int64_t loop_cursor_125 = 0LL;
+            while (loop_cursor_125 < loop_count_125) {
+                int64_t loop_index_125 = loop_cursor_125;
+                LirType type = ((LirType *)(loop_view_125).data)[loop_index_125];
+                int64_t index = loop_index_125;
                 if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(9))) {
                     compiler_ts_backend_Dispatch(&(out), type, index);
                 }
-                loop_cursor_124 = (int64_t)((uint64_t)loop_cursor_124 + UINT64_C(1));
+                loop_cursor_125 = (int64_t)((uint64_t)loop_cursor_125 + UINT64_C(1));
             }
         }
     }

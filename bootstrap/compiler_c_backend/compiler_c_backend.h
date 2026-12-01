@@ -21,9 +21,9 @@ typedef struct ZirCHeaderUses ZirCHeaderUses;
 typedef struct ZirCModuleSyms ZirCModuleSyms;
 #endif
 #ifdef ZIRAN_COMPILER_C_BACKEND_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_TextStream
-#define ZIRAN_TYPE_FORWARD_TextStream
-typedef struct TextStream TextStream;
+#ifndef ZIRAN_TYPE_FORWARD_compiler_c_backend_TextStream
+#define ZIRAN_TYPE_FORWARD_compiler_c_backend_TextStream
+typedef struct compiler_c_backend_TextStream compiler_c_backend_TextStream;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_C_BACKEND_H_PRIVATE
@@ -213,7 +213,7 @@ struct ZirCModuleSyms {
 };
 #ifdef ZIRAN_COMPILER_C_BACKEND_H_PRIVATE
 
-struct TextStream {
+struct compiler_c_backend_TextStream {
     void* file;
     uint8_t* data;
     size_t length;

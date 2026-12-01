@@ -5,6 +5,12 @@
 #include <stdint.h>
 #include <stddef.h>
 #ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_TextStream
+#define ZIRAN_TYPE_FORWARD_TextStream
+typedef struct TextStream TextStream;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_PrintPiece
 #define ZIRAN_TYPE_FORWARD_PrintPiece
 typedef struct PrintPiece PrintPiece;
@@ -72,6 +78,16 @@ extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
 #define PRINT_PIECES_MAX 64
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
+
+struct TextStream {
+    void* file;
+    uint8_t* data;
+    size_t length;
+    uint8_t** text;
+    size_t* size;
+};
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_CALL_H_PRIVATE
 

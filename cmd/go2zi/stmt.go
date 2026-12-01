@@ -611,7 +611,7 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				i++
 				continue
 			}
-			if c.inlineValueTemporary(stmts[i], stmts[i+1]) {
+			if c.inlineValueTemporary(stmts[i], stmts[i+1:]...) {
 				continue
 			}
 		}
@@ -783,7 +783,28 @@ func (c *converter) capturedStringSlice(first, middle, last ast.Stmt) (string, b
 // Inline only a single-use exporter temporary evaluated first by the next
 // statement. This retains callback capture and side-effect order while letting
 // the checked Ziran lowering recreate its own temporaries.
-func (c *converter) inlineValueTemporary(first, second ast.Stmt) bool {
+func (c *converter) inlineValueTemporary(first ast.Stmt, following ...ast.Stmt) bool {
+	// Later argument preludes may declare nil slice storage between a capture
+	// and its use. Uninitialized exporter locals have no effects; skip only
+	// those declarations, preserving the order of every initialized value.
+	var second ast.Stmt
+	for _, stmt := range following {
+		decl, ok := stmt.(*ast.DeclStmt)
+		if ok {
+			gen, ok := decl.Decl.(*ast.GenDecl)
+			if ok && gen.Tok == token.VAR && len(gen.Specs) == 1 {
+				spec := gen.Specs[0].(*ast.ValueSpec)
+				if len(spec.Names) == 1 && len(spec.Values) == 0 && strings.HasPrefix(spec.Names[0].Name, "value_") {
+					continue
+				}
+			}
+		}
+		second = stmt
+		break
+	}
+	if second == nil {
+		return false
+	}
 	value, init := generatedValue(first)
 	if value == nil || c.uses[c.object(value)] != 1 {
 		return false

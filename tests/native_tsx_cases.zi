@@ -767,6 +767,17 @@ TsxNestedBorrows :: (test: *NativeTest, root: string) -> bool {
         "Scoped callable cannot be returned or retained")
 }
 
+TsxPrivateImport :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "private-import")
+    source := CheckPath(root, "consumer.ts")
+    if !NativeWrite(test, CheckPath(root, "transport.zi"), "Transport :: union { signed: s32; unsigned: u32; }\n") ||
+        !NativeWrite(test, CheckPath(root, "public_api.zi"), "#scope_file\n#import \"transport\"\n#scope_export\nReadNumber :: () -> s32 { return 0 }\n") ||
+        !NativeWrite(test, source, "import { ReadNumber } from \"./public_api.zi\";\nexport function Value(): s32 { return ReadNumber(); }\n") { return false }
+    arguments := string.[test.ziran, "check", "--module-path", root, "--root", root, source]
+    unused NativeRun(test, arguments[:])
+    return !test.failed
+}
+
 // Exercise ordinary project discovery/self exports and dependency invalidation.
 // The fixture uses the normal development override for this in-flight toolchain;
 // released clean-project pins are verified separately by the migration campaign.
@@ -827,6 +838,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeCleanup(*test)
     NativeSet(*test, "GO111MODULE", "off"); NativeSet(*test, "GOTOOLCHAIN", "local")
     NativeSet(*test, "GOPROXY", "off"); NativeSet(*test, "GOSUMDB", "off")
+    if !TsxPrivateImport(*test) { return 1 }
     root := CheckPath(test.work, "source")
     source := CheckPath(root, "native_app.tsx")
     saved_root := CheckPath(test.work, "ir")

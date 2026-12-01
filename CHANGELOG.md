@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- TypeScript `async` functions and arrows convert natively. `await` works as
+  a statement, a declaration initializer, an assignment or a returned value,
+  including inside `if`, `while`, `for`, `try` and `catch`. Async functions
+  return managed promises, suspend at each `await` and resume from the realm's
+  microtask queue in order on the engine, native code and Wasm. An unhandled
+  rejection ends the run with `Uncaught (in promise)`, the value and status 1.
+  An `await` inside `finally`, a condition, a loop header or a larger
+  expression is reported by name.
+- `make check` runs faster: the Go round trip compares saved-IR Go with the
+  source form's instead of rebuilding and rerunning it, both Wasm checks share
+  one runtime library build, and lowering looks up string globals and array
+  types through indexes.
+
 - Managed TypeScript supports class constructors, inherited and static methods,
   public fields and private field brands. Class instances keep their identity
   through exception handling. Explicit standard `Array` types keep managed

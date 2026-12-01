@@ -791,13 +791,16 @@ TS
 TsxManagedRecords :: (test: *NativeTest) -> bool {
     root := CheckPath(test.work, "managed_typescript")
     source := CheckPath(root, "managed.ts")
+    sibling := CheckPath(test.work, "managed_count.ts")
+    if !NativeWrite(test, sibling, "export function CountValue(): number { return 42; }\n") { return false }
     if !NativeWrite(test, source, #string TS
+import {CountValue} from "../managed_count.ts";
 interface Label { kind: "label"; text?: string | null }
 interface Count { kind: "count"; value: number }
 type Item = Label | Count;
 function Make(label: boolean): Item {
     if (label) { return {kind: "label"}; }
-    return {kind: "count", value: 42};
+    return {kind: "count", value: CountValue()};
 }
 function Optional(active: boolean, item: Item): Item | null {
     return active ? item : null;
@@ -841,7 +844,7 @@ TS
         "-o", CheckPath(root, "rejected.zx"), source]
     result := NativeInvoke(test, rejected[:])
     return NativeAssert(test, result.code > 0 && result.code < 124 &&
-        TextContains(result.error, "managed.ts:26:1: ts2zi.managed.entry_signature:"),
+        TextContains(result.error, "managed.ts:27:1: ts2zi.managed.entry_signature:"),
         CheckConcat("missing authored managed entry diagnostic: ", result.error))
 }
 

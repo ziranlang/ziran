@@ -197,10 +197,6 @@ typedef struct ZirVector ZirVector;
 #define ZIRAN_TYPE_FORWARD_MoveState
 typedef struct MoveState MoveState;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray21__u8
-#define ZIRAN_TYPE_FORWARD_CheckArray21__u8
-typedef struct CheckArray21__u8 CheckArray21__u8;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_CheckArray8_u8
 #define ZIRAN_TYPE_FORWARD_CheckArray8_u8
 typedef struct CheckArray8_u8 CheckArray8_u8;
@@ -644,10 +640,6 @@ struct MoveState {
     int32_t moved;
     int32_t moved_path_count;
     CheckArray32_CheckArray128_u8 moved_paths;
-};
-
-struct CheckArray21__u8 {
-    uint8_t* items[21];
 };
 
 struct CheckArray8_u8 {

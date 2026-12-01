@@ -443,23 +443,24 @@ check_file_scope_enum_names :: (module: *IR.ZirModule, expression: *IR.ZirFuncti
     return 1
 }
 
+#scope_file
+scalar_type_names: [21]string = .{"s8", "u8", "", "s16", "u16", "s32", "u32", "s64", "u64", "", "bool", "void", "", "isize", "usize", "", "string", "", "float32", "float64", ""};
+scalar_type_first: [8]u8 = .{0, 0, 0, 3, 10, 13, 16, 18};
+
 #scope_export
 #program_export "ScalarType"
 ScalarType :: (type: *u8) -> *u8 {
-    names: CheckArray21__u8 = .{items = .{CheckCString("s8"), CheckCString("u8"), null, CheckCString("s16"), CheckCString("u16"), CheckCString("s32"), CheckCString("u32"), CheckCString("s64"), CheckCString("u64"), null, CheckCString("bool"), CheckCString("void"), null, CheckCString("isize"), CheckCString("usize"), null, CheckCString("string"), null, CheckCString("float32"), CheckCString("float64"), null}}
-    first: CheckArray8_u8 = .{items = .{cast(u8)(0), cast(u8)(0), cast(u8)(0), cast(u8)(3), cast(u8)(10), cast(u8)(13), cast(u8)(16), cast(u8)(18)}}
     length: usize = strnlen(type, cast(usize)(8))
     if ((length < cast(usize)(2)) || (length > cast(usize)(7))) {
         return CheckCString("")
     }
-    {
-        name: **u8 = cast(**u8)(cast(usize)(cast(**u8)(*((names).items))) + cast(usize)((first).items[length]) * size_of(*u8))
-        while check_loop_25 := ((name)[0] != null) {
-            if !(memcmp(cast(*void)(type), cast(*void)((name)[0]), length) != 0) {
-                return (name)[0]
-            }
-            CheckPost2(*(name))
+    at: usize = cast(usize)(scalar_type_first[length])
+    while scalar_type_names[at].count != 0 {
+        name := CheckCString(scalar_type_names[at])
+        if ((name)[0] == (type)[0]) && !(memcmp(cast(*void)(type), cast(*void)(name), length) != 0) {
+            return name
         }
+        at += 1
     }
     return CheckCString("")
 }

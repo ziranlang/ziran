@@ -82,6 +82,22 @@ async function main() {
   assert.notEqual(overflow.status, 0);
   assert.match(overflow.diagnostics, /playground\.tsx:2:5:.*integer literal does not fit u8/);
   assert.deepEqual(overflow.stages, ['check']);
+  const contracts = await runTypeScript(`import {checks, modify, run, typeInfo} from "ziran:contracts";
+function Retain<T>(value: T): T {
+    modify(typeInfo<T>().size === 4n);
+    return value;
+}
+const WordSize = run(typeInfo<s32>().size);
+export function Answer(): s32 { return checks(Retain(s32(WordSize))); }`);
+  assert.equal(contracts.status, 0, contracts.diagnostics);
+  assert.equal(contracts.output, '4');
+  assert.deepEqual(contracts.stages, ['check', 'build', 'run']);
+  const misplacedRun = await runTypeScript(`import {run} from "ziran:contracts";
+export function Answer(): s32 { return s32(run(4n)); }`);
+  assert.notEqual(misplacedRun.status, 0);
+  assert.match(misplacedRun.diagnostics, /playground\.tsx:2:\d+: ts2zi\.contract\.run:/);
+  assert.deepEqual(misplacedRun.stages, []);
+  assert.equal(misplacedRun.output, '');
   assert.equal(run('Answer :: () -> s32 { return 18; }').output, '18');
   console.log('Playground runtime: examples, imports, 64-bit integers, compile-time values, UTF-8, floats, diagnostics, execution limits, and recovery passed');
 }

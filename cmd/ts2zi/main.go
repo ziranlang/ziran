@@ -265,6 +265,8 @@ func checkModules(ctx context.Context, checker []string, root string, modules []
 		line := scanner.Text()
 		if item, ok := checkedDiagnostic(line, root, modules); ok {
 			line = item.Error()
+		} else {
+			line = checkedLawEvidence(line, root, modules)
 		}
 		if text.Len() != 0 {
 			text.WriteByte('\n')
@@ -287,17 +289,49 @@ func checkedDiagnostic(line, root string, modules []moduleOutput) (frontendError
 	if json.Unmarshal([]byte(line), &diagnostic) != nil || diagnostic.Code == "" {
 		return frontendError{}, false
 	}
-	if filepath.IsAbs(diagnostic.Path) {
-		path, err := filepath.Rel(root, diagnostic.Path)
+	span, ok := checkedSourceSpan(diagnostic.Path, diagnostic.Line, root, modules)
+	return frontendError{span, diagnostic.Code, diagnostic.Message}, ok
+}
+
+func checkedLawEvidence(line, root string, modules []moduleOutput) string {
+	var evidence map[string]json.RawMessage
+	var location struct {
+		File   string `json:"file"`
+		Line   int    `json:"line"`
+		Column int    `json:"column"`
+	}
+	if json.Unmarshal([]byte(line), &evidence) != nil || evidence["law"] == nil || json.Unmarshal(evidence["span"], &location) != nil {
+		return line
+	}
+	span, ok := checkedSourceSpan(location.File, location.Line, root, modules)
+	if !ok {
+		return line
+	}
+	location.File, location.Line, location.Column = span.Path, span.Line, span.Column
+	locationJSON, err := json.Marshal(location)
+	if err != nil {
+		return line
+	}
+	evidence["span"] = locationJSON
+	mapped, err := json.Marshal(evidence)
+	if err != nil {
+		return line
+	}
+	return string(mapped)
+}
+
+func checkedSourceSpan(path string, line int, root string, modules []moduleOutput) (sourceSpan, bool) {
+	if filepath.IsAbs(path) {
+		relative, err := filepath.Rel(root, path)
 		if err != nil {
-			return frontendError{}, false
+			return sourceSpan{}, false
 		}
-		diagnostic.Path = path
+		path = relative
 	}
 	for _, module := range modules {
-		if diagnostic.Path == module.Path && diagnostic.Line > 0 && diagnostic.Line <= len(module.Lines) {
-			return frontendError{module.Lines[diagnostic.Line-1], diagnostic.Code, diagnostic.Message}, true
+		if path == module.Path && line > 0 && line <= len(module.Lines) {
+			return module.Lines[line-1], true
 		}
 	}
-	return frontendError{}, false
+	return sourceSpan{}, false
 }

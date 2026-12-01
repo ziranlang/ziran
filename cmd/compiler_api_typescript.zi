@@ -869,6 +869,32 @@ declare namespace JSX {
     interface ElementChildrenAttribute { children: {}; }
     type LibraryManagedAttributes<C, P> = typeof nativeInitialization extends keyof P ? Partial<NativeJsxProps<P>> : NativeJsxProps<P>;
 }
+declare module "ziran:contracts" {
+    const nativeContract: unique symbol;
+    type NativeProcedure = (...args: never[]) => unknown;
+    export type Law<Predicate extends () => boolean> = { readonly [nativeContract]: Predicate };
+    const theoremContract: unique symbol;
+    type NativePredicate = (...args: never[]) => boolean;
+    export type Theorem<Predicate extends NativePredicate> = { readonly [theoremContract]: Predicate };
+    type ProofStep = "refl" | "ring" | "cases" | readonly ["unfold", NativeProcedure];
+    export type Proof<Claim extends Theorem<NativePredicate>, Steps extends readonly ProofStep[]> =
+        { readonly [nativeContract]: [Claim, Steps] };
+    export type CCall<Signature extends NativeProcedure> = Signature & { readonly [nativeContract]?: "c_call" };
+    export type Foreign<Signature extends NativeProcedure, Library extends string, Symbol extends string> =
+        Signature & { readonly [nativeContract]?: [Library, Symbol] };
+    export function checks<T>(value: T): T;
+    export function run<T>(value: T): T;
+    export function modify(predicate: boolean): void;
+    export type TypeInfo<T> = {
+        readonly name: string;
+        readonly size: bigint;
+        readonly field_count: bigint;
+        readonly fields: readonly { readonly name: string; readonly has_note: boolean; readonly note: string }[];
+        readonly is_vec: boolean;
+    };
+    export function typeInfo<T>(): TypeInfo<T>;
+}
+
 TS
     out: Vec(u8); Append(*out, language)
     // Compiler primitives are bare names, with checked standard declarations

@@ -1,0 +1,283 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+)
+
+const contractModule = "ziran:contracts"
+
+func (l *lowerer) contractName(node *ast.Node) string {
+	if l.globals == "" || node == nil || node.Kind != ast.KindIdentifier {
+		return ""
+	}
+	symbol := l.check.GetSymbolAtLocation(node)
+	if symbol == nil {
+		return ""
+	}
+	if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = l.check.GetAliasedSymbol(symbol)
+	}
+	if symbol == nil || len(symbol.Declarations()) == 0 {
+		return ""
+	}
+	name := ""
+	for _, declaration := range symbol.Declarations() {
+		module := declaration.Parent
+		if module == nil || module.Kind != ast.KindModuleBlock {
+			return ""
+		}
+		module = module.Parent
+		if module == nil || module.Kind != ast.KindModuleDeclaration || module.Name().Text() != contractModule ||
+			ast.GetSourceFileOfNode(declaration).FileName().AsString() != l.globals {
+			return ""
+		}
+		name = declaration.Name().Text()
+	}
+	return name
+}
+
+func (l *lowerer) lowerContractImport(node *ast.Node) {
+	clause := node.AsImportDeclaration().ImportClause
+	if clause == nil || clause.Name() != nil || clause.AsImportClause().NamedBindings == nil ||
+		clause.AsImportClause().NamedBindings.Kind != ast.KindNamedImports {
+		l.fail(node, "contract.import", "import checked native contracts by name")
+		return
+	}
+	for _, binding := range clause.AsImportClause().NamedBindings.Elements() {
+		if l.contractName(binding.Name()) == "" {
+			l.fail(binding, "contract.import", "the contract must come from the checked native declaration module")
+			return
+		}
+	}
+}
+
+func (l *lowerer) contractType(node *ast.Node, expected string) bool {
+	return node != nil && node.Kind == ast.KindTypeReference && l.contractName(node.AsTypeReferenceNode().TypeName) == expected
+}
+
+func (l *lowerer) lowerContractDeclaration(node *ast.Node) bool {
+	if node.Kind == ast.KindTypeAliasDeclaration && l.contractType(node.Type(), "CCall") {
+		args := node.Type().TypeArguments()
+		if len(args) != 1 || args[0].Kind != ast.KindFunctionType {
+			l.fail(node.Type(), "contract.c_call", "CCall requires an explicit function signature")
+			return true
+		}
+		l.line(node, l.declaredName(node.Name())+" :: "+l.procedureType(args[0])+" #c_call;")
+		return true
+	}
+	if node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient == 0 {
+		return false
+	}
+	list := node.AsVariableStatement().DeclarationList
+	if list.Flags&ast.NodeFlagsConst == 0 {
+		return false
+	}
+	for _, declaration := range list.AsVariableDeclarationList().Declarations.Nodes {
+		typ := declaration.Type()
+		switch {
+		case l.contractType(typ, "Foreign"):
+			l.lowerForeign(declaration)
+		case l.contractType(typ, "Law"):
+			l.lowerLaw(declaration)
+		case l.contractType(typ, "Theorem"):
+			l.lowerTheorem(declaration)
+		case l.contractType(typ, "Proof"):
+			l.lowerProof(declaration)
+		default:
+			l.fail(declaration, "contract.declaration", "ambient constants require a checked Foreign, Law, Theorem or Proof descriptor")
+		}
+	}
+	return true
+}
+
+func (l *lowerer) lowerForeign(node *ast.Node) {
+	args := node.Type().TypeArguments()
+	if len(args) != 3 || args[0].Kind != ast.KindFunctionType || args[1].Kind != ast.KindLiteralType || args[2].Kind != ast.KindLiteralType {
+		l.fail(node.Type(), "contract.foreign", "Foreign requires an explicit signature, library and exported symbol")
+		return
+	}
+	library, procedure := args[1].AsLiteralTypeNode().Literal, args[2].AsLiteralTypeNode().Literal
+	for _, value := range []*ast.Node{library, procedure} {
+		if value.Kind != ast.KindStringLiteral || value.Text() == "" || strings.ContainsAny(value.Text(), "\x00\r\n") {
+			l.fail(value, "contract.foreign", "the library and symbol must be nonempty string literals")
+			return
+		}
+	}
+	name := l.declaredName(node.Name())
+	external := " " + quoteZiran(procedure.Text())
+	if library.Text() == "host_api" {
+		if procedure.Text() != name {
+			l.fail(procedure, "contract.foreign", "a host capability uses its declared procedure name")
+			return
+		}
+		external = ""
+	}
+	alias := fmt.Sprintf("__ts_foreign_%d", len(l.aliases))
+	l.aliases = append(l.aliases, emittedAlias{lines: []emittedLine{{l.span(library), alias + " :: #system_library " + quoteZiran(library.Text()) + ";"}}})
+	signature := l.procedureSignature(args[0], false)
+	l.line(node, name+" :: "+signature+" #foreign "+alias+external+";")
+}
+
+func (l *lowerer) lowerLaw(node *ast.Node) {
+	args := node.Type().TypeArguments()
+	if len(args) != 1 || args[0].Kind != ast.KindTypeQuery {
+		l.fail(node.Type(), "contract.law", "Law requires typeof a checked zero-argument predicate")
+		return
+	}
+	predicate := args[0].AsTypeQueryNode().ExprName
+	l.line(node, "#law "+l.declaredName(node.Name())+" custom "+l.reference(predicate)+"();")
+}
+
+func (l *lowerer) declarationForName(node *ast.Node) *ast.Node {
+	symbol := l.check.GetSymbolAtLocation(node)
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = l.check.GetAliasedSymbol(symbol)
+	}
+	if symbol == nil || len(symbol.Declarations()) != 1 {
+		return nil
+	}
+	return symbol.Declarations()[0]
+}
+
+func (l *lowerer) lowerTheorem(node *ast.Node) {
+	args := node.Type().TypeArguments()
+	if len(args) != 1 || args[0].Kind != ast.KindTypeQuery {
+		l.fail(node.Type(), "contract.theorem", "Theorem requires typeof a named predicate")
+		return
+	}
+	name := args[0].AsTypeQueryNode().ExprName
+	predicate := l.declarationForName(name)
+	if predicate == nil || predicate.Kind != ast.KindFunctionDeclaration || len(predicate.TypeParameters()) != 0 || len(predicate.Parameters()) == 0 {
+		l.fail(name, "contract.theorem", "the predicate must declare explicit quantified parameters")
+		return
+	}
+	var variables, parameters []string
+	for _, parameter := range predicate.Parameters() {
+		spec := parameter.AsParameterDeclaration()
+		if spec.Type == nil || spec.Initializer != nil || spec.QuestionToken != nil || spec.DotDotDotToken != nil {
+			l.fail(parameter, "contract.theorem", "quantified parameters require explicit types and fixed arity")
+			return
+		}
+		variable := l.name(parameter.Name())
+		variables = append(variables, variable)
+		parameters = append(parameters, variable+": "+l.typeNode(spec.Type))
+	}
+	l.line(node, "#law "+l.declaredName(node.Name())+" theorem "+strings.Join(parameters, ", ")+" => "+l.reference(name)+"("+strings.Join(variables, ", ")+");")
+}
+
+func (l *lowerer) lowerProof(node *ast.Node) {
+	args := node.Type().TypeArguments()
+	if len(args) != 2 || args[0].Kind != ast.KindTypeQuery || args[1].Kind != ast.KindTupleType {
+		l.fail(node.Type(), "contract.proof", "Proof requires typeof a theorem and a tuple of typed proof steps")
+		return
+	}
+	name := args[0].AsTypeQueryNode().ExprName
+	claim := l.declarationForName(name)
+	if claim == nil || claim.Kind != ast.KindVariableDeclaration || ast.GetSourceFileOfNode(claim) != l.file || !l.contractType(claim.Type(), "Theorem") {
+		l.fail(name, "contract.proof", "the proof must name a checked theorem declared in this module")
+		return
+	}
+	l.line(node, "#proof "+l.name(name)+" {")
+	for _, step := range args[1].AsTupleTypeNode().Elements.Nodes {
+		l.line(step, l.proofStep(step))
+	}
+	l.line(node, "}")
+}
+
+func (l *lowerer) proofStep(step *ast.Node) string {
+	if step.Kind == ast.KindLiteralType {
+		literal := step.AsLiteralTypeNode().Literal
+		if literal.Kind == ast.KindStringLiteral {
+			switch literal.Text() {
+			case "refl", "ring", "cases":
+				return literal.Text() + ";"
+			}
+		}
+	}
+	if step.Kind == ast.KindTupleType {
+		parts := step.AsTupleTypeNode().Elements.Nodes
+		if len(parts) == 2 && parts[0].Kind == ast.KindLiteralType && parts[1].Kind == ast.KindTypeQuery {
+			operator := parts[0].AsLiteralTypeNode().Literal
+			if operator.Kind == ast.KindStringLiteral && operator.Text() == "unfold" {
+				name := parts[1].AsTypeQueryNode().ExprName
+				return "unfold " + l.reference(name) + ";"
+			}
+		}
+	}
+	return l.fail(step, "contract.proof_step", "expected refl, ring, cases or an unfold step naming a procedure")
+}
+
+func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
+	args := node.AsCallExpression().Arguments.Nodes
+	types := node.TypeArguments()
+	switch name {
+	case "checks":
+		if len(args) == 1 && len(types) <= 1 {
+			return "(#checks (" + l.expression(args[0]) + "))"
+		}
+	case "typeInfo":
+		if len(args) == 0 && len(types) == 1 {
+			return "type_info(" + l.typeNode(types[0]) + ")"
+		}
+	case "run":
+		return l.fail(node, "contract.run", "run requires a top-level constant initializer")
+	case "modify":
+		return l.fail(node, "contract.modify", "modify must be the first statement of a generic procedure")
+	}
+	return l.fail(node, "contract.call", "invalid arguments to checked native contract "+name)
+}
+
+func (l *lowerer) lowerRunBinding(declaration *ast.Node, allowed bool) bool {
+	value := declaration.Initializer()
+	if value == nil || value.Kind != ast.KindCallExpression || l.contractName(value.Expression()) != "run" {
+		return false
+	}
+	args := value.AsCallExpression().Arguments.Nodes
+	if !allowed || len(args) != 1 {
+		l.fail(value, "contract.run", "run requires a top-level constant initializer and one compile-time value")
+		return true
+	}
+	l.line(declaration, l.declaredName(declaration.Name())+" :: #run "+l.expression(args[0])+";")
+	return true
+}
+
+func (l *lowerer) modification(node *ast.Node) *ast.Node {
+	body := node.Body().Statements()
+	if len(body) == 0 || body[0].Kind != ast.KindExpressionStatement {
+		return nil
+	}
+	call := body[0].Expression()
+	if call.Kind != ast.KindCallExpression || l.contractName(call.Expression()) != "modify" {
+		return nil
+	}
+	args := call.AsCallExpression().Arguments.Nodes
+	if len(args) != 1 {
+		l.fail(call, "contract.modify", "modify requires one checked predicate")
+		return nil
+	}
+	return args[0]
+}
+
+func (l *lowerer) startModification(node *ast.Node) {
+	l.genericTypes = make(map[*ast.Symbol]bool)
+	for _, parameter := range node.TypeParameters() {
+		typ := parameter.AsTypeParameterDeclaration()
+		if typ.Constraint != nil || typ.DefaultType != nil {
+			l.fail(parameter, "contract.modify_parameter", "use the modify predicate to constrain this generic parameter")
+			return
+		}
+		l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] = false
+	}
+}
+
+func (l *lowerer) checkModificationBindings(node *ast.Node) {
+	for _, parameter := range node.TypeParameters() {
+		if !l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] {
+			l.fail(parameter, "contract.modify_inference", "native generic parameters must be inferred from a procedure parameter")
+			return
+		}
+	}
+}

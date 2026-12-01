@@ -68,6 +68,12 @@ func (l *lowerer) asyncImport() string {
 func (l *lowerer) asyncFieldType(node *ast.Node, symbol *ast.Symbol) (string, string) {
 	storage := l.declaredType(symbol)
 	if binding := l.capturedBinding(symbol); binding != nil && binding.cell {
+		list := node.Parent.Parent
+		if list != nil && list.Kind == ast.KindVariableDeclarationList && list.Flags&ast.NodeFlagsLet != 0 &&
+			list.Parent != nil && list.Parent.Kind == ast.KindForStatement &&
+			list.Parent.AsForStatement().Initializer == list && containsAwait(list.Parent) {
+			return "*" + l.scalarOperation("ValueCell"), "."
+		}
 		for ancestor := node.Parent; ancestor != nil && !ast.IsFunctionLike(ancestor); ancestor = ancestor.Parent {
 			switch ancestor.Kind {
 			case ast.KindWhileStatement, ast.KindForStatement, ast.KindForOfStatement, ast.KindForInStatement, ast.KindDoStatement:
@@ -188,31 +194,62 @@ func (l *lowerer) asyncPlanActivation(plan *closurePlan, name string) *asyncActi
 	return activation
 }
 
+func asyncAwaitExpression(node *ast.Node) *ast.Node {
+	expression := unwrapParens(node)
+	if operand := awaitOperand(expression); operand != nil {
+		return operand
+	}
+	if expression.Kind == ast.KindBinaryExpression && expression.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
+		binary := expression.AsBinaryExpression()
+		if unwrapParens(binary.Left).Kind == ast.KindIdentifier {
+			return awaitOperand(binary.Right)
+		}
+	}
+	return nil
+}
+
+func asyncAwaitList(node *ast.Node) *ast.Node {
+	declarations := node.AsVariableDeclarationList().Declarations.Nodes
+	if len(declarations) == 1 && declarations[0].Initializer() != nil {
+		return awaitOperand(declarations[0].Initializer())
+	}
+	return nil
+}
+
 func asyncAwaitStatement(node *ast.Node) *ast.Node {
-	if node.Parent != nil && ast.IsFunctionLike(node.Parent) && node.Parent.Body() == node {
-		return awaitOperand(node)
+	if parent := node.Parent; parent != nil {
+		if ast.IsFunctionLike(parent) && parent.Body() == node {
+			return awaitOperand(node)
+		}
+		if parent.Kind == ast.KindForStatement {
+			statement := parent.AsForStatement()
+			if node == statement.Initializer || node == statement.Incrementor {
+				if node.Kind == ast.KindVariableDeclarationList {
+					return asyncAwaitList(node)
+				}
+				return asyncAwaitExpression(node)
+			}
+		}
 	}
 	switch node.Kind {
 	case ast.KindExpressionStatement:
-		expression := unwrapParens(node.Expression())
-		if operand := awaitOperand(expression); operand != nil {
-			return operand
-		}
-		if expression.Kind == ast.KindBinaryExpression && expression.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
-			binary := expression.AsBinaryExpression()
-			if unwrapParens(binary.Left).Kind == ast.KindIdentifier {
-				return awaitOperand(binary.Right)
-			}
-		}
+		return asyncAwaitExpression(node.Expression())
 	case ast.KindReturnStatement:
 		if value := node.Expression(); value != nil {
 			return awaitOperand(value)
 		}
 	case ast.KindVariableStatement:
-		declarations := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes
-		if len(declarations) == 1 && declarations[0].Initializer() != nil {
-			return awaitOperand(declarations[0].Initializer())
-		}
+		return asyncAwaitList(node.AsVariableStatement().DeclarationList)
+	}
+	return nil
+}
+
+func asyncCondition(node *ast.Node) *ast.Node {
+	switch node.Kind {
+	case ast.KindIfStatement, ast.KindWhileStatement, ast.KindDoStatement:
+		return node.Expression()
+	case ast.KindForStatement:
+		return node.AsForStatement().Condition
 	}
 	return nil
 }
@@ -226,7 +263,20 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 		if ast.IsFunctionLike(child) {
 			return false
 		}
+		if _, condition := activation.states[child]; condition {
+			return false
+		}
 		first := activation.count + 1
+		if condition := asyncCondition(child); condition != nil {
+			if operand := awaitOperand(condition); operand != nil && !containsAwait(operand) {
+				if finally {
+					l.fail(condition, "lower.async.await_position", "await inside finally requires a saved pending completion")
+					return true
+				}
+				activation.count++
+				activation.states[condition] = activation.count
+			}
+		}
 		if operand := asyncAwaitStatement(child); operand != nil && !containsAwait(operand) {
 			if finally {
 				l.fail(child, "lower.async.await_position", "await inside finally requires a saved pending completion")
@@ -234,6 +284,9 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 			}
 			activation.count++
 			activation.states[child] = activation.count
+		} else if child.Kind == ast.KindAwaitExpression {
+			l.fail(child, "lower.async.await_position", "await inside this expression requires a saved resume point")
+			return true
 		} else if child.Kind == ast.KindTryStatement {
 			statement := child.AsTryStatement()
 			visit(statement.TryBlock, finally)
@@ -441,19 +494,21 @@ func (l *lowerer) asyncStatementHook(node *ast.Node) bool {
 		l.asyncAwait(node, state, a)
 	} else {
 		switch node.Kind {
-		case ast.KindBlock, ast.KindTryStatement:
+		case ast.KindBlock, ast.KindTryStatement, ast.KindLabeledStatement:
 			l.statement(node)
 		case ast.KindIfStatement:
 			statement := node.AsIfStatement()
-			if containsAwait(statement.Expression) {
-				l.fail(statement.Expression, "lower.async.await_position", "await inside a condition requires a statement-capable expression plan")
-				return true
-			}
 			then := "false"
 			if thenSpan, ok := a.ranges[statement.ThenStatement]; ok {
 				then = l.asyncInRange(thenSpan)
 			}
-			l.line(node, "if (__ts_resuming && "+then+") || (!__ts_resuming && "+l.condition(statement.Expression)+") {")
+			condition := statement.Expression
+			test := fmt.Sprintf("__ts_test_%d", l.span(node).Start)
+			l.line(condition, test+": bool")
+			l.asyncResumeBlock(condition)
+			l.line(condition, test+" = "+l.asyncTest(condition))
+			l.line(condition, "}")
+			l.line(node, "if (__ts_resuming && "+then+") || (!__ts_resuming && "+test+") {")
 			l.blockContents(statement.ThenStatement)
 			if statement.ElseStatement != nil {
 				l.line(statement.ElseStatement, "} else {")
@@ -461,41 +516,21 @@ func (l *lowerer) asyncStatementHook(node *ast.Node) bool {
 			}
 			l.line(node, "}")
 		case ast.KindWhileStatement:
-			if containsAwait(node.Expression()) {
-				l.fail(node.Expression(), "lower.async.await_position", "await inside a loop condition requires a statement-capable expression plan")
-				return true
-			}
-			l.line(node, "while __ts_resuming || "+l.condition(node.Expression())+" {")
+			l.line(node, "while "+l.loopLabel()+"true {")
+			l.asyncLoopTest(node.Expression())
 			l.loopBody(node.Statement(), loopStep{})
 			l.line(node, "}")
 		case ast.KindForStatement:
-			statement := node.AsForStatement()
-			if (statement.Condition != nil && containsAwait(statement.Condition)) || (statement.Incrementor != nil && containsAwait(statement.Incrementor)) ||
-				(statement.Initializer != nil && containsAwait(statement.Initializer)) {
-				l.fail(node, "lower.async.await_position", "await inside a loop header requires a statement-capable expression plan")
-				return true
-			}
-			l.line(node, "{")
-			if statement.Initializer != nil {
-				l.line(node, "if !__ts_resuming {")
-				if statement.Initializer.Kind == ast.KindVariableDeclarationList {
-					l.variableList(statement.Initializer, false)
-				} else {
-					l.expressionStatement(statement.Initializer)
-				}
-				l.line(node, "}")
-			}
-			condition := "true"
-			if statement.Condition != nil {
-				condition = l.condition(statement.Condition)
-			}
-			l.line(node, "while __ts_resuming || "+condition+" {")
-			l.line(statement.Statement, "{")
-			step := loopStep{expression: statement.Incrementor}
-			l.loopBody(statement.Statement, step)
-			l.line(statement.Statement, "}")
-			l.emitLoopStep(step, node)
+			l.asyncFor(node)
+		case ast.KindDoStatement:
+			first := fmt.Sprintf("__ts_do_first_%d", l.span(node).Start)
+			l.line(node, first+" := !__ts_resuming")
+			l.line(node, "while "+l.loopLabel()+"true {")
+			l.line(node, "if !"+first+" {")
+			l.asyncLoopTest(node.Expression())
 			l.line(node, "}")
+			l.line(node, first+" = false")
+			l.loopBody(node.Statement(), loopStep{})
 			l.line(node, "}")
 		default:
 			l.fail(node, "lower.async.await_position", "await inside this statement requires a saved resume point")
@@ -505,39 +540,116 @@ func (l *lowerer) asyncStatementHook(node *ast.Node) bool {
 	return true
 }
 
-func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
-	operand := asyncAwaitStatement(node)
+func (l *lowerer) asyncFor(node *ast.Node) {
+	statement := node.AsForStatement()
+	initializer := statement.Initializer
+	iterationCells := l.closurePerIterationFor(node)
+	l.line(node, "{")
+	if initializer != nil {
+		if iterationCells {
+			l.line(initializer, "if !__ts_resuming {")
+			for _, decl := range initializer.AsVariableDeclarationList().Declarations.Nodes {
+				binding := l.capturedBinding(l.check.GetSymbolOfDeclaration(decl))
+				if binding != nil && binding.cell {
+					l.closureCellAlloc(binding, decl, l.scalarOperation("Undefined")+"()", false)
+				}
+			}
+			l.line(initializer, "}")
+		}
+		l.asyncResumeBlock(initializer)
+		if state, ok := l.async.states[initializer]; ok {
+			l.asyncAwait(initializer, state, l.async)
+		} else if initializer.Kind == ast.KindVariableDeclarationList {
+			l.variableList(initializer, false)
+		} else {
+			l.expressionStatement(initializer)
+		}
+		l.line(initializer, "}")
+	}
+	first := ""
+	if statement.Incrementor != nil {
+		first = fmt.Sprintf("__ts_for_first_%d", l.span(node).Start)
+		l.line(node, first+" := !__ts_resuming")
+	}
+	l.line(node, "while "+l.loopLabel()+"true {")
+	if iterationCells {
+		l.line(initializer, "if !__ts_resuming {")
+		l.closureLoopVarCopies(initializer, node)
+		l.line(initializer, "}")
+	}
+	if step := statement.Incrementor; step != nil {
+		l.line(step, "if !"+first+" {")
+		l.asyncResumeBlock(step)
+		if state, ok := l.async.states[step]; ok {
+			l.asyncAwait(step, state, l.async)
+		} else {
+			l.expressionStatement(step)
+		}
+		l.line(step, "}")
+		l.line(step, "}")
+		l.line(step, first+" = false")
+	}
+	l.asyncLoopTest(statement.Condition)
+	l.loopBody(statement.Statement, loopStep{})
+	l.line(node, "}")
+	l.line(node, "}")
+}
+
+func (l *lowerer) asyncLoopTest(condition *ast.Node) {
+	if condition == nil {
+		return
+	}
+	l.asyncResumeBlock(condition)
+	l.line(condition, "if !("+l.asyncTest(condition)+") { break }")
+	l.line(condition, "}")
+}
+
+func (l *lowerer) asyncResumeBlock(node *ast.Node) {
+	guard := "!__ts_resuming"
+	if state, ok := l.async.states[node]; ok {
+		guard += " || " + l.asyncInRange([2]int{state, state})
+	}
+	l.line(node, "if "+guard+" {")
+}
+
+func (l *lowerer) asyncTest(condition *ast.Node) string {
+	if state, ok := l.async.states[condition]; ok {
+		l.asyncSuspend(condition, awaitOperand(condition), state)
+		return l.scalarOperation("ScalarTruthy") + "(job.input.value)"
+	}
+	return l.condition(condition)
+}
+
+func (l *lowerer) asyncSuspend(node, operand *ast.Node, state int) {
 	l.line(node, "if !__ts_resuming {")
 	value := l.closureArgumentValue(operand)
 	l.line(node, fmt.Sprintf("__ts_activation.header.state = %d", state))
-	l.line(node, l.asyncImport()+".Await(__ts_execution, "+value+", "+a.step+", *__ts_activation.header)")
+	l.line(node, l.asyncImport()+".Await(__ts_execution, "+value+", "+l.async.step+", *__ts_activation.header)")
 	l.line(node, "return")
 	l.line(node, "}")
 	l.line(node, "__ts_resuming = false")
 	l.line(node, "if job.input.kind == .Throw {")
 	l.routeThrow(node, "job.input.value", "job.input.site")
 	l.line(node, "}")
-	switch node.Kind {
-	case ast.KindVariableStatement:
-		binding := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
+}
+
+func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
+	l.asyncSuspend(node, asyncAwaitStatement(node), state)
+	list := node
+	if node.Kind == ast.KindVariableStatement {
+		list = node.AsVariableStatement().DeclarationList
+	}
+	if list.Kind == ast.KindVariableDeclarationList {
+		binding := list.AsVariableDeclarationList().Declarations.Nodes[0]
 		symbol := l.check.GetSymbolOfDeclaration(binding)
 		if captured := l.capturedBinding(symbol); captured != nil && captured.cell {
 			l.line(node, l.closuresOperation("CellInitialize")+"("+a.symbols[symbol]+", job.input.value)")
 		} else {
 			l.line(node, a.symbols[symbol]+" = "+l.asyncProject("job.input.value", symbol))
 		}
-	case ast.KindExpressionStatement:
-		expression := unwrapParens(node.Expression())
-		if expression.Kind == ast.KindBinaryExpression {
-			target := unwrapParens(expression.AsBinaryExpression().Left)
-			symbol := l.check.GetSymbolAtLocation(target)
-			if write := l.closureWrite(target, symbol, l.capturedBinding(symbol), "job.input.value"); write != "" {
-				l.line(node, write)
-			} else {
-				l.line(node, l.reference(target)+" = "+l.asyncProject("job.input.value", symbol))
-			}
-		}
-	case ast.KindReturnStatement, ast.KindAwaitExpression, ast.KindParenthesizedExpression:
+		return
+	}
+	if node.Kind == ast.KindReturnStatement || node.Parent != nil && ast.IsFunctionLike(node.Parent) && node.Parent.Body() == node {
 		if l.intercepting(pendingReturn) != nil {
 			l.handler.slot = true
 			l.line(node, "__ts_result = job.input.value")
@@ -547,6 +659,21 @@ func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
 		l.line(node, "output.value = job.input.value")
 		l.line(node, "output.kind = .Normal")
 		l.line(node, "return")
+		return
+	}
+	expression := node
+	if node.Kind == ast.KindExpressionStatement {
+		expression = node.Expression()
+	}
+	expression = unwrapParens(expression)
+	if expression.Kind == ast.KindBinaryExpression {
+		target := unwrapParens(expression.AsBinaryExpression().Left)
+		symbol := l.check.GetSymbolAtLocation(target)
+		if write := l.closureWrite(target, symbol, l.capturedBinding(symbol), "job.input.value"); write != "" {
+			l.line(node, write)
+		} else {
+			l.line(node, l.reference(target)+" = "+l.asyncProject("job.input.value", symbol))
+		}
 	}
 }
 

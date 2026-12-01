@@ -673,6 +673,9 @@ func (l *lowerer) beginClosureEntry(plan *closurePlan, name string, public bool)
 	if l.asyncEntry(plan, name, public) {
 		return
 	}
+	priorAsync := l.async
+	l.async = nil
+	defer func() { l.async = priorAsync }()
 	plan.emittedEntry = name
 	scope := l.closureScopes[plan.node]
 	l.closureStack = append(l.closureStack, scope)

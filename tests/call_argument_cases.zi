@@ -76,6 +76,10 @@ ConstructedRecordDefault :: (packet: Containers.Packet(s32) =
                              Containers.Packet(s32).{value = Base()}) -> s32 {
     return packet.value
 }
+GenericRecordDefault :: (first: $T, packet: *Containers.Packet(s32),
+                         extra: s32 = 2) -> s32 {
+    return packet.value + extra
+}
 FIXTURE_END;
 
 default_arguments_missing :: #string FIXTURE_END

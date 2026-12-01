@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Native TypeScript adds `nativeZero<T>()` for checked zero storage (fixed
+  arrays, value records, `Vec` and enums with a zero member), `NativePtr<T>`
+  for raw pointers with explicit null and guarded typed reads and writes,
+  separate from `NativeRef` borrows, and lowers a `try`/`finally` without
+  `catch` to native `defer`.
+
 - The checker no longer reads freed memory when it types a call to a foreign
   procedure declared in the calling module.
 

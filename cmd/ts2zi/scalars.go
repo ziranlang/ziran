@@ -116,6 +116,9 @@ func (l *lowerer) valueFor(node *ast.Node, expected *checker.Type) string {
 }
 
 func (l *lowerer) scalarNeedsTag(node *ast.Node) bool {
+	if l.asyncPlannedValue(node) != "" {
+		return true
+	}
 	if l.nativeText {
 		return false
 	}

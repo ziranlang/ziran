@@ -2,10 +2,16 @@
 
 ## [Unreleased]
 
+- Go export preserves left-to-right call argument evaluation when a later
+  argument needs a temporary, including calls that return records.
+- TypeScript caller locations use package-relative paths, so the same
+  package builds byte-identical bundles under any cache root.
 - TypeScript modules written in closure style initialize once in dependency
   order, and a read or write before a binding's declaration throws a catchable
   `ReferenceError`.
 - Native Go conversion supports the integer `min` and `max` builtins.
+- Native Go conversion supports `slices.BinarySearchFunc`, including
+  heterogeneous targets, captured comparators and its `(int, bool)` results.
 
 - `std/go_bits` and `std/go_math` add Go's `math/bits` and `math` for
   converted code. `math` is Go's portable implementation, the code Go runs on

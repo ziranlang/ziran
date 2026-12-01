@@ -26,6 +26,10 @@ Total :: (values: []s32) -> s64 {
     return sum
 }
 
+FirstByte :: (value: *void) -> u8 {
+    text := cast(*string)value
+    return (<<text)[0] + (<<text)[(<<text).count - 1]
+}
 Pick :: (dark: bool) -> float32 { return ifx dark then 0.55 else 0.5 }
 Half :: (value: float32) -> bool { return value == 0.5 }
 Float32Literals :: () -> bool {
@@ -51,6 +55,8 @@ main :: () -> s32 {
     VecPush(holder.fmt, 4)
     holder.count = 38
     if holder.count + cast(s32)holder.fmt[0] != 42 { return 13 }
+    word := "zy"
+    if FirstByte(cast(*void)*word) != 243 { return 14 }
     bytes: [4]u8
     Fill(bytes[:], 10)
     if bytes[0] != 10 || bytes[3] != 13 { return 3 }

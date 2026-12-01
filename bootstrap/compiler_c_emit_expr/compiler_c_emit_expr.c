@@ -7266,13 +7266,14 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             if (zir_foreign_compiler_c_emit_expr__strcmp(value_597, value_599) == 0) {
                 if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    zir_emit_postfix_base(&(buffers->a[0]), &(buffers->source[0]), 4096);
                     String value_602 = StringLiteral("%s[%s]");
                     uint8_t* value_603 = (void *)0;
                     {
                         String value_605 = value_602;
                         value_603 = ((compiler_c_emit_expr_StaticText*)(&(value_605)))->data;
                     }
-                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_603, &(buffers->a[0]), &(buffers->b[0])), 4096);
+                    compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_603, &(buffers->source[0]), &(buffers->b[0])), 4096);
                 } else {
                     Emitter* value_606 = e;
                     int32_t value_607 = expr->right;
@@ -7285,21 +7286,23 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         value_609 = compiler_c_range_IndexBelowCount(value_611->ranges, value_611->fn, value_611->module, ((ZirTarget)(value_611->target)) == ((ZirTarget)(0)), value_612, value_613);
                     }
                     if (value_609) {
+                        zir_emit_postfix_base(&(buffers->a[0]), &(buffers->source[0]), 4096);
                         String value_614 = StringLiteral("(uint8_t)%s.data[%s]");
                         uint8_t* value_615 = (void *)0;
                         {
                             String value_617 = value_614;
                             value_615 = ((compiler_c_emit_expr_StaticText*)(&(value_617)))->data;
                         }
-                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_615, &(buffers->a[0]), &(buffers->b[0])), 4096);
+                        compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_615, &(buffers->source[0]), &(buffers->b[0])), 4096);
                     } else {
+                        zir_emit_postfix_base(&(buffers->a[0]), &(buffers->source[0]), 4096);
                         String value_618 = StringLiteral("(uint8_t)ZIRAN_INDEX(%s.data, %s.length, %s)");
                         uint8_t* value_619 = (void *)0;
                         {
                             String value_621 = value_618;
                             value_619 = ((compiler_c_emit_expr_StaticText*)(&(value_621)))->data;
                         }
-                        int32_t value_622 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_619, &(buffers->a[0]), &(buffers->a[0]), &(buffers->b[0]));
+                        int32_t value_622 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_619, &(buffers->source[0]), &(buffers->source[0]), &(buffers->b[0]));
                         compiler_c_emit_expr_CheckFormat(value_622, 4096);
                     }
                 }

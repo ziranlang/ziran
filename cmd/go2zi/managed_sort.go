@@ -8,6 +8,9 @@ import (
 )
 
 func managedSortSymbol(pkg, symbol string) bool {
+	if pkg == "sort" && symbol == "Search" {
+		return true
+	}
 	return pkg == "slices" && (symbol == "SortFunc" || symbol == "SortStableFunc" || symbol == "Sort" || symbol == "BinarySearchFunc" || symbol == "BinarySearch")
 }
 
@@ -16,6 +19,9 @@ func managedSortSymbol(pkg, symbol string) bool {
 func (c *converter) managedSort(e *ast.CallExpr, pkg, symbol string) (string, bool) {
 	if c.managed == nil || c.active.generated || !managedSortSymbol(pkg, symbol) {
 		return "", false
+	}
+	if pkg == "sort" && symbol == "Search" {
+		return c.managedSortSearch(e), true
 	}
 	if symbol == "BinarySearchFunc" {
 		return c.managedBinarySearch(e), true

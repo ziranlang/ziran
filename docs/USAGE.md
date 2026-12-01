@@ -2036,6 +2036,14 @@ slice and element types, inferred or explicit generic calls, duplicate keys,
 NaNs and signed zero follow Go ordering. Both evaluated arguments remain
 rooted while runtime type descriptors are resolved.
 
+Native `sort.Search(n, predicate)` invokes the checked `func(int) bool` through
+`std/go_sort`, preserving argument and callback order, captured storage and
+allocating bound methods. Nonpositive bounds return zero without invoking a
+nil predicate; a nil predicate with a positive bound uses the runtime panic
+contract. Target-sized integer bounds, including the maximum value, use an
+overflow-safe midpoint. Function-type aliases work; defined function types
+still need their own managed representation and rooting support.
+
 Explicit native Go `panic(value)` uses the portable runtime's process failure
 contract: it prints Go 1.27's panic message to stderr and exits with status 2
 on C, Go, ZX and Wasm. Supported checked values retain named scalar formatting,

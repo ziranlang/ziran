@@ -475,6 +475,13 @@ func (c *converter) call(e *ast.CallExpr) string {
 		}
 	}
 	if c.info.Types[e.Fun].IsType() {
+		// An alias conversion preserves a managed function record. Emitting an
+		// aggregate cast here loses its checked body in the native backends.
+		if c.managed != nil && !c.active.generated && len(e.Args) == 1 && types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0])) {
+			if _, ok := c.info.TypeOf(e.Fun).Underlying().(*types.Signature); ok {
+				return c.expr(e.Args[0])
+			}
+		}
 		if len(e.Args) == 1 {
 			if text, ok := c.managedConvert(e.Args[0], c.info.TypeOf(e.Fun)); ok {
 				return text

@@ -418,7 +418,7 @@ SymMerge :: (s: *Sorter, a: s64, m: s64, b: s64) {
         i := m
         j := b
         while i < j {
-            h := (i + j) / 2
+            h := i + (j - i) / 2
             if Less(s, h, a) { i = h + 1 } else { j = h }
         }
         k := a
@@ -432,7 +432,7 @@ SymMerge :: (s: *Sorter, a: s64, m: s64, b: s64) {
         i := a
         j := m
         while i < j {
-            h := (i + j) / 2
+            h := i + (j - i) / 2
             if !Less(s, m, h) { i = h + 1 } else { j = h }
         }
         k := m
@@ -442,7 +442,7 @@ SymMerge :: (s: *Sorter, a: s64, m: s64, b: s64) {
         }
         return
     }
-    mid := (a + b) / 2
+    mid := a + (b - a) / 2
     n := mid + m
     start: s64 = 0
     r: s64 = 0
@@ -455,7 +455,7 @@ SymMerge :: (s: *Sorter, a: s64, m: s64, b: s64) {
     }
     p := n - 1
     while start < r {
-        c := (start + r) / 2
+        c := start + (r - start) / 2
         if !Less(s, p - c, c) { start = c + 1 } else { r = c }
     }
     end := n - start
@@ -521,7 +521,7 @@ GoSlicesBinarySearch :: (gc: *GoContext, x: GoSlice, elem: *GoType, target: *voi
     i: s64 = 0
     j := x.count
     while i < j {
-        h := (i + j) / 2
+        h := i + (j - i) / 2
         if OrderedLess(elem, Slot(*s, h), target) { i = h + 1 } else { j = h }
     }
     if i >= x.count { return i, false }
@@ -534,7 +534,7 @@ GoSlicesBinarySearchFunc :: (gc: *GoContext, x: GoSlice, elem: *GoType, target: 
     i: s64 = 0
     j := x.count
     while i < j {
-        h := (i + j) / 2
+        h := i + (j - i) / 2
         GoFuncCheck(gc, cmp)
         if cmp.code(gc, cmp.env, Slot(*s, h), target) < 0 { i = h + 1 } else { j = h }
     }
@@ -577,7 +577,7 @@ GoSortSearch :: (gc: *GoContext, n: s64, predicate: GoFunc(GoSortPredicate)) -> 
     i: s64 = 0
     j := n
     while i < j {
-        h := (i + j) / 2
+        h := i + (j - i) / 2
         GoFuncCheck(gc, predicate)
         if !predicate.code(gc, predicate.env, h) { i = h + 1 } else { j = h }
     }

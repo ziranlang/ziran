@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Foreign data declarations (`name: T #foreign lib "symbol";`) read C data
+  symbols such as `stdout` and `optind` on C, Go and native ZX; the engine and
+  Wasm reject them by name. Saved ZIR is format 77.
+- c2zi converts references to system-header variables such as `stdin`,
+  `stdout`, `stderr` and `optind`.
+
 - Managed TypeScript supports closures: captured `let`, `const` and `var`
   bindings live in collector-traced cells, so counters, per-iteration loop
   bindings, closures in objects and arrays, and recursion through captured

@@ -1,35 +1,358 @@
 package main
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/astnav"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
+	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
 type coreState struct {
-	inits   int
 	pending string
 	labels  map[string]int
+	plan    *modulePlan
+	ordered bool
+	work    []emittedLine
+	abrupt  bool
+	deps    []string
 }
 
-func (l *lowerer) coreDeclaration(node *ast.Node) bool {
+func moduleWork(node *ast.Node) bool {
 	switch node.Kind {
-	case ast.KindFunctionDeclaration:
-		return node.AsFunctionDeclaration().Body == nil
+	case ast.KindExpressionStatement, ast.KindIfStatement, ast.KindForStatement, ast.KindWhileStatement,
+		ast.KindDoStatement, ast.KindLabeledStatement, ast.KindBlock, ast.KindForOfStatement,
+		ast.KindTryStatement, ast.KindThrowStatement:
+		return true
 	}
 	return false
 }
 
-func (l *lowerer) moduleStatement(node *ast.Node) {
-	index := l.core.inits
-	l.core.inits++
-	name := fmt.Sprintf("__ts_init_%d", index)
-	l.startLocalBindings()
-	l.line(node, name+" :: () -> s32 {")
-	l.statement(node)
-	l.line(node, "return 0")
+func (l *lowerer) beginCore(file *ast.SourceFile) {
+	l.core.ordered = l.core.plan.runs[file.FileName()]
+}
+
+func staticInitializer(value *ast.Node) bool {
+	return nativeNumericConstant(value)
+}
+
+func moduleInitializes(file *ast.SourceFile, nativeText bool) bool {
+	for _, node := range file.Statements.Nodes {
+		if moduleWork(node) {
+			return true
+		}
+		if nativeText || node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
+			continue
+		}
+		list := node.AsVariableStatement().DeclarationList
+		for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
+			if value := decl.Initializer(); value != nil && !staticInitializer(value) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type modulePlan struct {
+	runs    map[tspath.RootedFilePath]bool
+	imports map[*ast.Node]tspath.RootedFilePath
+	entry   tspath.RootedFilePath
+}
+
+func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, nativeText bool) *modulePlan {
+	plan := &modulePlan{runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath)}
+	var work []tspath.RootedFilePath
+	for _, file := range files {
+		if moduleInitializes(file, nativeText) {
+			plan.runs[file.FileName()] = true
+			work = append(work, file.FileName())
+		}
+	}
+	if len(work) == 0 {
+		return plan
+	}
+	callers := make(map[tspath.RootedFilePath][]tspath.RootedFilePath)
+	for _, file := range files {
+		c, done := program.GetTypeCheckerForFile(ctx, file)
+		resolver := c.NewEmitResolver(printer.NewEmitContext())
+		verbatim := program.Options().VerbatimModuleSyntax.IsTrue()
+		if !verbatim {
+			resolver.MarkLinkedReferencesRecursively(file)
+		}
+		for _, node := range file.Statements.Nodes {
+			if node.Kind != ast.KindImportDeclaration {
+				continue
+			}
+			decl := node.AsImportDeclaration()
+			resolved := program.GetResolvedModuleFromModuleSpecifier(file, decl.ModuleSpecifier)
+			if !resolved.IsResolved() || paths[resolved.ResolvedFileName] == "" || !runtimeImport(decl, verbatim, resolver.IsReferencedAliasDeclaration) {
+				continue
+			}
+			plan.imports[node] = resolved.ResolvedFileName
+			callers[resolved.ResolvedFileName] = append(callers[resolved.ResolvedFileName], file.FileName())
+		}
+		done()
+	}
+	for i := 0; i < len(work); i++ {
+		for _, caller := range callers[work[i]] {
+			if !plan.runs[caller] {
+				plan.runs[caller] = true
+				work = append(work, caller)
+			}
+		}
+	}
+	return plan
+}
+
+func runtimeImport(decl *ast.ImportDeclaration, verbatim bool, referenced func(*ast.Node) bool) bool {
+	if decl.ImportClause == nil {
+		return true
+	}
+	clause := decl.ImportClause.AsImportClause()
+	if clause.IsTypeOnly() {
+		return false
+	}
+	if verbatim || (clause.Name() != nil && referenced(decl.ImportClause)) {
+		return true
+	}
+	bindings := clause.NamedBindings
+	if bindings == nil {
+		return false
+	}
+	if bindings.Kind == ast.KindNamespaceImport {
+		return referenced(bindings)
+	}
+	for _, binding := range bindings.Elements() {
+		if !binding.IsTypeOnly() && referenced(binding) {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *lowerer) noteModuleDependency(node *ast.Node, alias string) {
+	if l.core.plan.runs[l.core.plan.imports[node]] {
+		l.core.deps = append(l.core.deps, alias)
+	}
+}
+
+func (l *lowerer) coreDeclaration(node *ast.Node) bool {
+	switch {
+	case node.Kind == ast.KindFunctionDeclaration:
+		return node.AsFunctionDeclaration().Body == nil
+	case moduleWork(node):
+		l.moduleStatement(node)
+		return true
+	case node.Kind == ast.KindVariableStatement && l.core.ordered && !l.closureValues:
+		return l.moduleVariables(node)
+	}
+	return false
+}
+
+func (l *lowerer) inModuleBody(node *ast.Node, f func()) {
+	if l.core.abrupt {
+		return
+	}
+	previous, steps, frame := l.body, l.steps, l.frame
+	var lines []emittedLine
+	l.body, l.steps = &lines, nil
+	l.line(node, "{")
+	if l.managed != nil {
+		l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
+	}
+	l.beginModuleHandler(node)
+	f()
+	if l.managed != nil && l.frame.slots != 0 {
+		span := l.span(node)
+		lines = append(lines, emittedLine{span, fmt.Sprintf("__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, %d)", l.frame.slots)})
+		lines = append(lines, emittedLine{span, "defer __ts_objects.CloseValueFrame(__ts_execution, __ts_frame)"})
+	}
+	l.endHandler(node)
 	l.line(node, "}")
-	l.line(node, fmt.Sprintf("__ts_run_%d: s32 = %s();", index, name))
+	l.body, l.steps, l.frame = previous, steps, frame
+	l.core.work = append(l.core.work, lines...)
+}
+
+func (l *lowerer) moduleStatement(node *ast.Node) {
+	if l.core.abrupt || l.moduleCallsBeforeBinding(node) {
+		return
+	}
+	l.startLocalBindings()
+	l.inModuleBody(node, func() { l.statement(node) })
+	l.core.abrupt = !completesNormally(node)
+}
+
+func (l *lowerer) moduleVariables(node *ast.Node) bool {
+	list := node.AsVariableStatement().DeclarationList
+	if !l.varScope(list) {
+		return true
+	}
+	constant := list.Flags&ast.NodeFlagsConst != 0
+	scoped := l.scopeOf(node)
+	var assigned []*ast.Node
+	for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
+		if decl.Name().Kind != ast.KindIdentifier {
+			l.fail(decl, "lower.module_destructuring", "ordered module initialization requires identifier bindings")
+			return true
+		}
+		if l.managedValueType(l.declaredType(l.check.GetSymbolOfDeclaration(decl))) {
+			l.fail(decl, "managed.module_initialization", "managed module bindings require rooted global storage")
+			return true
+		}
+		value := decl.Initializer()
+		switch {
+		case value != nil && value.Kind == ast.KindCallExpression && l.contractName(value.Expression()) == "run":
+			l.line(decl, scoped)
+			l.lowerRunBinding(decl, constant)
+		case value != nil && constant && decl.Type() == nil && staticInitializer(value):
+			l.line(decl, scoped)
+			l.line(decl, l.declaredName(decl.Name())+" :: "+l.expression(value)+";")
+		default:
+			l.line(decl, scoped)
+			l.uninitializedBinding(decl, true)
+			if value != nil && !l.moduleCallsBeforeBinding(value) {
+				assigned = append(assigned, decl)
+			}
+		}
+	}
+	l.startLocalBindings()
+	for _, decl := range assigned {
+		l.inModuleBody(decl, func() {
+			l.stageExpression(decl.Initializer())
+			expected := l.declaredType(l.check.GetSymbolOfDeclaration(decl))
+			l.line(decl, l.declaredName(decl.Name())+" = "+l.valueFor(decl.Initializer(), expected))
+		})
+	}
+	return true
+}
+
+func (l *lowerer) scopeOf(node *ast.Node) string {
+	if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
+		return "#scope_export"
+	}
+	return "#scope_file"
+}
+
+func (l *lowerer) moduleCallsBeforeBinding(node *ast.Node) bool {
+	for _, statement := range l.file.Statements.Nodes {
+		if statement.End() < node.End() || statement.Kind != ast.KindVariableStatement {
+			continue
+		}
+		list := statement.AsVariableStatement().DeclarationList
+		if list.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) == 0 {
+			continue
+		}
+		for _, binding := range list.AsVariableDeclarationList().Declarations.Nodes {
+			if binding.Pos() < node.End() {
+				continue
+			}
+			if hasModuleCall(node) {
+				l.fail(node, "lower.module_tdz", "a top-level call before a later let or const needs per-binding initialization tracking")
+				return true
+			}
+			return false
+		}
+	}
+	return false
+}
+
+func hasModuleCall(node *ast.Node) bool {
+	if ast.IsFunctionLike(node) {
+		return false
+	}
+	return node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.ForEachChild(hasModuleCall)
+}
+
+func (l *lowerer) guardModuleEntry(node *ast.Node, context string) {
+	if l.core.ordered && l.core.plan.entry == l.file.FileName() && l.exceptions.entries[node] {
+		if l.managed == nil {
+			context = ""
+		}
+		l.line(node, "if __ts_module_state == 0 { unused __ts_module_boot("+context+") }")
+	}
+}
+
+func (l *lowerer) finishCore(file *ast.SourceFile) {
+	if l.err != nil || !l.core.ordered {
+		return
+	}
+	span := l.span(file.AsNode())
+	emit := func(text string) {
+		l.writeLine(emittedLine{span, text})
+	}
+	completion := l.scalarOperation("Completion")
+	stateParameters := "__ts_output: *" + completion
+	stateArguments := "__ts_output"
+	bootParameter, bootArgument := "", ""
+	if l.managed != nil {
+		context := "__ts_execution: *" + l.scalarOperation("Context")
+		stateParameters += ", " + context
+		stateArguments += ", __ts_execution"
+		if l.core.plan.entry != "" {
+			bootParameter, bootArgument = context, ", __ts_execution"
+		} else {
+			bootArgument = ", *__ts_session.context"
+		}
+	}
+	emit("#scope_file")
+	emit("__ts_module_state: s32;")
+	if !l.closureValues && len(l.core.work) > 0 {
+		emit("__ts_module_init :: (" + stateParameters + ") -> s32 {")
+		for _, line := range l.core.work {
+			l.writeLine(line)
+		}
+		if !l.core.abrupt {
+			emit("return 0")
+		}
+		emit("}")
+	}
+	emit("#scope_export")
+	emit("__ts_module_run :: (" + stateParameters + ") -> s32 {")
+	emit("if __ts_module_state == 2 { return 0 }")
+	emit("if __ts_module_state != 0 { return 1 }")
+	emit("__ts_module_state = 1")
+	for _, alias := range l.core.deps {
+		emit("if " + alias + ".__ts_module_run(" + stateArguments + ") != 0 { return 1 }")
+	}
+	if l.closureValues {
+		emit("if !__ts_module_ready { return 1 }")
+	} else if len(l.core.work) > 0 {
+		emit("if __ts_module_init(" + stateArguments + ") != 0 { return 1 }")
+	}
+	emit("__ts_module_state = 2")
+	emit("return 0")
+	emit("}")
+	if l.core.plan.entry != "" && l.core.plan.entry != file.FileName() {
+		return
+	}
+	emit("#scope_module")
+	emit("__ts_module_process :: #import \"std/guest_process\";")
+	emit("#scope_file")
+	emit("__ts_module_boot :: (" + bootParameter + ") -> s32 {")
+	if l.managed != nil && l.core.plan.entry == "" {
+		emit("__ts_session: __ts_objects.Session")
+		emit("__ts_objects.BeginSession(*__ts_session)")
+		emit("defer __ts_objects.EndSession(*__ts_session)")
+	}
+	emit("__ts_output: " + completion)
+	emit("if __ts_module_run(*__ts_output" + bootArgument + ") != 0 {")
+	for _, thrown := range l.exceptions.throws {
+		origin := ast.GetSourceFileOfNode(thrown)
+		site := l.rewrites.span(origin, astnav.GetStartOfNode(thrown, origin, false), thrown.End())
+		message := fmt.Sprintf("%s:%d:%d: ts2zi.module.initialization: uncaught throw", site.Path, site.Line, site.Column)
+		emit(fmt.Sprintf("if __ts_output.kind == .Throw && __ts_output.site.moduleIndex == %d && __ts_output.site.start == %d && __ts_output.site.end == %d { __ts_module_process.Fail(%s, 1) }", l.exceptions.modules[origin.FileName()], site.Start, site.End, quoteZiran(message)))
+	}
+	emit("__ts_module_process.Fail(\"ts2zi.module.initialization: failed\", 1)")
+	emit("}")
+	emit("return 0")
+	emit("}")
+	if l.core.plan.entry == "" {
+		emit("__ts_boot: s32 = __ts_module_boot();")
+	}
 }
 
 func (l *lowerer) nativeFinally(node *ast.Node) {

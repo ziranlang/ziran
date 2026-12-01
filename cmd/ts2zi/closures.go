@@ -446,7 +446,7 @@ func (l *lowerer) closureCompletionPtr() string {
 func init() {
 	externalCallDispatch = func(l *lowerer, call *ast.Node) bool {
 		decl := authoredProcedure(l.check, call)
-		return decl != nil && l.closurePlans[decl] != nil
+		return l.closureValues && decl != nil && l.closurePlans[decl] != nil
 	}
 }
 
@@ -1400,6 +1400,7 @@ func (l *lowerer) emitClosureMainWrapper(node *ast.Node, name string) {
 	}
 	l.closureLine("#scope_export")
 	l.closureLine(name + " :: ()" + resultType + " {")
+	l.guardModuleEntry(node, "EnsureRealm()")
 	if drain := l.asyncDrain("__ts_context"); drain != nil {
 		l.closureLine("    __ts_context := EnsureRealm()")
 		if resultType != "" {

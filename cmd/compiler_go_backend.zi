@@ -279,6 +279,7 @@ CStr :: (s: string) -> *u8 { return (cast(*StaticText)(*s)).data }
 FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 { return ifx fn.args_text != null then fn.args_text else CStr("") }
 StatementHasAssembly :: (st: *IR.ZirStmt) -> s32 { return cast(s32)(st.kind == .BLOCK_OPEN && st.assembly_text != null && st.assembly_text[0] != 0) }
 GoLowerState :: struct {
+    process_failure: *IR.ZirModule
     conv_arg_buffer: [8192]u8
     g_enum_count: s32
     g_enums: *ZirGoEnum
@@ -4347,7 +4348,14 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                 }
                             }
                             fprintf(f, CStr("}\n\n"))
-                            fprintf(f, CStr("var %s %sHost\n\n"), *(((ctx.g_externs)[first_host]).host_var)[0], *(guard)[0])
+                            host_name := *ctx.g_externs[first_host].host_var[0]
+                            if m == ctx.process_failure {
+                                fprintf(f, CStr("type %sProcessFailureHost struct { %sHost }\n"), *guard[0], *guard[0])
+                                fprintf(f, CStr("func (%sProcessFailureHost) FailHost(message string, status int32) { ziranStandaloneProcessFail(message, status) }\n"), *guard[0])
+                                fprintf(f, CStr("var %s %sHost = %sProcessFailureHost{}\n\n"), host_name, *guard[0], *guard[0])
+                            } else {
+                                fprintf(f, CStr("var %s %sHost\n\n"), host_name, *guard[0])
+                            }
                             fprintf(f, CStr("// Set%sHost wires the '#foreign host_api' bridge before"), *(guard)[0])
                             fprintf(f, CStr(" the first frame runs.\nfunc Set%sHost(host %sHost)"), *(guard)[0], *(guard)[0])
                             fprintf(f, CStr(" {\n\t%s = host\n}\n\n"), *(((ctx.g_externs)[first_host]).host_var)[0])
@@ -4836,9 +4844,11 @@ GoLowerInContext :: (programs: **IR.ZirProgram, count: s32, root: *u8, output: *
 }
 
 #program_export "go_lower"
-GoLower :: (programs: **IR.ZirProgram, count: s32, root: *u8, output: *u8, package: *u8, no_main: s32) -> s32 {
+GoLower :: (programs: **IR.ZirProgram, count: s32, root: *u8, output: *u8, package: *u8,
+            no_main: s32, process_failure: *IR.ZirModule) -> s32 {
     ctx := cast(*GoLowerState)AllocateOrExit(size_of(GoLowerState))
     memset(cast(*void)ctx, 0, size_of(GoLowerState))
+    ctx.process_failure = process_failure
     result := LowerSelected(ctx, programs, count, root, output, package, no_main)
     free(cast(*void)ctx)
     return result

@@ -156,6 +156,7 @@ func (l *lowerer) emitManagedEntry(decl *ast.Node, name string) {
 	l.line(decl, "__ts_session: __ts_objects.Session")
 	l.line(decl, "__ts_objects.BeginSession(*__ts_session)")
 	l.line(decl, "defer __ts_objects.EndSession(*__ts_session)")
+	l.guardModuleEntry(decl, "*__ts_session.context")
 	invoke := "__ts_body_" + name + "(*__ts_session.context)"
 	if !isVoid {
 		invoke = "return " + invoke

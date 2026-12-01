@@ -168,6 +168,17 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)
 	projectRecords := make(map[*ast.Node]string)
+	plan := moduleRuns(ctx, program, files, paths, nativeText)
+	if len(entries) == 1 {
+		for node := range exceptionsFor(program).entries {
+			file := ast.GetSourceFileOfNode(node)
+			module, _, _ := strings.Cut(entries[0], ":")
+			if strings.TrimSuffix(paths[file.FileName()], ".zi") == module {
+				plan.entry = file.FileName()
+				break
+			}
+		}
+	}
 	var lower func(*ast.SourceFile) error
 	lower = func(file *ast.SourceFile) error {
 		path := file.FileName()
@@ -204,7 +215,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 				break
 			}
 		}
-		output, err := lowerModule(ctx, program, file, paths, globals, nativeText, stringUnits, nativeModules, rewrites, projectRecords, managed, entryModule, entryName)
+		output, err := lowerModule(ctx, program, file, paths, globals, nativeText, stringUnits, nativeModules, rewrites, projectRecords, managed, entryModule, entryName, plan)
 		if err != nil {
 			return err
 		}
@@ -221,7 +232,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	return outputs, nil
 }
 
-func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeText bool, stringUnits []uint16, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (moduleOutput, error) {
+func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeText bool, stringUnits []uint16, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string, plan *modulePlan) (moduleOutput, error) {
 	output := moduleOutput{Source: file.FileName().AsString(), Path: paths[file.FileName()]}
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
@@ -230,7 +241,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
 		globals: globals, nativeText: nativeText, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration), stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
-		entryModule: entryModule, entryName: entryName,
+		entryModule: entryModule, entryName: entryName, core: coreState{plan: plan},
 	}
 	if !nativeText {
 		l.analyzeClosures(file)
@@ -240,6 +251,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 		l.finishClosureAnalysis(file)
 	}
+	l.beginCore(file)
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
 			l.lowerImport(node, nativeModules)
@@ -272,6 +284,10 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			scope = "#scope_export"
 		}
 		if l.closureValues {
+			if moduleWork(node) || (!l.closureEntryModule() && node.Kind == ast.KindVariableStatement && node.ModifierFlags()&ast.ModifierFlagsAmbient == 0) {
+				l.fail(node, "closure.module_initialization", "ordered module work requires a shared initialization context for closures")
+				continue
+			}
 			l.routeClosureDeclaration(node, scope)
 			continue
 		}
@@ -292,6 +308,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			l.frame = nil
 		}
 	}
+	l.finishCore(file)
 	if len(l.aliases) > 0 || l.optionalFields || l.scalarValues || l.managed != nil {
 		var prefix strings.Builder
 		lines := make([]sourceSpan, 0, 4+2*len(l.aliases)+len(output.Lines))
@@ -453,6 +470,9 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 			return
 		}
 		l.line(node, fmt.Sprintf("%s :: #import, file %s;", alias, quoteZiran(filepath.ToSlash(path))))
+	}
+	if l.outputs[resolved.ResolvedFileName] != "" {
+		l.noteModuleDependency(node, alias)
 	}
 	span := l.span(decl.ModuleSpecifier)
 	l.output.imports = append(l.output.imports, importPosition{len(l.output.Lines), span.Line, span.Column})

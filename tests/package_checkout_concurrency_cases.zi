@@ -130,6 +130,31 @@ CacheSharing :: (test: *NativeTest, root: string) -> bool {
     return NativeAssert(test, TextContains(emptied, "no entry borrows from it"), CheckConcat("prune kept an unborrowed store: ", emptied))
 }
 
+LegacyEntries :: (test: *NativeTest, root: string) -> bool {
+    source := CheckPath(root, "source")
+    if !FixtureIsolation(test, root) || !FixtureVersions(test, source) { return false }
+    url := CheckConcat("file://", source)
+    sources := CheckPath(root, "cache/ziran/sources")
+    older := string.["rev-parse", "HEAD~1"]
+    newer := string.["rev-parse", "HEAD"]
+    detached := FixtureGit(test, source, older[:])
+    tip := FixtureGit(test, source, newer[:])
+    clean := CheckPath(sources, CheckConcat("p", FixtureDigest(test, CheckConcat(CheckConcat(url, "\n"), detached))[0:16]))
+    dirty := CheckPath(sources, CheckConcat("p", FixtureDigest(test, CheckConcat(CheckConcat(url, "\n"), tip))[0:16]))
+    if !NativeAssert(test, CreateDirectories(sources), "create the legacy cache") { return false }
+    first := string.["clone", "--quiet", url, clean]
+    second := string.["clone", "--quiet", url, dirty]
+    pin := string.["checkout", "--quiet", "--detach", detached]
+    unused FixtureGit(test, sources, first[:])
+    unused FixtureGit(test, clean, pin[:])
+    unused FixtureGit(test, sources, second[:])
+    if test.failed || !NativeWrite(test, CheckPath(dirty, "notes.txt"), "local\n") || !Idle(test, clean) || !Idle(test, dirty) { return false }
+    pruned := Prune(test, false)
+    kept := CheckConcat(CheckConcat("kept ", dirty), ": local changes in 1 paths")
+    return NativeAssert(test, TextContains(pruned, CheckConcat("removed ", clean)) && TextContains(pruned, kept) && !PathExists(clean) && IsDirectory(dirty),
+        CheckConcat("prune mishandled a clone made before the shared store: ", pruned))
+}
+
 // A fresh compiler pin is shared just like a source checkout. Its recipe
 // deliberately fails on overlap, and publishes its launcher before finishing.
 ToolchainBuildAll :: (test: *NativeTest, root: string) -> bool {
@@ -202,7 +227,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
                 !NativeAssert(*test, IsDirectory(stale), "another checkout removed a stale sibling it does not own") { return 1 }
         }
     }
-    if !CacheSharing(*test, CheckPath(test.work, "shared")) || !ToolchainBuildAll(*test, CheckPath(test.work, "compiler")) || test.failed { return 1 }
-    print("Local package checkout tests: parallel fresh/repair consumers share healthy entries, revisions share one object store, exit sweeps keep leased entries, prune keeps local changes, compiler pins build once, and stale siblings survive\n")
+    if !CacheSharing(*test, CheckPath(test.work, "shared")) || !LegacyEntries(*test, CheckPath(test.work, "legacy")) || !ToolchainBuildAll(*test, CheckPath(test.work, "compiler")) || test.failed { return 1 }
+    print("Local package checkout tests: parallel fresh/repair consumers share healthy entries, revisions share one object store, exit sweeps keep leased entries, prune keeps local changes and removes clean clones made before the store, compiler pins build once, and stale siblings survive\n")
     return 0
 }

@@ -402,6 +402,97 @@ runs:
         restore-keys: |
           ziran-sources-${{ runner.os }}-${{ runner.arch }}-${{ steps.native.outputs.system }}-
 
+    - name: Resolve the pinned toolchain
+      id: pin
+      shell: bash
+      working-directory: ${{ inputs.project }}
+      env:
+        ROOT: ${{ steps.resolve.outputs.root }}
+        SOURCES: ${{ steps.resolve.outputs.sources }}
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        set -euo pipefail
+        python3 - <<'PY'
+        import json, os, subprocess, sys, time
+        from pathlib import Path
+
+        started = time.monotonic()
+        root = Path(os.environ['ROOT'])
+        project = Path.cwd()
+        sources = os.environ['SOURCES']
+        if project == root or root in project.parents:
+            sys.exit('::error::Ziran setup pinned toolchain: the project must not live inside the checkout')
+        prepared = False
+        if not os.environ['COMMIT'] and project.joinpath('ziran.lock').is_file() and \
+                not project.joinpath('ziran.local.toml').exists():
+            try:
+                lock = json.loads(project.joinpath('ziran.lock').read_text())
+                toolchain = lock['toolchain']
+                origin = subprocess.check_output(
+                    ['git', '-C', str(root), 'config', '--get', 'remote.origin.url'], text=True).strip()
+                commit = subprocess.check_output(
+                    ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
+                same_origin = origin.removesuffix('.git') == toolchain['url'].removesuffix('.git')
+                prepared = same_origin and commit == toolchain.get('commit')
+            except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+                sys.exit(f'::error::Ziran setup pinned toolchain: {error}')
+        if not prepared:
+            print('Ziran pinned toolchain: the checkout does not pin itself')
+            sys.exit(0)
+        try:
+            env = os.environ.copy()
+            env['ZIRAN_PINNED_LAUNCHER'] = '1'
+            pinned = Path(subprocess.check_output(
+                [str(root / 'build' / 'bin' / 'ziran'), 'pkg', 'path', 'ziran', '--locked'],
+                env=env, text=True).strip())
+            if pinned.resolve().parent != Path(sources).resolve() or not pinned.is_dir():
+                sys.exit(f'::error::Ziran setup pinned toolchain: expected the pinned checkout in {sources}')
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                print('pinned=true', file=output)
+                print(f'toolchain={pinned}', file=output)
+            print(f'Ziran pinned toolchain: resolved {pinned} in {time.monotonic() - started:.0f}s')
+        except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+            sys.exit(f'::error::Ziran setup pinned toolchain: {error}')
+        PY
+
+    - name: Move the build tree into the pinned toolchain
+      id: pin-move
+      if: steps.pin.outputs.pinned == 'true'
+      shell: bash
+      env:
+        ROOT: ${{ steps.resolve.outputs.root }}
+        PINNED: ${{ steps.pin.outputs.toolchain }}
+        JOBS: ${{ steps.resolve.outputs.jobs }}
+      run: |
+        set -euo pipefail
+        started=$SECONDS
+        if [ ! -d "$PINNED/.git" ]; then
+          echo '::error::Ziran setup pinned toolchain: the pinned checkout disappeared before the move'
+          exit 1
+        fi
+        if [ -e "$PINNED/build" ]; then
+          rm -rf "$PINNED/build"
+          echo "Ziran pinned toolchain: removed a restored pinned build tree, $((SECONDS - started))s"
+        fi
+        if [ ! -x "$ROOT/build/bin/ziran" ]; then
+          echo '::error::Ziran setup pinned toolchain: the checkout has no build/bin/ziran'
+          exit 1
+        fi
+        mv "$ROOT/build" "$PINNED/build"
+        for name in std include; do
+          if [ -L "$PINNED/build/$name" ]; then
+            rm -f "$PINNED/build/$name"
+          fi
+        done
+        stamp=$(mktemp "$RUNNER_TEMP/ziran-build-stamp.XXXXXX")
+        find "$PINNED/build" -exec touch -r "$stamp" {} +
+        rm -f "$stamp" "$PINNED/build/obj/bootstrap/runtime/zir_persistence_host.o"
+        make -C "$PINNED" -j"$JOBS" BUILD_DIR=build all
+        "$PINNED/build/bin/ziran" version
+        echo "Ziran pinned toolchain: moved the build tree, rebuilt one object in $((SECONDS - started))s"
+        rm -rf "$ROOT"
+        ln -s "$PINNED" "$ROOT"
+
     - name: Fetch the locked packages
       id: fetch
       if: inputs.fetch == 'true'
@@ -409,35 +500,10 @@ runs:
       working-directory: ${{ inputs.project }}
       env:
         ZIRAN: ${{ steps.resolve.outputs.root }}/build/bin/ziran
-        ROOT: ${{ steps.resolve.outputs.root }}
-        JOBS: ${{ steps.resolve.outputs.jobs }}
       run: |
         set -euo pipefail
         started=$SECONDS
-        # Fetch still checks the locked graph. When this launcher already is
-        # the lock's toolchain, skip forwarding to a second build of it.
-        python3 - <<'PY'
-        import json, os, subprocess, sys
-        from pathlib import Path
-
-        env = os.environ.copy()
-        root = env['ROOT']
-        lock = json.loads(Path('ziran.lock').read_text())
-        toolchain = lock['toolchain']
-        origin = subprocess.check_output(['git', '-C', root, 'config', '--get', 'remote.origin.url'], text=True).strip()
-        commit = subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip()
-        same_origin = origin.removesuffix('.git') == toolchain['url'].removesuffix('.git')
-        prepared = same_origin and commit == toolchain.get('commit') and not Path('ziran.local.toml').exists()
-        if prepared:
-            env['ZIRAN_PINNED_LAUNCHER'] = '1'
-            print('Ziran locked package fetch: using the prepared compiler', flush=True)
-        status = subprocess.run([env['ZIRAN'], 'fetch', '--locked'], env=env).returncode
-        if status:
-            sys.exit(status)
-        if prepared:
-            with open(env['GITHUB_OUTPUT'], 'a') as output:
-                print('prepared=true', file=output)
-        PY
+        "$ZIRAN" fetch --locked
         echo "Ziran locked package fetch: $((SECONDS - started))s"
 
     # A new lock starts from the previous lock's checkouts, so without this
@@ -453,14 +519,11 @@ runs:
         SOURCES: ${{ steps.resolve.outputs.sources }}
         KEEP: ${{ runner.temp }}/ziran-locked-checkouts
         JOBS: ${{ steps.resolve.outputs.jobs }}
-        PREPARED: ${{ steps.fetch.outputs.prepared }}
       run: |
         python3 - <<'PY'
         import json, os, re, shutil, subprocess
         from pathlib import Path
         sources, keep = Path(os.environ['SOURCES']).resolve(), Path(os.environ['KEEP'])
-        if os.environ['PREPARED'] == 'true':
-            os.environ['ZIRAN_PINNED_LAUNCHER'] = '1'
         lock = json.loads(Path('ziran.lock').read_text())
         names = [package['name'] for package in lock['packages']] + (['ziran'] if 'toolchain' in lock else [])
         used = set(keep.read_text().split()) if keep.exists() else set()
@@ -477,9 +540,46 @@ runs:
         print(f'Kept {len(used)} locked package checkouts; removed {removed} unused')
         PY
 
+    - name: Set the toolchain build aside
+      id: aside
+      if: inputs.fetch == 'true' && steps.pin.outputs.pinned == 'true'
+      shell: bash
+      env:
+        PINNED: ${{ steps.pin.outputs.toolchain }}
+        SOURCES: ${{ steps.resolve.outputs.sources }}
+      run: |
+        set -euo pipefail
+        aside=$(dirname "$SOURCES")/toolchain-build-aside
+        if [ -e "$aside" ]; then
+          echo '::error::Ziran setup pinned toolchain: the aside build path already exists'
+          exit 1
+        fi
+        if ! mv "$PINNED/build" "$aside"; then
+          echo '::error::Ziran setup pinned toolchain: cannot set the build tree aside'
+          exit 1
+        fi
+
     - name: Save the locked package checkouts
       if: inputs.fetch == 'true' && steps.sources.outputs.cache-hit != 'true'
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ${{ steps.resolve.outputs.sources }}
         key: ${{ steps.sources.outputs.cache-primary-key }}
+
+    - name: Put the toolchain build back
+      if: always() && steps.aside.outcome == 'success'
+      shell: bash
+      env:
+        PINNED: ${{ steps.pin.outputs.toolchain }}
+        SOURCES: ${{ steps.resolve.outputs.sources }}
+      run: |
+        set -euo pipefail
+        aside=$(dirname "$SOURCES")/toolchain-build-aside
+        if [ ! -d "$aside" ]; then
+          echo '::error::Ziran setup pinned toolchain: the aside build tree is missing before the restore'
+          exit 1
+        fi
+        if ! mv "$aside" "$PINNED/build"; then
+          echo '::error::Ziran setup pinned toolchain: cannot restore the build tree after the save'
+          exit 1
+        fi

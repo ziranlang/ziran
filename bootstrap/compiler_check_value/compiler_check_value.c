@@ -3256,38 +3256,48 @@ private_check_compatible_checked(Checker* c, uint8_t* to, uint8_t* from)
     if (value_8) {
         return 1;
     }
-    bool value_11 = target != (ZirType*)(((void *)0));
+    bool value_11 = target != ((void *)0) && target->is_procedure_type != 0;
     bool value_12 = value_11;
     if (value_12) {
-        bool value_13 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(target->foreign_target)), compiler_check_types_CheckCString(StringLiteral("go:builtin.any"))) != 0;
-        value_12 = !value_13;
+        uint8_t* value_13 = from;
+        bool value_14 = zir_foreign_compiler_check_value__strcmp(value_13, compiler_check_types_CheckCString(StringLiteral("null"))) == 0;
+        value_12 = value_14;
     }
     if (value_12) {
-        uint8_t* value_14 = from;
-        bool value_15 = zir_foreign_compiler_check_value__strcmp(value_14, compiler_check_types_CheckCString(StringLiteral("void"))) != 0;
-        bool value_16 = value_15;
-        if (value_16) {
-            bool value_17 = zir_foreign_compiler_check_value__contains_vec(c->module, from, 0) != 0;
-            value_16 = !value_17;
-        }
-        int32_t value_18 = 0;
-        if (value_16) {
-            value_18 = 1;
-        }
-        return value_18;
-    }
-    ZirType* value_19 = private_check_flags_type(c, to);
-    bool value_20 = value_19 != (ZirType*)(((void *)0));
-    if (value_20 && private_check_integer_type(from) != 0) {
         return 1;
     }
-    bool value_21 = private_check_compatible(to, from) != 0;
-    bool value_22 = value_21 || private_check_same_declared_type(c->module, to, from, 0) != 0;
-    int32_t value_23 = 0;
-    if (value_22) {
-        value_23 = 1;
+    bool value_15 = target != (ZirType*)(((void *)0));
+    bool value_16 = value_15;
+    if (value_16) {
+        bool value_17 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(target->foreign_target)), compiler_check_types_CheckCString(StringLiteral("go:builtin.any"))) != 0;
+        value_16 = !value_17;
     }
-    return value_23;
+    if (value_16) {
+        uint8_t* value_18 = from;
+        bool value_19 = zir_foreign_compiler_check_value__strcmp(value_18, compiler_check_types_CheckCString(StringLiteral("void"))) != 0;
+        bool value_20 = value_19;
+        if (value_20) {
+            bool value_21 = zir_foreign_compiler_check_value__contains_vec(c->module, from, 0) != 0;
+            value_20 = !value_21;
+        }
+        int32_t value_22 = 0;
+        if (value_20) {
+            value_22 = 1;
+        }
+        return value_22;
+    }
+    ZirType* value_23 = private_check_flags_type(c, to);
+    bool value_24 = value_23 != (ZirType*)(((void *)0));
+    if (value_24 && private_check_integer_type(from) != 0) {
+        return 1;
+    }
+    bool value_25 = private_check_compatible(to, from) != 0;
+    bool value_26 = value_25 || private_check_same_declared_type(c->module, to, from, 0) != 0;
+    int32_t value_27 = 0;
+    if (value_26) {
+        value_27 = 1;
+    }
+    return value_27;
 }
 
 int32_t

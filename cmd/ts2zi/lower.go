@@ -78,6 +78,7 @@ type lowerer struct {
 	closurePlansCount    int
 	closureRootCount     int
 	closureValues        bool
+	numericArrays        bool
 	asyncValues          bool
 	async                *asyncActivation
 	closureStages        int
@@ -232,6 +233,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	}
 	if !nativeText {
 		l.analyzeClosures(file)
+		l.activateNumericArrays(file.AsNode())
 		if containsClass(file.AsNode()) {
 			l.analyzeClasses()
 		}
@@ -317,7 +319,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if len(l.classes) > 0 {
+		if len(l.classes) > 0 || l.numericArrays {
 			prefix.WriteString("#scope_module\n__ts_classes :: #import \"std/typescript_classes\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
@@ -687,6 +689,9 @@ func (l *lowerer) nativeArrayElement(expr *ast.Node) *ast.Node {
 }
 
 func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
+	if l.closureArrayElements(t) != nil {
+		return l.closureValueType()
+	}
 	if l.javaScriptArray(t) {
 		return l.arrayLowering(node)
 	}

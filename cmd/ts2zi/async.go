@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
-	"github.com/microsoft/TypeScript/tsc/internal/checker"
 )
 
 type asyncField struct {
@@ -81,7 +80,7 @@ func (l *lowerer) asyncFieldType(node *ast.Node, symbol *ast.Symbol) (string, st
 	if l.functionValueType(storage) || l.closureObjectType(storage) {
 		return l.closureValueType(), ".reference"
 	}
-	if l.valueTagged(storage) {
+	if l.arrayNumberBinding(symbol) || l.valueTagged(storage) {
 		return l.scalarOperation("Value"), ".reference"
 	}
 	switch scalarKinds(storage) {
@@ -96,8 +95,9 @@ func (l *lowerer) asyncFieldType(node *ast.Node, symbol *ast.Symbol) (string, st
 	return "", ""
 }
 
-func (l *lowerer) asyncProject(value string, typ *checker.Type) string {
-	if l.valueTagged(typ) {
+func (l *lowerer) asyncProject(value string, symbol *ast.Symbol) string {
+	typ := l.declaredType(symbol)
+	if l.arrayNumberBinding(symbol) || l.valueTagged(typ) {
 		return value
 	}
 	switch scalarKinds(typ) {
@@ -363,7 +363,7 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 			l.line(parameter, activation.symbols[symbol]+" = "+access)
 			continue
 		}
-		l.line(parameter, activation.symbols[symbol]+" = "+l.asyncProject(access, storage))
+		l.line(parameter, activation.symbols[symbol]+" = "+l.asyncProject(access, symbol))
 	}
 	l.line(decl, "output.value = "+l.asyncImport()+".Start(__ts_execution, *__ts_activation.header, "+activation.step+")")
 	l.line(decl, "output.kind = .Normal")
@@ -521,12 +521,21 @@ func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
 	case ast.KindVariableStatement:
 		binding := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
 		symbol := l.check.GetSymbolOfDeclaration(binding)
-		l.line(node, a.symbols[symbol]+" = "+l.asyncProject("job.input.value", l.declaredType(symbol)))
+		if captured := l.capturedBinding(symbol); captured != nil && captured.cell {
+			l.line(node, l.closuresOperation("CellInitialize")+"("+a.symbols[symbol]+", job.input.value)")
+		} else {
+			l.line(node, a.symbols[symbol]+" = "+l.asyncProject("job.input.value", symbol))
+		}
 	case ast.KindExpressionStatement:
 		expression := unwrapParens(node.Expression())
 		if expression.Kind == ast.KindBinaryExpression {
 			target := unwrapParens(expression.AsBinaryExpression().Left)
-			l.line(node, l.reference(target)+" = "+l.asyncProject("job.input.value", l.declaredType(l.check.GetSymbolAtLocation(target))))
+			symbol := l.check.GetSymbolAtLocation(target)
+			if write := l.closureWrite(target, symbol, l.capturedBinding(symbol), "job.input.value"); write != "" {
+				l.line(node, write)
+			} else {
+				l.line(node, l.reference(target)+" = "+l.asyncProject("job.input.value", symbol))
+			}
 		}
 	case ast.KindReturnStatement, ast.KindAwaitExpression, ast.KindParenthesizedExpression:
 		if l.intercepting(pendingReturn) != nil {
@@ -557,6 +566,8 @@ func (l *lowerer) asyncVariables(list *ast.Node) bool {
 			storage := l.declaredType(symbol)
 			if captured := l.capturedBinding(symbol); captured != nil && captured.cell {
 				l.line(binding, l.closuresOperation("CellInitialize")+"("+place+", "+l.closureInitializeValue(initializer)+")")
+			} else if l.arrayNumberBinding(symbol) {
+				l.line(binding, place+" = "+l.scalarValue(initializer))
 			} else if l.functionValueType(storage) {
 				l.line(binding, place+" = "+l.closureValueExpression(initializer))
 			} else if l.closureObjectType(storage) {

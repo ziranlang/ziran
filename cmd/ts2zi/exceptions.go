@@ -252,7 +252,7 @@ func (l *lowerer) selectedThrowingCall(call *ast.Node) bool {
 }
 
 func (l *lowerer) bindingTagged(symbol *ast.Symbol) bool {
-	return l.valueTagged(l.declaredType(symbol)) || l.exceptions.catches[symbol]
+	return l.arrayNumberBinding(symbol) || l.valueTagged(l.declaredType(symbol)) || l.exceptions.catches[symbol]
 }
 
 func (l *lowerer) throwingCallee(call *ast.Node) *ast.Node {
@@ -508,7 +508,7 @@ func (l *lowerer) route(source *ast.Node, kind pendingKind, value, site string) 
 		phase = 1
 	}
 	r.routed[phase][kind] = true
-	if kind == pendingThrow && l.classCompletionFrame() {
+	if kind == pendingThrow && l.rootedCompletionFrame() {
 		value = l.closureFrameValue(source, value)
 	}
 	l.line(source, r.pending+" = "+l.pending(kind, value, site, len(l.steps)-1))
@@ -591,7 +591,7 @@ func (l *lowerer) throwStatement(node *ast.Node) {
 		l.fail(value, "lower.exceptions.thrown_value", "thrown "+l.check.TypeToString(l.check.GetTypeAtLocation(value))+" has no checked value representation")
 		return
 	}
-	if !l.classCompletionFrame() && !l.scalarCarrier(value) {
+	if !l.rootedCompletionFrame() && !l.scalarCarrier(value) {
 		l.fail(value, "lower.exceptions.managed_value", "a thrown value whose carrier may hold a managed reference requires rooted pending completions")
 		return
 	}
@@ -617,11 +617,15 @@ func (l *lowerer) scalarCarrier(node *ast.Node) bool {
 	return l.exceptions.catches[symbol] || !l.managedValueType(l.declaredType(symbol))
 }
 
+func (l *lowerer) rootedCompletionFrame() bool {
+	return (len(l.classes) != 0 || l.numericArrays) && l.frame != nil
+}
+
 func (l *lowerer) routeReturn(node *ast.Node) bool {
 	if l.handler == nil || l.intercepting(pendingReturn) == nil {
 		return false
 	}
-	rootedResult := l.classCompletionFrame() && l.handler.slotValue != nil
+	rootedResult := l.rootedCompletionFrame() && l.handler.slotValue != nil
 	if !rootedResult && l.managedValueType(l.result) {
 		l.fail(node, "lower.exceptions.managed_value", "returning a managed reference through finally requires a rooted result slot")
 		return true
@@ -1050,7 +1054,7 @@ func (l *lowerer) stageCall(node *ast.Node, statement bool) {
 		return
 	}
 	h.current = node
-	text := l.call(node)
+	text := l.call(node, false)
 	h.current = nil
 	if l.err != nil {
 		return

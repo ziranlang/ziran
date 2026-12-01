@@ -290,10 +290,6 @@ func (l *lowerer) classValueType(typ *checker.Type) bool {
 	return false
 }
 
-func (l *lowerer) classCompletionFrame() bool {
-	return len(l.classes) != 0 && l.frame != nil
-}
-
 func (l *lowerer) classNeedsStatements(node *ast.Node) bool {
 	if len(l.classes) == 0 || node == nil {
 		return false
@@ -353,7 +349,7 @@ func (l *lowerer) classIdentityComparison(left, right *ast.Node, negate bool) st
 }
 
 func (l *lowerer) emitClassEntries() {
-	if len(l.classes) == 0 {
+	if len(l.classes) == 0 && !l.numericArrays {
 		return
 	}
 	span := l.span(l.file.AsNode())
@@ -362,6 +358,10 @@ func (l *lowerer) emitClassEntries() {
 	add := func(text string) { lines = append(lines, emittedLine{span, text}) }
 	add("#scope_file")
 	add("__ts_class_realm: __ts_classes.ClassRealm;")
+	if len(l.classes) == 0 {
+		l.writeAliasBlock(lines)
+		return
+	}
 	add("__ts_call_class" + entrySignature)
 	add("unused frame")
 	add("__ts_classes.CallClass(context, " + classIntrinsics + ", .{}, output)")

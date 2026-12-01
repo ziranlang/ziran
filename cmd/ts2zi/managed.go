@@ -131,7 +131,7 @@ func (l *lowerer) managedValueType(typ *checker.Type) bool {
 }
 
 func (l *lowerer) valueTagged(typ *checker.Type) bool {
-	return !l.nativeText && (taggedScalar(typ) || l.managedValueType(typ) || l.functionValueType(typ) || l.classValueType(typ))
+	return !l.nativeText && (taggedScalar(typ) || l.managedValueType(typ) || l.functionValueType(typ) || l.classValueType(typ) || l.closureArrayElements(typ) != nil)
 }
 
 func (l *lowerer) managedEntry(decl *ast.Node) bool {
@@ -358,6 +358,17 @@ func dataKeyType(typ *checker.Type) bool {
 func (l *lowerer) instanceOf(node, value, constructor *ast.Node) string {
 	if l.classValueType(l.check.GetTypeAtLocation(constructor)) {
 		return l.classInstanceOf(node, value, constructor)
+	}
+	if l.numericArrays {
+		if l.standardValue(constructor, "RangeError") {
+			return "__ts_objects.HasPrototype(" + l.scalarValue(value) + ", __ts_class_realm.intrinsics.rangeErrorPrototype)"
+		}
+		if l.standardValue(constructor, "Array") {
+			return l.closuresOperation("ArrayInstanceOf") + "(__ts_execution, " + l.scalarValue(value) + ")"
+		}
+		if l.numericArrayType(l.check.GetTypeAtLocation(value)) && l.standardValue(constructor, "Object") {
+			return "__ts_objects.IsObjectInstance(__ts_execution, " + l.scalarValue(value) + ")"
+		}
 	}
 	target := unwrapParens(constructor)
 	if l.managed == nil || !l.managedValueType(l.check.GetTypeAtLocation(value)) || target.Kind != ast.KindIdentifier || target.Text() != "Object" {

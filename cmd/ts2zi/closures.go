@@ -541,7 +541,7 @@ func (l *lowerer) closureValueType() string {
 func (l *lowerer) closureProject(node *ast.Node, value string) string {
 	switch scalarKinds(l.check.GetTypeAtLocation(node)) {
 	case scalarNumber:
-		return "(" + value + ").number"
+		return l.scalarOperation("NumberProjection") + "(" + value + ")"
 	case scalarBoolean:
 		return "((" + value + ").number != 0.0)"
 	case scalarString:
@@ -563,9 +563,8 @@ func (l *lowerer) closureBox(node *ast.Node, value string) string {
 }
 
 func (l *lowerer) closureArgumentValue(node *ast.Node) string {
-	typ := l.check.GetTypeAtLocation(node)
-	if l.functionValueType(typ) || l.valueTagged(typ) {
-		return l.valueFor(node, typ)
+	if l.scalarNeedsTag(node) {
+		return l.scalarValue(node)
 	}
 	return l.closureBox(node, l.valueFor(node, l.check.GetContextualType(node, 0)))
 }
@@ -599,9 +598,10 @@ func (l *lowerer) closureCellAlloc(binding *bindingCell, node *ast.Node, value s
 }
 
 func (l *lowerer) closureArgumentValueFromFrame(parameter *ast.Node, index int) string {
-	storage := l.declaredType(l.check.GetSymbolOfDeclaration(parameter))
+	symbol := l.check.GetSymbolOfDeclaration(parameter)
+	storage := l.declaredType(symbol)
 	access := "frame.arguments[" + fmt.Sprint(index) + "]"
-	if l.functionValueType(storage) || l.valueTagged(storage) {
+	if l.arrayNumberBinding(symbol) || l.functionValueType(storage) || l.valueTagged(storage) {
 		return access
 	}
 	return l.closureBox(parameter, access)
@@ -612,6 +612,10 @@ func (l *lowerer) emitClosureParameter(parameter *ast.Node, index int) {
 	name := l.binding(parameter.Name())
 	storage := l.declaredType(symbol)
 	binding := l.capturedBinding(symbol)
+	if l.arrayNumberBinding(symbol) {
+		l.emitArrayNumberParameter(parameter, index, name, binding)
+		return
+	}
 	if binding != nil && binding.cell {
 		value := l.closureArgumentValueFromFrame(parameter, index)
 		if l.activeClassConstructor() != nil || l.activeClassReceiverEntry() {
@@ -777,6 +781,9 @@ func (l *lowerer) closureCurrentValue(node *ast.Node, symbol *ast.Symbol) string
 	}
 	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindVariableDeclaration || declaration.Kind == ast.KindParameter {
+			if l.arrayNumberBinding(symbol) {
+				return l.reference(declaration.Name())
+			}
 			return l.closureBox(declaration.Name(), l.reference(declaration.Name()))
 		}
 	}
@@ -892,8 +899,8 @@ func (l *lowerer) closureDispatchReference(node *ast.Node) closureDispatch {
 		}
 		if l.closureArrayElements(baseType) != nil {
 			receiver := l.closureFrameValue(current, l.closureObjectBase(base))
-			key := "cast(s64)(" + l.expression(access.ArgumentExpression) + ")"
-			callee := l.closureFrameValue(current, l.closuresOperation("ArrayGet")+"(__ts_execution, "+receiver+", "+key+")")
+			key := l.arrayKey(access.ArgumentExpression)
+			callee := l.closureFrameValue(current, l.closuresOperation("ArrayGet")+"("+receiver+", "+key+")")
 			return closureDispatch{callee: callee, receiver: receiver}
 		}
 	case ast.KindCallExpression:
@@ -914,7 +921,7 @@ func (l *lowerer) closureObjectBase(base *ast.Node) string {
 	return l.expression(base)
 }
 
-func (l *lowerer) closureCall(node *ast.Node, dispatch closureDispatch) string {
+func (l *lowerer) closureCall(node *ast.Node, dispatch closureDispatch, keepTag bool) string {
 	call := node.AsCallExpression()
 	arguments := call.Arguments.Nodes
 	staged := make([]string, len(arguments))
@@ -931,18 +938,21 @@ func (l *lowerer) closureCall(node *ast.Node, dispatch closureDispatch) string {
 	l.closurePending = append(l.closurePending, emittedLine{l.span(node), result + " := " + l.closuresOperation(operation) + "(__ts_execution, " + target + ", " + dispatch.receiver + ", " + l.closureVector(node, staged) + ", " + l.closureCompletionPtr() + ")"})
 	l.closurePending = append(l.closurePending, emittedLine{l.span(node), l.closureGuardText(node)})
 	l.closurePending = append(l.closurePending, emittedLine{l.span(node), "unused " + l.closureFrameValue(node, result)})
+	if keepTag {
+		return result
+	}
 	return l.closureProject(node, result)
 }
 
-func (l *lowerer) closureDirectCall(node *ast.Node, plan *closurePlan) string {
+func (l *lowerer) closureDirectCall(node *ast.Node, plan *closurePlan, keepTag bool) string {
 	if plan != nil && len(plan.fields) != 0 {
-		return l.closureCall(node, closureDispatch{callee: l.closureFrameValue(plan.node, l.closureCreation(plan)), receiver: l.closureDispatchReceiver()})
+		return l.closureCall(node, closureDispatch{callee: l.closureFrameValue(plan.node, l.closureCreation(plan)), receiver: l.closureDispatchReceiver()}, keepTag)
 	}
 	entry := ""
 	if plan != nil {
 		entry = l.closureEmittedName(plan)
 	}
-	return l.closureCall(node, closureDispatch{entry: entry, receiver: l.closureDispatchReceiver()})
+	return l.closureCall(node, closureDispatch{entry: entry, receiver: l.closureDispatchReceiver()}, keepTag)
 }
 
 func (l *lowerer) closureVector(node *ast.Node, values []string) string {
@@ -975,12 +985,24 @@ func (l *lowerer) closureReturnStatement(node *ast.Node, value *ast.Node) {
 }
 
 func (l *lowerer) closureArrayLiteral(node *ast.Node) string {
-	elements := node.Elements()
+	return l.arrayWithElements(node, node.Elements())
+}
+
+func (l *lowerer) arrayWithElements(node *ast.Node, elements []*ast.Node) string {
+	if l.numericArrayType(l.check.GetTypeAtLocation(node)) && hasArraySpread(elements) {
+		return l.arraySpreadLiteral(node, elements)
+	}
 	array := l.closureTemp("__ts_array")
 	l.closurePending = append(l.closurePending, emittedLine{l.span(node), array + " := " + l.closuresOperation("ArrayNew") + "(__ts_execution, " + fmt.Sprint(len(elements)) + ")"})
 	l.closurePending = append(l.closurePending, emittedLine{l.span(node), "unused " + l.closureFrameValue(node, array)})
 	for index, element := range elements {
-		l.closurePending = append(l.closurePending, emittedLine{l.span(element), l.closuresOperation("ArraySet") + "(" + array + ", " + fmt.Sprint(index) + ", " + l.closureArgumentValue(element) + ")"})
+		if element.Kind == ast.KindOmittedExpression {
+			continue
+		}
+		if element.Kind == ast.KindSpreadElement {
+			return l.fail(element, "array.spread", "array spread requires an iterator")
+		}
+		l.closurePending = append(l.closurePending, emittedLine{l.span(element), l.closuresOperation("ArraySet") + "(__ts_execution, " + array + ", " + l.scalarOperation("Number") + "(" + fmt.Sprint(index) + ".0), " + l.closureArgumentValue(element) + ")"})
 	}
 	return array
 }
@@ -996,7 +1018,7 @@ func (l *lowerer) closureArrayElements(typ *checker.Type) *checker.Type {
 		return nil
 	}
 	element := l.check.GetElementTypeOfArrayType(typ)
-	if element == nil || !l.functionValueType(element) {
+	if element == nil || !(l.numericArrayType(typ) || l.functionValueType(element)) {
 		return nil
 	}
 	return element
@@ -1067,39 +1089,22 @@ func (l *lowerer) closurePropertyRead(node *ast.Node) string {
 }
 
 func (l *lowerer) closureArrayWrite(left, right *ast.Node) string {
-	access := left.AsElementAccessExpression()
-	receiver := access.Expression
-	for receiver != nil && receiver.Kind == ast.KindParenthesizedExpression {
-		receiver = receiver.Expression()
-	}
-	array := ""
-	switch receiver.Kind {
-	case ast.KindIdentifier:
-		array = l.closureRead(receiver, l.check.GetSymbolAtLocation(receiver), l.capturedBinding(l.check.GetSymbolAtLocation(receiver)))
-	default:
-		array = l.expression(receiver)
-	}
-	return l.closuresOperation("ArraySet") + "(" + array + ", cast(s64)(" + l.expression(access.ArgumentExpression) + "), " + l.closureArgumentValue(right) + ")"
+	receiver, key := l.arrayElementReference(left)
+	value := l.closureArgumentValue(right)
+	return l.closuresOperation("ArraySet") + "(__ts_execution, " + receiver + ", " + key + ", " + value + ")"
 }
 
 func (l *lowerer) closureElementRead(node *ast.Node) string {
-	access := node.AsElementAccessExpression()
-	base := access.Expression
-	for base != nil && base.Kind == ast.KindParenthesizedExpression {
-		base = base.Expression()
-	}
-	receiver := l.closureObjectBase(base)
-	stage := l.closureTemp("__ts_elem")
-	l.closurePending = append(l.closurePending, emittedLine{l.span(node), stage + " := " + l.closuresOperation("ArrayGet") + "(__ts_execution, " + receiver + ", cast(s64)(" + l.expression(access.ArgumentExpression) + "))"})
-	return stage
+	receiver, key := l.arrayElementReference(node)
+	return l.arrayStage(node, l.closuresOperation("ArrayGet")+"("+receiver+", "+key+")")
 }
 
 func (l *lowerer) closureCallResult(node *ast.Node) string {
 	call := node.AsCallExpression()
 	if declaredNode := l.closureDeclaredCallee(call.Expression); declaredNode != nil {
-		return l.closureDirectCall(node, l.closurePlans[declaredNode])
+		return l.closureDirectCall(node, l.closurePlans[declaredNode], false)
 	}
-	return l.closureCall(node, l.closureDispatchReference(call.Expression))
+	return l.closureCall(node, l.closureDispatchReference(call.Expression), false)
 }
 
 func (l *lowerer) closureDeclaredCallee(callee *ast.Node) *ast.Node {
@@ -1294,7 +1299,7 @@ func (l *lowerer) emitClosureModuleInit() {
 	var lines []emittedLine
 	lines = append(lines, emittedLine{span, "__ts_init_module :: () -> bool {"})
 	lines = append(lines, emittedLine{span, "    __ts_execution := EnsureRealm()"})
-	if len(l.classes) > 0 {
+	if len(l.classes) > 0 || l.numericArrays {
 		lines = append(lines, emittedLine{span, "    if !__ts_classes.InitializeClassRealm(__ts_execution, *__ts_class_realm) { return false }"})
 	}
 	if l.closureRootCount > 0 || len(l.closureIdentityOrder) > 0 {
@@ -1578,8 +1583,16 @@ func (l *lowerer) closureVariableDeclaration(list *ast.Node, decl *ast.Node) boo
 		}
 		return true
 	}
+	if l.arrayNumberBinding(symbol) {
+		value := ""
+		if initializer := decl.Initializer(); initializer != nil {
+			value = " = " + l.scalarValue(initializer)
+		}
+		l.line(decl, l.binding(decl.Name())+": "+l.closureValueType()+value)
+		return true
+	}
 	storage := l.declaredType(symbol)
-	if l.classValueType(storage) && decl.Initializer() != nil {
+	if (l.classValueType(storage) || l.closureArrayElements(storage) != nil) && decl.Initializer() != nil {
 		name := l.binding(decl.Name())
 		l.line(decl, name+": "+l.closureValueType()+" = "+l.closureFrameValue(decl, l.expressionWithTag(decl.Initializer(), true)))
 		return true
@@ -1611,7 +1624,7 @@ func (l *lowerer) closureObjectValue(node *ast.Node) string {
 }
 
 func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
-	if l.classNeedsStatements(node) {
+	if l.classNeedsStatements(node) || l.arrayNeedsStatements(node) {
 		return true
 	}
 	found := false
@@ -1638,7 +1651,7 @@ func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
 
 func (l *lowerer) closureDeferredCondition(node *ast.Node) string {
 	prior := l.closureDefer
-	l.closureDefer = !l.classNeedsStatements(node)
+	l.closureDefer = !l.classNeedsStatements(node) && !l.arrayNeedsStatements(node)
 	condition := l.condition(node)
 	l.closureDefer = prior
 	return condition
@@ -1719,6 +1732,18 @@ func (l *lowerer) closureCompoundUpdate(node *ast.Node, operand *ast.Node, opera
 	for target != nil && target.Kind == ast.KindParenthesizedExpression {
 		target = target.Expression()
 	}
+	if target != nil && l.arrayLengthAccess(target) {
+		receiver := l.arrayReceiver(target.Expression())
+		old := l.arrayStage(target, l.scalarOperation("Number")+"("+l.arrayReadLengthValue(receiver)+")")
+		l.line(node, l.arrayResize(target, receiver, l.arrayNumericUpdate(old, operator, right)))
+		return true
+	}
+	if target != nil && target.Kind == ast.KindElementAccessExpression && l.arrayMember(target) {
+		receiver, key := l.arrayElementReference(target)
+		old := l.arrayStage(target, l.closuresOperation("ArrayGet")+"("+receiver+", "+key+")")
+		l.line(node, l.closuresOperation("ArraySet")+"(__ts_execution, "+receiver+", "+key+", "+l.arrayNumericUpdate(old, operator, right)+")")
+		return true
+	}
 	if target == nil || target.Kind != ast.KindIdentifier {
 		return false
 	}
@@ -1726,36 +1751,41 @@ func (l *lowerer) closureCompoundUpdate(node *ast.Node, operand *ast.Node, opera
 	binding := l.capturedBinding(symbol)
 	cell := l.closureCellRef(target, symbol, binding)
 	if cell == "" {
-		return false
+		if !l.arrayNumberBinding(symbol) {
+			return false
+		}
+		name := l.assignmentTarget(target)
+		old := l.arrayStage(target, name)
+		l.line(node, name+" = "+l.arrayNumericUpdate(old, operator, right))
+		return true
 	}
 	stage := l.closureTemp("__ts_update")
 	l.line(target, stage+" := "+l.closuresOperation("CellGet")+"(__ts_execution, "+cell+", "+l.closureSite(node)+", "+l.closureCompletionPtr()+")")
 	l.guardLine(node)
-	rightText := "1.0"
-	if right != nil {
-		rightText = "(" + l.closureProject(right, l.closureArgumentValue(right)) + ")"
-	}
-	l.line(node, l.closuresOperation("CellSet")+"("+cell+", "+l.scalarOperation("Number")+"("+stage+".number "+operator+" "+rightText+")"+")")
+	l.line(node, l.closuresOperation("CellSet")+"("+cell+", "+l.arrayNumericUpdate(stage, operator, right)+")")
 	return true
 }
 
-func (l *lowerer) closureConditional(node *ast.Node) string {
+func (l *lowerer) closureConditional(node *ast.Node, keepTag bool) string {
 	ternary := node.AsConditionalExpression()
 	kind := scalarKinds(l.check.GetTypeAtLocation(node))
+	boxed := kind == 0 || l.scalarNeedsTag(node) || keepTag
 	temp := l.closureTemp("__ts_branch")
 	valueOf := func(arm *ast.Node) string {
-		if kind == 0 {
+		if boxed {
 			return l.closureArgumentValue(arm)
 		}
 		return l.expression(arm)
 	}
 	var typ, zero string
-	switch kind {
-	case scalarNumber:
+	switch {
+	case boxed:
+		typ, zero = l.closureValueType(), l.scalarOperation("Undefined")+"()"
+	case kind == scalarNumber:
 		typ, zero = l.resolvedType(node, l.check.GetTypeAtLocation(node)), "0.0"
-	case scalarBoolean:
+	case kind == scalarBoolean:
 		typ, zero = l.resolvedType(node, l.check.GetTypeAtLocation(node)), "false"
-	case scalarString:
+	case kind == scalarString:
 		typ = l.resolvedType(node, l.check.GetTypeAtLocation(node))
 		zero = l.scalarOperation("StringRef") + "(" + l.closuresOperation("MakeString") + "(__ts_execution, \"\"))"
 	default:
@@ -1773,11 +1803,14 @@ func (l *lowerer) closureConditional(node *ast.Node) string {
 	l.flushClosurePending()
 	l.line(ternary.WhenFalse, temp+" = "+falseValue)
 	l.line(node, "}")
+	if boxed && !keepTag {
+		return l.closureProject(node, temp)
+	}
 	return temp
 }
 
 func (l *lowerer) closureConditionalNeedsStatements(node *ast.Node) bool {
-	if l.classNeedsStatements(node) {
+	if l.classNeedsStatements(node) || l.arrayNeedsStatements(node) {
 		return true
 	}
 	found := false
@@ -1835,7 +1868,7 @@ func (l *lowerer) closureCalleeIsClosure(node *ast.Node) bool {
 			base = base.Expression()
 		}
 		baseType := l.check.GetTypeAtLocation(base)
-		return l.closureObjectType(baseType) || l.closureArrayElements(baseType) != nil
+		return l.closureObjectType(baseType) || l.closureArrayElements(baseType) != nil && !l.numericArrayType(baseType)
 	case ast.KindCallExpression:
 		return l.functionValueType(l.check.GetTypeAtLocation(current))
 	}

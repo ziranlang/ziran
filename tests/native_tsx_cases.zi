@@ -1015,6 +1015,132 @@ TS
         TsxReject(test, root, "term_closure_parameter", "export function Probe(left: number = right, right: number = 2): number { return left + right; }", "TS2373")
 }
 
+TsxManagedNumericArrays :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "numeric_array")
+    source := CheckPath(root, "array.ts")
+    if !NativeWrite(test, source, #string TS
+function forward(value: number): number { return value; }
+function withDefault(value: number = 14): number { return value; }
+export function Verify(): boolean {
+    const a: number[] = [3, 5];
+    const b: Array<number> = a;
+    let index = 0;
+    b[index] = 9;
+    a[index] += 3;
+    a[4294967294] = 12;
+    a[-1] = 7;
+    a[0.5] = 8;
+    delete a[1];
+    if (!(a instanceof Array) || !(a instanceof Object)) { return false; }
+    let hole: number = a[1];
+    let hole2 = forward(hole);
+    if (a !== b || b.length !== 4294967295 || a[0] !== 12 ||
+        b[4294967294] !== 12 || b[-1] !== 7 || b[0.5] !== 8 ||
+        a[1] !== undefined || (1 in b) || !("0" in a) ||
+        (a[2] ?? 13) !== 13 || hole2 !== undefined || withDefault(hole2) !== 14) { return false; }
+    b.length = 1;
+    b.length = 3;
+    if (a.length !== 3 || (4294967294 in a) || a[-1] !== 7 || (1 in a)) { return false; }
+    let active = [1, 2];
+    const previous = active;
+    function indexEffect(): number { active = [8, 9]; return 0; }
+    active[indexEffect()] = 7;
+    if (previous[0] !== 7 || active[0] !== 8) { return false; }
+    const conditionalHole = previous[0] === 7 ? a[2] : active[0];
+    if (conditionalHole !== undefined || (a[0] ?? active[indexEffect()]) !== 12) { return false; }
+    const values = new Array<number>(2);
+    values[0] = 2;
+    let iterable = values;
+    let sum = 0;
+    let holes = 0;
+    for (const value of iterable) {
+        iterable = [99];
+        if (value === undefined) { holes += 1; continue; }
+        sum += value;
+        if (value === 2) { values[2] = 9; }
+    }
+    const pair = Array<number>(3, 4);
+    const singleton = Array.of(6);
+    const arrayBrand = Array.isArray(singleton);
+    if (!arrayBrand || Array.isArray(6) || singleton.length !== 1 || singleton[0] !== 6) { return false; }
+    const zero = previous[0] - 7;
+    const nan = zero / zero;
+    a[hole] = 21;
+    a[nan] = 32;
+    function returnThroughFinally(): number[] {
+        try { return [16]; } finally { active = [17]; }
+    }
+    if (returnThroughFinally()[0] !== 16 || forward(active[0]) !== 17) { return false; }
+    const sized = new Array<number>(forward(2));
+    const wrappedHole = Array<number>(hole);
+    sized.length += 1;
+    if (sized.length !== 3 || (0 in sized) || wrappedHole.length !== 1 || !(0 in wrappedHole)) { return false; }
+    if (sized.push(24, 25) !== 5 || sized[3] !== 24 || sized[4] !== 25) { return false; }
+    let invalidLengths = 0;
+    try { sized.length = forward(-1); } catch (error) { if (error instanceof RangeError) { invalidLengths += 1; } }
+    try { new Array<number>(forward(1.5)); } catch (error) { if (error instanceof RangeError) { invalidLengths += 1; } }
+    try { sized.length = hole; } catch (error) { if (error instanceof RangeError) { invalidLengths += 1; } }
+    if (invalidLengths !== 3 || forward(sized.length) !== 5 || sized[4] !== 25) { return false; }
+    const limit = new Array<number>(4294967295);
+    try { limit.push(26); } catch (error) { if (error instanceof RangeError) { invalidLengths += 1; } }
+    if (invalidLengths !== 4 || limit.length !== 4294967295 || limit[4294967295] !== 26) { return false; }
+    const spread = [30, ...values, 31];
+    if (spread.length !== 5 || spread[0] !== 30 || spread[1] !== 2 ||
+        !(2 in spread) || spread[2] !== undefined || spread[3] !== 9 ||
+        spread[4] !== 31) { return false; }
+    const copied = Array.of(32, ...values);
+    if (copied.length !== 4 || copied[0] !== 32 || copied[3] !== 9 || !(2 in copied)) { return false; }
+    const elided = [35, , 36];
+    const expanded = [...elided, , 37];
+    if (elided.length !== 3 || (1 in elided) || !(1 in expanded) ||
+        (3 in expanded) || expanded[1] !== undefined || expanded[4] !== 37) { return false; }
+    const sizedSpread = new Array<number>(...singleton);
+    const copiedSpread = Array<number>(...values);
+    if (sizedSpread.length !== 6 || (0 in sizedSpread) || copiedSpread.length !== 3 ||
+        !(1 in copiedSpread) || copiedSpread[1] !== undefined) { return false; }
+    const pushedSpread = [40, 41];
+    if (pushedSpread.push(...pushedSpread, pushedSpread.pop() ?? 0) !== 4 ||
+        pushedSpread[1] !== 40 || pushedSpread[2] !== 41 || pushedSpread[3] !== 41) { return false; }
+    const visited = new Array<number>(4);
+    visited[0] = 2;
+    visited[2] = 5;
+    const mapped = visited.map((value, index, source) => {
+        if (index === 0) { source[1] = 3; delete source[2]; source[4] = 9; }
+        return value + index;
+    });
+    if (mapped.length !== 4 || mapped[0] !== 2 || mapped[1] !== 4 || (2 in mapped) || (3 in mapped)) { return false; }
+    let visits = 0;
+    visited.forEach((value) => { visits += value; });
+    const filtered = visited.filter((value) => value > 2);
+    if (visits !== 14 || filtered.length !== 2 || filtered[0] !== 3 || filtered[1] !== 9 ||
+        !visited.some((value) => value === 9) || !visited.every((value) => value > 0) ||
+        visited.findIndex((value) => value === undefined) !== 2 ||
+        visited.find((value) => value === 3) !== 3 || visited.findIndex((value) => value < 0) !== -1) { return false; }
+    try { visited.map<number>(() => { throw 43; }); } catch (error) { if (error === 43) { visits += 1; } }
+    if (visits !== 15) { return false; }
+    const search = [3, 4, nan, 3];
+    search.length = 8;
+    if (search.indexOf(3, 1) !== 3 || search.lastIndexOf(3) !== 3 ||
+        search.lastIndexOf(3, -7) !== 0 || !search.includes(nan) ||
+        search.indexOf(nan) !== -1 || !search.includes(hole) || search.indexOf(hole) !== -1) { return false; }
+    const copy = search.slice(-7, undefined);
+    copy[-1] = 18;
+    if (copy === search || copy.length !== 7 || copy.reverse() !== copy ||
+        (0 in copy) || (3 in copy) || copy[4] !== 3 || copy[6] !== 4 || copy[-1] !== 18 ||
+        search[1] !== 4 || search.lastIndexOf(3, undefined) !== 0) { return false; }
+    return holes === 1 && sum === 11 && a[hole] === 21 && a[nan] === 32 &&
+        pair["length"] === 2 && ("length" in pair) && pair.at(-1.2) === 4 &&
+        pair.pop() === 4 && pair.pop() === 3 && pair.pop() === undefined;
+}
+TS
+        ) { return false }
+    if !TsxNodeVerify(test, source) || !TsxManagedBundle(test, root, source, "array:Verify") { return false }
+    saved := CheckPath(root, "saved")
+    save := string.[test.ziran, "ir", "--root", root, "--entry", "array:Verify", "-o", saved, source]
+    unused NativeRun(test, save[:])
+    return !test.failed && TsxManagedBundle(test, saved, CheckPath(saved, "array.zir"), "array:Verify")
+}
+
 TsxNestedRecord :: (leaf: string, value: string) -> string {
     source := CheckConcat("import { Scoped } from \"std/callable\";\ntype Action = () => s32;\ninterface Box0 { value: ",
         CheckConcat(leaf, "; }\n"))
@@ -1233,7 +1359,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
        !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
        !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
-       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxManagedClasses(*test) ||
+       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxManagedClasses(*test) || !TsxManagedNumericArrays(*test) ||
        !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0

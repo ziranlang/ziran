@@ -30,6 +30,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	case ast.KindClassExpression:
 		return l.classEvaluation(node)
 	case ast.KindNewExpression:
+		if l.numericArrayType(l.check.GetTypeAtLocation(node)) && l.standardValue(node.Expression(), "Array") {
+			return l.constructArray(node)
+		}
 		return l.constructClass(node)
 	case ast.KindThisKeyword:
 		return l.classThis(node)
@@ -70,6 +73,13 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			return l.scalarProjection(node, value)
 		}
 		return value
+	case ast.KindDeleteExpression:
+		target := node.Expression()
+		if target.Kind == ast.KindElementAccessExpression && l.arrayMember(target) {
+			receiver, key := l.arrayElementReference(target)
+			return l.closuresOperation("ArrayDelete") + "(" + receiver + ", " + key + ")"
+		}
+		return l.unsupported(node, "delete")
 	case ast.KindNullKeyword:
 		if l.nativeText {
 			return l.nativeNull(node)
@@ -125,6 +135,12 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			return l.lowerStringAccess(node, access, keepTag)
 		}
 		p := node.AsPropertyAccessExpression()
+		if l.closureArrayElements(l.check.GetTypeAtLocation(p.Expression)) != nil {
+			if p.Name().Text() != "length" || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+				return l.fail(node, "array.member", "this managed array property access is unsupported")
+			}
+			return l.arrayStage(node, "cast(float64)("+l.closuresOperation("ArrayLength")+"("+l.arrayReceiver(p.Expression)+"))")
+		}
 		if l.closureValues && l.closureObjectType(l.check.GetTypeAtLocation(p.Expression)) {
 			value := l.closurePropertyRead(node)
 			if keepTag {
@@ -164,6 +180,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return value
 	case ast.KindElementAccessExpression:
+		if l.arrayLengthAccess(node) {
+			return l.arrayReadLength(node)
+		}
 		if access := l.stringAccess(node); access.receiver != nil {
 			return l.lowerStringAccess(node, access, keepTag)
 		}
@@ -171,6 +190,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			value := l.closureElementRead(node)
 			if keepTag {
 				return value
+			}
+			if l.arrayMember(node) && scalarKinds(l.check.GetTypeAtLocation(node)) == scalarNumber {
+				return l.scalarOperation("NumberProjection") + "(" + value + ")"
 			}
 			return l.closureProject(node, value)
 		}
@@ -239,11 +261,7 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	case ast.KindConditionalExpression:
 		ternary := node.AsConditionalExpression()
 		if l.closureValues && l.closureConditionalNeedsStatements(node) {
-			value := l.closureConditional(node)
-			if keepTag && l.classNeedsStatements(node) {
-				return l.closureBox(node, value)
-			}
-			return value
+			return l.closureConditional(node, keepTag)
 		}
 		condition := l.condition(ternary.Condition)
 		if l.scalarNeedsTag(node) {
@@ -264,7 +282,7 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		if l.isSelectedOptionalCall(node) {
 			return l.lowerSelectedOptionalCall(node, node, nil, keepTag)
 		}
-		return l.call(node)
+		return l.call(node, keepTag)
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 		if l.closureValues {
 			return l.closureValueExpression(node)
@@ -352,6 +370,9 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 	case ast.KindQuestionQuestionToken:
 		return l.coalesce(node, binary.Left, binary.Right, keepTag)
 	case ast.KindInKeyword:
+		if l.closureArrayElements(rightType) != nil {
+			return l.arrayPropertyPresence(binary.Left, binary.Right)
+		}
 		if binary.Left.Kind == ast.KindPrivateIdentifier {
 			return l.classPrivatePresence(node, binary.Left, binary.Right)
 		}
@@ -393,7 +414,8 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 		}
 		operator = operator[:2]
 	case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
-		if l.classNeedsStatements(binary.Left) || l.classNeedsStatements(binary.Right) {
+		if l.classNeedsStatements(binary.Left) || l.classNeedsStatements(binary.Right) ||
+			(scalarKinds(leftType) == scalarBoolean && scalarKinds(rightType) == scalarBoolean && l.arrayNeedsStatements(node)) {
 			if scalarKinds(leftType) != scalarBoolean || scalarKinds(rightType) != scalarBoolean {
 				return l.fail(node, "class.logical_value", "short-circuit class expressions require boolean operands")
 			}
@@ -434,8 +456,17 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 	return "(" + l.expression(binary.Left) + " " + operator + " " + l.expression(binary.Right) + ")"
 }
 
-func (l *lowerer) call(node *ast.Node) string {
+func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	call := node.AsCallExpression()
+	if method := l.arrayStaticMethod(node); method != "" {
+		return l.arrayStaticCall(node, method)
+	}
+	if l.numericArrayType(l.check.GetTypeAtLocation(node)) && l.standardValue(call.Expression, "Array") {
+		return l.constructArray(node)
+	}
+	if l.arrayMember(call.Expression) && call.Expression.Kind == ast.KindPropertyAccessExpression {
+		return l.arrayBuiltinCall(node, keepTag)
+	}
 	if call.Expression.Kind == ast.KindSuperKeyword {
 		return l.classSuperCall(node)
 	}
@@ -449,12 +480,15 @@ func (l *lowerer) call(node *ast.Node) string {
 	if name := l.contractName(call.Expression); name != "" {
 		return l.lowerContractCall(node, name)
 	}
+	if l.numericArrays && l.closureImportedCallee(call.Expression) && l.arraySignature(signature) {
+		return l.fail(node, "array.cross_module", "passing managed arrays across modules requires shared TypeScript execution state")
+	}
 	if l.closureValues && !l.closureImportedCallee(call.Expression) {
 		if declaredNode := l.closureDeclaredCallee(call.Expression); declaredNode != nil {
-			return l.closureDirectCall(node, l.closurePlans[declaredNode])
+			return l.closureDirectCall(node, l.closurePlans[declaredNode], keepTag)
 		}
 		if l.functionValueType(l.check.GetTypeAtLocation(call.Expression)) || l.closureCalleeIsClosure(call.Expression) {
-			return l.closureCall(node, l.closureDispatchReference(call.Expression))
+			return l.closureCall(node, l.closureDispatchReference(call.Expression), keepTag)
 		}
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" {

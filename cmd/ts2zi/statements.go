@@ -465,6 +465,10 @@ func (l *lowerer) forStatement(node *ast.Node) {
 
 func (l *lowerer) forOfStatement(node *ast.Node) {
 	s := node.AsForInOrOfStatement()
+	if l.numericArrayType(l.check.GetTypeAtLocation(s.Expression)) {
+		l.arrayForOf(node)
+		return
+	}
 	if l.globals == "" || s.AwaitModifier != nil || s.Initializer.Kind != ast.KindVariableDeclarationList || s.Initializer.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) == 0 {
 		l.unsupported(node, "for_of")
 		return
@@ -578,7 +582,7 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 		l.line(node, text)
 		return
 	}
-	if l.closureValues && l.classNeedsStatements(node) {
+	if l.closureValues && (l.classNeedsStatements(node) || l.arrayNeedsStatements(node)) {
 		l.line(node, "unused "+l.expression(node))
 		return
 	}

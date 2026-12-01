@@ -19,7 +19,7 @@ DeclarationError :: enum s32 {
     ResultCount; ResultName; ResultType; ResultParameters; ReturnCount;
     SymmetricParameters; SymmetricModifier; ProcedureNameArguments;
     BuilderFormat; BuilderPercent; BuilderArguments; BuilderPieces; BuilderArgumentCount; BuilderPrintf;
-    GoMethodQuote; GoMethodDuplicate; GoMethodResults; GoMethodForeign;
+    GoVariadic; GoMethodQuote; GoMethodDuplicate; GoMethodResults; GoMethodForeign;
     ProcedureTypeCount; ProcedureTypeName; ProcedureTypeType; ProcedureTypeDefault;
     ImportParameterList; ImportParameterMode; ParameterListSyntax; ParameterName;
     ParameterValue; ParameterDuplicate; ParameterType; ParameterDefault; ParameterFit;
@@ -29,6 +29,7 @@ GoMethodDeclaration :: struct {
     error: DeclarationError
     name: string
     results: bool
+    variadic: bool
 }
 ExportDirective :: struct { error: DeclarationError; kind: s32; symbol: string; body: string }
 ParameterRewrite :: struct {
@@ -272,6 +273,7 @@ ErrorText :: (error: DeclarationError) -> string {
     if error == .BuilderPrintf { return "BuilderPrint format uses a C or Go conversion such as %d or %s; write a bare % for each argument of any type (%% is one percent sign)" }
     if error == .BuilderPieces { return "BuilderPrint has too many pieces" }
     if error == .BuilderArgumentCount { return "BuilderPrint has too many arguments" }
+    if error == .GoVariadic { return "#go_variadic applies once without arguments to an ordinary procedure" }
     if error == .GoMethodQuote { return "#go_method requires a quoted method identifier" }
     if error == .GoMethodDuplicate { return "duplicate #go_method procedure modifier" }
     if error == .GoMethodResults { return "#go_results applies once to a #go_method procedure" }
@@ -288,6 +290,8 @@ ParseGoMethod :: (source: string, name_limit: s64 = 128) -> GoMethodDeclaration 
     closing := Source.ClosingParenthesis(source[opening:])
     if closing < 0 { return result }
     at := opening + closing + 1
+    variadic_count: s32 = 0
+    variadic_arguments := false
     result_count: s32 = 0
     result_arguments := false
     foreign := false
@@ -299,6 +303,14 @@ ParseGoMethod :: (source: string, name_limit: s64 = 128) -> GoMethodDeclaration 
         at = token.end
         if token.kind != Scan.TokenKind.Directive { continue }
         if spelling == "#foreign" { foreign = true }
+        if spelling == "#go_variadic" {
+            variadic_count += 1
+            next := Scan.NextToken(source, at, 1, 1)
+            following := source[next.begin:next.end]
+            if next.kind != Scan.TokenKind.Directive && following != "{" {
+                variadic_arguments = true
+            }
+        }
         if spelling == "#go_results" {
             result_count += 1
             next := Scan.NextToken(source, at, 1, 1)
@@ -326,6 +338,10 @@ ParseGoMethod :: (source: string, name_limit: s64 = 128) -> GoMethodDeclaration 
             result.error = .GoMethodQuote
             return result
         }
+    }
+    if !foreign {
+        result.variadic = variadic_count != 0
+        if variadic_count > 1 || variadic_arguments { result.error = .GoVariadic; return result }
     }
     if result.name.count == 0 { return result }
     if foreign { result.error = .GoMethodForeign }

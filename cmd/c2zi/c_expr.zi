@@ -185,7 +185,6 @@ CProcedureValue :: (c: *CTranslation, spelling: string) -> bool {
 }
 
 CForeignCallbackParameter :: (c: *CTranslation, part: string) -> string {
-    if CProcedureValue(c, part) { return part }
     declaration := CChild(c, c.tree.root)
     while declaration >= 0 {
         if CNodeKind(c, declaration) == "TypedefDecl" && CField(c, declaration, "name") == part {
@@ -195,6 +194,7 @@ CForeignCallbackParameter :: (c: *CTranslation, part: string) -> string {
         }
         declaration = CNext(c, declaration)
     }
+    if CProcedureValue(c, part) { return part }
     return ""
 }
 
@@ -861,6 +861,23 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     } else { CExpr(c, right) }
     CPut(c, ")")
     if integer_result { CPut(c, ")") }
+}
+
+CPreservedInteger :: (c: *CTranslation, node: s32) -> s32 {
+    value := CTransparent(c, node)
+    while CNodeKind(c, value) == "CStyleCastExpr" || CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" {
+        inner := CTransparent(c, CChild(c, value))
+        target := CType(c, CTypeName(c, value))
+        source := CType(c, CTypeName(c, inner))
+        if !CIsInteger(target) || !CIsInteger(source) { break }
+        target_size := CSize(c, target)
+        source_size := CSize(c, source)
+        preserved := target[0] == source[0] && target_size >= source_size ||
+            target[0] == #char "s" && source[0] == #char "u" && target_size > source_size
+        if !preserved { break }
+        value = inner
+    }
+    return value
 }
 
 CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
@@ -1546,8 +1563,15 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 folded = CTransparent(c, CChild(c, folded))
             }
             number, literal := CIntegerValue(c, folded)
+            constant_local := false
+            initializer := CUnchangedLocal(c, folded, -1)
+            if initializer >= 0 {
+                constant, folded_constant := CIntegerValue(c, CPreservedInteger(c, initializer))
+                unused constant
+                constant_local = folded_constant
+            }
             index_type := CType(c, CTypeName(c, index))
-            if !literal && !(CIsInteger(index_type) && index_type[0] == #char "u") &&
+            if !literal && !constant_local && !(CIsInteger(index_type) && index_type[0] == #char "u") &&
                 !CMonotonicNonNegative(c, folded) {
                 CUnsupported(c, index, "c2zi.pointer.subscript-sign")
                 return

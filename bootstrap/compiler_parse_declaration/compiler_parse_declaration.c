@@ -445,6 +445,12 @@ private_parse_parse_go_method(uint8_t* line, ZirFunction* function, ZirSourceSpa
             value_9 = 1;
         }
         (*value_8) = value_9;
+        int32_t* value_10 = &(function->go_variadic);
+        int32_t value_11 = 0;
+        if (method.variadic) {
+            value_11 = 1;
+        }
+        (*value_10) = value_11;
     }
 }
 

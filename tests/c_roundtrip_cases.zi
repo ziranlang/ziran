@@ -472,7 +472,7 @@ int main(void) {
 }
 C
         , code = "c2zi.call.callback-abi", line = 5},
-        .{name = "pointer_negative_local", source = "int main(void) { int a[2] = {1, 2}; int *p = a; int i = -1; return p[i]; }\n",
+        .{name = "pointer_negative_local", source = "static int at(int *p, int i) { return p[i]; }\nint main(void) { int a[2] = {1, 2}; return at(a + 1, -1); }\n",
             code = "c2zi.pointer.subscript-sign", line = 1},
         .{name = "switch_hoisted_init", source = #string C
 int counter = 1;
@@ -578,6 +578,32 @@ int main(void) {
     printf("%d\n", *p);
     printf("%ld\n", (long)(q - a));
     return 42;
+}
+C
+        },
+        .{name = "pointer_negative_offsets", code = 42, cgo = true, pipeline = true, engine_import = "libc:printf", expected_stdout = "20 10\n", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    int a[6] = {0, 10, 20, 30, 40, 50};
+    int *q = &a[3];
+    printf("%d %d\n", q[-1], *(q - 2));
+    return 42;
+}
+C
+        },
+        .{name = "qsort_callback", code = 42, cgo = true, pipeline = true, engine_import = "libc:qsort", handwritten = #string C
+#include <stdlib.h>
+static int descending(const void *x, const void *y) {
+    int a = *(const int *)x;
+    int b = *(const int *)y;
+    if (a < b) { return 1; }
+    if (a > b) { return -1; }
+    return 0;
+}
+int main(void) {
+    int values[5] = {3, 1, 5, 9, 7};
+    qsort(values, 5, sizeof(int), descending);
+    return values[0] * 4 + values[2] + values[4];
 }
 C
         },

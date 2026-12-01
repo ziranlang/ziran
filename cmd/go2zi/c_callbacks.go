@@ -42,6 +42,22 @@ func (c *converter) callbackFunctionMatches(fn *ast.FuncDecl, text string) bool 
 	return expected != nil && sourceNode(token.NewFileSet(), &copy) == sourceNode(token.NewFileSet(), expected)
 }
 func callbackScalar(name string, cgo bool) string {
+	if name == "*byte" {
+		if cgo {
+			return "unsafe.Pointer"
+		}
+		return "void*"
+	}
+	if strings.HasPrefix(name, "*") {
+		base := callbackScalar(strings.TrimPrefix(name, "*"), cgo)
+		if base == "" || base == "void" || base == "C.void" {
+			return ""
+		}
+		if cgo {
+			return "*" + base
+		}
+		return base + "*"
+	}
 	names := map[string]string{"int8": "int8_t", "int16": "int16_t", "int32": "int32_t", "int64": "int64_t", "uint8": "uint8_t", "uint16": "uint16_t", "uint32": "uint32_t", "uint64": "uint64_t", "uintptr": "uintptr_t", "float32": "float", "float64": "double", "bool": "bool", "": "void"}
 	result := names[name]
 	if result != "" && cgo {
@@ -59,12 +75,22 @@ func (cb *cCallback) parameters(cgo bool) string {
 	}
 	return strings.Join(params, ", ")
 }
+func callbackConvert(typ, value string, cgo bool) string {
+	target := typ
+	if cgo {
+		target = callbackScalar(typ, true)
+	}
+	if strings.HasPrefix(typ, "*") {
+		value = "unsafe.Pointer(" + value + ")"
+	}
+	return "(" + target + ")(" + value + ")"
+}
 func (cb *cCallback) arguments(convert bool) string {
 	var args []string
 	for i, typ := range cb.params {
 		arg := fmt.Sprintf("a%d", i)
 		if convert {
-			arg = "(" + callbackScalar(typ, true) + ")(" + arg + ")"
+			arg = callbackConvert(typ, arg, true)
 		}
 		args = append(args, arg)
 	}
@@ -89,7 +115,7 @@ func (cb *cCallback) invokeText() string {
 	}
 	call := "C.zirC_" + cb.name + "_call(" + args + ")\n"
 	if cb.result != "" {
-		call = "result := " + call + "return (" + cb.result + ")(result)\n"
+		call = "result := " + call + "return " + callbackConvert(cb.result, "result", false) + "\n"
 	}
 	return "func zirC_" + cb.name + "_invoke(" + params + ") " + cb.result + " {\n" +
 		"if callback == nil {panic(\"C callback is nil\")}\n" +
@@ -121,13 +147,13 @@ func (cb *cCallback) cInvoker() string {
 func (cb *cCallback) exportText(address cCallbackAddress) string {
 	var args []string
 	for i, typ := range cb.params {
-		args = append(args, fmt.Sprintf("(%s)(a%d)", typ, i))
+		args = append(args, callbackConvert(typ, fmt.Sprintf("a%d", i), false))
 	}
 	call := address.target + "(" + strings.Join(args, ", ") + ")\n"
 	result := ""
 	if cb.result != "" {
 		result = callbackScalar(cb.result, true)
-		call = "result := " + call + "return (" + result + ")(result)\n"
+		call = "result := " + call + "return " + callbackConvert(cb.result, "result", true) + "\n"
 	}
 	return "func " + address.name + "_export(" + cb.parameters(true) + ") " + result + " {\n" + call + "}"
 }

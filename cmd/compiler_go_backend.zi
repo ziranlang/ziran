@@ -1817,6 +1817,25 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                         continue
                     }
                 }
+                path_end := end
+                while path_end[0] == #char "." && is_ident_char(cast(s32)path_end[1]) != 0 {
+                    path_end = cast(*u8)(cast(usize)path_end + 1)
+                    while is_ident_char(cast(s32)path_end[0]) != 0 { path_end = cast(*u8)(cast(usize)path_end + 1) }
+                }
+                path_length := cast(usize)path_end - cast(usize)p
+                if end > member && path_end != end && skip_ws(path_end)[0] == #char "(" && path_length < 128 {
+                    gfi := go_global_function_index(ctx, m, p, path_length)
+                    if gfi >= 0 {
+                        length := strlen(*ctx.g_functions[gfi].go[0])
+                        if dn + length + 2 >= dst_size { break }
+                        memcpy(cast(*void)(cast(usize)dst + dn), cast(*void)*ctx.g_functions[gfi].go[0], length)
+                        dn += length
+                        dst[dn] = #char "("
+                        dn += 1
+                        p = cast(*u8)(cast(usize)skip_ws(path_end) + 1)
+                        continue
+                    }
+                }
                 if (((end > member) && ((skip_ws(end))[0] == #char "(")) && (cast(usize)(cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)) < cast(usize)(128))) {
                     gfi: s32 = go_global_function_index(ctx, m, p, cast(usize)(cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)))
                     if (gfi >= 0) {
@@ -2027,7 +2046,11 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
                 if !((go_export_testing_type(ctx, m, (((parameters).items)[i]).type, *(type)[0], size_of([256]u8)) != 0)) {
                     require_go_type(ctx, (((parameters).items)[i]).type, *(type)[0], size_of([256]u8), (fn).span)
                 }
+                if fn.go_variadic != 0 && i + 1 == parameters.count {
+                    fprintf(f, CStr("%sexport_arg_%d ...%s"), (ifx i != 0 then CStr(", ") else CStr("")), i, cast(*u8)(cast(usize)*type + 2))
+                } else {
                 fprintf(f, CStr("%sexport_arg_%d %s"), (ifx (i != 0) then CStr(", ") else CStr("")), i, *(type)[0])
+                }
                 i += 1
             }
         }
@@ -2072,7 +2095,11 @@ emit_go_method :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, fn: *I
             if !((i < (parameters).count)) { break }
             native_type: [256]u8
             require_go_type(ctx, (((parameters).items)[i]).type, *(native_type)[0], size_of([256]u8), (fn).span)
+            if fn.go_variadic != 0 && i + 1 == parameters.count {
+                fprintf(out, CStr("%sargument%d ...%s"), (ifx i > 1 then CStr(", ") else CStr("")), i, cast(*u8)(cast(usize)*native_type + 2))
+            } else {
             fprintf(out, CStr("%sargument%d %s"), (ifx (i > 1) then CStr(", ") else CStr("")), i, *(native_type)[0])
+            }
             i += 1
         }
     }
@@ -2230,21 +2257,34 @@ require_go_field_type :: (ctx: *GoLowerState, type: *IR.ZirType, field: *IR.ZirT
     }
 }
 
-synthetic_type_emitted :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program_index: s32, module_index: s32, type: *IR.ZirType, native: *u8) -> s32 {
+synthetic_type_emitted :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program_count: s32, program_index: s32, module_index: s32, type: *IR.ZirType, native: *u8) -> s32 {
     if (!(((type).is_synthetic_application != 0)) && !(((type).is_map != 0))) {
         return 0
     }
     current: *IR.ZirModule = ctx.type_scope
+    current_test := go_module_is_native_test(ctx, current)
+    current_stem: [1024]u8
+    identity_guard: [256]u8
+    NativeGoModuleIdentity(programs, program_count, current, *current_stem[0], size_of([1024]u8), *identity_guard[0], size_of([256]u8))
     {
         p: s32 = 0
         while true {
-            if !((p <= program_index)) { break }
-            end: s32 = (ifx (p == program_index) then module_index else ((programs)[p]).module_count)
+            if !((p < program_count)) { break }
+            end: s32 = ((programs)[p]).module_count
             {
                 m: s32 = 0
                 while true {
                     if !((m < end)) { break }
                     previous: *IR.ZirModule = *((((programs)[p]).modules)[m])
+                    previous_stem: [1024]u8
+                    NativeGoModuleIdentity(programs, program_count, previous, *previous_stem[0], size_of([1024]u8), *identity_guard[0], size_of([256]u8))
+                    order := strcmp(*previous_stem[0], *current_stem[0])
+                    previous_test := go_module_is_native_test(ctx, previous)
+                    if previous_test != current_test { order = previous_test - current_test }
+                    if order > 0 || (order == 0 && (p > program_index || (p == program_index && m >= module_index))) {
+                        m += 1
+                        continue
+                    }
                     {
                         t: s32 = 0
                         while true {
@@ -3036,6 +3076,16 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                 for p: 0..binding.pcount - 1 {
                     record := go_c_record(ctx, binding.parameters.items[p].type)
                     if record == null {
+                        if go_c_standard_symbol(binding) {
+                            callback_owner: *IR.ZirModule = null
+                            callback_slot := go_callback_slot(ctx.type_scope, binding.parameters.items[p].type, *callback_owner)
+                            if callback_slot != null {
+                                callback_result: [256]u8
+                                go_c_type(ctx, *callback_slot.procedure_return_type[0], 0, *callback_result[0], 256, callback_slot.span)
+                                fprintf(out, CStr("%s(%s (*)())(void *)a%d"), ifx p != 0 then CStr(", ") else CStr(""), *callback_result[0], p)
+                                continue
+                            }
+                        }
                         fprintf(out, CStr("%sa%d"), ifx p != 0 then CStr(", ") else CStr(""), p)
                         continue
                     }
@@ -3225,7 +3275,7 @@ emit_go_c_adapters :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
     }
 }
 
-emit_go_c_header_stub :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program_index: s32, module_index: s32, module: *IR.ZirModule, path: *u8, package: *u8) -> s32 {
+emit_go_c_header_stub :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program_count: s32, program_index: s32, module_index: s32, module: *IR.ZirModule, path: *u8, package: *u8) -> s32 {
     if !((go_module_has_headers(ctx, module) != 0)) {
         return 0
     }
@@ -3254,7 +3304,7 @@ emit_go_c_header_stub :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program
             }
             native: [256]u8
             NativeTypeName(module, *(((module).types)[i]), *(native)[0], size_of([256]u8))
-            if (synthetic_type_emitted(ctx, programs, program_index, module_index, *(((module).types)[i]), *(native)[0]) != 0) {
+            if (synthetic_type_emitted(ctx, programs, program_count, program_index, module_index, *(((module).types)[i]), *(native)[0]) != 0) {
                 i += 1
                 continue
             }
@@ -3297,7 +3347,7 @@ emit_go_c_header_stub :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program
     return failed
 }
 
-emit_go_c_header_implementation :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program_index: s32, module_index: s32, module: *IR.ZirModule, path: *u8, package: *u8) -> s32 {
+emit_go_c_header_implementation :: (ctx: *GoLowerState, programs: **IR.ZirProgram, program_count: s32, program_index: s32, module_index: s32, module: *IR.ZirModule, path: *u8, package: *u8) -> s32 {
     if !((go_module_has_headers(ctx, module) != 0)) {
         return 0
     }
@@ -3330,7 +3380,7 @@ emit_go_c_header_implementation :: (ctx: *GoLowerState, programs: **IR.ZirProgra
                 continue
             }
             NativeTypeName(module, type, *(native)[0], size_of([256]u8))
-            if (synthetic_type_emitted(ctx, programs, program_index, module_index, type, *(native)[0]) != 0) {
+            if (synthetic_type_emitted(ctx, programs, program_count, program_index, module_index, type, *(native)[0]) != 0) {
                 i += 1
                 continue
             }
@@ -4289,7 +4339,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                             t: *IR.ZirType = *(((m).types)[i])
                             native: [256]u8
                             NativeTypeName(m, t, *(native)[0], size_of([256]u8))
-                            if (synthetic_type_emitted(ctx, progs, pi, mi, t, *(native)[0]) != 0) {
+                            if (synthetic_type_emitted(ctx, progs, prog_count, pi, mi, t, *(native)[0]) != 0) {
                                 i += 1
                                 continue
                             }
@@ -4662,11 +4712,11 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                         GoAssemblyClose(assembly)
                         return 1
                     }
-                    if (emit_go_c_header_stub(ctx, progs, pi, mi, m, *((buffers).path)[0], pkg) != 0) {
+                    if (emit_go_c_header_stub(ctx, progs, prog_count, pi, mi, m, *((buffers).path)[0], pkg) != 0) {
                         GoAssemblyClose(assembly)
                         return 1
                     }
-                    if (emit_go_c_header_implementation(ctx, progs, pi, mi, m, *((buffers).path)[0], pkg) != 0) {
+                    if (emit_go_c_header_implementation(ctx, progs, prog_count, pi, mi, m, *((buffers).path)[0], pkg) != 0) {
                         GoAssemblyClose(assembly)
                         return 1
                     }

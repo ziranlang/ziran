@@ -383,6 +383,8 @@ static bool compiler_check_value_literal_free_names(Checker* c, ZirFunction* fn,
 static int32_t compiler_check_value_literal_capture_operand(Checker* c, String name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_value_literal_environment_access(ZirFunction* fn, String name, ZirSourceSpan span, bool borrowed) ZIRAN_MAYBE_UNUSED;
 static void compiler_check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expected, ZirType* owned, ZirModule* owned_owner) ZIRAN_MAYBE_UNUSED;
+static bool compiler_check_value_slot_part_equal(ZirModule* left_owner, uint8_t* left, ZirModule* right_owner, uint8_t* right) ZIRAN_MAYBE_UNUSED;
+static bool compiler_check_value_slot_signature_equal(ZirModule* left_owner, ZirType* left, ZirModule* right_owner, ZirType* right) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_check_value_find_unquoted_expression(uint8_t* source, uint8_t* needle) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_check_value_replace_checked_text(uint8_t* source, uint8_t* needle, uint8_t* replacement) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_check_value_nearest_enum_member(ZirType* enumeration, uint8_t* name, uint8_t* out, size_t size) ZIRAN_MAYBE_UNUSED;
@@ -4982,6 +4984,131 @@ private_check_owned_call_slot(Checker* c, int32_t index, uint8_t* operand_type, 
     uint8_t* value_26 = compiler_check_types_CheckCString(StringLiteral(""));
     (*value_25) = (const char *)(value_26);
     return zir_foreign_compiler_check_value__FindType(c->module, &(invoke_type[0]), slot_owner);
+}
+
+static bool
+compiler_check_value_slot_part_equal(ZirModule* left_owner, uint8_t* left, ZirModule* right_owner, uint8_t* right)
+{
+    uint8_t* left_scalar = zir_foreign_compiler_check_value__ScalarType(left);
+    uint8_t* right_scalar = zir_foreign_compiler_check_value__ScalarType(right);
+    if (left_scalar[0] != 0 || right_scalar[0] != 0) {
+        return zir_foreign_compiler_check_value__strcmp(left_scalar, right_scalar) == 0;
+    }
+    return private_check_callback_type_equal(left_owner, left, right_owner, right, 0) != 0;
+}
+
+static bool
+compiler_check_value_slot_signature_equal(ZirModule* left_owner, ZirType* left, ZirModule* right_owner, ZirType* right)
+{
+    if (left->is_c_call != right->is_c_call || left->reads_arguments != right->reads_arguments) {
+        return false;
+    }
+    bool value_0 = compiler_check_value_slot_part_equal(left_owner, &(left->procedure_return_type[0]), right_owner, &(right->procedure_return_type[0]));
+    if (!value_0) {
+        return false;
+    }
+    ZirParameters* left_parameters = zir_foreign_compiler_check_value__ParametersOf(&(left->body[0]));
+    ZirParameters* right_parameters = zir_foreign_compiler_check_value__ParametersOf(&(right->body[0]));
+    if (left_parameters->count != right_parameters->count) {
+        return false;
+    }
+    {
+        int32_t range_first_11 = 0;
+        int32_t range_last_11 = (int32_t)((uint32_t)(left_parameters->count) - 1u);
+        int32_t i = range_first_11;
+        if (i <= range_last_11) for (;;) {
+            uint8_t* left_type = (left_parameters->items.items[i]).type;
+            uint8_t* right_type = (right_parameters->items.items[i]).type;
+            bool value_1 = left_type == ((void *)0) || right_type == ((void *)0);
+            bool value_2 = value_1;
+            if (!value_2) {
+                bool value_3 = compiler_check_value_slot_part_equal(left_owner, left_type, right_owner, right_type);
+                value_2 = !value_3;
+            }
+            if (value_2) {
+                return false;
+            }
+            if (i == range_last_11) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    return true;
+}
+
+void
+private_check_procedure_cast(Checker* c, int32_t index)
+{
+    (void)sizeof("ziran.c.export-root");
+    ZirExpr* e = &(c->fn->exprs[index]);
+    int32_t operand = e->right;
+    if (operand < 0) {
+        return;
+    }
+    uint8_t* right = (uint8_t*)(c->fn->exprs[operand]).type;
+    ZirModule* destination_owner = (void *)0;
+    ZirModule* source_owner = (void *)0;
+    ZirType* destination = zir_foreign_compiler_check_value__FindType(c->module, (uint8_t*)e->name, &(destination_owner));
+    ZirType* source = zir_foreign_compiler_check_value__FindType(c->module, right, &(source_owner));
+    bool into_slot = destination != ((void *)0) && destination->is_procedure_type != 0 && destination->is_c_call == 0;
+    bool from_slot = source != ((void *)0) && source->is_procedure_type != 0 && source->is_c_call == 0;
+    if (!into_slot && !from_slot) {
+        return;
+    }
+    if (into_slot) {
+        uint8_t* value_0 = right;
+        if (zir_foreign_compiler_check_value__strcmp(value_0, compiler_check_types_CheckCString(StringLiteral("null"))) == 0) {
+            return;
+        }
+        ZirExpr* value = &(c->fn->exprs[operand]);
+        ZirModule* owner = (void *)0;
+        ZirFunction* declaration = (void *)0;
+        bool value_1 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(1)) && value->is_function_value == 0;
+        bool value_2 = value_1;
+        if (value_2) {
+            bool value_3 = value->is_this != 0;
+            bool value_4 = value_3;
+            if (!value_4) {
+                uint8_t* value_5 = private_check_lookup(c, (uint8_t*)value->name);
+                value_4 = (value_5[0] == 0);
+            }
+            value_2 = value_4;
+        }
+        bool value_6 = value_2;
+        if (value_6 && zir_foreign_compiler_check_value__ResolveFunction(c->module, (uint8_t*)value->name, &(owner), &(declaration)) == 1) {
+            private_check_contextual_slot(c, operand, (uint8_t*)e->name);
+            return;
+        }
+        bool value_7 = from_slot;
+        bool value_8 = value_7;
+        if (value_8) {
+            ZirModule* value_9 = (void *)0;
+            if (destination_owner != ((void *)0)) {
+                value_9 = destination_owner;
+            } else {
+                value_9 = c->module;
+            }
+            ZirModule* value_10 = (void *)0;
+            if (source_owner != ((void *)0)) {
+                value_10 = source_owner;
+            } else {
+                value_10 = c->module;
+            }
+            bool value_11 = compiler_check_value_slot_signature_equal(value_9, destination, value_10, source);
+            value_8 = value_11;
+        }
+        if (value_8) {
+            return;
+        }
+    }
+    ZirSourceSpan value_12 = e->span;
+    uint8_t* value_13 = compiler_check_types_CheckCString(StringLiteral("check.procedure_cast"));
+    uint8_t* value_14 = compiler_check_types_CheckCString(StringLiteral("cast(%s) of %s: a procedure slot cast takes null, a function or a slot with the same signature"));
+    zir_foreign_compiler_check_value__Diagnostic(value_12, value_13, value_14, (uint8_t*)e->name, right);
+    compiler_check_types_CheckPost0(&(c->errors));
+    int32_t* value_15 = &(c->failed);
+    (*value_15) = 1;
 }
 
 void

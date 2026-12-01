@@ -8,7 +8,7 @@ Check :: #import "compiler_check_types"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 75
+ZIR_FORMAT_VERSION :: 76
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -421,7 +421,8 @@ describe_function_fields :: (input: *void, output: *Field) -> usize {
     output[32] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
     output[33] = serial_field(input, cast(*void)*record.extern_library, size_of(type_of(record.extern_library)), .String)
     output[34] = serial_field(input, cast(*void)*record.modify_predicate, IR.ZIR_TEXT_MAX, .Name)
-    return 35
+    output[35] = serial_field(input, cast(*void)*record.go_variadic, size_of(type_of(record.go_variadic)), .Integer)
+    return 36
 }
 
 
@@ -645,6 +646,20 @@ specified_enum_body_valid :: (body: *u8) -> s32 {
     return cast(s32)(members > 0)
 }
 
+
+#scope_file
+variadic_signature_valid :: (function: *IR.ZirFunction) -> bool {
+    if function.go_variadic == 0 { return true }
+    parts := cast(*ParserArray4096_u8)CompilerCalloc(64, size_of(ParserArray4096_u8))
+    if parts == null { return false }
+    defer CompilerFree(cast(*void)parts)
+    count := split_top_level(FunctionArgs(function), cast(*u8)*parts[0].items, 64, size_of(ParserArray4096_u8))
+    if count <= (ifx function.go_method[0] != 0 then 1 else 0) { return false }
+    colon := strchr(cast(*u8)*parts[count-1].items, 58)
+    if colon == null { return false }
+    last := skip_ws(cast(*u8)(cast(usize)colon + 1))
+    return last[0] == 91 && last[1] == 93 && last[2] != 0
+}
 
 #scope_file
 default_signature_valid :: (function: *IR.ZirFunction) -> s32 {
@@ -2071,6 +2086,8 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                         return 0
                     }
                     {
+                        if function.go_variadic < 0 || function.go_variadic > 1 || !variadic_signature_valid(function) { return 0 }
+                        if function.go_variadic != 0 && (function.is_extern != 0 || function.is_template != 0 || function.is_specialization != 0 || function.is_global_initializer != 0 || function.is_conversion != 0) { return 0 }
                         if function.is_native_arrow < 0 || function.is_native_arrow > 1 { return 0 }
                         if function.modify_predicate != null && function.modify_predicate[0] != 0 && function.is_template == 0 { return 0 }
                         if function.is_package_private != 0 &&

@@ -19,6 +19,7 @@ SelfTest :: () -> s32 {
     if D.Property(0) != 3 || D.Property(10) != 2 || D.Property(13) != 1 ||
        D.Property(44032) != 12 || D.Property(44033) != 13 ||
        D.Property(cast(u32)1114112) != 0 || D.Property(cast(u32)4294967295) != 0 { return 7 }
+    if G.Data.Property(44032) != 12 { return 8 }
     return 42
 }
 

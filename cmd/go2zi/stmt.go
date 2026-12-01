@@ -78,11 +78,17 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					if s.Assign.IsValid() {
 						writeLine(out, depth+1, "#go_anonymous")
 					}
+					c.promotedMethods(obj, s)
+					fieldIndex := 0
+					checkedRecord := c.info.TypeOf(s.Type).Underlying().(*types.Struct)
 					for _, field := range record.Fields.List {
 						if len(field.Names) == 0 {
-							c.fail(field, "embedded record fields require exact Go promotion semantics")
-							return
+							obj := checkedRecord.Field(fieldIndex)
+							writeLine(out, depth+1, c.field(obj)+": "+c.typeExpr(field.Type)+";")
+							fieldIndex++
+							continue
 						}
+						fieldIndex += len(field.Names)
 						typ := c.typeExpr(field.Type)
 						for _, id := range field.Names {
 							fieldName := c.field(c.object(id).(*types.Var))
@@ -210,12 +216,8 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	obj := c.object(d.Name)
 	sig := obj.Type().(*types.Signature)
-	if sig.Variadic() || sig.TypeParams().Len() != 0 || sig.Results().Len() > 1 || d.Body == nil || d.Name.Name == "init" {
+	if sig.TypeParams().Len() != 0 || sig.Results().Len() > 1 || d.Body == nil || d.Name.Name == "init" {
 		c.fail(d, "procedure %s needs unsupported Go variadics, type parameters, results, initializer, or native linkage", d.Name.Name)
-		return
-	}
-	if d.Recv != nil {
-		c.fail(d, "native method %s needs a checked receiver binding", d.Name.Name)
 		return
 	}
 	if sig.Results().Len() == 1 && sig.Results().At(0).Name() != "" {
@@ -223,6 +225,13 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		return
 	}
 	var params []string
+	if d.Recv != nil {
+		name := c.localName(sig.Recv())
+		if name == "_" || name == "" {
+			name = c.fresh("go_receiver_")
+		}
+		params = append(params, name+": "+c.typeExpr(d.Recv.List[0].Type))
+	}
 	for _, param := range d.Type.Params.List {
 		typ := c.typeExpr(param.Type)
 		if len(param.Names) == 0 {
@@ -237,7 +246,16 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		}
 	}
 	adapter := c.adapters[obj]
-	if !c.active.generated && d.Name.IsExported() && obj != c.entry {
+	if d.Recv != nil {
+		recv := sig.Recv().Type()
+		if pointer, ok := recv.(*types.Pointer); ok {
+			recv = pointer.Elem()
+		}
+		if _, ok := recv.Underlying().(*types.Struct); ok {
+			adapter.method = d.Name.Name
+		}
+	}
+	if !c.active.generated && d.Recv == nil && d.Name.IsExported() && obj != c.entry {
 		adapter.export = d.Name.Name
 	}
 	if adapter.export != "" {
@@ -257,6 +275,9 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		} else {
 			start += " -> " + c.typeExpr(d.Type.Results.List[0].Type)
 		}
+	}
+	if sig.Variadic() && (d.Name.IsExported() || d.Recv != nil) || adapter.variadic {
+		start += " #go_variadic"
 	}
 	if adapter.method != "" {
 		start += " #go_method " + quote(adapter.method)
@@ -893,6 +914,9 @@ func (c *converter) capturedRange(block *ast.BlockStmt, out io.Writer, depth int
 }
 
 func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
+	if c.bindMethodValue(s, out, depth) {
+		return
+	}
 	if len(s.Lhs) != 1 || len(s.Rhs) != 1 {
 		c.fail(s, "multiple assignment requires preserving Go's simultaneous evaluation")
 		return
@@ -1254,21 +1278,30 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 	if at >= len(stmts) {
 		return "", 0
 	}
+	elementType := c.typename(a.Elem(), spec)
+	pointerElement := strings.HasPrefix(elementType, "*")
 	prefix := ""
 	if ret, ok := stmts[at].(*ast.ReturnStmt); ok && len(ret.Results) == 1 && sameExpr(c, ret.Results[0], spec.Names[0]) {
+		if pointerElement {
+			return "", 0
+		}
 		prefix = "return "
 	} else {
 		def, ok := stmts[at].(*ast.AssignStmt)
 		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || !sameExpr(c, def.Rhs[0], spec.Names[0]) {
-			if c.firstStatementRead(obj, stmts[at]) {
-				c.bindings[obj] = binding{name: c.typename(a.Elem(), spec) + ".[" + strings.Join(c.argsAs(values, a.Elem()), ", ") + "]"}
+			if !pointerElement && c.firstStatementRead(obj, stmts[at]) {
+				c.bindings[obj] = binding{name: elementType + ".[" + strings.Join(c.argsAs(values, a.Elem()), ", ") + "]"}
 				return "", at
 			}
 			return "", 0
 		}
 		prefix = c.expr(def.Lhs[0]) + " := "
+		if pointerElement {
+			prefix = c.expr(def.Lhs[0]) + ": " + c.typename(a, spec) + " = "
+			elementType = ""
+		}
 	}
-	return prefix + c.typename(a.Elem(), spec) + ".[" + strings.Join(c.argsAs(values, a.Elem()), ", ") + "]", at + 1
+	return prefix + elementType + ".[" + strings.Join(c.argsAs(values, a.Elem()), ", ") + "]", at + 1
 }
 
 // Record literals with array-valued fields are emitted through a fresh zeroed

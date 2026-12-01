@@ -180,30 +180,32 @@ enum {
     DeclarationError_BuilderPieces = 55,
     DeclarationError_BuilderArgumentCount = 56,
     DeclarationError_BuilderPrintf = 57,
-    DeclarationError_GoMethodQuote = 58,
-    DeclarationError_GoMethodDuplicate = 59,
-    DeclarationError_GoMethodResults = 60,
-    DeclarationError_GoMethodForeign = 61,
-    DeclarationError_ProcedureTypeCount = 62,
-    DeclarationError_ProcedureTypeName = 63,
-    DeclarationError_ProcedureTypeType = 64,
-    DeclarationError_ProcedureTypeDefault = 65,
-    DeclarationError_ImportParameterList = 66,
-    DeclarationError_ImportParameterMode = 67,
-    DeclarationError_ParameterListSyntax = 68,
-    DeclarationError_ParameterName = 69,
-    DeclarationError_ParameterValue = 70,
-    DeclarationError_ParameterDuplicate = 71,
-    DeclarationError_ParameterType = 72,
-    DeclarationError_ParameterDefault = 73,
-    DeclarationError_ParameterFit = 74,
-    DeclarationError_InsertSyntax = 75,
+    DeclarationError_GoVariadic = 58,
+    DeclarationError_GoMethodQuote = 59,
+    DeclarationError_GoMethodDuplicate = 60,
+    DeclarationError_GoMethodResults = 61,
+    DeclarationError_GoMethodForeign = 62,
+    DeclarationError_ProcedureTypeCount = 63,
+    DeclarationError_ProcedureTypeName = 64,
+    DeclarationError_ProcedureTypeType = 65,
+    DeclarationError_ProcedureTypeDefault = 66,
+    DeclarationError_ImportParameterList = 67,
+    DeclarationError_ImportParameterMode = 68,
+    DeclarationError_ParameterListSyntax = 69,
+    DeclarationError_ParameterName = 70,
+    DeclarationError_ParameterValue = 71,
+    DeclarationError_ParameterDuplicate = 72,
+    DeclarationError_ParameterType = 73,
+    DeclarationError_ParameterDefault = 74,
+    DeclarationError_ParameterFit = 75,
+    DeclarationError_InsertSyntax = 76,
 };
 
 struct GoMethodDeclaration {
     DeclarationError error;
     String name;
     bool results;
+    bool variadic;
 };
 
 struct ExportDirective {

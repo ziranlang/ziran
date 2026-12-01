@@ -1383,13 +1383,7 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
     uint8_t* dot = zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_53(name, 46);
     if (dot != (uint8_t*)(((void *)0))) {
         size_t alias_length = (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(name))) / (ptrdiff_t)(sizeof(uint8_t))));
-        bool value_12 = alias_length == (size_t)(0LL) || (int32_t)((int8_t)(dot[1])) == 0;
-        bool value_13 = value_12;
-        if (!value_13) {
-            uint8_t* value_14 = zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_53((uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))), 46);
-            value_13 = (value_14 != (uint8_t*)(((void *)0)));
-        }
-        if (value_13) {
+        if (alias_length == 0 || dot[1] == 0) {
             return 0;
         }
         {
@@ -1402,30 +1396,31 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                     }
                     ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                     ZirModule* target = (ZirModule*)import_local->resolved_module;
-                    bool value_15 = (int32_t)(((ZirImportKind)(import_local->kind))) != 2 || target == (ZirModule*)(((void *)0));
+                    bool value_12 = (int32_t)(((ZirImportKind)(import_local->kind))) != 2 || target == (ZirModule*)(((void *)0));
+                    bool value_13 = value_12;
+                    if (!value_13) {
+                        bool value_14 = compiler_frontend_ir_file_scope_visible_at(source_path, import_local->is_file_private, import_local->span) != 0;
+                        value_13 = !value_14;
+                    }
+                    bool value_15 = value_13;
                     bool value_16 = value_15;
                     if (!value_16) {
-                        bool value_17 = compiler_frontend_ir_file_scope_visible_at(source_path, import_local->is_file_private, import_local->span) != 0;
-                        value_16 = !value_17;
+                        size_t value_17 = zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_49((uint8_t*)(&(import_local->name)));
+                        value_16 = (value_17 != alias_length);
                     }
                     bool value_18 = value_16;
-                    bool value_19 = value_18;
-                    if (!value_19) {
-                        size_t value_20 = zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_49((uint8_t*)(&(import_local->name)));
-                        value_19 = (value_20 != alias_length);
-                    }
-                    bool value_21 = value_19;
-                    if (value_21 || zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_51((uint8_t*)(&(import_local->name)), name, alias_length) != 0) {
-                        int32_t* value_22 = &(i);
-                        int32_t value_23 = 0;
+                    bool value_19 = value_18 || zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_51((uint8_t*)(&(import_local->name)), name, alias_length) != 0;
+                    if (value_19 || (depth > 0 && import_local->is_file_private != 0)) {
+                        int32_t* value_20 = &(i);
+                        int32_t value_21 = 0;
                         {
-                            int32_t* value_25 = value_22;
-                            int32_t value_26 = value_25[0];
-                            int32_t* value_27 = &(value_25[0]);
-                            (*value_27) = (int32_t)((uint32_t)(value_25[0]) + 1u);
-                            value_23 = value_26;
+                            int32_t* value_23 = value_20;
+                            int32_t value_24 = value_23[0];
+                            int32_t* value_25 = &(value_23[0]);
+                            (*value_25) = (int32_t)((uint32_t)(value_23[0]) + 1u);
+                            value_21 = value_24;
                         }
-                        (void)value_23;
+                        (void)value_21;
                         goto zir_loop_continue_1;
                     }
                     {
@@ -1436,155 +1431,155 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                                 break;
                             }
                             ZirFunction* candidate = (ZirFunction*)(((size_t)(target->functions) + ((size_t)(f) * sizeof(ZirFunction))));
-                            bool value_28 = compiler_ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
-                            if (value_28 && compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
+                            bool value_26 = compiler_ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
+                            if (value_26 && compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
                                 if (function[0] != (ZirFunction*)(((void *)0)) && function[0] != candidate) {
-                                    ZirModule* value_29 = (void *)0;
-                                    ZirModule* value_30 = (void *)0;
+                                    ZirModule* value_27 = (void *)0;
+                                    ZirModule* value_28 = (void *)0;
                                     {
-                                        ZirModule** value_32 = owner;
-                                        ZirModule* value_33 = value_29;
-                                        ZirModule** value_34 = &(value_32[0]);
-                                        (*value_34) = value_33;
-                                        value_30 = value_33;
+                                        ZirModule** value_30 = owner;
+                                        ZirModule* value_31 = value_27;
+                                        ZirModule** value_32 = &(value_30[0]);
+                                        (*value_32) = value_31;
+                                        value_28 = value_31;
                                     }
-                                    (void)value_30;
-                                    ZirFunction* value_35 = (void *)0;
-                                    ZirFunction* value_36 = (void *)0;
+                                    (void)value_28;
+                                    ZirFunction* value_33 = (void *)0;
+                                    ZirFunction* value_34 = (void *)0;
                                     {
-                                        ZirFunction** value_38 = function;
-                                        ZirFunction* value_39 = value_35;
-                                        ZirFunction** value_40 = &(value_38[0]);
-                                        (*value_40) = value_39;
-                                        value_36 = value_39;
+                                        ZirFunction** value_36 = function;
+                                        ZirFunction* value_37 = value_33;
+                                        ZirFunction** value_38 = &(value_36[0]);
+                                        (*value_38) = value_37;
+                                        value_34 = value_37;
                                     }
-                                    (void)value_36;
+                                    (void)value_34;
                                     return -1;
                                 }
-                                ZirModule* value_41 = (void *)0;
+                                ZirModule* value_39 = (void *)0;
                                 {
-                                    ZirModule** value_43 = owner;
-                                    ZirModule* value_44 = target;
-                                    ZirModule** value_45 = &(value_43[0]);
-                                    (*value_45) = value_44;
-                                    value_41 = value_44;
+                                    ZirModule** value_41 = owner;
+                                    ZirModule* value_42 = target;
+                                    ZirModule** value_43 = &(value_41[0]);
+                                    (*value_43) = value_42;
+                                    value_39 = value_42;
                                 }
-                                (void)value_41;
-                                ZirFunction* value_46 = (void *)0;
+                                (void)value_39;
+                                ZirFunction* value_44 = (void *)0;
                                 {
-                                    ZirFunction** value_48 = function;
-                                    ZirFunction* value_49 = candidate;
-                                    ZirFunction** value_50 = &(value_48[0]);
-                                    (*value_50) = value_49;
-                                    value_46 = value_49;
+                                    ZirFunction** value_46 = function;
+                                    ZirFunction* value_47 = candidate;
+                                    ZirFunction** value_48 = &(value_46[0]);
+                                    (*value_48) = value_47;
+                                    value_44 = value_47;
                                 }
-                                (void)value_46;
+                                (void)value_44;
                             }
-                            int32_t* value_51 = &(f);
-                            int32_t value_52 = 0;
+                            int32_t* value_49 = &(f);
+                            int32_t value_50 = 0;
                             {
-                                int32_t* value_54 = value_51;
-                                int32_t value_55 = value_54[0];
-                                int32_t* value_56 = &(value_54[0]);
-                                (*value_56) = (int32_t)((uint32_t)(value_54[0]) + 1u);
-                                value_52 = value_55;
+                                int32_t* value_52 = value_49;
+                                int32_t value_53 = value_52[0];
+                                int32_t* value_54 = &(value_52[0]);
+                                (*value_54) = (int32_t)((uint32_t)(value_52[0]) + 1u);
+                                value_50 = value_53;
                             }
-                            (void)value_52;
+                            (void)value_50;
                         }
                     }
                     ZirModule* nested_owner = (void *)0;
                     ZirFunction* nested = (void *)0;
-                    uint8_t* value_57 = (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t))));
-                    uint8_t* value_58 = (void *)0;
-                    ZirModule** value_59 = &(nested_owner);
-                    ZirFunction** value_60 = &(nested);
-                    int32_t value_61 = (int32_t)((uint32_t)depth + 1u);
-                    SymbolVisit** value_62 = visits;
-                    int32_t value_63 = 0;
+                    uint8_t* value_55 = (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t))));
+                    uint8_t* value_56 = (void *)0;
+                    ZirModule** value_57 = &(nested_owner);
+                    ZirFunction** value_58 = &(nested);
+                    int32_t value_59 = (int32_t)((uint32_t)depth + 1u);
+                    SymbolVisit** value_60 = visits;
+                    int32_t value_61 = 0;
                     {
-                        ZirModule* value_65 = target;
-                        uint8_t* value_66 = value_57;
-                        uint8_t* value_67 = value_58;
-                        ZirModule** value_68 = value_59;
-                        ZirFunction** value_69 = value_60;
-                        int32_t value_70 = value_61;
-                        SymbolVisit** value_71 = value_62;
-                        int32_t value_72 = 0;
-                        SymbolVisit* value_73 = compiler_frontend_ir_symbol_visit(value_71, value_65, value_66, value_67, value_70, &(value_72));
-                        if (value_72 != 0) {
-                            int32_t* value_74 = &(value_73->status);
-                            int32_t value_75 = compiler_frontend_ir_resolve_function_uncached(value_65, value_66, value_67, value_68, value_69, value_70, value_71);
-                            (*value_74) = value_75;
-                            ZirModule** value_76 = &(value_73->owner);
-                            (*value_76) = value_68[0];
-                            void** value_77 = &(value_73->symbol);
-                            (*value_77) = (void*)(value_69[0]);
+                        ZirModule* value_63 = target;
+                        uint8_t* value_64 = value_55;
+                        uint8_t* value_65 = value_56;
+                        ZirModule** value_66 = value_57;
+                        ZirFunction** value_67 = value_58;
+                        int32_t value_68 = value_59;
+                        SymbolVisit** value_69 = value_60;
+                        int32_t value_70 = 0;
+                        SymbolVisit* value_71 = compiler_frontend_ir_symbol_visit(value_69, value_63, value_64, value_65, value_68, &(value_70));
+                        if (value_70 != 0) {
+                            int32_t* value_72 = &(value_71->status);
+                            int32_t value_73 = compiler_frontend_ir_resolve_function_uncached(value_63, value_64, value_65, value_66, value_67, value_68, value_69);
+                            (*value_72) = value_73;
+                            ZirModule** value_74 = &(value_71->owner);
+                            (*value_74) = value_66[0];
+                            void** value_75 = &(value_71->symbol);
+                            (*value_75) = (void*)(value_67[0]);
                         }
-                        ZirModule* value_78 = value_73->owner;
-                        ZirModule* value_79 = (void *)0;
+                        ZirModule* value_76 = value_71->owner;
+                        ZirModule* value_77 = (void *)0;
                         {
-                            ZirModule** value_81 = value_68;
-                            ZirModule* value_82 = value_78;
-                            ZirModule** value_83 = &(value_81[0]);
-                            (*value_83) = value_82;
-                            value_79 = value_82;
+                            ZirModule** value_79 = value_66;
+                            ZirModule* value_80 = value_76;
+                            ZirModule** value_81 = &(value_79[0]);
+                            (*value_81) = value_80;
+                            value_77 = value_80;
                         }
-                        (void)value_79;
-                        ZirFunction* value_84 = (ZirFunction*)(value_73->symbol);
-                        ZirFunction* value_85 = (void *)0;
+                        (void)value_77;
+                        ZirFunction* value_82 = (ZirFunction*)(value_71->symbol);
+                        ZirFunction* value_83 = (void *)0;
                         {
-                            ZirFunction** value_87 = value_69;
-                            ZirFunction* value_88 = value_84;
-                            ZirFunction** value_89 = &(value_87[0]);
-                            (*value_89) = value_88;
-                            value_85 = value_88;
+                            ZirFunction** value_85 = value_67;
+                            ZirFunction* value_86 = value_82;
+                            ZirFunction** value_87 = &(value_85[0]);
+                            (*value_87) = value_86;
+                            value_83 = value_86;
                         }
-                        (void)value_85;
-                        value_63 = value_73->status;
+                        (void)value_83;
+                        value_61 = value_71->status;
                     }
-                    int32_t status = value_63;
+                    int32_t status = value_61;
                     if (status < 0) {
                         return -1;
                     }
-                    bool value_90 = status > 0;
-                    bool value_91 = value_90;
-                    if (value_91) {
-                        bool value_92 = compiler_ir_PackageVisible(module, nested_owner, nested->is_public, nested->is_package_private, nested->is_file_private);
-                        value_91 = (value_92 != false);
+                    bool value_88 = status > 0;
+                    bool value_89 = value_88;
+                    if (value_89) {
+                        bool value_90 = compiler_ir_PackageVisible(module, nested_owner, nested->is_public, nested->is_package_private, nested->is_file_private);
+                        value_89 = (value_90 != false);
                     }
-                    if (value_91) {
+                    if (value_89) {
                         if (function[0] != (ZirFunction*)(((void *)0)) && function[0] != nested) {
                             return -1;
                         }
-                        ZirModule* value_93 = (void *)0;
+                        ZirModule* value_91 = (void *)0;
                         {
-                            ZirModule** value_95 = owner;
-                            ZirModule* value_96 = nested_owner;
-                            ZirModule** value_97 = &(value_95[0]);
-                            (*value_97) = value_96;
-                            value_93 = value_96;
+                            ZirModule** value_93 = owner;
+                            ZirModule* value_94 = nested_owner;
+                            ZirModule** value_95 = &(value_93[0]);
+                            (*value_95) = value_94;
+                            value_91 = value_94;
                         }
-                        (void)value_93;
-                        ZirFunction* value_98 = (void *)0;
+                        (void)value_91;
+                        ZirFunction* value_96 = (void *)0;
                         {
-                            ZirFunction** value_100 = function;
-                            ZirFunction* value_101 = nested;
-                            ZirFunction** value_102 = &(value_100[0]);
-                            (*value_102) = value_101;
-                            value_98 = value_101;
+                            ZirFunction** value_98 = function;
+                            ZirFunction* value_99 = nested;
+                            ZirFunction** value_100 = &(value_98[0]);
+                            (*value_100) = value_99;
+                            value_96 = value_99;
                         }
-                        (void)value_98;
+                        (void)value_96;
                     }
-                    int32_t* value_103 = &(i);
-                    int32_t value_104 = 0;
+                    int32_t* value_101 = &(i);
+                    int32_t value_102 = 0;
                     {
-                        int32_t* value_106 = value_103;
-                        int32_t value_107 = value_106[0];
-                        int32_t* value_108 = &(value_106[0]);
-                        (*value_108) = (int32_t)((uint32_t)(value_106[0]) + 1u);
-                        value_104 = value_107;
+                        int32_t* value_104 = value_101;
+                        int32_t value_105 = value_104[0];
+                        int32_t* value_106 = &(value_104[0]);
+                        (*value_106) = (int32_t)((uint32_t)(value_104[0]) + 1u);
+                        value_102 = value_105;
                     }
-                    (void)value_104;
+                    (void)value_102;
                 }
                 zir_loop_continue_1: ;
             }
@@ -1601,49 +1596,49 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                             break;
                         }
                         ZirFunction* candidate = (ZirFunction*)(((size_t)(target->functions) + ((size_t)(f) * sizeof(ZirFunction))));
-                        bool value_109 = compiler_ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
-                        if (value_109 && compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
-                            ZirModule* value_110 = (void *)0;
+                        bool value_107 = compiler_ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
+                        if (value_107 && compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
+                            ZirModule* value_108 = (void *)0;
                             {
-                                ZirModule** value_112 = owner;
-                                ZirModule* value_113 = target;
-                                ZirModule** value_114 = &(value_112[0]);
-                                (*value_114) = value_113;
-                                value_110 = value_113;
+                                ZirModule** value_110 = owner;
+                                ZirModule* value_111 = target;
+                                ZirModule** value_112 = &(value_110[0]);
+                                (*value_112) = value_111;
+                                value_108 = value_111;
                             }
-                            (void)value_110;
-                            ZirFunction* value_115 = (void *)0;
+                            (void)value_108;
+                            ZirFunction* value_113 = (void *)0;
                             {
-                                ZirFunction** value_117 = function;
-                                ZirFunction* value_118 = candidate;
-                                ZirFunction** value_119 = &(value_117[0]);
-                                (*value_119) = value_118;
-                                value_115 = value_118;
+                                ZirFunction** value_115 = function;
+                                ZirFunction* value_116 = candidate;
+                                ZirFunction** value_117 = &(value_115[0]);
+                                (*value_117) = value_116;
+                                value_113 = value_116;
                             }
-                            (void)value_115;
+                            (void)value_113;
                             goto zir_loop_break_3;
                         }
-                        int32_t* value_120 = &(f);
-                        int32_t value_121 = 0;
+                        int32_t* value_118 = &(f);
+                        int32_t value_119 = 0;
                         {
-                            int32_t* value_123 = value_120;
-                            int32_t value_124 = value_123[0];
-                            int32_t* value_125 = &(value_123[0]);
-                            (*value_125) = (int32_t)((uint32_t)(value_123[0]) + 1u);
-                            value_121 = value_124;
+                            int32_t* value_121 = value_118;
+                            int32_t value_122 = value_121[0];
+                            int32_t* value_123 = &(value_121[0]);
+                            (*value_123) = (int32_t)((uint32_t)(value_121[0]) + 1u);
+                            value_119 = value_122;
                         }
-                        (void)value_121;
+                        (void)value_119;
                     }
                     zir_loop_continue_3: ;
                 }
                 zir_loop_break_3: ;
             }
         }
-        int32_t value_126 = 0;
+        int32_t value_124 = 0;
         if (function[0] != (ZirFunction*)(((void *)0))) {
-            value_126 = 1;
+            value_124 = 1;
         }
-        return value_126;
+        return value_124;
     }
     {
         int32_t i = 0;
@@ -1654,97 +1649,97 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                     break;
                 }
                 ZirFunction* candidate = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction))));
-                bool value_127 = compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), name);
-                bool value_128 = !value_127;
-                if (!value_128) {
-                    bool value_129 = compiler_frontend_ir_file_scope_visible_at(source_path, candidate->is_file_private, candidate->span) != 0;
-                    value_128 = !value_129;
+                bool value_125 = compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), name);
+                bool value_126 = !value_125;
+                if (!value_126) {
+                    bool value_127 = compiler_frontend_ir_file_scope_visible_at(source_path, candidate->is_file_private, candidate->span) != 0;
+                    value_126 = !value_127;
                 }
-                if (value_128) {
-                    int32_t* value_130 = &(i);
-                    int32_t value_131 = 0;
+                if (value_126) {
+                    int32_t* value_128 = &(i);
+                    int32_t value_129 = 0;
                     {
-                        int32_t* value_133 = value_130;
-                        int32_t value_134 = value_133[0];
-                        int32_t* value_135 = &(value_133[0]);
-                        (*value_135) = (int32_t)((uint32_t)(value_133[0]) + 1u);
-                        value_131 = value_134;
+                        int32_t* value_131 = value_128;
+                        int32_t value_132 = value_131[0];
+                        int32_t* value_133 = &(value_131[0]);
+                        (*value_133) = (int32_t)((uint32_t)(value_131[0]) + 1u);
+                        value_129 = value_132;
                     }
-                    (void)value_131;
+                    (void)value_129;
                     goto zir_loop_continue_4;
                 }
                 if (candidate->is_file_private != 0) {
-                    ZirModule* value_136 = (void *)0;
+                    ZirModule* value_134 = (void *)0;
                     {
-                        ZirModule** value_138 = owner;
-                        ZirModule* value_139 = module;
-                        ZirModule** value_140 = &(value_138[0]);
-                        (*value_140) = value_139;
-                        value_136 = value_139;
+                        ZirModule** value_136 = owner;
+                        ZirModule* value_137 = module;
+                        ZirModule** value_138 = &(value_136[0]);
+                        (*value_138) = value_137;
+                        value_134 = value_137;
                     }
-                    (void)value_136;
-                    ZirFunction* value_141 = (void *)0;
+                    (void)value_134;
+                    ZirFunction* value_139 = (void *)0;
                     {
-                        ZirFunction** value_143 = function;
-                        ZirFunction* value_144 = candidate;
-                        ZirFunction** value_145 = &(value_143[0]);
-                        (*value_145) = value_144;
-                        value_141 = value_144;
+                        ZirFunction** value_141 = function;
+                        ZirFunction* value_142 = candidate;
+                        ZirFunction** value_143 = &(value_141[0]);
+                        (*value_143) = value_142;
+                        value_139 = value_142;
                     }
-                    (void)value_141;
+                    (void)value_139;
                     return 1;
                 }
                 if (function[0] != (ZirFunction*)(((void *)0))) {
-                    ZirModule* value_146 = (void *)0;
-                    ZirModule* value_147 = (void *)0;
+                    ZirModule* value_144 = (void *)0;
+                    ZirModule* value_145 = (void *)0;
                     {
-                        ZirModule** value_149 = owner;
-                        ZirModule* value_150 = value_146;
-                        ZirModule** value_151 = &(value_149[0]);
-                        (*value_151) = value_150;
-                        value_147 = value_150;
+                        ZirModule** value_147 = owner;
+                        ZirModule* value_148 = value_144;
+                        ZirModule** value_149 = &(value_147[0]);
+                        (*value_149) = value_148;
+                        value_145 = value_148;
                     }
-                    (void)value_147;
-                    ZirFunction* value_152 = (void *)0;
-                    ZirFunction* value_153 = (void *)0;
+                    (void)value_145;
+                    ZirFunction* value_150 = (void *)0;
+                    ZirFunction* value_151 = (void *)0;
                     {
-                        ZirFunction** value_155 = function;
-                        ZirFunction* value_156 = value_152;
-                        ZirFunction** value_157 = &(value_155[0]);
-                        (*value_157) = value_156;
-                        value_153 = value_156;
+                        ZirFunction** value_153 = function;
+                        ZirFunction* value_154 = value_150;
+                        ZirFunction** value_155 = &(value_153[0]);
+                        (*value_155) = value_154;
+                        value_151 = value_154;
                     }
-                    (void)value_153;
+                    (void)value_151;
                     return -1;
                 }
-                ZirModule* value_158 = (void *)0;
+                ZirModule* value_156 = (void *)0;
                 {
-                    ZirModule** value_160 = owner;
-                    ZirModule* value_161 = module;
-                    ZirModule** value_162 = &(value_160[0]);
-                    (*value_162) = value_161;
-                    value_158 = value_161;
+                    ZirModule** value_158 = owner;
+                    ZirModule* value_159 = module;
+                    ZirModule** value_160 = &(value_158[0]);
+                    (*value_160) = value_159;
+                    value_156 = value_159;
                 }
-                (void)value_158;
-                ZirFunction* value_163 = (void *)0;
+                (void)value_156;
+                ZirFunction* value_161 = (void *)0;
                 {
-                    ZirFunction** value_165 = function;
-                    ZirFunction* value_166 = candidate;
-                    ZirFunction** value_167 = &(value_165[0]);
-                    (*value_167) = value_166;
-                    value_163 = value_166;
+                    ZirFunction** value_163 = function;
+                    ZirFunction* value_164 = candidate;
+                    ZirFunction** value_165 = &(value_163[0]);
+                    (*value_165) = value_164;
+                    value_161 = value_164;
                 }
-                (void)value_163;
-                int32_t* value_168 = &(i);
-                int32_t value_169 = 0;
+                (void)value_161;
+                int32_t* value_166 = &(i);
+                int32_t value_167 = 0;
                 {
-                    int32_t* value_171 = value_168;
-                    int32_t value_172 = value_171[0];
-                    int32_t* value_173 = &(value_171[0]);
-                    (*value_173) = (int32_t)((uint32_t)(value_171[0]) + 1u);
-                    value_169 = value_172;
+                    int32_t* value_169 = value_166;
+                    int32_t value_170 = value_169[0];
+                    int32_t* value_171 = &(value_169[0]);
+                    (*value_171) = (int32_t)((uint32_t)(value_169[0]) + 1u);
+                    value_167 = value_170;
                 }
-                (void)value_169;
+                (void)value_167;
             }
             zir_loop_continue_4: ;
         }
@@ -1762,54 +1757,54 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                     break;
                 }
                 if (depth > 0 && !((module->imports[i]).is_using != 0)) {
-                    int32_t* value_174 = &(i);
-                    int32_t value_175 = 0;
+                    int32_t* value_172 = &(i);
+                    int32_t value_173 = 0;
                     {
-                        int32_t* value_177 = value_174;
-                        int32_t value_178 = value_177[0];
-                        int32_t* value_179 = &(value_177[0]);
-                        (*value_179) = (int32_t)((uint32_t)(value_177[0]) + 1u);
-                        value_175 = value_178;
+                        int32_t* value_175 = value_172;
+                        int32_t value_176 = value_175[0];
+                        int32_t* value_177 = &(value_175[0]);
+                        (*value_177) = (int32_t)((uint32_t)(value_175[0]) + 1u);
+                        value_173 = value_176;
                     }
-                    (void)value_175;
+                    (void)value_173;
                     goto zir_loop_continue_5;
                 }
-                bool value_180 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) != 1;
-                if (value_180) {
-                    bool value_181 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) == 2 && (module->imports[i]).is_using != 0;
-                    value_180 = !value_181;
+                bool value_178 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) != 1;
+                if (value_178) {
+                    bool value_179 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) == 2 && (module->imports[i]).is_using != 0;
+                    value_178 = !value_179;
                 }
-                bool value_182 = value_180;
-                bool value_183 = value_182;
-                if (!value_183) {
-                    bool value_184 = compiler_frontend_ir_file_scope_visible_at(source_path, (module->imports[i]).is_file_private, (module->imports[i]).span) != 0;
-                    value_183 = !value_184;
+                bool value_180 = value_178;
+                bool value_181 = value_180;
+                if (!value_181) {
+                    bool value_182 = compiler_frontend_ir_file_scope_visible_at(source_path, (module->imports[i]).is_file_private, (module->imports[i]).span) != 0;
+                    value_181 = !value_182;
                 }
-                if (value_183) {
-                    int32_t* value_185 = &(i);
-                    int32_t value_186 = 0;
+                if (value_181) {
+                    int32_t* value_183 = &(i);
+                    int32_t value_184 = 0;
                     {
-                        int32_t* value_188 = value_185;
-                        int32_t value_189 = value_188[0];
-                        int32_t* value_190 = &(value_188[0]);
-                        (*value_190) = (int32_t)((uint32_t)(value_188[0]) + 1u);
-                        value_186 = value_189;
+                        int32_t* value_186 = value_183;
+                        int32_t value_187 = value_186[0];
+                        int32_t* value_188 = &(value_186[0]);
+                        (*value_188) = (int32_t)((uint32_t)(value_186[0]) + 1u);
+                        value_184 = value_187;
                     }
-                    (void)value_186;
+                    (void)value_184;
                     goto zir_loop_continue_5;
                 }
                 ZirModule* imported = (ZirModule*)(module->imports[i]).resolved_module;
                 if (imported == (ZirModule*)(((void *)0))) {
-                    int32_t* value_191 = &(i);
-                    int32_t value_192 = 0;
+                    int32_t* value_189 = &(i);
+                    int32_t value_190 = 0;
                     {
-                        int32_t* value_194 = value_191;
-                        int32_t value_195 = value_194[0];
-                        int32_t* value_196 = &(value_194[0]);
-                        (*value_196) = (int32_t)((uint32_t)(value_194[0]) + 1u);
-                        value_192 = value_195;
+                        int32_t* value_192 = value_189;
+                        int32_t value_193 = value_192[0];
+                        int32_t* value_194 = &(value_192[0]);
+                        (*value_194) = (int32_t)((uint32_t)(value_192[0]) + 1u);
+                        value_190 = value_193;
                     }
-                    (void)value_192;
+                    (void)value_190;
                     goto zir_loop_continue_5;
                 }
                 {
@@ -1821,76 +1816,76 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                                 break;
                             }
                             ZirFunction* candidate = (ZirFunction*)(((size_t)(imported->functions) + ((size_t)(f) * sizeof(ZirFunction))));
-                            bool value_197 = compiler_ir_PackageVisible(module, imported, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
-                            bool value_198 = !value_197;
-                            if (!value_198) {
-                                bool value_199 = compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), name);
-                                value_198 = !value_199;
+                            bool value_195 = compiler_ir_PackageVisible(module, imported, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
+                            bool value_196 = !value_195;
+                            if (!value_196) {
+                                bool value_197 = compiler_frontend_ir_name_equal((uint8_t*)(&(candidate->name)), name);
+                                value_196 = !value_197;
                             }
-                            if (value_198) {
-                                int32_t* value_200 = &(f);
-                                int32_t value_201 = 0;
+                            if (value_196) {
+                                int32_t* value_198 = &(f);
+                                int32_t value_199 = 0;
                                 {
-                                    int32_t* value_203 = value_200;
-                                    int32_t value_204 = value_203[0];
-                                    int32_t* value_205 = &(value_203[0]);
-                                    (*value_205) = (int32_t)((uint32_t)(value_203[0]) + 1u);
-                                    value_201 = value_204;
+                                    int32_t* value_201 = value_198;
+                                    int32_t value_202 = value_201[0];
+                                    int32_t* value_203 = &(value_201[0]);
+                                    (*value_203) = (int32_t)((uint32_t)(value_201[0]) + 1u);
+                                    value_199 = value_202;
                                 }
-                                (void)value_201;
+                                (void)value_199;
                                 goto zir_loop_continue_6;
                             }
                             if (function[0] != (ZirFunction*)(((void *)0)) && function[0] != candidate) {
-                                ZirModule* value_206 = (void *)0;
-                                ZirModule* value_207 = (void *)0;
+                                ZirModule* value_204 = (void *)0;
+                                ZirModule* value_205 = (void *)0;
                                 {
-                                    ZirModule** value_209 = owner;
-                                    ZirModule* value_210 = value_206;
-                                    ZirModule** value_211 = &(value_209[0]);
-                                    (*value_211) = value_210;
-                                    value_207 = value_210;
+                                    ZirModule** value_207 = owner;
+                                    ZirModule* value_208 = value_204;
+                                    ZirModule** value_209 = &(value_207[0]);
+                                    (*value_209) = value_208;
+                                    value_205 = value_208;
                                 }
-                                (void)value_207;
-                                ZirFunction* value_212 = (void *)0;
-                                ZirFunction* value_213 = (void *)0;
+                                (void)value_205;
+                                ZirFunction* value_210 = (void *)0;
+                                ZirFunction* value_211 = (void *)0;
                                 {
-                                    ZirFunction** value_215 = function;
-                                    ZirFunction* value_216 = value_212;
-                                    ZirFunction** value_217 = &(value_215[0]);
-                                    (*value_217) = value_216;
-                                    value_213 = value_216;
+                                    ZirFunction** value_213 = function;
+                                    ZirFunction* value_214 = value_210;
+                                    ZirFunction** value_215 = &(value_213[0]);
+                                    (*value_215) = value_214;
+                                    value_211 = value_214;
                                 }
-                                (void)value_213;
+                                (void)value_211;
                                 return -1;
                             }
-                            ZirModule* value_218 = (void *)0;
+                            ZirModule* value_216 = (void *)0;
                             {
-                                ZirModule** value_220 = owner;
-                                ZirModule* value_221 = imported;
-                                ZirModule** value_222 = &(value_220[0]);
-                                (*value_222) = value_221;
-                                value_218 = value_221;
+                                ZirModule** value_218 = owner;
+                                ZirModule* value_219 = imported;
+                                ZirModule** value_220 = &(value_218[0]);
+                                (*value_220) = value_219;
+                                value_216 = value_219;
                             }
-                            (void)value_218;
-                            ZirFunction* value_223 = (void *)0;
+                            (void)value_216;
+                            ZirFunction* value_221 = (void *)0;
                             {
-                                ZirFunction** value_225 = function;
-                                ZirFunction* value_226 = candidate;
-                                ZirFunction** value_227 = &(value_225[0]);
-                                (*value_227) = value_226;
-                                value_223 = value_226;
+                                ZirFunction** value_223 = function;
+                                ZirFunction* value_224 = candidate;
+                                ZirFunction** value_225 = &(value_223[0]);
+                                (*value_225) = value_224;
+                                value_221 = value_224;
                             }
-                            (void)value_223;
-                            int32_t* value_228 = &(f);
-                            int32_t value_229 = 0;
+                            (void)value_221;
+                            int32_t* value_226 = &(f);
+                            int32_t value_227 = 0;
                             {
-                                int32_t* value_231 = value_228;
-                                int32_t value_232 = value_231[0];
-                                int32_t* value_233 = &(value_231[0]);
-                                (*value_233) = (int32_t)((uint32_t)(value_231[0]) + 1u);
-                                value_229 = value_232;
+                                int32_t* value_229 = value_226;
+                                int32_t value_230 = value_229[0];
+                                int32_t* value_231 = &(value_229[0]);
+                                (*value_231) = (int32_t)((uint32_t)(value_229[0]) + 1u);
+                                value_227 = value_230;
                             }
-                            (void)value_229;
+                            (void)value_227;
                         }
                         zir_loop_continue_6: ;
                     }
@@ -1898,107 +1893,107 @@ compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name,
                 }
                 ZirModule* nested_owner = (void *)0;
                 ZirFunction* nested = (void *)0;
-                uint8_t* value_234 = name;
-                uint8_t* value_235 = (void *)0;
-                ZirModule** value_236 = &(nested_owner);
-                ZirFunction** value_237 = &(nested);
-                int32_t value_238 = (int32_t)((uint32_t)depth + 1u);
-                SymbolVisit** value_239 = visits;
-                int32_t value_240 = 0;
+                uint8_t* value_232 = name;
+                uint8_t* value_233 = (void *)0;
+                ZirModule** value_234 = &(nested_owner);
+                ZirFunction** value_235 = &(nested);
+                int32_t value_236 = (int32_t)((uint32_t)depth + 1u);
+                SymbolVisit** value_237 = visits;
+                int32_t value_238 = 0;
                 {
-                    ZirModule* value_242 = imported;
-                    uint8_t* value_243 = value_234;
-                    uint8_t* value_244 = value_235;
-                    ZirModule** value_245 = value_236;
-                    ZirFunction** value_246 = value_237;
-                    int32_t value_247 = value_238;
-                    SymbolVisit** value_248 = value_239;
-                    int32_t value_249 = 0;
-                    SymbolVisit* value_250 = compiler_frontend_ir_symbol_visit(value_248, value_242, value_243, value_244, value_247, &(value_249));
-                    if (value_249 != 0) {
-                        int32_t* value_251 = &(value_250->status);
-                        int32_t value_252 = compiler_frontend_ir_resolve_function_uncached(value_242, value_243, value_244, value_245, value_246, value_247, value_248);
-                        (*value_251) = value_252;
-                        ZirModule** value_253 = &(value_250->owner);
-                        (*value_253) = value_245[0];
-                        void** value_254 = &(value_250->symbol);
-                        (*value_254) = (void*)(value_246[0]);
+                    ZirModule* value_240 = imported;
+                    uint8_t* value_241 = value_232;
+                    uint8_t* value_242 = value_233;
+                    ZirModule** value_243 = value_234;
+                    ZirFunction** value_244 = value_235;
+                    int32_t value_245 = value_236;
+                    SymbolVisit** value_246 = value_237;
+                    int32_t value_247 = 0;
+                    SymbolVisit* value_248 = compiler_frontend_ir_symbol_visit(value_246, value_240, value_241, value_242, value_245, &(value_247));
+                    if (value_247 != 0) {
+                        int32_t* value_249 = &(value_248->status);
+                        int32_t value_250 = compiler_frontend_ir_resolve_function_uncached(value_240, value_241, value_242, value_243, value_244, value_245, value_246);
+                        (*value_249) = value_250;
+                        ZirModule** value_251 = &(value_248->owner);
+                        (*value_251) = value_243[0];
+                        void** value_252 = &(value_248->symbol);
+                        (*value_252) = (void*)(value_244[0]);
                     }
-                    ZirModule* value_255 = value_250->owner;
-                    ZirModule* value_256 = (void *)0;
+                    ZirModule* value_253 = value_248->owner;
+                    ZirModule* value_254 = (void *)0;
                     {
-                        ZirModule** value_258 = value_245;
-                        ZirModule* value_259 = value_255;
-                        ZirModule** value_260 = &(value_258[0]);
-                        (*value_260) = value_259;
-                        value_256 = value_259;
+                        ZirModule** value_256 = value_243;
+                        ZirModule* value_257 = value_253;
+                        ZirModule** value_258 = &(value_256[0]);
+                        (*value_258) = value_257;
+                        value_254 = value_257;
                     }
-                    (void)value_256;
-                    ZirFunction* value_261 = (ZirFunction*)(value_250->symbol);
-                    ZirFunction* value_262 = (void *)0;
+                    (void)value_254;
+                    ZirFunction* value_259 = (ZirFunction*)(value_248->symbol);
+                    ZirFunction* value_260 = (void *)0;
                     {
-                        ZirFunction** value_264 = value_246;
-                        ZirFunction* value_265 = value_261;
-                        ZirFunction** value_266 = &(value_264[0]);
-                        (*value_266) = value_265;
-                        value_262 = value_265;
+                        ZirFunction** value_262 = value_244;
+                        ZirFunction* value_263 = value_259;
+                        ZirFunction** value_264 = &(value_262[0]);
+                        (*value_264) = value_263;
+                        value_260 = value_263;
                     }
-                    (void)value_262;
-                    value_240 = value_250->status;
+                    (void)value_260;
+                    value_238 = value_248->status;
                 }
-                int32_t status = value_240;
+                int32_t status = value_238;
                 if (status < 0) {
                     return -1;
                 }
-                bool value_267 = status > 0;
-                bool value_268 = value_267;
-                if (value_268) {
-                    bool value_269 = compiler_ir_PackageVisible(module, nested_owner, nested->is_public, nested->is_package_private, nested->is_file_private);
-                    value_268 = (value_269 != false);
+                bool value_265 = status > 0;
+                bool value_266 = value_265;
+                if (value_266) {
+                    bool value_267 = compiler_ir_PackageVisible(module, nested_owner, nested->is_public, nested->is_package_private, nested->is_file_private);
+                    value_266 = (value_267 != false);
                 }
-                if (value_268) {
+                if (value_266) {
                     if (function[0] != (ZirFunction*)(((void *)0)) && function[0] != nested) {
                         return -1;
                     }
-                    ZirModule* value_270 = (void *)0;
+                    ZirModule* value_268 = (void *)0;
                     {
-                        ZirModule** value_272 = owner;
-                        ZirModule* value_273 = nested_owner;
-                        ZirModule** value_274 = &(value_272[0]);
-                        (*value_274) = value_273;
-                        value_270 = value_273;
+                        ZirModule** value_270 = owner;
+                        ZirModule* value_271 = nested_owner;
+                        ZirModule** value_272 = &(value_270[0]);
+                        (*value_272) = value_271;
+                        value_268 = value_271;
                     }
-                    (void)value_270;
-                    ZirFunction* value_275 = (void *)0;
+                    (void)value_268;
+                    ZirFunction* value_273 = (void *)0;
                     {
-                        ZirFunction** value_277 = function;
-                        ZirFunction* value_278 = nested;
-                        ZirFunction** value_279 = &(value_277[0]);
-                        (*value_279) = value_278;
-                        value_275 = value_278;
+                        ZirFunction** value_275 = function;
+                        ZirFunction* value_276 = nested;
+                        ZirFunction** value_277 = &(value_275[0]);
+                        (*value_277) = value_276;
+                        value_273 = value_276;
                     }
-                    (void)value_275;
+                    (void)value_273;
                 }
-                int32_t* value_280 = &(i);
-                int32_t value_281 = 0;
+                int32_t* value_278 = &(i);
+                int32_t value_279 = 0;
                 {
-                    int32_t* value_283 = value_280;
-                    int32_t value_284 = value_283[0];
-                    int32_t* value_285 = &(value_283[0]);
-                    (*value_285) = (int32_t)((uint32_t)(value_283[0]) + 1u);
-                    value_281 = value_284;
+                    int32_t* value_281 = value_278;
+                    int32_t value_282 = value_281[0];
+                    int32_t* value_283 = &(value_281[0]);
+                    (*value_283) = (int32_t)((uint32_t)(value_281[0]) + 1u);
+                    value_279 = value_282;
                 }
-                (void)value_281;
+                (void)value_279;
             }
             zir_loop_continue_5: ;
         }
         zir_loop_break_5: ;
     }
-    int32_t value_286 = 0;
+    int32_t value_284 = 0;
     if (function[0] != (ZirFunction*)(((void *)0))) {
-        value_286 = 1;
+        value_284 = 1;
     }
-    return value_286;
+    return value_284;
 }
 
 static int32_t

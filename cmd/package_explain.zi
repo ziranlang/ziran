@@ -55,6 +55,7 @@ check.import
 check.inline
 check.integer_literal_range
 check.jai_syntax
+check.procedure_cast
 check.record
 check.reserved_name
 check.signature

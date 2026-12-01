@@ -1304,13 +1304,41 @@ SliceIndex :: (e: *Emitter, type: *u8, base: *u8, index: *u8, checked: s32, out:
     }
 }
 
+GoIndexMayNegate :: (index_type: *u8, index: *u8) -> bool {
+    at: usize = 0
+    negative := false
+    if index[0] == #char "-" { negative = true; at = 1 }
+    digits := true
+    while index[at] != 0 {
+        if index[at] < #char "0" || index[at] > #char "9" { digits = false; break }
+        at += 1
+    }
+    if !digits || at == 0 { return index_type[0] != #char "u" }
+    return negative
+}
+
 #program_export "zir_emit_go_pointer_index"
-GoPointerIndex :: (e: *Emitter, base: *u8, index: *u8, out: *u8, size: usize) {
+GoPointerIndex :: (e: *Emitter, type: *u8, base: *u8, index: *u8, index_type: *u8, out: *u8, size: usize) {
     temporary: [IR.ZIR_NAME_MAX]u8
     Fresh(e, *temporary[0])
     EmitIndent(e)
     fprintf(e.out, CStr("%s := %s\n"), *temporary[0], index)
-    CheckFormat(snprintf(out, size, CStr("unsafe.Slice(%s, int(%s)+1)[%s]"), base, *temporary[0], *temporary[0]), size)
+    if !GoIndexMayNegate(index_type, index) {
+        CheckFormat(snprintf(out, size, CStr("unsafe.Slice(%s, int(%s)+1)[%s]"), base, *temporary[0], *temporary[0]), size)
+        e.pure = 0
+        return
+    }
+    depth: usize = 0
+    while type[depth] == #char "*" { depth += 1 }
+    pointee := PtrAdd(type, depth)
+    element: [IR.ZIR_NAME_MAX * 2]u8
+    bounds: [IR.ZIR_NAME_MAX * 2]u8
+    ArrayTargetType(e, pointee, *element[0], IR.ZIR_NAME_MAX * 2, *bounds[0], IR.ZIR_NAME_MAX * 2)
+    mapped: [IR.ZIR_NAME_MAX * 2]u8
+    CheckFormat(snprintf(*mapped[0], IR.ZIR_NAME_MAX * 2, CStr("%s%s"), *bounds[0], *element[0]), IR.ZIR_NAME_MAX * 2)
+    element_type: [IR.ZIR_NAME_MAX * 2]u8
+    CheckFormat(snprintf(*element_type[0], IR.ZIR_NAME_MAX, CStr("%.*s%s"), depth - 1, CStr("****************************************************************"), *mapped[0]), IR.ZIR_NAME_MAX)
+    CheckFormat(snprintf(out, size, CStr("*(*%s)(unsafe.Add(unsafe.Pointer(%s), uintptr(%s) * unsafe.Sizeof(*new(%s))))"), *element_type[0], base, *temporary[0], *element_type[0]), size)
     e.pure = 0
 }
 
@@ -1363,7 +1391,7 @@ EmitDestination :: (e: *Emitter, index: s32, out: *u8, size: usize) {
             below := Range.IndexBelowCount(e.ranges, e.fn, e.module, e.target == .ZIR_C, expr.right, expr.left)
             SliceIndex(e, left_type, base_buf, idx_buf, ifx !below then 1 else 0, out, size)
         } else if e.target == .ZIR_GO && left_type[0] == #char "*" {
-            GoPointerIndex(e, base_buf, idx_buf, out, size)
+            GoPointerIndex(e, left_type, base_buf, idx_buf, e.fn.exprs[expr.right].type, out, size)
         } else if vector != 0 && e.target == .ZIR_C {
             CheckFormat(snprintf(out, size, CStr("ZIRAN_VEC_INDEX((%s).data, (%s).count, %s)"), base_buf, base_buf, idx_buf), size)
         } else if vector != 0 {

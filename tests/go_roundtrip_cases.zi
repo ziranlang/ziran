@@ -178,6 +178,33 @@ ZI)
     }
 }
 
+RoundtripGoSource :: (test: *NativeTest, name: string, body: string, probe: string, prefix: string = "go_array_") {
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    work := CheckPath(test.work, CheckConcat("go_first_", name))
+    original := CheckPath(work, "original/input.go")
+    original_probe := CheckPath(work, "original/probe_test.go")
+    unused NativeWrite(test, original, CheckConcat("package parity\n", body))
+    unused NativeWrite(test, original_probe, probe)
+    go_test := string.["go", "test", original, original_probe]
+    unused NativeRun(test, go_test[:])
+    if test.failed { return }
+    recovered := CheckPath(work, "source")
+    convert := string.[tool, "-ziran", test.ziran, "-std", CheckPath(test.repo, "std"), "-o", recovered, original]
+    unused NativeRun(test, convert[:])
+    if test.failed { return }
+    source := CheckPath(recovered, "input.zi")
+    unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "native array/length recovery imported Go builtins")
+    inputs := string.[source]
+    RoundtripCase(test, recovered, inputs[:], CheckConcat(prefix, name), "parity", "", probe)
+    if test.failed { return }
+    output := CheckPath(work, "native-c")
+    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+    compile := string.[zi2c, "--exe", "--entry", "input:Result", "--root", recovered, "--module-path", CheckPath(test.repo, "std"), "-o", output, source]
+    unused NativeRun(test, compile[:])
+    command := string.[CheckPath(output, "input")]
+    unused NativeRun(test, command[:], "", 42)
+}
+
 RoundtripGoArrays :: (test: *NativeTest) {
     names := string.["range_mutation", "range_alias", "range_call", "array_len", "array_cap", "array_len_call", "array_cap_call", "nil_array_len", "nil_array_cap", "slice_len", "string_len", "nil_slice_len", "literal_empty", "literal_sparse", "literal_keyed", "literal_mixed", "literal_order", "literal_named", "literal_global", "literal_nested", "literal_zero"]
     bodies := string.[
@@ -206,29 +233,7 @@ RoundtripGoArrays :: (test: *NativeTest) {
     probe := "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T) { if value:=Result(); value!=42 { t.Fatal(value) } }\n"
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     for name, index: names {
-        work := CheckPath(test.work, CheckConcat("go_first_", name))
-        original := CheckPath(work, "original/input.go")
-        original_probe := CheckPath(work, "original/probe_test.go")
-        unused NativeWrite(test, original, CheckConcat("package parity\n", bodies[index]))
-        unused NativeWrite(test, original_probe, probe)
-        go_test := string.["go", "test", original, original_probe]
-        unused NativeRun(test, go_test[:])
-        if test.failed { return }
-        recovered := CheckPath(work, "source")
-        convert := string.[tool, "-ziran", test.ziran, "-std", CheckPath(test.repo, "std"), "-o", recovered, original]
-        unused NativeRun(test, convert[:])
-        if test.failed { return }
-        source := CheckPath(recovered, "input.zi")
-        unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "native array/length recovery imported Go builtins")
-        inputs := string.[source]
-        RoundtripCase(test, recovered, inputs[:], CheckConcat("go_array_", name), "parity", "", probe)
-        if test.failed { return }
-        output := CheckPath(work, "native-c")
-        zi2c := CheckPath(PathParent(test.ziran), "zi2c")
-        compile := string.[zi2c, "--exe", "--entry", "input:Result", "--root", recovered, "--module-path", CheckPath(test.repo, "std"), "-o", output, source]
-        unused NativeRun(test, compile[:])
-        command := string.[CheckPath(output, "input")]
-        unused NativeRun(test, command[:], "", 42)
+        RoundtripGoSource(test, name, bodies[index], probe)
         if test.failed { return }
     }
     prints := string.["print(1, 2)", "println(1.25, 2)"]
@@ -243,6 +248,173 @@ RoundtripGoArrays :: (test: *NativeTest) {
 }
 
 #program_export
+RoundtripGoVariadics :: (test: *NativeTest) {
+    RoundtripGoSource(test, "slice_spread", #string GO
+func collect(base int32, values ...int32) int32 { for _, value := range values { base += value }; return base }
+func forward(values ...int32) int32 { return collect(2, values...) }
+func Result() int32 { values := [3]int32{10,12,18}; return forward(values[:]...) }
+GO
+    , "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_variadic_")
+    if test.failed { return }
+    RoundtripGoSource(test, "nil_and_empty", #string GO
+func count(values ...int32) int32 { return int32(len(values)) }
+func Result() int32 { var zero []int32; values := [1]int32{7}; return 42 + count() + count(nil...) + count(zero...) + count(values[:0]...) }
+GO
+    , "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_variadic_")
+    if test.failed { return }
+    RoundtripGoSource(test, "spread_alias", #string GO
+func change(values ...int32) { values[0] += 12 }
+func Result() int32 { values := [1]int32{30}; change(values[:]...); return values[0] }
+GO
+    , "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_variadic_")
+}
+
+RoundtripVariadicMetadata :: (test: *NativeTest) {
+    root := CheckPath(test.work, "variadic-metadata-source")
+    source := CheckPath(root, "input.zi")
+    unused NativeWrite(test, source, #string ZI
+Value :: struct { N: s32; }
+Node :: struct { children: []Node; }
+#program_export "EmptyNodes"
+EmptyNodes :: (nodes: []Node) -> s32 #go_variadic { return cast(s32)nodes.count }
+#program_export "Collect"
+Collect :: (base: s32, values: []s32) -> s32 #go_variadic {
+    for value: values { base += value }
+    return base
+}
+Change :: (self: *Value, values: []s32) -> s32 #go_method "Change" #go_variadic {
+    for value: values { self.N += value }
+    return self.N
+}
+#program_export "Result"
+Result :: () -> s32 { values := s32.[10,12,18]; return Collect(2, values[:]) }
+ZI)
+    inputs := string.[source]
+    RoundtripCase(test, root, inputs[:], "go_variadic_metadata", "parity", "", #string GO
+package parity
+import "testing"
+type Changer interface { Change(...int32) int32 }
+var _ Changer = (*Value)(nil)
+var _ func(int32,...int32) int32 = Collect
+func TestVariadic(t *testing.T) {
+ if Collect(42)!=42 || Collect(2,10,12,18)!=42 { t.Fatal("variadic export") }
+ values:=[]int32{10,12,18}; if Collect(2,values...)!=42 { t.Fatal("spread export") }
+ value:=Value{N:2}; if value.Change(values...)!=42 { t.Fatal("method signature") }
+ if Result()!=42 { t.Fatal("ordinary call") }
+ if EmptyNodes()!=0 { t.Fatal("recursive record slice") }
+}
+GO)
+    if test.failed { return }
+    cases := string.[
+        "Bad :: () #go_variadic { }",
+        "Bad :: (value: s32) #go_variadic { }",
+        "Bad :: (value: []s32) #go_variadic #go_variadic { }",
+        "#import \"std/vec\"\nBad :: (value: []Vec(s32)) #go_variadic { }",
+        "#import \"std/vec\"\nBox :: struct { values: []Vec(s32); }\nBad :: (value: []Box) #go_variadic { }",
+        "Bad :: ($T: type, value: []T) #go_variadic { }",
+        "Value :: struct { N: s32; }\nBad :: (self: Value) #go_method \"Bad\" #go_variadic { }"
+    ]
+    for index: 0..cases.count - 1 {
+        bad := CheckPath(root, "bad.zi")
+        unused NativeWrite(test, bad, cases[index])
+        command := string.[test.ziran, "check", "--root", root, "--module-path", CheckPath(test.repo,"std"), bad]
+        unused NativeReject(test, command[:], "#go_variadic")
+        if test.failed { return }
+    }
+}
+
+RoundtripGoMethods :: (test: *NativeTest) {
+    RoundtripGoSource(test, "receivers", #string GO
+type Value struct { N int32 }
+func (v Value) Read() int32 { return v.N }
+func (v *Value) Bump(n int32) int32 { v.N += n; return v.N }
+type Inner struct { Value }
+type Outer struct { *Inner }
+func Result() int32 {
+ v := Value{N:4}; p := &v
+ a := p.Read(); b := v.Bump(3)
+ inner := Inner{Value:Value{N:8}}; outer := Outer{Inner:&inner}
+ c := outer.Bump(1); d := outer.N
+ e := Value.Read(v); f := (*Value).Read(p)
+ g := (*Outer).Bump(&outer,2)
+ return a+b+c+d+e+f+g-12
+}
+GO
+    , "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_method_")
+    if test.failed { return }
+    RoundtripGoSource(test, "captures_and_expressions", #string GO
+type Value struct { N int32 }
+func (v Value) Read() int32 { return v.N }
+func (v *Value) Bump(n int32) int32 { v.N += n; return v.N }
+type Inner struct { Value }
+type Outer struct { *Inner }
+func Result() int32 {
+ v:=Value{N:4}; read:=v.Read; v.N=20; a:=read()
+ p:=&v; bump:=p.Bump; other:=Value{N:100}; p=&other; b:=bump(1)
+ if p.Read()!=100 { return 1 }
+ inner:=Inner{Value:Value{N:8}}; outer:=Outer{Inner:&inner}
+ promoted:=outer.Read; inner.N=30; c:=promoted()
+ change:=outer.Bump; replacement:=Inner{Value:Value{N:90}}; outer.Inner=&replacement
+ d:=change(1)
+ expression:=(*Outer).Bump; if expression(&outer,1)!=91 { return 2 }
+ return a+b+c+d-22
+}
+GO
+    , "package parity\nimport \"testing\"\ntype Reader interface { Read() int32 }\ntype Bumper interface { Bump(int32) int32 }\nvar _ Reader = Inner{}\nvar _ Reader = Outer{}\nvar _ Bumper = (*Inner)(nil)\nvar _ Bumper = Outer{}\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_method_")
+    if test.failed { return }
+    RoundtripGoSource(test, "promotion_depth", #string GO
+type Root struct { N int32 }
+func (r Root) Read() int32 { return r.N }
+type Left struct { Root }
+type Deep struct { Left }
+type Direct struct { Root; Deep }
+type Other struct { N int32 }
+func (o Other) Read() int32 { return o.N }
+type Both struct { Root; Other }
+func (b Both) Read() int32 { return 42 }
+func Result() int32 { value:=Direct{Root:Root{N:42},Deep:Deep{Left:Left{Root:Root{N:9}}}}; if value.Read()!=42 || value.N!=42 { return 1 }; both:=Both{}; return both.Read() }
+GO
+    , "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_method_")
+    if test.failed { return }
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    {
+        input := CheckPath(test.work, "method_ambiguous_field.go")
+        output := CheckPath(test.work, "method_ambiguous_field_output")
+        unused NativeWrite(test, input, "package parity\ntype A struct{N int32}; type B struct{N int32}; type C struct{A;B}; func Result() int32 { c:=C{}; return c.N }\n")
+        args := string.[tool, "-diagnostics=json", "-o", output, input]
+        unused NativeReject(test, args[:], "go2zi.type")
+        unused NativeAssert(test, !PathExists(output), "rejected method case published output")
+        if test.failed { return }
+    }
+    {
+        input := CheckPath(test.work, "method_ambiguous_method.go")
+        output := CheckPath(test.work, "method_ambiguous_method_output")
+        unused NativeWrite(test, input, "package parity\ntype A struct{}; type B struct{}; func(A) Read() int32{return 1};func(B) Read()int32{return 2};type C struct{A;B};func Result()int32{c:=C{};return c.Read()}\n")
+        args := string.[tool, "-diagnostics=json", "-o", output, input]
+        unused NativeReject(test, args[:], "go2zi.type")
+        unused NativeAssert(test, !PathExists(output), "rejected method case published output")
+        if test.failed { return }
+    }
+    {
+        input := CheckPath(test.work, "method_pointer_method_set.go")
+        output := CheckPath(test.work, "method_pointer_method_set_output")
+        unused NativeWrite(test, input, "package parity\ntype Value struct{};func(*Value) Bump(int32)int32{return 42};var invalid interface{Bump(int32)int32}=Value{}\n")
+        args := string.[tool, "-diagnostics=json", "-o", output, input]
+        unused NativeReject(test, args[:], "go2zi.type")
+        unused NativeAssert(test, !PathExists(output), "rejected method case published output")
+        if test.failed { return }
+    }
+    {
+        input := CheckPath(test.work, "method_escaping_method.go")
+        output := CheckPath(test.work, "method_escaping_method_output")
+        unused NativeWrite(test, input, "package parity\ntype Value struct{N int32};func(v Value)Read()int32{return v.N};func Make()func()int32{v:=Value{N:42};f:=v.Read;return f}\n")
+        args := string.[tool, "-diagnostics=json", "-o", output, input]
+        unused NativeReject(test, args[:], "go2zi.unsupported")
+        unused NativeAssert(test, !PathExists(output), "rejected method case published output")
+        if test.failed { return }
+    }
+}
+
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "go-roundtrip-")
     if test.failed { return 1 }
@@ -270,6 +442,12 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripPrivateScopes(*test)
     if test.failed { return 1 }
     RoundtripGoArrays(*test)
+    if test.failed { return 1 }
+    RoundtripGoVariadics(*test)
+    if test.failed { return 1 }
+    RoundtripVariadicMetadata(*test)
+    if test.failed { return 1 }
+    RoundtripGoMethods(*test)
     if test.failed { return 1 }
     RoundtripVectorPointers(*test)
     if test.failed { return 1 }

@@ -42,6 +42,10 @@ typedef struct MentionTarget MentionTarget;
 #define ZIRAN_TYPE_FORWARD_LinkState
 typedef struct LinkState LinkState;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_AliasCall
+#define ZIRAN_TYPE_FORWARD_AliasCall
+typedef struct AliasCall AliasCall;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_Parameter
 #define ZIRAN_TYPE_FORWARD_Parameter
 typedef struct Parameter Parameter;
@@ -157,6 +161,14 @@ struct LinkState {
     ZirProgram* linked;
     int32_t entry_module;
     int32_t entry_function;
+    AliasCall* alias_calls;
+    int32_t alias_call_count;
+};
+
+struct AliasCall {
+    int32_t module;
+    int32_t function;
+    uint8_t* name;
 };
 
 struct Parameter {
@@ -526,6 +538,9 @@ int32_t compiler_zx_link_MarkGlobalFunctions(ZirProgram* program, ZirModule* mod
 bool compiler_zx_link_CallsInto(ZirModule* module, uint8_t* keep, ZirModule* target);
 bool compiler_zx_link_NamesGlobalOf(ZirModule* module, uint8_t* keep, ZirModule* target);
 bool compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* keep, uint8_t** keep_all, GlobalUses* uses, uint8_t** keep_types, uint8_t** keep_defines, ZirImport* imported);
+bool compiler_zx_link_AliasPathPasses(ZirModule* caller, uint8_t* name, ZirModule* module, ZirImport* imported);
+bool compiler_zx_link_AliasCallsCollect(LinkState* state);
+bool compiler_zx_link_AliasPathKept(LinkState* state, ZirModule* module, ZirImport* imported);
 void compiler_zx_link_LinkStateFree(LinkState* state);
 bool compiler_zx_link_LinkStart(LinkState* state, uint8_t* entry_module, uint8_t* entry_function);
 void compiler_zx_link_MarkNamedFunctions(ZirProgram* program, ZirModule* module, uint8_t* text, uint8_t** keep);
@@ -676,6 +691,8 @@ static inline bool compiler_zx_link_UsesImportedConstant_ziran_inline(GlobalUses
 #define compiler_zx_link_UsesImportedConstant(...) compiler_zx_link_UsesImportedConstant_ziran_inline(__VA_ARGS__)
 static inline bool compiler_zx_link_ReexportsKept_ziran_inline(GlobalUses* uses, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types);
 #define compiler_zx_link_ReexportsKept(...) compiler_zx_link_ReexportsKept_ziran_inline(__VA_ARGS__)
+static inline bool compiler_zx_link_AliasPathKept_ziran_inline(LinkState* state, ZirModule* module, ZirImport* imported);
+#define compiler_zx_link_AliasPathKept(...) compiler_zx_link_AliasPathKept_ziran_inline(__VA_ARGS__)
 static inline bool compiler_zx_link_KeepsImport_ziran_inline(LinkState* state, ZirModule* module, int32_t m, ZirImport* imported);
 #define compiler_zx_link_KeepsImport(...) compiler_zx_link_KeepsImport_ziran_inline(__VA_ARGS__)
 static inline bool compiler_zx_link_MarkFunctionTypes_ziran_inline(LinkState* state, ZirModule* module, ZirFunction* function, int32_t* changed);
@@ -1571,12 +1588,50 @@ compiler_zx_link_ReexportsKept_ziran_inline(GlobalUses* uses, ZirModule* via, ui
 }
 
 static inline bool
+compiler_zx_link_AliasPathKept_ziran_inline(LinkState* state, ZirModule* module, ZirImport* imported)
+{
+    {
+        int32_t range_first_0 = 0;
+        int32_t range_last_0 = (int32_t)((uint32_t)(state->alias_call_count) - 1u);
+        int32_t i = range_first_0;
+        if (i <= range_last_0) for (;;) {
+            AliasCall call = state->alias_calls[i];
+            if (state->keep[call.module][call.function] == 0) {
+                if (i == range_last_0) {
+                    break;
+                }
+                i = (int32_t)((uint32_t)i + 1u);
+                continue;
+            }
+            ZirProgram* value_0 = state->program;
+            int32_t value_1 = call.module;
+            ZirModule* value_2 = (void *)0;
+            {
+                ZirProgram* value_4 = value_0;
+                int32_t value_5 = value_1;
+                value_2 = &(value_4->modules[value_5]);
+            }
+            if (compiler_zx_link_AliasPathPasses(value_2, call.name, module, imported)) {
+                return true;
+            }
+            if (i == range_last_0) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    return false;
+}
+
+static inline bool
 compiler_zx_link_KeepsImport_ziran_inline(LinkState* state, ZirModule* module, int32_t m, ZirImport* imported)
 {
     bool value_0 = module->law_count != 0 || module->proof_count != 0 || imported->is_using != 0;
     bool value_1 = value_0 || compiler_zx_link_ImportIsUsed(state->program, module, state->keep[m], state->keep, &(state->uses), state->keep_types, state->keep_defines, imported);
     bool value_2 = value_1;
-    return value_2 || compiler_zx_link_LawNamesImport(module, imported);
+    bool value_3 = value_2 || compiler_zx_link_LawNamesImport(module, imported);
+    bool value_4 = value_3;
+    return value_4 || compiler_zx_link_AliasPathKept(state, module, imported);
 }
 
 static inline bool

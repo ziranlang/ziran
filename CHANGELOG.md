@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native Go conversion supports non-recursive defined function types with
+  traced captured environments, checked conversions, methods and named
+  interface identity; recursive signatures reject before output is published.
+
 - `--checks` accepts a text view read through an explicit dereference, such as
   `(<<rows[i]).id`, like the same read through automatic dereference.
 - Native Go source panics use portable stderr messages and exit status 2 on

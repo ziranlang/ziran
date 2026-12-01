@@ -247,6 +247,35 @@ PkgAlternateURL :: (url: string) -> string {
     return PkgJoin3(PkgJoin3("git@", source.host, ":"), source.path, ".git")
 }
 
+pkg_ssh_unreachable: [8]string;
+pkg_ssh_unreachable_count: s32;
+
+PkgSshUnreachable :: (url: string) -> bool {
+    source: PkgSource = PkgParseSource(url)
+    if !source.valid || !source.ssh { return false }
+    index: s32 = 0
+    while index < pkg_ssh_unreachable_count {
+        if pkg_ssh_unreachable[index] == source.host { return true }
+        index += 1
+    }
+    return false
+}
+
+PkgNoteSshUnreachable :: (url: string, output: string) {
+    source: PkgSource = PkgParseSource(url)
+    if !source.valid || !source.ssh || pkg_ssh_unreachable_count >= 8 { return }
+    needle: string = "ssh: connect to host "
+    at: s64 = 0
+    while at + cast(s64)needle.count <= cast(s64)output.count {
+        if output[at:at + cast(s64)needle.count] == needle {
+            pkg_ssh_unreachable[pkg_ssh_unreachable_count] = source.host
+            pkg_ssh_unreachable_count += 1
+            return
+        }
+        at += 1
+    }
+}
+
 // The last path segment, such as kryon for git@github.com:kryonlabs/kryon.git.
 PkgRepositoryName :: (url: string) -> string {
     source: PkgSource = PkgParseSource(url)

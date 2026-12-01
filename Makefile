@@ -78,6 +78,12 @@ BOOTSTRAP ?= 0
 # The checked-in generated module root; the fixed-point proof points a stage
 # build at its own generated directory.
 BOOTSTRAP_ROOT ?= bootstrap
+LTO ?= $(if $(filter 0,$(BOOTSTRAP)),$(if $(filter $(TARGET_MACHINE),$(shell $(HOST_CC) -dumpmachine 2>/dev/null)),$(if $(findstring linux-gnu,$(TARGET_MACHINE)),$(if $(shell $(CC) -v 2>&1 | grep '^gcc version'),-flto=auto))))
+ifneq ($(LTO),)
+override CFLAGS += $(LTO)
+AR := gcc-ar
+RELOCATABLE_FLAGS = $(CFLAGS) -flinker-output=nolto-rel -flto-partition=one
+endif
 SCANNER_OBJECT := $(BUILD_DIR)/obj/compiler-scan.o
 TEXT_OBJECT := $(BUILD_DIR)/obj/compiler-text.o
 SOURCE_OBJECT := $(BUILD_DIR)/obj/compiler-source.o
@@ -637,7 +643,7 @@ $(call obj,$(PARSE_PARTS)): $(PARSE_PRIVATE_HEADERS)/parse.h
 
 # Frontend services also use private parser scratch and text helpers.
 $(BUILD_DIR)/obj/parse.o: $(call obj,$(PARSE_PARTS) $(PERSISTENCE_HOST)) $(PARSE_PORT_OBJECTS) $(FRONTEND_PORT_OBJECTS) Makefile
-	$(CC) -r -nostdlib -o $@ $(filter %.o,$^)
+	$(CC) $(RELOCATABLE_FLAGS) -r -nostdlib -o $@ $(filter %.o,$^)
 	$(OBJCOPY) --localize-hidden $(PARSE_LOCALIZE) $@
 
 -include $(shell find $(BUILD_DIR)/obj -name '*.d' 2>/dev/null)

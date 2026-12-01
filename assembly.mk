@@ -53,7 +53,7 @@ $(BUILD_DIR)/obj/assembly-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(BUILD_D
 	    object=$(BUILD_DIR)/obj/assembly/$$(basename "$$source" .c).o; \
 	    $(CC) $(CFLAGS) $(FRAMEFLAGS) -I$(ASSEMBLY_C) -c -o "$$object" "$$source"; \
 	    objects="$$objects $$object"; \
-	done; $(CC) -r -nostdlib -o $@ $$objects
+	done; $(CC) $(RELOCATABLE_FLAGS) -r -nostdlib -o $@ $$objects
 
 # The embedding library already carries the source compiler and the verified-ZX
 # engine, including its own compiler_bundle symbols. Keep the native machine
@@ -80,7 +80,7 @@ $(BUILD_DIR)/obj/native-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(ENGINE_NA
 	    $(CC) $(CFLAGS) $(FRAMEFLAGS) -fvisibility=hidden -I$(ASSEMBLY_C) \
 	        -include $(ENGINE_NAMES) -c -o "$$object" "$$source"; \
 	    objects="$$objects $$object"; \
-	done; $(CC) -r -nostdlib -o $@ $$objects
+	done; $(CC) $(RELOCATABLE_FLAGS) -r -nostdlib -o $@ $$objects
 
 ZI2TS_C := $(BUILD_DIR)/zi2ts-c
 ZI2TS_SOURCES := cmd/zi2ts.zi cmd/compiler_ts_backend.zi cmd/compiler_ts_runtime.zi cmd/compiler_lir_regions.zi \

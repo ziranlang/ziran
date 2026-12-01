@@ -28,10 +28,13 @@ func (l *lowerer) function(node *ast.Node) {
 		defer func() { l.genericTypes = nil }()
 		statements = statements[1:]
 	} else if len(node.TypeParameters()) != 0 {
-		l.unsupported(node, "function_type_parameters")
-		return
+		l.startGeneric(node)
+		defer func() { l.genericTypes = nil }()
 	}
 	signature := l.procedureSignature(node, true)
+	if predicate == nil && len(node.TypeParameters()) != 0 {
+		l.checkModificationBindings(node)
+	}
 	if predicate != nil {
 		l.checkModificationBindings(node)
 		modification = " #modify (" + l.expression(predicate) + ")"
@@ -74,7 +77,7 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 			typ = l.optionType(typ)
 		}
 		name := l.name(param.Name())
-		if node.Kind != ast.KindFunctionType {
+		if node.Kind != ast.KindFunctionType && node.Kind != ast.KindMethodSignature && node.Kind != ast.KindCallSignature {
 			name = l.binding(param.Name())
 		}
 		value := name + ": " + typ
@@ -129,8 +132,7 @@ func (l *lowerer) variables(node *ast.Node, global bool) {
 }
 
 func (l *lowerer) variableList(list *ast.Node, global bool) {
-	if list.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) == 0 {
-		l.unsupported(list, "var_binding")
+	if !l.varScope(list) {
 		return
 	}
 	for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
@@ -138,10 +140,14 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 			continue
 		}
 		if decl.Initializer() == nil {
-			l.fail(decl, "lower.binding_initializer", "native bindings require an initializer")
-			return
+			l.uninitializedBinding(decl, global)
+			continue
 		}
 		name := l.declaredName(decl.Name())
+		if global && l.globals != "" && list.Flags&ast.NodeFlagsConst != 0 && decl.Type() == nil && nativeNumericConstant(decl.Initializer()) {
+			l.line(decl, name+" :: "+l.expression(decl.Initializer())+";")
+			continue
+		}
 		if !global {
 			name = l.binding(decl.Name())
 		}
@@ -170,6 +176,16 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 		}
 		l.line(decl, name+": "+typ+" = "+l.expression(decl.Initializer())+end)
 	}
+}
+
+func nativeNumericConstant(value *ast.Node) bool {
+	for value.Kind == ast.KindParenthesizedExpression {
+		value = value.Expression()
+	}
+	if value.Kind == ast.KindPrefixUnaryExpression && value.AsPrefixUnaryExpression().Operator == ast.KindMinusToken {
+		value = value.AsPrefixUnaryExpression().Operand
+	}
+	return value.Kind == ast.KindNumericLiteral || value.Kind == ast.KindBigIntLiteral
 }
 
 func (l *lowerer) blockContents(node *ast.Node) {
@@ -216,7 +232,7 @@ func (l *lowerer) statement(node *ast.Node) {
 		}
 		l.line(node, "}")
 	case ast.KindWhileStatement:
-		l.line(node, "while "+l.condition(node.Expression())+" {")
+		l.line(node, "while "+l.loopLabel()+l.condition(node.Expression())+" {")
 		l.loopBody(node.Statement(), loopStep{})
 		l.line(node, "}")
 	case ast.KindForStatement:
@@ -227,7 +243,7 @@ func (l *lowerer) statement(node *ast.Node) {
 		l.expressionStatement(node.Expression())
 	case ast.KindBreakStatement, ast.KindContinueStatement:
 		if node.Label() != nil {
-			l.unsupported(node, "labeled_control")
+			l.labeledControl(node)
 			return
 		}
 		if node.Kind == ast.KindBreakStatement {
@@ -238,7 +254,9 @@ func (l *lowerer) statement(node *ast.Node) {
 		}
 	case ast.KindEmptyStatement:
 	default:
-		l.unsupported(node, "statement")
+		if !l.coreStatement(node) {
+			l.unsupported(node, "statement")
+		}
 	}
 }
 
@@ -276,7 +294,7 @@ func (l *lowerer) forStatement(node *ast.Node) {
 	if s.Condition != nil {
 		condition = l.condition(s.Condition)
 	}
-	l.line(node, "while "+condition+" {")
+	l.line(node, "while "+l.loopLabel()+condition+" {")
 	l.line(s.Statement, "{")
 	step := loopStep{expression: s.Incrementor}
 	l.loopBody(s.Statement, step)
@@ -305,7 +323,7 @@ func (l *lowerer) forOfStatement(node *ast.Node) {
 	index := fmt.Sprintf("__ts_index_%d", id)
 	l.line(s.Expression, view+" := "+values+"[:]")
 	l.line(node, index+": s64 = 0")
-	l.line(node, "while "+index+" < "+view+".count {")
+	l.line(node, "while "+l.loopLabel()+index+" < "+view+".count {")
 	l.line(node, name+" := "+view+"["+index+"]")
 	step := loopStep{text: index + " += 1"}
 	l.loopBody(s.Statement, step)
@@ -381,6 +399,9 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 			text = "unused " + text
 		}
 		l.line(node, text)
+		return
+	}
+	if l.discardedValue(node) {
 		return
 	}
 	l.unsupported(node, "expression_statement")

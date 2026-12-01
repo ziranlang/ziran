@@ -13,6 +13,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/astnav"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
@@ -37,6 +38,7 @@ type lowerer struct {
 	projectRecords   map[*ast.Node]string
 	bodies           [][]emittedLine
 	body             *[]emittedLine
+	core             coreState
 	steps            []loopStep
 	rewrites         sourceRewrites
 	file             *ast.SourceFile
@@ -373,7 +375,7 @@ func (l *lowerer) declaredName(node *ast.Node) string {
 	name := l.name(node)
 	if l.globals != "" {
 		switch name {
-		case "NativeRef", "NativeSlice", "nativeInit", "nativeRef", "nativeDeref", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
+		case "NativeRef", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
 			return l.fail(node, "native.reserved_binding", "this identifier is reserved for a native TypeScript intrinsic")
 		}
 	}
@@ -403,6 +405,123 @@ func nativeScalar(name string) bool {
 	default:
 		return false
 	}
+}
+
+func (l *lowerer) nativeArray(node *ast.Node, args []*ast.Node) string {
+	if len(args) != 2 {
+		return l.fail(node, "native.array_extent", "NativeArray requires an element type and a bigint extent")
+	}
+	extent := l.check.GetTypeAtLocation(args[1])
+	if !extent.IsBigIntLiteral() {
+		return l.fail(args[1], "native.array_extent", "NativeArray extent must resolve to a single nonnegative bigint literal")
+	}
+	value := extent.AsLiteralType().Value().(jsnum.PseudoBigInt).String()
+	if _, err := strconv.ParseUint(value, 10, 31); err != nil {
+		return l.fail(args[1], "native.array_extent", "NativeArray extent must fit a nonnegative signed 32-bit integer")
+	}
+	return "[" + value + "]" + l.typeNode(args[0])
+}
+
+func (l *lowerer) nativeArrayType(typ *checker.Type) bool {
+	if l.globals == "" || typ == nil {
+		return false
+	}
+	length := l.check.GetPropertyOfType(typ, "length")
+	if length != nil {
+		for _, declaration := range length.Declarations() {
+			if ast.GetSourceFileOfNode(declaration).FileName().AsString() != l.globals {
+				continue
+			}
+			for parent := declaration.Parent; parent != nil; parent = parent.Parent {
+				if parent.Kind == ast.KindTypeAliasDeclaration && parent.Name().Text() == "NativeArray" {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func (l *lowerer) nativeArrayLiteralElement(node *ast.Node, typ *checker.Type) *ast.Node {
+	if !l.nativeArrayType(typ) {
+		return nil
+	}
+	if element := l.nativeArrayElement(l.arrayLiteralAnnotation(node)); element != nil {
+		return element
+	}
+	if alias := typ.Alias(); alias != nil {
+		for _, decl := range alias.Symbol().Declarations() {
+			if decl.Kind == ast.KindTypeAliasDeclaration && len(decl.TypeParameters()) == 0 {
+				return l.nativeArrayElement(decl.Type())
+			}
+		}
+	}
+	return nil
+}
+
+func (l *lowerer) arrayLiteralAnnotation(node *ast.Node) *ast.Node {
+	for parent := node.Parent; parent != nil; parent = node.Parent {
+		switch parent.Kind {
+		case ast.KindParenthesizedExpression, ast.KindConditionalExpression:
+			node = parent
+		case ast.KindVariableDeclaration, ast.KindParameter, ast.KindArrowFunction:
+			return parent.Type()
+		case ast.KindReturnStatement:
+			for scope := parent.Parent; scope != nil; scope = scope.Parent {
+				if ast.IsFunctionLike(scope) {
+					return scope.Type()
+				}
+			}
+			return nil
+		case ast.KindCallExpression:
+			index := slices.Index(parent.Arguments(), node)
+			if sig := l.check.GetResolvedSignature(parent); index >= 0 && sig != nil && sig.Declaration() != nil {
+				params := sig.Declaration().Parameters()
+				if index < len(params) {
+					return params[index].Type()
+				}
+			}
+			return nil
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+func (l *lowerer) nativeArrayElement(expr *ast.Node) *ast.Node {
+	for expr != nil {
+		switch expr.Kind {
+		case ast.KindParenthesizedType:
+			expr = expr.Type()
+		case ast.KindTypeReference:
+			name := expr.AsTypeReferenceNode().TypeName
+			if name.Kind == ast.KindIdentifier && name.Text() == "NativeArray" && l.isNative(name) && len(expr.TypeArguments()) == 2 {
+				element := expr.TypeArguments()[0]
+				if ast.GetSourceFileOfNode(element) == l.file {
+					return element
+				}
+				switch element.Kind {
+				case ast.KindNumberKeyword, ast.KindBooleanKeyword, ast.KindStringKeyword:
+					return element
+				case ast.KindTypeReference:
+					ref := element.AsTypeReferenceNode().TypeName
+					if ref.Kind == ast.KindIdentifier && nativeScalar(ref.Text()) && l.isNative(ref) {
+						return element
+					}
+				}
+				return nil
+			}
+			decl := l.declarationForName(name)
+			if decl == nil || decl.Kind != ast.KindTypeAliasDeclaration || len(decl.TypeParameters()) != 0 {
+				return nil
+			}
+			expr = decl.Type()
+		default:
+			return nil
+		}
+	}
+	return nil
 }
 
 func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
@@ -463,6 +582,9 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 		}
 		name := l.reference(ref.TypeName)
 		args := node.TypeArguments()
+		if name == "NativeArray" && l.isNative(ref.TypeName) {
+			return l.nativeArray(node, args)
+		}
 		if len(args) == 0 {
 			return name
 		}
@@ -526,6 +648,9 @@ func (l *lowerer) declaration(node *ast.Node) {
 	if l.lowerContractDeclaration(node) {
 		return
 	}
+	if l.coreDeclaration(node) {
+		return
+	}
 	switch node.Kind {
 	case ast.KindFunctionDeclaration:
 		l.function(node)
@@ -576,7 +701,7 @@ func (l *lowerer) recordType(node *ast.Node, public bool) string {
 	}
 	fields := make([]emittedLine, 0, len(members))
 	for _, member := range members {
-		if member.Kind != ast.KindPropertySignature || member.Type() == nil {
+		if !l.recordMember(member) {
 			return l.unsupported(member, "record_member")
 		}
 		field := l.recordField(member)
@@ -602,8 +727,8 @@ func (l *lowerer) recordType(node *ast.Node, public bool) string {
 }
 
 func (l *lowerer) recordField(member *ast.Node) string {
-	fieldType := l.typeNode(member.Type())
-	if member.AsPropertySignatureDeclaration().PostfixToken != nil {
+	fieldType := l.memberType(member)
+	if member.QuestionToken() != nil {
 		fieldType = l.optionType(fieldType)
 	}
 	return l.name(member.Name()) + ": " + fieldType
@@ -613,6 +738,9 @@ func (l *lowerer) record(node *ast.Node) {
 	decl := node.AsInterfaceDeclaration()
 	if decl.HeritageClauses != nil {
 		l.unsupported(node, "interface_heritage")
+		return
+	}
+	if l.callableRecord(node) {
 		return
 	}
 	generic := ""
@@ -630,7 +758,7 @@ func (l *lowerer) record(node *ast.Node) {
 	}
 	l.line(node, l.declaredName(node.Name())+" :: struct"+generic+" {")
 	for _, member := range decl.Members.Nodes {
-		if member.Kind != ast.KindPropertySignature {
+		if !l.recordMember(member) {
 			l.unsupported(member, "record_member")
 			return
 		}

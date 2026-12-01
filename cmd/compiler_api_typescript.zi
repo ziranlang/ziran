@@ -301,11 +301,11 @@ Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string
         if ArrayCapacity(module, Services.KeepName(text), *capacity) != 1 || capacity < 0 {
             return Fail(state, "array extent cannot be represented:", text)
         }
-        element := Type(state, module, text[close + 1:], templates, depth + 1)
-        if capacity > 256 { return Join(Join("(", element, ")[] & { readonly length: "), Number(cast(s64)capacity), " }") }
-        out: Vec(u8); Append(*out, "["); index: s32 = 0
-        while index < capacity { if index != 0 { Append(*out, ", ") }; Append(*out, element); index += 1 }
-        Append(*out, "]"); return BuilderFinish(out)
+        element_type := TextTrim(text[close + 1:])
+        element := Type(state, module, element_type, templates, depth + 1)
+        scalar := IR.CText(ScalarType(Services.KeepName(element_type)))
+        if element == "bigint" || scalar == "float32" { element = scalar }
+        return Join(Join("NativeArray<", element, ", "), Number(cast(s64)capacity), "n>")
     }
     scalar := IR.CText(ScalarType(Services.KeepName(text)))
     if scalar.count > 0 {
@@ -834,6 +834,9 @@ declare const nativeCallable: unique symbol;
 interface NativeZeroInitialized { readonly [nativeInitialization]?: true; }
 type NativeRef<T> = { readonly [nativeReference]: (value: T) => T } & (T extends object ? T : {});
 interface NativeSlice<T> { readonly count: bigint; [index: number]: T; [Symbol.iterator](): Iterator<T>; }
+type NativeArrayLength<N extends bigint> = `${N}` extends `${infer Length extends number}` ? Length : never;
+type NativeArray<T, N extends bigint> = Pick<T[], number | "count" | typeof Symbol.iterator> &
+    (N extends 0n ? [] : { 0: T }) & { readonly length: NativeArrayLength<N> };
 type NativeOwned<F> = F & { readonly [nativeCallable]?: "owned" };
 type NativeScoped<F> = F & { readonly [nativeCallable]?: "scoped" };
 type NativeInput<T> = typeof nativeReference extends keyof T ? T :

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-30
+
 - Every native integer type (`s8` through `s64`, `u8` through `u64`, `isize`
   and `usize`) is TypeScript `bigint` in checked `.ts` and `.tsx`, so `n`
   literals and integer arithmetic reach native parameters with their exact

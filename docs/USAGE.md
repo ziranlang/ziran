@@ -1462,6 +1462,17 @@ integers, floats (NaN first) and strings by the element type's kind, and
 environment and the search target rooted; a callback may allocate and collect,
 and a nil one panics only when it is first called.
 
+`std/go_utf8`, `std/go_unicode` and `std/go_utf16` carry Go's `unicode/utf8`,
+`unicode` and `unicode/utf16` with Go's names behind a `GoUtf8`, `GoUnicode` or
+`GoUtf16` prefix, on Unicode 17.0.0 as in Go 1.27. `GoUnicodeTable` returns
+Go's predefined category and `White_Space` tables with the same ranges, strides
+and `LatinOffset` as Go's, and `GoUnicodeIs` searches any `GoUnicodeRangeTable`
+exactly as Go does, including unsorted ones; scripts and the other properties
+are not included. `AppendRune`, `utf16.Encode` and `utf16.Decode` return new
+managed slices with Go's capacities. `GoSliceGrow` in `std/go_runtime_values`
+is Go's `append` growth for any element layout; the old slice must stay rooted
+while it runs.
+
 A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints `panic: ` and Go's
 runtime message and ends the program with status 2, through `Fail` on the ZX
@@ -2064,6 +2075,8 @@ Ziran keywords, type spellings or builtin procedure names, such as `f32`,
 functions keep their C symbol through `#program_export`.
 Array fields in record initializers convert to element-typed literals such as
 `s32.[30, 1]`, padded with zeros to the field length as C does.
+Structs and unions declared inside a function, named or anonymous, convert to
+module records named after the function, such as `c2zi_record_main_item`.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string

@@ -164,6 +164,14 @@ Final_Sigma is implemented in the portable algorithm. Compact fixed-width
 base-128 records keep generated literals valid UTF-8 and allow binary search;
 each literal contains at most 448 bytes. Generated tests store expected UTF-8
 strings independently of that packed representation.</p>
+<p>The tables behind Go's <code>unicode</code> package for converted code live in
+<code>std/go_unicode_data.zi</code>. They are Go 1.27's 38 category tables and
+<code>White_Space</code>, range for range, its simple case ranges and its Latin-1
+property bits, built from <code>UnicodeData.txt</code> and <code>PropList.txt</code> with the
+range-building rules Go uses. Regenerate with:</p>
+<pre><code class="language-sh">build-queue -- build/bin/ziran run --target=c scripts/go_unicode_data.zi -- \
+    build/unicode-ucd std/go_unicode_data.zi
+</code></pre>
 <h2 id="local-tests">Local tests</h2>
 <p>Canonical normalization and exact L/N/White_Space use the separately generated
 <code>std/unicode_normalization_data.zi</code>; the existing case table/generator is

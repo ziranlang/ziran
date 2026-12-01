@@ -1,0 +1,577 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Unicode :: #import "go_unicode"
+Utf8 :: #import "go_utf8"
+Utf16 :: #import "go_utf16"
+
+Hash :: struct {
+    value: u64
+}
+
+Layouts :: struct {
+    word: s32
+    pointer: s32
+    triple: s32
+    roots: s32
+}
+
+StressRounds :: 30;
+fullMode: bool = false;
+
+failures: s32 = 0;
+layouts: Layouts;
+frame: s64 = 0;
+runeList: Vec(s32);
+state: u64 = 777;
+smallR16: [3]Unicode.GoUnicodeRange16;
+bigR16: [25]Unicode.GoUnicodeRange16;
+mixedR16: [3]Unicode.GoUnicodeRange16;
+onlyR32: [2]Unicode.GoUnicodeRange32;
+wideR16: [1]Unicode.GoUnicodeRange16;
+wideR32: [1]Unicode.GoUnicodeRange32;
+userTables: [8]Unicode.GoUnicodeRangeTable;
+trapR16: [20]Unicode.GoUnicodeRange16;
+reversedR16: [25]Unicode.GoUnicodeRange16;
+pairTables: [2]*Unicode.GoUnicodeRangeTable;
+units: [300]u16;
+codes: [80]s32;
+CuratedRunes: [67]s32 = .[8208, 8216, 8217, 8261, 8262, 8255, 452, 453, 454, 837, 7838, 8486, 8490, 8491, 66560, 66600, 125184, 125218, 93760, 65313, 65345, 12288, 8232, 8233, 5760, 1632, 65296, 120782, 8544, 8560, 9398, 9424, 1114111, 65533, 55295, 55296, 56319, 56320, 57343, 57344, 65279, 888, 128512, 304, 305, 931, 962, 963, 7835, 42570, 7296, 7304, 912, 8147, 64261, 64262, 1415, 8072, 8124, 42944, 11311, 68944, 122928, 768, 8413, 2307, 69632];
+Leads: [19]u8 = .[0, 65, 127, 128, 191, 192, 193, 194, 223, 224, 225, 237, 238, 239, 240, 241, 244, 245, 255];
+Seconds: [8]u8 = .[127, 128, 143, 144, 159, 160, 191, 192];
+Tails: [4]u8 = .[127, 128, 191, 192];
+StressUnits: [6]u16 = .[65, 55357, 56832, 233, 56319, 65];
+Expected: [65]u64 = .[
+    6048676986838841512, 16626285505006817986, 9870182626841880082, 5510965455924282629,
+    3904673869052994462, 2155336072205251116, 17445731746243741629, 511791884349229869,
+    4569914045017024181, 18149910404003948313, 918972304821587306, 1757742468968952524,
+    13505950760594063683, 18179541148232070390, 17613204933674397097, 3206372727953211551,
+    7110236927494623158, 10562271701349244114, 918972304821587306, 17222961599454312003,
+    2777368452717813347, 13182165622925757022, 7638104805092777158, 4209378138302816615,
+    5410614521366096509, 9653375292096871938, 6238910120934347200, 4639243895886746846,
+    2177849070086568678, 5808962020221863486, 2984029958559009263, 6830731416491644502,
+    1865939804261430015, 703496832987021414, 5128793865861071304, 13477702956345363823,
+    10148972468034250259, 4764888223329950822, 1544764337411269523, 4094645780636812724,
+    11959046164168172836, 15520627385886347602, 1310542242675631364, 354096856249315272,
+    3111866702863865278, 18139550699039488590, 8673658763171685894, 8461315684386012377,
+    6029903359523934547, 1772981618776234271, 2045243611015826466, 4037923355769856788,
+    7538950014753496001, 15326291988576171832, 8095716466200194111, 3392271040360624695,
+    15437877156987156431, 4920060030474043745, 6356379318463275692, 16590147303374764939,
+    12704143692826042051, 15080718917971160076, 7138024952386886803, 3098143519444705110,
+    1393025179762951223
+];
+
+Pin :: (gc: *Runtime.GoContext, slot: s64, value: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), value)
+}
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+        print("check % failed\n", id)
+    }
+}
+
+Start :: () -> Hash {
+    return .{value = 14695981039346656037}
+}
+
+Add :: (h: *Hash, value: u64) {
+    h.value = (h.value ^ value) * 1099511628211
+}
+
+Signed :: (h: *Hash, value: s64) {
+    Add(h, cast(u64)value)
+}
+
+Bit :: (h: *Hash, value: bool) {
+    Add(h, ifx value then cast(u64)1 else cast(u64)0)
+}
+
+Check :: (row: s64, value: u64) {
+    if Expected[row] != value {
+        failures = cast(s32)(row + 1)
+        print("row % got % want %\n", row, value, Expected[row])
+    }
+}
+
+Next :: () -> u64 {
+    state = state * 6364136223846793005 + 1442695040888963407
+    return state >> 33
+}
+
+Runes :: () {
+    if fullMode {
+        point: s32 = -1
+        while point <= 1114112 {
+            VecPush(runeList, point)
+            point += 1
+        }
+        return
+    }
+    point: s32 = -1
+    while point <= 383 {
+        VecPush(runeList, point)
+        point += 1
+    }
+    point = 776
+    while point <= 794 {
+        VecPush(runeList, point)
+        point += 1
+    }
+    for index: cast(s64)0..66 { VecPush(runeList, CuratedRunes[index]) }
+    seed: u64 = 12345
+    for index: cast(s64)0..159 {
+        seed = seed * 6364136223846793005 + 1442695040888963407
+        VecPush(runeList, cast(s32)(cast(s64)(seed >> 33) % 1114114) - 1)
+    }
+}
+
+Predicate :: (which: s64, r: s32) -> bool {
+    if which == 0 { return Unicode.GoUnicodeIsLetter(r) }
+    if which == 1 { return Unicode.GoUnicodeIsDigit(r) }
+    if which == 2 { return Unicode.GoUnicodeIsNumber(r) }
+    if which == 3 { return Unicode.GoUnicodeIsUpper(r) }
+    if which == 4 { return Unicode.GoUnicodeIsLower(r) }
+    if which == 5 { return Unicode.GoUnicodeIsTitle(r) }
+    if which == 6 { return Unicode.GoUnicodeIsMark(r) }
+    if which == 7 { return Unicode.GoUnicodeIsPunct(r) }
+    if which == 8 { return Unicode.GoUnicodeIsSymbol(r) }
+    if which == 9 { return Unicode.GoUnicodeIsGraphic(r) }
+    if which == 10 { return Unicode.GoUnicodeIsPrint(r) }
+    if which == 11 { return Unicode.GoUnicodeIsControl(r) }
+    return Unicode.GoUnicodeIsSpace(r)
+}
+
+Mapped :: (which: s64, r: s32) -> s32 {
+    if which == 0 { return Unicode.GoUnicodeToUpper(r) }
+    if which == 1 { return Unicode.GoUnicodeToLower(r) }
+    if which == 2 { return Unicode.GoUnicodeToTitle(r) }
+    return Unicode.GoUnicodeSimpleFold(r)
+}
+
+Slice :: (data: *void, count: s64) -> Runtime.GoSlice {
+    return .{data = data, count = count, capacity = count}
+}
+
+View :: (bytes: []u8) -> string {
+    return TextView(bytes)
+}
+
+DecodeAll :: (h: *Hash, bytes: *u8, count: s64) {
+    p := Slice(cast(*void)bytes, count)
+    s := View(bytes[0:count])
+    r, n := Utf8.GoUtf8DecodeRune(p)
+    Signed(h, cast(s64)r)
+    Signed(h, n)
+    r, n = Utf8.GoUtf8DecodeRuneInString(s)
+    Signed(h, cast(s64)r)
+    Signed(h, n)
+    r, n = Utf8.GoUtf8DecodeLastRune(p)
+    Signed(h, cast(s64)r)
+    Signed(h, n)
+    r, n = Utf8.GoUtf8DecodeLastRuneInString(s)
+    Signed(h, cast(s64)r)
+    Signed(h, n)
+    Bit(h, Utf8.GoUtf8FullRune(p))
+    Bit(h, Utf8.GoUtf8FullRuneInString(s))
+    Signed(h, Utf8.GoUtf8RuneCount(p))
+    Signed(h, Utf8.GoUtf8RuneCountInString(s))
+    Bit(h, Utf8.GoUtf8Valid(p))
+    Bit(h, Utf8.GoUtf8ValidString(s))
+}
+
+Sequence :: (h: *Hash, bytes: *[4]u8, count: s64) {
+    buffer: [6]u8
+    for index: cast(s64)0..count - 1 { buffer[index] = bytes.*[index] }
+    DecodeAll(h, *buffer[0], count)
+    buffer[0] = 97
+    for index: cast(s64)0..count - 1 { buffer[index + 1] = bytes.*[index] }
+    DecodeAll(h, *buffer[0], count + 1)
+    for index: cast(s64)0..count - 1 { buffer[index] = bytes.*[index] }
+    buffer[count] = 97
+    DecodeAll(h, *buffer[0], count + 1)
+}
+
+Curated :: (h: *Hash, count: s64, a: u8, b: u8, c: u8, d: u8, e: u8) {
+    buffer: [6]u8
+    buffer[0] = a
+    buffer[1] = b
+    buffer[2] = c
+    buffer[3] = d
+    buffer[4] = e
+    DecodeAll(h, *buffer[0], count)
+    buffer[0] = 97
+    buffer[1] = a
+    buffer[2] = b
+    buffer[3] = c
+    buffer[4] = d
+    buffer[5] = e
+    DecodeAll(h, *buffer[0], count + 1)
+    buffer[0] = a
+    buffer[1] = b
+    buffer[2] = c
+    buffer[3] = d
+    buffer[4] = e
+    buffer[count] = 97
+    DecodeAll(h, *buffer[0], count + 1)
+}
+
+Sequences :: (h: *Hash) {
+    bytes: [4]u8
+    Sequence(h, *bytes, 0)
+    Curated(h, 3, 239, 191, 189, 0, 0)
+    Curated(h, 3, 239, 191, 190, 0, 0)
+    Curated(h, 4, 244, 143, 191, 191, 0)
+    Curated(h, 3, 237, 159, 191, 0, 0)
+    Curated(h, 3, 237, 160, 128, 0, 0)
+    Curated(h, 4, 240, 144, 128, 128, 0)
+    Curated(h, 2, 194, 128, 0, 0, 0)
+    Curated(h, 3, 224, 160, 128, 0, 0)
+    Curated(h, 3, 224, 159, 191, 0, 0)
+    Curated(h, 4, 240, 143, 191, 191, 0)
+    Curated(h, 4, 244, 144, 128, 128, 0)
+    Curated(h, 4, 226, 130, 172, 65, 0)
+    Curated(h, 5, 240, 159, 152, 128, 195)
+    for a: cast(s64)0..255 {
+        bytes[0] = cast(u8)a
+        Sequence(h, *bytes, 1)
+    }
+    if fullMode {
+        for a: cast(s64)0..255 {
+            for b: cast(s64)0..255 {
+                bytes[0] = cast(u8)a
+                bytes[1] = cast(u8)b
+                Sequence(h, *bytes, 2)
+            }
+        }
+    } else {
+        for a: cast(s64)0..18 {
+            for b: cast(s64)0..7 {
+                bytes[0] = Leads[a]
+                bytes[1] = Seconds[b]
+                Sequence(h, *bytes, 2)
+            }
+        }
+    }
+    firstCount: s64 = ifx fullMode then cast(s64)256 else cast(s64)19
+    for a: cast(s64)0..firstCount - 1 {
+        for b: cast(s64)0..7 {
+            for c: cast(s64)0..3 {
+                bytes[0] = ifx fullMode then cast(u8)a else Leads[a]
+                bytes[1] = Seconds[b]
+                bytes[2] = Tails[c]
+                Sequence(h, *bytes, 3)
+                for d: cast(s64)0..3 {
+                    bytes[3] = Tails[d]
+                    Sequence(h, *bytes, 4)
+                }
+            }
+        }
+    }
+}
+
+UserTables :: () {
+    smallR16[0] = .{lo = 65, hi = 90, stride = 1}
+    smallR16[1] = .{lo = 97, hi = 122, stride = 2}
+    smallR16[2] = .{lo = 256, hi = 512, stride = 7}
+    for index: cast(s64)0..24 {
+        bigR16[index] = .{lo = cast(u16)(300 + index * 40), hi = cast(u16)(310 + index * 40), stride = cast(u16)(1 + index % 3)}
+    }
+    for index: cast(s64)0..24 { reversedR16[index] = bigR16[(index + 13) % 25] }
+    mixedR16[0] = .{lo = 768, hi = 784, stride = 1}
+    mixedR16[1] = .{lo = 65, hi = 80, stride = 1}
+    mixedR16[2] = .{lo = 1280, hi = 1280, stride = 1}
+    onlyR32[0] = .{lo = 65536, hi = 65552, stride = 3}
+    onlyR32[1] = .{lo = 126976, hi = 127231, stride = 1}
+    wideR16[0] = .{lo = 0, hi = 65535, stride = 4096}
+    wideR32[0] = .{lo = 65536, hi = 1114111, stride = 65537}
+    userTables[0] = .{r16 = Slice(cast(*void)*smallR16[0], 3), latinOffset = 1}
+    userTables[1] = .{r16 = Slice(cast(*void)*bigR16[0], 25)}
+    userTables[2] = .{r16 = Slice(cast(*void)*mixedR16[0], 3)}
+    userTables[3] = .{r32 = Slice(cast(*void)*onlyR32[0], 2)}
+    userTables[4] = .{r16 = Slice(cast(*void)*wideR16[0], 1), r32 = Slice(cast(*void)*wideR32[0], 1), latinOffset = 9}
+    userTables[6] = .{r16 = Slice(cast(*void)*reversedR16[0], 25)}
+    for index: cast(s64)0..19 { trapR16[index] = .{lo = cast(u16)(4096 + index * 16), hi = cast(u16)(4104 + index * 16), stride = 1} }
+    trapR16[10] = .{lo = 65, hi = 90, stride = 1}
+    userTables[7] = .{r16 = Slice(cast(*void)*trapR16[0], 20)}
+    pairTables[0] = Unicode.GoUnicodeTable(.Lu)
+    pairTables[1] = Unicode.GoUnicodeTable(.Ll)
+}
+
+Growth :: (h: *Hash, gc: *Runtime.GoContext, layout: s32, size: s64, c: s64, extra: s64) {
+    data: *void = null
+    if c > 0 { data = Runtime.GoNewElements(gc, layout, c) }
+    Pin(gc, 0, data)
+    grown := Values.GoSliceGrow(gc, Slice(data, c), c + extra, layout, size)
+    Signed(h, grown.capacity)
+    Pin(gc, 0, null)
+}
+
+Caps :: (h: *Hash, gc: *Runtime.GoContext, c: s64) {
+    Growth(h, gc, Values.GoLayoutBytes(gc), 1, c, 1)
+    Growth(h, gc, Values.GoLayoutHalf(gc), 2, c, 1)
+    Growth(h, gc, Values.GoLayoutWord32(gc), 4, c, 1)
+    Growth(h, gc, layouts.word, 8, c, 1)
+    Growth(h, gc, layouts.pointer, 8, c, 1)
+    Growth(h, gc, layouts.triple, 24, c, 1)
+    Growth(h, gc, Values.GoLayoutBytes(gc), 1, c, 2 * c + 5)
+    Growth(h, gc, layouts.pointer, 8, c, 2 * c + 5)
+}
+
+Utf16Cases :: (h: *Hash, gc: *Runtime.GoContext) {
+    single: [9]s32 = .[0, 65, 65536, 1114111, 1114112, -1, 55296, 57343, 65535]
+    for index: cast(s64)0..8 {
+        count: s64 = ifx index == 0 then cast(s64)0 else cast(s64)1
+        codes[0] = single[index]
+        encoded := Utf16.GoUtf16Encode(gc, Slice(cast(*void)*codes[0], count))
+        Signed(h, encoded.count)
+        Signed(h, encoded.capacity)
+        items := cast(*u16)encoded.data
+        for at: cast(s64)0..encoded.count - 1 { Add(h, cast(u64)items[at]) }
+    }
+    for index: cast(s64)0..69 { codes[index] = cast(s32)(cast(s64)(Next() % 1114116)) - 2 }
+    encoded := Utf16.GoUtf16Encode(gc, Slice(cast(*void)*codes[0], 70))
+    Signed(h, encoded.count)
+    Signed(h, encoded.capacity)
+    items := cast(*u16)encoded.data
+    for at: cast(s64)0..encoded.count - 1 { Add(h, cast(u64)items[at]) }
+    fixed: [7]s64 = .[0, 1, 1, 2, 2, 2, 2]
+    firsts: [7]u16 = .[0, 55296, 56320, 55296, 56320, 55296, 56319]
+    secondUnits: [7]u16 = .[0, 0, 0, 56320, 55296, 65, 57343]
+    for index: cast(s64)0..6 {
+        units[0] = firsts[index]
+        units[1] = secondUnits[index]
+        Decoded(h, gc, fixed[index])
+    }
+    lengths: [6]s64 = .[63, 64, 65, 128, 129, 300]
+    for index: cast(s64)0..5 {
+        for at: cast(s64)0..lengths[index] - 1 {
+            v := Next()
+            if v % 3 == 0 { units[at] = cast(u16)(55296 + v % 2048) } else { units[at] = cast(u16)v }
+        }
+        Decoded(h, gc, lengths[index])
+    }
+    halves: Runtime.GoSlice
+    for index: cast(s64)0..99 {
+        halves = Utf16.GoUtf16AppendRune(gc, halves, cast(s32)(cast(s64)(Next() % 1114116)) - 2)
+        Pin(gc, 1, halves.data)
+        Signed(h, halves.count)
+        Signed(h, halves.capacity)
+    }
+    invalid: [4]s32 = .[-1, 55296, 1114112, 57343]
+    for index: cast(s64)0..3 {
+        halves = Utf16.GoUtf16AppendRune(gc, halves, invalid[index])
+        Pin(gc, 1, halves.data)
+        empty: Runtime.GoSlice
+        single := Utf8.GoUtf8AppendRune(gc, empty, invalid[index])
+        Signed(h, single.count)
+        singleBytes := cast(*u8)single.data
+        for at: cast(s64)0..single.count - 1 { Add(h, cast(u64)singleBytes[at]) }
+    }
+    values := cast(*u16)halves.data
+    for at: cast(s64)0..halves.count - 1 { Add(h, cast(u64)values[at]) }
+    bytes: Runtime.GoSlice
+    for index: cast(s64)0..99 {
+        bytes = Utf8.GoUtf8AppendRune(gc, bytes, cast(s32)(cast(s64)(Next() % 1114116)) - 2)
+        Pin(gc, 2, bytes.data)
+        Signed(h, bytes.count)
+        Signed(h, bytes.capacity)
+    }
+    raw := cast(*u8)bytes.data
+    for at: cast(s64)0..bytes.count - 1 { Add(h, cast(u64)raw[at]) }
+    Pin(gc, 1, null)
+    Pin(gc, 2, null)
+}
+
+Decoded :: (h: *Hash, gc: *Runtime.GoContext, count: s64) {
+    decoded := Utf16.GoUtf16Decode(gc, Slice(cast(*void)*units[0], count))
+    Signed(h, decoded.count)
+    Signed(h, decoded.capacity)
+    items := cast(*s32)decoded.data
+    for at: cast(s64)0..decoded.count - 1 { Add(h, cast(u64)cast(s64)items[at]) }
+}
+
+Encoded :: (h: *Hash, gc: *Runtime.GoContext, x: s32) {
+    buffer: [4]u8
+    n := Utf8.GoUtf8EncodeRune(gc, Slice(cast(*void)*buffer[0], 4), x)
+    Signed(h, n)
+    for at: cast(s64)0..n - 1 { Add(h, cast(u64)buffer[at]) }
+    empty: Runtime.GoSlice
+    p := Utf8.GoUtf8AppendRune(gc, empty, x)
+    Signed(h, p.count)
+    Signed(h, p.capacity)
+    bytes := cast(*u8)p.data
+    for at: cast(s64)0..p.count - 1 { Add(h, cast(u64)bytes[at]) }
+}
+
+Rows :: (gc: *Runtime.GoContext) {
+    row: s64 = 0
+    for which: cast(s64)0..12 {
+        h := Start()
+        for index: cast(s64)0..runeList.count - 1 { Bit(*h, Predicate(which, runeList[index])) }
+        Check(row, h.value)
+        row += 1
+    }
+    for which: cast(s64)0..3 {
+        h := Start()
+        for index: cast(s64)0..runeList.count - 1 { Signed(*h, cast(s64)Mapped(which, runeList[index])) }
+        Check(row, h.value)
+        row += 1
+    }
+    h := Start()
+    for index: cast(s64)0..runeList.count - 1 {
+        for c: cast(s64)0..4 { Signed(*h, cast(s64)Unicode.GoUnicodeTo(c - 1, runeList[index])) }
+    }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    for index: cast(s64)0..runeList.count - 1 { Bit(*h, Values.GoIsPrint(cast(s64)runeList[index])) }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    for index: cast(s64)0..runeList.count - 1 {
+        x := runeList[index]
+        Signed(*h, Utf8.GoUtf8RuneLen(x))
+        Bit(*h, Utf8.GoUtf8ValidRune(x))
+        Signed(*h, Utf16.GoUtf16RuneLen(x))
+        Bit(*h, Utf16.GoUtf16IsSurrogate(x))
+        a, b := Utf16.GoUtf16EncodeRune(x)
+        Signed(*h, cast(s64)a)
+        Signed(*h, cast(s64)b)
+        Signed(*h, cast(s64)Utf16.GoUtf16DecodeRune(a, b))
+        Signed(*h, cast(s64)Utf16.GoUtf16DecodeRune(x, x + 1024))
+    }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    for index: cast(s64)0..runeList.count - 1 { Encoded(*h, gc, runeList[index]) }
+    Check(row, h.value)
+    row += 1
+    for name: cast(s64)0..38 {
+        table := Unicode.GoUnicodeTable(cast(Unicode.GoUnicodeTableName)name)
+        h = Start()
+        Signed(*h, table.r16.count)
+        r16 := cast(*Unicode.GoUnicodeRange16)table.r16.data
+        for at: cast(s64)0..table.r16.count - 1 {
+            Add(*h, cast(u64)r16[at].lo)
+            Add(*h, cast(u64)r16[at].hi)
+            Add(*h, cast(u64)r16[at].stride)
+        }
+        Signed(*h, table.r32.count)
+        r32 := cast(*Unicode.GoUnicodeRange32)table.r32.data
+        for at: cast(s64)0..table.r32.count - 1 {
+            Add(*h, cast(u64)r32[at].lo)
+            Add(*h, cast(u64)r32[at].hi)
+            Add(*h, cast(u64)r32[at].stride)
+        }
+        Signed(*h, table.latinOffset)
+        Check(row, h.value)
+        row += 1
+    }
+    picked: [7]Unicode.GoUnicodeTableName = .[.Lu, .Nd, .Zs, .White_Space, .C, .LC, .Mn]
+    h = Start()
+    for index: cast(s64)0..runeList.count - 1 {
+        x := runeList[index]
+        for t: cast(s64)0..6 { Bit(*h, Unicode.GoUnicodeIs(gc, Unicode.GoUnicodeTable(picked[t]), x)) }
+        Bit(*h, Unicode.GoUnicodeIn(gc, x, Slice(cast(*void)*pairTables[0], 2)))
+        oneOf: [2]*Unicode.GoUnicodeRangeTable
+        oneOf[0] = Unicode.GoUnicodeTable(.Zs)
+        oneOf[1] = Unicode.GoUnicodeTable(.Nd)
+        Bit(*h, Unicode.GoUnicodeIsOneOf(gc, Slice(cast(*void)*oneOf[0], 2), x))
+    }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    for index: cast(s64)0..runeList.count - 1 {
+        for t: cast(s64)0..7 { Bit(*h, Unicode.GoUnicodeIs(gc, *userTables[t], runeList[index])) }
+    }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    Sequences(*h)
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    Utf16Cases(*h, gc)
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    limit: s64 = ifx fullMode then cast(s64)1100 else cast(s64)40
+    for c: cast(s64)0..limit { Caps(*h, gc, c) }
+    bases: [8]s64 = .[256, 512, 1016, 1024, 2040, 2048, 4088, 4096]
+    for base: cast(s64)0..7 {
+        for k: bases[base] - 3..bases[base] + 3 { Caps(*h, gc, k) }
+    }
+    for c: cast(s64)16378..16388 { Growth(*h, gc, Values.GoLayoutBytes(gc), 1, c, 1) }
+    for c: cast(s64)26052..26060 { Growth(*h, gc, Values.GoLayoutBytes(gc), 1, c, 1) }
+    for n: cast(s64)32758..32770 { Growth(*h, gc, Values.GoLayoutBytes(gc), 1, 0, n) }
+    Check(row, h.value)
+}
+
+Stress :: (gc: *Runtime.GoContext) {
+    for slot: cast(s64)0..7 { Pin(gc, slot, null) }
+    Runtime.GoCollectNow(gc)
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, layouts.word, 10000)
+    handle := Runtime.GoKeep(gc, ballast)
+    startEpoch := gc.heap.epoch
+    bytes: Runtime.GoSlice
+    expected: Text
+    for round: cast(s64)0..StressRounds - 1 {
+        point := cast(s32)(round * 2711 + 160)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        bytes = Utf8.GoUtf8AppendRune(gc, bytes, point)
+        Pin(gc, 0, bytes.data)
+        Values.GoAppendRune(*expected.bytes, cast(s64)point)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        decoded := Utf16.GoUtf16Decode(gc, Slice(cast(*void)*StressUnits[0], 6))
+        Pin(gc, 1, decoded.data)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        encoded := Utf16.GoUtf16Encode(gc, decoded)
+        Pin(gc, 2, encoded.data)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        again := Utf16.GoUtf16Decode(gc, encoded)
+        Pin(gc, 3, again.data)
+        same := decoded.count == 5 && again.count == 5 && encoded.count == 6
+        first := cast(*s32)decoded.data
+        second := cast(*s32)again.data
+        for index: cast(s64)0..4 { same = same && first[index] == second[index] }
+        Expect(same && first[1] == 128512 && first[3] == 65533 && first[4] == 65, 6001)
+        raw := cast(*u8)bytes.data
+        Expect(View(raw[0:bytes.count]) == TextView(expected) && Utf8.GoUtf8RuneCount(bytes) == round + 1, 6002)
+    }
+    Expect(Unicode.GoUnicodeTable(.Lu) == pairTables[0], 6003)
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 6004)
+    VecFree(expected.bytes)
+    for slot: cast(s64)0..7 { Pin(gc, slot, null) }
+    Runtime.GoDrop(gc, handle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 6005)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    word := cast(s64)size_of(usize)
+    layouts.word = Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.word), 1000)
+    layouts.pointer = Runtime.GoLayoutBegin(*gc.registry, word, word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.pointer, 0)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.pointer), 1000)
+    layouts.triple = Runtime.GoLayoutBegin(*gc.registry, word * 3, word)
+    for slot: cast(s64)0..2 { Runtime.GoLayoutPointer(*gc.registry, layouts.triple, word * slot) }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.triple), 1000)
+    layouts.roots = Runtime.GoLayoutBegin(*gc.registry, word * 8, word)
+    for slot: cast(s64)0..7 { Runtime.GoLayoutPointer(*gc.registry, layouts.roots, word * slot) }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.roots), 1000)
+    frame = Runtime.GoFrameOpen(gc, layouts.roots)
+    UserTables()
+    Stress(gc)
+    Runes()
+    Rows(gc)
+    VecFree(runeList)
+    Runtime.GoFrameClose(gc, frame)
+    Runtime.GoContextEnd(gc)
+    return failures
+}

@@ -1272,6 +1272,16 @@ integers, floats (NaN first) and strings by the element type's kind, and
 <code>GoSortSearch</code> is <code>sort.Search</code>. The caller keeps the slice, the callback's
 environment and the search target rooted; a callback may allocate and collect,
 and a nil one panics only when it is first called.</p>
+<p><code>std/go_utf8</code>, <code>std/go_unicode</code> and <code>std/go_utf16</code> carry Go's <code>unicode/utf8</code>,
+<code>unicode</code> and <code>unicode/utf16</code> with Go's names behind a <code>GoUtf8</code>, <code>GoUnicode</code> or
+<code>GoUtf16</code> prefix, on Unicode 17.0.0 as in Go 1.27. <code>GoUnicodeTable</code> returns
+Go's predefined category and <code>White_Space</code> tables with the same ranges, strides
+and <code>LatinOffset</code> as Go's, and <code>GoUnicodeIs</code> searches any <code>GoUnicodeRangeTable</code>
+exactly as Go does, including unsorted ones; scripts and the other properties
+are not included. <code>AppendRune</code>, <code>utf16.Encode</code> and <code>utf16.Decode</code> return new
+managed slices with Go's capacities. <code>GoSliceGrow</code> in <code>std/go_runtime_values</code>
+is Go's <code>append</code> growth for any element layout; the old slice must stay rooted
+while it runs.</p>
 <p>A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints <code>panic:</code> and Go's
 runtime message and ends the program with status 2, through <code>Fail</code> on the ZX
@@ -1841,7 +1851,9 @@ Ziran keywords, type spellings or builtin procedure names, such as <code>f32</co
 <code>i64</code>, <code>nil</code>, <code>size_of</code> or <code>VecPush</code>, convert with a <code>c2zi_</code> prefix; exported
 functions keep their C symbol through <code>#program_export</code>.
 Array fields in record initializers convert to element-typed literals such as
-<code>s32.[30, 1]</code>, padded with zeros to the field length as C does.</p>
+<code>s32.[30, 1]</code>, padded with zeros to the field length as C does.
+Structs and unions declared inside a function, named or anonymous, convert to
+module records named after the function, such as <code>c2zi_record_main_item</code>.</p>
 <p>The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
 output. Generated C preserves the identity of emitted external definitions

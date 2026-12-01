@@ -114,6 +114,10 @@
   <url><loc>https://ziran-lang.org/std/go_strconv</loc></url>
   <url><loc>https://ziran-lang.org/std/go_strings</loc></url>
   <url><loc>https://ziran-lang.org/std/go_types</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_unicode</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_unicode_data</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_utf16</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_utf8</loc></url>
   <url><loc>https://ziran-lang.org/std/grapheme</loc></url>
   <url><loc>https://ziran-lang.org/std/grapheme_data</loc></url>
   <url><loc>https://ziran-lang.org/std/guest_assets</loc></url>

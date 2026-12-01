@@ -2,7 +2,7 @@
 #import "go_runtime_gc"
 #import "go_runtime_values"
 #import "go_runtime_platform"
-UnicodeData :: #import "unicode_data"
+#import "go_unicode"
 
 GoRuneTest :: #type (gc: *GoContext, env: *void, r: s32) -> bool;
 GoRuneMap :: #type (gc: *GoContext, env: *void, r: s32) -> s32;
@@ -13,63 +13,10 @@ GoBuilder :: struct {
 }
 
 #scope_file
-OrbitFrom: [44]s32 = .[107, 115, 223, 229, 304, 305, 452, 455, 458, 497, 912, 931, 944, 946, 949, 952, 953, 954, 956, 960, 961, 962, 966, 969, 977, 1012, 1074, 1076, 1086, 1089, 1090, 1098, 1123, 7300, 7777, 8126, 8147, 8163, 8486, 8490, 8491, 42571, 64261, 64262];
-OrbitTo: [44]s32 = .[8490, 383, 7838, 8491, 304, 305, 453, 456, 459, 498, 8147, 962, 8163, 976, 1013, 977, 8126, 1008, 181, 982, 1009, 963, 981, 8486, 1012, 920, 7296, 7297, 7298, 7299, 7300, 7302, 7303, 7301, 7835, 837, 912, 944, 937, 75, 197, 7304, 64262, 64261];
 
-SizeClasses: [68]s64 = .[0, 8, 16, 24, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224, 240, 256, 288, 320, 352, 384, 416, 448, 480, 512, 576, 640, 704, 768, 896, 1024, 1152, 1280, 1408, 1536, 1792, 2048, 2304, 2688, 3072, 3200, 3456, 4096, 4864, 5376, 6144, 6528, 6784, 6912, 8192, 9472, 9728, 10240, 10880, 12288, 13568, 14336, 16384, 18432, 19072, 20480, 21760, 24576, 27264, 28672, 32768];
 
 StringView :: (bytes: []u8) -> string {
     return TextView(bytes)
-}
-
-Single :: (point: s32, mode: s32) -> s32 {
-    record := UnicodeData.Mapping(cast(u32)point, mode)
-    if record.count == 0 { return point }
-    if cast(s32)record[3] != 1 { return -1 }
-    return cast(s32)UnicodeData.Point(record, 4)
-}
-
-SimpleLower :: (point: s32) -> s32 {
-    if point < 128 {
-        if point >= 65 && point <= 90 { return point + 32 }
-        return point
-    }
-    if point == 304 { return 105 }
-    if !GoValidRune(cast(s64)point) { return point }
-    lower := Single(point, 1)
-    if lower < 0 { return point }
-    return lower
-}
-
-SimpleUpper :: (point: s32) -> s32 {
-    if point < 128 {
-        if point >= 97 && point <= 122 { return point - 32 }
-        return point
-    }
-    if !GoValidRune(cast(s64)point) { return point }
-    upper := Single(point, 3)
-    if upper >= 0 { return upper }
-    title := Single(point, 2)
-    if title >= 0 { return title }
-    return point
-}
-
-SimpleFold :: (point: s32) -> s32 {
-    if point < 0 || point > GoMaxRune { return point }
-    for index: cast(s64)0..43 {
-        if OrbitFrom[index] == point { return OrbitTo[index] }
-    }
-    lower := SimpleLower(point)
-    if lower != point { return lower }
-    return SimpleUpper(point)
-}
-
-IsSpace :: (point: s32) -> bool {
-    if point <= 255 {
-        return point == 9 || point == 10 || point == 11 || point == 12 || point == 13 || point == 32 || point == 133 || point == 160
-    }
-    if point == 5760 || point == 8232 || point == 8233 || point == 8239 || point == 8287 || point == 12288 { return true }
-    return point >= 8192 && point <= 8202
 }
 
 Test :: (gc: *GoContext, f: GoFunc(GoRuneTest), point: s32) -> bool {
@@ -101,7 +48,7 @@ IndexSpace :: (s: string, truth: bool) -> s64 {
     at: s64 = 0
     while at < s.count {
         decoded := GoDecodeRune(s, at)
-        if IsSpace(decoded.value) == truth { return at }
+        if GoUnicodeIsSpace(decoded.value) == truth { return at }
         at += decoded.width
     }
     return -1
@@ -112,7 +59,7 @@ LastIndexSpace :: (s: string, truth: bool) -> s64 {
     while end > 0 {
         decoded := GoDecodeLastRune(s, end)
         end -= decoded.width
-        if IsSpace(decoded.value) == truth { return end }
+        if GoUnicodeIsSpace(decoded.value) == truth { return end }
     }
     return -1
 }
@@ -145,27 +92,6 @@ CopyWords :: (target: *void, source: *void, bytes: s64) {
     for index: cast(s64)0..bytes - 1 { to[index] = from[index] }
 }
 
-NextCapacity :: (needed: s64, old: s64) -> s64 {
-    capacity := old
-    doubled := capacity + capacity
-    if needed > doubled { return needed }
-    if old < 256 { return doubled }
-    while true {
-        capacity += (capacity + 768) >> 2
-        if capacity >= needed { return capacity }
-    }
-    return capacity
-}
-
-RoundSize :: (size: s64) -> s64 {
-    if size <= 32768 {
-        for index: cast(s64)0..67 {
-            if SizeClasses[index] >= size { return SizeClasses[index] }
-        }
-    }
-    return (size + 8191) / 8192 * 8192
-}
-
 CopyCheck :: (gc: *GoContext, b: *GoBuilder) {
     if b.addr == null {
         b.addr = cast(*void)b
@@ -185,7 +111,7 @@ Reserve :: (gc: *GoContext, b: *GoBuilder, capacity: s64) {
 Append :: (gc: *GoContext, b: *GoBuilder, extra: s64) -> *u8 {
     needed := b.buf.count + extra
     if needed > b.buf.capacity {
-        Reserve(gc, b, RoundSize(NextCapacity(needed, b.buf.capacity)))
+        Reserve(gc, b, GoGrowCapacity(needed, b.buf.capacity, 1, true))
     }
     at := cast(*u8)b.buf.data
     return cast(*u8)(cast(u64)at + cast(u64)b.buf.count)
@@ -393,8 +319,8 @@ GoStringsEqualFold :: (s: string, t: string) -> bool {
             if sr >= 65 && sr <= 90 && tr == sr + 32 { continue }
             return false
         }
-        folded := SimpleFold(sr)
-        while folded != sr && folded < tr { folded = SimpleFold(folded) }
+        folded := GoUnicodeSimpleFold(sr)
+        while folded != sr && folded < tr { folded = GoUnicodeSimpleFold(folded) }
         if folded == tr { continue }
         return false
     }
@@ -517,7 +443,7 @@ GoStringsFields :: (gc: *GoContext, s: string) -> GoSlice {
     at: s64 = 0
     while at < s.count {
         decoded := GoDecodeRune(s, at)
-        space := IsSpace(decoded.value)
+        space := GoUnicodeIsSpace(decoded.value)
         if !space && !inField { count += 1 }
         inField = !space
         at += decoded.width
@@ -528,7 +454,7 @@ GoStringsFields :: (gc: *GoContext, s: string) -> GoSlice {
     at = 0
     while at < s.count {
         decoded := GoDecodeRune(s, at)
-        if IsSpace(decoded.value) {
+        if GoUnicodeIsSpace(decoded.value) {
             if start >= 0 {
                 items[index] = s[start:at]
                 index += 1
@@ -615,7 +541,7 @@ GoStringsToLower :: (gc: *GoContext, s: string) -> string {
     text: Text
     while at < s.count {
         decoded := GoDecodeRune(s, at)
-        mapped := SimpleLower(decoded.value)
+        mapped := GoUnicodeToLower(decoded.value)
         if mapped != decoded.value || (decoded.value == GoRuneError && decoded.width == 1) { changed = true }
         GoAppendRune(*text.bytes, cast(s64)mapped)
         at += decoded.width
@@ -630,7 +556,7 @@ GoStringsToUpper :: (gc: *GoContext, s: string) -> string {
     text: Text
     while at < s.count {
         decoded := GoDecodeRune(s, at)
-        mapped := SimpleUpper(decoded.value)
+        mapped := GoUnicodeToUpper(decoded.value)
         if mapped != decoded.value || (decoded.value == GoRuneError && decoded.width == 1) { changed = true }
         GoAppendRune(*text.bytes, cast(s64)mapped)
         at += decoded.width
@@ -771,7 +697,7 @@ GoBuilderWrite :: (gc: *GoContext, b: *GoBuilder, p: GoSlice) -> s64 {
 GoBuilderGrow :: (gc: *GoContext, b: *GoBuilder, n: s64) {
     CopyCheck(gc, b)
     if n < 0 { GoPanicString(gc, "strings.Builder.Grow: negative count") }
-    if b.buf.capacity - b.buf.count < n { Reserve(gc, b, RoundSize(2 * b.buf.capacity + n)) }
+    if b.buf.capacity - b.buf.count < n { Reserve(gc, b, GoRoundUpSize(2 * b.buf.capacity + n, true)) }
 }
 
 GoBuilderLen :: (b: *GoBuilder) -> s64 {

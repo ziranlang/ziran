@@ -193,6 +193,17 @@ base-128 records keep generated literals valid UTF-8 and allow binary search;
 each literal contains at most 448 bytes. Generated tests store expected UTF-8
 strings independently of that packed representation.
 
+The tables behind Go's `unicode` package for converted code live in
+`std/go_unicode_data.zi`. They are Go 1.27's 38 category tables and
+`White_Space`, range for range, its simple case ranges and its Latin-1
+property bits, built from `UnicodeData.txt` and `PropList.txt` with the
+range-building rules Go uses. Regenerate with:
+
+```sh
+build-queue -- build/bin/ziran run --target=c scripts/go_unicode_data.zi -- \
+    build/unicode-ucd std/go_unicode_data.zi
+```
+
 ## Local tests
 
 Canonical normalization and exact L/N/White_Space use the separately generated

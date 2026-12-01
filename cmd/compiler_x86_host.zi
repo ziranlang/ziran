@@ -863,7 +863,8 @@ MachineX64CallbackVeneer :: (writer: *X86Writer, program: MachineProgram,
         }
     }
     if plan.ret_record { X86Lea(writer, Rax, X86At(Rbp, -z_result_off)) }
-    X86Encode(writer, 0, false, 255, 1, 2, X86RipTarget(slot))
+    if host.archive { X86Call32(writer, slot) }
+    else { X86Encode(writer, 0, false, 255, 1, 2, X86RipTarget(slot)) }
     if plan.ret_record && plan.ret_cls.size > 0 {
         if plan.ret_cls.memory {
             X86Load(writer, X86R11, X86At(Rbp, -gen_off), 8, false)

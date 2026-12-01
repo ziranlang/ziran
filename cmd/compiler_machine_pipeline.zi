@@ -197,16 +197,36 @@ ForeignCallbacks :: (program: MachineProgram, type_id: s32, depth: s32 = 0) -> b
     return false
 }
 
-ForeignBoundary :: (program: MachineProgram, source: LirFunction) -> bool {
+CallbackValue :: (program: MachineProgram, type_id: s32, result: bool) -> bool {
+    if type_id < 0 || type_id >= program.types.count { return false }
+    kind := program.types[type_id].kind
+    if kind == .Pointer { return !program.checks }
+    return kind == .Bool || kind == .Integer || kind == .Float || result && kind == .Void
+}
+
+ForeignCallback :: (lir: LirProgram, program: MachineProgram, type_id: s32) -> bool {
+    if type_id < 0 || type_id >= lir.types.count { return false }
+    type := lir.types[type_id]
+    if type.kind != .Function || type.calling != .C { return false }
+    for parameter: type.parameters {
+        if !CallbackValue(program, parameter, false) { return false }
+    }
+    return CallbackValue(program, type.result, true)
+}
+
+ForeignBoundary :: (lir: LirProgram, program: MachineProgram, source: LirFunction) -> bool {
     if program.target.os != .Linux { return false }
     if ForeignCallbacks(program, source.result) { return false }
     for parameter: source.parameters {
-        if ForeignCallbacks(program, parameter) { return false }
+        if program.types[parameter].kind == .Function {
+            if !ForeignCallback(lir, program, parameter) { return false }
+        } else if ForeignCallbacks(program, parameter) { return false }
     }
     if !program.checks { return true }
     if ForeignPointers(program, source.result) || source.foreign_symbol == "free" { return false }
     for parameter: source.parameters {
         type := program.types[parameter]
+        if type.kind == .Function { continue }
         if type.kind == .Pointer {
             if ForeignPointers(program, type.element) { return false }
         } else if ForeignPointers(program, parameter) { return false }
@@ -224,7 +244,24 @@ ForeignBoundary :: (program: MachineProgram, source: LirFunction) -> bool {
 // archive, whose members are ELF.
 HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLinks,
     imports: *Vec(MachineX64HostImport), builtins: *Vec(MachineX64HostImport),
-    statics: *Vec(MachineX64HostImport)) -> MachineDiagnostic {
+    statics: *Vec(MachineX64HostImport), callbacks: *Vec(MachineX64HostImport)) -> MachineDiagnostic {
+    for relocation: program.relocations {
+        if relocation.kind != .FunctionAddress || !relocation.native_abi { continue }
+        symbol := relocation.symbol
+        if symbol < 0 || symbol >= program.functions.count || symbol >= lir.functions.count {
+            return Problem(.Relocation)
+        }
+        if program.functions[symbol].calling != .Internal { continue }
+        at: s64 = 0
+        while at < callbacks.count && (<<callbacks)[at].function < symbol { at += 1 }
+        if at < callbacks.count && (<<callbacks)[at].function == symbol { continue }
+        callback := MachineX64HostImport.{function = symbol, library = -1, parameters = lir.functions[symbol].parameters,
+            result = lir.functions[symbol].result, archive = true}
+        if !VecPush(<<callbacks, callback) { return Problem(.Allocation) }
+        index := callbacks.count - 1
+        while index > at { (<<callbacks)[index] = (<<callbacks)[index - 1]; index -= 1 }
+        (<<callbacks)[at] = callback
+    }
     for function_id: cast(s64)0..program.functions.count - 1 {
         if program.functions[function_id].calling != .Host { continue }
         provider: s32 = -1
@@ -239,7 +276,7 @@ HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLink
         source := lir.functions[function_id]
         symbol: []u8
         if source.calling == .C {
-            if !ForeignBoundary(program, source) {
+            if !ForeignBoundary(lir, program, source) {
                 diagnostic := Problem(.HostAbi)
                 diagnostic.function = cast(s32)function_id
                 return diagnostic
@@ -494,11 +531,12 @@ Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
         imports: Vec(MachineX64HostImport)
         builtins: Vec(MachineX64HostImport)
         statics: Vec(MachineX64HostImport)
+        callbacks: Vec(MachineX64HostImport)
         objects: Vec(Archive.MachineX64Object)
-        diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics)
+        diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics, *callbacks)
         if diagnostic.problem == .None { diagnostic = MachineX64ObjectsLoad(program, links, statics[:], *objects) }
         hosts := MachineElfHosts.{libraries = links.libraries, archives = links.archives, imports = imports[:],
-            builtins = builtins[:], statics = statics[:], objects = objects[:]}
+            builtins = builtins[:], statics = statics[:], objects = objects[:], callbacks = callbacks[:]}
         empty: [0]u8
         measured: Encoded
         if diagnostic.problem == .None {
@@ -517,6 +555,7 @@ Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
         VecFree(imports)
         VecFree(builtins)
         VecFree(statics)
+        VecFree(callbacks)
         MachineX64ObjectsFree(*objects)
         if diagnostic.problem != .None {
             MachineNativeFree(*built)
@@ -574,9 +613,10 @@ MachineNativeElfLayout :: (lir: LirProgram, owner: *MachineNativeOwner, links: M
     imports: Vec(MachineX64HostImport)
     builtins: Vec(MachineX64HostImport)
     statics: Vec(MachineX64HostImport)
+    callbacks: Vec(MachineX64HostImport)
     objects: Vec(Archive.MachineX64Object)
     result: MachineElfResult
-    result.diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics)
+    result.diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics, *callbacks)
     if result.diagnostic.problem == .None {
         result.diagnostic = MachineX64ObjectsLoad(program, links, statics[:], *objects)
     }
@@ -584,11 +624,12 @@ MachineNativeElfLayout :: (lir: LirProgram, owner: *MachineNativeOwner, links: M
         empty: [0]u8
         result = MachineElfEncode(program, MachineX64View(*owner.encoded), empty[:], MachineX64InitialFuel,
             .{libraries = links.libraries, archives = links.archives, imports = imports[:], builtins = builtins[:],
-                statics = statics[:], objects = objects[:]})
+                statics = statics[:], objects = objects[:], callbacks = callbacks[:]})
     }
     VecFree(imports)
     VecFree(builtins)
     VecFree(statics)
+    VecFree(callbacks)
     MachineX64ObjectsFree(*objects)
     return result
 }
@@ -599,8 +640,9 @@ MachineNativePeLayout :: (lir: LirProgram, owner: *MachineNativeOwner, links: Ma
     imports: Vec(MachineX64HostImport)
     builtins: Vec(MachineX64HostImport)
     statics: Vec(MachineX64HostImport)
+    callbacks: Vec(MachineX64HostImport)
     result: MachinePeResult
-    result.diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics)
+    result.diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics, *callbacks)
     if result.diagnostic.problem == .None {
         empty: []u8
         result = MachinePeEncode(program, MachineX64View(*owner.encoded), empty, MachineX64InitialFuel,
@@ -609,6 +651,7 @@ MachineNativePeLayout :: (lir: LirProgram, owner: *MachineNativeOwner, links: Ma
     VecFree(imports)
     VecFree(builtins)
     VecFree(statics)
+    VecFree(callbacks)
     return result
 }
 

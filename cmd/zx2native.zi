@@ -607,7 +607,7 @@ HostAbiGap :: (program: *Lowered.LirProgram, function: s32, target: Target.Targe
     }
     if function >= 0 && cast(s64)function < program.functions.count && program.functions[function].calling == .C {
         Diagnostic(NoSpan(), CStr("assembly.gap.machine-c-abi"),
-            CStr("assembly.gap.machine-c-abi: C function %.*s has an unsupported executable boundary; checked pointer results, pointer-containing pointees or aggregates, callbacks, deallocation, and unsupported C ABI layouts require conversion"),
+            CStr("assembly.gap.machine-c-abi: C function %.*s has an unsupported executable boundary; checked pointer results, pointer-containing pointees or aggregates, callbacks with records or checked pointers, deallocation, and unsupported C ABI layouts require conversion"),
             cast(s32)name.count, TextPointer(name))
         return
     }

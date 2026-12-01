@@ -8,7 +8,7 @@ import (
 )
 
 func managedSortSymbol(pkg, symbol string) bool {
-	return pkg == "slices" && (symbol == "SortFunc" || symbol == "SortStableFunc" || symbol == "Sort" || symbol == "BinarySearchFunc")
+	return pkg == "slices" && (symbol == "SortFunc" || symbol == "SortStableFunc" || symbol == "Sort" || symbol == "BinarySearchFunc" || symbol == "BinarySearch")
 }
 
 // Sorting owns no Go value across callbacks. Its runtime passes element slots;
@@ -19,6 +19,9 @@ func (c *converter) managedSort(e *ast.CallExpr, pkg, symbol string) (string, bo
 	}
 	if symbol == "BinarySearchFunc" {
 		return c.managedBinarySearch(e), true
+	}
+	if symbol == "BinarySearch" {
+		return c.managedOrderedBinarySearch(e), true
 	}
 	if c.managed.frame == nil {
 		return c.fail(e, "Go sorting requires an owned execution context"), true

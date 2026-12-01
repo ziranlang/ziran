@@ -2031,6 +2031,11 @@ pointer-bearing targets and captured comparator environments remain rooted
 across allocating callbacks. Search preserves Go's comparison order and
 returns the insertion index and found flag.
 
+Ordered `slices.BinarySearch` uses the same checked result binding. Named
+slice and element types, inferred or explicit generic calls, duplicate keys,
+NaNs and signed zero follow Go ordering. Both evaluated arguments remain
+rooted while runtime type descriptors are resolved.
+
 Scalar and record slice literals use managed backing storage. Keyed and mixed
 literals evaluate elements in source order, zero omitted positions and preserve
 backing identity; empty literals remain non-nil. Named slice types and element

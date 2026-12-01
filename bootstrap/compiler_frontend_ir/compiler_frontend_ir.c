@@ -366,7 +366,12 @@ static void compiler_frontend_ir_free_symbol_visits(SymbolVisits* visits) ZIRAN_
 static int32_t compiler_frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirFunction** function, int32_t depth, SymbolVisit** visits) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_resolve_function_depth(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirFunction** function, int32_t depth, SymbolVisit** visits) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_resolve_function_at(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirFunction** function) ZIRAN_MAYBE_UNUSED;
-static int32_t compiler_frontend_ir_ResolveForeignDepth(ZirModule* module, ZirModule* viewer, uint8_t* name, uint8_t* source_path, bool exported_only, ForeignVisit* visits, ZirModule** owner, ZirImport** declaration) ZIRAN_MAYBE_UNUSED;
+static bool compiler_frontend_ir_ForeignVisited(ForeignSearch* search, ZirModule* module, uint8_t* name) ZIRAN_MAYBE_UNUSED;
+static void compiler_frontend_ir_ForeignFound(ForeignSearch* search, ZirModule* owner, ZirImport* declaration) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_frontend_ir_ForeignBindingName(ZirImport* binding, uint8_t* name, uint8_t* dot, bool exported_only) ZIRAN_MAYBE_UNUSED;
+static bool compiler_frontend_ir_ForeignVisible(ZirModule* module, ZirModule* viewer, ZirImport* entry, uint8_t* source_path, bool exported_only) ZIRAN_MAYBE_UNUSED;
+static void compiler_frontend_ir_ForeignExports(ForeignSearch* search, ZirModule* module, ZirModule* viewer, uint8_t* name) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_frontend_ir_ResolveForeignDepth(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_resolve_global_uncached(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirGlobal** global, int32_t depth, SymbolVisit** visits) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_resolve_global_depth(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirGlobal** global, int32_t depth, SymbolVisit** visits) ZIRAN_MAYBE_UNUSED;
 static size_t compiler_frontend_ir_module_visit_slot(ZirModule** slots, size_t capacity, ZirModule* module) ZIRAN_MAYBE_UNUSED;
@@ -2100,50 +2105,261 @@ ResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction
     return ResolveFunctionAt(module, name, (uint8_t*)(&(module->lookup_path)), owner, function);
 }
 
+static bool
+compiler_frontend_ir_ForeignVisited(ForeignSearch* search, ZirModule* module, uint8_t* name)
+{
+    {
+        int64_t range_first_0 = 0LL;
+        int64_t range_last_0 = (int64_t)((uint64_t)(search->count) - UINT64_C(1));
+        int64_t index = range_first_0;
+        if (index <= range_last_0) for (;;) {
+            bool value_0 = (search->visits[index]).module == module;
+            if (value_0 && zir_foreign_compiler_frontend_ir__strcmp((search->visits[index]).name, name) == 0) {
+                return true;
+            }
+            if (index == range_last_0) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    int64_t value_1 = search->count;
+    int64_t value_2 = search->capacity;
+    if (value_1 == value_2) {
+        int64_t value_3 = search->capacity;
+        int64_t value_4 = 0;
+        if (value_3 == 0LL) {
+            value_4 = 16LL;
+        } else {
+            value_4 = (int64_t)((uint64_t)(search->capacity) * UINT64_C(2));
+        }
+        int64_t capacity = value_4;
+        ForeignVisit** value_5 = &(search->visits);
+        void* value_6 = zir_foreign_compiler_frontend_ir__CompilerRealloc((void*)(search->visits), (size_t)(capacity) * sizeof(ForeignVisit));
+        (*value_5) = (ForeignVisit*)(value_6);
+        int64_t* value_7 = &(search->capacity);
+        (*value_7) = capacity;
+    }
+    ForeignVisit* value_8 = &(search->visits[search->count]);
+    (*value_8) = (ForeignVisit){.module = module, .name = name};
+    int64_t* value_9 = &(search->count);
+    (*value_9) = (int64_t)((uint64_t)((*value_9)) + UINT64_C(1));
+    return false;
+}
+
+static void
+compiler_frontend_ir_ForeignFound(ForeignSearch* search, ZirModule* owner, ZirImport* declaration)
+{
+    if (search->declaration != ((void *)0) && search->declaration != declaration) {
+        bool* value_0 = &(search->ambiguous);
+        (*value_0) = true;
+        return;
+    }
+    ZirModule** value_1 = &(search->owner);
+    (*value_1) = owner;
+    ZirImport** value_2 = &(search->declaration);
+    (*value_2) = declaration;
+}
+
+static uint8_t*
+compiler_frontend_ir_ForeignBindingName(ZirImport* binding, uint8_t* name, uint8_t* dot, bool exported_only)
+{
+    if (dot != ((void *)0)) {
+        size_t length = (size_t)(dot) - (size_t)(name);
+        bool value_0 = ((ZirImportKind)(binding->kind)) != ((ZirImportKind)(2));
+        bool value_1 = value_0;
+        if (!value_1) {
+            size_t value_2 = zir_foreign_compiler_frontend_ir__strlen(&(binding->name[0]));
+            value_1 = (value_2 != length);
+        }
+        bool value_3 = value_1;
+        if (value_3 || zir_foreign_compiler_frontend_ir__strncmp(&(binding->name[0]), name, length) != 0) {
+            return (void *)0;
+        }
+        return (uint8_t*)(((size_t)(dot) + 1));
+    }
+    if ((((ZirImportKind)(binding->kind)) == ((ZirImportKind)(1)) && !exported_only) || (((ZirImportKind)(binding->kind)) == ((ZirImportKind)(2)) && binding->is_using != 0)) {
+        return name;
+    }
+    return (void *)0;
+}
+
+static bool
+compiler_frontend_ir_ForeignVisible(ZirModule* module, ZirModule* viewer, ZirImport* entry, uint8_t* source_path, bool exported_only)
+{
+    bool value_0 = compiler_frontend_ir_file_scope_visible_at(source_path, entry->is_file_private, entry->span) != 0;
+    return value_0 && (!exported_only || compiler_ir_PackageVisible(viewer, module, entry->is_public, entry->is_package_private, entry->is_file_private));
+}
+
+static void
+compiler_frontend_ir_ForeignExports(ForeignSearch* search, ZirModule* module, ZirModule* viewer, uint8_t* name)
+{
+    bool value_0 = search->ambiguous;
+    if (value_0 || compiler_frontend_ir_ForeignVisited(search, module, name)) {
+        return;
+    }
+    uint8_t* dot = zir_foreign_compiler_frontend_ir__strchr(name, 46);
+    if (dot == name || (dot != ((void *)0) && dot[1] == 0)) {
+        return;
+    }
+    if (dot == ((void *)0)) {
+        ZirImport* local = (void *)0;
+        {
+            int32_t range_first_9 = 0;
+            int32_t range_last_9 = (int32_t)((uint32_t)(module->import_count) - 1u);
+            int32_t index = range_first_9;
+            if (index <= range_last_9) for (;;) {
+                ZirImport* candidate = &(module->imports[index]);
+                bool value_1 = ((ZirImportKind)(candidate->kind)) != ((ZirImportKind)(3));
+                bool value_2 = value_1 || zir_foreign_compiler_frontend_ir__strcmp(&(candidate->name[0]), name) != 0;
+                bool value_3 = value_2;
+                bool value_4 = value_3;
+                if (!value_4) {
+                    ZirModule* value_5 = module;
+                    ZirModule* value_6 = viewer;
+                    uint8_t* value_7 = (void *)0;
+                    bool value_8 = false;
+                    {
+                        ZirModule* value_10 = value_5;
+                        ZirModule* value_11 = value_6;
+                        ZirImport* value_12 = candidate;
+                        uint8_t* value_13 = value_7;
+                        bool value_14 = true;
+                        bool value_15 = compiler_frontend_ir_file_scope_visible_at(value_13, value_12->is_file_private, value_12->span) != 0;
+                        value_8 = value_15 && (!value_14 || compiler_ir_PackageVisible(value_11, value_10, value_12->is_public, value_12->is_package_private, value_12->is_file_private));
+                    }
+                    value_4 = !value_8;
+                }
+                if (value_4) {
+                    if (index == range_last_9) {
+                        break;
+                    }
+                    index = (int32_t)((uint32_t)index + 1u);
+                    continue;
+                }
+                if (local != ((void *)0) && local != candidate) {
+                    bool* value_16 = &(search->ambiguous);
+                    (*value_16) = true;
+                    return;
+                }
+                local = candidate;
+                if (index == range_last_9) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+            }
+        }
+        if (local != ((void *)0)) {
+            ForeignSearch* value_17 = search;
+            {
+                ForeignSearch* value_19 = value_17;
+                ZirModule* value_20 = module;
+                ZirImport* value_21 = local;
+                if (value_19->declaration != ((void *)0) && value_19->declaration != value_21) {
+                    bool* value_22 = &(value_19->ambiguous);
+                    (*value_22) = true;
+                    goto value_18;
+                }
+                ZirModule** value_23 = &(value_19->owner);
+                (*value_23) = value_20;
+                ZirImport** value_24 = &(value_19->declaration);
+                (*value_24) = value_21;
+            value_18: ;
+            }
+            return;
+        }
+    }
+    {
+        int32_t range_first_25 = 0;
+        int32_t range_last_25 = (int32_t)((uint32_t)(module->import_count) - 1u);
+        int32_t index = range_first_25;
+        if (index <= range_last_25) for (;;) {
+            ZirImport* binding = &(module->imports[index]);
+            bool value_25 = ((ZirModule*)binding->resolved_module) == ((void *)0);
+            bool value_26 = value_25;
+            if (!value_26) {
+                ZirModule* value_27 = module;
+                ZirModule* value_28 = viewer;
+                uint8_t* value_29 = (void *)0;
+                bool value_30 = false;
+                {
+                    ZirModule* value_32 = value_27;
+                    ZirModule* value_33 = value_28;
+                    ZirImport* value_34 = binding;
+                    uint8_t* value_35 = value_29;
+                    bool value_36 = true;
+                    bool value_37 = compiler_frontend_ir_file_scope_visible_at(value_35, value_34->is_file_private, value_34->span) != 0;
+                    value_30 = value_37 && (!value_36 || compiler_ir_PackageVisible(value_33, value_32, value_34->is_public, value_34->is_package_private, value_34->is_file_private));
+                }
+                value_26 = !value_30;
+            }
+            if (value_26) {
+                if (index == range_last_25) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
+            }
+            uint8_t* wanted = compiler_frontend_ir_ForeignBindingName(binding, name, dot, true);
+            if (wanted == ((void *)0)) {
+                if (index == range_last_25) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
+            }
+            compiler_frontend_ir_ForeignExports(search, (ZirModule*)binding->resolved_module, viewer, wanted);
+            if (search->ambiguous) {
+                return;
+            }
+            if (index == range_last_25) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+}
+
 static int32_t
-compiler_frontend_ir_ResolveForeignDepth(ZirModule* module, ZirModule* viewer, uint8_t* name, uint8_t* source_path, bool exported_only, ForeignVisit* visits, ZirModule** owner, ZirImport** declaration)
+compiler_frontend_ir_ResolveForeignDepth(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration)
 {
     ZirModule** value_0 = &(owner[0]);
     (*value_0) = (void *)0;
     ZirImport** value_1 = &(declaration[0]);
     (*value_1) = (void *)0;
-    ForeignVisit* previous = visits;
-    while (previous != ((void *)0)) {
-        bool value_2 = previous->module == module;
-        if (value_2 && zir_foreign_compiler_frontend_ir__strcmp(previous->name, name) == 0) {
-            return 0;
-        }
-        previous = previous->next;
-    }
-    ForeignVisit visit = {.module = module, .name = name, .next = visits};
     uint8_t* dot = zir_foreign_compiler_frontend_ir__strchr(name, 46);
     if (dot == name || (dot != ((void *)0) && dot[1] == 0)) {
         return 0;
     }
     if (dot == ((void *)0)) {
         {
-            int32_t range_first_15 = 0;
-            int32_t range_last_15 = (int32_t)((uint32_t)(module->import_count) - 1u);
-            int32_t index = range_first_15;
-            if (index <= range_last_15) for (;;) {
+            int32_t range_first_7 = 0;
+            int32_t range_last_7 = (int32_t)((uint32_t)(module->import_count) - 1u);
+            int32_t index = range_first_7;
+            if (index <= range_last_7) for (;;) {
                 ZirImport* candidate = &(module->imports[index]);
-                bool value_3 = ((ZirImportKind)(candidate->kind)) != ((ZirImportKind)(3));
-                bool value_4 = value_3 || zir_foreign_compiler_frontend_ir__strcmp(&(candidate->name[0]), name) != 0;
+                bool value_2 = ((ZirImportKind)(candidate->kind)) != ((ZirImportKind)(3));
+                bool value_3 = value_2 || zir_foreign_compiler_frontend_ir__strcmp(&(candidate->name[0]), name) != 0;
+                bool value_4 = value_3;
                 bool value_5 = value_4;
-                bool value_6 = value_5 || compiler_frontend_ir_file_scope_visible_at(source_path, candidate->is_file_private, candidate->span) == 0;
-                bool value_7 = value_6;
-                bool value_8 = value_7;
-                if (!value_8) {
-                    bool value_9 = exported_only;
-                    bool value_10 = value_9;
-                    if (value_10) {
-                        bool value_11 = compiler_ir_PackageVisible(viewer, module, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
-                        value_10 = !value_11;
+                if (!value_5) {
+                    ZirModule* value_6 = module;
+                    ZirModule* value_7 = module;
+                    uint8_t* value_8 = source_path;
+                    bool value_9 = false;
+                    {
+                        ZirModule* value_11 = value_6;
+                        ZirModule* value_12 = value_7;
+                        ZirImport* value_13 = candidate;
+                        uint8_t* value_14 = value_8;
+                        bool value_15 = false;
+                        bool value_16 = compiler_frontend_ir_file_scope_visible_at(value_14, value_13->is_file_private, value_13->span) != 0;
+                        value_9 = value_16 && (!value_15 || compiler_ir_PackageVisible(value_12, value_11, value_13->is_public, value_13->is_package_private, value_13->is_file_private));
                     }
-                    value_8 = value_10;
+                    value_5 = !value_9;
                 }
-                if (value_8) {
-                    if (index == range_last_15) {
+                if (value_5) {
+                    if (index == range_last_7) {
                         break;
                     }
                     index = (int32_t)((uint32_t)index + 1u);
@@ -2152,11 +2368,11 @@ compiler_frontend_ir_ResolveForeignDepth(ZirModule* module, ZirModule* viewer, u
                 if (declaration[0] != ((void *)0) && declaration[0] != candidate) {
                     return -1;
                 }
-                ZirModule** value_12 = &(owner[0]);
-                (*value_12) = module;
-                ZirImport** value_13 = &(declaration[0]);
-                (*value_13) = candidate;
-                if (index == range_last_15) {
+                ZirModule** value_17 = &(owner[0]);
+                (*value_17) = module;
+                ZirImport** value_18 = &(declaration[0]);
+                (*value_18) = candidate;
+                if (index == range_last_7) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
@@ -2166,90 +2382,77 @@ compiler_frontend_ir_ResolveForeignDepth(ZirModule* module, ZirModule* viewer, u
             return 1;
         }
     }
+    ForeignSearch search = {0};
+    compiler_frontend_ir_ForeignVisited(&(search), module, name);
     {
-        int32_t range_first_30 = 0;
-        int32_t range_last_30 = (int32_t)((uint32_t)(module->import_count) - 1u);
-        int32_t index = range_first_30;
-        if (index <= range_last_30) for (;;) {
+        int32_t range_first_24 = 0;
+        int32_t range_last_24 = (int32_t)((uint32_t)(module->import_count) - 1u);
+        int32_t index = range_first_24;
+        if (index <= range_last_24) for (;;) {
             ZirImport* binding = &(module->imports[index]);
-            bool value_14 = ((ZirModule*)binding->resolved_module) == ((void *)0);
-            bool value_15 = value_14 || compiler_frontend_ir_file_scope_visible_at(source_path, binding->is_file_private, binding->span) == 0;
-            bool value_16 = value_15;
-            bool value_17 = value_16;
-            if (!value_17) {
-                bool value_18 = exported_only;
-                bool value_19 = value_18;
-                if (value_19) {
-                    bool value_20 = compiler_ir_PackageVisible(viewer, module, binding->is_public, binding->is_package_private, binding->is_file_private);
-                    value_19 = !value_20;
+            bool value_19 = ((ZirModule*)binding->resolved_module) == ((void *)0);
+            bool value_20 = value_19;
+            if (!value_20) {
+                ZirModule* value_21 = module;
+                ZirModule* value_22 = module;
+                uint8_t* value_23 = source_path;
+                bool value_24 = false;
+                {
+                    ZirModule* value_26 = value_21;
+                    ZirModule* value_27 = value_22;
+                    ZirImport* value_28 = binding;
+                    uint8_t* value_29 = value_23;
+                    bool value_30 = false;
+                    bool value_31 = compiler_frontend_ir_file_scope_visible_at(value_29, value_28->is_file_private, value_28->span) != 0;
+                    value_24 = value_31 && (!value_30 || compiler_ir_PackageVisible(value_27, value_26, value_28->is_public, value_28->is_package_private, value_28->is_file_private));
                 }
-                value_17 = value_19;
+                value_20 = !value_24;
             }
-            if (value_17) {
-                if (index == range_last_30) {
+            if (value_20) {
+                if (index == range_last_24) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            uint8_t* wanted = name;
-            if (dot != ((void *)0)) {
-                size_t length = (size_t)(dot) - (size_t)(name);
-                bool value_21 = ((ZirImportKind)(binding->kind)) != ((ZirImportKind)(2));
-                bool value_22 = value_21;
-                if (!value_22) {
-                    size_t value_23 = zir_foreign_compiler_frontend_ir__strlen(&(binding->name[0]));
-                    value_22 = (value_23 != length);
+            uint8_t* wanted = compiler_frontend_ir_ForeignBindingName(binding, name, dot, false);
+            if (wanted == ((void *)0)) {
+                if (index == range_last_24) {
+                    break;
                 }
-                bool value_24 = value_22;
-                if (value_24 || zir_foreign_compiler_frontend_ir__strncmp(&(binding->name[0]), name, length) != 0) {
-                    if (index == range_last_30) {
-                        break;
-                    }
-                    index = (int32_t)((uint32_t)index + 1u);
-                    continue;
-                }
-                wanted = (uint8_t*)(((size_t)(dot) + 1));
-            } else {
-                bool value_25 = (((ZirImportKind)(binding->kind)) == ((ZirImportKind)(1)) && !exported_only) || (((ZirImportKind)(binding->kind)) == ((ZirImportKind)(2)) && binding->is_using != 0);
-                if (!value_25) {
-                    if (index == range_last_30) {
-                        break;
-                    }
-                    index = (int32_t)((uint32_t)index + 1u);
-                    continue;
-                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
             }
-            ZirModule* nested_owner = (void *)0;
-            ZirImport* nested = (void *)0;
-            int32_t status = compiler_frontend_ir_ResolveForeignDepth((ZirModule*)binding->resolved_module, viewer, wanted, (void *)0, true, &(visit), &(nested_owner), &(nested));
-            if (status < 0 || (status > 0 && declaration[0] != ((void *)0) && declaration[0] != nested)) {
-                return -1;
+            compiler_frontend_ir_ForeignExports(&(search), (ZirModule*)binding->resolved_module, module, wanted);
+            if (search.ambiguous) {
+                break;
             }
-            if (status > 0) {
-                ZirModule** value_26 = &(owner[0]);
-                (*value_26) = nested_owner;
-                ZirImport** value_27 = &(declaration[0]);
-                (*value_27) = nested;
-            }
-            if (index == range_last_30) {
+            if (index == range_last_24) {
                 break;
             }
             index = (int32_t)((uint32_t)index + 1u);
         }
     }
-    int32_t value_28 = 0;
-    if (declaration[0] != ((void *)0)) {
-        value_28 = 1;
+    zir_foreign_compiler_frontend_ir__CompilerFree((void*)(search.visits));
+    if (search.ambiguous) {
+        return -1;
     }
-    return value_28;
+    ZirModule** value_32 = &(owner[0]);
+    (*value_32) = search.owner;
+    ZirImport** value_33 = &(declaration[0]);
+    (*value_33) = search.declaration;
+    int32_t value_34 = 0;
+    if (search.declaration != ((void *)0)) {
+        value_34 = 1;
+    }
+    return value_34;
 }
 
 int32_t
 ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration)
 {
     (void)sizeof("ziran.c.export-root");
-    return compiler_frontend_ir_ResolveForeignDepth(module, module, name, source_path, false, (void *)0, owner, declaration);
+    return compiler_frontend_ir_ResolveForeignDepth(module, name, source_path, owner, declaration);
 }
 
 static int32_t

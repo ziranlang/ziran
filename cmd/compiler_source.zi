@@ -50,7 +50,7 @@ Matches :: (source: string, at: s64, text: string) -> bool {
 Find :: (source: string, text: string) -> s64 {
     at: s64 = 0
     while at <= source.count {
-        if Matches(source, at, text) { return at }
+        if (text.count == 0 || (at < source.count && source[at] == text[0])) && Matches(source, at, text) { return at }
         at += 1
     }
     return -1
@@ -60,7 +60,7 @@ FindCode :: (source: string, text: string) -> s64 {
     at: s64 = 0
     while at <= source.count {
         if at < source.count && source[at] == #char "\"" { at = AfterQuote(source, at); continue }
-        if Matches(source, at, text) { return at }
+        if (text.count == 0 || (at < source.count && source[at] == text[0])) && Matches(source, at, text) { return at }
         at += 1
     }
     return -1
@@ -127,7 +127,7 @@ FindUnquoted :: (source: string, needle: string, word: bool) -> s64 {
             at = AfterQuote(source, at)
             continue
         }
-        if Matches(source, at, needle) && (!word ||
+        if (needle.count == 0 || source[at] == needle[0]) && Matches(source, at, needle) && (!word ||
             !SourceIdentifier(Byte(source, at - 1)) &&
             !SourceIdentifier(Byte(source, at + needle.count))) { return at }
         at += 1

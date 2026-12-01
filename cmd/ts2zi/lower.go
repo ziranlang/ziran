@@ -31,28 +31,29 @@ type importPosition struct {
 }
 
 type lowerer struct {
-	aliases        []emittedAlias
-	recordAliases  map[string]int
-	activeRecords  map[*ast.Symbol]bool
-	projectRecords map[*ast.Node]string
-	bodies         [][]emittedLine
-	body           *[]emittedLine
-	steps          []loopStep
-	rewrites       sourceRewrites
-	file           *ast.SourceFile
-	check          *checker.Checker
-	program        *compiler.Program
-	outputs        map[tspath.RootedFilePath]string
-	imports        map[*ast.Symbol]string
-	bindings       map[*ast.Symbol]string
-	used           map[string]bool
-	globals        string
-	optionalFields bool
-	genericTypes   map[*ast.Symbol]bool
-	genericInputs  bool
-	output         *moduleOutput
-	text           strings.Builder
-	err            error
+	aliases          []emittedAlias
+	recordAliases    map[string]int
+	activeRecords    map[*ast.Symbol]bool
+	projectRecords   map[*ast.Node]string
+	bodies           [][]emittedLine
+	body             *[]emittedLine
+	steps            []loopStep
+	rewrites         sourceRewrites
+	file             *ast.SourceFile
+	check            *checker.Checker
+	program          *compiler.Program
+	outputs          map[tspath.RootedFilePath]string
+	imports          map[*ast.Symbol]string
+	bindings         map[*ast.Symbol]string
+	used             map[string]bool
+	globals          string
+	optionalFields   bool
+	optionalBindings map[*ast.Symbol]bool
+	genericTypes     map[*ast.Symbol]bool
+	genericInputs    bool
+	output           *moduleOutput
+	text             strings.Builder
+	err              error
 }
 
 type emittedLine struct {
@@ -603,8 +604,7 @@ func (l *lowerer) recordType(node *ast.Node, public bool) string {
 func (l *lowerer) recordField(member *ast.Node) string {
 	fieldType := l.typeNode(member.Type())
 	if member.AsPropertySignatureDeclaration().PostfixToken != nil {
-		l.optionalFields = true
-		fieldType = "__ts_optional.Option(" + fieldType + ")"
+		fieldType = l.optionType(fieldType)
 	}
 	return l.name(member.Name()) + ": " + fieldType
 }

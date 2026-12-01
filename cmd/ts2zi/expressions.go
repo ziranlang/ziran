@@ -18,6 +18,12 @@ func (l *lowerer) expression(node *ast.Node) string {
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
+		if l.isUndefined(node) {
+			return l.fail(node, "native.dynamic_type", "undefined requires optional value storage")
+		}
+		if l.optionalPlace(node) != nil {
+			return l.readOption(node)
+		}
 		return l.reference(node)
 	case ast.KindNumericLiteral:
 		number, err := strconv.ParseFloat(node.Text(), 64)
@@ -61,7 +67,7 @@ func (l *lowerer) expression(node *ast.Node) string {
 			return l.unsupported(node, "property_access")
 		}
 		if authoredOptionalField(property) {
-			return l.fail(node, "optional.field", "use a typed nullish-coalescing expression to read an optional native record field")
+			return l.readOption(node)
 		}
 		return l.expression(p.Expression) + "." + l.name(node.Name())
 	case ast.KindElementAccessExpression:
@@ -187,6 +193,9 @@ func (l *lowerer) binary(node *ast.Node) string {
 	case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken:
 		return l.fail(node, "lower.coercive_equality", "coercive equality is unsupported")
 	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		if text, matched := l.undefinedComparison(node, binary); matched {
+			return text
+		}
 		const comparable = checker.TypeFlagsNumberLike | checker.TypeFlagsBooleanLike | checker.TypeFlagsStringLike
 		if l.globals == "" && (left&comparable == 0 || right&comparable == 0) {
 			return l.unsupported(node, "strict_equality")
@@ -260,8 +269,13 @@ func (l *lowerer) call(node *ast.Node) string {
 		return "#caller_location"
 	}
 	args := make([]string, 0, len(call.Arguments.Nodes))
-	for _, arg := range call.Arguments.Nodes {
-		args = append(args, l.expression(arg))
+	parameters := signature.Parameters()
+	for index, arg := range call.Arguments.Nodes {
+		if index < len(parameters) && authoredOptionalParameter(parameters[index]) {
+			args = append(args, l.optionValue(arg))
+		} else {
+			args = append(args, l.expression(arg))
+		}
 	}
 	if l.isNative(call.Expression) {
 		switch call.Expression.Text() {
@@ -291,6 +305,12 @@ func (l *lowerer) call(node *ast.Node) string {
 		case "nativeSet":
 			return l.fail(node, "native.set_expression", "nativeSet requires statement context")
 		}
+	}
+	for _, parameter := range parameters[min(len(args), len(parameters)):] {
+		if !authoredOptionalParameter(parameter) {
+			break
+		}
+		args = append(args, ".{}")
 	}
 	if decl := signature.Declaration(); l.globals != "" && decl != nil && decl.Kind == ast.KindFunctionDeclaration {
 		for _, parameter := range decl.Parameters()[min(len(args), len(decl.Parameters())):] {
@@ -322,10 +342,12 @@ func (l *lowerer) recordValue(node *ast.Node) string {
 			return l.unsupported(field, "record_initializer")
 		}
 		name := l.name(field.Name())
-		value := l.expression(field.Initializer())
+		var value string
 		if optional[name] {
-			value = ".{has_value = true, value = " + value + "}"
+			value = l.optionValue(field.Initializer())
 			delete(optional, name)
+		} else {
+			value = l.expression(field.Initializer())
 		}
 		fields = append(fields, name+" = "+value)
 	}
@@ -354,17 +376,14 @@ func authoredRecordField(symbol *ast.Symbol) bool {
 }
 
 func (l *lowerer) coalesce(node, left, right *ast.Node) string {
-	for left.Kind == ast.KindParenthesizedExpression {
-		left = left.Expression()
+	place := l.optionalPlace(left)
+	if place == nil {
+		return l.fail(node, "optional.coalesce", "nullish coalescing requires optional value storage")
 	}
-	if left.Kind != ast.KindPropertyAccessExpression || !authoredOptionalField(l.check.GetSymbolAtLocation(left.Name())) {
-		return l.fail(node, "optional.coalesce", "nullish coalescing requires an optional native record field")
-	}
-	property := left.AsPropertyAccessExpression()
-	if property.QuestionDotToken != nil || !stableRecordPlace(property.Expression) {
+	if place.Kind == ast.KindPropertyAccessExpression && !stableRecordPlace(place.Expression()) {
 		return l.fail(node, "optional.place", "bind the record to a local before reading its optional field")
 	}
-	field := l.expression(property.Expression) + "." + l.name(left.Name())
+	field := l.optionPlaceText(place)
 	return "(ifx " + field + ".has_value then " + field + ".value else " + l.expression(right) + ")"
 }
 

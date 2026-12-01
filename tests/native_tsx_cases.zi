@@ -205,6 +205,11 @@ export function BumpGlobals(): s32 { publicValue = publicValue + s32(1); return 
 export let defaultStarts: s32 = s32(0);
 function DefaultSeed(): s32 { defaultStarts = defaultStarts + s32(1); return s32(5); }
 export function Defaulted(value: s32, extra: s32 = DefaultSeed()): s32 { return value + extra; }
+export function OptionalLabel(children?: string, extra?: s32): s64 {
+    if (children === undefined) { return s64(-1); }
+    if (undefined !== extra) { return children.count + s64(extra); }
+    return children.count;
+}
 export interface OriginProps {}
 export function Located(props: OriginProps, origin: Source_Code_Location = nativeCallerLocation()): Source_Code_Location {
     return origin;
@@ -268,6 +273,20 @@ interface PartsProps { children: [string, string, string, string, string]; }
 interface EmptyProps {}
 interface DeferredProps { children: Scoped<() => void>; }
 interface MarkerProps { value: s32; }
+interface OptionalProps { children?: string; model?: Domain.Model; weight?: number; enabled?: boolean; }
+interface ModelProps { model: Domain.Model; }
+function ReadModel(value?: Domain.Model): number {
+    return (value) === (undefined) ? -1 : value.value;
+}
+function GetModel(props: ModelProps): u64 { return props.model.id; }
+function ReadOptional(props: OptionalProps): s64 {
+    const label = props.children;
+    if (label === undefined || props.enabled === undefined) { return s64(-1); }
+    if (props.enabled && props.weight !== undefined && props.model !== undefined) {
+        return label.count + s64(props.weight) + s64(props.model.value);
+    }
+    return label.count;
+}
 let deferredTrace: s32 = s32(0);
 function Deferred(props: DeferredProps): void {
     deferredTrace = deferredTrace * s32(10) + s32(1);
@@ -319,6 +338,18 @@ export function main(): s32 {
     const genericFrame: GenericFrame = {slot: s32(40)};
     if (Facade.Draw(genericFrame, {value: s32(1)}) !== s32(42)) { return s32(25); }
     const snapshot: Domain.Model = Domain.Snapshot();
+    if (Logic.OptionalLabel() !== s64(-1) || Logic.OptionalLabel(undefined) !== s64(-1) ||
+        Logic.OptionalLabel("abc") !== s64(3) || Logic.OptionalLabel("", s32(0)) !== s64(0) ||
+        Logic.OptionalLabel("abc", s32(2)) !== s64(5) || ReadModel() !== -1 || ReadModel(snapshot) !== snapshot.value) { return s32(53); }
+    let optionalProps: OptionalProps = {children: "", enabled: false};
+    if ((<ReadOptional children={undefined} />) !== s64(-1) || ReadOptional(optionalProps) !== s64(0)) { return s32(54); }
+    optionalProps.weight = 0;
+    optionalProps.enabled = true;
+    optionalProps.model = nativeInit<Domain.Model>({value: 7});
+    optionalProps.children = "abc";
+    if (ReadOptional(optionalProps) !== s64(10) || ReadModel(optionalProps.model) !== 7) { return s32(55); }
+    optionalProps.children = undefined;
+    if (ReadOptional(optionalProps) !== s64(-1) || (<GetModel model={nativeInit<Domain.Model>({value: 7})} />) !== u64(0)) { return s32(56); }
     const initialized = nativeInit<Domain.Model>({value: 7});
     const initializedBox = nativeInit<Domain.Box<Domain.Model>>({value: {id: u64(18446744073709551615n)}});
     if (initialized.value !== 7 || initialized.id !== u64(0) || initializedBox.value.value !== 0 || initializedBox.value.id !== snapshot.id) { return s32(47); }
@@ -869,6 +900,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "native_init_type_argument", "export function Value(): s32 { const value = nativeInit({}); return s32(0); }", "TS2345") ||
        !TsxReject(*test, root, "native_init_unknown_field", "import * as Domain from \"domain\"; export function Value(): s32 { const value = nativeInit<Domain.Model>({missing: true}); return s32(0); }", "TS2353") ||
        !TsxReject(*test, root, "native_init_required_field", "interface Required { value: number; } export function Value(): s32 { const value = nativeInit<Required>({}); return s32(0); }", "TS2741") ||
+       !TsxReject(*test, root, "optional_member_unguarded", "interface Props { children?: string; } export function Value(props: Props): s64 { return props.children.count; }", "TS18048") ||
        !TsxReject(*test, root, "vec_option_missing", "import * as Domain from \"domain\"; export function Value(): s32 { const values = Domain.Numbers(); const value = VecPop(values); return s32(0); }", "TS2304") ||
        !TsxReject(*test, root, "vec_option_ambiguous", "import * as Domain from \"domain\"; import * as First from \"std/option\"; import * as Other from \"other_option\"; export function Value(): s32 { const values = Domain.Numbers(); const value = VecPop(values); return s32(0); }", "Vec result has ambiguous Option imports") ||
        !TsxReject(*test, root, "default_location_type", "export function Value(extra: s32 = nativeCallerLocation()): s32 { return extra; }", "TS2322") ||

@@ -25,6 +25,7 @@ type nativeOptions struct {
 	target      string
 	targetOS    string
 	targetCPU   string
+	entry       string
 }
 
 func (options nativeOptions) arguments(arguments []string, check bool) []string {
@@ -93,6 +94,7 @@ func cliMain() {
 	flag.StringVar(&native.target, "native-target", "", "Ziran output target")
 	flag.StringVar(&native.targetOS, "target-os", "", "Ziran target operating system")
 	flag.StringVar(&native.targetCPU, "target-cpu", "", "Ziran target CPU")
+	flag.StringVar(&native.entry, "entry", "", "selected Ziran module:function entry")
 	flag.Func("define", "Ziran compile-time definition", func(value string) error {
 		native.defines = append(native.defines, value)
 		return nil
@@ -161,7 +163,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	if fixes.enabled {
 		return fixProject(ctx, fs, project, root, sources, globals, imports, nativeModules, fixes)
 	}
-	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules)
+	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules, native.entry)
 	if err != nil {
 		return err
 	}
@@ -213,7 +215,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	return os.Rename(stage, output)
 }
 
-func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string) ([]moduleOutput, error) {
+func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, entry string) ([]moduleOutput, error) {
 	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports)
 	if err != nil {
 		return nil, err
@@ -224,7 +226,7 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 			return nil, frontendError{code: "ts2zi.native.globals", message: "include the native declaration file in the tsconfig project: " + globals}
 		}
 	}
-	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites)
+	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites, entry)
 	if err != nil {
 		return nil, err
 	}

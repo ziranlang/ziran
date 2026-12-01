@@ -1,0 +1,241 @@
+Tag :: enum u8 {
+    Undefined;
+    Null;
+    Boolean;
+    Number;
+    String;
+    BigInt;
+    Symbol;
+    Object;
+    Function;
+}
+
+Value :: struct {
+    tag: Tag;
+    number: float64;
+    reference: *void;
+}
+
+PropertySlot :: struct {
+    present: bool;
+    value: Value;
+}
+
+StringData :: struct {
+    units: *u16;
+    length: s64;
+}
+
+Context :: struct {
+    collector: *void;
+    realm: *void;
+}
+
+Shape :: struct {
+    layout: s32;
+    classIdentity: u64;
+    descriptors: *void;
+}
+
+ObjectHeader :: struct {
+    shape: *Shape;
+    prototype: *ObjectHeader;
+    properties: *void;
+}
+
+Site :: struct {
+    moduleIndex: u32;
+    start: u64;
+    end: u64;
+}
+
+CompletionKind :: enum u8 {
+    Normal;
+    Throw;
+}
+
+Completion :: struct {
+    kind: CompletionKind;
+    value: Value;
+    site: Site;
+}
+
+PendingKind :: enum u8 {
+    Normal;
+    Return;
+    Throw;
+    Break;
+    Continue;
+}
+
+PendingCompletion :: struct {
+    kind: PendingKind;
+    value: Value;
+    site: Site;
+    target: u32;
+}
+
+ValueCell :: struct {
+    initialized: bool;
+    value: Value;
+}
+
+FunctionObject :: struct {
+    object: ObjectHeader;
+    invoke: CallTarget;
+    construct: CallTarget;
+    environment: *void;
+}
+
+CallFrame :: struct {
+    callee: *FunctionObject;
+    receiver: Value;
+    newTarget: *FunctionObject;
+    arguments: *Value;
+    argumentCount: s64;
+}
+
+CallTarget :: #type (context: *Context, frame: *CallFrame, output: *Completion) -> void;
+
+Undefined :: () -> Value { return .{} }
+Null :: () -> Value { return .{tag = .Null} }
+Number :: (value: float64) -> Value { return .{tag = .Number, number = value} }
+Boolean :: (value: bool) -> Value { return .{tag = .Boolean, number = ifx value then 1.0 else 0.0} }
+String :: (value: *StringData) -> Value { return .{tag = .String, reference = cast(*void)value} }
+StringRef :: (value: Value) -> *StringData { return cast(*StringData)value.reference }
+Present :: (value: Value) -> PropertySlot { return .{present = true, value = value} }
+
+StringEqual :: (left: *StringData, right: *StringData) -> bool {
+    if left == right { return true }
+    if left.length != right.length { return false }
+    for at: cast(s64)0..left.length - 1 {
+        if left.units[at] != right.units[at] { return false }
+    }
+    return true
+}
+
+ScalarEqual :: (left: Value, right: Value) -> bool {
+    if left.tag != right.tag { return false }
+    if left.tag == .Number || left.tag == .Boolean { return left.number == right.number }
+    if left.tag == .String { return StringEqual(StringRef(left), StringRef(right)) }
+    return left.reference == right.reference
+}
+
+ScalarTruthy :: (value: Value) -> bool {
+    if value.tag == .Number { return value.number != 0.0 && value.number == value.number }
+    if value.tag == .String { return StringRef(value).length != 0 }
+    if value.tag == .Boolean { return value.number != 0.0 }
+    return !Nullish(value)
+}
+
+Nullish :: (value: Value) -> bool { return value.tag == .Undefined || value.tag == .Null }
+
+StringLengthValue :: (value: Value) -> Value {
+    if value.tag == .String { return Number(cast(float64)StringRef(value).length) }
+    return Undefined()
+}
+
+StringIndex :: (receiver: Value, key: Value, characters: *StringData, count: s64) -> Value {
+    if receiver.tag != .String { return Undefined() }
+    text := StringRef(receiver)
+    index: s64
+    if key.tag == .Number {
+        if !(key.number >= 0.0 && key.number < cast(float64)text.length) { return Undefined() }
+        index = cast(s64)key.number
+        if cast(float64)index != key.number { return Undefined() }
+    } else if key.tag == .String {
+        name := StringRef(key)
+        if StringEqual(name, *LengthName) { return Number(cast(float64)text.length) }
+        if name.length == 0 || (name.length > 1 && name.units[0] == 48) { return Undefined() }
+        for at: cast(s64)0..name.length - 1 {
+            unit := name.units[at]
+            if unit < 48 || unit > 57 { return Undefined() }
+            digit := cast(s64)(unit - 48)
+            if index > (9223372036854775807 - digit) / 10 { return Undefined() }
+            index = index * 10 + digit
+        }
+        if index >= text.length { return Undefined() }
+    } else {
+        return Undefined()
+    }
+
+    wanted := text.units[index]
+    lo: s64 = 0
+    hi := count
+    while lo < hi {
+        middle := lo + (hi - lo) / 2
+        current := characters[middle].units[0]
+        if current == wanted { return String(*characters[middle]) }
+        if current < wanted { lo = middle + 1 } else { hi = middle }
+    }
+    return Undefined()
+}
+
+Callable :: #import "std/callable";
+RightOperand :: #type () -> Value;
+ChainContinuation :: #type (receiver: Value) -> Value;
+
+Sequence :: (evaluate: Callable.Scoped(RightOperand)) -> Value { return evaluate() }
+
+Optional :: (receiver: Value, continuation: Callable.Scoped(ChainContinuation)) -> Value {
+    if Nullish(receiver) { return Undefined() }
+    return continuation(receiver)
+}
+
+Coalesce :: (value: Value, right: Callable.Scoped(RightOperand)) -> Value {
+    if Nullish(value) { return right() }
+    return value
+}
+
+And :: (value: Value, right: Callable.Scoped(RightOperand)) -> Value {
+    if ScalarTruthy(value) { return right() }
+    return value
+}
+
+Or :: (value: Value, right: Callable.Scoped(RightOperand)) -> Value {
+    if !ScalarTruthy(value) { return right() }
+    return value
+}
+
+#scope_file
+LengthUnits: [6]u16 = u16.[108, 101, 110, 103, 116, 104];
+LengthName: StringData = .{units = *LengthUnits[0], length = 6};
+UndefinedUnits: [9]u16 = u16.[117, 110, 100, 101, 102, 105, 110, 101, 100];
+UndefinedName: StringData = .{units = *UndefinedUnits[0], length = 9};
+BooleanUnits: [7]u16 = u16.[98, 111, 111, 108, 101, 97, 110];
+BooleanName: StringData = .{units = *BooleanUnits[0], length = 7};
+NumberUnits: [6]u16 = u16.[110, 117, 109, 98, 101, 114];
+NumberName: StringData = .{units = *NumberUnits[0], length = 6};
+StringUnits: [6]u16 = u16.[115, 116, 114, 105, 110, 103];
+StringName: StringData = .{units = *StringUnits[0], length = 6};
+BigIntUnits: [6]u16 = u16.[98, 105, 103, 105, 110, 116];
+BigIntName: StringData = .{units = *BigIntUnits[0], length = 6};
+SymbolUnits: [6]u16 = u16.[115, 121, 109, 98, 111, 108];
+SymbolName: StringData = .{units = *SymbolUnits[0], length = 6};
+ObjectUnits: [6]u16 = u16.[111, 98, 106, 101, 99, 116];
+ObjectName: StringData = .{units = *ObjectUnits[0], length = 6};
+FunctionUnits: [8]u16 = u16.[102, 117, 110, 99, 116, 105, 111, 110];
+FunctionName: StringData = .{units = *FunctionUnits[0], length = 8};
+
+#scope_export
+TypeOf :: (value: Value) -> *StringData {
+    if value.tag == .Undefined { return *UndefinedName }
+    if value.tag == .Boolean { return *BooleanName }
+    if value.tag == .Number { return *NumberName }
+    if value.tag == .String { return *StringName }
+    if value.tag == .BigInt { return *BigIntName }
+    if value.tag == .Symbol { return *SymbolName }
+    if value.tag == .Function { return *FunctionName }
+    return *ObjectName
+}
+
+TypeOfNative :: (value: Value) -> string {
+    if value.tag == .Undefined { return "undefined" }
+    if value.tag == .Boolean { return "boolean" }
+    if value.tag == .Number { return "number" }
+    if value.tag == .String { return "string" }
+    if value.tag == .BigInt { return "bigint" }
+    if value.tag == .Symbol { return "symbol" }
+    if value.tag == .Function { return "function" }
+    return "object"
+}

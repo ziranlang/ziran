@@ -13,8 +13,15 @@ import (
 )
 
 func (l *lowerer) expression(node *ast.Node) string {
+	return l.expressionWithTag(node, false)
+}
+
+func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	if l.err != nil {
 		return ""
+	}
+	if l.javaScriptArray(l.check.GetTypeAtLocation(node)) {
+		return l.arrayLowering(node)
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
@@ -22,13 +29,26 @@ func (l *lowerer) expression(node *ast.Node) string {
 		case "nativeDefined", "nativeTarget", "nativeOS":
 			return l.fail(node, "contract.condition", "use the compile-time contract in an if condition")
 		}
-		if l.isUndefined(node) {
-			return l.fail(node, "native.dynamic_type", "undefined requires optional value storage")
-		}
-		if l.optionalPlace(node) != nil {
+		symbol := l.check.GetSymbolAtLocation(node)
+		if l.nativeText && l.optionalPlace(node) != nil {
 			return l.readOption(node)
 		}
-		return l.reference(node)
+		if l.check.IsUndefinedSymbol(symbol) {
+			if l.nativeText {
+				return l.fail(node, "native.dynamic_type", "undefined requires optional value storage")
+			}
+			return l.scalarOperation("Undefined") + "()"
+		}
+		value := l.reference(node)
+		if !keepTag && l.valueTagged(l.declaredType(symbol)) {
+			return l.scalarProjection(node, value)
+		}
+		return value
+	case ast.KindNullKeyword:
+		if l.nativeText {
+			return l.nativeNull(node)
+		}
+		return l.scalarOperation("Null") + "()"
 	case ast.KindNumericLiteral:
 		number, err := strconv.ParseFloat(node.Text(), 64)
 		if err != nil || math.IsInf(number, 0) {
@@ -49,39 +69,69 @@ func (l *lowerer) expression(node *ast.Node) string {
 		}
 		return text
 	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
-		return quoteZiran(node.Text())
+		if l.nativeText {
+			return quoteZiran(node.Text())
+		}
+		return l.stringLiteral(node)
 	case ast.KindTrueKeyword:
 		return "true"
 	case ast.KindFalseKeyword:
 		return "false"
-	case ast.KindNullKeyword:
-		return l.nativeNull(node)
-	case ast.KindParenthesizedExpression:
-		return l.expression(node.Expression())
-	case ast.KindAsExpression:
+	case ast.KindParenthesizedExpression, ast.KindSatisfiesExpression:
+		return l.expressionWithTag(node.Expression(), keepTag)
+	case ast.KindAsExpression, ast.KindTypeAssertionExpression:
 		if node.Type().Kind == ast.KindNeverKeyword && l.synthetic(node.Type()) {
 			return l.expression(node.Expression())
 		}
+		if !l.nativeText && ast.IsConstTypeReference(node.Type()) {
+			return l.expressionWithTag(node.Expression(), keepTag)
+		}
 		return l.unsupported(node, "type_assertion")
 	case ast.KindPropertyAccessExpression:
+		if access := l.stringAccess(node); access.receiver != nil {
+			return l.lowerStringAccess(node, access, keepTag)
+		}
 		p := node.AsPropertyAccessExpression()
-		if p.QuestionDotToken != nil {
-			return l.unsupported(node, "property_access")
+		if member := l.managedMember(node); member.node != nil {
+			return l.managedProperty(node, member, keepTag)
+		}
+		if node.Flags&ast.NodeFlagsOptionalChain != 0 {
+			return l.unsupported(node, "optional_chain")
 		}
 		property := l.check.GetSymbolAtLocation(node.Name())
 		if l.globals == "" && !authoredRecordField(property) && l.imports[l.check.GetSymbolAtLocation(p.Expression)] == "" {
 			return l.unsupported(node, "property_access")
 		}
 		if authoredOptionalField(property) {
-			return l.readOption(node)
+			if l.nativeText {
+				return l.readOption(node)
+			}
+			if l.scalarSlot(property) {
+				value := l.expression(p.Expression) + "." + l.name(node.Name()) + ".value"
+				if keepTag {
+					return value
+				}
+				return l.scalarProjection(node, value)
+			}
+			return l.fail(node, "optional.field", "use a typed nullish-coalescing expression to read an optional native record field")
+		}
+		value := l.expression(p.Expression) + "." + l.name(node.Name())
+		if !keepTag && taggedScalar(l.declaredType(property)) {
+			return l.scalarProjection(node, value)
 		}
 		if p.Name().Text() == "length" && l.nativeArrayType(l.check.GetTypeAtLocation(p.Expression)) {
 			return "cast(float64)(" + l.expression(p.Expression) + ".count)"
 		}
-		return l.expression(p.Expression) + "." + l.name(node.Name())
+		return value
 	case ast.KindElementAccessExpression:
+		if access := l.stringAccess(node); access.receiver != nil {
+			return l.lowerStringAccess(node, access, keepTag)
+		}
+		if member := l.managedMember(node); member.node != nil {
+			return l.managedProperty(node, member, keepTag)
+		}
 		if node.Flags&ast.NodeFlagsOptionalChain != 0 {
-			return l.unsupported(node, "element_access")
+			return l.unsupported(node, "optional_chain")
 		}
 		e := node.AsElementAccessExpression()
 		base := l.check.GetTypeAtLocation(e.Expression)
@@ -97,10 +147,8 @@ func (l *lowerer) expression(node *ast.Node) string {
 		return l.expression(e.Expression) + "[" + l.expression(e.ArgumentExpression) + "]"
 	case ast.KindArrayLiteralExpression:
 		typ := l.check.GetContextualType(node, 0)
-		if l.globals == "" {
-			if typ == nil || !typ.IsTupleType() {
-				return l.unsupported(node, "array_identity")
-			}
+		if !l.nativeText && (typ == nil || !typ.IsTupleType()) {
+			return l.arrayLowering(node)
 		}
 		var values []string
 		for _, element := range node.Elements() {
@@ -137,15 +185,35 @@ func (l *lowerer) expression(node *ast.Node) string {
 		}
 		return l.unsupported(node, "unary")
 	case ast.KindBinaryExpression:
-		return l.binary(node)
+		return l.binary(node, keepTag)
 	case ast.KindConditionalExpression:
 		ternary := node.AsConditionalExpression()
-		return "(ifx " + l.condition(ternary.Condition) + " then " + l.expression(ternary.WhenTrue) + " else " + l.expression(ternary.WhenFalse) + ")"
+		condition := l.condition(ternary.Condition)
+		if l.scalarNeedsTag(node) {
+			value := "(ifx " + condition + " then " + l.scalarValue(ternary.WhenTrue) + " else " + l.scalarValue(ternary.WhenFalse) + ")"
+			if keepTag {
+				return value
+			}
+			return l.scalarProjection(node, value)
+		}
+		return "(ifx " + condition + " then " + l.expression(ternary.WhenTrue) + " else " + l.expression(ternary.WhenFalse) + ")"
+	case ast.KindTypeOfExpression:
+		operation := "TypeOf"
+		if l.nativeText {
+			operation = "TypeOfNative"
+		}
+		return l.scalarOperation(operation) + "(" + l.scalarValue(node.Expression()) + ")"
 	case ast.KindCallExpression:
+		if l.isSelectedOptionalCall(node) {
+			return l.lowerSelectedOptionalCall(node, node, nil, keepTag)
+		}
 		return l.call(node)
 	case ast.KindArrowFunction:
 		return l.procedureLiteral(node)
 	case ast.KindObjectLiteralExpression:
+		if l.managedValueType(l.check.GetTypeAtLocation(node)) {
+			return l.managedRecord(node)
+		}
 		if l.globals == "" {
 			typ := l.check.GetContextualType(node, 0)
 			if typ == nil {
@@ -204,28 +272,58 @@ func (l *lowerer) numericOperandFlags(node *ast.Node) checker.TypeFlags {
 	return flags
 }
 
-func (l *lowerer) binary(node *ast.Node) string {
+func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 	binary := node.AsBinaryExpression()
 	kind := binary.OperatorToken.Kind
 	operator := scanner.TokenToString(kind)
-	left := l.numericOperandFlags(binary.Left)
-	right := l.numericOperandFlags(binary.Right)
+	leftType := l.check.GetTypeAtLocation(binary.Left)
+	rightType := l.check.GetTypeAtLocation(binary.Right)
+	left, right := l.numericOperandFlags(binary.Left), l.numericOperandFlags(binary.Right)
 	integers := l.globals != "" && left&checker.TypeFlagsBigIntLike != 0 && right&checker.TypeFlagsBigIntLike != 0
 	switch kind {
+	case ast.KindCommaToken:
+		if scalarKinds(rightType) != 0 {
+			return l.scalarSequence(node, binary.Left, binary.Right, keepTag)
+		}
+		return l.unsupported(node, "comma_expression")
 	case ast.KindQuestionQuestionToken:
-		return l.coalesce(node, binary.Left, binary.Right)
+		return l.coalesce(node, binary.Left, binary.Right, keepTag)
+	case ast.KindInKeyword:
+		return l.propertyPresence(node, binary.Left, binary.Right)
+	case ast.KindInstanceOfKeyword:
+		return l.instanceOf(node, binary.Left, binary.Right)
 	case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken:
 		return l.fail(node, "lower.coercive_equality", "coercive equality is unsupported")
 	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
-		if text, matched := l.undefinedComparison(node, binary); matched {
-			return text
+		if l.nativeText {
+			if text, matched := l.undefinedComparison(node, binary); matched {
+				return text
+			}
 		}
-		const comparable = checker.TypeFlagsNumberLike | checker.TypeFlagsBooleanLike | checker.TypeFlagsStringLike
-		if l.globals == "" && (left&comparable == 0 || right&comparable == 0) {
+		var equal string
+		if l.scalarNeedsTag(binary.Left) || l.scalarNeedsTag(binary.Right) {
+			equal = l.scalarOperation("ScalarEqual") + "(" + l.scalarValue(binary.Left) + ", " + l.scalarValue(binary.Right) + ")"
+		} else if !l.nativeText && scalarKinds(leftType) == scalarString && scalarKinds(rightType) == scalarString {
+			equal = l.scalarOperation("StringEqual") + "(" + l.expression(binary.Left) + ", " + l.expression(binary.Right) + ")"
+		}
+		if equal != "" {
+			if kind == ast.KindExclamationEqualsEqualsToken {
+				return "(!" + equal + ")"
+			}
+			return equal
+		}
+		if l.globals == "" && (scalarKinds(leftType) == 0 || scalarKinds(rightType) == 0) {
 			return l.unsupported(node, "strict_equality")
 		}
 		operator = operator[:2]
 	case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
+		if l.scalarLogicalOperands(binary.Left, binary.Right) && l.checkedValueType(l.check.GetTypeAtLocation(node)) {
+			operation := "And"
+			if kind == ast.KindBarBarToken {
+				operation = "Or"
+			}
+			return l.scalarShortCircuit(node, binary.Left, binary.Right, operation, keepTag)
+		}
 		return "(" + l.condition(binary.Left) + " " + operator + " " + l.condition(binary.Right) + ")"
 	case ast.KindAmpersandToken, ast.KindBarToken, ast.KindCaretToken,
 		ast.KindLessThanLessThanToken, ast.KindGreaterThanGreaterThanToken:
@@ -238,7 +336,7 @@ func (l *lowerer) binary(node *ast.Node) string {
 		}
 	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken, ast.KindSlashToken,
 		ast.KindLessThanToken, ast.KindLessThanEqualsToken, ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken:
-		if !integers && (left&checker.TypeFlagsNumberLike == 0 || right&checker.TypeFlagsNumberLike == 0) {
+		if !integers && (scalarKinds(leftType) != scalarNumber || scalarKinds(rightType) != scalarNumber) {
 			if l.globals != "" && (left|right)&checker.TypeFlagsBigIntLike != 0 {
 				return l.fail(node, "native.mixed_numeric", "use an explicit conversion between native integers and TypeScript number")
 			}
@@ -252,8 +350,11 @@ func (l *lowerer) binary(node *ast.Node) string {
 
 func (l *lowerer) call(node *ast.Node) string {
 	call := node.AsCallExpression()
+	if node.Flags&ast.NodeFlagsOptionalChain != 0 && !l.knownOptionalCall(node) {
+		return l.unsupported(node, "optional_chain")
+	}
 	signature := l.check.GetResolvedSignature(node)
-	if call.QuestionDotToken != nil || signature == nil {
+	if signature == nil {
 		return l.unsupported(node, "call")
 	}
 	if name := l.contractName(call.Expression); name != "" {
@@ -298,14 +399,10 @@ func (l *lowerer) call(node *ast.Node) string {
 		}
 		return "#caller_location"
 	}
-	args := make([]string, 0, len(call.Arguments.Nodes))
-	parameters := signature.Parameters()
-	for index, arg := range call.Arguments.Nodes {
-		if index < len(parameters) && authoredOptionalParameter(parameters[index]) {
-			args = append(args, l.optionValue(arg))
-		} else {
-			args = append(args, l.expression(arg))
-		}
+	args := l.callArguments(node, signature, false)
+	if decl := signature.Declaration(); l.managed != nil && decl != nil && decl.Kind == ast.KindFunctionDeclaration &&
+		!ast.GetSourceFileOfNode(decl).IsDeclarationFile {
+		return l.managedCall(node, call.Expression, decl, args)
 	}
 	if l.isNative(call.Expression) {
 		switch call.Expression.Text() {
@@ -338,33 +435,62 @@ func (l *lowerer) call(node *ast.Node) string {
 			return l.fail(node, "native.set_expression", "nativeSet requires statement context")
 		}
 	}
-	for _, parameter := range parameters[min(len(args), len(parameters)):] {
-		if !authoredOptionalParameter(parameter) {
-			break
+	return l.expression(call.Expression) + "(" + strings.Join(args, ", ") + ")"
+}
+
+func (l *lowerer) callArguments(node *ast.Node, signature *checker.Signature, selected bool) []string {
+	arguments := node.Arguments()
+	args := make([]string, 0, len(arguments))
+	parameters := signature.Parameters()
+	decl := signature.Declaration()
+	authored := decl != nil && !ast.GetSourceFileOfNode(decl).IsDeclarationFile
+	for i, arg := range arguments {
+		if l.nativeText && i < len(parameters) && authoredOptionalParameter(parameters[i]) {
+			args = append(args, l.optionValue(arg))
+			continue
 		}
-		args = append(args, ".{}")
+		var expected *checker.Type
+		if authored {
+			expected = l.check.GetContextualType(arg, 0)
+			if i < len(parameters) && (selected || authoredOptionalParameter(parameters[i])) {
+				expected = l.declaredType(parameters[i])
+			}
+		}
+		args = append(args, l.valueFor(arg, expected))
 	}
-	if decl := signature.Declaration(); l.globals != "" && decl != nil && decl.Kind == ast.KindFunctionDeclaration {
+	if authored && decl.Kind == ast.KindFunctionDeclaration {
 		for _, parameter := range decl.Parameters()[min(len(args), len(decl.Parameters())):] {
+			if parameter.AsParameterDeclaration().QuestionToken != nil {
+				args = append(args, l.name(parameter.Name())+" = "+l.missingOptionalArgument())
+				continue
+			}
 			value := parameter.Initializer()
-			if value == nil || value.Kind != ast.KindCallExpression || !l.isNative(value.Expression()) || value.Expression().Text() != "nativeCallerLocation" {
+			if l.globals == "" || value == nil || value.Kind != ast.KindCallExpression || !l.isNative(value.Expression()) || value.Expression().Text() != "nativeCallerLocation" {
 				continue
 			}
 			span := l.span(node)
 			args = append(args, fmt.Sprintf("%s = .{fully_pathed_filename = %s, line_number = %d, column_number = %d}", l.name(parameter.Name()), quoteZiran(span.Path), span.Line, span.Column))
 		}
+	} else if authored {
+		for _, parameter := range parameters[min(len(args), len(parameters)):] {
+			if !authoredOptionalParameter(parameter) {
+				break
+			}
+			args = append(args, l.missingOptionalArgument())
+		}
 	}
-	return l.expression(call.Expression) + "(" + strings.Join(args, ", ") + ")"
+	return args
 }
 
 func (l *lowerer) recordValue(node *ast.Node) string {
 	var fields []string
-	optional := make(map[string]bool)
+	optional := make(map[string]*ast.Symbol)
 	var optionalOrder []string
-	if typ := l.check.GetContextualType(node, 0); typ != nil {
+	typ := l.check.GetContextualType(node, 0)
+	if typ != nil {
 		for _, property := range l.check.GetPropertiesOfType(typ) {
 			if authoredOptionalField(property) {
-				optional[property.Name()] = true
+				optional[property.Name()] = property
 				optionalOrder = append(optionalOrder, property.Name())
 			}
 		}
@@ -374,17 +500,31 @@ func (l *lowerer) recordValue(node *ast.Node) string {
 			return l.unsupported(field, "record_initializer")
 		}
 		name := l.name(field.Name())
+		initializer := field.Initializer()
 		var value string
-		if optional[name] {
-			value = l.optionValue(field.Initializer())
+		if property := optional[name]; property != nil {
+			if l.nativeText {
+				value = l.optionValue(initializer)
+			} else if l.scalarSlot(property) {
+				value = l.scalarOperation("Present") + "(" + l.scalarValue(initializer) + ")"
+			} else {
+				value = ".{has_value = true, value = " + l.expression(initializer) + "}"
+			}
 			delete(optional, name)
 		} else {
-			value = l.expression(field.Initializer())
+			var expected *checker.Type
+			if typ != nil {
+				property := l.check.GetPropertyOfType(typ, field.Name().Text())
+				if authoredRecordField(property) {
+					expected = l.declaredType(property)
+				}
+			}
+			value = l.valueFor(initializer, expected)
 		}
 		fields = append(fields, name+" = "+value)
 	}
 	for _, name := range optionalOrder {
-		if optional[name] {
+		if optional[name] != nil {
 			fields = append(fields, name+" = .{}")
 		}
 	}
@@ -407,16 +547,18 @@ func authoredRecordField(symbol *ast.Symbol) bool {
 	return false
 }
 
-func (l *lowerer) coalesce(node, left, right *ast.Node) string {
-	place := l.optionalPlace(left)
-	if place == nil {
-		return l.fail(node, "optional.coalesce", "nullish coalescing requires optional value storage")
+func (l *lowerer) coalesce(node, left, right *ast.Node, keepTag bool) string {
+	if l.nativeText {
+		return l.optionCoalesce(node, left, right)
 	}
-	if place.Kind == ast.KindPropertyAccessExpression && !stableRecordPlace(place.Expression()) {
-		return l.fail(node, "optional.place", "bind the record to a local before reading its optional field")
+	leftType := l.check.GetTypeAtLocation(left)
+	if l.scalarNeedsTag(left) && l.checkedValueType(l.check.GetTypeAtLocation(node)) {
+		return l.scalarShortCircuit(node, left, right, "Coalesce", keepTag)
 	}
-	field := l.optionPlaceText(place)
-	return "(ifx " + field + ".has_value then " + field + ".value else " + l.expression(right) + ")"
+	if kinds := scalarKinds(leftType); kinds != 0 && kinds&(scalarNull|scalarUndefined) == 0 {
+		return l.expression(left)
+	}
+	return l.fail(node, "optional.coalesce", "nullish coalescing requires operands with a checked value representation")
 }
 
 func stableRecordPlace(node *ast.Node) bool {

@@ -1,0 +1,222 @@
+Values :: #import "std/typescript_values";
+Runtime :: #import "std/go_runtime";
+Platform :: #import "std/go_runtime_platform";
+#import "std/vec";
+
+#scope_file
+OwnProperty :: struct {
+    next: *OwnProperty;
+    key: *Values.StringData;
+    slot: Values.PropertySlot;
+}
+
+FrameLayout :: struct {
+    slots: s64;
+    layout: s32;
+}
+
+Offset :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+Allocate :: (context: *Values.Context, layout: s32, first: *void, second: *void, third: *void) -> *void {
+    gc := cast(*Runtime.GoContext)context.collector
+    realm := cast(*ObjectRealm)context.realm
+    stride := cast(s64)size_of(usize)
+    frame := Runtime.GoFrameOpen(gc, realm.rootsLayout)
+    Runtime.GoFrameSet(gc, frame, 0, first)
+    Runtime.GoFrameSet(gc, frame, stride, second)
+    Runtime.GoFrameSet(gc, frame, stride * 2, third)
+    result := Runtime.GoNew(gc, layout)
+    Runtime.GoFrameClose(gc, frame)
+    return result
+}
+
+#scope_export
+ObjectRealm :: struct {
+    objectShape: Values.Shape;
+    propertyLayout: s32;
+    rootsLayout: s32;
+    prototype: *Values.ObjectHeader;
+    frames: Vec(FrameLayout);
+}
+
+Session :: struct {
+    context: Values.Context;
+    collector: Runtime.GoContext;
+    realm: ObjectRealm;
+}
+
+BeginSession :: (session: *Session) {
+    Runtime.GoContextInit(*session.collector)
+    context := *session.context
+    if !InitObjects(context, *session.collector, *session.realm) { Platform.GoFatalAbort("TypeScript object realm initialization failed") }
+    prototypeLayout := RegisterValueFrame(context, 1)
+    if prototypeLayout < 0 { Platform.GoFatalAbort("TypeScript object prototype root layout registration failed") }
+    session.realm.prototype = NewObject(context, null)
+    Runtime.GoRootGlobal(*session.collector, prototypeLayout, cast(*void)*session.realm.prototype)
+}
+
+EndSession :: (session: *Session) {
+    Runtime.GoContextEnd(*session.collector)
+    VecFree(session.realm.frames)
+}
+
+InitObjects :: (context: *Values.Context, gc: *Runtime.GoContext, realm: *ObjectRealm) -> bool {
+    registry := *gc.registry
+    header: Values.ObjectHeader
+    headerLayout := Runtime.GoLayoutBegin(registry, cast(s64)type_info(Values.ObjectHeader).size, cast(s64)type_info(Values.ObjectHeader).align)
+    Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.shape, cast(*void)*header))
+    Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.prototype, cast(*void)*header))
+    Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.properties, cast(*void)*header))
+    if !Runtime.GoLayoutEnd(registry, headerLayout) { return false }
+
+    property: OwnProperty
+    propertyLayout := Runtime.GoLayoutBegin(registry, cast(s64)type_info(OwnProperty).size, cast(s64)type_info(OwnProperty).align)
+    Runtime.GoLayoutPointer(registry, propertyLayout, Offset(cast(*void)*property.next, cast(*void)*property))
+    Runtime.GoLayoutPointer(registry, propertyLayout, Offset(cast(*void)*property.key, cast(*void)*property))
+    Runtime.GoLayoutPointer(registry, propertyLayout, Offset(cast(*void)*property.slot.value.reference, cast(*void)*property))
+    if !Runtime.GoLayoutEnd(registry, propertyLayout) { return false }
+
+    initialized: Values.Context = .{collector = cast(*void)gc, realm = cast(*void)realm}
+    rootsLayout := RegisterValueFrame(*initialized, 3)
+    if rootsLayout < 0 { return false }
+    realm.objectShape = .{layout = headerLayout}
+    realm.propertyLayout = propertyLayout
+    realm.rootsLayout = rootsLayout
+    context.* = initialized
+    return true
+}
+
+RegisterValueFrame :: (context: *Values.Context, slots: s64) -> s32 {
+    gc := cast(*Runtime.GoContext)context.collector
+    registry := *gc.registry
+    stride := cast(s64)size_of(usize)
+    if slots < 0 || slots > 9223372036854775807 / stride { return -1 }
+    layout := Runtime.GoLayoutBegin(registry, slots * stride, cast(s64)type_info(usize).align)
+    for index: cast(s64)0..slots - 1 {
+        Runtime.GoLayoutPointer(registry, layout, index * stride)
+    }
+    if !Runtime.GoLayoutEnd(registry, layout) { return -1 }
+    return layout
+}
+
+OpenValueFrame :: (context: *Values.Context, layout: s32) -> s64 {
+    return Runtime.GoFrameOpen(cast(*Runtime.GoContext)context.collector, layout)
+}
+
+OpenProcedureFrame :: (context: *Values.Context, slots: s64) -> s64 {
+    realm := cast(*ObjectRealm)context.realm
+    for index: cast(s64)0..realm.frames.count - 1 {
+        frame := realm.frames[index]
+        if frame.slots == slots { return OpenValueFrame(context, frame.layout) }
+    }
+    layout := RegisterValueFrame(context, slots)
+    if layout < 0 { Platform.GoFatalAbort("TypeScript procedure root layout registration failed") }
+    VecPush(realm.frames, FrameLayout.{slots = slots, layout = layout})
+    return OpenValueFrame(context, layout)
+}
+
+RootValue :: (context: *Values.Context, frame: s64, slot: s64, value: Values.Value) -> Values.Value {
+    Runtime.GoFrameSet(cast(*Runtime.GoContext)context.collector, frame, slot * cast(s64)size_of(usize), value.reference)
+    return value
+}
+
+CloseValueFrame :: (context: *Values.Context, frame: s64) {
+    Runtime.GoFrameClose(cast(*Runtime.GoContext)context.collector, frame)
+}
+
+NewObject :: (context: *Values.Context, prototype: *Values.ObjectHeader) -> *Values.ObjectHeader {
+    realm := cast(*ObjectRealm)context.realm
+    object := cast(*Values.ObjectHeader)Allocate(context, realm.objectShape.layout, cast(*void)prototype, null, null)
+    object.shape = *realm.objectShape
+    object.prototype = prototype
+    return object
+}
+
+ObjectValue :: (object: *Values.ObjectHeader) -> Values.Value {
+    return .{tag = .Object, reference = cast(*void)object}
+}
+
+NewRecord :: (context: *Values.Context) -> Values.Value {
+    realm := cast(*ObjectRealm)context.realm
+    return ObjectValue(NewObject(context, realm.prototype))
+}
+
+IsObjectInstance :: (context: *Values.Context, value: Values.Value) -> bool {
+    if value.tag != .Object && value.tag != .Function { return false }
+    realm := cast(*ObjectRealm)context.realm
+    current := (cast(*Values.ObjectHeader)value.reference).prototype
+    while current != null {
+        if current == realm.prototype { return true }
+        current = current.prototype
+    }
+    return false
+}
+
+GetOwnOrInherited :: (object: Values.Value, key: *Values.StringData) -> Values.PropertySlot {
+    return LookupDataSlot(cast(*Values.ObjectHeader)object.reference, key)
+}
+
+SetRecordField :: (context: *Values.Context, object: Values.Value, key: *Values.StringData, value: Values.Value) {
+    DefineOwnData(context, cast(*Values.ObjectHeader)object.reference, key, value)
+}
+
+OwnDataSlot :: (object: *Values.ObjectHeader, key: *Values.StringData) -> Values.PropertySlot {
+    property := cast(*OwnProperty)object.properties
+    while property != null {
+        if Values.StringEqual(property.key, key) { return property.slot }
+        property = property.next
+    }
+    return .{}
+}
+
+LookupDataSlot :: (object: *Values.ObjectHeader, key: *Values.StringData) -> Values.PropertySlot {
+    current := object
+    while current != null {
+        slot := OwnDataSlot(current, key)
+        if slot.present { return slot }
+        current = current.prototype
+    }
+    return .{}
+}
+
+DefineOwnData :: (context: *Values.Context, object: *Values.ObjectHeader, key: *Values.StringData, value: Values.Value) {
+    last: *OwnProperty
+    property := cast(*OwnProperty)object.properties
+    while property != null {
+        if Values.StringEqual(property.key, key) {
+            property.slot = Values.Present(value)
+            return
+        }
+        last = property
+        property = property.next
+    }
+
+    realm := cast(*ObjectRealm)context.realm
+    added := cast(*OwnProperty)Allocate(context, realm.propertyLayout, cast(*void)object, cast(*void)key, value.reference)
+    added.key = key
+    added.slot = Values.Present(value)
+    if last == null {
+        object.properties = cast(*void)added
+    } else {
+        last.next = added
+    }
+}
+
+DeleteOwnData :: (object: *Values.ObjectHeader, key: *Values.StringData) {
+    previous: *OwnProperty
+    property := cast(*OwnProperty)object.properties
+    while property != null {
+        if Values.StringEqual(property.key, key) {
+            if previous == null {
+                object.properties = cast(*void)property.next
+            } else {
+                previous.next = property.next
+            }
+            return
+        }
+        previous = property
+        property = property.next
+    }
+}

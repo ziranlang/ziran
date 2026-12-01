@@ -164,6 +164,7 @@ typedef void (*CacheExitHandler)(void);
 #include "compiler_converted_sources.h"
 #include "compiler_context_types.h"
 #include "compiler_foreign.h"
+#include "compiler_typescript_request.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -202,6 +203,9 @@ struct LoadContext {
     SourceMap converted;
     bool declaration_graph;
     ZirImport* site;
+    uint8_t* typescript_request;
+    uint8_t* typescript_inputs;
+    size_t typescript_inputs_length;
 };
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE

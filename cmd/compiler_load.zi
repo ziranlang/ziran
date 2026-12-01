@@ -8,6 +8,7 @@ Converted :: #import, file "compiler_converted_sources.zi";
 
 Messages :: #import "compiler_context_types"
 #import "compiler_foreign"
+#import "compiler_typescript_request"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -15,6 +16,7 @@ CompilerEmitPhase :: (kind: Messages.CompilerMessageKind, status: s32, program_c
 libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+ExitProcess :: (status: s32) #foreign libc "exit";
 CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
 CompilerContextClose :: (context_local: *u8) -> s32 #foreign compiler "CompilerContextClose";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
@@ -82,6 +84,9 @@ LoadContext :: struct {
     converted: Converted.SourceMap
     declaration_graph: bool
     site: *IR.ZirImport
+    typescript_request: *u8
+    typescript_inputs: *u8
+    typescript_inputs_length: usize
 }
 
 ParserArray2048_u8 :: struct {
@@ -404,6 +409,41 @@ TypeScriptSourceEnd :: (source: string) -> s64 {
     if count > 3 && source[count - 3:] == ".ts" { return count - 3 }
     return -1
 }
+typescript_request_record :: (context_local: *LoadContext, path: *u8) -> s32 {
+    if strchr(path, 10) != null || strchr(path, 13) != null {
+        Diagnostic(Span(path, 1, 1), ParserCString("ts2zi.input.path"), ParserCString("a TypeScript input path cannot contain a line break"))
+        return 0
+    }
+    length := strlen(path)
+    previous := context_local.typescript_inputs_length
+    grown := cast(*u8)CompilerMalloc(previous + length + cast(usize)2)
+    if grown == null { DiagnosticOutOfMemory(); return 0 }
+    if previous > cast(usize)0 { unused memcpy(cast(*void)grown, cast(*void)context_local.typescript_inputs, previous) }
+    unused memcpy(cast(*void)(cast(usize)grown + previous), cast(*void)path, length)
+    grown[previous + length] = 10
+    grown[previous + length + cast(usize)1] = 0
+    CompilerFree(cast(*void)context_local.typescript_inputs)
+    context_local.typescript_inputs = grown
+    context_local.typescript_inputs_length = previous + length + cast(usize)1
+    return 1
+}
+
+typescript_request_write :: (context_local: *LoadContext) -> s32 {
+    file: *void = CompilerFopen(context_local.typescript_request, ParserCString("wb"))
+    written: s32 = -1
+    closed: s32 = -1
+    if file != null {
+        written = fputs(context_local.typescript_inputs, file)
+        closed = CompilerFclose(file)
+    }
+    if file == null || written < 0 || closed != 0 {
+        Diagnostic(Span(context_local.typescript_request, 1, 1), ParserCString("ts2zi.request"),
+            ParserCString("cannot write the TypeScript conversion request: %s"), context_local.typescript_request)
+        return 0
+    }
+    return 1
+}
+
 TypeScriptModuleBoundary :: (path: *u8, root: *u8, end: s64) -> *IR.ZirProgram {
     source := IR.CText(path)
     begin := end
@@ -503,6 +543,8 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
     } else if mapped != null {
         program = frontend_load(context_local, mapped.generated, context_local.converted.root, strlen(mapped.generated), mapped.generated)
         if program != null { Converted.RestoreImports(*context_local.converted, mapped, program) }
+    } else if ts_end >= 0 && context_local.typescript_request != null {
+        program = ifx typescript_request_record(context_local, canonical) != 0 then TypeScriptModuleBoundary(canonical, root, ts_end) else null
     } else if ts_end >= 0 {
         Diagnostic(Span(canonical, 1, 1), ParserCString("ts2zi.conversion_required"), ParserCString("TypeScript source requires a checked ts2zi module"))
         program = null
@@ -1722,6 +1764,9 @@ ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_pa
     canonical_paths: **u8
     path_names: **u8
     context_local := LoadContext.{set = set, declaration_graph = declaration_graph}
+    requested := getenv(ParserCString(TypeScriptRequestVariable))
+    if !declaration_graph && requested != null && requested[0] != 0 { context_local.typescript_request = requested }
+    defer CompilerFree(cast(*void)context_local.typescript_inputs)
     ok: s32
     package_path: *u8
     while goto_done := true {
@@ -1821,6 +1866,10 @@ ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_pa
         }
         if !(check_module_parameters(set) != 0) {
             break goto_done
+        }
+        if context_local.typescript_inputs_length > cast(usize)0 {
+            if typescript_request_write(*context_local) == 0 { break goto_done }
+            ExitProcess(TypeScriptRequestStatus)
         }
         ok = 1
         break

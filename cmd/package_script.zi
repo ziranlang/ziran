@@ -315,13 +315,14 @@ ScriptRun :: (arguments: []string, binary: string, project_root: string,
         converted := ""
         defer { if converted.count != 0 { unused Trees.RemoveTree(converted) } }
         prepared := PkgPrepareTypeScript(VecSlice(build, 0, build.count), project_root, ParentDirectory(binary), cache_root,
-            names[:count], values[:count], *converted)
+            names[:count], values[:count], *converted, "")
         if prepared != 0 { VecFree(build); return prepared }
         if converted.count > 0 {
             values[3] = PkgJoin(converted, "/source/sources.map")
             count = 4
         }
-        result := PkgRun(VecSlice(build, 0, build.count), "", names[:count], values[:count])
+        result := PkgRunCompiler(VecSlice(build, 0, build.count), project_root, ParentDirectory(binary), cache_root,
+            names[:count], values[:count], *converted)
         VecFree(build)
         if result != 0 { return result }
         stable: bool

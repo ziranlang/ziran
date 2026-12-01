@@ -129,6 +129,7 @@ SERVICES_READY := $(SERVICES_C)/compiler_services.c $(SERVICES_C)/compiler_servi
 LINK_C := $(BOOTSTRAP_ROOT)/compiler_link
 LINK_READY := $(LINK_C)/compiler_link.c $(LINK_C)/compiler_link.h $(LINK_C)/vec.h
 FOREIGN_C := $(BOOTSTRAP_ROOT)/compiler_foreign
+TYPESCRIPT_REQUEST_C := $(BOOTSTRAP_ROOT)/compiler_typescript_request
 else
 SCANNER_C := $(BUILD_DIR)/compiler-scan
 SCANNER_READY := $(SCANNER_C)/.generated
@@ -186,7 +187,7 @@ endif
 # a stale copy of compiler_ir.h in compiler-proof must never shadow IR_C.
 override CFLAGS += -I$(IR_C) -I$(SCANNER_C) -I$(TEXT_C) -I$(SOURCE_C) -I$(DECLARATION_C) -I$(ENUM_C) -I$(TYPE_C) -I$(EXPRESSION_C) -I$(STATEMENT_C) -I$(PROOF_KERNEL_C) -I$(PROOF_C) -I$(BUNDLE_C) -I$(LAW_C) -I$(SERVICES_C) -I$(LINK_C)
 ifeq ($(BOOTSTRAP),1)
-override CFLAGS += -I$(FOREIGN_C)
+override CFLAGS += -I$(FOREIGN_C) -I$(TYPESCRIPT_REQUEST_C)
 endif
 override CFLAGS += -I$(RUNTIME_EMIT_C)
 ifeq ($(BOOTSTRAP),1)
@@ -649,7 +650,7 @@ $(BIN_DIR):
 	mkdir -p $@
 
 PACKAGE_C := $(BUILD_DIR)/package-c
-PACKAGE_SOURCES := cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_typescript.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
+PACKAGE_SOURCES := cmd/compiler_typescript_request.zi cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_typescript.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
     cmd/package_add.zi cmd/package_guide.zi \
     cmd/package_capabilities.zi cmd/package_features.zi cmd/package_explain.zi cmd/package_learn.zi cmd/package_learn_teacher.zi cmd/package_learn_tuning.zi cmd/compiler_learning_tuning.zi cmd/compiler_bundle.zi cmd/compiler_lowered_ir.zi std/sort.zi cmd/compiler_learning_policy.zi cmd/compiler_learning_fixture.zi cmd/package_common.zi cmd/compiler_target.zi \
     cmd/package_manifest.zi cmd/package_source.zi cmd/package_lock.zi cmd/package_map.zi cmd/package_options.zi cmd/package_compile_commands.zi cmd/package_template.zi \
@@ -984,6 +985,7 @@ $(BOOTSTRAP_BIN): $(FRONTEND) $(PARSE_PARTS) $(PERSISTENCE_HOST) \
     $(BOOTSTRAP_ROOT)/compiler_bundle/compiler_bundle.c $(BOOTSTRAP_ROOT)/compiler_bundle/compiler_bundle.h \
     $(BOOTSTRAP_ROOT)/compiler_ir/compiler_ir.c $(BOOTSTRAP_ROOT)/compiler_ir/compiler_ir.h \
     $(BOOTSTRAP_ROOT)/compiler_foreign/compiler_foreign.h \
+    $(BOOTSTRAP_ROOT)/compiler_typescript_request/compiler_typescript_request.h \
     $(BOOTSTRAP_ROOT)/compiler_law/compiler_law.c $(BOOTSTRAP_ROOT)/compiler_law/compiler_law.h \
     $(BOOTSTRAP_ROOT)/compiler_services/compiler_services.c $(BOOTSTRAP_ROOT)/compiler_services/compiler_services.h \
     $(BOOTSTRAP_ROOT)/compiler_link/compiler_link.c $(BOOTSTRAP_ROOT)/compiler_link/compiler_link.h \
@@ -1088,7 +1090,7 @@ PACKAGE_RESOLVE_HEADERS := $(PERSISTENCE_FILES_HEADERS) $(call compiler-port-rea
 $(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS) $(call compiler-port-ready,context_types),$(SERIAL_IMPORTS) $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi))
 $(eval $(call compiler-port-rules,package_resolve,$(PACKAGE_RESOLVE_HEADERS),$(PACKAGE_RESOLVE_IMPORTS)))
 $(eval $(call compiler-port-rules,converted_sources,$(IR_READY),cmd/compiler_ir.zi std/vec.zi))
-$(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(call compiler-port-ready,converted_sources) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi cmd/compiler_converted_sources.zi))
+$(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(call compiler-port-ready,converted_sources) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi cmd/compiler_converted_sources.zi cmd/compiler_typescript_request.zi))
 $(eval $(call compiler-port-rules,zx_assets,$(PERSISTENCE_FILES_HEADERS) $(BUNDLE_READY),$(PERSISTENCE_FILES_IMPORTS) cmd/compiler_bundle.zi))
 $(call obj,$(PERSISTENCE_HOST)): $(SERIAL_HEADERS) $(PACKAGE_RESOLVE_HEADERS) $(BUNDLE_READY) \
     $(foreach module,$(PERSISTENCE_PORT_MODULES),$(call compiler-port-ready,$(module)))

@@ -4,6 +4,32 @@
 
 ## [0.10.5] - 2026-12-01
 
+- `ziran update ziran` follows a changed `[toolchain]` ref, such as a move to
+  another exact commit or tag, and refreshes only the toolchain entry and its
+  checked metadata; package selection stays unchanged. Before, any ref change
+  failed with "toolchain update needs a matching ziran.lock".
+
+- Resolving a foreign procedure through imports searches each module once, so
+  programs whose modules share deep import graphs no longer take time
+  exponential in that depth to compile.
+
+- Native C builds read only the first four bytes of the C compiler executable
+  to check its format, the standard file readers append whole chunks instead
+  of single bytes, and the native object cache finds recorded files and
+  include candidates through a hash index.
+
+- `ziran run` identifies the compiler and the TypeScript tools in its build
+  cache key by file identity instead of hashing their contents on every run.
+
+- `go2zi` keeps its `go list` export data under `ziran/go2zi` in the user cache
+  directory when every resolved package comes from the standard library or the
+  module cache, and lists the packages again when a recorded export file is
+  gone.
+
+- The optional Vorbis decoder builds with CMake 4: the fetched libogg and
+  libvorbis get a CMake 3.5 policy minimum. Before, `make audio-codecs` failed
+  with "Compatibility with CMake < 3.5 has been removed".
+
 - Standalone `ziran bundle`, `build`, `check`, `api` and `ir` accept
   `--package-map FILE` and share that map between TypeScript checking and
   compilation, so a provider-rooted native artifact can build its TSX entry

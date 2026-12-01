@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+- `zi2ts --module NAME` writes a checked module as authored native
+  TypeScript that `ts2zi` reads back into the same Ziran: interfaces, `const`
+  constants, `NativeArray`, numeric enums, `for` loops and `nativeZero`
+  storage, with a named `zir_ts.native_source` error for anything the dialect
+  cannot spell yet. `make check` covers its round trip.
+- `zi2ts` and `ts2zi` round-trip signed and unsigned 8 to 64-bit integers in
+  the native-value subset, preserving overflow and sign.
+- Native Go functions and concrete methods preserve several unnamed results,
+  ordered evaluation and collector roots through parallel bindings, forwarded
+  returns and tuple arguments. Typed packets keep record and array copies safe
+  across converted files without changing generated-Go result recovery.
+
 - Programs without TypeScript imports no longer pay for a separate TypeScript
   discovery pass: the compiler reports the TypeScript files native modules
   import during its own load, and `ziran` converts them and runs it once more.

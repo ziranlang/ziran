@@ -31,6 +31,75 @@ UNBOUNDED_FUEL :: 9223372036854775807
 READ_LIMIT :: 268435456
 REGISTRATION_LIMIT :: 16384
 
+MachineProblemText :: (problem: Machine.MachineProblem) -> string {
+    if problem == .None { return "no machine error was reported" }
+    if problem == .Owner { return "the machine output owner is invalid" }
+    if problem == .Target { return "the selected target description is invalid" }
+    if problem == .UnsupportedTarget { return "the selected target cannot provide this program's runtime services" }
+    if problem == .VerifyInput { return "the lowered input failed machine-pipeline validation" }
+    if problem == .Limit { return "the program exceeds a machine size or work limit" }
+    if problem == .Allocation { return "memory ran out while compiling machine code" }
+    if problem == .Version { return "the machine IR version is not supported" }
+    if problem == .Source { return "a machine source record is malformed" }
+    if problem == .Origin { return "a machine source location is malformed" }
+    if problem == .Function { return "a machine procedure is malformed" }
+    if problem == .Block { return "a machine block is malformed" }
+    if problem == .Virtual { return "a machine virtual register is malformed" }
+    if problem == .Instruction { return "a machine instruction is malformed" }
+    if problem == .Operand { return "a machine operand is missing or invalid" }
+    if problem == .Constraint { return "an instruction cannot satisfy its register constraints" }
+    if problem == .Flags { return "an instruction uses invalid condition flags" }
+    if problem == .Call { return "a machine call does not match its calling convention" }
+    if problem == .Stack { return "a machine stack object is invalid" }
+    if problem == .Edge { return "a machine branch passes invalid values to its target" }
+    if problem == .Copy { return "a machine value transfer is invalid" }
+    if problem == .Relocation { return "a machine symbol relocation cannot be resolved" }
+    if problem == .NativeWidth { return "a type has no valid width on this target" }
+    if problem == .Unsupported { return "the machine target does not implement this construct" }
+    if problem == .Stage { return "the machine program is in the wrong compilation stage" }
+    if problem == .Fuel { return "the machine program has invalid execution-budget accounting" }
+    if problem == .Undefined { return "a machine value is used before it is defined" }
+    if problem == .Interference { return "live machine values were assigned overlapping registers" }
+    if problem == .Clobber { return "an instruction overwrites a live machine value" }
+    if problem == .Tie { return "an instruction cannot keep its tied operands in the required register" }
+    if problem == .Frame { return "a machine stack frame is invalid" }
+    if problem == .Pressure { return "register pressure exceeds what the allocator can place" }
+    if problem == .Cycle { return "a machine value-transfer cycle cannot be resolved" }
+    if problem == .Spill { return "a spilled machine value cannot be saved or restored" }
+    if problem == .Unchecked { return "a memory access lacks a checked address or a bounds proof" }
+    if problem == .HostAbi { return "a foreign call has parameters or a result the target C ABI cannot carry" }
+    if problem == .Assembly { return "an assembly template cannot be encoded for this target" }
+    if problem == .TargetOnly { return "a target-only procedure has no variant for the selected target" }
+    if problem == .CheckedIndirectCAbi { return "an indirect C call is not supported with checked pointers" }
+    return "a machine construct is invalid"
+}
+
+MachineRejection :: (program: Lowered.LirProgram, diagnostic: Machine.MachineDiagnostic) {
+    reason := MachineProblemText(diagnostic.problem)
+    if diagnostic.function >= 0 && diagnostic.function < program.functions.count {
+        function := program.functions[diagnostic.function]
+        if function.origin >= 0 && function.origin < program.origins.count {
+            origin := program.origins[function.origin]
+            if origin.file >= 0 && origin.file < program.sources.count {
+                file := program.sources[origin.file]
+                Diagnostic(NoSpan(), CStr("assembly.machine"),
+                    CStr("%.*s:%d:%d: machine pipeline rejected procedure %.*s: %.*s"),
+                    cast(s32)file.count, TextPointer(file), origin.line, origin.column,
+                    cast(s32)function.name.count, TextPointer(function.name),
+                    cast(s32)reason.count, TextPointer(reason))
+                return
+            }
+        }
+        Diagnostic(NoSpan(), CStr("assembly.machine"),
+            CStr("machine pipeline rejected procedure %.*s: %.*s"),
+            cast(s32)function.name.count, TextPointer(function.name),
+            cast(s32)reason.count, TextPointer(reason))
+        return
+    }
+    Diagnostic(NoSpan(), CStr("assembly.machine"), CStr("machine pipeline rejected the program: %.*s"),
+        cast(s32)reason.count, TextPointer(reason))
+}
+
 Sha256 :: struct {
     state: [8]u32
     length: u64
@@ -1267,10 +1336,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
                 cast(s32)symbol.count, TextPointer(symbol), cast(s32)gap.detail)
             return status
         }
-        Diagnostic(NoSpan(), CStr("assembly.machine"),
-            CStr("machine pipeline rejected the program: problem=%d function=%d block=%d instruction=%d operand=%d virtual=%d; no alternate engine was selected"),
-            cast(s32)diagnostic.problem, diagnostic.function, diagnostic.block,
-            diagnostic.instruction, diagnostic.operand, diagnostic.virtual)
+        MachineRejection(view[0], diagnostic)
         return status
     }
     size: s64 = 0

@@ -116,7 +116,7 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
         else { BuilderPrint(*signature, "*%(*%)", record, long) }
     }
     else if name == "strchr" || name == "strrchr" { unused BuilderAppend(signature, "*s8(*s8,s32)") }
-    else if name == "strstr" { unused BuilderAppend(signature, "*s8(*s8,*s8)") }
+    else if name == "strstr" || name == "strcasestr" { unused BuilderAppend(signature, "*s8(*s8,*s8)") }
     else if name == "qsort" {
         comparator := CProcedureTypeName(c, "int (*)(const void *, const void *)")
         if comparator == "" { return "libc", "" }

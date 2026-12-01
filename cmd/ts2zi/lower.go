@@ -53,6 +53,7 @@ type lowerer struct {
 	used                 map[string]bool
 	globals              string
 	nativeText           bool
+	roundTrip            bool
 	stringLiterals       map[string]string
 	stringUnits          []uint16
 	stringIndex          bool
@@ -228,7 +229,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		rewrites: rewrites, file: file, check: c, program: program, outputs: paths,
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
-		globals: globals, nativeText: nativeText, stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
+		globals: globals, nativeText: nativeText, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration), stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
 		entryModule: entryModule, entryName: entryName,
 	}
 	if !nativeText {
@@ -253,7 +254,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	l.collectProgramExports()
 	l.emitClassEntries()
 	for _, node := range file.Statements.Nodes {
-		if node.Kind == ast.KindImportDeclaration || l.nativeText && roundTripDeclaration(node) {
+		if node.Kind == ast.KindImportDeclaration || l.roundTrip && (roundTripDeclaration(node) || roundTripIntegerAlias(node)) {
 			continue
 		}
 		if node.Kind == ast.KindTypeAliasDeclaration && l.valueTagged(l.check.GetTypeAtLocation(node.Type())) {
@@ -748,6 +749,9 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 			return l.resolvedType(node, typ)
 		}
 		ref := node.AsTypeReferenceNode()
+		if name := l.roundTripIntegerTypeName(ref.TypeName); name != "" {
+			return name
+		}
 		if name := l.contractName(ref.TypeName); name != "" {
 			return l.fail(node, "contract.type", name+" requires its native declaration form")
 		}

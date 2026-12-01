@@ -94,6 +94,8 @@ struct Emitter {
     Slice exports;
     bool library;
     bool direct;
+    bool roundtrip;
+    bool integer_types[16];
     Slice direct_types;
     Slice direct_values;
     Slice managed;

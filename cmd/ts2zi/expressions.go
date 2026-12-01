@@ -367,6 +367,18 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 	rightType := l.check.GetTypeAtLocation(binary.Right)
 	left, right := l.numericOperandFlags(binary.Left), l.numericOperandFlags(binary.Right)
 	integers := l.globals != "" && left&checker.TypeFlagsBigIntLike != 0 && right&checker.TypeFlagsBigIntLike != 0
+	if l.roundTrip && (left|right)&checker.TypeFlagsBigIntLike != 0 {
+		integers = false
+		switch kind {
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken,
+			ast.KindLessThanToken, ast.KindLessThanEqualsToken, ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken:
+			width := l.roundTripIntegerType(binary.Left)
+			integers = width != "" && width == l.roundTripIntegerType(binary.Right)
+		}
+		if !integers {
+			return l.fail(node, "roundtrip.integer_expression", "expected a wrapped integer operation or comparison of equal native integer types")
+		}
+	}
 	switch kind {
 	case ast.KindCommaToken:
 		if scalarKinds(rightType) != 0 {
@@ -415,7 +427,7 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 			}
 			return equal
 		}
-		if l.globals == "" && (scalarKinds(leftType) == 0 || scalarKinds(rightType) == 0) {
+		if l.globals == "" && !(l.roundTrip && integers) && (scalarKinds(leftType) == 0 || scalarKinds(rightType) == 0) {
 			return l.unsupported(node, "strict_equality")
 		}
 		operator = operator[:2]
@@ -464,6 +476,11 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 
 func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	call := node.AsCallExpression()
+	if l.roundTrip {
+		if text, recognized := l.roundTripIntegerCall(node, call); recognized {
+			return text
+		}
+	}
 	if method := l.arrayStaticMethod(node); method != "" {
 		return l.arrayStaticCall(node, method)
 	}

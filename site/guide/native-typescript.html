@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Native TypeScript and TSX: the Ziran guide, rendered from docs/NATIVE_TYPESCRIPT.md."><title>Native TypeScript and TSX · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/native-typescript"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Native TypeScript and TSX</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/NATIVE_TYPESCRIPT.md">docs/NATIVE_TYPESCRIPT.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#commands-and-imports">Commands and imports</a><a href="#types-and-values">Types and values</a><a href="#functions-statements-and-jsx">Functions, statements and JSX</a><a href="#roadmap-full-typescript-projects">Roadmap: full TypeScript projects</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#commands-and-imports">Commands and imports</a><a href="#types-and-values">Types and values</a><a href="#functions-statements-and-jsx">Functions, statements and JSX</a><a href="#native-contracts">Native contracts</a><a href="#example-project">Example project</a><a href="#roadmap-full-typescript-projects">Roadmap: full TypeScript projects</a></aside><div class="article-body">
 <section class="prose"><p><code>.ts</code> and <code>.tsx</code> are source frontends of the Ziran toolchain. Native and
 browser builds route the supported subset through <code>ts2zi</code>, which parses and
 type-checks the project with Microsoft's pinned TypeScript Go compiler
@@ -263,6 +263,40 @@ lifecycle behavior.</p>
 preserve the structured expression graph and rerun common checking, including
 when an imported Ziran declaration changes. Generated declarations and target
 code belong under the normal build output.</p>
+<h2 id="native-contracts">Native contracts</h2>
+<p>The <code>ziran:contracts</code> module declares Ziran's checked native features in
+TypeScript:</p>
+<pre><code class="language-ts">import type {Law, Theorem, Proof, CCall, Foreign} from &quot;ziran:contracts&quot;;
+import {checks, modify, run, typeInfo} from &quot;ziran:contracts&quot;;
+</code></pre>
+<ul>
+<li><code>declare const Holds: Law&lt;typeof predicate&gt;</code> introduces a custom
+  zero-argument law.</li>
+<li><code>Theorem&lt;typeof predicate&gt;</code> takes a predicate with explicit quantified
+  parameters, and <code>Proof&lt;typeof Claim, [["unfold", typeof helper], "refl"]&gt;</code>
+  supplies its checked certificate in the same module.</li>
+<li><code>run(value)</code> is a top-level <code>const</code> initializer evaluated at compile time,
+  and <code>typeInfo&lt;T&gt;()</code> exposes checked layout values with <code>bigint</code> sizes.</li>
+<li><code>modify(predicate)</code> is the first statement of a generic procedure, with
+  parameters inferred from typed arguments.</li>
+<li><code>checks(expression)</code> lowers to Ziran's <code>#checks</code> for that expression.</li>
+<li><code>CCall&lt;(value: s32) =&gt; void&gt;</code> and
+  <code>Foreign&lt;(value: s32) =&gt; s32, "host_api", "Read"&gt;</code> lower to native ABI
+  declarations.</li>
+</ul>
+<p>Existing <code>Owned</code> and <code>Scoped</code> callables and native views keep their checked
+lifetimes. A forged, malformed or misplaced contract stops with a
+<code>ts2zi.contract.*</code> diagnostic at the authored source, and a false law or an
+invalid proof fails <code>ziran check --checks</code> there too.</p>
+<h2 id="example-project">Example project</h2>
+<p><code>examples/workshop_passes</code> is a typed inventory service in <code>inventory.ts</code> and
+a JSX view in <code>app.tsx</code>. One bundle runs on the native engine and in
+WebAssembly:</p>
+<pre><code class="language-sh">ziran bundle --root examples/workshop_passes --entry app:main -o workshop_passes.zx examples/workshop_passes/app.tsx
+</code></pre>
+<p><code>nativePrint(format, ...values)</code> writes formatted output through Ziran's
+checked <code>print</code>, so the format string and the typed values are checked
+together.</p>
 <h2 id="roadmap-full-typescript-projects">Roadmap: full TypeScript projects</h2>
 <p>Native and browser builds use <code>ts2zi</code> with the same pinned tsgo to convert
 the supported subset. The browser's Web Worker loads tsgo as gzip-compressed
@@ -305,10 +339,6 @@ it generated along the way:</p>
   borrow and lifetime rules apply at typed native boundaries. Only constructs
   with no compiled meaning, such as <code>eval</code> of arbitrary source, stop with a
   named diagnostic.</li>
-<li><strong>Typed native contracts.</strong> An importable <code>ziran:contracts</code> declaration
-  module expresses laws, <code>Owned</code> and <code>Scoped</code> callables, <code>#checks</code>, <code>#run</code>
-  and <code>type_info</code>, <code>#modify</code>, <code>#c_call</code> and <code>#foreign</code> as typed declarations
-  that tsgo checks and <code>ts2zi</code> lowers to the matching Ziran features.</li>
 <li><strong>Round trips with <code>zi2ts</code>.</strong> The exporter writes TypeScript from checked
   ZIR. The converters must pass the same three-assertion
   round-trip gate as the Go and C converters: pass-1 semantic equivalence at

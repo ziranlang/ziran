@@ -2,6 +2,47 @@
 
 ## [Unreleased]
 
+- Native code on ARMv7 and AArch64, Android included, runs a bundle from any
+  thread, not only the one that created the instance: each thread has its own
+  frame storage, step budget and stack limit, as on x86-64. Before, a call
+  from another thread, such as an app's new render thread after resume,
+  failed with "the program ran out of value storage".
+
+- `make android-build` links the Android `zi2zx` again. The build targets OS
+  `android` (and CPU `arm64` on AArch64), so `std` picks its Android code
+  paths; package hashing uses the runtime's SHA-256 and random bytes come from
+  `arc4random_buf`, so `zi2zx` needs no libcrypto there.
+
+- Package artifacts built with a locked, clean toolchain keep one identity
+  across CI jobs and checkout folders: the key uses the lock's toolchain
+  revision and host compiler instead of the built binaries, and leaves the
+  toolchain's own `bin` out of `PATH`. Package cache entries reuse objects
+  from other entries of the same repository, so a repin transfers only the
+  new objects, and published entries stay self-contained.
+
+- The setup action builds a project's pinned compiler once: it moves its build
+  into the locked toolchain checkout, so project commands use the tools it
+  built, and its build-tree cache saves again (it had required an object
+  builds stopped producing in 0.8.0).
+
+- TypeScript can declare checked Ziran laws, theorems, proofs, C callbacks and
+  foreign functions through `ziran:contracts`, with typed native checks,
+  compile-time evaluation, type information and generic specialization
+  predicates.
+
+- Add Workshop Passes in `examples/workshop_passes`: a TypeScript inventory
+  service and JSX view that compile through `ts2zi` to one `.zx` bundle and
+  print the same HTML ledger on C, Go, native, the ZX engine and WebAssembly.
+  `nativePrint` gives TypeScript checked formatted output.
+
+- `c2zi` binds libc callbacks such as `qsort` through named callback slots,
+  rejects unstaged callback arguments in any evaluation context with
+  `c2zi.call.callback-abi`, and round-trips checked pointer arithmetic within
+  one array. Statements before a `switch`'s first label are dead code:
+  declarations an arm uses move into the procedure when their initialization
+  is provable, and `c2zi.switch.hoisted-storage`, `-type`, `-goto` and
+  `-initialization` name the shapes that are not.
+
 ## [0.10.0] - 2026-11-30
 
 - Every native integer type (`s8` through `s64`, `u8` through `u64`, `isize`

@@ -297,6 +297,49 @@ preserve the structured expression graph and rerun common checking, including
 when an imported Ziran declaration changes. Generated declarations and target
 code belong under the normal build output.
 
+## Native contracts
+
+The `ziran:contracts` module declares Ziran's checked native features in
+TypeScript:
+
+```ts
+import type {Law, Theorem, Proof, CCall, Foreign} from "ziran:contracts";
+import {checks, modify, run, typeInfo} from "ziran:contracts";
+```
+
+- `declare const Holds: Law<typeof predicate>` introduces a custom
+  zero-argument law.
+- `Theorem<typeof predicate>` takes a predicate with explicit quantified
+  parameters, and `Proof<typeof Claim, [["unfold", typeof helper], "refl"]>`
+  supplies its checked certificate in the same module.
+- `run(value)` is a top-level `const` initializer evaluated at compile time,
+  and `typeInfo<T>()` exposes checked layout values with `bigint` sizes.
+- `modify(predicate)` is the first statement of a generic procedure, with
+  parameters inferred from typed arguments.
+- `checks(expression)` lowers to Ziran's `#checks` for that expression.
+- `CCall<(value: s32) => void>` and
+  `Foreign<(value: s32) => s32, "host_api", "Read">` lower to native ABI
+  declarations.
+
+Existing `Owned` and `Scoped` callables and native views keep their checked
+lifetimes. A forged, malformed or misplaced contract stops with a
+`ts2zi.contract.*` diagnostic at the authored source, and a false law or an
+invalid proof fails `ziran check --checks` there too.
+
+## Example project
+
+`examples/workshop_passes` is a typed inventory service in `inventory.ts` and
+a JSX view in `app.tsx`. One bundle runs on the native engine and in
+WebAssembly:
+
+```sh
+ziran bundle --root examples/workshop_passes --entry app:main -o workshop_passes.zx examples/workshop_passes/app.tsx
+```
+
+`nativePrint(format, ...values)` writes formatted output through Ziran's
+checked `print`, so the format string and the typed values are checked
+together.
+
 ## Roadmap: full TypeScript projects
 
 Native and browser builds use `ts2zi` with the same pinned tsgo to convert
@@ -343,10 +386,6 @@ tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran chec
   borrow and lifetime rules apply at typed native boundaries. Only constructs
   with no compiled meaning, such as `eval` of arbitrary source, stop with a
   named diagnostic.
-- **Typed native contracts.** An importable `ziran:contracts` declaration
-  module expresses laws, `Owned` and `Scoped` callables, `#checks`, `#run`
-  and `type_info`, `#modify`, `#c_call` and `#foreign` as typed declarations
-  that tsgo checks and `ts2zi` lowers to the matching Ziran features.
 - **Round trips with `zi2ts`.** The exporter writes TypeScript from checked
   ZIR. The converters must pass the same three-assertion
   round-trip gate as the Go and C converters: pass-1 semantic equivalence at

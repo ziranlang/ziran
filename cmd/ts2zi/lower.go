@@ -62,6 +62,8 @@ type lowerer struct {
 	optionalBindings map[*ast.Symbol]bool
 	scalarValues     bool
 	result           *checker.Type
+	exceptions       *exceptionProject
+	handler          *exceptionFunction
 	genericTypes     map[*ast.Symbol]bool
 	genericInputs    bool
 	output           *moduleOutput
@@ -125,6 +127,8 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	}
 	slices.SortFunc(files, func(a, b *ast.SourceFile) int { return a.FileName().Compare(b.FileName()) })
 	nativeText := usesNativeText(ctx, program, files, globals, nativeModules)
+	registerExceptions(program, analyzeExceptions(ctx, program, files, paths, entries))
+	defer releaseExceptions(program)
 	var stringUnits []uint16
 	var managed *managedProject
 	if !nativeText {
@@ -178,7 +182,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		rewrites: rewrites, file: file, check: c, program: program, outputs: paths,
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
-		globals: globals, nativeText: nativeText, stringUnits: stringUnits, managed: managed, output: &output,
+		globals: globals, nativeText: nativeText, stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
 	}
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {

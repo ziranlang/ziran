@@ -55,7 +55,7 @@ func (l *lowerer) function(node *ast.Node) {
 	if spec, exported := l.programExports[node]; exported {
 		l.line(spec.declaration, "#program_export "+quoteZiran(spec.name))
 	}
-	l.line(node, bodyName+" :: "+signature+modification+" {")
+	l.line(node, l.procedureName(node, bodyName)+" :: "+l.completionSignature(node, signature)+modification+" {")
 	prior := l.result
 	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
 	defer func() { l.result = prior }()
@@ -71,10 +71,12 @@ func (l *lowerer) function(node *ast.Node) {
 			}
 		}
 	}
+	l.beginHandler(node, signature)
 	for _, statement := range statements {
 		l.statement(statement)
 	}
 	l.implicitReturn(node)
+	l.endHandler(node)
 	if l.managed != nil {
 		l.body = outer
 		l.line(node, fmt.Sprintf("__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, %d)", l.frame.slots))
@@ -88,6 +90,7 @@ func (l *lowerer) function(node *ast.Node) {
 	if entry {
 		l.emitManagedEntry(node, name)
 	}
+	l.entryAdapter(node, name, signature)
 }
 
 func (l *lowerer) procedureType(node *ast.Node) string {
@@ -167,6 +170,7 @@ func (l *lowerer) procedureLiteral(node *ast.Node) string {
 	var lines []emittedLine
 	previous, steps, prior := l.body, l.steps, l.result
 	l.body, l.steps = &lines, nil
+	handler := l.enterProcedureLiteral()
 	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
 	body := node.Body()
 	if body.Kind == ast.KindBlock {
@@ -177,6 +181,7 @@ func (l *lowerer) procedureLiteral(node *ast.Node) string {
 	} else {
 		l.line(body, "return "+l.valueFor(body, l.result))
 	}
+	l.leaveProcedureLiteral(handler)
 	l.body, l.steps, l.result = previous, steps, prior
 	index := len(l.bodies)
 	l.bodies = append(l.bodies, lines)
@@ -286,7 +291,7 @@ func (l *lowerer) condition(node *ast.Node) string {
 }
 
 func (l *lowerer) statement(node *ast.Node) {
-	if l.err != nil {
+	if l.err != nil || l.stageStatement(node) {
 		return
 	}
 	switch node.Kind {
@@ -297,13 +302,20 @@ func (l *lowerer) statement(node *ast.Node) {
 	case ast.KindVariableStatement:
 		l.variables(node, false)
 	case ast.KindReturnStatement:
+		if l.routeReturn(node) {
+			return
+		}
 		if value := node.Expression(); value != nil {
 			l.line(node, "return "+l.valueFor(value, l.result))
 		} else {
 			l.line(node, l.emptyReturn())
 		}
+	case ast.KindThrowStatement:
+		l.throwStatement(node)
 	case ast.KindTryStatement:
-		l.nativeFinally(node)
+		if !l.exceptionTry(node) {
+			l.nativeFinally(node)
+		}
 	case ast.KindIfStatement:
 		s := node.AsIfStatement()
 		keyword, condition := "if", ""
@@ -330,6 +342,9 @@ func (l *lowerer) statement(node *ast.Node) {
 	case ast.KindExpressionStatement:
 		l.expressionStatement(node.Expression())
 	case ast.KindBreakStatement, ast.KindContinueStatement:
+		if l.routeLoopExit(node) {
+			return
+		}
 		if node.Label() != nil {
 			l.labeledControl(node)
 			return

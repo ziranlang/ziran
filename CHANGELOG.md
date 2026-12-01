@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Locked package artifact builds no longer fail with "selected toolchain changed
+  while the provider ran" when another project's build makes the C compiler
+  print notices; the toolchain identity reads only the compiler's standard
+  output, and real changes to the pinned toolchain checkout are reported by name.
+
 - Native Go conversion boxes records, arrays and slice views with recursive
   collector metadata. Type assertions preserve dynamic identity and comma-ok
   zero values; nonempty interfaces dispatch checked value, pointer and promoted

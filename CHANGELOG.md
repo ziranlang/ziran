@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Native TypeScript lowers inferred module-level `bigint` and number literals,
+  such as `const CAP = 64n`, as native constants, and `NativeArray<T, N>`
+  takes its length from a literal or a `typeof` constant that tsgo checks,
+  with the exact native layout in projections.
+
+- `ts2zi` converts more core TypeScript statements and expressions: 150 of
+  2,202 eligible TypeScript conformance cases now pass, up from 71.
+
 - `std/guest_process` `Fail(message, status)` ends the current invocation as a
   failure: runners write the message to standard error and exit with the
   status, embedders read both with `BundleInstanceFailure`, and Wasm hosts

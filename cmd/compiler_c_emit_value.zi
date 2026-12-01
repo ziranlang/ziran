@@ -100,6 +100,7 @@ SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compi
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "VecElementType";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+CTypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
 DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
 ParseExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
@@ -587,8 +588,8 @@ Resolve :: (e: *Emitter, name: *u8, out: *u8, size: usize) {
 OwnedCallableField :: (e: *Emitter, record: *IR.ZirType, wanted: *u8, out: *u8, size: usize) {
     out[0] = 0
     offset: usize = 0
-    field: IR.ZirTypeField
-    while CTypeNextField(record, *offset, *field) == 1 {
+    field: *IR.ZirTypeField
+    while CTypeNextFieldShared(record, *offset, *field) == 1 {
         if strcmp(*field.name[0], wanted) != 0 { continue }
         CTargetFieldName(record, e.target, *field.name[0], out, size)
         if e.target == .ZIR_GO { go_field_ident(out, out, size) }
@@ -743,9 +744,9 @@ DropOwnedValue :: (e: *Emitter, value: *u8, type: *u8, module: *IR.ZirModule, de
     member := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     defer { free(cast(*void)member) }
     offset: usize = 0
-    field: IR.ZirTypeField
+    field: *IR.ZirTypeField
     next_mod := ifx owner != null then owner else module
-    while CTypeNextField(record, *offset, *field) == 1 {
+    while CTypeNextFieldShared(record, *offset, *field) == 1 {
         native: [IR.ZIR_NAME_MAX]u8
         CTargetFieldName(record, e.target, *field.name[0], *native[0], IR.ZIR_NAME_MAX)
         if e.target == .ZIR_GO { go_field_ident(*native[0], *native[0], IR.ZIR_NAME_MAX) }
@@ -803,9 +804,9 @@ ClearOwnedValue :: (e: *Emitter, value: *u8, type: *u8, module: *IR.ZirModule, d
     member := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX)
     defer { free(cast(*void)member) }
     offset: usize = 0
-    field: IR.ZirTypeField
+    field: *IR.ZirTypeField
     next_mod := ifx owner != null then owner else module
-    while CTypeNextField(record, *offset, *field) == 1 {
+    while CTypeNextFieldShared(record, *offset, *field) == 1 {
         native: [IR.ZIR_NAME_MAX]u8
         CTargetFieldName(record, e.target, *field.name[0], *native[0], IR.ZIR_NAME_MAX)
         if e.target == .ZIR_GO { go_field_ident(*native[0], *native[0], IR.ZIR_NAME_MAX) }

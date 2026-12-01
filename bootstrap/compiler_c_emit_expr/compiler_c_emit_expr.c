@@ -150,6 +150,11 @@ int32_t zir_foreign_compiler_c_emit_expr__CTypeNextField(ZirType* record, size_t
 int32_t zir_foreign_compiler_c_emit_expr__CTypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("TypeNextField");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit_expr__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("_TypeNextFieldShared");
+#else
+int32_t zir_foreign_compiler_c_emit_expr__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("TypeNextFieldShared");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_c_emit_expr__EnumMemberValue(ZirType* enumeration, uint8_t* member, int64_t* out) __asm__("_EnumMemberValue");
 #else
 int32_t zir_foreign_compiler_c_emit_expr__EnumMemberValue(ZirType* enumeration, uint8_t* member, int64_t* out) __asm__("EnumMemberValue");
@@ -5083,12 +5088,12 @@ compiler_c_emit_expr_OwnedCallableField(ZirType* record, ZirTarget target, uint8
     uint8_t* value_0 = &(out[0]);
     (*value_0) = 0;
     size_t offset = 0;
-    ZirTypeField field = {0};
-    while (zir_foreign_compiler_c_emit_expr__CTypeNextField(record, &(offset), &(field)) == 1) {
-        if (zir_foreign_compiler_c_emit_expr__strcmp(&(field.name[0]), wanted) != 0) {
+    ZirTypeField* field = (void *)0;
+    while (zir_foreign_compiler_c_emit_expr__CTypeNextFieldShared(record, &(offset), &(field)) == 1) {
+        if (zir_foreign_compiler_c_emit_expr__strcmp(&(field->name[0]), wanted) != 0) {
             continue;
         }
-        zir_foreign_compiler_c_emit_expr__CTargetFieldName(record, target, &(field.name[0]), out, size);
+        zir_foreign_compiler_c_emit_expr__CTargetFieldName(record, target, &(field->name[0]), out, size);
         if (target == ((ZirTarget)(1))) {
             zir_foreign_compiler_c_emit_expr__go_field_ident(out, out, size);
         }

@@ -168,6 +168,11 @@ int32_t zir_foreign_compiler_c_emit_call__CTypeNextField(ZirType* record, size_t
 int32_t zir_foreign_compiler_c_emit_call__CTypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("TypeNextField");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit_call__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("_TypeNextFieldShared");
+#else
+int32_t zir_foreign_compiler_c_emit_call__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("TypeNextFieldShared");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_c_emit_call__CResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("_ResolveFunction");
 #else
 int32_t zir_foreign_compiler_c_emit_call__CResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunction");
@@ -412,12 +417,12 @@ compiler_c_emit_call_OwnedCallField(Emitter* e, ZirType* record, uint8_t* wanted
     uint8_t* value_0 = &(out[0]);
     (*value_0) = 0;
     size_t offset = 0;
-    ZirTypeField field = {0};
-    while (zir_foreign_compiler_c_emit_call__CTypeNextField(record, &(offset), &(field)) == 1) {
-        if (zir_foreign_compiler_c_emit_call__strcmp(&(field.name[0]), wanted) != 0) {
+    ZirTypeField* field = (void *)0;
+    while (zir_foreign_compiler_c_emit_call__CTypeNextFieldShared(record, &(offset), &(field)) == 1) {
+        if (zir_foreign_compiler_c_emit_call__strcmp(&(field->name[0]), wanted) != 0) {
             continue;
         }
-        zir_foreign_compiler_c_emit_call__CTargetFieldName(record, (ZirTarget)(e->target), &(field.name[0]), out, size);
+        zir_foreign_compiler_c_emit_call__CTargetFieldName(record, (ZirTarget)(e->target), &(field->name[0]), out, size);
         if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
             zir_foreign_compiler_c_emit_call__go_field_ident(out, out, size);
         }
@@ -1157,7 +1162,7 @@ compiler_c_emit_call_GlobalTypeHoldsSlot(ZirModule* scope, uint8_t* type, int32_
     if (declared == ((void *)0)) {
         return false;
     }
-    ZirTypeField field = {0};
+    ZirTypeField* field = (void *)0;
     size_t offset = 0;
     ZirModule* value_0 = (void *)0;
     if (owner != ((void *)0)) {
@@ -1166,8 +1171,8 @@ compiler_c_emit_call_GlobalTypeHoldsSlot(ZirModule* scope, uint8_t* type, int32_
         value_0 = scope;
     }
     ZirModule* next_scope = value_0;
-    while (zir_foreign_compiler_c_emit_call__CTypeNextField(declared, &(offset), &(field)) == 1) {
-        if (compiler_c_emit_call_GlobalTypeHoldsSlot(next_scope, &(field.type[0]), (int32_t)((uint32_t)depth + 1u))) {
+    while (zir_foreign_compiler_c_emit_call__CTypeNextFieldShared(declared, &(offset), &(field)) == 1) {
+        if (compiler_c_emit_call_GlobalTypeHoldsSlot(next_scope, &(field->type[0]), (int32_t)((uint32_t)depth + 1u))) {
             return true;
         }
     }

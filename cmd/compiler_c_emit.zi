@@ -85,6 +85,7 @@ ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
 CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+CTypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 TypeFindField :: (record: *IR.ZirType, name: *u8, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeFindField";
 EvaluateCompileExpression :: (module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan, executing: s32, value: *s64) -> s32 #foreign compiler "EvaluateCompileExpression";
 
@@ -222,10 +223,10 @@ TypeHasZeroArrayDepth :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
     record := CFindType(module, type, *owner)
     if record != null && record.is_enum == 0 && record.is_extern == 0 &&
        record.is_procedure_type == 0 && record.is_record_template == 0 {
-        field: IR.ZirTypeField
+        field: *IR.ZirTypeField
         offset: usize = 0
         next_mod := ifx owner != null then owner else module
-        while CTypeNextField(record, *offset, *field) == 1 {
+        while CTypeNextFieldShared(record, *offset, *field) == 1 {
             if TypeHasZeroArrayDepth(next_mod, *field.type[0], depth + 1) != 0 { return 1 }
         }
     }
@@ -565,10 +566,10 @@ TargetFieldName :: (record: *IR.ZirType, target: Native.ZirTarget, name: *u8, ou
     serial: s32 = 0
     while true {
         offset: usize = 0
-        field: IR.ZirTypeField
+        field: *IR.ZirTypeField
         collision := false
         CheckFormat(snprintf(out, size, CStr("ziran_keyword_%s_%d"), name, serial), size)
-        while CTypeNextField(record, *offset, *field) == 1 {
+        while CTypeNextFieldShared(record, *offset, *field) == 1 {
             if strcmp(*field.name[0], name) != 0 && strcmp(*field.name[0], out) == 0 {
                 collision = true
                 break
@@ -748,8 +749,8 @@ MarkNativeMacroCollisions :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                     type := *module.types[t]
                     if type.is_record_template != 0 || type.is_enum != 0 { continue }
                     offset: usize = 0
-                    field: IR.ZirTypeField
-                    while CTypeNextField(type, *offset, *field) == 1 { NativeNamesMark(*defines, *field.name[0]) }
+                    field: *IR.ZirTypeField
+                    while CTypeNextFieldShared(type, *offset, *field) == 1 { NativeNamesMark(*defines, *field.name[0]) }
                 }
                 for f: cast(s32)0..module.function_count - 1 {
                     function := *module.functions[f]
@@ -1921,8 +1922,8 @@ EmitFieldPath :: (module: *IR.ZirModule, target: Native.ZirTarget, base_type: *u
         if target == .ZIR_GO && record != null && record.is_union != 0 {
             field_type: *u8 = null
             find: usize = 0
-            found_field: IR.ZirTypeField
-            while CTypeNextField(record, *find, *found_field) == 1 {
+            found_field: *IR.ZirTypeField
+            while CTypeNextFieldShared(record, *find, *found_field) == 1 {
                 if strcmp(*found_field.name[0], *name[0]) == 0 {
                     field_type = *found_field.type[0]
                     break
@@ -1968,9 +1969,9 @@ EmitFieldPath :: (module: *IR.ZirModule, target: Native.ZirTarget, base_type: *u
         }
         if dot == null { break }
         offset: usize = 0
-        field: IR.ZirTypeField
+        field: *IR.ZirTypeField
         found := false
-        while record != null && CTypeNextField(record, *offset, *field) == 1 {
+        while record != null && CTypeNextFieldShared(record, *offset, *field) == 1 {
             if strcmp(*field.name[0], *name[0]) == 0 {
                 copy_text(*current_type[0], IR.ZIR_NAME_MAX, *field.type[0])
                 found = true
@@ -2524,9 +2525,9 @@ EmitterTypeContainsVec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 
         return 0
     }
     offset: usize = 0
-    field: IR.ZirTypeField
+    field: *IR.ZirTypeField
     next_mod := ifx owner != null then owner else module
-    while CTypeNextField(record, *offset, *field) == 1 {
+    while CTypeNextFieldShared(record, *offset, *field) == 1 {
         if EmitterTypeContainsVec(next_mod, *field.type[0], depth + 1) != 0 { return 1 }
     }
     return 0

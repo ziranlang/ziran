@@ -62,6 +62,10 @@ Emitter :: struct {
     value_names_module: *IR.ZirModule
     value_names_counts: [5]s32
     value_names_module_mentions: bool
+    value_names_functions: [2]*IR.ZirFunction
+    value_names_function_counts: [4]s32
+    value_names_function_mentions: [2]bool
+    value_names_function_next: s32
 }
 
 zir_minify_output: s32 = 0;
@@ -279,16 +283,36 @@ ModuleMentionsValueNames :: (e: *Emitter, module: *IR.ZirModule) -> bool {
     return mentions
 }
 
+FunctionMentionsValueNames :: (e: *Emitter, fn: *IR.ZirFunction) -> bool {
+    for slot: cast(s32)0..1 {
+        if e.value_names_functions[slot] == fn && e.value_names_function_counts[2 * slot] == fn.stmt_count &&
+           e.value_names_function_counts[2 * slot + 1] == fn.expr_count {
+            return e.value_names_function_mentions[slot]
+        }
+    }
+    mentions := strstr(FunctionArgs(fn), CStr("value_")) != null ||
+        strstr(*fn.return_type[0], CStr("value_")) != null
+    i: s32 = 0
+    while !mentions && i < fn.stmt_count {
+        if fn.stmts[i].name != null && strncmp(fn.stmts[i].name, CStr("value_"), 6) == 0 { mentions = true }
+        i += 1
+    }
+    i = 0
+    while !mentions && i < fn.expr_count {
+        if fn.exprs[i].name != null && strncmp(fn.exprs[i].name, CStr("value_"), 6) == 0 { mentions = true }
+        i += 1
+    }
+    slot := e.value_names_function_next
+    e.value_names_function_next = 1 - slot
+    e.value_names_functions[slot] = fn
+    e.value_names_function_counts[2 * slot] = fn.stmt_count
+    e.value_names_function_counts[2 * slot + 1] = fn.expr_count
+    e.value_names_function_mentions[slot] = mentions
+    return mentions
+}
+
 MentionsValueNames :: (e: *Emitter, fn: *IR.ZirFunction, module: *IR.ZirModule) -> bool {
-    if strstr(FunctionArgs(fn), CStr("value_")) != null ||
-       strstr(*fn.return_type[0], CStr("value_")) != null { return true }
-    for i: cast(s32)0..fn.stmt_count - 1 {
-        if fn.stmts[i].name != null && strncmp(fn.stmts[i].name, CStr("value_"), 6) == 0 { return true }
-    }
-    for i: cast(s32)0..fn.expr_count - 1 {
-        if fn.exprs[i].name != null && strncmp(fn.exprs[i].name, CStr("value_"), 6) == 0 { return true }
-    }
-    return ModuleMentionsValueNames(e, module)
+    return FunctionMentionsValueNames(e, fn) || ModuleMentionsValueNames(e, module)
 }
 
 #scope_export

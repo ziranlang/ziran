@@ -32,6 +32,12 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					continue
 				}
 				obj := c.object(s.Name)
+				// Checked Go map identity belongs to its runtime descriptor. All
+				// storage references use the handle directly, so an erased alias
+				// would be unused and cannot carry that logical identity.
+				if !c.active.generated && c.managed != nil && nativeMapType(obj.Type()) != nil {
+					continue
+				}
 				if _, recovered := c.vectors[obj]; recovered {
 					continue
 				}
@@ -899,6 +905,9 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 			out.Write(roots.Bytes())
 		}
 	case *ast.IncDecStmt:
+		if c.managedMapIncDec(s, out, depth) {
+			return
+		}
 		operator := "+="
 		if s.Tok == token.DEC {
 			operator = "-="
@@ -992,6 +1001,13 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 	case *ast.ForStmt:
 		c.forStatement(s, out, depth)
 	case *ast.LabeledStmt:
+		if loop, ok := s.Stmt.(*ast.RangeStmt); ok && !c.active.generated {
+			if m := nativeMapType(c.info.TypeOf(loop.X)); m != nil {
+				defer c.enterLoop(nil)()
+				c.managedMapRange(loop, m, s.Label, out, depth)
+				return
+			}
+		}
 		if !c.active.generated || !c.labeledLoop(s, out, depth) {
 			c.fail(s, "labeled Go loop needs a recognized checked range or named condition")
 		}
@@ -1082,6 +1098,9 @@ func (c *converter) capturedRange(block *ast.BlockStmt, out io.Writer, depth int
 }
 
 func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
+	if c.managedMapAssignment(s, out, depth) {
+		return
+	}
 	if c.managedResultsBinding(s.Lhs, s.Rhs, out, depth) {
 		return
 	}

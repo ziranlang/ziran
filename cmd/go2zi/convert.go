@@ -970,6 +970,9 @@ func (c *converter) filePrivateDeclaration(decl ast.Decl) bool {
 // expression wherever it supplies that declaration's exact alias identity.
 func (c *converter) typeExpr(e ast.Expr) string {
 	if !c.active.generated {
+		if c.managed != nil && nativeMapType(c.info.TypeOf(e)) != nil {
+			return c.typename(c.info.TypeOf(e), e)
+		}
 		if alias, ok := c.info.TypeOf(e).(*types.Alias); ok {
 			return c.typename(types.Unalias(alias), e)
 		}
@@ -1045,6 +1048,9 @@ func intValue(c *converter, exp ast.Expr) (int64, bool) {
 }
 
 func (c *converter) typename(t types.Type, node ast.Node) string {
+	if c.managed != nil && !c.active.generated && nativeMapType(t) != nil {
+		return "*void"
+	}
 	if c.managed != nil && !c.active.generated && managedBuilderType(t) {
 		c.active.stdlib["go_strings"] = true
 		return "GoBuilder"

@@ -74,7 +74,7 @@ func (c *converter) managedLayoutFields(out io.Writer, t types.Type, value, base
 		if u.Info()&types.IsString != 0 {
 			address = "cast(*void)*(" + value + ")"
 		}
-	case *types.Pointer, *types.Slice:
+	case *types.Pointer, *types.Slice, *types.Map:
 		address = "cast(*void)*(" + value + ")"
 	case *types.Signature:
 		address = "cast(*void)*(" + value + ").env"

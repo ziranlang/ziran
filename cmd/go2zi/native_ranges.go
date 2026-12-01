@@ -13,6 +13,9 @@ func (c *converter) nativeRange(s *ast.RangeStmt, out io.Writer, depth int) bool
 	if c.active.generated {
 		return false
 	}
+	if m := nativeMapType(c.info.TypeOf(s.X)); m != nil {
+		return c.managedMapRange(s, m, nil, out, depth)
+	}
 	t := c.info.TypeOf(s.X).Underlying()
 	array, isArray := t.(*types.Array)
 	_, isSlice := t.(*types.Slice)

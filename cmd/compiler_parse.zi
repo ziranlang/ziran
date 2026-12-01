@@ -14,10 +14,15 @@ Type :: #import "compiler_type";
 // expansion. STMT_INDEX identifies the caller's lexical scope.
 ParseExpression :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
     span: IR.ZirSourceSpan, expected_type: string, stmt_index: s32, default_depth: s32) -> s32 {
+    return ParseExpressionFrom(fn, module, text, span, expected_type, stmt_index, default_depth, false)
+}
+
+ParseExpressionFrom :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
+    span: IR.ZirSourceSpan, expected_type: string, stmt_index: s32, default_depth: s32, plain_source: bool) -> s32 {
     if Text.SkipSpace(text, 0, false) == text.count { return -1 }
     p: Parser = .{fn = fn, module = module, span = span, source = text,
         expected_type = expected_type, stmt_index = stmt_index,
-        default_depth = default_depth, span_cursor = span}
+        default_depth = default_depth, span_cursor = span, plain_source = plain_source}
     if stmt_index >= 0 && stmt_index < fn.stmt_count && fn.stmts[stmt_index].checks != 0 { p.checks = 1 }
     initial := fn.expr_count
     Advance(*p)
@@ -47,6 +52,7 @@ Parser :: struct {
     span_cursor: IR.ZirSourceSpan
     // Inside `#checks`: index and slice accesses keep their checks.
     checks: s32
+    plain_source: bool
 }
 
 Token :: (p: *Parser) -> string { return p.source[p.token.begin:p.token.end] }
@@ -109,9 +115,14 @@ Node :: (p: *Parser, kind: IR.ZirExprKind, start: s64, name: string, op: string,
     end := p.token.begin
     if end < start { end = start }
     span := SpanAt(p, start)
-    node := Services.AddExpr(p.fn, kind, Trim(p.source[start:end]), span)
+    node: *IR.ZirExpr
+    if p.plain_source {
+        node = Services.AddKeptExpr(p.fn, kind, Services.KeepSourceText(p.source, Trim(p.source[start:end])), span)
+    } else {
+        node = Services.AddExpr(p.fn, kind, Trim(p.source[start:end]), span)
+    }
     if node == null { p.failed = true; return -1 }
-    node.name = Name(name)
+    node.name = ifx p.plain_source then Services.KeepSourceName(p.source, Cut(name)) else Name(name)
     unused IR.CopyText(node.op[:], op)
     node.left = left
     node.right = right

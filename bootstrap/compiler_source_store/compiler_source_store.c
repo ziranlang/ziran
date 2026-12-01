@@ -982,6 +982,24 @@ KeepText(uint8_t* text)
     return result;
 }
 
+uint8_t*
+KeepTextSlice(uint8_t* text, size_t length)
+{
+    (void)sizeof("ziran.c.export-root");
+    CompilerThread* thread = compiler_source_store_kept_texts_thread();
+    void* memory = compiler_source_store_CompilerThreadPause(thread);
+    uint8_t* kept = compiler_source_store_keep_text(thread, text, length);
+    CompilerThread* value_0 = thread;
+    void* value_1 = memory;
+    {
+        CompilerThread* value_3 = value_0;
+        void* value_4 = value_1;
+        void** value_5 = &(value_3->memory);
+        (*value_5) = value_4;
+    }
+    return kept;
+}
+
 static uint8_t*
 compiler_source_store_keep_cut_paused(uint8_t* text, size_t capacity)
 {

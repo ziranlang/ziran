@@ -2,6 +2,7 @@
 #ifndef ZIRAN_COMPILER_SERVICES_H
 #define ZIRAN_COMPILER_SERVICES_H
 
+#include <stdbool.h>
 #include "zir_string_types.h"
 #include "zir_slice.h"
 #ifdef ZIRAN_COMPILER_SERVICES_H_PRIVATE
@@ -28,6 +29,9 @@ void compiler_services_Diagnose__overload_2(ZirSourceSpan span, String code, Str
 uint8_t* compiler_services_Keep(String text);
 uint8_t* compiler_services_KeepName(String text);
 uint8_t* compiler_services_KeepParameters(String text);
+bool compiler_services_SliceInside(String outer, String inner);
+uint8_t* compiler_services_KeepSourceText(String source, String slice);
+uint8_t* compiler_services_KeepSourceName(String source, String slice);
 uint8_t* compiler_services_SpanPath(ZirSourceSpan span);
 void compiler_services_LookupsChanged(void);
 int32_t compiler_services_ResolveFunction(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** function);
@@ -39,6 +43,7 @@ uint8_t* ZiranKeepParameters(String text);
 void ZiranDiagnose(ZirSourceSpan span, String code, String message);
 ZirImport* ZiranAddImport(ZirModule* module, ZirImportKind kind, String name, String target, String signature, ZirSourceSpan span);
 ZirExpr* compiler_services_AddExpr(ZirFunction* fn, ZirExprKind kind, String text, ZirSourceSpan span);
+ZirExpr* compiler_services_AddKeptExpr(ZirFunction* fn, ZirExprKind kind, uint8_t* kept, ZirSourceSpan span);
 ZirType* compiler_services_FindType(ZirModule* module, String name, ZirModule** owner);
 int32_t compiler_services_NextField(ZirType* record, size_t* offset, ZirTypeField* field);
 void compiler_services_Fatal(ZirSourceSpan span, String code, String message);

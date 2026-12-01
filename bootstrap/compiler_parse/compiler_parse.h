@@ -88,6 +88,7 @@ struct Parser {
     int64_t span_offset;
     ZirSourceSpan span_cursor;
     int32_t checks;
+    bool plain_source;
 };
 #endif
 void CompilerLexerInit(ZirLexer* lexer, void* source, void* path);
@@ -106,6 +107,21 @@ int64_t ExprSavedSourceOffset(ExprStatementCursor* cursor, void* text, ZirSource
 void CompilerStructureFunction(ZirFunction* fn, ZirModule* module);
 bool compiler_parse_ExpandCallDefaults(ZirFunction* fn, ZirModule* module, ZirSourceSpan span, int32_t stmt_index, int32_t callee, int32_t* first, int32_t* last, int32_t depth);
 int32_t compiler_parse_ParseExpression(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth);
+int32_t compiler_parse_ParseExpressionFrom(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth, bool plain_source);
+
+/* Small procedures other modules inline; compiler_parse.c defines them. */
+#if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_PARSE_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
+#include <stdbool.h>
+#include "zir_string_types.h"
+static inline int32_t compiler_parse_ParseExpression_ziran_inline(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth);
+#define compiler_parse_ParseExpression(...) compiler_parse_ParseExpression_ziran_inline(__VA_ARGS__)
+
+static inline int32_t
+compiler_parse_ParseExpression_ziran_inline(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth)
+{
+    return compiler_parse_ParseExpressionFrom(fn, module, text, span, expected_type, stmt_index, default_depth, false);
+}
+#endif
 
 #ifdef __cplusplus
 }

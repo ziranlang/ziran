@@ -47,6 +47,11 @@ ZirExpr* zir_foreign_compiler_services__FunctionAddExpr(ZirFunction* fn, ZirExpr
 ZirExpr* zir_foreign_compiler_services__FunctionAddExpr(ZirFunction* fn, ZirExprKind kind, uint8_t* text, ZirSourceSpan span) __asm__("FunctionAddExpr");
 #endif
 #ifdef __APPLE__
+uint8_t* zir_foreign_compiler_services__CKeepTextSlice(uint8_t* text, size_t length) __asm__("_KeepTextSlice");
+#else
+uint8_t* zir_foreign_compiler_services__CKeepTextSlice(uint8_t* text, size_t length) __asm__("KeepTextSlice");
+#endif
+#ifdef __APPLE__
 ZirType* zir_foreign_compiler_services__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindType");
 #else
 ZirType* zir_foreign_compiler_services__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
@@ -62,29 +67,29 @@ void zir_foreign_compiler_services__exit(int32_t status) __asm__("_exit");
 void zir_foreign_compiler_services__exit(int32_t status) __asm__("exit");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_14(uint8_t* name) __asm__("_MapPrimitiveName");
+int32_t zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_15(uint8_t* name) __asm__("_MapPrimitiveName");
 #else
-int32_t zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_14(uint8_t* name) __asm__("MapPrimitiveName");
+int32_t zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_15(uint8_t* name) __asm__("MapPrimitiveName");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_15(uint8_t* text) __asm__("_KeepText");
+uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16(uint8_t* text) __asm__("_KeepText");
 #else
-uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_15(uint8_t* text) __asm__("KeepText");
+uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16(uint8_t* text) __asm__("KeepText");
 #endif
 #ifdef __APPLE__
-void zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16(void* memory) __asm__("_CompilerFree");
+void zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17(void* memory) __asm__("_CompilerFree");
 #else
-void zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16(void* memory) __asm__("CompilerFree");
+void zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17(void* memory) __asm__("CompilerFree");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17(uint8_t* text) __asm__("_KeepName");
+uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_18(uint8_t* text) __asm__("_KeepName");
 #else
-uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17(uint8_t* text) __asm__("KeepName");
+uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_18(uint8_t* text) __asm__("KeepName");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_18(uint8_t* text) __asm__("_KeepParameters");
+uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_19(uint8_t* text) __asm__("_KeepParameters");
 #else
-uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_18(uint8_t* text) __asm__("KeepParameters");
+uint8_t* zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_19(uint8_t* text) __asm__("KeepParameters");
 #endif
 #include "ziran_compiler.h"
 static uint8_t* compiler_services_CStringCopy(String text) ZIRAN_MAYBE_UNUSED;
@@ -130,6 +135,60 @@ compiler_services_KeepParameters(String text)
     return ZiranKeepParameters(text);
 }
 
+bool
+compiler_services_SliceInside(String outer, String inner)
+{
+    TextBytes* whole = (TextBytes*)(&(outer));
+    TextBytes* part = (TextBytes*)(&(inner));
+    return part->length != 0 && (size_t)(part->data) >= (size_t)(whole->data) && (size_t)(part->data) + part->length <= (size_t)(whole->data) + whole->length;
+}
+
+uint8_t*
+compiler_services_KeepSourceText(String source, String slice)
+{
+    bool value_0 = false;
+    {
+        String value_2 = source;
+        String value_3 = slice;
+        TextBytes* value_4 = (TextBytes*)(&(value_2));
+        TextBytes* value_5 = (TextBytes*)(&(value_3));
+        value_0 = value_5->length != 0 && (size_t)(value_5->data) >= (size_t)(value_4->data) && (size_t)(value_5->data) + value_5->length <= (size_t)(value_4->data) + value_4->length;
+    }
+    if (!value_0) {
+        uint8_t* value_6 = (void *)0;
+        {
+            String value_8 = slice;
+            value_6 = ZiranKeepText(value_8);
+        }
+        return value_6;
+    }
+    TextBytes* part = (TextBytes*)(&(slice));
+    return zir_foreign_compiler_services__CKeepTextSlice(part->data, part->length);
+}
+
+uint8_t*
+compiler_services_KeepSourceName(String source, String slice)
+{
+    bool value_0 = false;
+    {
+        String value_2 = source;
+        String value_3 = slice;
+        TextBytes* value_4 = (TextBytes*)(&(value_2));
+        TextBytes* value_5 = (TextBytes*)(&(value_3));
+        value_0 = value_5->length != 0 && (size_t)(value_5->data) >= (size_t)(value_4->data) && (size_t)(value_5->data) + value_5->length <= (size_t)(value_4->data) + value_4->length;
+    }
+    if (!value_0) {
+        uint8_t* value_6 = (void *)0;
+        {
+            String value_8 = slice;
+            value_6 = ZiranKeepName(value_8);
+        }
+        return value_6;
+    }
+    TextBytes* part = (TextBytes*)(&(slice));
+    return zir_foreign_compiler_services__CKeepTextSlice(part->data, part->length);
+}
+
 uint8_t*
 compiler_services_SpanPath(ZirSourceSpan span)
 {
@@ -151,7 +210,7 @@ compiler_services_ResolveFunction(ZirModule* module, uint8_t* name, uint8_t* pat
 int32_t
 compiler_services_MapPrimitiveName(uint8_t* name)
 {
-    return zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_14(name);
+    return zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_15(name);
 }
 
 ZirImport*
@@ -179,8 +238,8 @@ ZiranKeepText(String text)
 {
     (void)sizeof("ziran.c.export-root");
     uint8_t* copy = compiler_services_CStringCopy(text);
-    uint8_t* cleanup_return_0 = zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_15(copy);
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(copy));
+    uint8_t* cleanup_return_0 = zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16(copy);
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(copy));
     return cleanup_return_0;
 }
 
@@ -189,8 +248,8 @@ ZiranKeepName(String text)
 {
     (void)sizeof("ziran.c.export-root");
     uint8_t* copy = compiler_services_CStringCopy(text);
-    uint8_t* cleanup_return_0 = zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17(copy);
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(copy));
+    uint8_t* cleanup_return_0 = zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_18(copy);
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(copy));
     return cleanup_return_0;
 }
 
@@ -199,8 +258,8 @@ ZiranKeepParameters(String text)
 {
     (void)sizeof("ziran.c.export-root");
     uint8_t* copy = compiler_services_CStringCopy(text);
-    uint8_t* cleanup_return_0 = zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_18(copy);
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(copy));
+    uint8_t* cleanup_return_0 = zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_19(copy);
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(copy));
     return cleanup_return_0;
 }
 
@@ -212,8 +271,8 @@ ZiranDiagnose(ZirSourceSpan span, String code, String message)
     uint8_t* message_copy = compiler_services_CStringCopy(message);
     String format = StringLiteral("%s");
     zir_foreign_compiler_services__ReportDiagnostic(span, code_copy, ((TextBytes*)(&(format)))->data, message_copy);
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(code_copy));
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(message_copy));
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(code_copy));
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(message_copy));
 }
 
 ZirImport*
@@ -224,9 +283,9 @@ ZiranAddImport(ZirModule* module, ZirImportKind kind, String name, String target
     uint8_t* target_copy = compiler_services_CStringCopy(target);
     uint8_t* signature_copy = compiler_services_CStringCopy(signature);
     ZirImport* cleanup_return_0 = zir_foreign_compiler_services__AddCImport(module, kind, name_copy, target_copy, signature_copy, 0, span);
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(name_copy));
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(target_copy));
-    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_16((void*)(signature_copy));
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(name_copy));
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(target_copy));
+    zir_encoded_foreign_91ae99e11753ff79____ziran_foreign_17((void*)(signature_copy));
     return cleanup_return_0;
 }
 
@@ -240,6 +299,12 @@ compiler_services_AddExpr(ZirFunction* fn, ZirExprKind kind, String text, ZirSou
         value_1 = ZiranKeepText(value_3);
     }
     return zir_foreign_compiler_services__FunctionAddExpr(fn, kind, value_1, span);
+}
+
+ZirExpr*
+compiler_services_AddKeptExpr(ZirFunction* fn, ZirExprKind kind, uint8_t* kept, ZirSourceSpan span)
+{
+    return zir_foreign_compiler_services__FunctionAddExpr(fn, kind, kept, span);
 }
 
 ZirType*

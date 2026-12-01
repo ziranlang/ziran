@@ -1,0 +1,5 @@
+Process :: #import "guest_process"
+
+GoFatalAbort :: (message: string) {
+    Process.Fail(message, 1)
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="API reference for the Ziran std/go_runtime_types module."><title>std/go_runtime_types · Ziran</title><link rel="canonical" href="https://ziran-lang.org/std/go_runtime_types"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html" aria-current="page">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
+<main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../modules.html#std">Modules</a> / Standard library</p><h1>std/go_runtime_types</h1><p class="module-meta"><span class="status-badge is-in-progress">In progress</span> Available on master (Unreleased).</p></div>
+<div class="article-grid"><aside class="page-toc"><strong>Declarations</strong><a href="#GoSlotKind">GoSlotKind</a><a href="#GoSlot">GoSlot</a><a href="#GoDescriptor">GoDescriptor</a><a href="#GoLayoutRegistry">GoLayoutRegistry</a><a href="#GoLayoutError">GoLayoutError</a><a href="#GoLayoutClearError">GoLayoutClearError</a><a href="#DescriptorAt">DescriptorAt</a><a href="#GoLayoutValid">GoLayoutValid</a><a href="#GoLayoutSize">GoLayoutSize</a><a href="#GoLayoutAlign">GoLayoutAlign</a><a href="#GoLayoutSlotCount">GoLayoutSlotCount</a><a href="#GoLayoutSlot">GoLayoutSlot</a><a href="#AddSlot">AddSlot</a><a href="#GoLayoutBegin">GoLayoutBegin</a><a href="#GoLayoutPointer">GoLayoutPointer</a><a href="#GoLayoutSlice">GoLayoutSlice</a><a href="#GoLayoutInlineStruct">GoLayoutInlineStruct</a><a href="#GoLayoutInlineArray">GoLayoutInlineArray</a><a href="#GoLayoutEnd">GoLayoutEnd</a></aside><div class="article-body api-body">
+<section><p>Import with <code>#import "std/go_runtime_types"</code>.</p><div class="api-list">
+<div id="GoSlotKind"><code>GoSlotKind :: enum { Pointer = 0; InlineStruct = 1; InlineArray = 2; }</code></div>
+<div id="GoSlot"><code>GoSlot :: struct { offset: s64; kind: GoSlotKind; elem: s32; stride: s64; count: s64; }</code></div>
+<div id="GoDescriptor"><code>GoDescriptor :: struct { size: s64; align: s64; slotStart: s64; slotCount: s64; valid: bool; }</code></div>
+<div id="GoLayoutRegistry"><code>GoLayoutRegistry :: struct { descriptors: Vec(GoDescriptor); descriptorSlots: Vec(GoSlot); pending: Vec(GoSlot); openLayout: Vec(s32); openBase: Vec(s64); error: s32; }</code></div>
+<div id="GoLayoutError"><code>GoLayoutError :: (reg: *GoLayoutRegistry) -&gt; s32</code></div>
+<div id="GoLayoutClearError"><code>GoLayoutClearError :: (reg: *GoLayoutRegistry)</code></div>
+<div id="DescriptorAt"><code>DescriptorAt :: (reg: *GoLayoutRegistry, layout: s32) -&gt; *GoDescriptor</code></div>
+<div id="GoLayoutValid"><code>GoLayoutValid :: (reg: *GoLayoutRegistry, layout: s32) -&gt; bool</code></div>
+<div id="GoLayoutSize"><code>GoLayoutSize :: (reg: *GoLayoutRegistry, layout: s32) -&gt; s64</code></div>
+<div id="GoLayoutAlign"><code>GoLayoutAlign :: (reg: *GoLayoutRegistry, layout: s32) -&gt; s64</code></div>
+<div id="GoLayoutSlotCount"><code>GoLayoutSlotCount :: (reg: *GoLayoutRegistry, layout: s32) -&gt; s64</code></div>
+<div id="GoLayoutSlot"><code>GoLayoutSlot :: (reg: *GoLayoutRegistry, layout: s32, index: s64) -&gt; GoSlot</code></div>
+<div id="AddSlot"><code>AddSlot :: (reg: *GoLayoutRegistry, layout: s32, slot: GoSlot)</code></div>
+<div id="GoLayoutBegin"><code>GoLayoutBegin :: (reg: *GoLayoutRegistry, size: s64, align: s64) -&gt; s32</code></div>
+<div id="GoLayoutPointer"><code>GoLayoutPointer :: (reg: *GoLayoutRegistry, layout: s32, offset: s64)</code></div>
+<div id="GoLayoutSlice"><code>GoLayoutSlice :: (reg: *GoLayoutRegistry, layout: s32, dataOffset: s64, elem: s32)</code></div>
+<div id="GoLayoutInlineStruct"><code>GoLayoutInlineStruct :: (reg: *GoLayoutRegistry, layout: s32, offset: s64, elem: s32)</code></div>
+<div id="GoLayoutInlineArray"><code>GoLayoutInlineArray :: (reg: *GoLayoutRegistry, layout: s32, offset: s64, stride: s64, count: s64, elem: s32)</code></div>
+<div id="GoLayoutEnd"><code>GoLayoutEnd :: (reg: *GoLayoutRegistry, layout: s32) -&gt; bool</code></div>
+</div><p><a class="text-link" href="https://github.com/ziranlang/ziran/blob/master/std/go_runtime_types.zi">Source ↗</a> · <a class="text-link" href="../modules.html#std">All modules</a></p></section>
+</div></div></main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

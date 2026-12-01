@@ -99,6 +99,13 @@
   <url><loc>https://ziran-lang.org/std/finite</loc></url>
   <url><loc>https://ziran-lang.org/std/float_text</loc></url>
   <url><loc>https://ziran-lang.org/std/format</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_gc</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_platform</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_platform_c</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_platform_go</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_platform_portable</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_types</loc></url>
   <url><loc>https://ziran-lang.org/std/go_types</loc></url>
   <url><loc>https://ziran-lang.org/std/grapheme</loc></url>
   <url><loc>https://ziran-lang.org/std/grapheme_data</loc></url>

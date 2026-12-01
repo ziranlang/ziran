@@ -1,0 +1,10 @@
+// The collector's platform layer for the current target: C, Go, or the portable ZX and Wasm layer.
+#if TARGET == .GO {
+    using Platform :: #import "go_runtime_platform_go"
+} else {
+    #if TARGET == .C {
+        using Platform :: #import "go_runtime_platform_c"
+    } else {
+        using Platform :: #import "go_runtime_platform_portable"
+    }
+}

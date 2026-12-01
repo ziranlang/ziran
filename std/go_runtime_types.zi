@@ -1,0 +1,161 @@
+#import "vec"
+#import "option"
+
+GoSlotKind :: enum u8 { Pointer; InlineStruct; InlineArray; }
+
+GoSlot :: struct {
+    offset: s64
+    kind: GoSlotKind
+    elem: s32
+    stride: s64
+    count: s64
+}
+
+GoDescriptor :: struct {
+    size: s64
+    align: s64
+    slotStart: s64
+    slotCount: s64
+    valid: bool
+}
+
+GoLayoutRegistry :: struct {
+    descriptors: Vec(GoDescriptor)
+    descriptorSlots: Vec(GoSlot)
+    pending: Vec(GoSlot)
+    openLayout: Vec(s32)
+    openBase: Vec(s64)
+    error: s32
+}
+
+GoLayoutError :: (reg: *GoLayoutRegistry) -> s32 {
+    return reg.error
+}
+
+GoLayoutClearError :: (reg: *GoLayoutRegistry) {
+    reg.error = 0
+}
+
+DescriptorAt :: (reg: *GoLayoutRegistry, layout: s32) -> *GoDescriptor {
+    at := cast(s64)layout
+    if at < 0 || at >= reg.descriptors.count { return null }
+    return *reg.descriptors[at]
+}
+
+GoLayoutValid :: (reg: *GoLayoutRegistry, layout: s32) -> bool {
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null { return false }
+    return descriptor.valid
+}
+
+GoLayoutSize :: (reg: *GoLayoutRegistry, layout: s32) -> s64 {
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null || !descriptor.valid { return 0 }
+    return descriptor.size
+}
+
+GoLayoutAlign :: (reg: *GoLayoutRegistry, layout: s32) -> s64 {
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null || !descriptor.valid { return 0 }
+    return descriptor.align
+}
+
+GoLayoutSlotCount :: (reg: *GoLayoutRegistry, layout: s32) -> s64 {
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null || !descriptor.valid { return 0 }
+    return descriptor.slotCount
+}
+
+GoLayoutSlot :: (reg: *GoLayoutRegistry, layout: s32, index: s64) -> GoSlot {
+    empty: GoSlot
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null || !descriptor.valid { return empty }
+    if index < 0 || index >= descriptor.slotCount { return empty }
+    return reg.descriptorSlots[descriptor.slotStart + index]
+}
+
+AddSlot :: (reg: *GoLayoutRegistry, layout: s32, slot: GoSlot) {
+    depth := reg.openLayout.count
+    if depth <= 0 || reg.openLayout[depth - 1] != layout { reg.error = 2; return }
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null { reg.error = 1; return }
+    if descriptor.valid { reg.error = 2; return }
+    VecPush(reg.pending, slot)
+}
+
+GoLayoutBegin :: (reg: *GoLayoutRegistry, size: s64, align: s64) -> s32 {
+    if size < 0 || align < 0 { reg.error = 3; return cast(s32)-1 }
+    entry: GoDescriptor = .{size = size, align = align, slotStart = cast(s64)-1, slotCount = 0, valid = false}
+    VecPush(reg.descriptors, entry)
+    id := cast(s32)(reg.descriptors.count - 1)
+    VecPush(reg.openLayout, id)
+    VecPush(reg.openBase, reg.pending.count)
+    return id
+}
+
+GoLayoutPointer :: (reg: *GoLayoutRegistry, layout: s32, offset: s64) {
+    slot: GoSlot = .{offset = offset, kind = .Pointer, elem = cast(s32)-1, stride = 0, count = 0}
+    AddSlot(reg, layout, slot)
+}
+
+GoLayoutSlice :: (reg: *GoLayoutRegistry, layout: s32, dataOffset: s64, elem: s32) {
+    slot: GoSlot = .{offset = dataOffset, kind = .Pointer, elem = elem, stride = 0, count = 0}
+    AddSlot(reg, layout, slot)
+}
+
+GoLayoutInlineStruct :: (reg: *GoLayoutRegistry, layout: s32, offset: s64, elem: s32) {
+    slot: GoSlot = .{offset = offset, kind = .InlineStruct, elem = elem, stride = 0, count = 0}
+    AddSlot(reg, layout, slot)
+}
+
+GoLayoutInlineArray :: (reg: *GoLayoutRegistry, layout: s32, offset: s64, stride: s64, count: s64, elem: s32) {
+    slot: GoSlot = .{offset = offset, kind = .InlineArray, elem = elem, stride = stride, count = count}
+    AddSlot(reg, layout, slot)
+}
+
+GoLayoutEnd :: (reg: *GoLayoutRegistry, layout: s32) -> bool {
+    depth := reg.openLayout.count
+    if depth <= 0 || reg.openLayout[depth - 1] != layout { reg.error = 1; return false }
+    descriptor := DescriptorAt(reg, layout)
+    if descriptor == null { reg.error = 1; return false }
+    if descriptor.valid { reg.error = 2; return false }
+    base := reg.openBase[depth - 1]
+    slotCount := reg.pending.count - base
+    if base < 0 || slotCount < 0 { reg.error = 4; return false }
+    if descriptor.size < 0 || descriptor.align < 0 { reg.error = 3; return false }
+    pointerSize := cast(s64)size_of(usize)
+    for index: cast(s64)0..slotCount - 1 {
+        slot := reg.pending[base + index]
+        if slot.offset < 0 || slot.offset >= descriptor.size { reg.error = 3; return false }
+        if slot.kind == .Pointer {
+            if slot.offset % pointerSize != 0 { reg.error = 3; return false }
+            if slot.offset + pointerSize > descriptor.size { reg.error = 3; return false }
+        } else {
+            if slot.elem < 0 || cast(s64)slot.elem >= reg.descriptors.count { reg.error = 4; return false }
+            child := *reg.descriptors[cast(s64)slot.elem]
+            if !child.valid { reg.error = 5; return false }
+            if slot.kind == .InlineArray {
+                if slot.stride < 0 || slot.count < 0 { reg.error = 3; return false }
+                if slot.count > 0 && slot.stride < child.size { reg.error = 3; return false }
+                if slot.stride > 0 && slot.count > 0 {
+                    if slot.count > (9223372036854775807 - slot.offset) / slot.stride { reg.error = 3; return false }
+                    if slot.offset + slot.stride * slot.count > descriptor.size { reg.error = 3; return false }
+                }
+            } else {
+                if slot.offset + child.size > descriptor.size { reg.error = 3; return false }
+            }
+        }
+    }
+    unused VecPop(reg.openLayout)
+    unused VecPop(reg.openBase)
+    start := reg.descriptorSlots.count
+    for index: cast(s64)0..slotCount - 1 {
+        VecPush(reg.descriptorSlots, reg.pending[base + index])
+    }
+    if !VecResize(reg.pending, base) { reg.error = 4; return false }
+    live := *reg.descriptors[cast(s64)layout]
+    live.slotStart = start
+    live.slotCount = slotCount
+    live.valid = true
+    return true
+}

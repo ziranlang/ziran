@@ -1,0 +1,48 @@
+using Runtime :: #import "go_runtime"
+
+failures: s32 = 0;
+
+Expect :: (condition: bool) {
+    if !condition {
+        failures += 1
+    }
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+
+    scalar := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, scalar))
+
+    before := Runtime.GoHeapLiveBytes(gc)
+    big := Runtime.GoNewElements(gc, scalar, 600000)
+    Expect(big != null)
+    head := cast(*u64)big
+    head.* = 7
+    far := cast(*u64)(cast(u64)big + 4799992)
+    far.* = 9
+    handle := Runtime.GoKeep(gc, big)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == before + 4800000)
+    Expect(head.* == 7)
+    Expect(far.* == 9)
+    Runtime.GoDrop(gc, handle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == before)
+
+    medium := Runtime.GoNewElements(gc, scalar, 500000)
+    Expect(medium != null)
+    frame := Runtime.GoFrameOpen(gc, scalar)
+    Runtime.GoFrameSet(gc, frame, 0, medium)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == before + 4000000)
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == before)
+    Runtime.GoFrameClose(gc, frame)
+
+    Runtime.GoContextEnd(gc)
+    return failures
+}

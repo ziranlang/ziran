@@ -1084,6 +1084,60 @@ native execution. The allocator uses the <code>std/temp</code> API through
 <code>context.allocator</code>. Because the context owns that allocator, moving the
 record while one of its temporary views is live is rejected by the normal
 owned-value rules. <code>ContextEnd(*context)</code> releases its temporary storage.</p>
+<h3 id="managed-heap">Managed heap</h3>
+<p><code>std/go_runtime</code> is a precise, nonmoving tracing collector for converted Go
+and TypeScript code. Its state lives in a caller-owned <code>GoContext</code>; there is
+no process-global heap. Describe every pointer-bearing type with a layout,
+allocate with <code>GoNew</code>, and root each live managed pointer:</p>
+<pre><code class="language-zi">using Runtime :: #import &quot;std/go_runtime&quot;
+
+Node :: struct {
+    next: *Node
+    value: s64
+}
+
+Sum :: () -&gt; s64 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    defer Runtime.GoContextEnd(gc)
+    node := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Node), cast(s64)size_of(usize))
+    Runtime.GoLayoutPointer(*gc.registry, node, 0)
+    if !Runtime.GoLayoutEnd(*gc.registry, node) { return -1 }
+    frame := Runtime.GoFrameOpen(gc, node)
+    defer Runtime.GoFrameClose(gc, frame)
+    tail := cast(*Node)Runtime.GoNew(gc, node)
+    tail.value = 2
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)tail)
+    head := cast(*Node)Runtime.GoNew(gc, node)
+    head.value = 1
+    head.next = tail
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)head)
+    Runtime.GoCollectNow(gc)
+    return head.value + head.next.value
+}
+</code></pre>
+<p>Layouts take their sizes and offsets from the target's own records.
+<code>GoLayoutPointer</code> marks one pointer word, <code>GoLayoutSlice</code> a slice's data word,
+and <code>GoLayoutInlineStruct</code> and <code>GoLayoutInlineArray</code> embed layouts that are
+already sealed. Slots go to the innermost open layout, <code>GoLayoutEnd</code> seals it,
+and <code>GoLayoutError</code> reports a builder mistake. <code>GoNewElements</code> allocates an
+array of one layout, and <code>GoNewUnique</code> returns a distinct object even for a
+zero-size layout, which otherwise shares one address.</p>
+<p>Roots are explicit. <code>GoFrameOpen</code>, <code>GoFrameSet</code> and <code>GoFrameClose</code> mirror a
+call's pointer locals in strict last-in, first-out order. <code>GoKeep</code> and <code>GoDrop</code>
+pin a value across native code, and <code>GoRootGlobal</code> and <code>GoRootRegion</code> register
+static storage. Root a pointer before the next allocating call: <code>GoNew</code> and
+<code>GoNewElements</code> collect once allocation passes the pressure threshold (8 MiB,
+then twice the live bytes, or <code>GoHeapSetPressure</code>), and <code>GoCollectNow</code> collects
+at once. A pointer into the middle of an object keeps the whole object alive.</p>
+<p>Allocation never returns null. An invalid layout, exhausted memory, or a call
+on a finished context ends the program with <code>Go collector: invalid layout</code>,
+<code>Go collector: allocation failed</code> or <code>Go collector: runtime invariant failed</code>:
+through <code>std/guest_process</code> <code>Fail</code> with status 1 on the ZX engine, native ZX
+and Wasm, and through <code>abort</code> on C and Go. <code>GoContextEnd</code> releases every object
+and the runtime's own storage. The collector runs on C, Go, Wasm, the ZX engine
+and native ZX, for one mutator thread.</p>
 <h3 id="binary-fields">Binary fields</h3>
 <p><code>std/binary.zi</code> reads little-endian numbers from byte text such as file or
 asset contents: <code>ReadU16LE</code>, <code>ReadU32LE</code>, <code>ReadS32LE</code> and <code>ReadF32LE</code> take

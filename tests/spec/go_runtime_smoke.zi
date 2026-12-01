@@ -1,0 +1,430 @@
+using Runtime :: #import "go_runtime"
+
+TypedChild :: struct {
+    tag: s64
+    next: *TypedChild
+}
+
+TypedParent :: struct {
+    mark: s64
+    child: *TypedChild
+    empty: *TypedChild
+}
+
+StressLeaf :: struct {
+    a: s64
+    b: s64
+    twin: *StressLeaf
+}
+
+StressNode :: struct {
+    next: *StressNode
+    leaf: *StressLeaf
+    value: s64
+}
+
+StressRounds :: 200;
+StressKeep :: 48;
+StressCut :: 25;
+
+OffsetOf :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+failures: s32 = 0;
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+    }
+}
+
+LeafSlot :: (items: *void, index: s64) -> **StressLeaf {
+    return cast(**StressLeaf)(cast(u64)items + cast(u64)(index * cast(s64)size_of(usize)))
+}
+
+ForceCollect :: (gc: *Runtime.GoContext, round: s64, phase: s64) {
+    if round % 3 == phase {
+        Runtime.GoHeapSetPressure(gc, 65536)
+    }
+}
+
+Stress :: (gc: *Runtime.GoContext, scalar: s32) {
+    word := cast(s64)size_of(usize)
+    leafProbe: StressLeaf
+    nodeProbe: StressNode
+    leafLayout := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(StressLeaf), word)
+    Runtime.GoLayoutPointer(*gc.registry, leafLayout, OffsetOf(cast(*void)*leafProbe.twin, cast(*void)*leafProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, leafLayout), 71)
+    nodeLayout := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(StressNode), word)
+    Runtime.GoLayoutPointer(*gc.registry, nodeLayout, OffsetOf(cast(*void)*nodeProbe.next, cast(*void)*nodeProbe))
+    Runtime.GoLayoutPointer(*gc.registry, nodeLayout, OffsetOf(cast(*void)*nodeProbe.leaf, cast(*void)*nodeProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, nodeLayout), 72)
+    pointerLayout := Runtime.GoLayoutBegin(*gc.registry, word, word)
+    Runtime.GoLayoutPointer(*gc.registry, pointerLayout, 0)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, pointerLayout), 73)
+    rootsLayout := Runtime.GoLayoutBegin(*gc.registry, word * 3, word)
+    Runtime.GoLayoutPointer(*gc.registry, rootsLayout, 0)
+    Runtime.GoLayoutPointer(*gc.registry, rootsLayout, word)
+    Runtime.GoLayoutPointer(*gc.registry, rootsLayout, word * 2)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, rootsLayout), 74)
+
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, scalar, 10000)
+    ballastHandle := Runtime.GoKeep(gc, ballast)
+    startEpoch := gc.heap.epoch
+    frame := Runtime.GoFrameOpen(gc, rootsLayout)
+    head: *StressNode = null
+    items: *void = null
+    itemCount: s64 = 0
+    itemCap: s64 = 0
+    for round: cast(s64)0..StressRounds - 1 {
+        ForceCollect(gc, round, 0)
+        leaf := cast(*StressLeaf)Runtime.GoNew(gc, leafLayout)
+        leaf.a = round
+        leaf.b = round * 3
+        leaf.twin = leaf
+        Runtime.GoFrameSet(gc, frame, word, cast(*void)leaf)
+        ForceCollect(gc, round, 1)
+        node := cast(*StressNode)Runtime.GoNew(gc, nodeLayout)
+        node.value = round
+        node.leaf = leaf
+        node.next = head
+        head = node
+        Runtime.GoFrameSet(gc, frame, 0, cast(*void)head)
+        if itemCount == itemCap {
+            nextCap: s64 = 4
+            if itemCap > 0 { nextCap = itemCap * 2 }
+            grown := Runtime.GoNewElements(gc, pointerLayout, nextCap)
+            for index: cast(s64)0..itemCount - 1 {
+                LeafSlot(grown, index).* = LeafSlot(items, index).*
+            }
+            items = grown
+            itemCap = nextCap
+        }
+        LeafSlot(items, itemCount).* = leaf
+        itemCount += 1
+        Runtime.GoFrameSet(gc, frame, word * 2, cast(*void)LeafSlot(items, itemCount - 1))
+        Runtime.GoFrameSet(gc, frame, word, null)
+        ForceCollect(gc, round, 2)
+        garbage := cast(*StressNode)Runtime.GoNewElements(gc, nodeLayout, round % 7 + 1)
+        garbage.next = garbage
+        garbage.leaf = leaf
+        if round % 97 == 0 {
+            unused Runtime.GoNewElements(gc, scalar, 70000)
+        }
+        if round % StressCut == StressCut - 1 && round >= StressKeep {
+            cut := head
+            for step: cast(s64)1..StressKeep - 1 {
+                cut = cut.next
+            }
+            cut.next = null
+        }
+    }
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 75)
+
+    listed: s64 = 0
+    expected := StressRounds - 1
+    walk := head
+    while walk != null {
+        Expect(walk.value == expected, 76)
+        Expect(walk.leaf != null && walk.leaf.a == expected && walk.leaf.b == expected * 3 && walk.leaf.twin == walk.leaf, 77)
+        listed += 1
+        expected -= 1
+        walk = walk.next
+    }
+    Expect(listed == StressKeep, 78)
+    for index: cast(s64)0..itemCount - 1 {
+        leaf := LeafSlot(items, index).*
+        Expect(leaf.a == index && leaf.b == index * 3 && leaf.twin == leaf, 79)
+    }
+    Runtime.GoCollectNow(gc)
+    Runtime.GoCollectNow(gc)
+    nodeBytes := cast(s64)size_of(StressNode)
+    leafBytes := cast(s64)size_of(StressLeaf)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 80000 + listed * nodeBytes + itemCount * leafBytes + itemCap * word, 80)
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoFrameSet(gc, frame, word * 2, null)
+    Runtime.GoDrop(gc, ballastHandle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 81)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+
+    scalar := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, scalar), 1)
+
+    node := Runtime.GoLayoutBegin(*gc.registry, 16, 8)
+    Runtime.GoLayoutPointer(*gc.registry, node, 0)
+    Runtime.GoLayoutPointer(*gc.registry, node, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, node), 2)
+
+    empty := Runtime.GoLayoutBegin(*gc.registry, 0, 1)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, empty), 3)
+    zero := Runtime.GoNew(gc, empty)
+    Expect(zero == gc.heap.zeroSlot, 4)
+
+    before := Runtime.GoHeapLiveBytes(gc)
+    a := Runtime.GoNew(gc, node)
+    b := Runtime.GoNew(gc, node)
+    Expect(a != null && b != null, 5)
+    frame := Runtime.GoFrameOpen(gc, node)
+    Runtime.GoFrameSet(gc, frame, 0, a)
+    Runtime.GoFrameSet(gc, frame, 8, b)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) >= before + 32, 6)
+
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoFrameSet(gc, frame, 8, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == before, 7)
+
+    Runtime.GoFrameClose(gc, frame)
+    Expect(Runtime.GoHeapError(gc) == 0, 8)
+
+    Runtime.GoDrop(gc, 99)
+    Expect(Runtime.GoHeapError(gc) == 3, 9)
+    Runtime.GoHeapClearError(gc)
+
+    Runtime.GoFrameOpen(gc, node)
+    Runtime.GoFrameOpen(gc, node)
+    Runtime.GoFrameClose(gc, 0)
+    Expect(Runtime.GoHeapError(gc) == 2, 10)
+    Runtime.GoHeapClearError(gc)
+    Runtime.GoFrameClose(gc, 1)
+    Runtime.GoFrameClose(gc, 0)
+
+    bad := Runtime.GoLayoutBegin(*gc.registry, 4, 8)
+    Runtime.GoLayoutPointer(*gc.registry, bad, 1)
+    Expect(!Runtime.GoLayoutEnd(*gc.registry, bad), 11)
+    Expect(Runtime.GoLayoutError(*gc.registry) != 0, 12)
+    Runtime.GoLayoutClearError(*gc.registry)
+
+    base := Runtime.GoHeapLiveBytes(gc)
+    backing := Runtime.GoNewElements(gc, scalar, 4)
+    Expect(backing != null, 13)
+    interior := cast(*void)(cast(u64)backing + 16)
+    cell := cast(*u64)interior
+    cell.* = 42
+    probe := cast(*u64)(cast(u64)backing + 16)
+    Expect(probe.* == 42, 14)
+    frame = Runtime.GoFrameOpen(gc, scalar)
+    Runtime.GoFrameSet(gc, frame, 0, interior)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 32, 15)
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 16)
+    Runtime.GoFrameClose(gc, frame)
+
+    array := Runtime.GoNewElements(gc, node, 4)
+    Expect(array != null, 17)
+    tail := cast(*void)(cast(u64)array + 48)
+    mark := cast(**void)tail
+    mark.* = array
+    frame = Runtime.GoFrameOpen(gc, node)
+    Runtime.GoFrameSet(gc, frame, 0, tail)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 64, 18)
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 19)
+    Runtime.GoFrameClose(gc, frame)
+
+    pinnedObject := Runtime.GoNew(gc, node)
+    Expect(pinnedObject != null, 20)
+    handle := Runtime.GoKeep(gc, pinnedObject)
+    frame = Runtime.GoFrameOpen(gc, node)
+    Runtime.GoFrameSet(gc, frame, 0, pinnedObject)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 16, 21)
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 16, 22)
+    Runtime.GoDrop(gc, handle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 23)
+    Runtime.GoFrameClose(gc, frame)
+    Runtime.GoDrop(gc, handle)
+    Expect(Runtime.GoHeapError(gc) == 3, 24)
+    Runtime.GoHeapClearError(gc)
+
+    wide := Runtime.GoLayoutBegin(*gc.registry, 2056, 8)
+    offset := 0
+    while offset <= 2048 {
+        Runtime.GoLayoutPointer(*gc.registry, wide, cast(s64)offset)
+        offset += 8
+    }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, wide), 25)
+    Expect(Runtime.GoLayoutSlotCount(*gc.registry, wide) == 257, 26)
+    deep := Runtime.GoNew(gc, node)
+    wideA := Runtime.GoNew(gc, node)
+    Expect(deep != null && wideA != null, 27)
+    wideFrame := Runtime.GoFrameOpen(gc, wide)
+    Runtime.GoFrameSet(gc, wideFrame, 2048, wideA)
+    Runtime.GoFrameSet(gc, wideFrame, 0, deep)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 32, 28)
+    Runtime.GoFrameSet(gc, wideFrame, 2048, null)
+    Runtime.GoFrameSet(gc, wideFrame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 29)
+    Runtime.GoFrameClose(gc, wideFrame)
+    Expect(Runtime.GoHeapError(gc) == 0, 30)
+    afterObj := Runtime.GoNew(gc, node)
+    smallFrame := Runtime.GoFrameOpen(gc, node)
+    Runtime.GoFrameSet(gc, smallFrame, 0, afterObj)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 16, 31)
+    Runtime.GoFrameSet(gc, smallFrame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 32)
+    Runtime.GoFrameClose(gc, smallFrame)
+
+    zCount := Runtime.GoNewElements(gc, empty, 128)
+    Expect(zCount == gc.heap.zeroSlot, 33)
+    zZero := Runtime.GoNewElements(gc, empty, 0)
+    Expect(zZero == gc.heap.zeroSlot, 34)
+
+    outer := Runtime.GoLayoutBegin(*gc.registry, 24, 8)
+    Runtime.GoLayoutPointer(*gc.registry, outer, 0)
+    inner := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Runtime.GoLayoutPointer(*gc.registry, inner, 0)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, inner), 35)
+    Runtime.GoLayoutInlineStruct(*gc.registry, outer, 8, inner)
+    Runtime.GoLayoutInlineArray(*gc.registry, outer, 16, 8, 1, inner)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, outer), 36)
+    Expect(Runtime.GoLayoutSlotCount(*gc.registry, outer) == 3, 37)
+    slotA := Runtime.GoLayoutSlot(*gc.registry, outer, 0)
+    Expect(slotA.kind == .Pointer && slotA.offset == 0, 38)
+    slotB := Runtime.GoLayoutSlot(*gc.registry, outer, 1)
+    Expect(slotB.kind == .InlineStruct && slotB.elem == inner, 39)
+    slotC := Runtime.GoLayoutSlot(*gc.registry, outer, 2)
+    Expect(slotC.kind == .InlineArray && slotC.elem == inner && slotC.count == 1, 40)
+    Expect(Runtime.GoLayoutSlotCount(*gc.registry, inner) == 1, 41)
+    ox := Runtime.GoNew(gc, node)
+    oy := Runtime.GoNew(gc, node)
+    oz := Runtime.GoNew(gc, node)
+    oroot := Runtime.GoNew(gc, outer)
+    Expect(ox != null && oy != null && oz != null && oroot != null, 42)
+    firstField := cast(**void)oroot
+    firstField.* = ox
+    midField := cast(**void)(cast(u64)oroot + 8)
+    midField.* = oy
+    lastField := cast(**void)(cast(u64)oroot + 16)
+    lastField.* = oz
+    inlineHandle := Runtime.GoKeep(gc, oroot)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 72, 43)
+    Runtime.GoDrop(gc, inlineHandle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 44)
+
+    uniqueA := Runtime.GoNewUnique(gc, empty)
+    uniqueB := Runtime.GoNewUnique(gc, empty)
+    Expect(uniqueA != null && uniqueB != null, 45)
+    Expect(uniqueA != uniqueB && uniqueA != gc.heap.zeroSlot && uniqueB != gc.heap.zeroSlot, 46)
+    uniqueAHandle := Runtime.GoKeep(gc, uniqueA)
+    uniqueBHandle := Runtime.GoKeep(gc, uniqueB)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 16, 47)
+    Runtime.GoDrop(gc, uniqueAHandle)
+    Runtime.GoDrop(gc, uniqueBHandle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 48)
+
+    wrap := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Runtime.GoLayoutInlineStruct(*gc.registry, wrap, 0, inner)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, wrap), 49)
+    arrWrap := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Runtime.GoLayoutInlineArray(*gc.registry, arrWrap, 0, 8, 1, inner)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, arrWrap), 50)
+    wx := Runtime.GoNew(gc, node)
+    wy := Runtime.GoNew(gc, node)
+    wa := Runtime.GoNew(gc, wrap)
+    wb := Runtime.GoNew(gc, arrWrap)
+    Expect(wx != null && wy != null && wa != null && wb != null, 51)
+    waPtr := cast(**void)wa
+    waPtr.* = wx
+    wbPtr := cast(**void)wb
+    wbPtr.* = wy
+    waHandle := Runtime.GoKeep(gc, wa)
+    wbHandle := Runtime.GoKeep(gc, wb)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + 48, 52)
+    Runtime.GoDrop(gc, waHandle)
+    Runtime.GoDrop(gc, wbHandle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 53)
+
+    outerOpen := Runtime.GoLayoutBegin(*gc.registry, 16, 8)
+    innerOpen := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Runtime.GoLayoutPointer(*gc.registry, outerOpen, 0)
+    Expect(Runtime.GoLayoutError(*gc.registry) == 2, 54)
+    Runtime.GoLayoutClearError(*gc.registry)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, innerOpen), 55)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, outerOpen), 56)
+
+    childProbe: TypedChild
+    parentProbe: TypedParent
+    typedChild := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(TypedChild), cast(s64)size_of(usize))
+    Runtime.GoLayoutPointer(*gc.registry, typedChild, OffsetOf(cast(*void)*childProbe.next, cast(*void)*childProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, typedChild), 57)
+
+    typedParent := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(TypedParent), cast(s64)size_of(usize))
+    Runtime.GoLayoutPointer(*gc.registry, typedParent, OffsetOf(cast(*void)*parentProbe.child, cast(*void)*parentProbe))
+    Runtime.GoLayoutPointer(*gc.registry, typedParent, OffsetOf(cast(*void)*parentProbe.empty, cast(*void)*parentProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, typedParent), 58)
+
+    typedFrame := Runtime.GoFrameOpen(gc, node)
+    typedRootParent := cast(*TypedParent)Runtime.GoNew(gc, typedParent)
+    Runtime.GoFrameSet(gc, typedFrame, 0, cast(*void)typedRootParent)
+    typedGrandchild := cast(*TypedChild)Runtime.GoNew(gc, typedChild)
+    typedGrandchild.tag = 99
+    Runtime.GoFrameSet(gc, typedFrame, 8, cast(*void)typedGrandchild)
+    typedMiddle := cast(*TypedChild)Runtime.GoNew(gc, typedChild)
+    typedMiddle.tag = 77
+    typedMiddle.next = typedGrandchild
+    typedRootParent.mark = 11
+    typedRootParent.child = typedMiddle
+    Runtime.GoFrameSet(gc, typedFrame, 8, null)
+    discardChild := Runtime.GoNew(gc, typedChild)
+    Expect(discardChild != null, 59)
+    Runtime.GoCollectNow(gc)
+    Runtime.GoCollectNow(gc)
+    typedExpected := base + cast(s64)size_of(TypedParent) + cast(s64)size_of(TypedChild) * 2
+    Expect(Runtime.GoHeapLiveBytes(gc) == typedExpected, 60)
+    Expect(typedRootParent.child == typedMiddle && typedRootParent.child.tag == 77, 61)
+    Expect(typedRootParent.child.next == typedGrandchild && typedRootParent.child.next.tag == 99, 62)
+    Expect(typedRootParent.empty == null, 63)
+    Runtime.GoFrameSet(gc, typedFrame, 0, null)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 64)
+    Runtime.GoFrameClose(gc, typedFrame)
+
+    staticParent: TypedParent
+    Runtime.GoRootGlobal(gc, typedParent, cast(*void)*staticParent)
+    staticChild := cast(*TypedChild)Runtime.GoNew(gc, typedChild)
+    staticChild.tag = 55
+    staticParent.child = staticChild
+    Runtime.GoCollectNow(gc)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base + cast(s64)size_of(TypedChild), 65)
+    Expect(staticParent.child == staticChild && staticParent.child.tag == 55, 66)
+    staticParent.child = null
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 67)
+
+    Stress(gc, scalar)
+
+    Runtime.GoContextEnd(gc)
+    Expect(context.registry.descriptors.capacity == 0 && context.registry.descriptorSlots.capacity == 0 && context.registry.pending.capacity == 0, 68)
+    Expect(context.heap.chunks.capacity == 0 && context.heap.sorted.capacity == 0 && context.heap.worklist.capacity == 0 && context.heap.roots.capacity == 0, 69)
+    Expect(context.heap.handleValues.capacity == 0 && context.heap.handleLive.capacity == 0 && context.stack.frames.capacity == 0, 70)
+    return failures
+}

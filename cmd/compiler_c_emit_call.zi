@@ -55,6 +55,7 @@ ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+CTypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
 CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "CanEmitBody";
 DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
@@ -117,8 +118,8 @@ EmitIndent :: (e: *Emitter) {
 OwnedCallField :: (e: *Emitter, record: *IR.ZirType, wanted: *u8, out: *u8, size: usize) {
     out[0] = 0
     offset: usize = 0
-    field: IR.ZirTypeField
-    while CTypeNextField(record, *offset, *field) == 1 {
+    field: *IR.ZirTypeField
+    while CTypeNextFieldShared(record, *offset, *field) == 1 {
         if strcmp(*field.name[0], wanted) != 0 { continue }
         CTargetFieldName(record, e.target, *field.name[0], out, size)
         if e.target == .ZIR_GO { go_field_ident(out, out, size) }
@@ -414,10 +415,10 @@ GlobalTypeHoldsSlot :: (scope: *IR.ZirModule, type: *u8, depth: s32) -> bool {
         return GlobalTypeHoldsSlot(scope, *element[0], depth + 1)
     }
     if declared == null { return false }
-    field: IR.ZirTypeField
+    field: *IR.ZirTypeField
     offset: usize = 0
     next_scope := ifx owner != null then owner else scope
-    while CTypeNextField(declared, *offset, *field) == 1 {
+    while CTypeNextFieldShared(declared, *offset, *field) == 1 {
         if GlobalTypeHoldsSlot(next_scope, *field.type[0], depth + 1) { return true }
     }
     return false

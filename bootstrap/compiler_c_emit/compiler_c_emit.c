@@ -285,6 +285,11 @@ int32_t zir_foreign_compiler_c_emit__CTypeNextField(ZirType* record, size_t* off
 int32_t zir_foreign_compiler_c_emit__CTypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("TypeNextField");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_c_emit__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("_TypeNextFieldShared");
+#else
+int32_t zir_foreign_compiler_c_emit__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("TypeNextFieldShared");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_c_emit__TypeFindField(ZirType* record, uint8_t* name, ZirTypeField* field) __asm__("_TypeFindField");
 #else
 int32_t zir_foreign_compiler_c_emit__TypeFindField(ZirType* record, uint8_t* name, ZirTypeField* field) __asm__("TypeFindField");
@@ -548,7 +553,7 @@ compiler_c_emit_TypeHasZeroArrayDepth(ZirModule* module, uint8_t* type, int32_t 
     ZirType* record = zir_foreign_compiler_c_emit__CFindType(module, type, &(owner));
     bool value_11 = record != ((void *)0) && record->is_enum == 0 && record->is_extern == 0 && record->is_procedure_type == 0;
     if (value_11 && record->is_record_template == 0) {
-        ZirTypeField field = {0};
+        ZirTypeField* field = (void *)0;
         size_t offset = 0;
         ZirModule* value_12 = (void *)0;
         if (owner != ((void *)0)) {
@@ -557,8 +562,8 @@ compiler_c_emit_TypeHasZeroArrayDepth(ZirModule* module, uint8_t* type, int32_t 
             value_12 = module;
         }
         ZirModule* next_mod = value_12;
-        while (zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1) {
-            if (compiler_c_emit_TypeHasZeroArrayDepth(next_mod, &(field.type[0]), (int32_t)((uint32_t)depth + 1u)) != 0) {
+        while (zir_foreign_compiler_c_emit__CTypeNextFieldShared(record, &(offset), &(field)) == 1) {
+            if (compiler_c_emit_TypeHasZeroArrayDepth(next_mod, &(field->type[0]), (int32_t)((uint32_t)depth + 1u)) != 0) {
                 return 1;
             }
         }
@@ -1399,41 +1404,45 @@ TargetFieldName(ZirType* record, ZirTarget target, uint8_t* name, uint8_t* out, 
 {
     (void)sizeof("ziran.c.export-root");
     bool value_0 = target == ((ZirTarget)(1));
-    if (!value_0) {
-        ZirTarget value_1 = (ZirTarget)(target);
-        uint8_t* value_2 = name;
-        bool value_3 = false;
+    bool value_1 = value_0;
+    if (!value_1) {
+        ZirTarget value_2 = (ZirTarget)(target);
+        uint8_t* value_3 = name;
+        bool value_4 = false;
         {
-            ZirTarget value_5 = (ZirTarget)(value_1);
-            uint8_t* value_6 = value_2;
-            value_3 = value_5 == ((ZirTarget)(0)) && value_6[0] == 95 && value_6[1] == 95;
+            ZirTarget value_6 = (ZirTarget)(value_2);
+            uint8_t* value_7 = value_3;
+            value_4 = value_6 == ((ZirTarget)(0)) && value_7[0] == 95 && value_7[1] == 95;
         }
-        value_0 = value_3;
+        value_1 = value_4;
     }
-    if (value_0) {
+    if (value_1) {
         zir_foreign_compiler_c_emit__copy_text(out, size, name);
         return;
     }
     TargetBindingName((void *)0, target, name, out, size);
-    bool value_7 = zir_foreign_compiler_c_emit__strcmp(out, name) == 0;
-    if (value_7 || record == ((void *)0)) {
+    bool value_8 = zir_foreign_compiler_c_emit__strcmp(out, name) == 0;
+    if (value_8 || record == ((void *)0)) {
         return;
     }
     int32_t serial = 0;
     while (true) {
         size_t offset = 0;
-        ZirTypeField field = {0};
+        ZirTypeField* field = (void *)0;
         bool collision = false;
-        String value_8 = StringLiteral("ziran_keyword_%s_%d");
-        uint8_t* value_9 = (void *)0;
+        uint8_t* value_9 = out;
+        size_t value_10 = size;
+        String value_11 = StringLiteral("ziran_keyword_%s_%d");
+        uint8_t* value_12 = (void *)0;
         {
-            String value_11 = value_8;
-            value_9 = ((compiler_c_emit_StaticText*)(&(value_11)))->data;
+            String value_14 = value_11;
+            value_12 = ((compiler_c_emit_StaticText*)(&(value_14)))->data;
         }
-        compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(out, size, value_9, name, serial), size);
-        while (zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1) {
-            bool value_12 = zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), name) != 0;
-            if (value_12 && zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), out) == 0) {
+        int32_t value_15 = zir_foreign_compiler_c_emit__snprintf(value_9, value_10, value_12, name, serial);
+        compiler_c_emit_CheckFormat(value_15, size);
+        while (zir_foreign_compiler_c_emit__CTypeNextFieldShared(record, &(offset), &(field)) == 1) {
+            bool value_16 = zir_foreign_compiler_c_emit__strcmp(&(field->name[0]), name) != 0;
+            if (value_16 && zir_foreign_compiler_c_emit__strcmp(&(field->name[0]), out) == 0) {
                 collision = true;
                 break;
             }
@@ -1816,9 +1825,9 @@ compiler_c_emit_MarkNativeMacroCollisions(ZirProgram** programs, int32_t count)
                                     continue;
                                 }
                                 size_t offset = 0;
-                                ZirTypeField field = {0};
-                                while (zir_foreign_compiler_c_emit__CTypeNextField(type, &(offset), &(field)) == 1) {
-                                    compiler_c_emit_NativeNamesMark(&(defines), &(field.name[0]));
+                                ZirTypeField* field = (void *)0;
+                                while (zir_foreign_compiler_c_emit__CTypeNextFieldShared(type, &(offset), &(field)) == 1) {
+                                    compiler_c_emit_NativeNamesMark(&(defines), &(field->name[0]));
                                 }
                                 if (t == range_last_38) {
                                     break;
@@ -5282,10 +5291,10 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
         if (target == ((ZirTarget)(1)) && record != ((void *)0) && record->is_union != 0) {
             uint8_t* field_type = (void *)0;
             size_t find = 0;
-            ZirTypeField found_field = {0};
-            while (zir_foreign_compiler_c_emit__CTypeNextField(record, &(find), &(found_field)) == 1) {
-                if (zir_foreign_compiler_c_emit__strcmp(&(found_field.name[0]), &(name[0])) == 0) {
-                    field_type = &(found_field.type[0]);
+            ZirTypeField* found_field = (void *)0;
+            while (zir_foreign_compiler_c_emit__CTypeNextFieldShared(record, &(find), &(found_field)) == 1) {
+                if (zir_foreign_compiler_c_emit__strcmp(&(found_field->name[0]), &(name[0])) == 0) {
+                    field_type = &(found_field->type[0]);
                     break;
                 }
             }
@@ -5428,13 +5437,13 @@ zir_emit_emit_field_path(ZirModule* module, ZirTarget target, uint8_t* base_type
             break;
         }
         size_t offset = 0;
-        ZirTypeField field = {0};
+        ZirTypeField* field = (void *)0;
         bool found = false;
         while (true) {
             bool value_67 = record != ((void *)0);
-            if (!(value_67 && zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1)) { break; }
-            if (zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), &(name[0])) == 0) {
-                zir_foreign_compiler_c_emit__copy_text(&(current_type[0]), 128, &(field.type[0]));
+            if (!(value_67 && zir_foreign_compiler_c_emit__CTypeNextFieldShared(record, &(offset), &(field)) == 1)) { break; }
+            if (zir_foreign_compiler_c_emit__strcmp(&(field->name[0]), &(name[0])) == 0) {
+                zir_foreign_compiler_c_emit__copy_text(&(current_type[0]), 128, &(field->type[0]));
                 found = true;
                 break;
             }
@@ -7018,7 +7027,7 @@ zir_emit_emitter_type_contains_vec(ZirModule* module, uint8_t* type, int32_t dep
         return 0;
     }
     size_t offset = 0;
-    ZirTypeField field = {0};
+    ZirTypeField* field = (void *)0;
     ZirModule* value_2 = (void *)0;
     if (owner != ((void *)0)) {
         value_2 = owner;
@@ -7026,8 +7035,8 @@ zir_emit_emitter_type_contains_vec(ZirModule* module, uint8_t* type, int32_t dep
         value_2 = module;
     }
     ZirModule* next_mod = value_2;
-    while (zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1) {
-        if (zir_emit_emitter_type_contains_vec(next_mod, &(field.type[0]), (int32_t)((uint32_t)depth + 1u)) != 0) {
+    while (zir_foreign_compiler_c_emit__CTypeNextFieldShared(record, &(offset), &(field)) == 1) {
+        if (zir_emit_emitter_type_contains_vec(next_mod, &(field->type[0]), (int32_t)((uint32_t)depth + 1u)) != 0) {
             return 1;
         }
     }

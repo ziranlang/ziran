@@ -344,6 +344,7 @@ export function main(): s32 {
     const fixed: LocalCells = [20n, 22n];
     const projected: NativeArray<s32, typeof Domain.FixedCapacity> = fixed;
     const empty: NativeArray<s32, 0n> = [];
+    { const Domain: s32 = 60n; if (Domain !== 60n) { return 60n; } }
     if (Domain.SumFixed(projected) !== 42n || fixed[0] !== 20n || fixed.length !== 2 ||
         Domain.SumFixed([19n, 23n]) !== 42n || FixedCells()[1] !== 22n || empty.length !== 0 ||
         float32(LOCAL_WEIGHT) !== float32(0.25) || s32(LOCAL_CAPACITY) !== 2n) { return 59n; }
@@ -668,8 +669,8 @@ TsxReject :: (test: *NativeTest, root: string, name: string, body: string, diagn
 
 TsxContracts :: (test: *NativeTest, root: string) -> bool {
     contracts := #string TS
-import type {CCall, Foreign, Law, Theorem, Proof} from "ziran:contracts";
-import {checks, modify, run, typeInfo} from "ziran:contracts";
+import type {CCall, Foreign, Law, Theorem, Proof, ProgramExport} from "ziran:contracts";
+import {checks, modify, nativeDefined as defined, nativeOS, nativeTarget, run, typeInfo} from "ziran:contracts";
 
 export type Callback = CCall<(value: s32) => void>;
 export declare const Read: Foreign<(value: s32) => s32, "host_api", "Read">;
@@ -687,14 +688,23 @@ function NoChange(value: s32): boolean { return Identity(value) === value; }
 declare const Keeps: Theorem<typeof NoChange>;
 declare const KeepsProof: Proof<typeof Keeps, [["unfold", typeof NoChange], ["unfold", typeof Identity], "refl"]>;
 const WordSize = run(typeInfo<s32>().size);
-export function main(): s32 {
-    return checks(Read(Retain(s32(WordSize))));
+enum Selected { First, Last = (1 << 4) + 2 }
+function EnumValue(value: Selected): s32 {
+    if (value === Selected.Last) { return 0n; }
+    return 2n;
+}
+export declare const EntryExport: ProgramExport<typeof Entry, "main">;
+function Entry(): s32 {
+    if (defined("NATIVE_TS_CONTRACT_CHECK") && !(nativeOS === OS.WEB)) {
+        if (nativeTarget === TARGET.C) { return 41n; }
+        return checks(Read(Retain(s32(WordSize)))) + EnumValue(Selected.Last);
+    } else { return 42n; }
 }
 TS
     source := CheckPath(root, "native_contracts.ts")
     bundle := CheckPath(root, "native_contracts.zx")
     if !NativeWrite(test, source, contracts) { return false }
-    build := string.[test.ziran, "bundle", "--root", root, "--entry", "native_contracts:main",
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "native_contracts:Entry", "--define", "NATIVE_TS_CONTRACT_CHECK",
         "--bind", "native_contracts:Read=native_contracts:ReadValue", "-o", bundle, source]
     unused NativeRun(test, build[:])
     run := string.[test.ziran, "run", bundle]
@@ -702,7 +712,10 @@ TS
     bad_proof := TextReplace(contracts, "[\"unfold\", typeof NoChange], ", "")
     if !TsxReject(test, root, "native_contract_proof", bad_proof, "procedure calls need an unfold step") { return false }
     bad_law := TextReplace(contracts, "return Retain(s32(42)) === s32(42);", "return false;")
-    return TsxReject(test, root, "native_contract_law", bad_law, "law.gate")
+    return TsxReject(test, root, "native_contract_law", bad_law, "law.gate") &&
+        TsxReject(test, root, "native_contract_runtime_condition", "import {nativeDefined} from \"ziran:contracts\"; export function Value(runtime: boolean): s32 { if (nativeDefined(\"FEATURE\") && runtime) { return 1n; } return 0n; }", "ts2zi.contract.condition") &&
+        TsxReject(test, root, "native_contract_invalid_define", "import {nativeDefined} from \"ziran:contracts\"; export function Value(): s32 { if (nativeDefined(\"bad flag\")) { return 1n; } return 0n; }", "ts2zi.contract.defined") &&
+        TsxReject(test, root, "native_enum_string_value", "export enum Value { Item = \"non-numeric\" }", "ts2zi.native.enum_value")
 }
 
 TsxWorkshopPasses :: (test: *NativeTest) -> bool {

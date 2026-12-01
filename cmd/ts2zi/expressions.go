@@ -18,6 +18,10 @@ func (l *lowerer) expression(node *ast.Node) string {
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
+		switch l.contractName(node) {
+		case "nativeDefined", "nativeTarget", "nativeOS":
+			return l.fail(node, "contract.condition", "use the compile-time contract in an if condition")
+		}
 		if l.isUndefined(node) {
 			return l.fail(node, "native.dynamic_type", "undefined requires optional value storage")
 		}

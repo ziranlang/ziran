@@ -26,6 +26,9 @@ func (l *lowerer) contractName(node *ast.Node) string {
 	name := ""
 	for _, declaration := range symbol.Declarations() {
 		module := declaration.Parent
+		if declaration.Kind == ast.KindVariableDeclaration {
+			module = module.Parent.Parent
+		}
 		if module == nil || module.Kind != ast.KindModuleBlock {
 			return ""
 		}
@@ -86,11 +89,66 @@ func (l *lowerer) lowerContractDeclaration(node *ast.Node) bool {
 			l.lowerTheorem(declaration)
 		case l.contractType(typ, "Proof"):
 			l.lowerProof(declaration)
+		case l.contractType(typ, "ProgramExport"):
 		default:
-			l.fail(declaration, "contract.declaration", "ambient constants require a checked Foreign, Law, Theorem or Proof descriptor")
+			l.fail(declaration, "contract.declaration", "ambient constants require a checked Foreign, Law, Theorem, Proof or ProgramExport descriptor")
 		}
 	}
 	return true
+}
+
+type programExport struct {
+	name        string
+	declaration *ast.Node
+}
+
+func (l *lowerer) collectProgramExports() {
+	for _, node := range l.file.Statements.Nodes {
+		if node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient == 0 {
+			continue
+		}
+		list := node.AsVariableStatement().DeclarationList
+		for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
+			if l.contractType(decl.Type(), "ProgramExport") {
+				if list.Flags&ast.NodeFlagsConst == 0 {
+					l.fail(decl, "contract.program_export", "ProgramExport requires an ambient constant declaration")
+					return
+				}
+				l.readProgramExport(decl)
+			}
+		}
+	}
+}
+
+func (l *lowerer) readProgramExport(node *ast.Node) {
+	args := node.Type().TypeArguments()
+	if len(args) < 1 || len(args) > 2 || args[0].Kind != ast.KindTypeQuery {
+		l.fail(node.Type(), "contract.program_export", "ProgramExport requires typeof a local procedure and an optional exported name")
+		return
+	}
+	name := args[0].AsTypeQueryNode().ExprName
+	procedure := l.declarationForName(name)
+	if procedure == nil || procedure.Kind != ast.KindFunctionDeclaration || procedure.Body() == nil || procedure.Parent != l.file.AsNode() {
+		l.fail(name, "contract.program_export", "ProgramExport requires a module-scope procedure with a body in the same file")
+		return
+	}
+	symbol := l.declaredName(procedure.Name())
+	if len(args) == 2 {
+		if args[1].Kind != ast.KindLiteralType || args[1].AsLiteralTypeNode().Literal.Kind != ast.KindStringLiteral ||
+			!compileSymbol(args[1].AsLiteralTypeNode().Literal.Text()) {
+			l.fail(args[1], "contract.program_export", "the exported name must be a native identifier string literal")
+			return
+		}
+		symbol = args[1].AsLiteralTypeNode().Literal.Text()
+	}
+	if l.programExports == nil {
+		l.programExports = make(map[*ast.Node]programExport)
+	}
+	if _, duplicate := l.programExports[procedure]; duplicate {
+		l.fail(node, "contract.program_export", "a procedure can have only one ProgramExport descriptor")
+		return
+	}
+	l.programExports[procedure] = programExport{symbol, node}
 }
 
 func (l *lowerer) lowerForeign(node *ast.Node) {
@@ -226,8 +284,93 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 		return l.fail(node, "contract.run", "run requires a top-level constant initializer")
 	case "modify":
 		return l.fail(node, "contract.modify", "modify must be the first statement of a generic procedure")
+	case "nativeDefined":
+		return l.fail(node, "contract.condition", "nativeDefined must appear in a compile-time if condition")
 	}
 	return l.fail(node, "contract.call", "invalid arguments to checked native contract "+name)
+}
+
+func (l *lowerer) compileCondition(node *ast.Node) (string, bool) {
+	switch node.Kind {
+	case ast.KindTrueKeyword:
+		return "true", false
+	case ast.KindFalseKeyword:
+		return "false", false
+	case ast.KindParenthesizedExpression:
+		return l.compileCondition(node.Expression())
+	case ast.KindPrefixUnaryExpression:
+		unary := node.AsPrefixUnaryExpression()
+		if unary.Operator == ast.KindExclamationToken {
+			if inner, marked := l.compileCondition(unary.Operand); inner != "" || marked {
+				return "(!(" + inner + "))", marked
+			}
+		}
+	case ast.KindCallExpression:
+		if l.contractName(node.Expression()) == "nativeDefined" {
+			args := node.Arguments()
+			if len(args) != 1 || args[0].Kind != ast.KindStringLiteral || !compileSymbol(args[0].Text()) {
+				return l.fail(node, "contract.defined", "nativeDefined requires a literal native define name"), true
+			}
+			return "#defined(" + args[0].Text() + ")", true
+		}
+	case ast.KindBinaryExpression:
+		binary := node.AsBinaryExpression()
+		switch binary.OperatorToken.Kind {
+		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+			if test, matched := l.compileEnumComparison(binary.Left, binary.Right, binary.OperatorToken.Kind); matched {
+				return test, true
+			}
+			return l.compileEnumComparison(binary.Right, binary.Left, binary.OperatorToken.Kind)
+		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
+			left, leftMarked := l.compileCondition(binary.Left)
+			right, rightMarked := l.compileCondition(binary.Right)
+			marked := leftMarked || rightMarked
+			if left != "" && right != "" {
+				if binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
+					return "(" + left + " && " + right + ")", marked
+				}
+				return "(" + left + " || " + right + ")", marked
+			}
+			if marked {
+				return l.fail(node, "contract.condition", "compile-time guards require compile-time operands"), true
+			}
+		}
+	}
+	return "", false
+}
+
+func (l *lowerer) compileEnumComparison(value, member *ast.Node, operator ast.Kind) (string, bool) {
+	enumeration := ""
+	switch l.contractName(ast.SkipParentheses(value)) {
+	case "nativeTarget":
+		enumeration = "TARGET"
+	case "nativeOS":
+		enumeration = "OS"
+	default:
+		return "", false
+	}
+	member = ast.SkipParentheses(member)
+	if member.Kind != ast.KindPropertyAccessExpression || member.Expression().Kind != ast.KindIdentifier ||
+		member.Expression().Text() != enumeration || !l.isNative(member.Expression()) {
+		return l.fail(member, "contract.condition", "compare against a native "+enumeration+" enumerator"), true
+	}
+	comparison := " == "
+	if operator == ast.KindExclamationEqualsEqualsToken {
+		comparison = " != "
+	}
+	return enumeration + comparison + "." + l.name(member.Name()), true
+}
+
+func compileSymbol(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i, ch := range name {
+		if ch != '_' && (ch < 'A' || ch > 'Z') && (ch < 'a' || ch > 'z') && (i == 0 || ch < '0' || ch > '9') {
+			return false
+		}
+	}
+	return true
 }
 
 func (l *lowerer) lowerRunBinding(declaration *ast.Node, allowed bool) bool {

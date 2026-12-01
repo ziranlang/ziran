@@ -367,9 +367,11 @@ if ! command -v "$emcc" >/dev/null 2>&1 && test -x "$HOME/emsdk/upstream/emscrip
     emcc=$HOME/emsdk/upstream/emscripten/emcc
 fi
 if command -v "$emcc" >/dev/null 2>&1; then
-    make -C "$repo" -j2 BUILD_DIR="$work/lib" CC="$emcc" AR="$(dirname -- "$emcc")/emar" \
+    library=$build/tests/zx-wasm-lib
+    flock "$library.lock" make -C "$repo" -j2 BUILD_DIR="$library" CC="$emcc" AR="$(dirname -- "$emcc")/emar" \
         OBJCOPY=true CFLAGS='-O2' SANITIZE_FLAGS= FRAMEFLAGS='-Wframe-larger-than=16384' \
-        WASM_PRIVATE_HEADERS="$work/private" "$work/lib/libziran.a" > "$work/lib.log" 2>&1 || {
+        BOOTSTRAP_BIN="$build/bootstrap/bin/zi2c" \
+        WASM_PRIVATE_HEADERS="$library/private" "$library/libziran.a" > "$work/lib.log" 2>&1 || {
             tail -20 "$work/lib.log"
             exit 1
         }
@@ -584,7 +586,7 @@ C
     "$(dirname -- "$ziran")/zi2c" --no-main --root "$repo/tests" --module-path "$repo/cmd" \
         -o "$work/frontend-c" "$repo/tests/zx_wasm_frontend.zi"
     "$emcc" -O2 -std=gnu99 -I"$repo/include" -I"$repo/bootstrap/runtime" \
-        "$work/tier.c" "$work/frontend-c/zx_wasm_frontend.c" "$work/lib/libziran.a" \
+        "$work/tier.c" "$work/frontend-c/zx_wasm_frontend.c" "$library/libziran.a" \
         -o "$work/tier.js" -s ENVIRONMENT=node -s NODERAWFS=1 -s ALLOW_MEMORY_GROWTH=1 -s EXIT_RUNTIME=1
     tier=$("$nodebin" "$work/tier.js" "$work/typed.zx" "$work/state.zx" "$work/tree.zx" "$work/cycle.zx" 2> "$work/tier.err") || {
         cat "$work/tier.err"

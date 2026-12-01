@@ -350,6 +350,14 @@ AssemblyProgram :: struct {
     // The host interface text, built on first request.
     interface: *u8
     interface_length: usize
+    string_index: *s32
+    string_index_capacity: s32
+    string_index_count: s32
+    strings_indexed: s32
+    array_index: *s32
+    array_index_capacity: s32
+    array_index_count: s32
+    arrays_indexed: s32
 }
 
 #scope_file
@@ -928,16 +936,8 @@ TypeIn :: (program: *AssemblyProgram, module: *IR.ZirModule, name: *u8,
         // the portable engine.
         lane := TypeIn(program, module, vector.lane, span, depth + 1)
         if program.failed != 0 { return -1 }
-        identity: s32 = -1
-        index = 0
-        while index < program.types.count && identity < 0 {
-            known := TypeAt(program, index)
-            if known.kind == LirTypeKind.Array && known.element == lane &&
-               known.count == cast(s64)vector.lanes {
-                identity = index
-            }
-            index += 1
-        }
+        identity := ArrayTypeFind(program, lane, cast(s64)vector.lanes, span)
+        if program.failed != 0 { return -1 }
         if identity < 0 {
             lanes := LIR.LirType.{kind = LirTypeKind.Array, element = lane,
                 count = cast(s64)vector.lanes}
@@ -971,16 +971,8 @@ TypeIn :: (program: *AssemblyProgram, module: *IR.ZirModule, name: *u8,
         }
         element_type := TypeIn(program, module, *element[0], span, depth + 1)
         if program.failed != 0 { return -1 }
-        identity: s32 = -1
-        index = 0
-        while index < program.types.count && identity < 0 {
-            known := TypeAt(program, index)
-            if known.kind == LirTypeKind.Array && known.element == element_type &&
-               known.count == cast(s64)count {
-                identity = index
-            }
-            index += 1
-        }
+        identity := ArrayTypeFind(program, element_type, cast(s64)count, span)
+        if program.failed != 0 { return -1 }
         if identity < 0 {
             held.kind = LirTypeKind.Array
             held.element = element_type
@@ -1980,32 +1972,149 @@ DecimalName :: (program: *AssemblyProgram, prefix: *u8, number: s32) -> *u8 {
 
 // The constant global holding exactly these bytes, reusing a recorded
 // constant when one matches.
-StringGlobal :: (program: *AssemblyProgram, module: *IR.ZirModule,
-                 bytes: *u8, length: usize, span: IR.ZirSourceSpan) -> s32 {
-    globals := program.globals.data
-    constants := program.constants.data
+IndexMix :: (value: u64) -> u64 {
+    mixed := (value ^ (value >> 33)) * 18397679294719823053
+    return mixed ^ (mixed >> 29)
+}
+
+ArrayKeyHash :: (element: s32, count: s64) -> u64 {
+    return IndexMix((cast(u64)count * 1099511628211) ^ cast(u64)element)
+}
+
+ArraySlot :: (program: *AssemblyProgram, element: s32, count: s64) -> s32 {
+    mask := program.array_index_capacity - 1
+    slot := cast(s32)(ArrayKeyHash(element, count) & cast(u64)mask)
+    while program.array_index[slot] != 0 {
+        known := TypeAt(program, program.array_index[slot] - 1)
+        if known.element == element && known.count == count { return slot }
+        slot = (slot + 1) & mask
+    }
+    return slot
+}
+
+ArrayIndexReserve :: (program: *AssemblyProgram, span: IR.ZirSourceSpan) -> bool {
+    if program.array_index_capacity != 0 && program.array_index_count < program.array_index_capacity / 2 { return true }
+    capacity: s32 = 64
+    if program.array_index_capacity > 0 {
+        if program.array_index_capacity > 1073741823 {
+            Fail(program, span, "too many lowered array types")
+            return false
+        }
+        capacity = program.array_index_capacity * 2
+    }
+    entries := cast(*s32)Allocate(program, cast(usize)capacity, size_of(s32))
+    if entries == null { return false }
+    previous := program.array_index
+    previous_capacity := program.array_index_capacity
+    program.array_index = entries
+    program.array_index_capacity = capacity
     index: s32 = 0
-    while index < program.globals.count {
-        held := globals[index].result
-        if held.writable == false && held.constant >= 0 {
-            constant := constants[held.constant]
-            bytes_parts := cast(*SliceParts)(*constant.bytes)
-            if cast(usize)(bytes_parts.length) == length &&
-               memcmp(cast(*void)bytes_parts.data, cast(*void)bytes, length) == 0 {
-                return index
+    while index < previous_capacity {
+        entry := previous[index]
+        if entry != 0 {
+            known := TypeAt(program, entry - 1)
+            entries[ArraySlot(program, known.element, known.count)] = entry
+        }
+        index += 1
+    }
+    return true
+}
+
+ArrayTypeFind :: (program: *AssemblyProgram, element: s32, count: s64, span: IR.ZirSourceSpan) -> s32 {
+    while program.arrays_indexed < program.types.count {
+        known := TypeAt(program, program.arrays_indexed)
+        if known.kind == LirTypeKind.Array {
+            if !ArrayIndexReserve(program, span) { return -1 }
+            slot := ArraySlot(program, known.element, known.count)
+            if program.array_index[slot] == 0 {
+                program.array_index[slot] = program.arrays_indexed + 1
+                program.array_index_count += 1
             }
         }
-        index += 1
+        program.arrays_indexed += 1
     }
-    array: s32 = -1
-    index = 0
-    while index < program.types.count && array < 0 {
-        ty := TypeAt(program, index)
-        if ty.kind == LirTypeKind.Array && ty.element == 3 && ty.count == cast(s64)(length) {
-            array = index
+    if !ArrayIndexReserve(program, span) { return -1 }
+    return program.array_index[ArraySlot(program, element, count)] - 1
+}
+
+ConstantParts :: (program: *AssemblyProgram, constant: s32) -> *SliceParts {
+    return cast(*SliceParts)(*program.constants.data[constant].bytes)
+}
+
+BytesHash :: (bytes: *u8, length: usize) -> u64 {
+    hash: u64 = 14695981039346656037
+    at: usize = 0
+    while at < length {
+        hash = (hash ^ cast(u64)bytes[at]) * 1099511628211
+        at += 1
+    }
+    return IndexMix(hash ^ cast(u64)length)
+}
+
+StringSlot :: (program: *AssemblyProgram, bytes: *u8, length: usize) -> s32 {
+    mask := program.string_index_capacity - 1
+    slot := cast(s32)(BytesHash(bytes, length) & cast(u64)mask)
+    while program.string_index[slot] != 0 {
+        parts := ConstantParts(program, program.globals.data[program.string_index[slot] - 1].result.constant)
+        if cast(usize)(parts.length) == length && memcmp(cast(*void)parts.data, cast(*void)bytes, length) == 0 { return slot }
+        slot = (slot + 1) & mask
+    }
+    return slot
+}
+
+StringIndexReserve :: (program: *AssemblyProgram, span: IR.ZirSourceSpan) -> bool {
+    if program.string_index_capacity != 0 && program.string_index_count < program.string_index_capacity / 2 { return true }
+    capacity: s32 = 64
+    if program.string_index_capacity > 0 {
+        if program.string_index_capacity > 1073741823 {
+            Fail(program, span, "too many lowered string globals")
+            return false
+        }
+        capacity = program.string_index_capacity * 2
+    }
+    entries := cast(*s32)Allocate(program, cast(usize)capacity, size_of(s32))
+    if entries == null { return false }
+    previous := program.string_index
+    previous_capacity := program.string_index_capacity
+    program.string_index = entries
+    program.string_index_capacity = capacity
+    index: s32 = 0
+    while index < previous_capacity {
+        entry := previous[index]
+        if entry != 0 {
+            parts := ConstantParts(program, program.globals.data[entry - 1].result.constant)
+            entries[StringSlot(program, cast(*u8)parts.data, cast(usize)(parts.length))] = entry
         }
         index += 1
     }
+    return true
+}
+
+StringGlobalFind :: (program: *AssemblyProgram, bytes: *u8, length: usize, span: IR.ZirSourceSpan) -> s32 {
+    while program.strings_indexed < program.globals.count {
+        held := program.globals.data[program.strings_indexed].result
+        if held.writable == false && held.constant >= 0 {
+            if !StringIndexReserve(program, span) { return -1 }
+            parts := ConstantParts(program, held.constant)
+            slot := StringSlot(program, cast(*u8)parts.data, cast(usize)(parts.length))
+            if program.string_index[slot] == 0 {
+                program.string_index[slot] = program.strings_indexed + 1
+                program.string_index_count += 1
+            }
+        }
+        program.strings_indexed += 1
+    }
+    if !StringIndexReserve(program, span) { return -1 }
+    return program.string_index[StringSlot(program, bytes, length)] - 1
+}
+
+StringGlobal :: (program: *AssemblyProgram, module: *IR.ZirModule,
+                 bytes: *u8, length: usize, span: IR.ZirSourceSpan) -> s32 {
+    existing := StringGlobalFind(program, bytes, length, span)
+    if existing >= 0 { return existing }
+    if program.failed != 0 { return -1 }
+    array := ArrayTypeFind(program, 3, cast(s64)(length), span)
+    if program.failed != 0 { return -1 }
     if array < 0 {
         spelling := LIR.LirType.{kind = LirTypeKind.Array, element = 3, count = cast(s64)(length)}
         array = program.types.count

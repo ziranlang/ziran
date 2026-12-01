@@ -900,6 +900,14 @@ struct AssemblyProgram {
     int32_t string_type;
     uint8_t* interface;
     size_t interface_length;
+    int32_t* string_index;
+    int32_t string_index_capacity;
+    int32_t string_index_count;
+    int32_t strings_indexed;
+    int32_t* array_index;
+    int32_t array_index_capacity;
+    int32_t array_index_count;
+    int32_t arrays_indexed;
 };
 #ifdef ZIRAN_COMPILER_ZIR_LOWER_H_PRIVATE
 

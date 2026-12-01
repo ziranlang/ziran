@@ -554,6 +554,15 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), identity)
     }
     scope: *u8 = module_path_package(context_local, canonical)
+    found: *u8 = module_path_package(context_local, path)
+    if found != null && (scope == null || strcmp(scope, found) != 0) {
+        Diagnostic(Span(path, 1, 1), ParserCString("module.package_path"),
+            ParserCString("module %s of package %s at %s resolves to %s, outside its module path; build in the project with ziran build, which loads packages from the package map"),
+            cast(*u8)(*((((program).modules)[0]).name)), found, path, canonical)
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
     if (!(Serial.PathIsIR(path) != 0) && (package_scoped(context_local, scope) != 0)) {
         scoped: ParserArray128_u8
         if ((((program).module_count != 1) || !(package_identity(scope, cast(*u8)(*((((program).modules)[0]).name)), cast(*u8)(*((scoped).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), cast(*u8)(*((scoped).items))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {

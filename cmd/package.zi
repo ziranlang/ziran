@@ -286,6 +286,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     wasm_build: bool = false
     native_build: bool = false
     zx_build: bool = false
+    ts_build: bool = false
     if check || command == "ir" { executable = "zi2zir" }
     else if command == "api" { executable = "zi-api" }
     else if command == "inspect" { executable = ifx zx_inspect then "zi2zx" else "zi-inspect" }
@@ -303,10 +304,11 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         }
         if target == "--target=c" { executable = "zi2c" }
         else if target == "--target=go" { executable = "zi2go" }
+        else if target == "--target=ts" { executable = "zi2ts"; ts_build = true }
         else if target == "--target=wasm" { executable = "zi2zx"; wasm_build = true }
         else if target == "--target=zx" { executable = "zi2zx"; zx_build = true }
         else if target.count == 0 && !project { executable = "zi2zx"; native_build = true }
-        else { return PkgFail("build target must be c, go, wasm, or zx") }
+        else { return PkgFail("build target must be c, go, ts, wasm, or zx") }
     }
     if executable.count == 0 { return PkgFail("unknown Ziran command") }
     if PkgHasArgument(arguments, "--native-artifact") || PkgHasArgument(arguments, "--native-platform") {
@@ -413,7 +415,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     // that this one does not write are removed so they cannot be linked.
     // C and Go own output directories. Wasm is deliberately two format
     // conversions below: source/ZIR -> verified ZX -> WebAssembly.
-    if build && !wasm_build && !native_build && !zx_build {
+    if build && !wasm_build && !native_build && !zx_build && !ts_build {
         child[count] = "--prune-stale"
         count += 1
     }
@@ -451,7 +453,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     index: s32 = 0
     while index < cast(s32)arguments.count {
         part: string = arguments[index]
-        if !(build && (part == "--target=c" || part == "--target=go" ||
+        if !(build && (part == "--target=c" || part == "--target=go" || part == "--target=ts" ||
                        part == "--target=wasm" || part == "--target=zx")) {
             child[count] = part
             count += 1

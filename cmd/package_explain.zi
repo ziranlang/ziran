@@ -106,6 +106,7 @@ module.identity
 module.input
 module.limit
 module.not_found
+module.package_path
 module.parameter_conflict
 module.parameter_type
 module.parameter_unknown
@@ -321,6 +322,7 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="lint.unused_local", summary="A local variable is declared but never read.", action="Remove the declaration, or write unused NAME on the line below it when the binding is deliberate."},
         .{prefix="module.ambiguous", summary="A short import names a module that more than one file in the module roots provides.", action="Import it by its unique path, or keep one file for that module; the diagnostic lists the matching source paths."},
         .{prefix="module.converted_manifest", summary="The converted source manifest cannot be read or contains an invalid entry.", action="Rebuild the project with ziran so ts2zi can regenerate the source map."},
+        .{prefix="module.package_path", summary="A package module's file resolves outside the module path it was loaded from, so its package names would not match its imports.", action="Build in the project with ziran build, which loads packages from the package map, or keep the package's files inside its module path."},
         .{prefix="module.source_format", summary="The module input has an unsupported source format.", action="Use Ziran source, checked ZIR, or a TypeScript source that ziran can convert."},
         .{prefix="module.", summary="A module identity, path, cycle, limit, input, or parameter binding is invalid.", action="Check roots, module paths, import spelling, dependency cycles, file extensions, and that every import of a module gives its declared #module_parameters the same fitting values."},
         .{prefix="package.ambiguous", summary="A short import names a module that more than one direct dependency exports.", action="Import it as NAME/Module with the dependency name that should provide it; ziran pkg list shows each dependency's modules."},

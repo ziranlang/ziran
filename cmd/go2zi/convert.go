@@ -929,6 +929,18 @@ func (c *converter) filePrivateDeclaration(decl ast.Decl) bool {
 // go/types can erase the alias written in a signature. Prefer the source type
 // expression wherever it supplies that declaration's exact alias identity.
 func (c *converter) typeExpr(e ast.Expr) string {
+	if c.managed != nil && !c.active.generated {
+		if named, ok := types.Unalias(c.info.TypeOf(e)).(*types.Named); ok {
+			switch named.Underlying().(type) {
+			case *types.Basic:
+				if len(c.enums[named.Obj()]) == 0 {
+					return c.typename(named.Underlying(), e)
+				}
+			case *types.Interface:
+				return c.typename(named.Underlying(), e)
+			}
+		}
+	}
 	switch t := ast.Unparen(e).(type) {
 	case *ast.Ident:
 		if obj := c.object(t); obj != nil && obj.Pkg() == c.pkg {
@@ -1054,6 +1066,18 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		return "Map(" + c.typename(t.Key(), node) + ", " + c.typename(t.Elem(), node) + ")"
 	case *types.Named:
 		obj := t.Obj()
+		// Native storage uses the checked underlying scalar; managed descriptors
+		// retain the original Go defined-type identity for boxing/assertions.
+		if c.managed != nil && !c.active.generated {
+			switch underlying := t.Underlying().(type) {
+			case *types.Basic:
+				if len(c.enums[obj]) == 0 {
+					return c.typename(underlying, node)
+				}
+			case *types.Interface:
+				return c.typename(underlying, node)
+			}
+		}
 		if obj.Pkg() == nil && obj.Name() == "error" {
 			if c.managed != nil {
 				return "GoIface"
@@ -1077,6 +1101,9 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		}
 		return c.typename(types.Unalias(t), node)
 	case *types.Interface:
+		if c.managed != nil && !c.active.generated && !t.Empty() {
+			return "GoIface"
+		}
 		if t.Empty() {
 			if c.managed != nil {
 				return "GoAny"

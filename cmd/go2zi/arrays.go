@@ -12,6 +12,10 @@ import (
 // helper keeps that evaluation order even when the keys are out of order.
 func (c *converter) placedArrayLiteral(literal *ast.CompositeLit, typ types.Type, array *types.Array) (string, bool) {
 	needed := int64(len(literal.Elts)) != array.Len()
+	// Prefix pointer types do not form an unambiguous inline T.[...] literal.
+	if _, pointer := array.Elem().Underlying().(*types.Pointer); pointer {
+		needed = true
+	}
 	for _, element := range literal.Elts {
 		if _, keyed := element.(*ast.KeyValueExpr); keyed {
 			needed = true

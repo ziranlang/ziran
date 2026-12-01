@@ -131,6 +131,12 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 }
 
 func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, depth int) {
+	if kind == token.VAR && len(s.Names) == 2 && len(s.Values) == 1 && c.managed != nil && !c.active.generated {
+		if assertion, ok := ast.Unparen(s.Values[0]).(*ast.TypeAssertExpr); ok {
+			c.managedAssertionBinding([]ast.Expr{s.Names[0], s.Names[1]}, assertion, out, depth)
+			return
+		}
+	}
 	if kind != token.CONST && len(s.Values) != 0 && len(s.Values) != len(s.Names) {
 		c.fail(s, "tuple declaration requires a checked multiple-result binding")
 		return
@@ -1009,6 +1015,12 @@ func (c *converter) capturedRange(block *ast.BlockStmt, out io.Writer, depth int
 }
 
 func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
+	if len(s.Lhs) == 2 && len(s.Rhs) == 1 {
+		if assertion, ok := ast.Unparen(s.Rhs[0]).(*ast.TypeAssertExpr); ok && c.managed != nil && !c.active.generated {
+			c.managedAssertionBinding(s.Lhs, assertion, out, depth)
+			return
+		}
+	}
 	if c.bindMethodValue(s, out, depth) {
 		return
 	}

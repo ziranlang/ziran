@@ -75,11 +75,17 @@ PkgSourceEntryProblem :: (entry: string) -> string {
     if Trees.PathStatus(PkgJoin(entry, "/.git"), false).kind != .Directory || PathExists(PkgJoin(entry, "/.git/commondir")) {
         return "not a resolver checkout"
     }
-    revisions := string.["git", "-C", entry, "rev-parse", "HEAD", "refs/heads/pinned"]
-    pinned := PkgCapture(revisions[:], "")
-    if pinned.code != 0 || pinned.text.count != 81 || pinned.text[0:40] != pinned.text[41:81] {
+    head := string.["git", "-C", entry, "rev-parse", "--verify", "--quiet", "HEAD"]
+    origin := string.["git", "-C", entry, "config", "--get", "remote.origin.url"]
+    commit := PkgCapture(head[:], "")
+    url := PkgCapture(origin[:], "")
+    if commit.code != 0 || url.code != 0 || PkgSourceId(url.text, commit.text) != Trees.PathName(entry) {
         return "not at its pinned revision"
     }
+    pinned := string.["git", "-C", entry, "rev-parse", "--verify", "--quiet", "refs/heads/pinned"]
+    reference := PkgCapture(pinned[:], "")
+    if reference.code == 0 && reference.text != commit.text { return "not at its pinned revision" }
+    if reference.code != 0 && PathExists(PkgJoin(entry, "/.git/objects/info/alternates")) { return "borrows objects without a pinned ref" }
     flags := string.["git", "-C", entry, "ls-files", "-v"]
     listed := PkgCaptureRaw(flags[:], "")
     if listed.code != 0 || listed.text.count >= 1048575 { return "unreadable index" }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- TypeScript `await` works inside `finally`: pending returns, rejections, `break`
+  and `continue` resume or are overridden as in JavaScript.
+
 - TypeScript `await` works in `if`, `while`, `for` and `do` conditions and in
   `for` initialization and update clauses, including labeled `continue`, with a
   fresh captured `let` binding per iteration.

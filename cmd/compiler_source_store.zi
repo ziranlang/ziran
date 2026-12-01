@@ -209,18 +209,32 @@ remember_kept_text :: (thread: *CompilerThread, input: *u8, text: *u8, length: u
 }
 
 #scope_file
+text_word :: (text: *u8) -> u64 {
+    return ((cast(u64)((text)[0]) | (cast(u64)((text)[1]) << cast(u64)(8))) | ((cast(u64)((text)[2]) << cast(u64)(16)) | (cast(u64)((text)[3]) << cast(u64)(24)))) |
+        (((cast(u64)((text)[4]) << cast(u64)(32)) | (cast(u64)((text)[5]) << cast(u64)(40))) | ((cast(u64)((text)[6]) << cast(u64)(48)) | (cast(u64)((text)[7]) << cast(u64)(56))))
+}
+
+#scope_file
 text_hash :: (text: *u8, length: usize) -> u64 {
-    hash: u64 = cast(u64)(cast(u64)14695981039346656037)
-    {
-        i: usize = cast(usize)(0)
-        while check_loop_32 := (i < length) {
-            hash ^= cast(u64)(cast(u8)((text)[i]))
-            hash *= cast(u64)(cast(u64)1099511628211)
-            S15SupportPost4(*(i))
-        }
+    hash: u64 = cast(u64)(cast(u64)14695981039346656037) ^ cast(u64)(length)
+    i: usize = cast(usize)(0)
+    while (i + cast(usize)(8)) <= length {
+        hash = (hash ^ text_word(cast(*u8)(cast(usize)(text) + i))) * cast(u64)(cast(u64)11400714819323198485)
+        hash ^= (hash >> cast(u64)(32))
+        i += cast(usize)(8)
     }
+    tail: u64 = cast(u64)(0)
+    shift: u64 = cast(u64)(0)
+    while i < length {
+        tail |= (cast(u64)((text)[i]) << shift)
+        shift += cast(u64)(8)
+        i += cast(usize)(1)
+    }
+    hash = (hash ^ tail) * cast(u64)(cast(u64)11400714819323198485)
+    hash ^= (hash >> cast(u64)(29))
+    hash *= cast(u64)(cast(u64)13787848793156543929)
+    hash ^= (hash >> cast(u64)(32))
     return hash
-    unreachable
 }
 
 #scope_file
@@ -296,10 +310,11 @@ keep_text :: (thread: *CompilerThread, text: *u8, length: usize) -> *u8 {
             i: usize = cast(usize)(0)
             while check_loop_34 := (i < old_count) {
                 if ((old_texts)[i] != cast(*u8)((null))) {
-                    rehash_length: usize = strlen((old_texts)[i])
-                    rehash_hash: u64 = text_hash((old_texts)[i], rehash_length)
-                    rehash_slot: usize = kept_text_slot(texts, (old_texts)[i], rehash_length, rehash_hash)
-                    ((texts).hashes)[rehash_slot] = rehash_hash
+                    rehash_slot: usize = (cast(usize)((old_hashes)[i]) & (((texts).slot_count - cast(usize)(1))))
+                    while ((texts).texts)[rehash_slot] != cast(*u8)((null)) {
+                        rehash_slot = (((rehash_slot + cast(usize)(1))) & (((texts).slot_count - cast(usize)(1))))
+                    }
+                    ((texts).hashes)[rehash_slot] = (old_hashes)[i]
                     ((texts).texts)[rehash_slot] = (old_texts)[i]
                 }
                 S15SupportPost4(*(i))

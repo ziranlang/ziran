@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-01
+
 - Native code on ARMv7 and AArch64, Android included, runs a bundle from any
   thread, not only the one that created the instance: each thread has its own
   frame storage, step budget and stack limit, as on x86-64. Before, a call

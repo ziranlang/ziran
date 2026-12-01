@@ -637,6 +637,24 @@ int main(void) {
 }
 C
         },
+        .{name = "file_stream", code = 42, cgo = true, pipeline = true, engine_import = "libc:tmpfile", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    FILE *file = tmpfile();
+    if (file == NULL) { return 1; }
+    if (fputs("ab", file) < 0) { return 2; }
+    if (fputc('c', file) != 'c') { return 3; }
+    rewind(file);
+    char line[8] = {0};
+    if (fgets(line, 8, file) == NULL) { return 4; }
+    long at = ftell(file);
+    int end = fgetc(file);
+    int eof = feof(file);
+    fclose(file);
+    return line[0] - 'a' + line[2] - 'c' + (int)at + 38 + (end == EOF) + (eof != 0) - 1;
+}
+C
+        },
         .{name = "shared_default", code = 42, pipeline = true, handwritten = #string C
 static int forward(int input) {
     int result = 0;

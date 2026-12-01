@@ -1861,6 +1861,10 @@ Definite initialization follows partial writes to arrays of pointers, `sprintf`
 and `snprintf` with constant format arguments, the end pointer that `strtol`,
 `strtod` and their relatives store, and record fields written through a pointer
 taken just for that write, as zi2c emits them.
+A `FILE *` converts to an opaque `*void` handle for the C stream functions
+(`fopen`, `fclose`, `tmpfile`, `fputs`, `fgets`, `fputc`, `fgetc`, `feof`,
+`ftell`, `fseek`, `rewind`, `fread`, `fwrite`); `stdin`, `stdout` and `stderr`
+are data symbols and keep `c2zi.reference`.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string

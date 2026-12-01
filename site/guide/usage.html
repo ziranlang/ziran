@@ -1655,7 +1655,11 @@ definition; <code>__func__</code> retains one immutable name object per function
 Definite initialization follows partial writes to arrays of pointers, <code>sprintf</code>
 and <code>snprintf</code> with constant format arguments, the end pointer that <code>strtol</code>,
 <code>strtod</code> and their relatives store, and record fields written through a pointer
-taken just for that write, as zi2c emits them.</p>
+taken just for that write, as zi2c emits them.
+A <code>FILE *</code> converts to an opaque <code>*void</code> handle for the C stream functions
+(<code>fopen</code>, <code>fclose</code>, <code>tmpfile</code>, <code>fputs</code>, <code>fgets</code>, <code>fputc</code>, <code>fgetc</code>, <code>feof</code>,
+<code>ftell</code>, <code>fseek</code>, <code>rewind</code>, <code>fread</code>, <code>fwrite</code>); <code>stdin</code>, <code>stdout</code> and <code>stderr</code>
+are data symbols and keep <code>c2zi.reference</code>.</p>
 <p>The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
 output. Generated C preserves the identity of emitted external definitions

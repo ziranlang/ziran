@@ -39,16 +39,95 @@ CheckoutHealthy :: (test: *NativeTest, path: string, sources: string, commit: st
     names: Vec(string)
     if !NativeAssert(test, ListDirectory(sources, *names), "list checkout cache") { return false }
     count: s64
+    stores: s64
     for name: names {
-        if TextHasSuffix(name, ".lock") || name == ignored { continue }
+        if TextHasSuffix(name, ".lock") || TextHasSuffix(name, ".use") || TextHasPrefix(name, ".") || name == ignored { continue }
+        if TextHasSuffix(name, ".git") { stores += 1; continue }
         if !NativeAssert(test, name == PathName(path), "checkout left an extra entry or temporary directory") { return false }
         count += 1
     }
     head := string.["rev-parse", "HEAD"]
     clean := string.["status", "--porcelain", "--untracked-files=all"]
     files := NativeFiles(CheckPath(path, "src"), "")
-    return NativeAssert(test, count == 1 && FixtureGit(test, path, head[:]) == commit && FixtureGit(test, path, clean[:]) == "" && files.count == 40,
+    return NativeAssert(test, count == 1 && stores == 1 && FixtureGit(test, path, head[:]) == commit && FixtureGit(test, path, clean[:]) == "" && files.count == 40,
         "published checkout is incomplete, dirty or at the wrong revision")
+}
+
+FixtureVersions :: (test: *NativeTest, source: string) -> bool {
+    if !FixtureInit(test, source) { return false }
+    for version: cast(s64)0..2 {
+        for number: cast(s64)0..39 {
+            file := CheckPath(source, CheckConcat("src/part", CheckConcat(CheckNumber(number), ".zi")))
+            text := CheckConcat("Value", CheckConcat(CheckNumber(number), CheckConcat(" :: ", CheckConcat(CheckNumber(version), ";\n"))))
+            if !NativeWrite(test, file, text) { return false }
+        }
+        unused FixtureCommit(test, source, CheckConcat("fixture ", CheckNumber(version)))
+    }
+    return true
+}
+
+StoreShared :: (test: *NativeTest, sources: string, paths: []string) -> bool {
+    names: Vec(string)
+    if !NativeAssert(test, ListDirectory(sources, *names), "list checkout cache") { return false }
+    store := ""
+    for name: names {
+        if !TextHasSuffix(name, ".git") { continue }
+        if !NativeAssert(test, store == "", "one repository has two object stores") { return false }
+        store = CheckPath(sources, name)
+    }
+    if !NativeAssert(test, store != "", "revisions do not share an object store") { return false }
+    for path: paths {
+        borrowed := TextTrim(NativeRead(test, CheckPath(path, ".git/objects/info/alternates")))
+        packs := NativeFiles(CheckPath(path, ".git/objects/pack"), ".pack")
+        if !NativeAssert(test, borrowed == CheckPath(store, "objects") && packs.count == 0, "a revision copied the shared objects") { return false }
+    }
+    return true
+}
+
+Idle :: (test: *NativeTest, entry: string) -> bool {
+    touch := string.["touch", "-d", "5 days ago", CheckConcat(entry, ".lock")]
+    return NativeRun(test, touch[:]).code == 0
+}
+
+Prune :: (test: *NativeTest, dry: bool) -> string {
+    ziran := EnvironmentText("ZIRAN_COMPILER_UNDER_TEST")
+    command := string.[ziran, "pkg", "cache", "prune", "--older-than", "3", "--dry-run"]
+    return NativeRun(test, command[0:ifx dry then 7 else 6]).output
+}
+
+CacheSharing :: (test: *NativeTest, root: string) -> bool {
+    source := CheckPath(root, "source")
+    if !FixtureIsolation(test, root) || !FixtureVersions(test, source) { return false }
+    url := CheckConcat("file://", source)
+    sources := CheckPath(root, "cache/ziran/sources")
+    revisions: [3]string
+    for back: cast(s64)0..2 {
+        revision := string.["rev-parse", CheckConcat("HEAD~", CheckNumber(back))]
+        revisions[back] = FixtureGit(test, source, revision[:])
+    }
+    leased := CheckoutAll(test, url, revisions[1], 1)
+    idle := CheckoutAll(test, url, revisions[0], 1)
+    pair := string.[leased, idle]
+    if test.failed || !StoreShared(test, sources, pair[:]) || !Idle(test, leased) || !Idle(test, idle) { return false }
+    lease := LockPath(CheckConcat(leased, ".use"), false)
+    unused RemoveFile(CheckPath(sources, ".swept"))
+    fresh := CheckoutAll(test, url, revisions[2], 1)
+    UnlockPath(lease)
+    if !NativeAssert(test, lease >= 0 && IsDirectory(leased) && !PathExists(idle) && IsDirectory(fresh), "the exit sweep removed a leased entry or kept an idle one") { return false }
+    if !NativeWrite(test, CheckPath(leased, "notes.txt"), "local\n") || !Idle(test, fresh) { return false }
+    kept := CheckConcat(CheckConcat("kept ", leased), ": local changes in 1 paths")
+    listed := Prune(test, true)
+    if !NativeAssert(test, TextContains(listed, CheckConcat("would remove ", fresh)) && TextContains(listed, kept) && IsDirectory(fresh), CheckConcat("dry-run prune changed the cache or missed an entry: ", listed)) { return false }
+    pruned := Prune(test, false)
+    if !NativeAssert(test, TextContains(pruned, CheckConcat("removed ", fresh)) && TextContains(pruned, kept) && !PathExists(fresh) && IsDirectory(leased), CheckConcat("prune removed local changes or kept an idle entry: ", pruned)) { return false }
+    unused RemoveFile(CheckPath(leased, "notes.txt"))
+    emptied := Prune(test, false)
+    names: Vec(string)
+    if !NativeAssert(test, ListDirectory(sources, *names), "list checkout cache") { return false }
+    for name: names {
+        if !NativeAssert(test, TextHasSuffix(name, ".lock") || TextHasSuffix(name, ".use") || TextHasPrefix(name, "."), CheckConcat("prune left ", name)) { return false }
+    }
+    return NativeAssert(test, TextContains(emptied, "no entry borrows from it"), CheckConcat("prune kept an unborrowed store: ", emptied))
 }
 
 // A fresh compiler pin is shared just like a source checkout. Its recipe
@@ -105,15 +184,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         root := CheckPath(test.work, name)
         if !FixtureIsolation(*test, root) { return 1 }
         source := CheckPath(root, "source")
-        if !FixtureInit(*test, source) { return 1 }
-        for version: cast(s64)0..2 {
-            for number: cast(s64)0..39 {
-                file := CheckPath(source, CheckConcat("src/part", CheckConcat(CheckNumber(number), ".zi")))
-                text := CheckConcat("Value", CheckConcat(CheckNumber(number), CheckConcat(" :: ", CheckConcat(CheckNumber(version), ";\n"))))
-                if !NativeWrite(*test, file, text) { return 1 }
-            }
-            unused FixtureCommit(*test, source, CheckConcat("fixture ", CheckNumber(version)))
-        }
+        if !FixtureVersions(*test, source) { return 1 }
         revision := string.["rev-parse", "HEAD~1"]
         commit := FixtureGit(*test, source, revision[:])
         url := CheckConcat("file://", source)
@@ -131,7 +202,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
                 !NativeAssert(*test, IsDirectory(stale), "another checkout removed a stale sibling it does not own") { return 1 }
         }
     }
-    if !ToolchainBuildAll(*test, CheckPath(test.work, "compiler")) || test.failed { return 1 }
-    print("Local package checkout tests: parallel fresh/repair consumers share healthy entries, compiler pins build once, and stale siblings survive\n")
+    if !CacheSharing(*test, CheckPath(test.work, "shared")) || !ToolchainBuildAll(*test, CheckPath(test.work, "compiler")) || test.failed { return 1 }
+    print("Local package checkout tests: parallel fresh/repair consumers share healthy entries, revisions share one object store, exit sweeps keep leased entries, prune keeps local changes, compiler pins build once, and stale siblings survive\n")
     return 0
 }

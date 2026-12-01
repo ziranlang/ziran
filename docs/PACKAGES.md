@@ -352,6 +352,18 @@ and produce a `package cache ... preserved at` diagnostic. Failed entries are
 never automatically deleted. Redirected, sparse or flagged checkouts are refused;
 explicit local overrides remain user-owned and are never repaired this way.
 
+Checkouts of one repository borrow its objects from a shared store in the same
+`sources/` directory, so each revision keeps only its files and the objects it
+adds. A checkout unused for three days is removed when a later command exits,
+at most once an hour per cache, unless a running command uses it, it has local
+changes or untracked files, or it fails validation. A store goes once no
+checkout borrows from it. `ziran pkg cache prune [--older-than DAYS]
+[--dry-run]` runs that sweep now and lists each checkout it removes or keeps,
+with the reason. Script builds under `native/` and package artifacts under
+`artifacts/` are trimmed to 8 GiB each, least recently used first; set
+`ZIRAN_SCRIPT_CACHE_MAX_BYTES` or `ZIRAN_ARTIFACT_CACHE_MAX_BYTES` in bytes to
+change that. Artifacts unused for seven days are removed.
+
 `ziran pkg path` returns the checkout selected by the lock, including a unique
 transitive dependency. Add `--submodules` when a platform build needs its
 vendored backend source. The command initializes the submodules at the commits

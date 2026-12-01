@@ -1,0 +1,360 @@
+#import "package_common"
+#import "file_linux"
+#import "byte_text_linux"
+#import "c_string"
+#import "number_text"
+#import "compiler_foreign"
+using Vectors :: #import "vec"
+Sorting :: #import "sort"
+Trees :: #import "file_tree_linux"
+Clock :: #import "date_time_linux"
+
+#scope_file
+libc :: #system_library "libc";
+PkgCacheExitHandler :: #type () #c_call;
+PkgAtExitRaw :: (handler: PkgCacheExitHandler) -> s32 #foreign libc "atexit";
+
+PkgCacheDay :: 86400
+PkgSourceSweepSeconds :: 3600
+PkgSourceIdleDays :: 3
+
+PkgArtifactIdleDays :: 7
+PkgCacheDefaultBytes :: 8589934592
+
+pkg_sources_root: string;
+pkg_artifacts_root: string;
+pkg_cache_registered: bool;
+
+PkgSourceHex :: (text: string) -> bool {
+    for byte: text {
+        if !(byte >= #char "0" && byte <= #char "9") && !(byte >= #char "a" && byte <= #char "f") { return false }
+    }
+    return true
+}
+
+PkgSourceEntryName :: (name: string) -> bool {
+    return name.count == 17 && name[0] == #char "p" && PkgSourceHex(name[1:])
+}
+
+PkgSourceStoreName :: (name: string) -> bool {
+    return name.count == 21 && name[0] == #char "s" && PkgSourceHex(name[1:17]) && name[17:] == ".git"
+}
+
+PkgSourceTemporaryName :: (name: string) -> bool {
+    if name.count < 5 { return false }
+    for at: 0..name.count - 5 {
+        if name[at:at + 5] == ".tmp-" { return true }
+    }
+    return false
+}
+
+PkgCacheNumber :: (value: s64) -> string {
+    digits: [24]u8
+    return PkgJoin("", FormatInteger(value, digits[:]))
+}
+
+PkgCacheMegabytes :: (bytes: s64) -> string {
+    return PkgJoin(PkgCacheNumber((bytes + 524288) / 1048576), " MB")
+}
+
+PkgSourceStoreOf :: (entry: string) -> string {
+    alternates := PkgRead(PkgJoin(entry, "/.git/objects/info/alternates"))
+    if !alternates.valid { return "" }
+    path := PkgTrim(alternates.text)
+    if path.count < 8 || path[path.count - 8:] != "/objects" { return "" }
+    return Trees.PathName(path[0:path.count - 8])
+}
+
+PkgSourceLastUsed :: (sources: string, name: string) -> s64 {
+    used := Trees.PathStatus(PkgJoin3(sources, "/", PkgJoin(name, ".lock")), false)
+    if used.kind == .File { return used.modified }
+    return Trees.PathStatus(PkgJoin3(sources, "/", name), false).modified
+}
+
+PkgSourceEntryProblem :: (entry: string) -> string {
+    if Trees.PathStatus(PkgJoin(entry, "/.git"), false).kind != .Directory || PathExists(PkgJoin(entry, "/.git/commondir")) {
+        return "not a resolver checkout"
+    }
+    revisions := string.["git", "-C", entry, "rev-parse", "HEAD", "refs/heads/pinned"]
+    pinned := PkgCapture(revisions[:], "")
+    if pinned.code != 0 || pinned.text.count != 81 || pinned.text[0:40] != pinned.text[41:81] {
+        return "not at its pinned revision"
+    }
+    flags := string.["git", "-C", entry, "ls-files", "-v"]
+    listed := PkgCaptureRaw(flags[:], "")
+    if listed.code != 0 || listed.text.count >= 1048575 { return "unreadable index" }
+    at: s64 = 0
+    while at < listed.text.count {
+        if listed.text[at] != #char "H" { return "index hides file changes" }
+        while at < listed.text.count && listed.text[at] != #char "\n" { at += 1 }
+        at += 1
+    }
+    status := string.["git", "-C", entry, "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "--untracked-files=all"]
+    changed := PkgCaptureRaw(status[:], "")
+    if changed.code != 0 || changed.text.count >= 1048575 { return "unreadable status" }
+    if changed.text.count == 0 { return "" }
+    paths: s64 = 0
+    for byte: changed.text { if byte == #char "\n" { paths += 1 } }
+    return PkgJoin3("local changes in ", PkgCacheNumber(paths), " paths")
+}
+
+PkgSourceReferences :: (sources: string, names: []string, store: string) -> bool {
+    for name: names {
+        if !PkgSourceEntryName(name) && !PkgSourceTemporaryName(name) { continue }
+        if PkgSourceStoreOf(PkgJoin3(sources, "/", name)) == store { return true }
+    }
+    return false
+}
+
+PkgCacheExit :: () {
+    if pkg_sources_root.count > 0 { unused PkgSourcesSweep(pkg_sources_root, PkgSourceIdleDays, false, false) }
+    if pkg_artifacts_root.count > 0 { PkgArtifactsSweep(pkg_artifacts_root) }
+}
+
+PkgCacheRegister :: () {
+    if pkg_cache_registered { return }
+    pkg_cache_registered = true
+    unused PkgAtExitRaw(PkgCacheExit)
+}
+
+PkgArtifactName :: (name: string) -> bool {
+    return name.count == 64 && PkgSourceHex(name)
+}
+
+PkgArtifactsSweep :: (cache: string) {
+    now := Clock.UnixNow()
+    maintenance := Trees.LockPath(PkgJoin(cache, "/.maintenance"), true, false)
+    if maintenance < 0 { return }
+    defer Trees.UnlockPath(maintenance)
+    marker := PkgJoin(cache, "/.swept")
+    swept := Trees.PathStatus(marker, false)
+    if swept.kind == .File && swept.modified <= now && swept.modified > now - PkgSourceSweepSeconds { return }
+    names: Vec(string)
+    listed := Trees.ListDirectory(cache, *names)
+    defer Trees.FreeDirectoryNames(*names)
+    if !listed { return }
+    items: Vec(PkgCacheItem)
+    defer VecFree(items)
+    for name: names {
+        path := PkgJoin3(cache, "/", name)
+        info := Trees.PathStatus(path, false)
+        if info.kind != .Directory { continue }
+        if name.count > 7 && name[0:7] == ".stage." {
+            if info.modified < now - PkgCacheDay { unused Trees.RemoveTree(path) }
+            continue
+        }
+        if !PkgArtifactName(name) { continue }
+        used := Trees.PathStatus(PkgJoin(path, "/artifact.tsv"), false)
+        last := ifx used.kind == .File then used.modified else info.modified
+        if last < now - PkgArtifactIdleDays * PkgCacheDay {
+            unused Trees.RemoveTree(path)
+            continue
+        }
+        unused VecPush(items, PkgCacheItem.{path = path, used = last, bytes = PkgCacheTreeBytes(path)})
+    }
+    unused PkgCacheTrim(items[:], PkgCacheBudget("ZIRAN_ARTIFACT_CACHE_MAX_BYTES"), "")
+    unused PkgWrite(marker, "")
+}
+
+#scope_export
+PkgCacheTreeBytes :: (path: string) -> s64 {
+    info := Trees.PathStatus(path, false)
+    if info.kind == .File { return info.size }
+    if info.kind != .Directory { return 0 }
+    cursor := OpenDirectory(path)
+    if !cursor.valid { return 0 }
+    total: s64 = 0
+    while true {
+        entry := NextDirectoryEntry(*cursor)
+        if !entry.valid { break }
+        name := TextFromBytes(entry.name[0:cast(s64)entry.name_count])
+        if name == "." || name == ".." { continue }
+        total += PkgCacheTreeBytes(PkgJoin3(path, "/", name))
+    }
+    unused CloseDirectory(*cursor)
+    return total
+}
+
+PkgStoreName :: (key: string) -> string {
+    digest := PkgDigest(key)
+    if digest.count < 16 { return "" }
+    return PkgJoin3("s", digest[0:16], ".git")
+}
+
+PkgSourceLease :: (sources: string, id: string) {
+    PkgCacheTouch(PkgJoin3(sources, "/", PkgJoin(id, ".lock")))
+    unused Trees.LockPath(PkgJoin3(sources, "/", PkgJoin(id, ".use")), false, true)
+    pkg_sources_root = sources
+    PkgCacheRegister()
+}
+
+PkgCacheItem :: struct { path: string; used: s64; bytes: s64 }
+
+PkgCacheBudget :: (variable: string) -> s64 {
+    configured := PkgGetenv(variable)
+    if configured.count == 0 { return PkgCacheDefaultBytes }
+    value, count := IntegerPrefix(configured)
+    if count != configured.count || value < 0 { return PkgCacheDefaultBytes }
+    return value
+}
+
+PkgCacheTrim :: (items: []PkgCacheItem, budget: s64, lease: string) -> s64 {
+    total: s64 = 0
+    for item: items { total += item.bytes }
+    if total <= budget || items.count > 1048575 { return 0 }
+    keys: Vec(s64)
+    defer VecFree(keys)
+    for item, index: items { unused VecPush(keys, (item.used << 20) | index) }
+    Sorting.Sort(keys[:])
+    target := budget - budget / 10
+    removed: s64 = 0
+    for key: keys {
+        if total <= target { break }
+        item := items[key & 1048575]
+        held: s32 = -1
+        if lease.count > 0 {
+            held = Trees.LockPath(PkgJoin3(item.path, "/", lease), true, false)
+            if held < 0 { continue }
+        }
+        if Trees.RemoveTree(item.path) {
+            total -= item.bytes
+            removed += item.bytes
+        }
+        Trees.UnlockPath(held)
+    }
+    return removed
+}
+
+PkgCacheTouch :: (path: string) {
+    name: [4096]u8
+    if CopyCString(path, name[:]) { unused UpdateTimesRaw(-100, *name[0], null, 0) }
+}
+
+PkgArtifactUsed :: (cache: string, directory: string, hit: bool) {
+    if hit { PkgCacheTouch(PkgJoin(directory, "/artifact.tsv")) }
+    pkg_artifacts_root = cache
+    PkgCacheRegister()
+}
+
+PkgSourcesSweep :: (sources: string, idle_days: s64, dry_run: bool, report: bool) -> bool {
+    if !DirectoryExists(sources) { return true }
+    now := Clock.UnixNow()
+    maintenance := Trees.LockPath(PkgJoin(sources, "/.maintenance"), true, report)
+    if maintenance < 0 {
+        if report { unused PkgFail(PkgJoin("cannot lock the package source cache ", sources)) }
+        return !report
+    }
+    defer Trees.UnlockPath(maintenance)
+    marker := PkgJoin(sources, "/.swept")
+    if !report {
+        swept := Trees.PathStatus(marker, false)
+        if swept.kind == .File && swept.modified <= now && swept.modified > now - PkgSourceSweepSeconds { return true }
+    }
+    names: Vec(string)
+    if !Trees.ListDirectory(sources, *names) {
+        Trees.FreeDirectoryNames(*names)
+        if report { unused PkgFail(PkgJoin("cannot list the package source cache ", sources)) }
+        return !report
+    }
+    defer Trees.FreeDirectoryNames(*names)
+    removed: Vec(string)
+    defer VecFree(removed)
+    verb := ifx dry_run then "would remove " else "removed "
+    freed: s64 = 0
+    kept: s64 = 0
+    for name: names {
+        entry := PkgJoin3(sources, "/", name)
+        if PkgSourceTemporaryName(name) {
+            info := Trees.PathStatus(entry, false)
+            if !dry_run && info.kind == .Directory && info.modified < now - PkgCacheDay { unused Trees.RemoveTree(entry) }
+            continue
+        }
+        if !PkgSourceEntryName(name) { continue }
+        idle := (now - PkgSourceLastUsed(sources, name)) / PkgCacheDay
+        if idle < idle_days { continue }
+        lock := Trees.LockPath(PkgJoin(entry, ".lock"), true, false)
+        if lock < 0 {
+            kept += 1
+            if report { PkgPrint(PkgJoin3("kept ", entry, ": being resolved\n"), false) }
+            continue
+        }
+        lease := Trees.LockPath(PkgJoin(entry, ".use"), true, false)
+        problem := ifx lease < 0 then "in use" else PkgSourceEntryProblem(entry)
+        if problem.count == 0 {
+            bytes := ifx report then PkgCacheTreeBytes(entry) else 0
+            if dry_run || Trees.RemoveTree(entry) {
+                unused VecPush(removed, name)
+                freed += bytes
+                if report {
+                    PkgPrint(PkgJoin3(verb, entry, PkgJoin3(" (", PkgCacheMegabytes(bytes), PkgJoin3(", idle ", PkgCacheNumber(idle), " days)\n"))), false)
+                }
+            } else {
+                problem = "cannot remove it"
+            }
+        }
+        if problem.count > 0 {
+            kept += 1
+            if report { PkgPrint(PkgJoin3(PkgJoin3("kept ", entry, ": "), problem, "\n"), false) }
+        }
+        Trees.UnlockPath(lease)
+        Trees.UnlockPath(lock)
+    }
+    for name: names {
+        if !PkgSourceStoreName(name) { continue }
+        remaining := false
+        for other: names {
+            if !PkgSourceEntryName(other) && !PkgSourceTemporaryName(other) { continue }
+            gone := false
+            for done: removed { if done == other { gone = true } }
+            if !gone && PkgSourceStoreOf(PkgJoin3(sources, "/", other)) == name { remaining = true }
+        }
+        if remaining { continue }
+        store := PkgJoin3(sources, "/", name)
+        lock := Trees.LockPath(PkgJoin(store[0:store.count - 4], ".lock"), true, false)
+        if lock < 0 { continue }
+        current: Vec(string)
+        listed := Trees.ListDirectory(sources, *current)
+        borrowed := !listed || (!dry_run && PkgSourceReferences(sources, current[:], name))
+        Trees.FreeDirectoryNames(*current)
+        if !borrowed {
+            bytes := ifx report then PkgCacheTreeBytes(store) else 0
+            if dry_run || Trees.RemoveTree(store) {
+                freed += bytes
+                if report { PkgPrint(PkgJoin3(verb, store, PkgJoin3(" (", PkgCacheMegabytes(bytes), ", no entry borrows from it)\n")), false) }
+            }
+        }
+        Trees.UnlockPath(lock)
+    }
+    if !dry_run { unused PkgWrite(marker, "") }
+    if report {
+        PkgPrint(PkgJoin3(PkgJoin3(ifx dry_run then "would free " else "freed ", PkgCacheMegabytes(freed), " from "),
+            PkgCacheNumber(removed.count), PkgJoin3(" entries; kept ", PkgCacheNumber(kept), " idle entries\n")), false)
+    }
+    return true
+}
+
+PkgSourcesCacheCommand :: (arguments: []string, cache: string) -> s32 {
+    usage := "usage: ziran pkg cache prune [--older-than DAYS] [--dry-run]\n"
+    if arguments.count == 0 || arguments[0] != "prune" { PkgPrint(usage, true); return 2 }
+    days: s64 = PkgSourceIdleDays
+    dry_run := false
+    index: s64 = 1
+    while index < arguments.count {
+        if arguments[index] == "--dry-run" {
+            dry_run = true
+            index += 1
+        } else if arguments[index] == "--older-than" && index + 1 < arguments.count {
+            value, count := IntegerPrefix(arguments[index + 1])
+            if count == 0 || count != arguments[index + 1].count || value < 0 {
+                return PkgFail(PkgJoin("--older-than needs a whole number of days, not ", arguments[index + 1]))
+            }
+            days = value
+            index += 2
+        } else {
+            PkgPrint(usage, true)
+            return 2
+        }
+    }
+    if !PkgSourcesSweep(PkgJoin(cache, "/sources"), days, dry_run, true) { return 1 }
+    return 0
+}

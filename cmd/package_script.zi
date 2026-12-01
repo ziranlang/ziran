@@ -1,5 +1,6 @@
 #import "package_common"
 #import "package_typescript"
+#import "package_cache"
 #import "file_linux"
 #import "byte_text_linux"
 #import "text"
@@ -57,6 +58,8 @@ CacheExpire :: (native: string) {
     cursor := OpenDirectory(native)
     if !cursor.valid { return }
     defer CloseDirectory(*cursor)
+    recent: Vec(PkgCacheItem)
+    defer VecFree(recent)
     while true {
         entry := NextDirectoryEntry(*cursor)
         if !entry.valid { break }
@@ -64,14 +67,20 @@ CacheExpire :: (native: string) {
         if !CacheDigestName(name) { continue }
         path: Vec(u8); BuilderPrint(*path, "%/%", native, name)
         directory := TextView(path[:])
-        if Trees.PathStatus(directory, false).kind != .Directory ||
-           CacheLastUsed(directory) > now - ScriptCacheIdleSeconds { continue }
+        if Trees.PathStatus(directory, false).kind != .Directory { continue }
+        used := CacheLastUsed(directory)
+        if used > now - ScriptCacheIdleSeconds {
+            owned := PkgJoin("", directory)
+            unused VecPush(recent, PkgCacheItem.{path = owned, used = used, bytes = PkgCacheTreeBytes(owned)})
+            continue
+        }
         lease_path: Vec(u8); BuilderPrint(*lease_path, "%/.in-use", directory)
         lease := Trees.LockPath(TextView(lease_path[:]), true, false)
         if lease < 0 { continue }
         unused Trees.RemoveTree(directory)
         Trees.UnlockPath(lease)
     }
+    unused PkgCacheTrim(recent[:], PkgCacheBudget("ZIRAN_SCRIPT_CACHE_MAX_BYTES"), ".in-use")
     unused PkgWrite(TextView(swept_path[:]), "")
 }
 

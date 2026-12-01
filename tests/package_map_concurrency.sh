@@ -24,3 +24,33 @@ for form in source saved; do
     "$ziran" run --target=c --root "$repo/tests" "$repo/tests/package_map_concurrency_cases.zi" -- \
         "$output/probe" "" "$tool"
 done
+
+mkdir -p "$work/app" "$work/dependency"
+cat > "$work/app/main.zi" <<'ZI'
+Button :: #import "kit/tsx/button"
+#program_export
+main :: () -> s32 { return cast(s32)Button.Answer() }
+ZI
+cat > "$work/dependency/button_view.tsx" <<'TS'
+export function Answer(): number { return 42; }
+TS
+map=$work/profile.tsv
+std=${ZIRAN_STD:-$repo/std}
+printf 'P\troot\t%s\nP\tstd\t%s\nP\tkit\t%s\nM\tstd\toption\t%s\nD\troot\tkit/tsx/button\tkit\tbutton_view\nM\tkit\tbutton_view\t%s\n' \
+    "$work/app" "$std" "$work/dependency" "$std/option.zi" "$work/dependency/button_view.tsx" > "$map"
+relative=${map#"$repo/"}
+"$ziran" bundle --package-map "$relative" --root "$work/app" --entry main:main \
+    -o "$work/mapped.zx" "$work/app/main.zi"
+test "$("$ziran" run --backend engine "$work/mapped.zx")" = 42
+if ZIRAN_PACKAGE_MAP=$map "$ziran" check --root "$work/app" "$work/app/main.zi" > "$work/unmapped" 2>&1; then
+    exit 1
+fi
+if "$ziran" check --diagnostics=json --package-map "$work/missing.tsv" > "$work/diagnostic" 2>&1; then
+    exit 1
+fi
+grep -Fq 'package.map_missing' "$work/diagnostic"
+grep -Fq "$work/missing.tsv" "$work/diagnostic"
+if "$ziran" check --diagnostics=json --package-map "$relative" --project > "$work/diagnostic" 2>&1; then
+    exit 1
+fi
+grep -Fq 'package.map_with_project' "$work/diagnostic"

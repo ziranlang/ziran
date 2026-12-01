@@ -273,7 +273,7 @@ PkgNativeLibraries :: (current: *PkgManifest) -> string {
 PkgDispatch :: (command: string, arguments: []string, project: bool,
     root: string, locked: *PkgLock, current: *PkgManifest,
     launcher: string, extra_names: []string, extra_values: []string,
-    current_toolchain: bool = false) -> s32 {
+    current_toolchain: bool = false, package_map: string = "") -> s32 {
     executable: string = ""
     check: bool = command == "check"
     bundle: bool = command == "bundle" || command == "run"
@@ -347,7 +347,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     names: [9]string
     values: [9]string
     names[0] = "ZIRAN_PACKAGE_MAP"
-    values[0] = ""
+    values[0] = package_map
     // The tool names the driver that chose it when it rejects a file another
     // toolchain wrote.
     names[1] = "ZIRAN_DRIVER"
@@ -980,7 +980,7 @@ PkgUsage :: (command: string) -> string {
     if command == "explain" { return "usage: ziran explain CODE [--json] | ziran explain --list [--json]\n" }
     if command == "learn" { return LearnUsage() }
     if command == "api" {
-        return "usage: ziran api [--json | --typescript --out DIR] [--diagnostics=text|json] [--target c|go|zx] [--target-os OS] [--target-cpu CPU] [--module NAME] [--symbol NAME|ID] [--imports-only] [--max-symbols N] [--max-bytes N] [--module-path DIR] [--define NAME] [--project [--current-toolchain] | --root DIR] file.zi|file.ts|file.tsx|file.zir ...\n"
+        return "usage: ziran api [--json | --typescript --out DIR] [--diagnostics=text|json] [--target c|go|zx] [--target-os OS] [--target-cpu CPU] [--module NAME] [--symbol NAME|ID] [--imports-only] [--max-symbols N] [--max-bytes N] [--module-path DIR] [--package-map FILE] [--define NAME] [--project [--current-toolchain] | --root DIR] file.zi|file.ts|file.tsx|file.zir ...\n"
     }
     if command == "new" {
         return "usage: ziran new DIR [--template SOURCE[:NAME]] [--ref REF] [--name NAME] [--overrides FILE]\n"
@@ -1000,16 +1000,16 @@ PkgUsage :: (command: string) -> string {
     if command == "tool" { return "usage: ziran tool PACKAGE COMMAND [ARGS]\n" }
     if command == "install" { return "usage: ziran install [--prefix DIR] [--locked] [--offline]\n" }
     if command == "check" {
-        return "usage: ziran check [--project [--current-toolchain]] [--checks] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran check [--project [--current-toolchain]] [--checks] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [--package-map FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "ir" {
-        return "usage: ziran ir [--project [--current-toolchain]] [--checks] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran ir [--project [--current-toolchain]] [--checks] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [--package-map FILE] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "build" {
-        return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--project [--current-toolchain]] [--root DIR] [--module-path DIR] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n       ziran build --script FILE.zi|FILE.zir [--backend engine|native]\n"
+        return "usage: ziran build [--target=c|go|wasm|zx] [--thorough|--quickest] [--emit-main|--exe --entry module:function] [--project [--current-toolchain]] [--root DIR] [--module-path DIR] [--package-map FILE] [-o FILE|DIR] [file.zi|file.ts|file.tsx|file.zir ...]; in a project: ziran build\n       ziran build --script FILE.zi|FILE.zir [--backend engine|native]\n"
     }
     if command == "bundle" {
-        return "usage: ziran bundle --entry module:function [--project [--current-toolchain]] [--zx-lock FILE] [--thorough|--quickest] [--root DIR] [--module-path DIR] [--bind CALLER:CAPABILITY=PROVIDER:FUNCTION] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n       ziran bundle --library NAME --export module:function [--project [--current-toolchain]] [--thorough|--quickest] [--require-module IFACE=NAME] [--import CALLER:FUNCTION=IFACE:EXPORT] [--root DIR] [--module-path DIR] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran bundle --entry module:function [--project [--current-toolchain]] [--zx-lock FILE] [--thorough|--quickest] [--root DIR] [--module-path DIR] [--package-map FILE] [--bind CALLER:CAPABILITY=PROVIDER:FUNCTION] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n       ziran bundle --library NAME --export module:function [--project [--current-toolchain]] [--thorough|--quickest] [--require-module IFACE=NAME] [--import CALLER:FUNCTION=IFACE:EXPORT] [--root DIR] [--module-path DIR] [--package-map FILE] [-o FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "run" {
         return "usage: ziran run [--zx-lock FILE] [--offline] FILE.zx | ziran run [--project [--current-toolchain]] [--target=c [--no-cache] [--thorough|--quickest]] [--root DIR] [--entry module:function] [FILE.zi|FILE.ts|FILE.tsx [-- ARGS]]; in a project: ziran run [-- ARGS]\n"
@@ -1236,6 +1236,12 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
         separator = ScriptArgumentEnd(arguments)
     }
     flags: []string = arguments[0:separator]
+    accepts_package_map := command == "bundle" || command == "build" || command == "check" ||
+        command == "api" || command == "ir"
+    explicit_package_map := accepts_package_map && PkgHasArgument(flags, "--package-map")
+    if explicit_package_map && PkgHasArgument(flags, "--project") {
+        return PkgFailCode("package.map_with_project", "--package-map cannot be combined with --project")
+    }
     root: string = ""
     // `ziran run`, `build`, and `check` without a file, inside a project,
     // work on the project's own program; with a file they resolve its
@@ -1247,6 +1253,7 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
     implied: bool = false
     if (command == "run" || command == "build" || command == "check" || command == "api") &&
         !PkgHasArgument(flags, "--project") &&
+        !explicit_package_map &&
         !PkgHasArgument(flags, "--root") &&
         !PkgHasArgument(flags, "--module-path") &&
         !PkgHasBundle(flags[1:]) {
@@ -1295,9 +1302,24 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
     generated := PkgStrings(arguments.count)
     if generated.count != arguments.count { return PkgFail("cannot allocate arguments") }
     generated_count: s32 = 0
+    package_map := ""
     index: s32 = 1
     while index < cast(s32)arguments.count {
         part: string = arguments[index]
+        if explicit_package_map && index < separator && part == "--package-map" {
+            if package_map.count > 0 { return PkgFail("expected one --package-map FILE") }
+            if index + 1 >= separator { return PkgFailCode("package.map_missing", "--package-map needs a readable file") }
+            path := arguments[index + 1]
+            package_map = PkgCanonical(path)
+            if package_map == "" || !IsFile(package_map) {
+                return PkgFailCode("package.map_missing", PkgJoin("cannot read package map: ", path))
+            }
+            file := OpenRead(package_map)
+            if !file.valid { return PkgFailCode("package.map_missing", PkgJoin("cannot read package map: ", path)) }
+            CloseFile(file)
+            index += 2
+            continue
+        }
         if project && index < separator && part == "--module-path" {
             if index + 1 >= separator { return PkgFail("--module-path needs a folder") }
             generated[generated_count] = arguments[index + 1]
@@ -1621,7 +1643,7 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
         }
     }
     return PkgDispatch(command, filtered[0:count], project, root, locked,
-        current, launcher, empty[:], empty[:], current_toolchain)
+        current, launcher, empty[:], empty[:], current_toolchain, package_map)
 }
 
 // Fingerprint working bytes independently of HEAD and the shared index.

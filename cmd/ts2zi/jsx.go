@@ -95,12 +95,12 @@ func (rewrites sourceRewrites) span(file *ast.SourceFile, start, end int) source
 	return spanAt(file, start, end)
 }
 
-type nativeJSXHost struct {
+type sourceRewriteHost struct {
 	compiler.CompilerHost
 	rewrites sourceRewrites
 }
 
-func (h nativeJSXHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
+func (h sourceRewriteHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
 	if input := h.rewrites[opts.FileName]; input != nil {
 		return parser.ParseSourceFile(opts, input.text.String(), core.EnsureScriptKindFromFileName(opts.FileName))
 	}

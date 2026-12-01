@@ -135,6 +135,21 @@ func sourceFiles(sources []string) ([]tspath.RootedFilePath, error) {
 }
 
 func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
+	program, rewrites, err := prepareProject(ctx, baseFS, configPath, root, sources, globals, imports)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := tsgoErrors(projectDiagnostics(ctx, program), rewrites); err != nil {
+		return nil, nil, err
+	}
+	return program, rewrites, nil
+}
+
+func projectDiagnostics(ctx context.Context, program *compiler.Program) []*ast.Diagnostic {
+	return compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics)
+}
+
+func prepareProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
 	fs := bundled.WrapFS(baseFS)
 	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
 	config, err := projectConfig(fs, configPath, root, sources)
@@ -163,6 +178,13 @@ func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, so
 	if err != nil {
 		return nil, nil, err
 	}
+	if declarations := projectCallableExports(ctx, program, imports); len(declarations) > 0 {
+		options.Host = sourceRewriteHost{CompilerHost: options.Host, rewrites: declarations}
+		program, err = compiler.NewProgram(ctx, options)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
 	var rewrites sourceRewrites
 	if globals != "" {
 		if err := tsgoErrors(program.GetSyntacticDiagnostics(ctx, nil), nil); err != nil {
@@ -173,16 +195,12 @@ func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, so
 			return nil, nil, err
 		}
 		if len(rewrites) > 0 {
-			options.Host = nativeJSXHost{CompilerHost: host, rewrites: rewrites}
+			options.Host = sourceRewriteHost{CompilerHost: options.Host, rewrites: rewrites}
 			program, err = compiler.NewProgram(ctx, options)
 			if err != nil {
 				return nil, nil, err
 			}
 		}
-	}
-	diagnostics := compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics)
-	if err := tsgoErrors(diagnostics, rewrites); err != nil {
-		return nil, nil, err
 	}
 	return program, rewrites, nil
 }

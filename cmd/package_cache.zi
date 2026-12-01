@@ -71,6 +71,18 @@ PkgSourceLastUsed :: (sources: string, name: string) -> s64 {
     return Trees.PathStatus(PkgJoin3(sources, "/", name), false).modified
 }
 
+PkgSourceBytesPath :: (sources: string, name: string) -> string {
+    return PkgJoin3(sources, "/", PkgJoin(name, ".bytes"))
+}
+
+PkgSourceRecordedBytes :: (sources: string, name: string) -> s64 {
+    record := PkgRead(PkgSourceBytesPath(sources, name))
+    if !record.valid { return -1 }
+    value, count := IntegerPrefix(record.text)
+    if count == 0 || count != record.text.count || value < 0 { return -1 }
+    return value
+}
+
 PkgSourceEntryProblem :: (entry: string) -> string {
     if Trees.PathStatus(PkgJoin(entry, "/.git"), false).kind != .Directory || PathExists(PkgJoin(entry, "/.git/commondir")) {
         return "not a resolver checkout"
@@ -181,6 +193,12 @@ PkgCacheTreeBytes :: (path: string) -> s64 {
     return total
 }
 
+PkgSourceRecordBytes :: (sources: string, entry: string) -> bool {
+    name := Trees.PathName(entry)
+    if !PkgSourceEntryName(name) || entry != PkgJoin3(sources, "/", name) { return true }
+    return PkgWriteAtomic(PkgSourceBytesPath(sources, name), PkgCacheNumber(PkgCacheTreeBytes(entry)))
+}
+
 PkgStoreName :: (key: string) -> string {
     digest := PkgDigest(key)
     if digest.count < 16 { return "" }
@@ -289,6 +307,7 @@ PkgSourcesSweep :: (sources: string, idle_days: s64, dry_run: bool, report: bool
         if problem.count == 0 {
             bytes := ifx report then PkgCacheTreeBytes(entry) else 0
             if dry_run || Trees.RemoveTree(entry) {
+                if !dry_run { unused RemoveFile(PkgSourceBytesPath(sources, name)) }
                 unused VecPush(removed, name)
                 freed += bytes
                 if report {
@@ -304,6 +323,63 @@ PkgSourcesSweep :: (sources: string, idle_days: s64, dry_run: bool, report: bool
         }
         Trees.UnlockPath(lease)
         Trees.UnlockPath(lock)
+    }
+    budget := PkgCacheBudget("ZIRAN_SOURCE_CACHE_MAX_BYTES")
+    items: Vec(PkgCacheItem)
+    defer VecFree(items)
+    total: s64 = 0
+    for name: names {
+        if !PkgSourceEntryName(name) { continue }
+        gone := false
+        for done: removed { if done == name { gone = true } }
+        entry := PkgJoin3(sources, "/", name)
+        if gone || Trees.PathStatus(entry, false).kind != .Directory { continue }
+        bytes := PkgSourceRecordedBytes(sources, name)
+        if bytes < 0 {
+            bytes = PkgCacheTreeBytes(entry)
+            if !dry_run { unused PkgWriteAtomic(PkgSourceBytesPath(sources, name), PkgCacheNumber(bytes)) }
+        }
+        total += bytes
+        unused VecPush(items, PkgCacheItem.{path = entry, used = PkgSourceLastUsed(sources, name), bytes = bytes})
+    }
+    if total > budget && items.count <= 1048575 {
+        keys: Vec(s64)
+        defer VecFree(keys)
+        for item, index: items { unused VecPush(keys, (item.used << 20) | index) }
+        Sorting.Sort(keys[:])
+        target := budget - budget / 10
+        for key: keys {
+            if total <= target { break }
+            item := items[key & 1048575]
+            name := Trees.PathName(item.path)
+            lock := Trees.LockPath(PkgJoin(item.path, ".lock"), true, false)
+            if lock < 0 {
+                kept += 1
+                if report { PkgPrint(PkgJoin3("kept ", item.path, ": being resolved\n"), false) }
+                continue
+            }
+            lease := Trees.LockPath(PkgJoin(item.path, ".use"), true, false)
+            problem := ifx lease < 0 then "in use" else PkgSourceEntryProblem(item.path)
+            if problem.count == 0 {
+                if dry_run || Trees.RemoveTree(item.path) {
+                    if !dry_run { unused RemoveFile(PkgSourceBytesPath(sources, name)) }
+                    unused VecPush(removed, name)
+                    total -= item.bytes
+                    freed += item.bytes
+                    if report {
+                        PkgPrint(PkgJoin3(verb, item.path, PkgJoin3(" (", PkgCacheMegabytes(item.bytes), PkgJoin3(", least recently used, over the ", PkgCacheMegabytes(budget), " budget)\n"))), false)
+                    }
+                } else {
+                    problem = "cannot remove it"
+                }
+            }
+            if problem.count > 0 {
+                kept += 1
+                if report { PkgPrint(PkgJoin3(PkgJoin3("kept ", item.path, ": "), problem, "\n"), false) }
+            }
+            Trees.UnlockPath(lease)
+            Trees.UnlockPath(lock)
+        }
     }
     for name: names {
         if !PkgSourceStoreName(name) { continue }
@@ -334,7 +410,7 @@ PkgSourcesSweep :: (sources: string, idle_days: s64, dry_run: bool, report: bool
     if !dry_run { unused PkgWrite(marker, "") }
     if report {
         PkgPrint(PkgJoin3(PkgJoin3(ifx dry_run then "would free " else "freed ", PkgCacheMegabytes(freed), " from "),
-            PkgCacheNumber(removed.count), PkgJoin3(" entries; kept ", PkgCacheNumber(kept), " idle entries\n")), false)
+            PkgCacheNumber(removed.count), PkgJoin3(" entries; kept ", PkgCacheNumber(kept), " entries\n")), false)
     }
     return true
 }

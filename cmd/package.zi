@@ -51,6 +51,10 @@ PkgEnsureToolBinary :: (tool_root: string, binary: string) -> bool {
         unused PkgFail("cannot build pinned Ziran compiler")
         return false
     }
+    if !PkgSourceRecordBytes(PkgJoin(PkgCacheRoot(), "/sources"), tool_root) {
+        unused PkgFail(PkgJoin("cannot record the size of package cache entry ", tool_root))
+        return false
+    }
     return true
 }
 

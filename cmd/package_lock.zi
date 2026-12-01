@@ -847,7 +847,7 @@ PkgUseEntry :: (destination: string, url: string, commit: string, offline: bool)
     if !offline && head != commit && PkgCheckoutAt(destination, head) {
         fetch := string.["git", "-C", destination, "fetch", "--quiet", "--no-tags", "--depth", "1", url, commit]
         if PkgRemoteCapture(fetch[:], 8).code == 0 &&
-            PkgCheckoutAt(destination, commit) { return destination }
+            PkgCheckoutAt(destination, commit) { return PkgRecordedEntry(PkgJoin(PkgCacheRoot(), "/sources"), destination) }
     }
     PkgDropCheckout(destination)
     return ""
@@ -882,13 +882,19 @@ PkgPublishEntry :: (sources: string, id: string, destination: string, url: strin
         unused PkgFail(PkgJoin3("cannot check out ", url, PkgJoin(" at ", commit)))
         return ""
     }
-    if RenameNoReplace(temporary, destination) { return destination }
+    if RenameNoReplace(temporary, destination) { return PkgRecordedEntry(sources, destination) }
     PkgRemoveTemporary(temporary)
     if !PathExists(destination) {
         unused PkgFail(PkgJoin("cannot publish package cache entry ", destination))
         return ""
     }
     return PkgUseEntry(destination, url, commit, false)
+}
+
+PkgRecordedEntry :: (sources: string, destination: string) -> string {
+    if PkgSourceRecordBytes(sources, destination) { return destination }
+    unused PkgFail(PkgJoin("cannot record the size of package cache entry ", destination))
+    return ""
 }
 
 PkgStoreFetch :: (sources: string, store: string, store_name: string, url: string, commit: string) -> bool {

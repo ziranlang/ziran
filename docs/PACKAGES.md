@@ -356,8 +356,11 @@ Checkouts of one repository borrow its objects from a shared store in the same
 `sources/` directory, so each revision keeps only its files and the objects it
 adds. A checkout unused for three days is removed when a later command exits,
 at most once an hour per cache, unless a running command uses it, it has local
-changes or untracked files, or it fails validation. A store goes once no
-checkout borrows from it. `ziran pkg cache prune [--older-than DAYS]
+changes or untracked files, or it fails validation. The remaining checkouts
+are then trimmed to 8 GiB, least recently used first, under the same
+conditions; set `ZIRAN_SOURCE_CACHE_MAX_BYTES` in bytes to change that. Each
+checkout's size is recorded when it is fetched and when a pinned compiler is
+built in it. A store goes once no checkout borrows from it. `ziran pkg cache prune [--older-than DAYS]
 [--dry-run]` runs that sweep now and lists each checkout it removes or keeps,
 with the reason. Script builds under `native/` and package artifacts under
 `artifacts/` are trimmed to 8 GiB each, least recently used first; set

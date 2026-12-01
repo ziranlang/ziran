@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- `std/go_utf8`, `std/go_unicode` and `std/go_utf16` add Go's `unicode/utf8`,
+  `unicode` and `unicode/utf16` for converted code, matching Go 1.27 for every
+  rune. Go's predefined category and `White_Space` tables come out range for
+  range, `RangeTable` lookups follow Go even on unsorted tables, and the
+  slices that `AppendRune`, `Encode` and `Decode` return have Go's
+  capacities. `GoSliceGrow` brings Go's `append` growth to any element
+  layout, and `strings` now uses these packages for case mapping and spaces.
+- c2zi converts strcasestr.
+- c2zi converts structs and unions declared inside functions, named or anonymous, to module records named after the function.
+- Ziran modules can store types defined in converted TypeScript: `zi-api`
+  stages the checked TypeScript dependency on demand.
+- The C backend no longer rescans the whole module for every temporary name,
+  about 7% less `zi2c` time on large compiles.
+
 - Native Go conversion checks locally available dependencies from their source
   and converts the reached declarations into private Ziran modules; dependency
   initializers and managed package globals are still rejected by name.

@@ -122,7 +122,7 @@ func (l *lowerer) scalarNeedsTag(node *ast.Node) bool {
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
-		return l.valueTagged(l.declaredType(l.check.GetSymbolAtLocation(node)))
+		return l.bindingTagged(l.check.GetSymbolAtLocation(node))
 	case ast.KindPropertyAccessExpression:
 		if l.managedValueType(l.check.GetTypeAtLocation(node.Expression())) {
 			return true

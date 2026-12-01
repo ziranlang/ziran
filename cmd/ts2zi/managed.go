@@ -190,7 +190,10 @@ func (l *lowerer) managedCall(node, callee *ast.Node, declaration *ast.Node, arg
 		dot := strings.LastIndexByte(target, '.') + 1
 		target = target[:dot] + "__ts_body_" + target[dot:]
 	}
-	invoke := target + "(" + strings.Join(append([]string{"__ts_execution"}, arguments...), ", ") + ")"
+	invoke, throwing := l.throwingCall(node, target, append([]string{"__ts_execution"}, arguments...))
+	if !throwing {
+		invoke = target + "(" + strings.Join(append([]string{"__ts_execution"}, arguments...), ", ") + ")"
+	}
 	result := l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(declaration))
 	if l.managedValueType(result) {
 		return l.rootTemporary(node, invoke)

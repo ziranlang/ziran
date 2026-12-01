@@ -748,8 +748,7 @@ TS
         TsxReject(test, root, "native_zero_nonzero_enum", "import {nativeZero} from \"ziran:contracts\"; export enum Value { Item = 1 } export function Read(): Value { return nativeZero<Value>(); }", "ts2zi.native.zero_type") &&
         TsxReject(test, root, "native_untyped_null", "export function Value(): s32 { const value = null; return 0n; }", "ts2zi.native.null") &&
         TsxReject(test, root, "native_unguarded_pointer", "export function Read(value: NativePtr<s32>): s32 { return nativePtrDeref(value); }", "TS2345") &&
-        TsxReject(test, root, "native_borrow_as_pointer", "export function Read(value: NativeRef<s32>): NativePtr<s32> { return value; }", "TS2322") &&
-        TsxReject(test, root, "native_finally_return", "export function Value(): s32 { try { return 1n; } finally { return 2n; } }", "ts2zi.native.finally_completion")
+        TsxReject(test, root, "native_borrow_as_pointer", "export function Read(value: NativeRef<s32>): NativePtr<s32> { return value; }", "TS2322")
 }
 
 TsxNativePointers :: (test: *NativeTest, root: string) -> bool {

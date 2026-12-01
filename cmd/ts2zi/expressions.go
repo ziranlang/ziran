@@ -20,6 +20,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	if l.err != nil {
 		return ""
 	}
+	if value, ok := l.stagedValue(node); ok {
+		return value
+	}
 	if l.javaScriptArray(l.check.GetTypeAtLocation(node)) {
 		return l.arrayLowering(node)
 	}
@@ -40,7 +43,7 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			return l.scalarOperation("Undefined") + "()"
 		}
 		value := l.reference(node)
-		if !keepTag && l.valueTagged(l.declaredType(symbol)) {
+		if !keepTag && l.bindingTagged(symbol) {
 			return l.scalarProjection(node, value)
 		}
 		return value
@@ -435,7 +438,11 @@ func (l *lowerer) call(node *ast.Node) string {
 			return l.fail(node, "native.set_expression", "nativeSet requires statement context")
 		}
 	}
-	return l.expression(call.Expression) + "(" + strings.Join(args, ", ") + ")"
+	callee := l.expression(call.Expression)
+	if text, ok := l.throwingCall(node, callee, args); ok {
+		return text
+	}
+	return callee + "(" + strings.Join(args, ", ") + ")"
 }
 
 func (l *lowerer) callArguments(node *ast.Node, signature *checker.Signature, selected bool) []string {
